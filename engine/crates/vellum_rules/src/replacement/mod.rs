@@ -104,7 +104,7 @@ pub(crate) struct Move<L: Layout> {
 /// reach the same choices on replay.
 #[inline]
 pub(crate) fn moving<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     mut proposal: Move<L>,
@@ -214,7 +214,7 @@ type Destinations<S> = Fixed<Option<(Source<S>, Destination)>, MOST>;
 /// [CR 616.1e]: https://yawgatog.com/resources/magic-rules/#R6161e
 #[inline(never)]
 fn moving_with_replacements<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     mut proposal: Move<L>,
@@ -602,8 +602,9 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
 /// would destroy asks its controller which replacement applies ([`destruction`]), so in a game
 /// with shield counters ([`Capability::CounterReplacements`]) a resolution may ask while a
 /// regeneration shield is on any permanent. A shield made earlier in the same resolution is
-/// met with the first candidate. A game with none of them pays the ANDs [`may_ask`] does and
-/// four more.
+/// met with the first candidate. In a game with a card that grants an entering choice
+/// ([`Capability::GrantsEntryChoice`]), any permanent or token may ask as it enters, so every
+/// resolution may. A game with none of them pays the ANDs [`may_ask`] does and five more.
 #[inline]
 pub(crate) fn resolution_may_ask<L: Layout>(
     s: &State<L>,
@@ -629,6 +630,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
             && (ability.is_none() || entry.spell().is_some())
             && enters_choosing(s, t, entry))
         || (t.can(Capability::CounterReplacements) && s.has_regeneration_shields())
+        || t.can(Capability::GrantsEntryChoice)
 }
 
 /// Whether a printed face is an Aura or has an entering replacement that asks its controller.

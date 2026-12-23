@@ -3,6 +3,7 @@
 
 mod clauses;
 mod costs;
+mod requirements;
 mod spend;
 
 use super::Ctx;
@@ -221,6 +222,7 @@ impl Ctx {
                     }
                 };
             }
+            Governed::CounterAny => return "spells and abilities can't be countered".to_owned(),
             Governed::PreventDamage => return "damage can't be prevented".to_owned(),
             Governed::TakeStep(step) => {
                 let step = super::words::step_noun(step);
@@ -313,6 +315,7 @@ impl Ctx {
             | Governed::AssignsCombatDamage { .. }
             | Governed::MustAttack(_)
             | Governed::AttacksPlayerIfAble(_)
+            | Governed::AttacksOthersIfAble(_)
             | Governed::Goaded
             | Governed::Alone { .. }
             | Governed::CombatLimit { .. }
@@ -330,25 +333,6 @@ impl Ctx {
             (When::AsUsual, _) => format!("{who} {what} as usual"),
             (When::Optionally, _) => format!("{who} may choose not to {what}"),
         }
-    }
-
-    /// "Target creature blocks it if able", said with its duration where an effect starts it
-    /// ([`Self::change_rule`]).
-    fn blocks_if_able(&mut self, what: Governed) -> String {
-        let Governed::BlocksIfAble {
-            blockers,
-            attackers,
-        } = what
-        else {
-            return String::new();
-        };
-        let verb = if self.is_plural(blockers) {
-            "block"
-        } else {
-            "blocks"
-        };
-        let blockers = self.objects(blockers);
-        format!("{blockers} {verb} {} if able", self.objects(attackers))
     }
 
     /// A combat requirement, restriction or cost to attack, said of the creatures it is about
@@ -381,25 +365,12 @@ impl Ctx {
                 format!("{blockers} can block only {attackers}")
             }
             Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),
-            Governed::MustAttack(objects) => {
-                let verb = if self.is_plural(objects) {
-                    "attack"
-                } else {
-                    "attacks"
-                };
-                format!("{} {verb} each combat if able", self.objects(objects))
-            }
+            Governed::MustAttack(objects) => self.attacks_if_able(objects, "each combat"),
             what @ Governed::BlocksIfAble { .. } => self.blocks_if_able(what),
             // "Those tokens attack each opponent if able", of the players for the creature's
             // owner.
-            Governed::AttacksPlayerIfAble(objects) => {
-                let verb = if self.is_plural(objects) {
-                    "attack"
-                } else {
-                    "attacks"
-                };
-                format!("{} {verb} {who} if able", self.objects(objects))
-            }
+            Governed::AttacksPlayerIfAble(objects) => self.attacks_if_able(objects, who),
+            Governed::AttacksOthersIfAble(objects) => self.attacks_others(objects, who),
             // Only "goad [objects]" starts it, which says it so ([`Self::goad`]).
             Governed::Goaded => "goaded creatures attack each combat if able and attack a player \
                                  other than the goading player if able"
@@ -443,6 +414,7 @@ impl Ctx {
             | Governed::AttackOrBlock(_)
             | Governed::ActivateAbilities { .. }
             | Governed::Counter(_)
+            | Governed::CounterAny
             | Governed::PreventDamage
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)

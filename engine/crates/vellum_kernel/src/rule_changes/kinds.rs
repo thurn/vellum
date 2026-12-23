@@ -30,6 +30,7 @@ impl RuleKind {
                 | RuleKind::SpendAsAnyColor
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
+                | RuleKind::AttacksOthers
                 | RuleKind::MaximumHandSize
                 | RuleKind::ExtraLandPlays
                 | RuleKind::PlayLandsFrom
@@ -62,6 +63,7 @@ impl RuleKind {
                 | RuleKind::Alone
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
+                | RuleKind::AttacksOthers
         )
     }
 

@@ -116,7 +116,12 @@ pub(crate) fn into_instruction<L: Layout>(
             }
         } else {
             abilities &= !(1 << place);
-            counter_ability(run.game(), place);
+            // "Spells and abilities can't be countered." keeps it where it is.
+            let controller = run.state().stack()[place].controller();
+            let table = run.game().table;
+            if !rule_change::protects_abilities(run.state(), table, controller) {
+                counter_ability(run.game(), place);
+            }
         }
     }
     Ok(Outcome::acted_on(run.state(), countered))

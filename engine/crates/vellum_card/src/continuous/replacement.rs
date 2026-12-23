@@ -9,13 +9,14 @@ use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::{AbilityIx, ExceptIx};
-use crate::prompt::Purpose;
 
 mod as_copy;
+mod chosen_kind;
 mod damage_match;
 mod dealt_to;
 mod draws;
 mod entry_choice;
+pub use chosen_kind::ChosenKind;
 pub use damage_match::DamageMatch;
 pub use draws::Draws;
 pub use entry_choice::EntryAction;
@@ -142,13 +143,6 @@ impl Replacement {
     /// the value for as long as it stays.
     pub const fn choose_as_enters(kind: ChosenKind) -> Replacement {
         Replacement::this_enters(Rewrite::Choose(kind, None))
-    }
-
-    /// "As this enters, choose a nonland card name": a card name, offered only among the names
-    /// of cards `among` accepts, as Meddling Mage and Nevermore say. The permanent remembers
-    /// the name for as long as it stays ([`Replacement::choose_as_enters`]).
-    pub const fn choose_name_as_enters_among(among: &'static Filter) -> Replacement {
-        Replacement::this_enters(Rewrite::Choose(ChosenKind::CardName, Some(among)))
     }
 
     /// "If [players] would draw a card, [the ability's body] instead."
@@ -565,12 +559,26 @@ pub enum Rewrite {
     /// "whenever day becomes night or night becomes day" does not trigger (Firmament Sage's
     /// ruling). Firmament Sage and Brimstone Vandal have it.
     BecomesDay,
+    /// "As this enters, look at an opponent's hand": the permanent's controller looks at the
+    /// hand of one of these players, whom they choose if there are more than one, before the
+    /// permanent enters and before a value it chooses with a later ability of its face
+    /// ([CR 614.12a]): "If a replacement effect that modifies how a permanent enters the
+    /// battlefield requires a choice, that choice is made before the permanent enters the
+    /// battlefield." Only that player sees the cards ([CR 701.20e]): "Some effects instruct a
+    /// player to look at one or more cards. Looking at a card follows the same rules as
+    /// revealing a card, except that the card is shown only to the specified player."
+    /// Arachne, Psionic Weaver has it.
+    ///
+    /// [CR 614.12a]: https://yawgatog.com/resources/magic-rules/#R61412a
+    /// [CR 701.20e]: https://yawgatog.com/resources/magic-rules/#R70120e
+    LookAtHand(Players),
 }
 
 impl Rewrite {
     /// Whether this rewrite of a permanent's own entering asks its controller a question as
     /// the permanent enters: a value to choose, a permanent to copy, whether to pay a cost, or
-    /// which permanents to devour or cards to reveal, or whether to pay tribute. Every place that decides whether an entering permanent may
+    /// which permanents to devour or cards to reveal, whether to pay tribute, or whose hand to
+    /// look at. Every place that decides whether an entering permanent may
     /// ask reads this one list, so a new entering choice cannot be missed by one of them.
     pub const fn asks_as_enters(&self) -> bool {
         matches!(
@@ -581,177 +589,7 @@ impl Rewrite {
                 | Rewrite::ForEach { .. }
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::Tribute(_)
+                | Rewrite::LookAtHand(_)
         )
-    }
-}
-
-/// The kind of value a permanent chooses as it enters ([`Rewrite::Choose`]): one entry of a
-/// catalog, asked in the catalog prompt shape.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum ChosenKind {
-    /// One of the five colors ([CR 105.4](https://yawgatog.com/resources/magic-rules/#R1054)):
-    /// "If a player is asked to choose a color, they must choose one of the five colors."
-    Color,
-    /// A creature type ([CR 205.3e](https://yawgatog.com/resources/magic-rules/#R2053e)): "If
-    /// an effect instructs a player to choose a subtype, that player must choose one, and
-    /// only one, existing subtype".
-    CreatureType,
-    /// A card name ([CR 201.4](https://yawgatog.com/resources/magic-rules/#R2014)): "If an
-    /// effect instructs a player to choose a card name, the player must choose the name of a
-    /// card in the Oracle card reference."
-    CardName,
-    /// A color word or a basic land type, as a text-changing effect names them
-    /// ([`crate::TextWord`]): "replacing all instances of one color word with another or one
-    /// basic land type with another". No permanent chooses one as it enters.
-    Word,
-    /// A player, as Stuffy Doll's "As this creature enters, choose a player." and True-Name
-    /// Nemesis's "choose a player" are. Every player in the game is offered, in turn order
-    /// from the one who chooses.
-    Player,
-    /// An opponent, as Nyxathid's "As this creature enters, choose an opponent." A player
-    /// choice among fewer options: the chooser's opponents
-    /// ([CR 102.2](https://yawgatog.com/resources/magic-rules/#R1022)): "In a two-player
-    /// game, a player's opponent is the other player." It asks nothing in a two-player game,
-    /// where only one opponent can be chosen.
-    Opponent,
-    /// A basic land type, as Convincing Mirage's "As this Aura enters, choose a basic land
-    /// type." ([CR 205.3i](https://yawgatog.com/resources/magic-rules/#R2053i)): "Of that
-    /// list, Forest, Island, Mountain, Plains, and Swamp are the basic land types."
-    BasicLandType,
-    /// A card type, as Fertile Imagination's "Choose a card type."
-    /// ([CR 205.2a](https://yawgatog.com/resources/magic-rules/#R2052a)): "The card types are
-    /// artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred, land,
-    /// phenomenon, plane, planeswalker, scheme, sorcery, and vanguard." Only the nine a game
-    /// can contain are offered.
-    CardType,
-}
-
-impl ChosenKind {
-    /// The purpose the choice is asked with.
-    pub const fn purpose(self) -> Purpose {
-        match self {
-            ChosenKind::Color => Purpose::Color,
-            ChosenKind::CreatureType => Purpose::CreatureType,
-            ChosenKind::CardName => Purpose::CardName,
-            ChosenKind::Word => Purpose::ReplaceWord,
-            ChosenKind::Player | ChosenKind::Opponent => Purpose::ChoosePlayer,
-            ChosenKind::BasicLandType => Purpose::BasicLandType,
-            ChosenKind::CardType => Purpose::CardType,
-        }
-    }
-
-    /// The kind a question with `purpose` asks for, if it asks for a chosen value.
-    #[allow(clippy::too_many_lines)] // One exhaustive match, a line per purpose.
-    pub const fn of_purpose(purpose: Purpose) -> Option<ChosenKind> {
-        match purpose {
-            Purpose::Color | Purpose::ManaColor => Some(ChosenKind::Color),
-            Purpose::CreatureType => Some(ChosenKind::CreatureType),
-            Purpose::CardName | Purpose::CardNameOfKind => Some(ChosenKind::CardName),
-            Purpose::ReplaceWord | Purpose::NewWord => Some(ChosenKind::Word),
-            // An opponent is a player chosen among fewer options.
-            Purpose::ChoosePlayer => Some(ChosenKind::Player),
-            Purpose::BasicLandType => Some(ChosenKind::BasicLandType),
-            Purpose::CardType => Some(ChosenKind::CardType),
-            Purpose::Priority
-            | Purpose::KeepTapped
-            | Purpose::Proliferate
-            | Purpose::CommandZone
-            | Purpose::Learn
-            | Purpose::Fabricate
-            | Purpose::Pair
-            | Purpose::TapCost
-            | Purpose::Repeat
-            | Purpose::Target
-            | Purpose::Retarget
-            | Purpose::ChangeTarget
-            | Purpose::RingBearer
-            | Purpose::Choose
-            | Purpose::EnterAsCopy
-            | Purpose::Enchant
-            | Purpose::Discard
-            | Purpose::Cleanup
-            | Purpose::PutOnBottom
-            | Purpose::LegendRule
-            | Purpose::Look
-            | Purpose::Search
-            | Purpose::SearchPair
-            | Purpose::SearchDifferentNames
-            | Purpose::KeepByPower
-            | Purpose::Untap
-            | Purpose::ManifestDread
-            | Purpose::ExileCost
-            | Purpose::ExileOtherCost
-            | Purpose::ReturnToHandCost
-            | Purpose::CombatDamage
-            | Purpose::AssignAsUnblocked
-            | Purpose::TriggerOrder
-            | Purpose::Scry
-            | Purpose::Surveil
-            | Purpose::Arrange
-            | Purpose::PutBack
-            | Purpose::May
-            | Purpose::MaySearch
-            | Purpose::MayDraw
-            | Purpose::MayShuffle
-            | Purpose::MayExchangeLife
-            | Purpose::Room
-            | Purpose::Dungeon
-            | Purpose::Move
-            | Purpose::Fateseal
-            | Purpose::TopOrBottom
-            | Purpose::Mutate
-            | Purpose::Miracle
-            | Purpose::Explore
-            | Purpose::PayCounters
-            | Purpose::PayAnyCounters
-            | Purpose::RemoveCounterKind
-            | Purpose::MayPay
-            | Purpose::UnlessPays
-            | Purpose::UnlessPaysLife
-            | Purpose::PayLife
-            | Purpose::X
-            | Purpose::PlayOrDraw
-            | Purpose::Mulligan
-            | Purpose::CastOffer
-            | Purpose::Act
-            | Purpose::DivideDamage
-            | Purpose::DistributeCounters
-            | Purpose::Mana
-            | Purpose::Crew
-            | Purpose::Saddle
-            | Purpose::Station
-            | Purpose::Waterbend
-            | Purpose::Convoke
-            | Purpose::Improvise
-            | Purpose::Delve
-            | Purpose::Attack
-            | Purpose::Block
-            | Purpose::EnterOrder
-            | Purpose::PileOrder
-            | Purpose::Replace
-            | Purpose::Wish
-            | Purpose::Companion
-            | Purpose::OpeningHand
-            | Purpose::Modes
-            | Purpose::Sacrifice
-            | Purpose::PhyrexianCost
-            | Purpose::Replicate
-            | Purpose::Multikicker
-            | Purpose::Squad
-            | Purpose::Amplify
-            | Purpose::Tribute
-            | Purpose::Splice
-            | Purpose::Madness
-            | Purpose::Exert
-            | Purpose::Enlist
-            | Purpose::EntryCounter
-            | Purpose::Graft
-            | Purpose::Fight
-            | Purpose::KeepByType
-            | Purpose::TakeByType
-            | Purpose::Blight
-            | Purpose::RemoveCountersAmong
-            | Purpose::CostChoice => None,
-        }
     }
 }

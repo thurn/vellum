@@ -104,6 +104,7 @@ fn copy_to_enter<L: Layout>(
                 | Rewrite::Sunburst
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
+                | Rewrite::LookAtHand(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)

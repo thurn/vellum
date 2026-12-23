@@ -13,7 +13,8 @@ use crate::facade::state::AttackTarget;
 use crate::facade::{
     CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Opt, Replay, TurnStep, apply,
 };
-use vellum_card::{Effect, Filter, Governed, SpecIx, TargetSpec, When};
+use vellum_card::effect::build::{change_rule, permanents};
+use vellum_card::{Duration, Effect, Filter, Governed, SpecIx, TargetSpec, When};
 use vellum_kernel::format::Format;
 
 static ANY_CREATURE: [TargetSpec; 1] = [TargetSpec::permanent(Filter::Types(Types::CREATURE))];
@@ -59,6 +60,20 @@ creature!(
         .effect(&GOAD_TARGET)]
 );
 creature!(BEAR, "Bear", &[]);
+/// "Each creature attacks each combat if able and attacks a player other than you if able."
+static ATTACKS_OTHERS: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::AttacksOthersIfAble(permanents(Filter::Types(Types::CREATURE))),
+    when: When::AsUsual,
+};
+static INCITES: Effect = change_rule(&ATTACKS_OTHERS, Duration::UntilYourNextTurn);
+creature!(
+    INCITER,
+    "Inciter",
+    // "{0}: Until your next turn, each creature attacks each combat if able and attacks a
+    // player other than you if able."
+    &[Ability::activated(Cost::NONE).effect(&INCITES)]
+);
 // "This creature attacks each combat if able."
 creature!(RECKLESS, "Reckless", &[Ability::rule_change(&MUST_ATTACK)]);
 static WALKER: CardDef = CardDef {
@@ -85,11 +100,19 @@ static ARBITER: CardDef = CardDef {
     tokens: &[],
 };
 
-static CARDS: CardTable =
-    CardTable::new(&[&GOADER, &BEAR, &RECKLESS, &WALKER, &ARBITER, &crate::LAND]);
+static CARDS: CardTable = CardTable::new(&[
+    &GOADER,
+    &INCITER,
+    &BEAR,
+    &RECKLESS,
+    &WALKER,
+    &ARBITER,
+    &crate::LAND,
+]);
 
 const DECK: &Decklist = &[
     (1, "Goader"),
+    (1, "Inciter"),
     (1, "Bear"),
     (1, "Reckless"),
     (1, "Walker"),
@@ -210,6 +233,36 @@ fn a_goaded_creature_attacks_each_combat_until_the_goaders_next_turn() {
     let d = g.attackers_of(goading);
     g.choose(&d, |o, _| o == Some(Opt::Done));
     let d = g.attackers_of(goaded);
+    assert!(may_stop(&d), "{d:?}");
+}
+
+/// An effect that requires each creature to attack until its controller's next turn holds for a
+/// creature that entered after the effect began, and ends as that turn begins (see CR 508.1d).
+#[test]
+fn each_creature_attacks_until_the_effects_controllers_next_turn() {
+    let mut g = game();
+    let (inciting, other) = (g.attacker, g.defender());
+    let card = g.put(inciting, "Inciter");
+    let d = g.expect(DecisionKind::Priority);
+    g.choose(
+        &d,
+        |o, _| matches!(o, Some(Opt::Activate { slot, .. }) if slot == card),
+    );
+    while !g.s.stack().is_empty() {
+        let d = g.expect(DecisionKind::Priority);
+        g.choose(&d, |o, _| o == Some(Opt::Pass));
+    }
+    let bear = g.put(other, "Bear");
+
+    // Attacking is the one legal declaration, so it is made without asking.
+    let d = g.combat_of(other);
+    assert_ne!(d.kind, DecisionKind::Attacker, "{d:?}");
+    assert!(g.s.object(bear).is_attacking());
+
+    let d = g.attackers_of(inciting);
+    assert!(may_stop(&d), "{d:?}");
+    g.choose(&d, |o, _| o == Some(Opt::Done));
+    let d = g.attackers_of(other);
     assert!(may_stop(&d), "{d:?}");
 }
 

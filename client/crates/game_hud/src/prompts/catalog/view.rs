@@ -7,7 +7,7 @@
 
 use glam::Vec2;
 use vellum_messages::Msg;
-use vellum_protocol::prompt::{Click, PromptView, Purpose, ShapeBody};
+use vellum_protocol::prompt::{Click, PromptButton, PromptView, Purpose, ShapeBody};
 
 use super::{Catalog, FIELD, Message, State, is_searchable, matching};
 use crate::hud::HudIn;
@@ -15,7 +15,7 @@ use crate::prompts::shade;
 use kit_base::tokens::{color, size, space, type_style};
 use kit_base::{data::profiles::SlotName, geometry::Rect};
 use kit_frame::frame::Role;
-use kit_ui::element::{Align, Anchor, Element, Justify, LayerDepth, column, text};
+use kit_ui::element::{Align, Anchor, Element, Justify, LayerDepth, column, row, text};
 use kit_ui::widgets::{field, list};
 
 /// What the flat layer shows for `prompt`: the shade over the table, then the prompt bar, then
@@ -24,6 +24,7 @@ pub(super) fn view(state: &State, prompt: &PromptView, input: &HudIn, bar: Eleme
     let mut bar = bar;
     if let ShapeBody::Catalog {
         entries,
+        about,
         chosen,
         mana,
     } = &prompt.body
@@ -42,6 +43,8 @@ pub(super) fn view(state: &State, prompt: &PromptView, input: &HudIn, bar: Eleme
             .collect();
         let catalog = if is_searchable(prompt) {
             searchable_panel(state, &entries, *chosen, input)
+        } else if !about.is_empty() {
+            types_row(prompt, &entries, *chosen, input)
         } else {
             entries_column(&entries, prompt.purpose, *chosen, input, &bar)
         };
@@ -234,6 +237,217 @@ fn entries_column(
     placed
 }
 
+/// Where the row of card types under a hand looked at lies, and how it is divided.
+struct TypesRow {
+    /// The box of the whole row, both lines of it where it has two.
+    area: Rect,
+    /// How many tiles a line has.
+    columns: usize,
+    /// The width of a tile: the same for all, or `padding` and `letter` for each letter.
+    tile: TileWidth,
+}
+
+#[derive(Clone, Copy)]
+enum TileWidth {
+    Even(f32),
+    ByLetters { padding: f32, letter: f32 },
+}
+
+impl TileWidth {
+    fn of(self, words: &str) -> f32 {
+        match self {
+            Self::Even(width) => width,
+            Self::ByLetters { padding, letter } => padding + letter * words.chars().count() as f32,
+        }
+    }
+}
+
+impl TypesRow {
+    /// The row for `entries`. A phone held upright is too narrow for one line, so its row has
+    /// two. A phone held sideways has the prompt's words right under its cards, so its row lies
+    /// beside the confirm button, under the viewer's life total, with tiles as wide as their
+    /// words need, on two lines where one can't hold the words at a readable size.
+    fn new(prompt: &PromptView, entries: &[String], input: &HudIn) -> Self {
+        let window = input.window.size;
+        let safe = input.window.safe_area;
+        let (tray, _) = input.profile.tray().on_window(window);
+        let gaps = |columns: usize| columns.saturating_sub(1) as f32 * space::S;
+        let height = |lines: usize| lines as f32 * size::TYPE_TILE_HEIGHT + gaps(lines);
+        let (x, width) = (
+            safe.left + space::M,
+            window.width - safe.left - safe.right - 2.0 * space::M,
+        );
+        let half = entries.len().div_ceil(2);
+        let even = |width: f32, columns: usize| {
+            TileWidth::Even(
+                ((width - gaps(columns)) / columns.max(1) as f32).min(size::TYPE_TILE_MAX_WIDTH),
+            )
+        };
+        let Some(metrics) = input.profile.data().hud.floating_prompt else {
+            // The cards of the fan end above the bottom of the tray, which reaches the viewer's
+            // orb.
+            let height = height(1);
+            return Self {
+                area: Rect {
+                    x,
+                    y: tray.bottom() - height,
+                    width,
+                    height,
+                },
+                columns: entries.len(),
+                tile: even(width, entries.len()),
+            };
+        };
+        let dock = (input.profile.slot(SlotName::PromptDock))
+            .filter(|_| window.width > window.height)
+            .map(|slot| slot.rect);
+        let Some(dock) = dock else {
+            return Self {
+                area: Rect {
+                    x,
+                    y: tray.bottom() + space::S,
+                    width,
+                    height: height(2),
+                },
+                columns: half,
+                tile: even(width, half),
+            };
+        };
+        let label = |button: &PromptButton| {
+            let words = input.words.format(&button.label);
+            metrics.text_width(&words, metrics.button_text * input.font_scale)
+                + 2.0 * metrics.button_padding
+        };
+        let confirm = (prompt.buttons.iter().map(label)).fold(metrics.button_min_width, f32::max);
+        let width = dock.right() - confirm - space::S - x;
+        let padding = space::L;
+        // The width each letter of the fullest line can have, on lines of `columns` tiles.
+        let letter = |columns: usize| {
+            (entries.chunks(columns.max(1)))
+                .map(|line| {
+                    let letters: usize = line.iter().map(|words| words.chars().count()).sum();
+                    let room = width - gaps(line.len()) - padding * line.len() as f32;
+                    room / letters.max(1) as f32
+                })
+                .fold(f32::INFINITY, f32::min)
+        };
+        let readable = metrics.character_width * type_style::LOG_TURN.size;
+        let (columns, lines) = if letter(entries.len()) >= readable {
+            (entries.len(), 1)
+        } else {
+            (half, 2)
+        };
+        let height = height(lines);
+        let y = dock.y + (dock.height - size::TYPE_TILE_HEIGHT) / 2.0;
+        Self {
+            area: Rect {
+                x,
+                y: y.min(window.height - safe.bottom - height),
+                width,
+                height,
+            },
+            columns,
+            tile: TileWidth::ByLetters {
+                padding,
+                letter: letter(columns),
+            },
+        }
+    }
+}
+
+/// The box of the row of card types `prompt` shows under a hand looked at, which the prompt's
+/// words keep clear of. None for any other prompt.
+pub(in crate::prompts) fn types_area(prompt: &PromptView, input: &HudIn) -> Option<Rect> {
+    let ShapeBody::Catalog { entries, about, .. } = &prompt.body else {
+        return None;
+    };
+    if about.is_empty() || is_searchable(prompt) {
+        return None;
+    }
+    let entries: Vec<String> = (entries.iter())
+        .map(|entry| input.words.format(entry))
+        .collect();
+    Some(TypesRow::new(prompt, &entries, input).area)
+}
+
+/// The card types as one row of tiles under the cards the prompt holds up
+/// (`ShapeBody::Catalog::about`), laid out by [`TypesRow`].
+fn types_row(
+    prompt: &PromptView,
+    entries: &[String],
+    chosen: Option<u16>,
+    input: &HudIn,
+) -> Element {
+    let small = input.profile.data().hud.floating_prompt.is_some();
+    let TypesRow {
+        area,
+        columns,
+        tile,
+    } = TypesRow::new(prompt, entries, input);
+    let mut tiles = (entries.iter().enumerate()).map(|(index, words)| {
+        let index = u16::try_from(index).unwrap_or(u16::MAX);
+        type_tile(words, index, chosen == Some(index), (tile.of(words), small))
+    });
+    let lines: Vec<Element> = std::iter::from_fn(|| {
+        let line: Vec<Element> = tiles.by_ref().take(columns).collect();
+        (!line.is_empty()).then(|| row().gap(space::S).children(line))
+    })
+    .collect();
+    let mut placed = column()
+        .name(super::NAME)
+        .width(area.width)
+        .gap(space::S)
+        .align_items(Align::Center)
+        .children(lines);
+    placed.layer_depth = LayerDepth::AboveCards;
+    placed.anchor = Some(Anchor::Point(Vec2::new(area.x, area.y), Vec2::ZERO));
+    placed
+}
+
+/// One card type of `types_row`: its icon over its name, ringed while it is the one `chosen`.
+/// `small` is whether the prompt floats over a small window, whose tiles have smaller words.
+fn type_tile(words: &str, index: u16, chosen: bool, (width, small): (f32, bool)) -> Element {
+    let style = if small {
+        type_style::LOG_TURN
+    } else {
+        type_style::BODY
+    };
+    let (face, rim) = entry_colors(chosen);
+    let icon = format!("{{type:{words}}}");
+    let mut tile = Element::new(Role::Button).name(words);
+    tile.style.padding = [space::S; 4];
+    let mut name = text(words)
+        .style(style)
+        .width(width - 2.0 * space::S)
+        .fit(true);
+    name.style.text_align = kit_ui::element::TextAlign::Center;
+    tile.width(width)
+        .height(size::TYPE_TILE_HEIGHT)
+        .justify_content(Justify::Center)
+        .align_items(Align::Center)
+        .child(
+            column()
+                .align_items(Align::Center)
+                .child(text(&icon).style(style))
+                .child(name),
+        )
+        .radius(size::MENU_RADIUS)
+        .background(face)
+        .border((rim, size::TRAY_PILE_BORDER))
+        .color(color::TEXT)
+        .selected(chosen)
+        .on_press(Catalog::message(Click::Entry { index }))
+}
+
+/// The face and the rim of an entry of a short catalog, by whether it is the one chosen.
+fn entry_colors(chosen: bool) -> ([u8; 4], [u8; 4]) {
+    if chosen {
+        (color::ENTRY_CHOSEN, color::HEADING)
+    } else {
+        (color::ENTRY, color::ENTRY_RIM)
+    }
+}
+
 /// One entry in a searchable catalog: gold when `chosen`, highlighted as the active row when
 /// `highlighted`, and sending `Message::Pick` with its session index and visible row.
 fn searchable_entry(
@@ -287,11 +501,7 @@ fn entry(purpose: Purpose, words: &str, index: u16, chosen: bool) -> Element {
     element.style.text = type_style::ENTRY;
     element.style.text_align = kit_ui::element::TextAlign::Center;
     element.style.padding = [space::S, size::ENTRY_PADDING, space::S, size::ENTRY_PADDING];
-    let (face, rim) = if chosen {
-        (color::ENTRY_CHOSEN, color::HEADING)
-    } else {
-        (color::ENTRY, color::ENTRY_RIM)
-    };
+    let (face, rim) = entry_colors(chosen);
     element
         .min_width(size::ENTRY_MIN_WIDTH)
         .min_height(size::ENTRY_HEIGHT)

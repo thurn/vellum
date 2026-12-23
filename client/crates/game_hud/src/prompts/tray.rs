@@ -3,7 +3,7 @@
 //! library searched, a split's two piles, each laid out for as many cards as it must come to
 //! hold, marked as a put-back where the cards go from the hand onto the library, or as a pick
 //! where some are taken out of the library, and the cards a yes or no or a choice among answers
-//! is about, as one pile. And the one beat in which a prompt that holds cards up changes what
+//! is about, as one pile, and the hand looked at before a choice from a list. And the one beat in which a prompt that holds cards up changes what
 //! the table shows,
 //! as the web's `Prompts.#mark` plays it.
 
@@ -176,6 +176,10 @@ impl<'a> Piles<'a> {
                     && modal_selection(prompt).is_none() =>
             {
                 Some(one(about, Kind::Boxes))
+            }
+            // A hand looked at before a choice from a list lies in one row over the list.
+            ShapeBody::Catalog { about, .. } if !about.is_empty() => {
+                Some(one(about, Kind::RevealPick))
             }
             ShapeBody::Split { piles } => match &piles[..] {
                 [first, second] if closed_empty(first) || closed_empty(second) => {

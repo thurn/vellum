@@ -111,6 +111,7 @@ impl Change {
             | Rewrite::Sunburst
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
+            | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
             | Rewrite::EntersTappedUnlessFewLands(_)
             | Rewrite::EntersTappedUnlessYouControl(..)

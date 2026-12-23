@@ -541,6 +541,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::SpellCap { .. }
         | Governed::CastNamed(_)
         | Governed::Counter(_)
+        | Governed::CounterAny
         | Governed::PreventDamage
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
@@ -566,6 +567,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::CastExiledWithThis { .. }
+        | Governed::AttacksOthersIfAble(_)
         | Governed::CastFromLibraryTop { .. }
         | Governed::BlocksIfAble { .. }
         | Governed::AssignsCombatDamage { .. } => ToneAcc::None,

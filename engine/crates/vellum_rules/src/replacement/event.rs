@@ -20,7 +20,7 @@ use vellum_kernel::mutate::Arrival;
 use vellum_kernel::reference::Permanent;
 
 use crate::bitboard::Bitboard;
-use crate::card::{CastingKinds, FaceIx, Subtype};
+use crate::card::{CastingKinds, FaceIx, Keywords, Subtype};
 use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
@@ -96,10 +96,10 @@ pub struct Entry<L: Layout = Small> {
     /// +1/+1 counters on him, where X is the mana value of the returned creature". Zero for a
     /// permanent whose spell returned none, or that was not cast.
     pub returned: L::Count,
-    /// Whether it gains the keywords its "may enter with an additional counter" replacement
-    /// gives when its controller declines the counter: riot's haste (see CR 702.136a). Which
-    /// keywords is read from its face as it arrives, so that every move does not carry them.
-    pub otherwise: Otherwise,
+    /// The keywords it gains because its controller declined a counter it might have entered
+    /// with: riot's haste (see CR 702.136a). They are carried here because the riot may be
+    /// one another permanent grants, which the arriving permanent's face does not say.
+    pub otherwise: Keywords,
     /// Whether the opponent chosen for its tribute had it enter with the tribute counters (see
     /// CR 702.104b), which it remembers ([`Memo::TributePaid`]).
     pub tribute: Tribute,
@@ -112,15 +112,6 @@ pub struct Entry<L: Layout = Small> {
     pub color_spent: [L::Count; 6],
     /// The object or player an Aura spell attaches to as it resolves (see CR 608.3c).
     pub attach: Option<Attachment<L::Slot>>,
-}
-
-/// Whether an arriving permanent gains the keywords its "may enter with an additional
-/// counter" replacement gives otherwise ([`Entry::otherwise`]).
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub enum Otherwise {
-    #[default]
-    No,
-    Gains,
 }
 
 /// Whether tribute was paid for an arriving permanent ([`Entry::tribute`]).
@@ -185,8 +176,8 @@ pub(crate) fn arrive<L: Layout>(
     if !vellum_kernel::Number::is_zero(entry.kicked) {
         s.remember(slot, Memo::Kicked(entry.kicked))?;
     }
-    if entry.otherwise == Otherwise::Gains {
-        super::entry_choice::gain_otherwise(s, t, permanent)?;
+    if !entry.otherwise.is_empty() {
+        super::entry_choice::gain_otherwise(s, t, permanent, entry.otherwise)?;
     }
     if entry.tribute == Tribute::Paid {
         s.remember(slot, Memo::TributePaid)?;

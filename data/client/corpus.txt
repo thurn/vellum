@@ -565,6 +565,11 @@ aquastrand-spider/moves-a-counter-onto-an-entering-creature-pass
 aquastrand-spider/moves-a-counter-onto-an-entering-grizzly-bears
 aquastrand-spider/moves-a-counter-onto-an-entering-grizzly-bears-pass
 aquastrand-spider/without-counters-does-not-trigger-graft
+arachne-psionic-weaver/arachne-naming-artifact-taxes-both-players-artifact-spells
+arachne-psionic-weaver/arachne-naming-artifact-taxes-both-players-artifact-spells-0
+arachne-psionic-weaver/cast-by-web-slinging-arachne-still-taxes-the-chosen-type
+arachne-psionic-weaver/cast-by-web-slinging-arachne-still-taxes-the-chosen-type-0
+arachne-psionic-weaver/cast-by-web-slinging-arachne-still-taxes-the-chosen-type-ways-0
 arbor-colossus/a-creature-becomes-monstrous-once-and-triggers-once
 arbor-colossus/a-creature-becomes-monstrous-once-and-triggers-once-0
 arbor-colossus/a-regenerating-flier-survives-arbor-colossus-becoming-monstrous

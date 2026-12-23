@@ -2829,6 +2829,12 @@ recordings do not show them.
   basic land type."
 - **Words: choosing a card type.** The color chooser shows an icon beside each
   card type. Under "Choose Card Type" it asks "Choose a card type."
+- **Words: choosing a card type after a look at a hand.** When a permanent has
+  its controller look at an opponent's hand and then choose a card type, the
+  prompt holds the hand up as a pick from a library holds its cards up, with the
+  card types in one row of tiles under it. A tile shows the type's icon over its
+  name. A narrow phone window puts the row on two lines. The words are those of
+  any choice of a card type.
 - **Words: choosing among opponents.** With several opponents, the avatar
   chooser offers only opponents. It asks "Choose an opponent." With one opponent
   the choice is automatic.

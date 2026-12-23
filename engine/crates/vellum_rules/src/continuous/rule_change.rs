@@ -38,6 +38,7 @@ mod zone;
 use composed::accepts_composed;
 
 pub(crate) use cast_limit::{CastProbe, prohibits_cast_at_x};
+pub(crate) use counter::protects_abilities;
 pub(crate) use legends::exempt_legends;
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
 pub use player::{cant_gain_life, keeps_unspent_mana, maximum_hand, protected_from_everything};
@@ -171,6 +172,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AbilityCosts(_)
         | Governed::AlternativeCost { .. }
         | Governed::KeyedCost { .. }
+        | Governed::CounterAny
         | Governed::PreventDamage
         | Governed::TakeStep(_)
         | Governed::Player(_)
@@ -181,6 +183,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AttackDespiteDefender(_)
         | Governed::MustAttack(_)
         | Governed::AttacksPlayerIfAble(_)
+        | Governed::AttacksOthersIfAble(_)
         | Governed::Goaded
         | Governed::Alone { .. }
         | Governed::CombatLimit { .. }
@@ -621,17 +624,34 @@ pub fn stays_tapped_in_untap<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Sl
 /// The rule changes the static abilities of the permanent in `slot` make: those of the face
 /// that is up and, of a merged permanent, those of the cards under it (see [CR 702.140e]): "A
 /// mutated permanent has all abilities of each card and token that represents it." The faces
-/// under it are read only in a game with a card that merges.
+/// under it are read only in a game with a card that merges, and the abilities granted to it
+/// only in one with a card that grants a rule change.
 ///
 /// [CR 702.140e]: https://yawgatog.com/resources/magic-rules/#R702140e
 #[inline]
 pub(super) fn object_rules<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Rules {
-    let own = s.definition(slot).rules(t);
+    let mut own = s.definition(slot).rules(t);
     if t.can(Capability::Merges) {
-        own.union(merged_rules(s, t, slot))
-    } else {
-        own
+        own = own.union(merged_rules(s, t, slot));
     }
+    if t.can(Capability::GrantsRule) {
+        own = own.union(granted_rules(s, t, slot));
+    }
+    own
+}
+
+/// The rule changes the abilities granted to the permanent in `slot` make, such as a granted
+/// "This creature attacks each combat if able." ([`object_rules`]). Out of line: only a game
+/// with a card that grants a rule change comes here.
+#[cold]
+#[inline(never)]
+fn granted_rules<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Rules {
+    if s.granted_to(slot) == L::AbilityMask::default() {
+        return Rules::NONE;
+    }
+    s.granted_abilities(t, slot)
+        .filter_map(|(_, ability)| t.rule_id(ability.rule()?))
+        .fold(Rules::NONE, Rules::with)
 }
 
 /// The rule changes the static abilities of the cards under the merged permanent in `slot`
@@ -706,8 +726,8 @@ pub(crate) use super::spell_cost::SpellCosts;
 pub use super::spell_cost::spell_cost;
 
 /// The static ability of the permanent in `slot` that makes the rule change `id`, and its
-/// place among the permanent's abilities: one of the face that is up, or of a card under a
-/// merged permanent ([`State::abilities`]).
+/// place among the permanent's abilities: one of the face that is up, of a card under a merged
+/// permanent, or granted to it ([`State::abilities`]).
 pub(super) fn maker_of<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -715,11 +735,8 @@ pub(super) fn maker_of<L: Layout>(
     id: RuleId,
 ) -> Option<(ObjectAbility, &'static Ability)> {
     let rule = t.rule(id);
-    // The card table refuses a card that grants a rule change (`TableError::Granted`), so
-    // the maker is not a granted ability.
     s.abilities(t, slot).find_map(|(index, ability)| {
-        let makes = !matches!(index, ObjectAbility::Granted(_))
-            && ability.kind() == AbilityKind::Static
+        let makes = ability.kind() == AbilityKind::Static
             && ability
                 .rule()
                 .is_some_and(|named| std::ptr::eq(named, rule));

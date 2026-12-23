@@ -387,6 +387,7 @@ mod milestone_three {
             },
             ShapeBody::Catalog {
                 entries: vec![vellum_messages::Msg::literal("Plains")],
+                about: Vec::new(),
                 mana: None,
                 chosen: None,
             },

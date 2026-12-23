@@ -175,6 +175,7 @@ impl Ability {
                     amount.walk(visit);
                 }
                 Rewrite::PlusAmount(amount) => amount.walk(visit),
+                Rewrite::LookAtHand(players) => players.walk(visit),
                 Rewrite::EnterAsCopy { of, .. } => of.walk(visit),
                 Rewrite::ForEach { filter, .. } => {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));
@@ -331,6 +332,7 @@ impl crate::RuleChange {
             | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
             | Governed::AttacksPlayerIfAble(objects)
+            | Governed::AttacksOthersIfAble(objects)
             | Governed::AssignsCombatDamage {
                 creatures: objects, ..
             }
@@ -392,6 +394,7 @@ impl crate::RuleChange {
             | Governed::CastNamed(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::Player(_)
+            | Governed::CounterAny
             | Governed::PreventDamage
             | Governed::TakeStep(_)
             | Governed::Goaded

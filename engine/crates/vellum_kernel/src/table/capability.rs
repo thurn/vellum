@@ -602,6 +602,15 @@ vellum_card::bit_kinds! {
         /// A permission lasts until its source exiles another card
         /// ([`crate::state::Duration::UntilAnotherExiled`]), so a card's exile ends it.
         UntilAnotherExiled = 150,
+        /// A card grants an ability that asks its permanent's controller as the permanent enters,
+        /// as "Other Spiders you control have riot." does. Any resolution may then put a
+        /// permanent that asks onto the battlefield, and the grants an entering permanent would
+        /// have are read for the choices they give it.
+        GrantsEntryChoice = 151,
+        /// A card grants an ability that makes a rule change, as "It gains 'This creature attacks
+        /// each combat if able.'" does, so the abilities granted to a permanent are read for the
+        /// rules in force.
+        GrantsRule = 152,
     }
     numbers below Capabilities::BITS;
 }

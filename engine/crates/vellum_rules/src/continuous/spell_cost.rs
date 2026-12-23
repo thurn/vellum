@@ -22,7 +22,9 @@ use crate::state::State;
 use crate::table::{Capability, GameTable};
 
 mod changes;
+mod chosen;
 use changes::CostChanges;
+use chosen::has_chosen_value;
 
 /// `cost`, the total cost of the spell `face` would be before the rule changes in force
 /// ([`crate::cast`]'s `spell_cost`), as those that change what casting it costs `player`
@@ -208,8 +210,8 @@ impl<L: Layout> SpellCosts<L> {
             };
             let applies = if !cast_from_its_zone(s, t, player, spell, spells) {
                 false
-            } else if spells == Filter::Chosen(vellum_card::ChosenKind::CardName) {
-                has_chosen_name(s, t, *source, spell, face)
+            } else if let Filter::Chosen(_) = spells {
+                has_chosen_value(s, t, *source, spell, face)
             } else if spells.reads_spell_targets() {
                 let controller = s.derived(*source).controller;
                 targeted(s, t, spells, face, x, *source, controller, chosen(s, spell))
@@ -340,34 +342,6 @@ fn cast_from_zone<L: Layout>(s: &State<L>, player: Seat, spell: L::Slot, spells:
         (Some(object.zone()), s.holds(player, spell))
     };
     from == Some(zone) && (own || zone == Zone::Exile)
-}
-
-/// Checks the name of the spell face being cast. Before casting, that face may differ
-/// from the one the card has in its current zone (see [CR 709.3b]): "While on the stack,
-/// only the characteristics of the half being cast exist." A fused spell has both halves' names
-/// (see [CR 709.4a]): "An object has the chosen name if one of its names is the chosen name."
-/// When showing the cost of a card in hand, check the face whose cost is displayed.
-///
-/// [CR 709.3b]: https://yawgatog.com/resources/magic-rules/#R7093b
-/// [CR 709.4a]: https://yawgatog.com/resources/magic-rules/#R7094a
-#[cold]
-#[inline(never)]
-fn has_chosen_name<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    source: L::Slot,
-    spell: L::Slot,
-    face: &Face,
-) -> bool {
-    s.chosen(source)
-        .and_then(|chosen| chosen.card_name(t))
-        .is_some_and(|name| {
-            if s.object(spell).zone() == Zone::Stack {
-                s.has_name(t, spell, name)
-            } else {
-                s.copiable(spell).has_name_as_spell(t, face, name)
-            }
-        })
 }
 
 /// The dynamic amount, with the object in `slot` as "this". A reduction reads the source's
@@ -589,7 +563,7 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         let Governed::SpellCosts { spells, .. } = t.rule(id).what else {
             unreachable!("a rule change about what a spell costs");
         };
-        if spells == Filter::Chosen(vellum_card::ChosenKind::CardName)
+        if matches!(spells, Filter::Chosen(_))
             || spells.reads_spell_targets()
             || accepts(spells, face, x) && cast_from_its_zone(s, t, player, spell, spells)
         {
@@ -613,8 +587,8 @@ fn changed_cost<L: Layout, S: SymbolCount>(
             };
             if filter::is_for(&rule.players, player, d.controller)
                 && would_be_the_nth(s, t, id, player)
-                && (spells != Filter::Chosen(vellum_card::ChosenKind::CardName)
-                    || has_chosen_name(s, t, slot, spell, face))
+                && (!matches!(spells, Filter::Chosen(_))
+                    || has_chosen_value(s, t, slot, spell, face))
                 && (!spells.reads_spell_targets()
                     || targeted(s, t, spells, face, x, slot, d.controller, chosen(s, spell)))
                 && cost_rule_holds(s, t, slot, id, lost)

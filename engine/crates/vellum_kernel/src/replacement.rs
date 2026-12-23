@@ -13,8 +13,8 @@
 //! Implements: none. Checks whether the engine supports a replacement effect definition.
 
 use vellum_card::{
-    Ability, Behavior, CardDef, Draws, Effect, Objects, Players, Recipients, Replaced, Replacement,
-    Rewrite, Zone,
+    Ability, Behavior, CardDef, ChosenKind, Draws, Effect, Filter, Objects, Players, Recipients,
+    Replaced, Replacement, Rewrite, Types, Zone,
 };
 
 use crate::event::{ReplacementKind, Replaces};
@@ -112,6 +112,23 @@ pub fn replaces_draws(ability: &Ability) -> bool {
     ability.replaces_draws()
 }
 
+/// Whether a permanent can choose a value of `kind` as it enters among those `among` accepts:
+/// a card name, or a card type by a filter of card types alone.
+fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
+    match kind {
+        ChosenKind::CardName => true,
+        ChosenKind::CardType => {
+            matches!(*among, Filter::Types(_) | Filter::Not(&Filter::Types(_)))
+        }
+        ChosenKind::Color
+        | ChosenKind::CreatureType
+        | ChosenKind::Word
+        | ChosenKind::Player
+        | ChosenKind::Opponent
+        | ChosenKind::BasicLandType => false,
+    }
+}
+
 /// The kinds of event the static abilities of a card's faces replace ([`Replaces`]), or the
 /// first replacement of its faces the engine cannot apply. A replacement of how its own
 /// permanent enters is found from the entering object's face, so it adds no kind.
@@ -126,6 +143,23 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             continue;
         };
         match (replaces, rewrite) {
+            // Its controller looks at one opponent's hand as it enters. A land being played asks
+            // what it chooses before it moves (`Pending::EnterChoosing`), so a look made by the
+            // move would come after the choice: no land has one.
+            (Replaced::ThisEnters, Rewrite::LookAtHand(players)) => {
+                if players != Players::EachOpponent {
+                    return Err(Unreplaced::Players);
+                }
+                if def.faces.iter().any(|face| face.types.contains(Types::LAND)) {
+                    return Err(Unreplaced::Rewrite);
+                }
+            }
+            // A value chosen among some offers names by the kind of their cards, or card types.
+            (Replaced::ThisEnters, Rewrite::Choose(kind, Some(among)))
+                if !chooses_among(kind, among) =>
+            {
+                return Err(Unreplaced::Rewrite);
+            }
             (
                 Replaced::ThisEnters,
                 Rewrite::EntersTapped
@@ -276,6 +310,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::Sunburst
                 | Rewrite::ForEach { .. }
                 | Rewrite::Tribute(_)
+                | Rewrite::LookAtHand(_)
                 | Rewrite::MayAddCounter { .. }
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)

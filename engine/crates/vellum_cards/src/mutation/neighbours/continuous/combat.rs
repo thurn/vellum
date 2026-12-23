@@ -296,6 +296,13 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             }
             out
         }
+        G::AttacksOthersIfAble(o) => objects_of(o, G::AttacksOthersIfAble)
+            .into_iter()
+            .filter(|(_, what)| {
+                matches!(what, G::AttacksOthersIfAble(Objects::All { filter, .. })
+                    if !filter.needs_a_resolution())
+            })
+            .collect(),
         G::Alone {
             attack,
             block,

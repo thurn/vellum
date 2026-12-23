@@ -9,12 +9,17 @@
 //!
 //! Implements: none. Classifies combat rule changes described by card definitions.
 
-use vellum_card::{Assigns, Governed, Objects, Players, RuleChange, When};
+use vellum_card::{Assigns, Governed, Objects, Players, RuleChange, When, Zone};
 
+use super::filters::of_a_permanent;
 use super::{RuleKind, Unchecked};
 
 /// [`RuleKind::of`] for a combat requirement, restriction or cost to attack: the shapes the
 /// combat declarations find, each made with [`When::AsUsual`].
+#[allow(
+    clippy::too_many_lines,
+    reason = "every combat rule change is classified explicitly"
+)]
 pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
     if rule.when != When::AsUsual {
         return Err(Unchecked::Rule);
@@ -67,6 +72,17 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
             Ok(RuleKind::MustAttack)
         }
         Governed::AttacksPlayerIfAble(_) => Err(Unchecked::Players),
+        // Of the creatures on the battlefield as attackers are declared, so the filter reads
+        // nothing of the resolution that started it.
+        Governed::AttacksOthersIfAble(Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) => {
+            if !of_a_permanent(filter) {
+                return Err(Unchecked::Filter);
+            }
+            for_controller(rule, RuleKind::AttacksOthers)
+        }
         // Of the creature an effect goads, never of a static ability's ([`super::registration::named_by`]).
         Governed::Goaded => for_controller(rule, RuleKind::Goaded),
         Governed::Alone {
@@ -102,6 +118,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // limit for some players only.
         Governed::MustBlock(_)
         | Governed::MustAttack(_)
+        | Governed::AttacksOthersIfAble(_)
         | Governed::Alone { .. }
         | Governed::CombatLimit { .. }
         | Governed::CastSpells(_)
@@ -118,6 +135,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::AttackOrBlock(_)
         | Governed::ActivateAbilities { .. }
         | Governed::Counter(_)
+        | Governed::CounterAny
         | Governed::PreventDamage
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)

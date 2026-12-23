@@ -218,7 +218,7 @@ pub(crate) fn paying_to_enter<L: Layout>(
 /// instead, with that move's own replacements applied, or none for a card in that graveyard
 /// already. What it chose as it would have entered is forgotten.
 fn declined<L: Layout>(
-    s: &State<L>,
+    s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     m: Move<L>,

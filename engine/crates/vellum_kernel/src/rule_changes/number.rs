@@ -98,7 +98,7 @@ fn number_for(
                 || matches!(
                     rule.what,
                     Governed::SpellCosts {
-                        spells: Filter::Chosen(vellum_card::ChosenKind::CardName),
+                        spells: Filter::Chosen(_),
                         ..
                     }
                 ) =>
@@ -115,6 +115,9 @@ fn number_for(
         {
             Err(Unchecked::Rule)
         }
+        // The players found with the layers are read for an effect's entries alone, one for each
+        // time an effect started the requirements.
+        (true, true) if kind == RuleKind::AttacksOthers => Err(Unchecked::Rule),
         // A static ability's combat rule is found on the creature with it or the one it is
         // attached to, never on a creature another object names. "Can't be blocked by ...",
         // "except by ..." and "by more than ..." may be said of the creatures a filter accepts

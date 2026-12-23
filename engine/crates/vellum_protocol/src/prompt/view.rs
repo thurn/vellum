@@ -394,6 +394,11 @@ pub enum ShapeBody {
     /// One entry of a list.
     Catalog {
         entries: Vec<Msg>,
+        /// The cards the player looked at just before this choice, which the prompt holds up
+        /// over the entries: "look at an opponent's hand, then choose a card type". Empty for
+        /// any other list.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        about: Vec<ObjectId>,
         /// The entry chosen, by index.
         chosen: Option<u16>,
         /// The catalog is a one-press mana choice when this is present.

@@ -566,9 +566,8 @@ def queue_answer(
         variable = exporter.player(pick["player"])
         name = variable[0].upper() + variable[1:]
         exporter.emit(f"setChoice({who}, {java_string(name)});")
-    elif action.get("purpose", p.purpose) == "basic-land-type" and what == "Named":
-        exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
-    elif action.get("purpose", p.purpose) == "card-type" and what == "Named":
+    elif purpose_of(action, p) in ("basic-land-type", "card-type") and what == "Named":
+        xmage_commander.queue_looked_at_opponent(exporter, who, source)
         exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
     elif action.get("purpose", p.purpose) == "creature-type" and what == "Named":
         exporter.emit(f"setChoice({who}, {java_string(creature_type(pick['name']))});")

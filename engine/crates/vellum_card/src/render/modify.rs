@@ -241,6 +241,7 @@ impl Ctx {
         let mut clauses = Vec::new();
         let mut predicates = Vec::new();
         let mut said_becoming = false;
+        let mut after_grant = false;
         let mut said = 0;
         for (at, &modification) in modifications.iter().enumerate() {
             if at < said || self.said_by_keyword_grant(modification, modifications) {
@@ -268,6 +269,15 @@ impl Ctx {
                 }
                 continue;
             }
+            // "It gains "[ability]" and "[ability]"": two granted abilities share one verb.
+            if let (Modification::Grant(ix), true, Some(last)) =
+                (modification, after_grant, predicates.last_mut())
+            {
+                last.push_str(" and ");
+                last.push_str(&self.granted(ix));
+                continue;
+            }
+            after_grant = matches!(modification, Modification::Grant(_));
             match self.part(objects, modification, &who, plural) {
                 Said::Clause(clause) => clauses.push(clause),
                 Said::Predicate(predicate) => predicates.push(predicate),

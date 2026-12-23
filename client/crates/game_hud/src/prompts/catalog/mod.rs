@@ -8,6 +8,8 @@
 mod view;
 mod wheel;
 
+pub(super) use view::types_area;
+
 /// The name of the catalog's container.
 pub const NAME: &str = "catalog";
 
@@ -125,9 +127,11 @@ impl Catalog {
         Message::Click(click)
     }
 
-    /// The marks and arrows the client draws itself for the prompt `shown`, which was `was`: none,
-    /// since a catalog is about no object.
-    pub(super) fn own(_shown: Option<Shown>, _was: Option<Shown>, _steps: &mut Steps) {}
+    /// What the client draws itself for the prompt `shown`, which was `was`: the cards looked at
+    /// before the choice, held up in the tray. A catalog marks no object.
+    pub(super) fn own(shown: Option<Shown>, was: Option<Shown>, steps: &mut Steps) {
+        super::tray::lift(shown, was, steps);
+    }
 }
 
 impl Feature for Catalog {

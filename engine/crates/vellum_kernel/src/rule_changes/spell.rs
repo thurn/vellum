@@ -13,7 +13,10 @@ use super::{RuleKind, Unchecked};
 /// priced where the mana cost is, and no code does that yet.
 pub(super) fn of_cost(what: Governed, spells: Filter) -> Result<RuleKind, Unchecked> {
     if matches!(what, Governed::SpellCosts { .. })
-        && spells == Filter::Chosen(vellum_card::ChosenKind::CardName)
+        && matches!(
+            spells,
+            Filter::Chosen(vellum_card::ChosenKind::CardName | vellum_card::ChosenKind::CardType)
+        )
     {
         return Ok(RuleKind::SpellCost);
     }

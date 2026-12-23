@@ -135,6 +135,15 @@ pub enum Governed {
     ///
     /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
     Counter(Objects),
+    /// Countering any spell or ability, as "Spells and abilities can't be countered." says
+    /// ([CR 701.6a]): "To counter a spell or ability means to cancel it, removing it from the
+    /// stack." Made with [`When::Never`], and the players control the protected spells and
+    /// abilities. One with no legal target left still doesn't resolve ([CR 608.2b]), because
+    /// the rules remove it and nothing counters it.
+    ///
+    /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    CounterAny,
     /// Preventing damage. With `When::Never` for each player, "Damage can't be prevented"
     /// (see [CR 615.12]). This also stops protection from preventing damage. Protection's
     /// targeting restrictions still apply (see [CR 702.16b]).
@@ -348,6 +357,17 @@ pub enum Governed {
     /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     /// [CR 111.2]: https://yawgatog.com/resources/magic-rules/#R1112
     AttacksPlayerIfAble(Objects),
+    /// "Each creature attacks each combat if able and attacks a player other than you if
+    /// able": two requirements of each creature a filter accepts, whoever controls it
+    /// ([CR 508.1d]), one obeyed by attacking and one by attacking a player other than the
+    /// rule's player. They are goad's requirements without the designation (see
+    /// [CR 701.15b]). A resolving effect starts it, with [`When::AsUsual`] for "you", and
+    /// the declaration of attackers finds the creatures, so one that enters later has the
+    /// requirements too.
+    ///
+    /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
+    /// [CR 701.15b]: https://yawgatog.com/resources/magic-rules/#R70115b
+    AttacksOthersIfAble(Objects),
     /// "You may cast [filter] spells from the top of your library": the top card of the
     /// library of each player it applies to may be cast if the filter accepts it, with its
     /// normal timing and costs (see CR 601.3). The filter reads the spell's own
@@ -485,6 +505,7 @@ impl Governed {
             | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
             | Governed::AttacksPlayerIfAble(objects)
+            | Governed::AttacksOthersIfAble(objects)
             | Governed::Alone {
                 creatures: objects, ..
             }
@@ -497,6 +518,7 @@ impl Governed {
             | Governed::EnterFromZone { .. }
             | Governed::TakeStep(_)
             | Governed::ActivateAbilities { .. }
+            | Governed::CounterAny
             | Governed::PreventDamage
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
@@ -702,6 +724,9 @@ impl RuleChange {
                 let keyword = keyword.words().0.to_lowercase();
                 format!("casting {} with {keyword}", spells(filter))
             }
+            (Governed::CounterAny, _) => {
+                "with spells and abilities that can't be countered".to_owned()
+            }
             (Governed::PreventDamage, _) => "unable to prevent damage".to_owned(),
             (Governed::Player(changes), _) => player_words(changes),
             (Governed::MaximumHandSize(HandSize::Set(n)), _) => {
@@ -721,6 +746,7 @@ impl RuleChange {
                 | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)
                 | Governed::AttacksPlayerIfAble(_)
+                | Governed::AttacksOthersIfAble(_)
                 | Governed::Goaded
                 | Governed::Alone { .. }
                 | Governed::CombatLimit { .. }

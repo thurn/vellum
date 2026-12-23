@@ -88,6 +88,22 @@ static RIOT_COPIER: CardDef = card(
     }],
 );
 
+/// An enchantment with "Creatures you control have riot.", the shape of Rhythm of the Wild.
+static RIOT_GIVER: CardDef = card(
+    "Test Riot Giver",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        has_mana_cost: true,
+        abilities: &[Ability::static_ability(&LayerSpec {
+            affected: permanents(Filter::All(&[ANY_CREATURE, Filter::Whose(&Players::You)])),
+            condition: None,
+            modifications: &[Modification::grant(0)],
+        })],
+        grants: &[Ability::riot()],
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &BEAR,
@@ -97,6 +113,7 @@ static CARDS: CardTable = CardTable::new(&[
     &GRAFTER,
     &STURDY_GRAFTER,
     &RIOT_COPIER,
+    &RIOT_GIVER,
 ]);
 const DECK: &Decklist = &[
     (30, "Test Land"),
@@ -107,6 +124,7 @@ const DECK: &Decklist = &[
     (2, "Test Grafter"),
     (1, "Test Sturdy Grafter"),
     (1, "Test Riot Copier"),
+    (2, "Test Riot Giver"),
 ];
 
 fn game() -> Game {
@@ -223,6 +241,59 @@ fn riot_entering_as_a_copy_of_something_else_asks_nothing() {
     g.pick(Opt::Object(bear));
     let d = g.current();
     assert_ne!(d.prompt.purpose, Purpose::EntryCounter, "{d:?}");
+}
+
+/// A creature that will have riot from another permanent's static ability has it as it enters
+/// (see CR 614.12), so its controller chooses the counter or haste.
+#[test]
+fn a_granted_riot_asks_as_the_creature_enters() {
+    for counter in [true, false] {
+        let mut g = game();
+        g.give(g.me, RIOT_GIVER.name, Zone::Battlefield);
+        let bear = cast_named(&mut g, BEAR.name);
+        answer(&mut g, Purpose::EntryCounter, counter);
+        assert_eq!(plus_ones(&g, bear), u32::from(counter));
+        assert_eq!(hasty(&mut g, bear), !counter);
+    }
+}
+
+/// Each instance of riot works separately (see CR 702.136b): one printed and one granted ask
+/// twice, and one can give the counter and the other haste.
+#[test]
+fn a_printed_and_a_granted_riot_ask_twice() {
+    let mut g = game();
+    g.give(g.me, RIOT_GIVER.name, Zone::Battlefield);
+    let rioter = cast_named(&mut g, RIOTER.name);
+    asked(&mut g, Purpose::EntryCounter);
+    g.pick(Opt::Yes);
+    answer(&mut g, Purpose::EntryCounter, false);
+    assert_eq!(plus_ones(&g, rioter), 1);
+    assert!(hasty(&mut g, rioter));
+}
+
+/// Two permanents that grant riot give two instances of it, so both counters can be taken.
+#[test]
+fn two_granted_riots_ask_twice() {
+    let mut g = game();
+    g.give(g.me, RIOT_GIVER.name, Zone::Battlefield);
+    g.give(g.me, RIOT_GIVER.name, Zone::Battlefield);
+    let bear = cast_named(&mut g, BEAR.name);
+    asked(&mut g, Purpose::EntryCounter);
+    g.pick(Opt::Yes);
+    answer(&mut g, Purpose::EntryCounter, true);
+    assert_eq!(plus_ones(&g, bear), 2);
+    assert!(!hasty(&mut g, bear));
+}
+
+/// An opponent's permanent that grants riot to its controller's creatures gives none to mine.
+#[test]
+fn an_opponents_grant_of_riot_asks_nothing() {
+    let mut g = game();
+    g.give(g.them, RIOT_GIVER.name, Zone::Battlefield);
+    let bear = cast_named(&mut g, BEAR.name);
+    settle(&mut g);
+    assert_eq!(plus_ones(&g, bear), 0);
+    assert!(!hasty(&mut g, bear));
 }
 
 #[test]

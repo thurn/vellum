@@ -279,6 +279,7 @@ fn color() -> Worked {
                 entries: ["White", "Blue", "Black", "Red", "Green"]
                     .map(Msg::literal)
                     .into(),
+                about: Vec::new(),
                 mana: None,
                 chosen: Some(1),
             },

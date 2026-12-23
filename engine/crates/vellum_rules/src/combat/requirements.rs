@@ -15,7 +15,7 @@
 //! Implements: CR 702.111b
 
 use super::attack_cost::{self, AttackCosts, AttackSource};
-use super::attacks_player;
+use super::{attacks_others, attacks_player};
 use super::{banding, can_block, eligible_attackers, eligible_blockers_with};
 use crate::actions::goad;
 use crate::bitboard::Bitboard;
@@ -65,6 +65,7 @@ pub(super) fn attack_options<L: Layout>(
     let costs = costs.as_ref();
     let has_requirement = !(t.rules_of(RuleKind::MustAttack))
         .union(t.rules_of(RuleKind::Goaded))
+        .union(t.rules_of(RuleKind::AttacksOthers))
         .is_empty()
         && !costs.is_some_and(AttackCosts::waives);
 
@@ -312,8 +313,9 @@ fn block_limit<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u8 {
 }
 
 /// Number of requirements `slot` can obey by attacking: its `MustAttack` requirements, if it
-/// is goaded those of each player who goaded it, and of its requirements to attack some players
-/// this turn those that attacking the best of the defending players obeys
+/// is goaded those of each player who goaded it, those an effect makes of every creature
+/// ([`attacks_others`]), and of its requirements to attack some players those that attacking the
+/// best of the defending players obeys
 /// ([`goad::obeyed_by_attacking`]).
 #[cold]
 #[inline(never)]
@@ -323,14 +325,18 @@ fn must_attack_count<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> R
         .expect("fewer rule changes than fit in u32");
     let goaded = !on.common(t.rules_of(RuleKind::Goaded)).is_empty();
     let toward_players = attacks_player::count(t, on);
-    if goaded || toward_players > 0 {
-        count -= toward_players;
+    let others = attacks_others::count(s, t, slot);
+    if goaded || toward_players > 0 || others > 0 {
+        count = count - toward_players + others;
         let goaders = if goaded {
             goad::goaders_of(s, t, slot)
         } else {
             crate::PlayerSet::default()
         };
-        let toward = |player| attacks_player::obeyed_by(s, t, slot, on, player);
+        let toward = |player| {
+            attacks_player::obeyed_by(s, t, slot, on, player)
+                + attacks_others::obeyed_by(s, t, slot, player)
+        };
         count += goad::obeyed_by_attacking(s, t, goaders, toward)?;
     }
     Ok(u8::try_from(count).unwrap_or(u8::MAX))

@@ -98,6 +98,11 @@ impl Capability {
         if !face.grants.is_empty() {
             found |= Capability::Grants.bit();
         }
+        let grants_choice = (face.grants.iter())
+            .any(|a| a.replacement().is_some_and(|r| r.rewrite.asks_as_enters()));
+        found |= Capabilities::when(grants_choice, Capability::GrantsEntryChoice);
+        let grants_rule = face.grants.iter().any(|a| a.rule().is_some());
+        found |= Capabilities::when(grants_rule, Capability::GrantsRule);
         let gives_triggers = (0..face.grants.len()).any(|i| {
             face.grants[i].trigger().is_some() && crate::listener::given_by_exception(face, i)
         });

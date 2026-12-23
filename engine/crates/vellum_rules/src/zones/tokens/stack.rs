@@ -11,7 +11,7 @@ use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::query::Copiable;
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// Whether a batch of identical tokens with copiable values `what` may be represented as one
 /// stacked pool slot in layout `L`.
@@ -27,6 +27,10 @@ use crate::table::GameTable;
 )]
 pub(crate) fn can_stack<L: Layout>(t: &GameTable, what: &Copiable<L>) -> bool {
     if !L::Multiplicity::SUPPORTED || !t.batches() {
+        return false;
+    }
+    // Each token granted riot asks its controller about its own counter as it enters.
+    if t.can(Capability::GrantsEntryChoice) {
         return false;
     }
     if !what.may_replace(t).is_empty() || !what.rules(t).is_empty() {

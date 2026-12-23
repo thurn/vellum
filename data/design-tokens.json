@@ -1029,6 +1029,14 @@
         "value": 6,
         "note": "The vertical padding of the search field in the compact card-name search panel."
       },
+      "TYPE_TILE_HEIGHT": {
+        "value": 48,
+        "note": "The height of a card type's tile in the row under a hand looked at, its icon over its name."
+      },
+      "TYPE_TILE_MAX_WIDTH": {
+        "value": 124,
+        "note": "The most width of a card type's tile, at which a row of eight clears the stack on a desktop."
+      },
       "ENTRY_HEIGHT": {
         "value": 52,
         "note": "The height of a catalog entry: `.stage-entry`'s `height`."
