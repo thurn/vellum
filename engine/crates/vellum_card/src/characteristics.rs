@@ -156,6 +156,9 @@ impl Colors {
         Colors::GREEN,
     ];
 
+    /// All five colors: "a 2/2 Elemental creature token that's all colors".
+    pub const ALL: Colors = Colors(0b1_1111);
+
     /// Each color's name, as `EACH` lists them.
     pub const NAMES: [&str; 5] = ["White", "Blue", "Black", "Red", "Green"];
 }

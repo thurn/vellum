@@ -78,10 +78,8 @@ fn the_expert_scores_enormous_power_and_loyalty() {
     for seed in 0..4 {
         let (t, mut s) = huge(seed);
         let mut x = Scratch::new();
-        let mut agents: [ExpertAgent<Large>; 2] = [
-            ExpertAgent::new(&t, seed * 2),
-            ExpertAgent::new(&t, seed * 2 + 1),
-        ];
+        let mut agents = [seed * 2, seed * 2 + 1]
+            .map(|agent_seed| Box::new(ExpertAgent::<Large>::new(&t, agent_seed)));
         let mut asked = [AgentDecision(0); 2];
         for _ in 0..DECISIONS {
             let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {

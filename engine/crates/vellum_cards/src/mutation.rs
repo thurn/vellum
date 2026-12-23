@@ -46,6 +46,12 @@ use neighbours::mutants;
 /// why. An entry a scenario kills fails its card's check too, so the list stays current.
 pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
+        "Stolen Uniform",
+        "ability 1, trigger player",
+        "Players::EachOpponent",
+        "a player loses control of a permanent only when another player gains it, and every other player is an opponent",
+    ),
+    (
         "The Endstone",
         "ability 1",
         "round down",

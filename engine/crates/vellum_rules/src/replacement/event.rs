@@ -119,6 +119,21 @@ pub struct Entry<L: Layout = Small> {
     pub changed: &'static [vellum_card::Modification],
 }
 
+impl<L: Layout> Entry<L> {
+    /// How a token that a replacement effect adds to the tokens entering this way enters
+    /// ([`vellum_card::Rewrite::PlusToken`]): as they do, but with nothing that is each other
+    /// token's own, its face, its size, its abilities or what it is attached to.
+    fn of_added(self) -> Entry<L> {
+        Entry {
+            tapped: self.tapped,
+            attacking: self.attacking,
+            controller: self.controller,
+            counters: self.counters,
+            ..Entry::default()
+        }
+    }
+}
+
 /// Whether tribute was paid for an arriving permanent ([`Entry::tribute`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Tribute {
@@ -488,9 +503,13 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     // attached to a card in a graveyard: a game with none asks neither below.
     let auras = t.subtypes().has(Subtype::Aura).possible();
     let mut prepare = |s: &mut State<L>, slot| {
+        let from = s.object(slot).zone();
+        // A token a replacement effect added to those of the batch (see CR 614.1a).
+        let added = from == Zone::Nowhere && sink.added.contains(slot);
+        let entry = if added { entry.of_added() } else { entry };
         let mut proposal = replacement::Move {
             slot,
-            from: s.object(slot).zone(),
+            from,
             to,
             entry,
             cast: reasons.ordinary == Reason::Resolve,

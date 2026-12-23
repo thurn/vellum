@@ -284,6 +284,9 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
+            | Rewrite::EntersUntapped
+            | Rewrite::PlusToken(_)
+            | Rewrite::WinFlips
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
@@ -310,6 +313,25 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::EntersUnless { .. }
             | Rewrite::EnterAsCopy { .. } => true,
         })
+}
+
+/// Whether an effect has the land in `slot` enter untapped if `player` plays its face `face`
+/// ("Lands you control enter untapped."), for the plan of mana: one it can't work out in the
+/// room it has counts as none.
+fn told_to_untap<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: crate::card::FaceIx,
+) -> bool {
+    use crate::replacement::event::Entry;
+    let entry = Entry {
+        face,
+        controller: Some(player),
+        ..Entry::default()
+    };
+    crate::replacement::told_to_enter_untapped(s, t, slot, entry).unwrap_or(false)
 }
 
 /// What the rest of the turn may ask of `player`'s mana (§10): the mana costs of the cards in
@@ -358,7 +380,7 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
             if land_drop
                 && face.playable()
                 && face.types.intersects(Types::LAND)
-                && enters_untapped(s, t, player, face)
+                && (enters_untapped(s, t, player, face) || told_to_untap(s, t, player, slot, f))
                 && let ManaFace::Plain { kinds, amount, .. } = t.facts(card, f).mana
                 && !ahead.lands.iter().any(|&l| l == (kinds, amount))
             {

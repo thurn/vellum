@@ -259,6 +259,28 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             ) => {
                 mask = mask | ReplacementKind::Counters;
             }
+            // "Lands you control enter untapped": applied after the other effects of how a
+            // permanent enters.
+            (
+                Replaced::Enters {
+                    not_cast: false, ..
+                },
+                Rewrite::EntersUntapped,
+            ) => {
+                mask = mask | ReplacementKind::Counters | ReplacementKind::EntersUntapped;
+            }
+            (Replaced::Mill(players), Rewrite::Plus(n)) if n > 0 => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::Mill;
+            }
+            (Replaced::GainLife(players), Rewrite::Multiply(n)) if n > 1 => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::LifeGain;
+            }
+            (Replaced::CoinFlips { players, .. }, Rewrite::WinFlips) => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::CoinFlips;
+            }
             // Dredge works from a graveyard, not the battlefield, so it adds no kind to the
             // mask the layers fold over permanents: the game's table says whether any card has
             // it ([`crate::table::Capability::Dredge`]).
@@ -303,6 +325,10 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 }
                 mask = mask | ReplacementKind::Tokens;
             }
+            (Replaced::Tokens { players, .. }, Rewrite::PlusToken(_)) => {
+                reads_players(players)?;
+                mask = mask | ReplacementKind::Tokens;
+            }
             (Replaced::Tokens { players, .. }, Rewrite::Plus(n)) if n > 0 => {
                 if !reads(&players) {
                     return Err(Unreplaced::Players);
@@ -339,11 +365,15 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Replaced::DamageTo(_)
                 | Replaced::DamageToThis
                 | Replaced::Tokens { .. }
+                | Replaced::Mill(_)
+                | Replaced::GainLife(_)
+                | Replaced::CoinFlips { .. }
                 | Replaced::Counters { .. },
                 Rewrite::None
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
                 | Rewrite::EntersTapped
+                | Rewrite::EntersUntapped
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst
@@ -363,6 +393,8 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
                 | Rewrite::PlusAmount(_)
+                | Rewrite::PlusToken(_)
+                | Rewrite::WinFlips
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll

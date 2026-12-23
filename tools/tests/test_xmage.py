@@ -996,6 +996,46 @@ def test_coin_flips_replay_vellums_results() -> None:
     assert "resolveTop(2, PhaseStep.UPKEEP, playerB);" in lines
 
 
+def test_a_land_that_may_enter_tapped_answers_xmages_order_where_lands_enter_untapped() -> (
+    None
+):
+    """XMage asks whether a land's own effect or "Lands you control enter untapped." applies
+    first, and then for the life a land may ask. A land that never enters tapped asks neither.
+    """
+    emitted: list[str] = []
+    stand_in = SimpleNamespace(
+        cards=SimpleNamespace(
+            oracle={
+                "Minstrel": "Lands you control enter untapped.",
+                "Royal City": "This land enters tapped.",
+                "Foundry": "As this land enters, you may pay 2 life. If you don't, it enters tapped.",
+            }
+        ),
+        setup={
+            "players": [
+                {"battlefield": [{"card": "Minstrel"}]},
+                {"battlefield": []},
+            ]
+        },
+        player=lambda seat: "playerA" if seat == 0 else "playerB",
+        emit=emitted.append,
+    )
+    exporter: xmage.Exporter = cast(xmage.Exporter, stand_in)
+
+    def lines(seat: int, card: str) -> list[str]:
+        emitted.clear()
+        xmage_guards.order_entering_untapped(exporter, seat, card)
+        return list(emitted)
+
+    assert lines(0, "Royal City") == ['setChoice(playerA, "Royal City");']
+    assert lines(0, "Foundry") == [
+        'setChoice(playerA, "Foundry");',
+        "setChoice(playerA, false);",
+    ]
+    assert lines(0, "Island") == []
+    assert lines(1, "Royal City") == []
+
+
 def test_die_rolls_replay_vellums_results() -> None:
     dump = json.loads(FIXTURE.read_text())
     entry = next(

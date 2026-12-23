@@ -13,6 +13,9 @@ use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
+mod happening;
+use happening::{replacement_destination, shuffled_instead};
+
 impl Ctx {
     /// What "enters tapped unless you control" asks for. Oracle text says "other" of a count
     /// of two or more and "a" of one: "three or more other Islands", "an Island".
@@ -46,6 +49,14 @@ impl Ctx {
                 )]
             }
             (_, Rewrite::EntersTapped) => vec![format!("{this} enters tapped")],
+            (
+                Replaced::Mill(_) | Replaced::GainLife(_) | Replaced::CoinFlips { .. },
+                Rewrite::Plus(_) | Rewrite::Multiply(_) | Rewrite::WinFlips,
+            )
+            | (Replaced::Tokens { .. }, Rewrite::PlusToken(_))
+            | (Replaced::Enters { .. }, Rewrite::EntersUntapped) => {
+                vec![self.replaced_happening(replaces, rewrite)]
+            }
             (_, Rewrite::EntersPrepared) => vec![format!("{this} enters prepared")],
             (_, Rewrite::BecomesDay) => vec![format!(
                 "if it's neither day nor night, it becomes day as {this} enters"
@@ -203,6 +214,9 @@ impl Ctx {
                 | Replaced::DamageTo(_)
                 | Replaced::DamageToThis
                 | Replaced::Tokens { .. }
+                | Replaced::Mill(_)
+                | Replaced::GainLife(_)
+                | Replaced::CoinFlips { .. }
                 | Replaced::Counters { .. },
                 Rewrite::None
                 | Rewrite::ToZone(_)
@@ -214,6 +228,9 @@ impl Ctx {
                 | Rewrite::Multiply(_)
                 | Rewrite::PlusAmount(_)
                 | Rewrite::Plus(_)
+                | Rewrite::PlusToken(_)
+                | Rewrite::EntersUntapped
+                | Rewrite::WinFlips
                 | Rewrite::Madness
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
@@ -392,7 +409,7 @@ impl Ctx {
     }
 
     /// The player who would draw, named in the singular.
-    fn would_draw(&mut self, players: Players) -> String {
+    pub(super) fn would_draw(&mut self, players: Players) -> String {
         match players {
             Players::EachPlayer => "a player".to_owned(),
             Players::EachOpponent => "an opponent".to_owned(),
@@ -432,6 +449,9 @@ impl Ctx {
             | Replaced::BeginTurn
             | Replaced::Damage(_)
             | Replaced::DamageTo(_)
+            | Replaced::Mill(_)
+            | Replaced::GainLife(_)
+            | Replaced::CoinFlips { .. }
             | Replaced::DamageToThis => String::new(),
         }
     }
@@ -661,6 +681,9 @@ impl Count {
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::EntersTapped
+            | Rewrite::EntersUntapped
+            | Rewrite::PlusToken(_)
+            | Rewrite::WinFlips
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
@@ -698,40 +721,4 @@ fn card_type_among(among: &Filter) -> String {
     } else {
         "a card type".to_owned()
     }
-}
-
-/// What a replacement does when it changes where an object goes.
-fn replacement_destination(zone: Zone) -> String {
-    match zone {
-        Zone::Exile => "exile it instead".to_owned(),
-        zone @ (Zone::Library
-        | Zone::Hand
-        | Zone::Battlefield
-        | Zone::Graveyard
-        | Zone::Stack
-        | Zone::Nowhere
-        | Zone::Merged
-        | Zone::Command) => {
-            format!("put it into its owner's {} instead", zone_name(zone))
-        }
-    }
-}
-
-/// "If Darksteel Colossus would be put into a graveyard from anywhere, reveal Darksteel
-/// Colossus and shuffle it into its owner's library instead."
-fn shuffled_instead(this: &str, zone: Zone) -> String {
-    let place = match zone {
-        Zone::Exile => "exile".to_owned(),
-        Zone::Library
-        | Zone::Hand
-        | Zone::Battlefield
-        | Zone::Graveyard
-        | Zone::Stack
-        | Zone::Nowhere
-        | Zone::Merged
-        | Zone::Command => with_article(zone_name(zone)),
-    };
-    format!(
-        "if {this} would be put into {place} from anywhere, reveal {this} and shuffle it into its owner's library instead"
-    )
 }

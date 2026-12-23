@@ -269,6 +269,7 @@ impl Ctx {
                 self.dealt_damage_text(trigger, to, combat)
             }
             TriggerEvent::CountersPut(kind) => self.counters_put_text(trigger, kind),
+            TriggerEvent::ControlChanges { from } => self.control_changes_text(trigger, from),
             TriggerEvent::LastCounterRemoved(kind) => {
                 let object = match trigger.subject {
                     Subject::AttachedTo => self.attached_to(),
@@ -597,6 +598,7 @@ impl Ctx {
             TriggerEvent::Exploits => "the exploited creature",
             TriggerEvent::PlaysLand => "that land",
             TriggerEvent::Leaves
+            | TriggerEvent::ControlChanges { .. }
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesUntapped
@@ -653,17 +655,6 @@ impl Ctx {
             TriggerEvent::DealsDamage { to, .. } => damage::damaged(to),
         }
         .to_owned()
-    }
-
-    /// "Transforms into [name]" or "enters or transforms into [name]", naming the face with the
-    /// ability.
-    pub(super) fn transforms_into(&self, event: TriggerEvent) -> String {
-        let enters = if matches!(event, TriggerEvent::EntersOrTransformsInto) {
-            "enters or "
-        } else {
-            ""
-        };
-        format!("{enters}transforms into {}", self.name)
     }
 
     /// What happens to the object: "enters", "dies", "leaves the battlefield", "attacks", "deals combat damage to a
@@ -765,6 +756,7 @@ impl Ctx {
             TriggerEvent::BecomesMonstrous => "becomes monstrous".to_owned(),
             TriggerEvent::AbilityTriggers { .. }
             | TriggerEvent::PlayerAttacks(_)
+            | TriggerEvent::ControlChanges { .. }
             | TriggerEvent::PlaysLand
             | TriggerEvent::Step(_)
             | TriggerEvent::FirstStep(_)

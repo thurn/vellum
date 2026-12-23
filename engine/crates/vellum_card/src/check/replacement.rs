@@ -20,6 +20,7 @@ impl Scope<'_> {
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
                 | Rewrite::EntersTapped
+                | Rewrite::EntersUntapped
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst
@@ -57,6 +58,8 @@ impl Scope<'_> {
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
+                | Rewrite::PlusToken(_)
+                | Rewrite::WinFlips
                 | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)

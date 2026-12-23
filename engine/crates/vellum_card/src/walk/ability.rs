@@ -99,6 +99,9 @@ impl Ability {
             {
                 filter.walk(visit);
             }
+            if let crate::TriggerEvent::ControlChanges { from } = trigger.event {
+                from.walk(visit);
+            }
             if let crate::TriggerEvent::AttacksWithOther(filter) = trigger.event {
                 filter.walk(visit);
             }
@@ -132,7 +135,10 @@ impl Ability {
                 Replaced::Draw(players, _)
                 | Replaced::DrawOfAny(players)
                 | Replaced::DamageTo(players)
-                | Replaced::Tokens { players, .. },
+                | Replaced::Tokens { players, .. }
+                | Replaced::Mill(players)
+                | Replaced::GainLife(players)
+                | Replaced::CoinFlips { players, .. },
             ) => {
                 players.walk(visit);
             }
@@ -196,6 +202,7 @@ impl Ability {
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
                 | Rewrite::EntersTapped
+                | Rewrite::EntersUntapped
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersUnless { .. }
@@ -207,6 +214,8 @@ impl Ability {
                 | Rewrite::Choose(..)
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
+                | Rewrite::PlusToken(_)
+                | Rewrite::WinFlips
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Madness

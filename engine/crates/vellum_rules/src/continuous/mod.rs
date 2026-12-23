@@ -19,6 +19,7 @@ mod bound;
 mod by_choice;
 pub mod combat_rules;
 mod control;
+pub(crate) mod control_changes;
 mod grants;
 pub(crate) mod land_plays;
 pub mod layers;

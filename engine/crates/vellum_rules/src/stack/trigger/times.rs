@@ -78,6 +78,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::RingTempted { .. }
         | MatchedEvent::Acted { .. }
         | MatchedEvent::TappedForMana { .. }
+        | MatchedEvent::ControlChanged { .. }
         | MatchedEvent::DealtTotal { .. } => 1,
     }
 }
@@ -222,6 +223,10 @@ pub(super) fn batch<L: Layout>(
         }
         MatchedEvent::Block { blocker } => {
             pair_count(source, blocker, &trigger.subject, ms, members(blocker)).saturating_mul(base)
+        }
+        // Each token of a stack that changed control is a permanent of its own.
+        MatchedEvent::ControlChanged { object, .. } => {
+            pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)
         }
         // One attacker of a declaration, matched against "whenever a creature you control
         // attacks" (`attack::fire_each`).

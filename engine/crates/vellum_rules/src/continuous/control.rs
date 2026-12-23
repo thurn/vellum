@@ -6,7 +6,7 @@
 use vellum_card::{Modification, Objects};
 use vellum_kernel::reference::{Permanent, Permanents};
 
-use super::{layers, start};
+use super::{control_changes, layers, start};
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -93,6 +93,7 @@ pub(super) fn change_control<L: Layout>(
             let (game, resolution) = run.resolving();
             give_control(game, resolution, permanent, player, duration)?;
         }
+        control_changes::changed(run.game())?;
     }
     Ok(true)
 }
@@ -153,6 +154,7 @@ pub(crate) fn exchange_instruction<L: Layout>(
         let object = permanent.into();
         game.settle(Event::GainControl { object, player })?;
     }
+    control_changes::changed(game)?;
     let mut exchanged = Bitboard::single(a.slot());
     exchanged.insert(b.slot());
     Ok(Outcome::acted_on(game.state, exchanged))

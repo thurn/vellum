@@ -99,6 +99,9 @@ fn copy_to_enter<L: Layout>(
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
                 | Rewrite::EntersTapped
+                | Rewrite::EntersUntapped
+                | Rewrite::PlusToken(_)
+                | Rewrite::WinFlips
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Sunburst

@@ -513,7 +513,7 @@ fn expert_combat_sim_attacks_million_token_stack_with_attack_all() {
     s.set_summoning_sick(perm, false);
     vellum_engine::rederive(&mut s, &t).unwrap();
 
-    let mut agents = [ExpertAgent::new(&t, 42), ExpertAgent::new(&t, 43)];
+    let mut agents = [42, 43].map(|seed| Box::new(ExpertAgent::new(&t, seed)));
     let mut decision_ix = 0u32;
     let mut attacked_with_stack = false;
 
@@ -593,7 +593,7 @@ fn expert_combat_sim_handles_over_i32_max_life_power_and_mana() {
     vellum_engine::rederive(&mut s, &t).unwrap();
 
     let mut x = Scratch::<Large>::new();
-    let mut agents = [ExpertAgent::new(&t, 7), ExpertAgent::new(&t, 8)];
+    let mut agents = [7, 8].map(|seed| Box::new(ExpertAgent::new(&t, seed)));
     let mut steps = 0u32;
     let mut saw_attacker = false;
     let mut saw_blocker = false;

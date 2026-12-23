@@ -23,7 +23,7 @@ use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
 use crate::replacement::event::{self, Entry, Event, Reason};
 use crate::resolution::Resolution;
-use crate::state::{AttackTarget, TARGETS, Zone};
+use crate::state::{AttackTarget, State, TARGETS, Zone};
 use crate::table::GameTable;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
@@ -126,6 +126,9 @@ fn create_batch<L: Layout>(
     if game.state.has_departures() && !game.state.players().contains(controller) {
         return Ok(Bitboard::EMPTY);
     }
+    // The tokens of another kind that an effect adds to these ("those tokens plus a 1/1 green
+    // Frog creature token").
+    let mut added = crate::replacement::AddedTokens::<L>::new();
     // Every caller creates tokens from an effect, so `by_effect` is true.
     let count = crate::replacement::tokens(
         game,
@@ -134,6 +137,7 @@ fn create_batch<L: Layout>(
             count,
             by_effect: true,
         },
+        &mut added,
     )?;
     let copied = crate::replacement::copies_instead(game, controller, count)?;
     let (s, t) = (&mut *game.state, game.table);
@@ -193,7 +197,13 @@ fn create_batch<L: Layout>(
     }
     let entry = Entry { face, ..entry };
     let (to, reason) = (Zone::Battlefield, Reason::Created);
-    event::move_batch(s, t, game.sink, tokens, to, reason, entry)?;
+    if !added.is_empty() {
+        game.sink.added = make_added(s, t, game.sink, controller, &added, tokens)?;
+        tokens |= game.sink.added;
+    }
+    let moved = event::move_batch(s, t, game.sink, tokens, to, reason, entry);
+    game.sink.added = Bitboard::EMPTY;
+    moved?;
     // An Aura token that could not enter attached was never created (see CR 303.4i).
     let tokens = if entry.attach.is_some() {
         tokens.filter(|slot| s.object(slot).zone() == Zone::Battlefield)
@@ -202,6 +212,52 @@ fn create_batch<L: Layout>(
     };
     game.settle(Event::TokensCreated { controller, tokens })?;
     Ok(tokens)
+}
+
+/// Makes the tokens that replacement effects add to `beside`, the tokens an effect creates, each
+/// kind in its count and in slots of their own. They enter with the others, as one event: "those
+/// tokens plus a 1/1 green Frog creature token are created instead" (see [CR 614.1a]): "Effects
+/// that use the word “instead” are replacement effects." Returns them.
+///
+/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+#[cold]
+#[inline(never)]
+fn make_added<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut event::Sink<L>,
+    controller: Seat,
+    added: &[(vellum_card::AddedToken, L::Count)],
+    beside: Bitboard<L::Slot>,
+) -> Result<Bitboard<L::Slot>, Full> {
+    let mut made = Bitboard::EMPTY;
+    for &(token, count) in added {
+        let what = predefined(t, token.0);
+        let count = vellum_kernel::UnsignedNumber::to_u64(count);
+        let stacked = count > 1 && stack::can_stack(t, &what);
+        for _ in 0..if stacked { 1 } else { count } {
+            let free = |s: &State<L>| {
+                L::Slot::pool().find(|&slot| {
+                    s.object(slot).zone() == Zone::Nowhere
+                        && !beside.contains(slot)
+                        && !made.contains(slot)
+                })
+            };
+            let slot = if let Some(slot) = free(s) {
+                slot
+            } else {
+                reclaim_token_slots(s, t, sink)?;
+                free(s).ok_or(Full::here())?
+            };
+            if stacked {
+                s.make_token_stack(t, slot, controller, what, count)?;
+            } else {
+                s.make_token(t, slot, controller, what)?;
+            }
+            made.insert(slot);
+        }
+    }
+    Ok(made)
 }
 
 /// Creates `count` tokens with the copiable values `what` under `controller`'s control, tapped and

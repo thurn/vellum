@@ -124,6 +124,7 @@ pub(super) fn resolve_sequence<L: Layout>(
             Effect::Mill { player, count: amt } => {
                 if !amount_is_invariant(&amt)
                     || replaces.replaces(ReplacementKind::Move)
+                    || replaces.replaces(ReplacementKind::Mill)
                     || t.listens_anywhere().hears(EventKind::PutIntoGraveyard)
                 {
                     return Ok(BatchOutcome::PeelOne);

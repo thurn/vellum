@@ -132,7 +132,8 @@ impl CardDef {
     /// Calls `visit` with every token and emblem the effect data of the card's faces
     /// creates ([`Effect::CreateTokens`],
     /// [`Effect::Amass`], [`Effect::GetEmblem`], the Ring's emblems of an [`Effect::RingTempts`]
-    /// ([`crate::designations::RING_LEVELS`]), and the token of an [`Effect::Keyword`], such
+    /// ([`crate::designations::RING_LEVELS`]), the token a replacement adds
+    /// ([`crate::Rewrite::PlusToken`]), and the token of an [`Effect::Keyword`], such
     /// as fabricate's Servo): what the card must list among what it creates ([`CardDef::tokens`])
     /// for a game to have them.
     pub fn creates(&self, visit: &mut dyn FnMut(&'static CardDef)) {
@@ -151,8 +152,20 @@ impl CardDef {
         let visit = std::cell::RefCell::new(visit);
         for face in self.faces {
             // A modal spell's modes hold their own effects, which may create too.
-            let effects = face.abilities.iter().chain(face.grants);
-            for effect in effects.flat_map(crate::Ability::data_effects) {
+            let abilities = face.abilities.iter().chain(face.grants);
+            if !emblems_only {
+                // "Those tokens plus a 1/1 green Frog creature token are created instead."
+                for ability in abilities.clone() {
+                    if let Some(crate::Replacement {
+                        rewrite: crate::Rewrite::PlusToken(token),
+                        ..
+                    }) = ability.replacement()
+                    {
+                        (visit.borrow_mut())(token.0);
+                    }
+                }
+            }
+            for effect in abilities.flat_map(crate::Ability::data_effects) {
                 effect.any(&|instruction| {
                     if let Effect::GetEmblem { emblem: made, .. } = *instruction {
                         (visit.borrow_mut())(made);

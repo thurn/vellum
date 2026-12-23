@@ -309,6 +309,42 @@ impl Ctx {
         }
     }
 
+    /// "Whenever an opponent gains control of a permanent from you", or with any player gaining
+    /// it, "when you lose control of that Equipment this turn"
+    /// ([`Trigger::control_changes`]).
+    pub(super) fn control_changes_text(&mut self, trigger: &Trigger, from: Players) -> String {
+        let kind = Kind::Permanent;
+        let (word, what) = match trigger.subject {
+            Subject::Carried(filter) => (
+                "when",
+                format!("that {}", self.noun(filter, kind).singular(kind)),
+            ),
+            Subject::Another(filter) => (
+                "whenever",
+                format!("another {}", self.noun(filter, kind).singular(kind)),
+            ),
+            Subject::A(filter) => ("whenever", self.noun(filter, kind).indefinite(kind)),
+            Subject::AttachedTo => ("whenever", self.attached_to()),
+            Subject::This | Subject::ThisOr(_) | Subject::AttackingYouOrYourPlaneswalkers => {
+                ("when", self.this.clone())
+            }
+        };
+        let this_turn = if trigger.this_turn { " this turn" } else { "" };
+        if trigger.whose == Players::EachPlayer {
+            let (who, third) = self.trigger_player(from);
+            let lose = if third { "loses" } else { "lose" };
+            return format!("{word} {who} {lose} control of {what}{this_turn}");
+        }
+        let (who, third) = self.trigger_player(trigger.whose);
+        let gain = if third { "gains" } else { "gain" };
+        let from = if from == Players::EachPlayer {
+            String::new()
+        } else {
+            format!(" from {}", self.trigger_player(from).0)
+        };
+        format!("{word} {who} {gain} control of {what}{from}{this_turn}")
+    }
+
     /// Whose step it is: "your upkeep", "each opponent's upkeep", "each end step", and for
     /// a delayed trigger "the next end step", "your next main phase" or "that turn's end step"
     /// (CR 603.7).
@@ -415,6 +451,17 @@ impl Ctx {
         } else {
             ""
         }
+    }
+
+    /// "Transforms into [name]" or "enters or transforms into [name]", naming the face with the
+    /// ability.
+    pub(in crate::render) fn transforms_into(&self, event: TriggerEvent) -> String {
+        let enters = if matches!(event, TriggerEvent::EntersOrTransformsInto) {
+            "enters or "
+        } else {
+            ""
+        };
+        format!("{enters}transforms into {}", self.name)
     }
 }
 

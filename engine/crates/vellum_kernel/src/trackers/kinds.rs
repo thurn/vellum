@@ -227,6 +227,10 @@ kinds! {
         ///
         /// [CR 404.1]: https://yawgatog.com/resources/magic-rules/#R4041
         CardsLeftGraveyard = "cards that left their graveyard this turn" => None,
+        /// The times an instruction had the player flip one or more coins this turn, for "the
+        /// first time you flip one or more coins each turn". Kept only in a game with
+        /// [`Capability::FirstFlipsEachTurn`].
+        CoinsFlipped = "times coins were flipped this turn" => None,
     }
 }
 

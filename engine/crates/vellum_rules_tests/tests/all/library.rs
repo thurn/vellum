@@ -782,7 +782,7 @@ fn any_player_flips_a_coin_for_any_source() {
     let mut results = [0, 0];
     for _ in 0..32 {
         let mut game = Game::new(&mut s, &t, &mut x.events);
-        let won = coins::flip(&mut game, flipper, source).unwrap();
+        let won = coins::flip(&mut game, flipper, source, false).unwrap();
         results[usize::from(won)] += 1;
         let told: Vec<Event> = x.events.drain().collect();
         let flip = Event::CoinFlip {

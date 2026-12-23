@@ -68,6 +68,9 @@ fn gain_events<L: Layout>(
     if rules && !rule_change::life_can_rise(game.state, game.table, player) {
         return Ok(());
     }
+    // "If you would gain life, you gain twice that much life instead", after the test of whether
+    // the player can gain life at all (CR 119.7).
+    let amount = crate::replacement::life_gained(game, player, amount)?;
     let e = game.state.gain_life(player, amount)?;
     let first = rules && !game.state.turn_flagged(TurnFlag::LifeGained, player);
     if rules && amount > L::Life::ZERO {

@@ -28,7 +28,7 @@ pub use rule_change::{
 
 mod replacement;
 pub use replacement::{
-    ChosenKind, DamageMatch, Draws, EntryAction, Replaced, Replacement, Rewrite,
+    AddedToken, ChosenKind, DamageMatch, Draws, EntryAction, Replaced, Replacement, Rewrite,
 };
 
 /// A static ability's continuous effect: what it affects, when, and how

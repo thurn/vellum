@@ -166,7 +166,8 @@ pub enum Memo<L: Layout = Small> {
     /// controller: what the next results are compared with to find a permanent whose
     /// controller a static ability changed ([`State::note_control_changes`]). Kept only in a
     /// game with a card whose static ability changes control
-    /// ([`crate::Capability::StaticControl`]).
+    /// ([`crate::Capability::StaticControl`]) or whose ability triggers on a control change
+    /// ([`crate::event::EventKind::ControlChanged`]).
     ControlledBy(Seat),
     /// This creature was tapped to convoke the spell named by the link, or the permanent that
     /// spell became as it resolved (see [CR 702.51a]). Written only in a game with a card

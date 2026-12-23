@@ -13,7 +13,7 @@ use crate::PlayerSet;
 use crate::actions::attach;
 use crate::bitboard::Bitboard;
 use crate::card::{Keywords, Subtype, Supertypes, Types};
-use crate::continuous::{layers, rule_change};
+use crate::continuous::{control_changes, layers, rule_change};
 use crate::decision::{Outcome, StallReason};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -104,8 +104,14 @@ fn before_state_actions<L: Layout>(
         crate::turn::day_night::settle(s, t, sink)?;
     }
     crate::game::designations::check_permanents(s, t, sink)?;
-    if t.can(Capability::StaticControl) {
-        note_control_changes(s, t)?;
+    // A change of control by a static ability, or by an effect that ended, shows only in the
+    // layer results, which [`check`] has refreshed. This check comes whenever a player would get
+    // priority (see CR 704.3), so every change is noted before a player can attack with the
+    // permanent or activate its abilities. It is not made in `layers::refresh`: code added to
+    // the recompute's path changes how the compiler inlines it, which cost the rollout benchmark
+    // 1.5% of its instructions.
+    if t.can(Capability::StaticControl) || control_changes::listened(t) {
+        control_changes::note(s, t)?;
     }
     // An effect "until you lose control of the spell or the permanent it becomes" (see
     // CR 702.62a) ends here, before any player gets priority, once the object's controller has
@@ -176,26 +182,6 @@ fn annihilate_counters<L: Layout>(
         removed = true;
     }
     Ok(removed)
-}
-
-/// Marks the permanents whose controller a static ability changed since the last check as
-/// not continuously controlled since their controller's most recent turn began
-/// ([`State::note_control_changes`], see CR 302.6): such a change shows only in the layer
-/// results. [`check`] calls it after refreshing them, in a game with a card whose static
-/// ability changes control, and comes whenever a player would get priority (CR 704.3), so
-/// every change is noted before a player can attack with the permanent or activate its
-/// abilities. Out of line, and not in `layers::refresh`: code added to the recompute's path
-/// changes how the compiler inlines it, which cost the rollout benchmark 1.5% of its
-/// instructions. A permanent with echo whose controller changed now owes its echo cost (see
-/// CR 702.30a), in a game with a card that has echo.
-#[cold]
-#[inline(never)]
-fn note_control_changes<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
-    if t.can(Capability::Echo) {
-        crate::keywords::echo::note_control_changes(s, t)
-    } else {
-        s.note_control_changes()
-    }
 }
 
 /// The illegal attachments to detach and the completed Sagas to sacrifice.

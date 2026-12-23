@@ -233,6 +233,14 @@ pub enum MatchedEvent<L: Layout> {
         object: ObjectRef<L>,
         player: Seat,
     },
+    /// `object`, a permanent, came under the control of `to`, having been under that of `from`
+    /// (see CR 613.1b): raised by the rules behind [`EventKind::ControlChanged`], from the
+    /// controllers the layer results give.
+    ControlChanged {
+        object: ObjectRef<L>,
+        from: Seat,
+        to: Seat,
+    },
     /// `player` played `object`, a land or a spell, from the zone `from` (see CR 701.18b): from
     /// [`Event::as_played`] only. A land's player is the permanent's controller, which the
     /// event does not say.
@@ -284,6 +292,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Acted { .. } => EventKind::Acted,
             Self::TappedForMana { .. } => EventKind::TappedForMana,
             Self::Played { .. } => EventKind::Played,
+            Self::ControlChanged { .. } => EventKind::ControlChanged,
             Self::DealtTotal { .. } => EventKind::DealtTotal,
         }
     }

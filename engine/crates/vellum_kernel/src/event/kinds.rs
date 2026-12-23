@@ -180,6 +180,11 @@ vellum_card::bit_kinds! {
         /// about to leave ([`crate::event::MatchedEvent::PlayerLost`]), only in a game whose cards
         /// listen to it.
         PlayerLost = 41,
+        /// A permanent coming under the control of another player than before: no
+        /// [`crate::event::Event`] says it, so the rules match it once the layer results show
+        /// it ([`crate::event::MatchedEvent::ControlChanged`]), only in a game whose cards
+        /// listen to it.
+        ControlChanged = 42,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;
@@ -308,6 +313,16 @@ vellum_card::bit_kinds! {
         /// that one of a graveyard only, as "exile it instead", leaves entering alone. Each
         /// such card also has [`ReplacementKind::Move`].
         Entry,
+        /// Milling (`vellum_card`'s `Replaced::Mill`).
+        Mill,
+        /// Gaining life (`vellum_card`'s `Replaced::GainLife`).
+        LifeGain,
+        /// Flipping coins (`vellum_card`'s `Replaced::CoinFlips`).
+        CoinFlips,
+        /// Lands or other permanents entering untapped whatever would have them enter tapped
+        /// (`vellum_card`'s `Rewrite::EntersUntapped`), so that no player is asked to pay life
+        /// for that. Each such card also has [`ReplacementKind::Counters`].
+        EntersUntapped,
     }
     /// The kind's bit in a [`Replaces`] mask.
     const fn bit(self) -> u64;

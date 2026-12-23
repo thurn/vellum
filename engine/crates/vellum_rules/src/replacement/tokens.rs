@@ -6,7 +6,7 @@
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
 use vellum_card::prompt::{Place, Purpose};
-use vellum_card::{Prompt, Span};
+use vellum_card::{AddedToken, Prompt, Span};
 use vellum_kernel::{Number, UnsignedNumber};
 
 use crate::bitboard::Bitboard;
@@ -31,8 +31,13 @@ pub(crate) struct Tokens<L: Layout> {
     pub by_effect: bool,
 }
 
+/// The tokens of other kinds that replacement effects create beside those an effect creates
+/// ([`Rewrite::PlusToken`]), and how many of each. A list that is empty without allocating, as
+/// it is in every game without such an effect.
+pub(crate) type AddedTokens<L> = Vec<(AddedToken, <L as Layout>::Count)>;
+
 /// Applies the replacement effects of token creation to `proposal` and returns the number of
-/// tokens to create.
+/// tokens to create. The tokens of other kinds to create with them are put in `added`.
 ///
 /// Gated on [`ReplacementKind::Tokens`]: while no permanent on the battlefield replaces token
 /// creation, the proposal's count is returned after one test of [`State::replacing`].
@@ -43,6 +48,7 @@ pub(crate) struct Tokens<L: Layout> {
 pub(crate) fn tokens<L: Layout>(
     game: &mut Game<'_, L>,
     proposal: Tokens<L>,
+    added: &mut AddedTokens<L>,
 ) -> Result<L::Count, Full> {
     if !game
         .state()
@@ -54,7 +60,7 @@ pub(crate) fn tokens<L: Layout>(
     if !proposal.by_effect || proposal.count.is_zero() {
         return Ok(proposal.count);
     }
-    replaced(game, proposal)
+    replaced(game, proposal, added)
 }
 
 /// Whether every replacement effect of token creation on the battlefield multiplies the
@@ -86,6 +92,8 @@ pub(super) enum Change {
     Multiply(u8),
     /// Adds N to the count.
     Plus(u8),
+    /// Adds a token of another kind beside those counted ([`Rewrite::PlusToken`]).
+    PlusToken(AddedToken),
 }
 
 impl Change {
@@ -94,6 +102,7 @@ impl Change {
         match self {
             Change::Multiply(m) => n.checked_mul(m.into()).ok_or(Full::here()),
             Change::Plus(m) => n.checked_add(m.into()).ok_or(Full::here()),
+            Change::PlusToken(_) => Ok(n),
         }
     }
 
@@ -102,11 +111,14 @@ impl Change {
         match rewrite {
             Rewrite::Multiply(n) => Some(Change::Multiply(n)),
             Rewrite::Plus(n) => Some(Change::Plus(n)),
+            Rewrite::PlusToken(token) => Some(Change::PlusToken(token)),
             Rewrite::PlusAmount(_)
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::EntersTapped
+            | Rewrite::EntersUntapped
+            | Rewrite::WinFlips
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
@@ -169,7 +181,8 @@ pub(super) type Applied<L> =
 /// now be applicable) until there are no more left to apply." None of these is a
 /// self-replacement effect or changes control, copies or turns a face (CR 616.1a to 616.1d),
 /// so any may be chosen ([CR 616.1e]): "Any of the applicable replacement and/or prevention
-/// effects may be chosen."
+/// effects may be chosen." An effect that adds a token applies once to the event, so never to
+/// the token it added.
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
@@ -177,7 +190,11 @@ pub(super) type Applied<L> =
 /// [CR 616.1f]: https://yawgatog.com/resources/magic-rules/#R6161f
 #[cold]
 #[inline(never)]
-fn replaced<L: Layout>(game: &mut Game<'_, L>, mut p: Tokens<L>) -> Result<L::Count, Full> {
+fn replaced<L: Layout>(
+    game: &mut Game<'_, L>,
+    mut p: Tokens<L>,
+    added: &mut AddedTokens<L>,
+) -> Result<L::Count, Full> {
     let mut applied = Applied::<L>::default();
     while !p.count.is_zero() {
         let found = candidates(game.state(), game.table(), p, applied.as_slice())?;
@@ -186,6 +203,16 @@ fn replaced<L: Layout>(game: &mut Game<'_, L>, mut p: Tokens<L>) -> Result<L::Co
         };
         applied.push(Some((c.slot, c.ability)))?;
         p.count = c.change.apply(p.count)?;
+        match c.change {
+            // "Twice that many of those tokens" doubles the tokens another effect added before.
+            Change::Multiply(_) => {
+                for (_, count) in added.iter_mut() {
+                    *count = c.change.apply(*count)?;
+                }
+            }
+            Change::PlusToken(token) => added.push((token, L::Count::ONE)),
+            Change::Plus(_) => {}
+        }
     }
     Ok(p.count)
 }
@@ -241,7 +268,7 @@ pub(super) fn choose<L: Layout>(
 ) -> Result<Option<Candidate<L::Slot>>, Full> {
     let found = || found.iter().flatten().copied();
     let has_mul = found().any(|c| matches!(c.change, Change::Multiply(_)));
-    let has_plus = found().any(|c| matches!(c.change, Change::Plus(_)));
+    let has_plus = found().any(|c| matches!(c.change, Change::Plus(_) | Change::PlusToken(_)));
     if !has_mul || !has_plus {
         return Ok(found().next());
     }

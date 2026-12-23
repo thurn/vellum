@@ -103,6 +103,11 @@ pub struct Sink<L: Layout = Small> {
     /// library: the permanent's other cards go there and its commander cards to the command
     /// zone. Kept as `chosen` is, from the choice until the batch has moved.
     pub parted: L::Queue<(L::Slot, Zone), 2>,
+    /// The tokens of the batch under way that a replacement effect added to those an effect
+    /// creates (`vellum_card`'s `Rewrite::PlusToken`): they enter as the others do, tapped,
+    /// attacking or with counters, but have none of what is each other token's own. Empty but
+    /// while they enter.
+    pub added: Bitboard<L::Slot>,
 }
 
 /// The scopes a sink had open, which [`Sink::save_scopes`] took.
@@ -202,6 +207,7 @@ impl<L: Layout> Sink<L> {
             applied: Default::default(),
             taker: None,
             parted: Default::default(),
+            added: Bitboard::EMPTY,
         }
     }
 

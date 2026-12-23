@@ -100,12 +100,8 @@ impl Ctx {
             &subtypes
         };
         let (one, many) = if let (Some(power), Some(toughness)) = (face.power, face.toughness) {
-            let colors = words::colors_in_pair_order(face.defined_colors());
-            let colors = if colors.is_empty() {
-                "colorless".to_owned()
-            } else {
-                words::list(&colors, "and")
-            };
+            let all_colors = face.defined_colors() == crate::Colors::ALL;
+            let colors = said_first(face.defined_colors());
             let types = words::types(face.types.minus(Types::KINDRED)).join(" ");
             // CR 111.3: "The spell or ability that creates a token may define the values of
             // any number of characteristics for the token."
@@ -137,24 +133,25 @@ impl Ctx {
                 supertypes.push(' ');
             }
             let size = size.map_or_else(|| format!("{power}/{toughness}"), str::to_owned);
-            let named = format!("{adjectives}{supertypes}{size} {colors} {subtypes} {types}");
+            let named = format!("{adjectives}{supertypes}{size} {colors}{subtypes} {types}");
+            let (is_all, are_all) = said_last(all_colors);
             // A token the effect names, as "create Marit Lage, a legendary 20/20 black Avatar
             // creature token" does. One the effect doesn't name is named by its subtypes and
             // the word "Token" (CR 111.4), which the text doesn't say.
             if token.name != format!("{subtypes} Token") && count == Amount::Fixed(1) {
-                if supertypes.is_empty() && colors == "white, blue, black, red, and green" {
+                if supertypes.is_empty() && all_colors {
                     let token_of = format!("{adjectives}{size} {subtypes} {types} token");
                     return all_colors_named(&token_of, token.name, &keywords);
                 }
                 return format!(
                     "{}, {}",
                     token.name,
-                    with_article(&format!("{named} token{with}"))
+                    with_article(&format!("{named} token{is_all}{with}"))
                 );
             }
             (
-                format!("{named} token{with}"),
-                format!("{named} tokens{with}"),
+                format!("{named} token{is_all}{with}"),
+                format!("{named} tokens{are_all}{with}"),
             )
         } else if subtypes.is_empty()
             // A token named by the effect, not by its subtypes (CR 111.4). A Role is made by
@@ -187,6 +184,7 @@ impl Ctx {
         }
         self.count_of(count, &one, &many)
     }
+
     /// A token without power and toughness that the effect names: "a colorless artifact token
     /// named [name] with "..."", with its subtypes before its card types. The singular and the
     /// plural, without an article or a count.
@@ -278,4 +276,26 @@ fn all_colors_named(token: &str, name: &str, keywords: &[String]) -> String {
         "{} named {name} that's all colors{has}",
         with_article(token)
     )
+}
+
+/// The colors that a token's text says before its subtypes, with a space after them. "A 2/2
+/// Elemental creature token that's all colors" says its five colors last ([`said_last`]).
+fn said_first(colors: crate::Colors) -> String {
+    let named = words::colors_in_pair_order(colors);
+    if named.is_empty() {
+        "colorless ".to_owned()
+    } else if colors == crate::Colors::ALL {
+        String::new()
+    } else {
+        format!("{} ", words::list(&named, "and"))
+    }
+}
+
+/// What the text of one token and of several says after "token" when they have all five colors.
+fn said_last(all_colors: bool) -> (&'static str, &'static str) {
+    if all_colors {
+        (" that's all colors", " that are all colors")
+    } else {
+        ("", "")
+    }
 }

@@ -3,6 +3,10 @@
 use super::TriggerEvent;
 
 impl PartialEq for TriggerEvent {
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one exhaustive match, an arm per entry that holds something"
+    )]
     #[inline]
     #[allow(
         clippy::too_many_lines,
@@ -41,6 +45,9 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::AttacksWith(a) => matches!(other, TriggerEvent::AttacksWith(b) if a == b),
             TriggerEvent::AttacksWithOther(a) => {
                 matches!(other, TriggerEvent::AttacksWithOther(b) if a == b)
+            }
+            TriggerEvent::ControlChanges { from: a } => {
+                matches!(other, TriggerEvent::ControlChanges { from: b } if a == b)
             }
             TriggerEvent::Takes(a) => matches!(other, TriggerEvent::Takes(b) if a == b),
             TriggerEvent::Room(a) => matches!(other, TriggerEvent::Room(b) if a == b),
@@ -140,6 +147,7 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::Room(room) => room.name.hash(h),
             TriggerEvent::Chapter { first, last } => (first, last).hash(h),
             TriggerEvent::PutIntoGraveyard { from } => from.hash(h),
+            TriggerEvent::ControlChanges { from } => from.hash(h),
             TriggerEvent::Blocks { what: by }
             | TriggerEvent::BecomesBlocked { by }
             | TriggerEvent::BlocksOrBecomesBlocked { by } => {

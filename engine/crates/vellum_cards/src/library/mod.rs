@@ -25,6 +25,7 @@ pub mod combat_damage_dealt;
 pub mod combat_roles;
 mod constrained_choices;
 pub mod continuous;
+pub mod control_changes;
 pub mod copies;
 pub mod costs;
 pub mod counter_clauses;
@@ -72,6 +73,7 @@ pub mod one_object;
 pub mod paid;
 pub mod pawprints;
 pub mod references;
+pub mod replaced_events;
 pub mod replacement;
 pub mod resolving_choices;
 pub mod retarget;
@@ -141,6 +143,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     combat_damage_dealt::BY_CARD,
     combat_roles::BY_CARD,
     continuous::BY_CARD,
+    control_changes::BY_CARD,
     copies::BY_CARD,
     costs::BY_CARD,
     counter_clauses::BY_CARD,
@@ -185,6 +188,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     paid::BY_CARD,
     pawprints::BY_CARD,
     references::BY_CARD,
+    replaced_events::BY_CARD,
     replacement::BY_CARD,
     resolving_choices::BY_CARD,
     retarget::BY_CARD,

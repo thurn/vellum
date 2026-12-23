@@ -3,7 +3,7 @@
 //!
 //! Implements: none. It matches events for the delayed triggers `stack::delayed_triggers` owns.
 
-use vellum_card::{ChosenKind, Subject};
+use vellum_card::{ChosenKind, Subject, Trigger};
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::listener::{AttackTrigger, ClassifiedTrigger};
@@ -16,7 +16,7 @@ use crate::card::Words;
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Reason};
-use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo, Zone};
+use crate::state::{DelayedTrigger, ObjectRef, PendingTrigger, State, TriggerInfo, Zone};
 use crate::table::GameTable;
 
 /// Matches `e`, an event other than a step's beginning, against each waiting delayed ability, and
@@ -63,7 +63,7 @@ pub(super) fn match_delayed<L: Layout>(
             i += 1;
             continue;
         };
-        if classified.kind() != e.kind() {
+        if classified.kind() != e.kind() || of_another(&d, trigger, e) {
             i += 1;
             continue;
         }
@@ -149,6 +149,13 @@ pub(super) fn match_delayed<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// Whether `e` is a control change of another permanent than the one `d` carries: "When you lose
+/// control of that Equipment this turn" is about that Equipment alone.
+fn of_another<L: Layout>(d: &DelayedTrigger<L>, trigger: &Trigger, e: &MatchedEvent<L>) -> bool {
+    matches!(*e, MatchedEvent::ControlChanged { object, .. }
+        if matches!(trigger.subject, Subject::Carried(_)) && d.info.object != Some(object))
 }
 
 /// Matches the permanents of one event that are about to leave the battlefield against each

@@ -1,0 +1,124 @@
+//! The words of a replacement of milling, gaining life, flipping coins and entering untapped, of
+//! one that adds a token, and of one that changes where an object goes.
+
+use super::super::Ctx;
+use super::super::filters::{Kind, zone_name};
+use super::super::words::{number, with_article};
+use crate::continuous::{Replaced, Rewrite};
+use crate::effect::{Amount, Players};
+use crate::ids::Zone;
+
+impl Ctx {
+    /// "If an opponent would mill one or more cards, they mill that many cards plus four
+    /// instead", "if you would gain life, you gain twice that much life instead", "if one or
+    /// more tokens would be created under your control, those tokens plus a 1/1 green Frog
+    /// creature token are created instead", "lands you control enter untapped" and "the first
+    /// time you flip one or more coins each turn, those coins come up heads and you win those
+    /// flips".
+    pub(super) fn replaced_happening(&mut self, replaces: Replaced, rewrite: Rewrite) -> String {
+        match (replaces, rewrite) {
+            (Replaced::Mill(players), Rewrite::Plus(n)) => {
+                let (who, they) = self.who_would(players);
+                format!(
+                    "if {who} would mill one or more cards, {they} mill that many cards plus {} \
+                     instead",
+                    number(n)
+                )
+            }
+            (Replaced::GainLife(players), Rewrite::Multiply(n)) => {
+                let (who, they) = self.who_would(players);
+                let times = if n == 2 {
+                    "twice".to_owned()
+                } else {
+                    format!("{} times", number(n))
+                };
+                format!("if {who} would gain life, {they} gain {times} that much life instead")
+            }
+            (Replaced::Tokens { players, .. }, Rewrite::PlusToken(token)) => {
+                let under = if players == Players::You {
+                    "your".to_owned()
+                } else {
+                    format!("{}'s", self.would_draw(players))
+                };
+                let token = self.tokens(token.0, Amount::Fixed(1));
+                format!(
+                    "if one or more tokens would be created under {under} control, those tokens \
+                     plus {token} are created instead"
+                )
+            }
+            (Replaced::Enters { objects, .. }, Rewrite::EntersUntapped) => {
+                let kind = Kind::Permanent;
+                format!("{} enter untapped", self.noun(*objects, kind).plural(kind))
+            }
+            (
+                Replaced::CoinFlips {
+                    players,
+                    first_each_turn,
+                },
+                Rewrite::WinFlips,
+            ) => {
+                let (who, they) = self.who_would(players);
+                let flip = if players == Players::You {
+                    "flip"
+                } else {
+                    "flips"
+                };
+                let when = if first_each_turn {
+                    format!("the first time {who} {flip} one or more coins each turn")
+                } else {
+                    format!("if {who} would flip one or more coins")
+                };
+                format!("{when}, those coins come up heads and {they} win those flips")
+            }
+            // The callers pass the pairs above.
+            _ => String::new(),
+        }
+    }
+
+    /// The player something would happen to, in the singular, and how the rest of the sentence
+    /// refers to them.
+    fn who_would(&mut self, players: Players) -> (String, &'static str) {
+        let they = if players == Players::You {
+            "you"
+        } else {
+            "they"
+        };
+        (self.would_draw(players), they)
+    }
+}
+
+/// What a replacement does when it changes where an object goes.
+pub(super) fn replacement_destination(zone: Zone) -> String {
+    match zone {
+        Zone::Exile => "exile it instead".to_owned(),
+        zone @ (Zone::Library
+        | Zone::Hand
+        | Zone::Battlefield
+        | Zone::Graveyard
+        | Zone::Stack
+        | Zone::Nowhere
+        | Zone::Merged
+        | Zone::Command) => {
+            format!("put it into its owner's {} instead", zone_name(zone))
+        }
+    }
+}
+
+/// "If Darksteel Colossus would be put into a graveyard from anywhere, reveal Darksteel
+/// Colossus and shuffle it into its owner's library instead."
+pub(super) fn shuffled_instead(this: &str, zone: Zone) -> String {
+    let place = match zone {
+        Zone::Exile => "exile".to_owned(),
+        Zone::Library
+        | Zone::Hand
+        | Zone::Battlefield
+        | Zone::Graveyard
+        | Zone::Stack
+        | Zone::Nowhere
+        | Zone::Merged
+        | Zone::Command => with_article(zone_name(zone)),
+    };
+    format!(
+        "if {this} would be put into {place} from anywhere, reveal {this} and shuffle it into its owner's library instead"
+    )
+}

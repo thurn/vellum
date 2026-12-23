@@ -1,0 +1,125 @@
+//! Replacements of how many of something there are, and of what else happens with them: more
+//! cards milled, more life gained, one more token, and coins that come up heads.
+
+use super::{Replaced, Replacement, Rewrite};
+use crate::definition::CardDef;
+use crate::effect::Players;
+use crate::filter::Filter;
+
+/// The token a replacement of token creation adds ([`Rewrite::PlusToken`]). Two are the same
+/// when they are the same static, as a [`CardDef`] has no equality of its own; the hash is of
+/// its name, so an address never changes the hash between runs.
+#[derive(Clone, Copy, Debug)]
+pub struct AddedToken(pub &'static CardDef);
+
+impl PartialEq for AddedToken {
+    fn eq(&self, other: &AddedToken) -> bool {
+        std::ptr::eq(self.0, other.0)
+    }
+}
+
+impl Eq for AddedToken {}
+
+impl std::hash::Hash for AddedToken {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        self.0.name.hash(h);
+    }
+}
+
+impl Replacement {
+    /// "If [players] would mill one or more cards, they mill that many cards plus N instead."
+    /// (The Water Crystal). An instruction to mill no cards mills none
+    /// ([CR 614.7]): "If a replacement effect would replace an event, but that event never
+    /// happens, the replacement effect simply doesn't do anything." It applies once to each
+    /// player an instruction has mill, whatever has them mill: an effect, a cost or dredge.
+    ///
+    /// [CR 614.7]: https://yawgatog.com/resources/magic-rules/#R6147
+    pub const fn mills_plus(players: Players, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::Mill(players),
+            rewrite: Rewrite::Plus(n),
+        }
+    }
+
+    /// "If [players] would gain life, they gain [N times] that much life instead." (The Wind
+    /// Crystal, Boon Reflection). It applies to each gain, damage dealt by a source with
+    /// lifelink among them ([CR 119.10]): "Such abilities are treated as though they are
+    /// written, “If a source would cause [a player] to gain life, . . . .” If a player gains 0
+    /// life, no life gain event would occur, and these effects won’t apply."
+    ///
+    /// [CR 119.10]: https://yawgatog.com/resources/magic-rules/#R11910
+    pub const fn multiplies_life_gained(players: Players, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::GainLife(players),
+            rewrite: Rewrite::Multiply(n),
+        }
+    }
+
+    /// "If one or more tokens would be created under [players'] control, those tokens plus a
+    /// [token] are created instead." (Quina, Qu Gourmet). The added token is created with the others: tapped
+    /// or attacking as they are. It has none of the abilities the effect gives them.
+    pub const fn plus_token(players: Players, token: &'static CardDef) -> Replacement {
+        Replacement::tokens_created(players, Rewrite::PlusToken(AddedToken(token)))
+    }
+
+    /// "[Objects] enter untapped", from a permanent already on the battlefield (The Wandering
+    /// Minstrel's "Lands you control enter untapped.", Archelos, Lagoon Mystic). An object that
+    /// would enter tapped, by its own ability or by the effect that puts it onto the
+    /// battlefield, enters untapped ([CR 614.12]): "Some replacement effects modify how a
+    /// permanent enters the battlefield. ... Such effects may come from the permanent itself if
+    /// they affect only that permanent ... They may also come from other sources."
+    ///
+    /// [CR 614.12]: https://yawgatog.com/resources/magic-rules/#R61412
+    pub const fn enter_untapped(objects: &'static Filter) -> Replacement {
+        Replacement {
+            replaces: Replaced::Enters {
+                objects,
+                not_cast: false,
+            },
+            rewrite: Rewrite::EntersUntapped,
+        }
+    }
+
+    /// "If [players] would flip one or more coins, those coins come up heads and [they] win
+    /// those flips." With [`Replacement::first_each_turn`], "The first time you flip one or
+    /// more coins each turn, those coins come up heads and you win those flips." (Edgar, King
+    /// of Figaro). It applies to a flip that no player wins or loses too, whose coin comes up
+    /// heads ([CR 705.3]): "An effect may state that a coin flip has a certain result and/or
+    /// that a certain player wins a coin flip. In that case, ignore the actual results of that
+    /// flip and use the indicated results instead."
+    ///
+    /// [CR 705.3]: https://yawgatog.com/resources/magic-rules/#R7053
+    pub const fn wins_flips(players: Players) -> Replacement {
+        Replacement {
+            replaces: Replaced::CoinFlips {
+                players,
+                first_each_turn: false,
+            },
+            rewrite: Rewrite::WinFlips,
+        }
+    }
+
+    /// This replacement of token creation or coin flips, applied only "the first time you would
+    /// create one or more tokens each turn" (Moonlit Meditation) or "the first time you flip one
+    /// or more coins each turn" (Edgar, King of Figaro). Any other replacement is unchanged.
+    #[must_use]
+    pub const fn first_each_turn(self) -> Replacement {
+        let replaces = if let Replaced::Tokens { players, .. } = self.replaces {
+            Replaced::Tokens {
+                players,
+                first_each_turn: true,
+            }
+        } else if let Replaced::CoinFlips { players, .. } = self.replaces {
+            Replaced::CoinFlips {
+                players,
+                first_each_turn: true,
+            }
+        } else {
+            return self;
+        };
+        Replacement {
+            replaces,
+            rewrite: self.rewrite,
+        }
+    }
+}

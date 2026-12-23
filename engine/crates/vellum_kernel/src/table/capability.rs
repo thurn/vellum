@@ -17,8 +17,8 @@ mod set;
 
 pub use set::Capabilities;
 
-use crate::event::{EventKind, Listens};
-use crate::rule_changes::{RuleChanges, RuleKind, Rules};
+use crate::event::{EventKind, Listens, ReplacementKind, Replaces};
+use crate::rule_changes::{RuleChanges, RuleKind};
 
 impl super::GameTable {
     /// Whether rules can change the cost or legality of a spell when its caster chooses X.
@@ -364,6 +364,9 @@ vellum_card::bit_kinds! {
         /// A card sets the name of a permanent ([`vellum_card::Modification::SetName`]), so reading
         /// a permanent's name looks for such an ability ([`crate::State::name_set`]).
         SetsNames = 157,
+        /// A card replaces only the first coin flips of each turn, so the Trackers store counts
+        /// each player's for the turn ([`crate::trackers::Count::CoinsFlipped`]).
+        FirstFlipsEachTurn = 171,
         /// A card asks whether a player has cast a spell this game, as Once Upon a Time's "If this
         /// spell is the first spell you've cast this game", so the Trackers store keeps a flag of
         /// each player's that the turn does not clear ([`crate::trackers::GameFlag`]).
@@ -695,14 +698,22 @@ pub(super) fn before_state_actions(capabilities: Capabilities, listens: Listens)
         | Capability::DayNight.bit()
         | Capability::Speed.bit();
     Capabilities::when(
-        listens.hears(EventKind::State) || capabilities.intersects(special),
+        listens.hears(EventKind::State)
+            || listens.hears(EventKind::ControlChanged)
+            || capabilities.intersects(special),
         Capability::BeforeStateActions,
     )
 }
 
-pub(super) fn life_gain_rules(capabilities: Capabilities, player_rules: Rules) -> Capabilities {
+pub(super) fn life_gain_rules(
+    capabilities: Capabilities,
+    changes: &RuleChanges,
+    replaces: Replaces,
+) -> Capabilities {
     Capabilities::when(
-        capabilities.contains(Capability::LifeGained) || !player_rules.is_empty(),
+        capabilities.contains(Capability::LifeGained)
+            || !changes.of_kind(RuleKind::Player).is_empty()
+            || replaces.replaces(ReplacementKind::LifeGain),
         Capability::LifeGainRules,
     )
 }

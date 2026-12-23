@@ -124,6 +124,7 @@ fn numbers() {
         (Capability::UntilAnotherExiled, 150),
         (Capability::NonlandLeft, 153),
         (Capability::SpellsWarped, 154),
+        (Capability::FirstFlipsEachTurn, 171),
         (Capability::SetsNames, 157),
         (Capability::LendsTriggers, 158),
         (Capability::CombatDamageDealt, 160),
@@ -157,6 +158,7 @@ fn numbers() {
         (EventKind::Played, 39),
         (EventKind::DealtTotal, 40),
         (EventKind::PlayerLost, 41),
+        (EventKind::ControlChanged, 42),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");
@@ -420,6 +422,7 @@ fn turn_trackers() {
         Count::CombatDamageTaken,
         Count::CombatDamagerKinds,
         Count::CardsLeftGraveyard,
+        Count::CoinsFlipped,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

@@ -9,7 +9,7 @@ use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger, Tar
 use super::entered::entered_amount;
 use super::subject::MatchSubject;
 use super::{attack, begins, blocked, cast_number, counters, damage, graveyard};
-use crate::card::{Act, CastingKinds, Castings, Trigger, Words, ZoneSet};
+use crate::card::{Act, CastingKinds, Castings, Trigger, Words};
 use crate::filter::is_for;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -315,7 +315,7 @@ pub(super) fn fires<L: Layout>(
                 CastTrigger::Casts => true,
                 CastTrigger::CastsFrom(origin) => origin == from,
                 CastTrigger::CastsFromAmong(zones) => {
-                    played_from(s, zones, from, spell, controller)
+                    cast_number::played_from(s, zones, from, spell, controller)
                 }
             };
             if !from_matches || !whose(controller) {
@@ -511,7 +511,7 @@ pub(super) fn fires<L: Layout>(
             };
             let player = player.unwrap_or_else(|| s.controller(object.slot));
             (whose(player)
-                && played_from(s, zones, from, object, player)
+                && cast_number::played_from(s, zones, from, object, player)
                 && subject.matches(object, words))
             .then(|| info(Some(object), player, L::Count::ZERO))
         }
@@ -625,6 +625,18 @@ pub(super) fn fires<L: Layout>(
             (whose(player) && subject.matches(object, words))
                 .then(|| info(Some(object), player, L::Count::ZERO))
         }
+        // The permanent and the player who gained control of it, from a player the trigger
+        // names. "That Equipment" of a delayed trigger is the one it carries, which the store
+        // of delayed triggers compared.
+        MatchedEvent::ControlChanged { object, from, to } => {
+            let ClassifiedTrigger::ControlChanged { from: losing } = classified else {
+                return Ok(None);
+            };
+            let about = matches!(trigger.subject, vellum_card::Subject::Carried(_))
+                || subject.matches(object, words);
+            (whose(to) && is_for(&losing, from, you) && about)
+                .then(|| info(Some(object), to, L::Count::ZERO))
+        }
     })
 }
 
@@ -654,26 +666,6 @@ pub(super) fn first_this_turn<L: Layout>(
     }
     s.mark_ability_used(source.slot, ability)?;
     Ok(true)
-}
-
-/// Whether `player` played `object` from one of `zones`, having taken it from the zone `from`.
-/// "Anywhere other than your hand" ([`ZoneSet::OUTSIDE_HAND`]) names the player's own hand, so
-/// it accepts a card another player owns that was played from its owner's hand (see
-/// [CR 400.1]): "Each player has their own library, hand, and graveyard."
-///
-/// [CR 400.1]: https://yawgatog.com/resources/magic-rules/#R4001
-fn played_from<L: Layout>(
-    s: &State<L>,
-    zones: ZoneSet,
-    from: Zone,
-    object: ObjectRef<L>,
-    player: Seat,
-) -> bool {
-    if zones == ZoneSet::OUTSIDE_HAND {
-        crate::casting::from_elsewhere(s, player, object.slot, from)
-    } else {
-        zones.contains(from)
-    }
 }
 
 /// Whether a triggered ability that says "Do this only once each turn"

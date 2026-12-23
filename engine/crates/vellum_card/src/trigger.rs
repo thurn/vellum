@@ -589,6 +589,11 @@ pub enum TriggerEvent {
     /// produces mana (Manabarbs, Burning Earth, Zhur-Taa Druid). The player is the activator,
     /// and the object is the permanent tapped for mana.
     TappedForMana,
+    /// "Whenever [whose] gains control of [subject] from [from]"
+    /// ([`Trigger::control_changes`]): a permanent comes under the control of another of the
+    /// game's players than before, however that came about. The players are who gained control
+    /// of it ([`Trigger::whose`]) and who lost it ([`TriggerEvent::ControlChanges::from`]).
+    ControlChanges { from: Players },
 }
 
 impl Trigger {

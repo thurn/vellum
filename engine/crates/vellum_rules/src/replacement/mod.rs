@@ -34,15 +34,17 @@ use vellum_card::Filter;
 use vellum_kernel::Number as _;
 use vellum_kernel::reference::Spell;
 
+mod amounts;
 mod counters;
 pub(crate) mod damage;
 mod destruction;
 mod finality;
 mod tokens;
+pub(crate) use amounts::{cards_milled, life_gained, wins_flips};
 pub(crate) use counters::{Counters, Entering, counters, entering_counters};
 pub(crate) use damage::{Damage, Prevented, damage, puts_counters, redirects};
 pub(crate) use destruction::destruction;
-pub(crate) use tokens::{Tokens, copies_instead, only_multiplied, tokens};
+pub(crate) use tokens::{AddedTokens, Tokens, copies_instead, only_multiplied, tokens};
 
 mod draws;
 mod enchant;
@@ -63,7 +65,7 @@ pub(crate) use entering::enters_with_additional;
 pub use entering::life_to_enter;
 pub(crate) use entering::{
     choose_player, chosen_to_enter, controls_at_least, entering_player, entering_values,
-    few_other_lands, pay_life_to_enter,
+    few_other_lands, pay_life_to_enter, told_to_enter_untapped,
 };
 use entering::{entering, entering_copy, entering_destinations, selected_copy};
 pub(crate) use entry_choice::{adding_counter, for_each, tribute};

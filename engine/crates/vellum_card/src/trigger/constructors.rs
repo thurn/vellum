@@ -203,6 +203,24 @@ impl Trigger {
         Trigger::of(TriggerEvent::BecomesUntapped, subject)
     }
 
+    /// "Whenever [gains] gains control of [subject] from [from]" (Zidane, Tantalus Thief's
+    /// "Whenever an opponent gains control of a permanent from you"), or with any player
+    /// gaining it, "when [from] lose control of [subject]" (Stolen Uniform's "When you lose
+    /// control of that Equipment this turn"). It triggers once for each permanent
+    /// ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs.
+    /// However, it can trigger repeatedly if one event contains multiple occurrences." The end
+    /// of an effect that gave a player control is such a change. A permanent that leaves the
+    /// battlefield is none, and the ability looks back in time ([CR 603.10d]): "Abilities that
+    /// trigger when a player loses control of an object or when a player’s opponent gains
+    /// control of an object from that player look back in time." So "you" is the player who
+    /// controlled the source of the ability before the change.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    /// [CR 603.10d]: https://yawgatog.com/resources/magic-rules/#R60310d
+    pub const fn control_changes(subject: Subject, gains: Players, from: Players) -> Trigger {
+        Trigger::of(TriggerEvent::ControlChanges { from }, subject).whose(gains)
+    }
+
     /// "When [condition]", a state trigger (CR 603.8).
     pub const fn state(condition: &'static Condition) -> Trigger {
         Trigger::of(TriggerEvent::State(condition), Subject::A(Filter::Any))

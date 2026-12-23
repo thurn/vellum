@@ -15,8 +15,9 @@ use crate::{names, props};
 /// Exhaustive for the same reason as `trigger`. There is no event for `Replaced::None`.
 pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
     match event {
-        // An instruction transforms the source, which the recipes of its ability reach.
-        Replaced::None | Replaced::ThisTransforms => vec![],
+        // An instruction transforms the source, which the recipes of its ability reach. No recipe
+        // flips a coin yet: a card's own scenarios do.
+        Replaced::None | Replaced::ThisTransforms | Replaced::CoinFlips { .. } => vec![],
         Replaced::Discarded => vec![Recipe::Discard(P0, Filter::Any)],
         Replaced::BeginTurn => vec![Recipe::BeginTurnWithTappedSource],
         Replaced::ThisEnters => vec![Recipe::PlaySource],
@@ -67,6 +68,16 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
             Recipe::Attack(P1),
         ],
         Replaced::Tokens { .. } => vec![Recipe::CreateTokens(P0), Recipe::CreateTokens(P1)],
+        // A spell of the player's has them mill, or gain life.
+        Replaced::Mill(whose) => players(whose)
+            .iter()
+            .map(|&player| Recipe::MillBatch(player, Filter::Any))
+            .collect(),
+        Replaced::GainLife(whose) => players(whose)
+            .iter()
+            .copied()
+            .map(Recipe::GainLife)
+            .collect(),
         // A planeswalker entering puts its loyalty counters on it by an effect.
         Replaced::Counters { .. } => vec![Recipe::CastPlaneswalker],
     }

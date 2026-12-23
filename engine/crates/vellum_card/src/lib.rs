@@ -67,7 +67,7 @@ pub use characteristics::{
 pub use check::Malformed;
 pub use continuous::SourceBound;
 pub use continuous::{
-    AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, Assigns, BlockedBy,
+    AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, AddedToken, Assigns, BlockedBy,
     CANT_BE_COUNTERED, ChosenKind, DamageMatch, Draws, Duration, EntryAction, FlashbackCost,
     GOADED, Governed, HandSize, Layer, LayerSpec, Lends, Lent, LentFrom, MODIFY_PARTS, ManaChange,
     Modification, Named, PlayerRules, Protection, PtSigns, Replaced, Replacement, Rewrite,

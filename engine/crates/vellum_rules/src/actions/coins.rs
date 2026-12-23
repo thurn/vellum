@@ -1,6 +1,6 @@
 //! Flipping a coin for a win-or-lose result.
 //!
-//! Implements: CR 705.2
+//! Implements: CR 705.2, CR 705.3
 
 use vellum_card::Players;
 
@@ -19,13 +19,19 @@ use crate::state::ObjectRef;
 /// the coin calls 'heads' or 'tails.' If the call matches the result, the player wins the
 /// flip." A fair coin against any call is a fair win, so one draw from the game's
 /// randomness decides it (architecture §14), or while a save replays, its record
-/// ([`chance`]).
+/// ([`chance`]). With `wins`, an effect says that they win it, and no coin is thrown
+/// ([CR 705.3]): "An effect may state that a coin flip has a certain result and/or that a
+/// certain player wins a coin flip. In that case, ignore the actual results of that flip and
+/// use the indicated results instead."
+///
+/// [CR 705.3]: https://yawgatog.com/resources/magic-rules/#R7053
 pub fn flip<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     source: ObjectRef<L>,
+    wins: bool,
 ) -> Result<bool, Full> {
-    let won = chance::flip(game.state, game.sink, player)?;
+    let won = wins || chance::flip(game.state, game.sink, player)?;
     game.settle(Event::CoinFlip {
         player,
         won,
@@ -50,7 +56,10 @@ pub(crate) fn instruction<L: Layout>(
     };
     let mut won = 0;
     for player in run.in_turn_order(players) {
-        won += u32::from(flip(run.game(), player, source)?);
+        // Read once for all the coins the instruction has this player flip: "the first time you
+        // flip one or more coins each turn, those coins come up heads".
+        let wins = crate::replacement::wins_flips(run.game(), player)?;
+        won += u32::from(flip(run.game(), player, source, wins)?);
     }
     Outcome::of(Bitboard::EMPTY, won)
 }

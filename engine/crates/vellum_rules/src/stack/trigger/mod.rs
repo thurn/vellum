@@ -25,6 +25,7 @@ mod attack;
 mod batches;
 mod blocked;
 mod cast_number;
+mod control;
 mod counters;
 pub(crate) mod damage;
 mod delayed;
@@ -48,6 +49,7 @@ pub(crate) use fires::{action_not_taken, took_action_once};
 
 pub(crate) use acts::{act_resolved, expended, player_acted, tapped_for_mount};
 pub(crate) use batches::discard_batch;
+pub(crate) use control::match_control_changes;
 pub(crate) use counters::{Placement, match_apart, match_batched_counters};
 pub(crate) use exploits::exploited;
 use fires::fires;
