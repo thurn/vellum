@@ -23,6 +23,7 @@ from .registry import (
     TARGET_HEADS,
     Fold,
 )
+from .library_shuffle import merged_shuffle
 from .rider import drops_rider
 from .heads import read_head
 from .hoist import hoisted_trigger
@@ -184,6 +185,7 @@ def ability(
         build.description = ""
     if drops_rider(body, child, build.description):
         child = None
+    child = merged_shuffle(body, child)
     condition = original = node.take("condition")
     otherwise = node.take("else_ability")
     optional = node.take("optional", False)

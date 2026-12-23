@@ -210,7 +210,7 @@ def test_counters_on_each_other_creature_exclude_the_source() -> None:
     ("name", "kind"),
     [
         ("bottled cloister", "effect:ChangeZoneAll.origin"),
-        ("emrakul, the aeons torn", "effect:ChangeZoneAll.destination"),
+        ("emrakul, the aeons torn", "effect:ChangeZoneAll.target@Any"),
     ],
 )
 def test_moves_of_other_zones_are_rejected(name: str, kind: str) -> None:
