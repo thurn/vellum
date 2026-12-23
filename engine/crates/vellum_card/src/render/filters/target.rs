@@ -54,7 +54,7 @@ impl Ctx {
             let spell = self.noun(spec.filter, Kind::Spell).singular(Kind::Spell);
             return format!("target activated ability, triggered ability, or {spell}");
         }
-        let several = spec.several();
+        let several = spec.several() && !spec.per_opponent;
         let (prefix, named) = if spec.kind == TargetKind::SpellOrPermanent
             && let Filter::AnyOf(branches) = spec.filter
             && branches.iter().any(|&branch| in_stack(branch))

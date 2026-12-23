@@ -253,8 +253,9 @@ impl TargetSpec {
     /// "For each opponent, up to one target [permanent] that opponent controls": zero or one
     /// target for each opponent, chosen as the ability goes on the stack ([CR 601.2c]): "If the
     /// spell has a variable number of targets, the player announces how many targets they will
-    /// choose before they announce those targets." With one opponent it is one target. The
-    /// filter says which permanents. Omega, Heartless Evolution.
+    /// choose before they announce those targets." With one opponent it is one target. Only
+    /// permanents an opponent controls may be chosen, so the filter says the rest. Omega,
+    /// Heartless Evolution.
     ///
     /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
     #[must_use]

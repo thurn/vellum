@@ -489,6 +489,7 @@ impl Ctx {
             let zones = list(&names, "and");
             if either {
                 let shuffle = c.verb("shuffle", "shuffles");
+                let found = found.replacen(", put", ", and put", 1);
                 return format!(
                     "{whose} library and/or graveyard for {cards}, {found}. If you search \
                      your library this way, {shuffle}"

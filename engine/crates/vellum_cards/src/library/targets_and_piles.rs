@@ -71,7 +71,6 @@ pub const SACRIFICE_SCENARIOS: &[Scenario] = &[
         .actions(&[
             THEM.activates(TOME, 0),
             ME.casts(SACRIFICE),
-            Resolve,
             stack(0),
             THEM.has_cards(Zone::Hand, 0),
         ]),
@@ -86,7 +85,6 @@ pub const SACRIFICE_SCENARIOS: &[Scenario] = &[
             THEM.casts(BOLT),
             THEM.targets_player(ME),
             ME.casts(SACRIFICE),
-            Resolve,
             stack(0),
             ME.life(20),
             THEM.has(Zone::Graveyard, BOLT, 1),
@@ -97,6 +95,7 @@ pub const SACRIFICE_SCENARIOS: &[Scenario] = &[
 pub const FORAYER_SCENARIOS: &[Scenario] = &[Scenario::new(
     "Qutrub Forayer exiles two cards from a single graveyard",
 )
+.interaction(&[BOLT, COUNTERSPELL, RING])
 .battlefield(P0, &[SWAMP, SWAMP, SWAMP])
 .hand(P0, &[FORAYER])
 .graveyard(P0, &[BOLT])
@@ -119,6 +118,7 @@ pub const FORAYER_SCENARIOS: &[Scenario] = &[Scenario::new(
 pub const OMEGA_SCENARIOS: &[Scenario] = &[Scenario::new(
     "Omega puts stun counters on a tapped creature and gains life for nonbasic lands",
 )
+.interaction(&[BEAR, MAZE])
 .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST, FOREST, MAZE, MAZE])
 .hand(P0, &[OMEGA])
 .permanents(P1, &[Permanent::new(BEAR).tapped()])
@@ -126,7 +126,6 @@ pub const OMEGA_SCENARIOS: &[Scenario] = &[Scenario::new(
     ME.casts(OMEGA),
     Resolve,
     ME.target_count(1),
-    ME.targets(BEAR),
     Resolve,
     THEM.counters(BEAR, CounterKind::Stun, 2),
     ME.life(22),
@@ -135,6 +134,7 @@ pub const OMEGA_SCENARIOS: &[Scenario] = &[Scenario::new(
 /// Delivery Moogle searches the graveyard alone, or both zones at once.
 pub const MOOGLE_SCENARIOS: &[Scenario] = &[
     Scenario::new("Delivery Moogle finds Sol Ring in the graveyard")
+        .interaction(&[RING])
         .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS])
         .hand(P0, &[MOOGLE])
         .graveyard(P0, &[RING])
@@ -148,6 +148,7 @@ pub const MOOGLE_SCENARIOS: &[Scenario] = &[
             ME.has(Zone::Hand, RING, 1),
         ]),
     Scenario::new("Delivery Moogle searches library and graveyard together")
+        .interaction(&[RING])
         .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS])
         .hand(P0, &[MOOGLE])
         .library(P0, &[ISLAND, RING])
@@ -166,6 +167,7 @@ pub const MOOGLE_SCENARIOS: &[Scenario] = &[
 pub const MEMORIES_SCENARIOS: &[Scenario] = &[Scenario::new(
     "Memories Returning takes turns with the opponent over five cards",
 )
+.interaction(&[RING, BOLT, COUNTERSPELL, TOME])
 .battlefield(P0, &[ISLAND, ISLAND, ISLAND, ISLAND])
 .hand(P0, &[MEMORIES])
 .library(P0, &[RING, BOLT, COUNTERSPELL, TOME, PLAINS, SWAMP])

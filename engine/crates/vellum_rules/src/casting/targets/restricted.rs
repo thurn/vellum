@@ -44,12 +44,6 @@ pub(super) fn narrow<L: Layout>(
     left: u8,
     set: &mut TargetSet<L>,
 ) {
-    let you = entry.controller();
-    if spec.per_opponent {
-        set.objects = set.objects.filter(|slot| {
-            filter::is_for(&Players::EachOpponent, s.controller(slot), you)
-        });
-    }
     let chosen = placed(entry.targets.as_slice())
         .any(|(place, target)| Some(place) != except && target.spec() == ix);
     // The first target comes from a graveyard that holds as many as were announced.
@@ -75,6 +69,19 @@ pub(super) fn narrow<L: Layout>(
     }
 }
 
+/// "That opponent controls": the permanents of `objects` an opponent of `you` controls, as a
+/// "for each opponent" spec may choose and as it is checked again on resolution (see
+/// CR 608.2b).
+#[cold]
+#[inline(never)]
+pub(super) fn opponents<L: Layout>(
+    s: &State<L>,
+    objects: Bitboard<L::Slot>,
+    you: Seat,
+) -> Bitboard<L::Slot> {
+    objects.filter(|slot| filter::is_for(&Players::EachOpponent, s.controller(slot), you))
+}
+
 /// How many of `objects` `owner` owns.
 fn owned_by<L: Layout>(s: &State<L>, objects: Bitboard<L::Slot>, owner: Option<Seat>) -> u32 {
     objects
@@ -89,7 +96,6 @@ fn owned_by<L: Layout>(s: &State<L>, objects: Bitboard<L::Slot>, owner: Option<S
 pub(in crate::casting) fn most<L: Layout>(
     s: &State<L>,
     spec: &TargetSpec,
-    you: Seat,
     set: TargetSet<L>,
 ) -> u64 {
     if spec.same_owner {
@@ -100,10 +106,7 @@ pub(in crate::casting) fn most<L: Layout>(
     }
     let mut controllers = PlayerSet::NOBODY;
     for slot in set.objects.sorted(|slot| slot) {
-        let controller = s.controller(slot);
-        if filter::is_for(&Players::EachOpponent, controller, you) {
-            controllers.insert(controller);
-        }
+        controllers.insert(s.controller(slot));
     }
     u64::from(controllers.count())
 }
