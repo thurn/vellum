@@ -4,7 +4,7 @@
 
 use vellum_card::CounterKind;
 
-use crate::card::{Ability, ObjectAbility};
+use crate::card::{Ability, AbilityKind, CostPart, ObjectAbility};
 use crate::layout::Layout;
 use crate::state::State;
 
@@ -28,4 +28,11 @@ impl Uses {
             }
         }
     }
+}
+
+/// Whether `a` is a mana ability whose cost chooses a permanent to pay it: read off its cost,
+/// as the engine's own test of an outlet is not used here.
+pub(in crate::reference) fn is_outlet(a: &Ability) -> bool {
+    a.kind() == AbilityKind::Mana
+        && (a.cost().parts().iter()).any(|part| matches!(part, CostPart::Chosen(..)))
 }

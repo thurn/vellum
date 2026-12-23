@@ -3,19 +3,19 @@
 use vellum_card::definition::Shape;
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, Amount, CardDef, FaceIx, Kinds, ManaColor, ManaCost, ManaSet, Objects, Players, Term,
-    Types, Zone,
+    Ability, Amount, CardDef, CostPart, FaceIx, Kinds, ManaColor, ManaCost, ManaSet, Objects,
+    Players, Term, Types, Zone,
 };
 use vellum_card::{
     AbilityKind, Behavior, Comparison, Condition, Effect, Filter, Modification, Subtype,
 };
-use vellum_engine::CardTable;
-use vellum_scenario::{Action, P0, Permanent};
+use vellum_engine::{CardTable, TurnStep};
+use vellum_scenario::{Action, Assertion, P0, Permanent};
 
 use super::{Opening, battlefield_mana, lands_for_mana_spent, spend, spent_kinds_at};
 use crate::derive::play::Stimulus;
-use crate::derive::position::Place;
 use crate::derive::position::partners::counted_permanent;
+use crate::derive::position::{Place, TURN};
 use crate::{names, props};
 
 pub(in crate::derive) fn late_mana_openings(
@@ -99,7 +99,89 @@ pub(in crate::derive) fn late_mana_openings(
             }
         }
     }
+    tapped_openings(cards, def, &mut openings);
     openings
+}
+
+/// For each mana ability that costs mana and {T}, as "{1}, {T}: Add {W}{U}." does, a position with
+/// its source tapped and the lands that pay its price, where the spell its mana would pay for
+/// can't be cast. Without the {T} the ability could still be activated.
+fn tapped_openings(cards: &CardTable, def: &'static CardDef, openings: &mut Vec<Opening>) {
+    for place in Place::of(def) {
+        let Place::Battlefield(f) = place else {
+            continue;
+        };
+        for (i, ability) in def.face(f).abilities.iter().enumerate() {
+            let price = ability.cost().mana;
+            if !battlefield_mana(ability)
+                || price.is_zero()
+                || price.x != 0
+                || ability.spend().is_some()
+                || *ability.cost().parts() != [CostPart::TAP]
+            {
+                continue;
+            }
+            let label = format!("cannot spend the mana of ability {i} while tapped");
+            let mut out = Opening::new(def, place, label);
+            out.start = out.start.at(TURN, P0, TurnStep::PrecombatMain);
+            let Some(lands) = lands_for_mana_spent(price, ManaCost::NONE) else {
+                continue;
+            };
+            let mut kinds = 0u8;
+            let mut placed = false;
+            for term in ability.product() {
+                if let Kinds::Fixed(colors) = term.kinds {
+                    kinds |= colors;
+                }
+                if let Amount::Count(objects) = term.amount {
+                    placed = counted(&mut out, def, ability, objects, 1);
+                }
+            }
+            if !placed {
+                out.fund(def, &lands);
+            }
+            // The lands alone must not pay for the spell.
+            let color = ManaColor::ALL.into_iter().find(|&color| {
+                let kind = ManaSet::one(color).colors;
+                kinds & kind != 0 && lands.iter().all(|land| land_kind(land.card) != color)
+            });
+            let Some(spell) = color.and_then(|color| super::spell_for(cards, def, color, 0)) else {
+                continue;
+            };
+            let mine = &mut out.start.setup.players[P0.index()];
+            mine.hand = Vec::leak([mine.hand, &[spell]].concat());
+            let mut board = mine.permanents.to_vec();
+            for source in board.iter_mut().filter(|p| p.card == def.name) {
+                source.tapped = true;
+            }
+            mine.permanents = Vec::leak(board);
+            out.admit(def, spell);
+            out.stimuli = vec![
+                Stimulus::Act(Action::assert(Assertion::CastAvailable {
+                    player: P0,
+                    zone: Zone::Hand,
+                    card: spell,
+                    available: false,
+                })),
+                Stimulus::Keep,
+            ];
+            openings.push(out);
+        }
+    }
+}
+
+/// The kind of mana a land that [`lands_for_mana_spent`] uses makes.
+fn land_kind(land: &str) -> ManaColor {
+    let basics = [
+        (names::PLAINS, ManaColor::White),
+        (names::ISLAND, ManaColor::Blue),
+        (names::SWAMP, ManaColor::Black),
+        (names::MOUNTAIN, ManaColor::Red),
+        (names::FOREST, ManaColor::Green),
+    ];
+    (basics.into_iter())
+        .find_map(|(name, color)| (name == land).then_some(color))
+        .unwrap_or(ManaColor::Colorless)
 }
 
 /// Only the source can pay the spell. The other cards change the count even

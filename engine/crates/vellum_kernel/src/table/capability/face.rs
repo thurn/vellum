@@ -362,6 +362,9 @@ fn mana_capabilities(a: &Ability) -> Capabilities {
     if crate::table::is_priced(a) {
         found |= Capability::PricedMana.bit();
     }
+    if crate::table::mana_life(a) != 0 || crate::table::is_unlimited(a) {
+        found |= Capability::LifeOrUnlimitedMana.bit();
+    }
     if crate::table::mana_abilities::is_sacrifice_only(a) {
         found |= Capability::SacrificeAlternative.bit();
     }

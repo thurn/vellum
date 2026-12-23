@@ -21,6 +21,7 @@ use crate::table::{Capability, GameTable};
 
 use super::costs::spent_by_entry;
 use super::outlets::{self, simulate};
+use super::owed;
 use super::parts;
 
 /// A chosen permanent-removing part paid after mana: a sacrifice, a return to hand (ninjutsu's)
@@ -47,6 +48,8 @@ pub(super) struct ActivationPayment<L: Layout> {
     pub exclude: Bitboard<L::Slot>,
     needs_source: bool,
     removal: Option<(ChosenRemoval, Words)>,
+    /// The life the ability's cost still takes once its mana is paid ([`owed`]).
+    owes: u16,
 }
 
 impl<L: Layout> ActivationPayment<L> {
@@ -86,13 +89,15 @@ impl<L: Layout> ActivationPayment<L> {
         if !has_removal && (!has_rule(t) || !has_colored_symbols(cost)) {
             return None;
         }
-        Some(Self::new(
+        let mut payment = Self::new(
             source,
             entry.controller(),
             spent_by_entry(s, t, entry),
             ability,
             s.entry_words(entry),
-        ))
+        );
+        payment.owes = owed::after_mana(s, t, entry);
+        Some(payment)
     }
 
     pub(super) fn new(
@@ -118,15 +123,23 @@ impl<L: Layout> ActivationPayment<L> {
                 || (removal.is_some() && cost.does(CostAction::Tap))
                 || materials.is_some(),
             removal,
+            owes: 0,
         }
     }
 
+    /// This payment before any part of the cost is paid, which owes the life `paying` does.
+    pub(super) fn owing(mut self, paying: Paying<L>) -> Self {
+        self.owes = paying.owes();
+        self
+    }
+
     fn paying(&self, s: &State<L>, t: &GameTable) -> Paying<L> {
-        if self.removal.is_some() {
+        let paying = if self.removal.is_some() {
             Paying::activating(s, t, self.source.slot)
         } else {
             Paying::NOTHING
-        }
+        };
+        paying.owing(self.owes)
     }
 
     /// Cost matching follows [CR 609.4b]: "this affects only how the player may pay a cost. It doesn't change

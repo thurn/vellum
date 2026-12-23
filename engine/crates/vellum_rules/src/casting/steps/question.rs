@@ -86,8 +86,7 @@ pub(crate) fn decision<L: Layout>(
             let entry = top(s);
             let cost = total_cost(s, t, entry, c)?;
             let mut matched = cost;
-            let plans =
-                mana_payment::plans(s, t, sink, entry, c.cost_choice(), &mut matched, false)?;
+            let plans = mana_payment::plans(s, t, sink, c, &mut matched, false)?;
             let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
             for i in 0..plans.len() {
                 list.push(Opt::Plan(index::<L>(i)))?;
@@ -207,10 +206,9 @@ pub(crate) fn perform<L: Layout>(
             };
             let entry = top(s);
             let mut matched = total_cost(s, t, entry, &c)?;
-            let paying = mana::Paying::entry(s, t, entry);
+            let paying = super::super::owed::paying(s, t, &c);
             let exclude = spent_by_entry(s, t, entry);
-            let plans =
-                mana_payment::plans(s, t, sink, entry, c.cost_choice(), &mut matched, false)?;
+            let plans = mana_payment::plans(s, t, sink, &c, &mut matched, false)?;
             let spent = mana::pay(
                 s,
                 t,

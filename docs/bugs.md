@@ -101,6 +101,22 @@ fixed in the same session. Newest first.
   in a check that moves no permanent. Guard: scenarios for modular, persist and
   undying in `vellum_cards/src/library/keywords/`.
 
+- **The engine refused every deck with a card whose cost it had no code to
+  pay.** A game with Llanowar Envoy ("{1}{G}: Add one mana of any color."), Mana
+  Confluence ("{T}, Pay 1 life: Add one mana of any color.") or Brittle Effigy
+  ("Exile this artifact") could not start: `payable::check` in
+  `engine/crates/vellum_kernel/src/payable.rs` knew no mana ability that costs
+  life or that mana alone buys without limit, no permanent that exiles itself,
+  and no cost that both discards a card and sacrifices a permanent. The payment
+  search in `engine/crates/vellum_rules/src/mana/rich/` now plans such mana
+  abilities. It never takes more life than the player has, less the life the
+  spell or ability still costs (CR 119.4), and it takes life only where other
+  sources cannot pay. Guards: the brute-force payer in
+  `engine/crates/vellum_rules/src/reference/sequences.rs` reads the same costs,
+  and `life_price_mana.rs` in `vellum_rules_tests` compares the two.
+  `generated_scenarios_pay_life_mana_exile_and_upkeep_costs` in
+  `engine/crates/vellum_cards/src/tests/derive.rs` plays each kind of cost.
+
 - **A player who conceded at their own cleanup discard crashed the game.** In a
   Commander game of four, the active player conceded as they were asked to
   discard down to seven cards. Their hand left the game with them, but the

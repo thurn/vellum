@@ -74,12 +74,9 @@ impl<M: UnsignedNumber> Free<M> {
     }
 }
 
-/// Whether every mana ability of extra `ei` of `sources` lacks a price.
+/// Whether a payment may activate all of extra `ei` of `sources` up front ([`super::Extra::is_free`]).
 pub(super) fn is_free<L: Layout>(sources: &Sources<L>, ei: usize) -> bool {
-    sources.extras[ei]
-        .activations
-        .iter()
-        .all(|a| a.price.is_zero())
+    sources.extras[ei].is_free()
 }
 
 /// What a [`Walk`] has chosen: remembered mana, plain sources, and the members of [`Free`]

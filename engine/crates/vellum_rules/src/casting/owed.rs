@@ -1,0 +1,120 @@
+//! The life a spell or ability still takes once its mana is paid, which its caster keeps when
+//! they pay that mana with mana abilities that take life, as "{T}, Pay 1 life: Add one mana of
+//! any color." does (see CR 119.4): a player with 3 life who casts a spell that costs {1} and
+//! 3 life cannot pay the {1} with 1 of them.
+//!
+//! Implements: none. Reads the costs `casting::parts` and `casting::phyrexian` pay.
+//!
+//! Only a game whose cards have a mana ability that takes life asks
+//! ([`Capability::LifeOrUnlimitedMana`]).
+
+use crate::card::{Castings, Cost, CostPart, Face};
+use crate::layout::Layout;
+use crate::mana::Paying;
+use crate::state::{Casting, StackEntry, StackItem, State};
+use crate::table::{Capability, GameTable};
+
+use super::cost_choice;
+use super::parts;
+use super::steps::top;
+
+fn life<'a>(parts: impl IntoIterator<Item = &'a CostPart>) -> u16 {
+    parts
+        .into_iter()
+        .map(|part| {
+            if let CostPart::Life(n) = *part {
+                u16::from(n)
+            } else {
+                0
+            }
+        })
+        .fold(0, u16::saturating_add)
+}
+
+/// The life the parts of `cost`, an ability's, take.
+#[inline]
+pub(super) fn of_cost(t: &GameTable, cost: &Cost) -> u16 {
+    if !t.can(Capability::LifeOrUnlimitedMana) {
+        return 0;
+    }
+    life(cost.parts())
+}
+
+/// The life the costs of casting `face` with the options `costs` take, Phyrexian symbols aside.
+#[inline]
+pub(super) fn of_face(t: &GameTable, face: &Face, costs: Castings) -> u16 {
+    if !t.can(Capability::LifeOrUnlimitedMana)
+        || face.additional_cost.is_empty() && costs.is_empty()
+    {
+        return 0;
+    }
+    life(face.cost_parts(costs, t.keyed_grants()))
+}
+
+/// The life all the parts of the cost of the spell or ability `entry` take, paid already or not.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face of the spell being paid for"
+)]
+fn all<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> u16 {
+    match entry.item {
+        StackItem::Spell {
+            card, face, costs, ..
+        } => of_face(t, t.def(card).face(face), costs),
+        StackItem::Activated { .. } => entry.ability_in(t).map_or(0, |a| of_cost(t, a.cost())),
+        StackItem::Triggered { .. } => 0,
+    }
+}
+
+/// The life the parts of the cost of `entry`, on top of the stack, take after its mana is paid:
+/// none for an ability whose parts are paid before its mana ([`parts::mana_before_parts`]).
+#[inline]
+pub(crate) fn after_mana<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> u16 {
+    if !t.can(Capability::LifeOrUnlimitedMana) || !mana_first(s, t, entry) {
+        return 0;
+    }
+    all(t, entry)
+}
+
+fn mana_first<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> bool {
+    !matches!(entry.item, StackItem::Activated { .. }) || parts::mana_before_parts(s, t)
+}
+
+/// The life the choices of the casting `c` add to what `entry` takes: 2 for each Phyrexian
+/// symbol paid with life, and the life of the alternative it chose of a choice of costs.
+#[cold]
+#[inline(never)]
+fn chosen<L: Layout>(t: &GameTable, entry: &StackEntry<L>, c: &Casting<L>) -> u16 {
+    let choice = (c.cost_choice())
+        .and_then(|i| cost_choice::of_entry(t, entry).get(usize::from(i)))
+        .map_or(0, |cost| of_cost(t, cost));
+    choice.saturating_add(2 * u16::from(c.phyrexian_life))
+}
+
+/// The payment of the mana of the spell or ability on top of the stack, which `c` is casting.
+#[inline]
+pub(super) fn paying<L: Layout>(s: &State<L>, t: &GameTable, c: &Casting<L>) -> Paying<L> {
+    let entry = top(s);
+    let paying = Paying::entry(s, t, entry);
+    if !t.can(Capability::LifeOrUnlimitedMana) || !mana_first(s, t, entry) {
+        return paying;
+    }
+    paying.owing(all(t, entry).saturating_add(chosen(t, entry, c)))
+}
+
+/// `paying`, a payment for `entry` that no part of its cost has been paid for yet, as `c` makes
+/// its choices.
+#[inline]
+pub(super) fn before<L: Layout>(
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+    paying: Paying<L>,
+) -> Paying<L> {
+    if !t.can(Capability::LifeOrUnlimitedMana) {
+        return paying;
+    }
+    paying.owing(all(t, entry).saturating_add(chosen(t, entry, c)))
+}

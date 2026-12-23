@@ -15,9 +15,9 @@ use crate::profile::Payment;
 use crate::replacement::event::Sink;
 use crate::state::{Derived, Pending, State};
 use crate::table::{
-    Capability, FaceFacts, GameTable, has_dynamic_kinds, is_instant_mana, is_limited_mana_price,
-    is_outlet_mana, is_priced, is_sacrificed, is_simple, is_tap_for_mana, is_tap_with_mana_price,
-    is_untap_with_mana_price, outlet_part, removed_counter,
+    Capability, FaceFacts, GameTable, has_dynamic_kinds, is_bare_mana_price, is_instant_mana,
+    is_life_price, is_outlet_mana, is_priced, is_sacrificed, is_simple, is_tap_for_mana,
+    is_tap_with_mana_price, is_untap_with_mana_price, mana_life, outlet_part, removed_counter,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -77,12 +77,12 @@ fn has_tap_product<L: Layout>(
 }
 
 /// Whether the source can be tapped or untapped for this ability at priority when its mana price
-/// is payable, or need be neither ([`is_limited_mana_price`]). Its mana is unrestricted, and the
+/// is payable, or need be neither ([`is_bare_mana_price`]). Its mana is unrestricted, and the
 /// cost may also sacrifice the source.
 fn is_mana_priced(a: &Ability) -> bool {
     a.timing() != Timing::AsInstant
         && a.spend().is_none()
-        && (is_tap_with_mana_price(a) || is_untap_with_mana_price(a) || is_limited_mana_price(a))
+        && (is_tap_with_mana_price(a) || is_untap_with_mana_price(a) || is_bare_mana_price(a))
 }
 
 /// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose cost removes a
@@ -104,6 +104,46 @@ fn is_counter_mana_now<L: Layout>(
         && (!a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot)))
         && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
         && !super::limits::used_up(s, slot, ability, a)
+}
+
+/// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose whole cost is
+/// paying life, with an optional {T} ([`is_life_price`]), that `player` can activate now: they
+/// have the life (see CR 119.4), the source can be tapped if the cost says {T}, and the
+/// ability's mana is unrestricted.
+fn is_life_mana_now<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    ability: ObjectAbility,
+    a: &Ability,
+) -> bool {
+    is_life_price(a)
+        && s.controller(slot) == player
+        && crate::game::life::can_pay(s, t, player, mana_life(a))
+        && a.timing() != Timing::AsInstant
+        && a.spend().is_none()
+        && (!a.cost().does(CostAction::Tap) || can_tap(s, player, slot, s.derived(slot)))
+        && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+        && !super::limits::used_up(s, slot, ability, a)
+}
+
+/// The payment of the price of the mana ability `a`, which leaves the life its cost takes.
+fn price_payment<L: Layout>(a: &Ability) -> Paying<L> {
+    Paying::NOTHING.owing(mana_life(a).into())
+}
+
+/// The mana ability `ability` of the permanent in `slot`, whose price is being paid.
+fn priced_ability<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: ObjectAbility,
+) -> &'static Ability {
+    s.abilities(t, slot)
+        .find(|&(a, _)| a == ability)
+        .map(|(_, a)| a)
+        .expect("the mana ability being activated")
 }
 
 fn mana_price<L: Layout>(
@@ -130,7 +170,10 @@ fn is_mana_priced_now<L: Layout>(
     words: &crate::card::Words,
     funds: &std::cell::OnceCell<Option<Funds<L>>>,
 ) -> bool {
-    if !is_mana_priced(a) || !allowed(s, t, slot, a, player, || *words) {
+    if !is_mana_priced(a)
+        || !crate::game::life::can_pay(s, t, player, mana_life(a))
+        || !allowed(s, t, slot, a, player, || *words)
+    {
         return false;
     }
     let price = mana_price(s, t, player, slot, a);
@@ -138,7 +181,7 @@ fn is_mana_priced_now<L: Layout>(
         .get_or_init(|| Funds::of(s, t, player).ok())
         .as_ref()
         .is_some_and(|f| {
-            f.pays_without_outlets(s, t, price, Bitboard::single(slot), Paying::NOTHING)
+            f.pays_without_outlets(s, t, price, Bitboard::single(slot), price_payment(a))
         })
 }
 
@@ -155,7 +198,7 @@ fn has_mana_priced<L: Layout>(
     s.abilities(t, slot).any(|(ability, a)| {
         ((tap && is_tap_with_mana_price(a))
             || (untap && is_untap_with_mana_price(a))
-            || is_limited_mana_price(a))
+            || is_bare_mana_price(a))
             && !super::limits::used_up(s, slot, ability, a)
             && is_mana_priced_now(
                 s,
@@ -197,8 +240,10 @@ pub fn standalone_options<L: Layout>(
             || (rich && has_tap_product(s, t, player, slot, d))
             || (priced && has_mana_priced(s, t, player, slot, d, &funds))
             || (priced
-                && s.abilities(t, slot)
-                    .any(|(ability, a)| is_counter_mana_now(s, t, player, slot, ability, a)))
+                && s.abilities(t, slot).any(|(ability, a)| {
+                    is_counter_mana_now(s, t, player, slot, ability, a)
+                        || is_life_mana_now(s, t, player, slot, ability, a)
+                }))
     });
     let sources = crate::engine::collapse(s, sources);
     add_activations::<L, true>(s, t, player, out, sources);
@@ -311,7 +356,9 @@ pub(crate) fn begin_instant<L: Layout>(
     if t.can(Capability::PricedMana) && is_mana_priced(printed) {
         return begin_priced(s, t, sink, permanent, ability, printed);
     }
-    if t.can(Capability::PricedMana) && removed_counter(printed).is_some() {
+    if t.can(Capability::PricedMana)
+        && (removed_counter(printed).is_some() || is_life_price(printed))
+    {
         return activate_product(s, t, sink, permanent, ability, printed);
     }
     if is_tap_product(printed, true) {
@@ -345,7 +392,8 @@ fn begin_priced<L: Layout>(
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
         let exclude = Bitboard::single(slot);
-        let plans = super::plans(s, t, sink, player, price, exclude, greedy, Paying::NOTHING)?;
+        let paying = price_payment(printed);
+        let plans = super::plans(s, t, sink, player, price, exclude, greedy, paying)?;
         debug_assert!(
             !plans.is_empty(),
             "a mana-priced ability offered has a payable price"
@@ -353,7 +401,7 @@ fn begin_priced<L: Layout>(
         if let Some(plan) = plans.only()
             && !crate::turn::stops::asks_payment(s, player)
         {
-            super::pay(s, t, sink, player, price, exclude, plan, Paying::NOTHING)?;
+            super::pay(s, t, sink, player, price, exclude, plan, paying)?;
             return activate_product(s, t, sink, permanent, ability, printed);
         }
     }
@@ -374,34 +422,22 @@ pub(crate) fn mana_price_decision<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
     slot: L::Slot,
+    ability: ObjectAbility,
     remaining: ManaCost,
 ) -> Result<Decision<L>, Full> {
     let player = s.controller(slot);
+    let paying = price_payment(priced_ability(s, t, slot, ability));
     let exclude = Bitboard::single(slot);
     let (kind, part, list) = if s.profile().payment == Payment::Manual {
         (
             DecisionKind::ManaPayment,
             Part::Pick,
             super::ManualOption::<L>::into_opts(super::manual_options(
-                s,
-                t,
-                player,
-                remaining,
-                exclude,
-                Paying::NOTHING,
+                s, t, player, remaining, exclude, paying,
             )?),
         )
     } else {
-        let plans = super::plans(
-            s,
-            t,
-            sink,
-            player,
-            remaining,
-            exclude,
-            false,
-            Paying::NOTHING,
-        )?;
+        let plans = super::plans(s, t, sink, player, remaining, exclude, false, paying)?;
         let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
         for i in 0..plans.len() {
             list.push(Opt::Plan(index::<L>(i)))?;
@@ -434,34 +470,17 @@ pub(crate) fn pay_mana_price<L: Layout>(
 ) -> Result<(), Full> {
     let player = s.controller(slot);
     let exclude = Bitboard::single(slot);
+    let paying = price_payment(priced_ability(s, t, slot, ability));
     let remaining = if s.profile().payment == Payment::Manual {
         let option = super::ManualOption::from_opt(option).expect("a manual payment option");
-        super::manual::manual_pay_price(s, t, sink, player, remaining, option, exclude)?
+        super::manual::manual_pay_price(s, t, sink, player, remaining, option, exclude, paying)?
     } else {
         let Opt::Plan(i) = option else {
             unreachable!("a payment plan for a mana-priced ability");
         };
-        let plans = super::plans(
-            s,
-            t,
-            sink,
-            player,
-            remaining,
-            exclude,
-            false,
-            Paying::NOTHING,
-        )?;
+        let plans = super::plans(s, t, sink, player, remaining, exclude, false, paying)?;
         let plan = plans.get(i.into()).expect("an offered plan");
-        super::pay(
-            s,
-            t,
-            sink,
-            player,
-            remaining,
-            exclude,
-            plan,
-            Paying::NOTHING,
-        )?;
+        super::pay(s, t, sink, player, remaining, exclude, plan, paying)?;
         ManaCost::NONE
     };
     if remaining.is_zero() {
@@ -469,11 +488,7 @@ pub(crate) fn pay_mana_price<L: Layout>(
         let permanent = s
             .permanent_at(slot)
             .expect("the mana source being activated");
-        let printed = s
-            .abilities(t, slot)
-            .find(|&(a, _)| a == ability)
-            .map(|(_, a)| a)
-            .expect("the mana ability being activated");
+        let printed = priced_ability(s, t, slot, ability);
         activate_product(s, t, sink, permanent, ability, printed)
     } else {
         s.ask(Pending::ManaPrice {
@@ -527,6 +542,7 @@ pub(crate) fn is_standalone_activate<L: Layout>(
                 a == ability
                     && (is_mana_priced(printed)
                         || removed_counter(printed).is_some()
+                        || is_life_price(printed)
                         || is_tap_product(
                             printed,
                             printed.produces() != ManaSet::NONE
@@ -694,13 +710,14 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
                 }
             }
         }
-        // A mana ability whose cost removes a counter, untaps its source or is mana alone, which
-        // need not tap its source.
+        // A mana ability whose cost takes life, removes a counter, untaps its source or is mana
+        // alone, which need not tap its source.
         if priced {
             let untap = super::sources::can_untap(s, t, player, slot, d);
             for (ability, a) in s.abilities(t, slot) {
                 if is_counter_mana_now(s, t, player, slot, ability, a)
-                    || (((untap && is_untap_with_mana_price(a)) || is_limited_mana_price(a))
+                    || is_life_mana_now(s, t, player, slot, ability, a)
+                    || (((untap && is_untap_with_mana_price(a)) || is_bare_mana_price(a))
                         && !super::limits::used_up(s, slot, ability, a)
                         && is_mana_priced_now(
                             s,

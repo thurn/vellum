@@ -76,9 +76,9 @@ fn parts_where(
 }
 
 /// The cost with `{Q}` in place of the `{T}` that `part` is, for a `{T}` with no other legal
-/// change. A mana ability with a price in mana, such as "{1}, {T}: Add {G}", can be paid with
-/// neither its `{T}` left out nor a sacrifice in its place. Such an ability with `{Q}` can be
-/// paid only when that is the whole of its other cost, so a sacrifice beside the `{T}` goes too.
+/// change. A mana ability that costs mana and sacrifices its source, such as "{1}, {T}, Sacrifice
+/// this artifact: Add {G}", can't be paid with its `{T}` left out. One with `{Q}` can be paid only
+/// when that is the whole of its other cost, so the sacrifice beside the `{T}` goes too.
 fn untapping(
     part: CostPart,
     parts: &'static [CostPart],

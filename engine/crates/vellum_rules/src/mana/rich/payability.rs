@@ -27,6 +27,9 @@ pub(super) struct FreeCapacity {
 
 impl FreeCapacity {
     fn of<L: Layout>(extra: &Extra<L>) -> Option<Self> {
+        if extra.life_bound {
+            return None;
+        }
         // The general path checks whether mana produced fits in the layout.
         L::Mana::try_from_i64(extra.most.try_into().ok()?)?;
         let mut by_kind = [0u64; KINDS];

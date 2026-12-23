@@ -21,6 +21,7 @@ use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::AbilityKey;
 
 use super::super::activation_payment::{self, ActivationPayment};
+use super::super::owed;
 use super::super::parts;
 use super::super::targets::{Itself, targetable_through};
 use super::super::timing::{activated, sorcery_timing};
@@ -34,7 +35,12 @@ pub(in crate::casting) fn spent_by_cost<S: SlotId>(slot: S, a: &Ability) -> Bitb
     let mut b = Bitboard::EMPTY;
     // An untapped source pays no mana for the ability whose {Q} untapped it: its mana
     // abilities are activated before the cost is paid (see CR 601.2g).
-    if a.cost().does(CostAction::Tap) || a.cost().does(CostAction::Sacrifice) || a.cost().untaps() {
+    let cost = a.cost();
+    if cost.does(CostAction::Tap)
+        || cost.does(CostAction::Sacrifice)
+        || cost.untaps()
+        || (cost.does(CostAction::Exile) && !a.is_craft())
+    {
         b.insert(slot);
     }
     b
@@ -297,7 +303,7 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
                 || a.cost().chosen_return().is_some()
                 || a.cost().materials().is_some()));
     let spent = spent_by_cost(slot, a);
-    let paying = mana::Paying::activating(s, t, slot);
+    let paying = mana::Paying::activating(s, t, slot).owing(owed::of_cost(t, a.cost()));
     let substitute = if a.cost().chooses() {
         parts::substitute(a.cost().parts(), a.least_x().into())
     } else {
@@ -328,6 +334,7 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
                     a,
                     s.ability_words(slot, ability),
                 )
+                .owing(paying)
             });
             if let Some((_, action, chosen, most)) = substitute {
                 let words = s.ability_words(slot, ability);
@@ -404,7 +411,8 @@ fn phyrexian_symbols<L: Layout>(
             player,
             cost.paying_life(life),
             spent,
-            mana::Paying::NOTHING,
+            mana::Paying::NOTHING
+                .owing(owed::of_cost(t, a.cost()).saturating_add(2 * u16::from(life))),
         )
         .unwrap_or(false)
     })

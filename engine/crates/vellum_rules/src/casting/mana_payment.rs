@@ -11,12 +11,13 @@ use crate::layout::{Layout, Queue};
 use crate::mana::{self, Paying, Plans};
 use crate::replacement::event::Sink;
 use crate::state::{CastStep, Casting, OutletPayment, StackEntry, StackItem, State};
-use crate::table::{Capability, GameTable};
+use crate::table::{Capability, GameTable, is_unlimited};
 use vellum_kernel::layout::PaymentCost;
 
 use super::activation_payment::{self, ActivationPayment};
 use super::costs::{From, spent_by_entry, total_cost};
 use super::outlets;
+use super::owed;
 use super::parts;
 use super::steps::{advance, after_mana, top};
 
@@ -227,7 +228,8 @@ pub(super) fn whole_cost_payable<L: Layout>(
     match PermanentCost::of(t, player, slot, face, costs, choice) {
         Some(other) => {
             let paying = Paying::casting(s, t, slot, face_index)
-                .with_tap_cost(t, slot, face_index, face, costs);
+                .with_tap_cost(t, slot, face_index, face, costs)
+                .owing(owed::of_face(t, face, costs));
             let mana = super::legal::permitted_cost(s, t, player, slot, face_index, from, mana);
             other.payable(s, t, mana, exclude, paying)
         }
@@ -235,8 +237,8 @@ pub(super) fn whole_cost_payable<L: Layout>(
     }
 }
 
-/// Finds plans that leave the other costs payable, with the alternative at `choice` of a
-/// choice of costs. A plan excludes a source the cost itself taps or sacrifices
+/// Finds plans for the spell or ability `c` casts, on top of the stack, that leave the other
+/// costs payable, with the alternative `c` chose of a choice of costs. A plan excludes a source the cost itself taps or sacrifices
 /// ([`spent_by_entry`]). On success, `cost` is set to the requirement the payment matcher
 /// used for these plans.
 #[inline]
@@ -244,17 +246,17 @@ pub(super) fn plans<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    entry: &StackEntry<L>,
-    choice: Option<u8>,
+    c: &Casting<L>,
     cost: &mut PaymentCost<L>,
     greedy: bool,
 ) -> Result<Plans<L>, Full> {
+    let entry = top(s);
+    let paying = owed::paying(s, t, c);
     if let Some(payment) = ActivationPayment::of_entry(s, t, entry, *cost) {
         return payment.plans(s, t, sink, cost, greedy);
     }
-    let paying = Paying::entry(s, t, entry);
     let exclude = spent_by_entry(s, t, entry);
-    match PermanentCost::of_entry(t, entry, choice) {
+    match PermanentCost::of_entry(t, entry, c.cost_choice()) {
         Some(other) => other.plans(s, t, sink, *cost, exclude, greedy, paying),
         None => mana::plans(
             s,
@@ -313,7 +315,7 @@ pub(super) fn perform_manual<L: Layout>(
         return super::outlets::begin_outlet(s, t, sink, c, slot, ability, payment, false);
     }
     let entry = top(s);
-    let paying = Paying::entry(s, t, entry);
+    let paying = owed::paying(s, t, &c);
     let mut matched = remaining;
     if activation_payment::needs_planner(t) {
         let printed = total_cost(s, t, entry, &c)?;
@@ -346,7 +348,7 @@ pub(super) fn options<L: Layout>(
     remaining: PaymentCost<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let player = entry.controller();
-    let paying = Paying::entry(s, t, entry);
+    let paying = owed::paying(s, t, c);
     if super::outlets::offered(s, t, player) {
         return super::outlets::manual_options(s, t, c, remaining, paying);
     }
@@ -374,14 +376,15 @@ pub(super) fn options<L: Layout>(
 
 /// The option a payment where the payer controls an outlet takes without asking, if `alone`
 /// (under `Payment::Greedy`, or with one option and no stop that asks): the first option that
-/// does not untap a permanent. Each other option taps a permanent, sacrifices one or removes a
+/// neither untaps a permanent nor may be taken again without end. Each other option taps a permanent, sacrifices one or removes a
 /// counter, so a run of options taken without asking ends. A {Q} ability undoes a tap, and so
 /// needs a tapped permanent (see [CR 107.6]): "A permanent that's already untapped can't be
 /// untapped again to pay the cost."
 /// Under Greedy, Outlet Scarecrow, "{2}, {Q}: Add one mana of any color.", which Cryptolith Rite
 /// lets tap for one mana, was tapped and untapped as the first option without end beside an
 /// outlet that could pay, and the stack overflowed. With only such options, `None`: the payer
-/// is asked.
+/// is asked. A mana ability that can be activated any number of times for mana
+/// ([`is_unlimited`]), as "{1}: Add one mana of any color.", would run without end too.
 ///
 /// [CR 107.6]: https://yawgatog.com/resources/magic-rules/#R1076
 pub(super) fn taken_alone<L: Layout>(
@@ -390,13 +393,15 @@ pub(super) fn taken_alone<L: Layout>(
     options: &L::Queue<Opt<L>, OPTIONS>,
     alone: bool,
 ) -> Option<Opt<L>> {
-    let untaps = |option: Opt<L>| {
+    let repeats = |option: Opt<L>| {
         let Opt::Activate { slot, ability } = option else {
             return false;
         };
-        (s.abilities(t, slot)).any(|(id, a)| id == ability && a.cost().untaps())
+        (s.abilities(t, slot)).any(|(id, a)| {
+            id == ability && (a.cost().untaps() || (is_unlimited(a) && !a.cost().mana.is_zero()))
+        })
     };
     (options.as_slice().iter().copied())
         .filter(|_| alone)
-        .find(|&option| !untaps(option))
+        .find(|&option| !repeats(option))
 }

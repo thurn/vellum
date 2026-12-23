@@ -635,6 +635,10 @@ vellum_card::bit_kinds! {
         /// instructions (`vellum_card`'s `Objects::DestroyedBySpell`), so a resolution keeps
         /// them.
         ReadsDestroyed = 156,
+        /// A card has a mana ability that takes life ([`crate::table::mana_life`]) or that may be
+        /// activated any number of times ([`crate::table::is_unlimited`]), so the mana solver
+        /// counts the life its sources take and how often a payment has a use for one.
+        LifeOrUnlimitedMana = 159,
     }
     numbers below Capabilities::BITS;
 }

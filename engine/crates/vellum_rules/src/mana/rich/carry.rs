@@ -178,7 +178,9 @@ pub(super) enum Op {
 /// The order a plan's activations are made in from `pool`. A mana ability with a condition, as
 /// "Activate only if you control three or more artifacts", is planned as the board stood before
 /// the payment (see CR 602.5), so it is activated before any source is sacrificed; one with no
-/// price needs no mana made before it. The plain taps come next, then the steps.
+/// price needs no mana made before it. One that takes life goes before the plain taps too, some
+/// of which deal their controller damage: the plan counted the life as it stood. The plain taps
+/// come next, then the steps.
 ///
 /// Where a priced source's amount is counted from the game ([`super::recount::applies`]), a
 /// source that sacrifices for mana waits until a price needs its mana, or until every other
@@ -197,7 +199,10 @@ pub(super) fn order<L: Layout>(
     let act = |step: &Step<L::Mana>| {
         &sources.extras[usize::from(step.extra)].activations[step.activation]
     };
-    let early = |step: &Step<L::Mana>| act(step).conditional && act(step).price.is_zero();
+    let early = |step: &Step<L::Mana>| {
+        let act = act(step);
+        (act.conditional || act.life != 0) && act.price.is_zero()
+    };
     let mut order: Vec<Op> = (0..seq.steps.len())
         .filter(|&i| early(&seq.steps[i]))
         .map(Op::Step)
@@ -397,6 +402,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         event::untap(s, t, sink, permanent)?;
     }
     super::super::production::remove_cost_counter(s, t, sink, permanent.into(), act.removes)?;
+    super::super::production::pay_cost_life(s, t, sink, player, act.life)?;
     if act.consumed {
         event::move_one(
             s,

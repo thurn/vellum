@@ -41,10 +41,19 @@ pub(in crate::mana) fn manual_extra_options<
     out: &mut L::Queue<ManualOption<L>, OPTIONS>,
 ) -> Result<(), Full> {
     for (ei, extra) in sources.extras.iter().enumerate() {
+        // Mana that already pays the rest is only exchanged for other mana to no end.
+        if filtered
+            && super::unlimited::exchanges(extra)
+            && super::super::amounts_pay(pool, remaining)
+        {
+            continue;
+        }
         let slot = extra.members.min(|s| s).expect("an extra has a member");
         let mut extra_used: Taps<L> = Table::filled(0);
         extra_used[ei] = 1;
         for act in &extra.activations {
+            let after_life = sources.after_life(act.life);
+            let sources = after_life.as_ref().unwrap_or(sources);
             let mut ok = !filtered && super::super::amounts_pay(pool, act.price);
             each_pool_payment(pool, act.price, &mut |_, pool_after_price| {
                 if ok {
@@ -158,7 +167,10 @@ pub(in crate::mana) fn manual_pay_extra<
         .extras
         .iter()
         .enumerate()
-        .find(|(_, extra)| extra.members.contains(slot))
+        .find(|(_, extra)| {
+            extra.members.contains(slot)
+                && (extra.activations.iter()).any(|a| a.ability == Some(ability))
+        })
         .expect("an offered extra mana source");
     let mut activations = extra
         .activations
@@ -220,6 +232,8 @@ fn payment_after_activation<L: Layout, N: vellum_kernel::UnsignedNumber, S: Symb
     extra_used: &Taps<L>,
     remaining: ManaCost<N, S>,
 ) -> Result<(bool, ActivationPayment<L::Mana>), Full> {
+    let after_life = sources.after_life(act.life);
+    let sources = after_life.as_ref().unwrap_or(sources);
     let mut chosen = None;
     // A payment with outlets tries each option and keeps those after which the rest is still
     // payable (`casting::outlets`), which the test below cannot see: there, any way to pay the

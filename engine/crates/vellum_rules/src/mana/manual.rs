@@ -505,6 +505,7 @@ pub fn manual_pay<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
 
 /// Pays a step of a standalone mana ability's price, keeping its own source unavailable
 /// when working out which mana to produce or spend.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn manual_pay_price<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -513,18 +514,10 @@ pub(super) fn manual_pay_price<L: Layout>(
     remaining: ManaCost,
     option: ManualOption<L>,
     exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
 ) -> Result<ManaCost, Full> {
-    manual_step::<L, u8, u8, true>(
-        s,
-        t,
-        sink,
-        player,
-        remaining,
-        option,
-        exclude,
-        Paying::NOTHING,
-    )
-    .map(|(left, _)| left)
+    manual_step::<L, u8, u8, true>(s, t, sink, player, remaining, option, exclude, paying)
+        .map(|(left, _)| left)
 }
 
 /// Activates the named source, keeping all of its mana in the pool until the cost is paid.

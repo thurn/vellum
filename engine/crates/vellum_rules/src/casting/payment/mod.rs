@@ -138,6 +138,17 @@ pub fn pay<L: Layout>(
     player: Seat,
     cost: ManaCost,
 ) -> Flow {
+    pay_owing(game, resolution, player, cost, mana::Paying::NOTHING)
+}
+
+/// [`pay`] for `paying`, which says how much life the player still pays once the mana is.
+fn pay_owing<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    cost: ManaCost,
+    paying: mana::Paying<L>,
+) -> Flow {
     let (none, mana) = (Bitboard::EMPTY, Prompt::new(Purpose::Mana));
     if super::outlets::offered(game.state, game.table, player) {
         return super::outlets::pay_resolving(
@@ -153,20 +164,14 @@ pub fn pay<L: Layout>(
         let mut remaining = cost;
         while !remaining.is_zero() {
             let options = mana::ManualOption::<L>::into_opts(mana::manual_options(
-                game.state,
-                game.table,
-                player,
-                remaining,
-                none,
-                mana::Paying::NOTHING,
+                game.state, game.table, player, remaining, none, paying,
             )?);
             let (options, step) = (options.as_slice(), mana.cost(remaining));
             let option = choices::pay(game, resolution, player, options, step)?;
             let option = mana::ManualOption::from_opt(option).expect("a manual payment option");
             let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
             sink.enter_action(player);
-            let left =
-                mana::manual_pay(s, t, sink, player, remaining, option, mana::Paying::NOTHING);
+            let left = mana::manual_pay(s, t, sink, player, remaining, option, paying);
             sink.leave();
             remaining = left?.0;
         }
@@ -174,16 +179,7 @@ pub fn pay<L: Layout>(
     }
     let greedy = game.state.profile().payment == Payment::Greedy;
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
-    let plans = mana::plans(
-        s,
-        t,
-        sink,
-        player,
-        cost,
-        none,
-        greedy,
-        mana::Paying::NOTHING,
-    )?;
+    let plans = mana::plans(s, t, sink, player, cost, none, greedy, paying)?;
     let mut opts: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for i in 0..plans.len() {
         opts.push(Opt::Plan(index::<L>(i)))?;
@@ -195,7 +191,7 @@ pub fn pay<L: Layout>(
     let plan = plans.get(i.into()).expect("an offered plan");
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
     sink.enter_action(player);
-    let paid = mana::pay(s, t, sink, player, cost, none, plan, mana::Paying::NOTHING);
+    let paid = mana::pay(s, t, sink, player, cost, none, plan, paying);
     sink.leave();
     paid?;
     Ok(())
@@ -506,20 +502,15 @@ fn may_pay_mana_and_life<L: Layout>(
     let amount = L::Life::from(life);
     let none = Bitboard::EMPTY;
     let prompt = UNLESS.cost(mana).count(life.into());
+    // The mana abilities leave the life the player pays with the mana (see CR 119.4).
+    let paying = mana::Paying::NOTHING.owing(life.into());
     if !life::can_pay_total(game.state, game.table, player, amount)
-        || !mana::payable(
-            game.state,
-            game.table,
-            player,
-            mana,
-            none,
-            mana::Paying::NOTHING,
-        )?
+        || !mana::payable(game.state, game.table, player, mana, none, paying)?
         || !choices::yes_no(game, resolution, player, prompt, about)?
     {
         return Ok(false);
     }
-    pay(game, resolution, player, mana)?;
+    pay_owing(game, resolution, player, mana, paying)?;
     life::lose(game, player, amount)?;
     game.sink.note(Event::ResolutionPayment {
         player,

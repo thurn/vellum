@@ -81,7 +81,7 @@ pub(super) fn payable_most<L: Layout>(
     if increase(t.def(card).face(face)).is_none() {
         return Ok(most);
     }
-    let paying = mana::Paying::entry(s, t, entry);
+    let paying = super::owed::paying(s, t, c);
     for n in (least + 1..=most).rev() {
         let cost = total_cost_with(s, t, entry, c, n)?;
         if mana::payable(s, t, c.player, cost, Bitboard::EMPTY, paying)? {

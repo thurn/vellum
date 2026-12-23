@@ -24,7 +24,10 @@ use super::{UNITS, controls, reference_pays, spendable};
 use crate::mana::Paying;
 
 mod changes;
+mod life;
 mod production;
+
+use life::{deals_damage, life_part, price_symbols};
 
 pub(super) use changes::{
     ReferenceChanges, activation_on, changed_activation, intrinsic_activations, live_mana_changes,
@@ -46,6 +49,8 @@ pub(crate) static SKIPPED: AtomicU64 = AtomicU64::new(0);
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Activation {
     pub(crate) price: ManaCost,
+    /// The life it takes, which only a player with that much pays (see CR 119.4).
+    pub(crate) life: u8,
     pub(crate) makes: Vec<(Vec<u8>, Vec<u8>)>,
     /// Where a priced source's amount counts ([`counting`]), which permanent this is of, and
     /// whether it sacrifices it.
@@ -97,6 +102,7 @@ impl Activation {
         push_terms(extra_terms, false);
         Activation {
             price,
+            life: 0,
             makes,
             source: 0,
             sacrifices: false,
@@ -104,8 +110,10 @@ impl Activation {
         }
     }
 
+    /// Whether the search must try it in every order: it takes mana or life that another may
+    /// need.
     fn is_priced(&self) -> bool {
-        !self.price.is_zero()
+        !self.price.is_zero() || self.life != 0
     }
 
     /// A non-sacrificing tap can be followed immediately by a free self-sacrifice ability.
@@ -134,7 +142,7 @@ impl Activation {
 /// the cost from what is left (see [CR 605.3a]): "A player may activate an activated mana
 /// ability ... whenever they are casting a spell or activating an ability that requires a mana
 /// payment". `None` where a mana ability is one this reference does not read yet (a cost part
-/// besides {T}, sacrificing its source and removing a counter from it, or an amount that
+/// besides {T}, sacrificing its source, removing a counter from it and paying life, or an amount that
 /// counts), where added mana or multipliers exceed the reference's byte fields,
 /// where the units outgrow [`UNITS`], or where more than [`MOST_PRICED`] mana abilities have a
 /// price, which [`SKIPPED`] counts.
@@ -179,8 +187,11 @@ pub(super) fn reference_sequences_with<L: Layout>(
             }
         }
     }
-    let permanents = activations(s, t, player, paying, exclude)?;
-    sequences_pay_with(&pool, &permanents, cost, &spare)
+    let permanents = activations(s, t, player, paying, exclude, cost)?;
+    // The life a player pays for mana is theirs beside what the spell or ability still takes
+    // (see CR 119.4): "their life total is greater than or equal to the amount of the payment."
+    let life = vellum_kernel::Number::to_i64(s.player(player).life()) - i64::from(paying.owes());
+    sequences_pay_with(&pool, &permanents, cost, &spare, life)
 }
 
 /// The mana abilities each permanent `player` controls could activate now, read
@@ -200,6 +211,7 @@ fn activations<L: Layout>(
     player: Seat,
     paying: Paying<L>,
     exclude: Bitboard<L::Slot>,
+    needed: ManaCost,
 ) -> Option<Vec<Vec<Activation>>> {
     let mut permanents = Vec::new();
     let counting = counting(s, t, player);
@@ -281,9 +293,40 @@ fn activations<L: Layout>(
                     }
                 }
             }
+            activation.life = life_part(cost);
+            if activation.life != 0 {
+                // A mana ability that damages its controller takes life this search does not
+                // count.
+                if deals_damage(s, t, player) {
+                    return None;
+                }
+                if !crate::continuous::rule_change::life_can_change(s, t, player) {
+                    continue;
+                }
+            }
+            let bare = cost.parts().iter().all(|p| matches!(p, CostPart::Life(_)));
+            // A cost of mana, life or both with no limit may be paid any number of times. Each
+            // is a permanent of its own here: as many as the player's life allows for one that
+            // costs life alone, and otherwise one for each symbol, or generic mana, of the cost
+            // and each symbol of a price another ability asks once, as the others' mana could
+            // have paid what its own does.
+            if bare && a.limit() == crate::card::Limit::None {
+                let uses = if cost.mana.is_zero() {
+                    let life = vellum_kernel::Number::to_i64(s.player(player).life());
+                    life.max(0).unsigned_abs() / u64::from(activation.life.max(1))
+                } else {
+                    needed.total(0) + price_symbols(s, t, player)
+                };
+                let uses = usize::try_from(uses).ok()?;
+                if uses > UNITS {
+                    return None;
+                }
+                permanents.extend(std::iter::repeat_n(vec![activation], uses));
+                continue;
+            }
             // A cost of mana alone leaves the permanent's other abilities: another permanent
             // here, once, as its limit says (see CR 602.5b).
-            if cost.parts().is_empty() {
+            if bare {
                 let copies = s.multiplicity(slot);
                 if copies > UNITS as u64 {
                     return None;
@@ -424,15 +467,17 @@ fn activation(a: &crate::card::Ability) -> Option<Activation> {
 /// [`reference_sequences`] says.
 #[cfg(test)]
 fn sequences_pay(pool: &[u8], permanents: &[Vec<Activation>], cost: ManaCost) -> Option<bool> {
-    sequences_pay_with(pool, permanents, cost, &[])
+    sequences_pay_with(pool, permanents, cost, &[], 20)
 }
 
-/// [`sequences_pay`] with the units of `spare` beside, which pay the cost and never a price.
+/// [`sequences_pay`] with the units of `spare` beside, which pay the cost and never a price, by
+/// a player with `life` life to pay.
 fn sequences_pay_with(
     pool: &[u8],
     permanents: &[Vec<Activation>],
     cost: ManaCost,
     spare: &[u8],
+    life: i64,
 ) -> Option<bool> {
     let priced = permanents
         .iter()
@@ -502,7 +547,7 @@ fn sequences_pay_with(
     let mut seen = BTreeSet::new();
     let mut unknown = false;
     for (start_u, start_r) in starts {
-        match search(start_u, (0, 0), &flexible, cost, &start_r, &mut seen) {
+        match search(start_u, (0, 0), &flexible, cost, &start_r, life, &mut seen) {
             Some(true) => return Some(true),
             Some(false) => {}
             None => unknown = true,
@@ -511,18 +556,20 @@ fn sequences_pay_with(
     (!unknown).then_some(false)
 }
 
-/// The tapped permanents and sacrificed sources, pool and spare units of a position tried.
-type Position = ((u16, u128), Vec<u8>, Vec<u8>);
+/// The tapped permanents and sacrificed sources, life left, pool and spare units of a position tried.
+type Position = ((u16, u128), i64, Vec<u8>, Vec<u8>);
 
 /// [`sequences_pay`] from `pool` once the permanents in `used`, a bit per place in `flexible`,
 /// were tapped, and those in `gone`, a bit per source, sacrificed: whether the cost is paid now, with the units of `spare` beside, or after
 /// tapping one more. `seen` holds the positions already tried.
+#[allow(clippy::too_many_arguments)]
 fn search(
     mut pool: Vec<u8>,
     (used, gone): (u16, u128),
     flexible: &[&Vec<Activation>],
     cost: ManaCost,
     spare: &[u8],
+    life: i64,
     seen: &mut BTreeSet<Position>,
 ) -> Option<bool> {
     if pool.len() + spare.len() > UNITS {
@@ -539,7 +586,7 @@ fn search(
     pool.sort_unstable();
     let mut sorted_spare = spare.to_vec();
     sorted_spare.sort_unstable();
-    if !seen.insert(((used, gone), pool.clone(), sorted_spare)) {
+    if !seen.insert(((used, gone), life, pool.clone(), sorted_spare)) {
         return Some(false);
     }
     let mut unknown = false;
@@ -561,6 +608,10 @@ fn search(
                 .filter(|&&(of, _)| gone & (1 << of) != 0)
                 .map(|&(_, n)| n)
                 .sum();
+            let life_left = life - i64::from(activation.life);
+            if activation.life != 0 && life_left < 0 {
+                continue;
+            }
             for left in payments(&pool, activation.price) {
                 for (made_u, made_r) in &activation.makes {
                     let mut next = left.clone();
@@ -568,7 +619,15 @@ fn search(
                     let mut next_spare = spare.to_vec();
                     next_spare.extend(made_r);
                     let next_used = (used | (1 << i), gone);
-                    match search(next, next_used, flexible, cost, &next_spare, seen) {
+                    match search(
+                        next,
+                        next_used,
+                        flexible,
+                        cost,
+                        &next_spare,
+                        life_left,
+                        seen,
+                    ) {
                         Some(true) => return Some(true),
                         Some(false) => {}
                         None => unknown = true,

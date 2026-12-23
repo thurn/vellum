@@ -5,9 +5,15 @@
 
 use vellum_card::mana::SymbolCount;
 
+use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
+use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _, Table as _, UnsignedNumber};
+use crate::state::State;
+use crate::table::GameTable;
 
+use super::super::remembered::Paying;
 use super::super::units::{Either, Supply};
 use super::super::{KINDS, Taps};
 use super::{Sources, capacity};
@@ -132,4 +138,22 @@ impl<L: Layout> Sources<L> {
             }
         }
     }
+}
+
+/// The colors of mana `player` could add now from their pool and untapped sources, a bit per
+/// color: what converge could count of a spell they are about to pay for.
+pub(crate) fn colors_available<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+) -> Result<u8, Full> {
+    let sources = Sources::of(s, t, player, Bitboard::EMPTY, Paying::NOTHING)?;
+    let pool = s.player(player).mana().amounts();
+    let floating = (0..KINDS).filter(|&k| pool[k] != L::Mana::default());
+    let kinds = floating.fold(0, |kinds, k| kinds | 1 << k);
+    let kinds = sources
+        .classes()
+        .iter()
+        .fold(kinds, |kinds, c| kinds | c.kinds);
+    Ok(kinds & super::super::colors::COLORS)
 }

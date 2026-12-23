@@ -11,7 +11,7 @@ use vellum_kernel::{Number, UnsignedNumber};
 use crate::card::{ManaColor, ManaCost};
 use crate::fixed::Full;
 use crate::ids::Seat;
-use crate::layout::Layout;
+use crate::layout::{Layout, Table};
 use crate::replacement::event::{self, Sink};
 use crate::state::State;
 use crate::table::GameTable;
@@ -20,10 +20,10 @@ use super::super::pay::{activate_consuming, tapped_source};
 use super::super::solver::Plan;
 use super::super::sources::Sources;
 use super::super::{KINDS, hand};
-use super::Sequence;
 use super::carry::{Op, Slots, activate_extra_step, order};
 use super::plans::exact_concrete_spend;
 use super::terms::total_now;
+use super::{Sequence, each_plan, pays_from_state};
 
 /// Whether a plan of `sources` may sacrifice a permanent that a priced source counts, between
 /// that price's payment and the mana it makes.
@@ -32,6 +32,46 @@ pub(super) fn applies<L: Layout>(sources: &Sources<L>) -> bool {
         && (sources.extras.iter())
             .flat_map(|extra| &extra.activations)
             .any(|act| act.counted && !act.price.is_zero())
+}
+
+/// [`super::pays`] with `sources` already built.
+#[cold]
+#[inline(never)]
+pub(in crate::mana) fn pays_with_sources<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
+    sources: &Sources<L>,
+) -> Result<bool, Full> {
+    if !pays_as_counted(s, player, cost, sources)? {
+        return Ok(false);
+    }
+    if !applies(sources) {
+        return Ok(true);
+    }
+    let mut pays = false;
+    each_plan(s, t, player, cost, sources, (false, false), &mut |_, _| {
+        pays = true;
+        false
+    })?;
+    Ok(pays)
+}
+
+/// [`pays_with_sources`] with every counted amount as the board is before the payment, which
+/// says yes to every payable cost, and also to one that only a sacrifice pays which lowers
+/// what a counted source then makes.
+pub(super) fn pays_as_counted<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
+    sources: &Sources<L>,
+) -> Result<bool, Full> {
+    if sources.extras.is_empty() {
+        return Ok(false);
+    }
+    let pool = s.player(player).mana().amounts();
+    pays_from_state(pool, sources, &Table::filled(0), 0, &Table::filled(0), cost)
 }
 
 /// Makes `plan`'s activations on a copy of the state, in the order the payment makes them, and

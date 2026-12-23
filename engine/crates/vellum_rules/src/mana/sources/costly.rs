@@ -11,12 +11,15 @@ use crate::layout::Layout;
 use crate::state::State;
 use crate::table::{GameTable, is_costly};
 
+use super::super::remembered::Paying;
+use super::super::rich::Extra;
 use super::super::solver::PlanRef;
 use super::{Class, Sources};
 
-/// Of a payer whose sources include costly classes ([`Class::is_costly`]), the life they have
-/// and what one tap of each costly class's source costs them in life. Found once as the
-/// sources are, and only for a payer with a costly source.
+/// Of a payer whose sources include costly classes ([`Class::is_costly`]) or a mana ability that
+/// takes life ([`crate::table::mana_life`]), the life they have and what one tap of each costly
+/// class's source costs them in life. Found once as the sources are, and only for a payer with
+/// such a source.
 #[derive(Clone, Debug, Default)]
 pub(crate) struct LifePrices {
     life: i64,
@@ -81,7 +84,57 @@ fn life_price(effect: &Effect) -> u32 {
 }
 
 impl<L: Layout> Sources<L> {
-    /// How many costly sources a plan taps ([`Class::is_costly`]), and whether the life their
+    /// Records what the mana abilities of `extras` that take life cost: that plans are ranked by
+    /// it ([`Sources::price`]), and where the player has too little life for every activation,
+    /// how much they may take together (see CR 119.4). A plan makes the activations that take
+    /// only life before it taps the sources that deal its payer damage, and those with a price
+    /// in mana after, so that damage counts against the life where any has one.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn price_life(
+        &mut self,
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        paying: Paying<L>,
+    ) {
+        if self.costly.is_none() {
+            self.costly = Some(Box::new(LifePrices::of(s, t, player, self.classes())));
+        }
+        let mut have = paying.life_for_mana(s, t, player);
+        let priced =
+            |e: &Extra<L>| (e.activations.iter()).any(|a| a.life != 0 && !a.price.is_zero());
+        if self.extras.iter().any(priced)
+            && let Some(prices) = &self.costly
+        {
+            let damage = (prices.prices.iter())
+                .map(|&(i, n)| u64::from(self.classes()[usize::from(i)].count()) * u64::from(n))
+                .fold(0, u64::saturating_add);
+            have = have.saturating_sub(damage);
+        }
+        let all = (self.extras.iter())
+            .map(|e| u64::from(e.count) * u64::from(e.life()))
+            .fold(0, u64::saturating_add);
+        if all > have {
+            self.life = Some(have);
+            for e in &mut self.extras {
+                e.life_bound = e.life() != 0;
+            }
+        }
+    }
+
+    /// These sources once a mana ability has taken `life` life, `None` where that changes
+    /// nothing they may take.
+    pub(in crate::mana) fn after_life(&self, life: u8) -> Option<Self> {
+        let left = self.life.filter(|_| life != 0)?;
+        Some(Sources {
+            life: Some(left.saturating_sub(life.into())),
+            ..self.clone()
+        })
+    }
+
+    /// How many costly sources a plan taps ([`Class::is_costly`]) and mana abilities that take
+    /// life it activates, and whether the life their
     /// mana abilities take would bring its payer to 0 or less: `(false, 0)` where no source is
     /// costly. Plans are ranked by this before any other outcome: a plan taps a costly source
     /// only where every plan tapping fewer would cost the payer the game.
@@ -89,19 +142,24 @@ impl<L: Layout> Sources<L> {
     pub(in crate::mana) fn price(&self, plan: PlanRef<'_, L>) -> (bool, u16) {
         match &self.costly {
             None => (false, 0),
-            Some(prices) => Self::costly_price(prices, plan),
+            Some(prices) => self.costly_price(prices, plan),
         }
     }
 
     #[cold]
     #[inline(never)]
-    fn costly_price(prices: &LifePrices, plan: PlanRef<'_, L>) -> (bool, u16) {
+    fn costly_price(&self, prices: &LifePrices, plan: PlanRef<'_, L>) -> (bool, u16) {
         let mut taps = 0_u16;
         let mut life = 0_i64;
         for &(i, price) in &prices.prices {
             let n = plan.taps[usize::from(i)];
             taps += u16::from(n);
             life += i64::from(n) * i64::from(price);
+        }
+        if let Some(sequence) = plan.sequence {
+            let (count, taken) = sequence.life(&self.extras);
+            taps += count;
+            life += taken;
         }
         (life > 0 && prices.life - life <= 0, taps)
     }

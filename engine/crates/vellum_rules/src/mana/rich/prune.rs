@@ -3,15 +3,19 @@
 //!
 //! Implements: none. Prunes the search of `mana::rich::plans`.
 
+use vellum_card::mana::SymbolCount;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::card::ManaCost;
-use crate::layout::Layout;
+use crate::fixed::Full;
+use crate::layout::{Layout, Table};
 
-use super::super::KINDS;
 use super::super::solver::RankedPlans;
 use super::super::sources::Sources;
-use super::plans::{Priced, plan_taps};
+use super::super::{KINDS, Taps};
+use super::extra::Priced;
+use super::pays_from_state;
+use super::plans::plan_taps;
 use super::walk::{Free, is_free};
 
 /// Whether no rich plan could be offered beside the plans in `out` of a payment `total` mana
@@ -22,7 +26,7 @@ use super::walk::{Free, is_free};
 ///
 /// - One that leaves mana has a unit that pays no symbol of the cost or of a price. Without the
 ///   source that made it, or the activation that made it, whose price then needs paying no
-///   more, the rest still pay, so the plan is wasteful (`plans::is_wasteful`).
+///   more, the rest still pay, so the plan is wasteful ([`is_wasteful`]).
 /// - One that leaves none has the outcome of a plain plan that leaves none
 ///   ([`Sources::outcome`]) and taps at least `total` sources: each activation is one tap and
 ///   makes at most one mana, as each plain source does.
@@ -119,10 +123,10 @@ pub(super) fn generic_only(price: ManaCost) -> bool {
     price.x == 0 && price.hybrid.is_empty() && price.symbols.iter().all(|&n| n == 0)
 }
 
-/// Whether every plan making `option` is wasteful (`plans::is_wasteful`), so the search may
+/// Whether every plan making `option` is wasteful ([`is_wasteful`]), so the search may
 /// leave it out. It turns a generic price into no more mana than the price, and its source
 /// makes no more than the price at once, so a plan making it taps sources that make at least
-/// what it pays with one fewer activation, as `plans::is_wasteful` asks. Without it, the mana
+/// what it pays with one fewer activation, as [`is_wasteful`] asks. Without it, the mana
 /// that paid the price pays all its mana paid, where either:
 ///
 /// - every unit that could pay the price can be each kind it makes ([`Spare::recolored`]), so
@@ -151,4 +155,97 @@ pub(super) fn only_wasteful<L: Layout>(
         && option.restricted_made.iter().all(|m| m.is_zero())
         && made <= u64::from(price.generic)
         && sources.extras[usize::from(option.extra)].most <= u64::from(price.generic)
+}
+
+/// Whether `cost` could still be paid from `init_pool` with one fewer extra activation or one
+/// fewer plain tap than this plan used.
+pub(super) fn is_wasteful<L: Layout>(
+    init_pool: [L::Mana; KINDS],
+    sources: &Sources<L>,
+    plan_taps: &Taps<L>,
+    extra_used: &Taps<L>,
+    rem_used: u8,
+    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
+) -> Result<bool, Full> {
+    if !sources.has_memory() {
+        if let Some(wasteful) = super::payability::wasteful_with_free_sources(
+            init_pool, sources, plan_taps, extra_used, cost,
+        ) {
+            return Ok(wasteful);
+        }
+        if removing_any_falls_short(init_pool, sources, plan_taps, extra_used, cost.total(0)) {
+            return Ok(false);
+        }
+    }
+    let mut base_taps: Taps<L> = Table::filled(0);
+    for (i, c) in sources.classes().iter().enumerate() {
+        if !c.is_twin() {
+            let used_here = plan_taps[i] + c.twin().map_or(0, |tw| plan_taps[usize::from(tw)]);
+            // Remaining untapped sources in this class; saturating at 0 means none left.
+            base_taps[i] = c.count().saturating_sub(used_here);
+        }
+    }
+    let mut base_extra: Taps<L> = Table::filled(0);
+    for (i, e) in sources.extras.iter().enumerate() {
+        // Remaining unused activations in this extra class; saturating at 0 means none left.
+        base_extra[i] = e.count.saturating_sub(extra_used[i]);
+    }
+    let all_rem = if sources.remembered().is_empty() {
+        0
+    } else {
+        u8::try_from((1u16 << sources.remembered().len()) - 1).expect("at most 4 remembered")
+    };
+    let rem_unused = all_rem & !rem_used;
+    for (i, &n) in extra_used.as_slice().iter().enumerate() {
+        if n == 0 {
+            continue;
+        }
+        let mut fewer = base_extra.clone();
+        fewer[i] += 1;
+        if pays_from_state(init_pool, sources, &base_taps, rem_unused, &fewer, cost)? {
+            return Ok(true);
+        }
+    }
+    for (i, c) in sources.classes().iter().enumerate() {
+        if plan_taps[i] == 0 || c.is_twin() {
+            continue;
+        }
+        let mut fewer = base_taps.clone();
+        fewer[i] += 1;
+        if pays_from_state(init_pool, sources, &fewer, rem_unused, &base_extra, cost)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// Upper bounds the mana a plan with one fewer activation could make when every source
+/// belongs to just one class and there is no restricted or remembered mana. For a priced
+/// activation the gross output is still an upper bound.
+fn removing_any_falls_short<L: Layout>(
+    pool: [L::Mana; KINDS],
+    sources: &Sources<L>,
+    taps: &Taps<L>,
+    extra_used: &Taps<L>,
+    cost: u64,
+) -> bool {
+    let mut total: u64 = pool.iter().fold(0u64, |a, n| a.saturating_add(n.to_u64()));
+    let mut least = None::<u64>;
+    let classes = sources
+        .classes()
+        .iter()
+        .zip(taps.as_slice())
+        .map(|(class, &count)| (u64::from(class.amount), count));
+    let extras = sources
+        .extras
+        .iter()
+        .zip(extra_used.as_slice())
+        .map(|(extra, &count)| (extra.most, count));
+    for (amount, count) in classes.chain(extras) {
+        if count != 0 {
+            total += amount * u64::from(count);
+            least = Some(least.map_or(amount, |small| small.min(amount)));
+        }
+    }
+    least.is_none_or(|least| total - least < cost)
 }

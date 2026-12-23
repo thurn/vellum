@@ -766,7 +766,8 @@ pub(super) fn plans_from<L: Layout, const CHECK: bool, const CHECK_ALL: bool>(
         }
     }
     if s.profile().taps_mana.contains(player) {
-        looking_ahead(s, t, player, cost, sources, &mut kept, accepted)?;
+        let by_outcome = by_outcome();
+        looking_ahead(s, t, player, cost, sources, &mut kept, by_outcome, accepted)?;
         if failed.get() {
             return Err(Full::here());
         }

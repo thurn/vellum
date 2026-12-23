@@ -32,6 +32,7 @@ use super::sequences::{
 };
 use super::{UNITS, controls, reference_pays, spendable};
 use uses::Uses;
+pub(super) use uses::is_outlet;
 
 mod uses;
 
@@ -39,13 +40,6 @@ mod uses;
 const MOST_PERMANENTS: usize = 10;
 /// The most positions it visits before it gives up and says nothing.
 const MOST_POSITIONS: usize = 200_000;
-
-/// Whether `a` is a mana ability whose cost chooses a permanent to pay it: read off its cost,
-/// as the engine's own test of an outlet is not used here.
-pub(super) fn is_outlet(a: &Ability) -> bool {
-    a.kind() == AbilityKind::Mana
-        && (a.cost().parts().iter()).any(|part| matches!(part, CostPart::Chosen(..)))
-}
 
 /// An outlet as its cost reads: whether it taps its own permanent, what it does to the one
 /// chosen and which permanents it accepts, and what it adds.
@@ -463,6 +457,10 @@ fn permanent<L: Layout>(
         } else {
             None
         };
+        // It reads neither life nor an ability activated any number of times.
+        if crate::table::mana_life(a) != 0 || crate::table::is_unlimited(a) {
+            return None;
+        }
         let sacrifices = (a.cost().parts().iter())
             .any(|part| matches!(part, CostPart::This(CostAction::Sacrifice)));
         let activation = activation_on(s, t, slot, a, &changes, words)?;

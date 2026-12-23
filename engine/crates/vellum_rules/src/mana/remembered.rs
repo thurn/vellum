@@ -59,6 +59,9 @@ pub struct Paying<L: Layout = Small> {
     from: Option<Zone>,
     /// A spell with a mandatory tap cost needs to distinguish sources that could pay it.
     pub(super) tap_cost: Option<(L::Slot, FaceIx, Castings)>,
+    /// The life the payer still pays for it once its mana is paid, which no mana ability may
+    /// take ([`Paying::owing`]).
+    owes: u16,
 }
 
 impl<L: Layout> Paying<L> {
@@ -71,6 +74,7 @@ impl<L: Layout> Paying<L> {
         colors: false,
         from: None,
         tap_cost: None,
+        owes: 0,
     };
 
     /// A payment for casting `face` of `card`, which is not yet on the stack.
@@ -82,6 +86,7 @@ impl<L: Layout> Paying<L> {
             colors: false,
             from: None,
             tap_cost: None,
+            owes: 0,
         }
     }
 
@@ -110,6 +115,33 @@ impl<L: Layout> Paying<L> {
             from: Some(s.object(slot).zone()),
             ..Paying::card(card, face)
         }
+    }
+
+    /// The same payment by a player who then pays `life` more life for it, as "As an additional
+    /// cost to cast this spell, pay 3 life." says. Mana abilities are activated before costs are
+    /// paid (see CR 601.2g), and life is paid only from a life total at least as large (see
+    /// CR 119.4), so one that takes life leaves that much.
+    #[inline]
+    pub(crate) fn owing(self, life: u16) -> Self {
+        Paying { owes: life, ..self }
+    }
+
+    /// The life the payer still pays for it once its mana is paid.
+    #[inline]
+    pub(crate) fn owes(self) -> u16 {
+        self.owes
+    }
+
+    /// The most life the mana abilities `player` activates for this payment may take: none
+    /// where their life total can't change.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn life_for_mana(self, s: &State<L>, t: &GameTable, player: Seat) -> u64 {
+        if !rule_change::life_can_change(s, t, player) {
+            return 0;
+        }
+        let life = vellum_kernel::Number::to_i64(s.player(player).life());
+        u64::try_from(life - i64::from(self.owes)).unwrap_or(0)
     }
 
     /// Keep the spell's tap requirement when planning its mana. A source that could pay
@@ -162,7 +194,8 @@ impl<L: Layout> Paying<L> {
         reason = "reads the face of the spell being paid for"
     )]
     pub(crate) fn entry(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Paying<L> {
-        let paying = Self::spending(s, t, entry);
+        let paying =
+            Self::spending(s, t, entry).owing(crate::casting::owed::after_mana(s, t, entry));
         if t.can(Capability::UsesPermanentToCast)
             && let StackItem::Spell {
                 card, face, costs, ..
@@ -438,6 +471,7 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Paying
         colors: false,
         from: None,
         tap_cost: None,
+        owes: 0,
     }
 }
 
