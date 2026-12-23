@@ -99,6 +99,17 @@ pub(crate) fn answer<L: Layout>(
     if yes {
         chosen.insert(slot);
     }
+    settle(s, t, sink, chosen)
+}
+
+/// Asks the owner of the next waiting commander, or, once none is left, moves those `chosen`.
+/// It also goes on with the question once a player has left the game with their commander.
+pub(crate) fn settle<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    chosen: Bitboard<L::Slot>,
+) -> Result<(), Full> {
     if next(s).is_some() {
         s.ask(Pending::CommandZone { chosen });
         return Ok(());

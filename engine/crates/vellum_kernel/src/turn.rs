@@ -465,6 +465,26 @@ impl<L: Layout> State<L> {
         true
     }
 
+    /// Stops counting the pass of `player`, who is about to leave the game, if they are one of
+    /// those who passed in succession before the player who has priority now. The count is
+    /// compared with the number of players still in the game (see [CR 117.4]): "If all players
+    /// pass in succession", so a pass of a player who left would stand for one of a player who
+    /// has not passed.
+    ///
+    /// [CR 117.4]: https://yawgatog.com/resources/magic-rules/#R1174
+    #[cold]
+    #[inline(never)]
+    pub fn forget_pass_of(&mut self, player: Seat) {
+        let mut at = player;
+        for _ in 0..self.turn.passes {
+            at = self.next_player(at);
+            if at == self.turn.priority {
+                self.turn.passes -= 1;
+                return;
+            }
+        }
+    }
+
     /// Forgets the passes made in succession, priority staying where it is: something
     /// happened between them (see [CR 117.4](https://yawgatog.com/resources/magic-rules/#R1174):
     /// "all players pass in succession (that is, if all players pass without taking any

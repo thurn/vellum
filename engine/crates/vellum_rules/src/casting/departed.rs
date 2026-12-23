@@ -1,0 +1,163 @@
+//! A spell being cast, or an ability being activated or put on the stack, when a player other
+//! than its controller leaves the game (see [CR 800.4a]): their objects are gone, so a target
+//! already chosen, one still to choose or part of the cost may be gone with them.
+//!
+//! The question that is open stays open while everything the casting needs is still there.
+//! Otherwise the casting is taken back ([CR 601.2]): "If a player is unable to comply with the
+//! requirements of a step listed below while performing that step, the casting of the spell is
+//! illegal; the game returns to the moment before the casting of that spell was proposed". The
+//! engine keeps no copy of that moment, so the card goes back to where it was cast from, and
+//! a cost already paid stays paid. A session takes back a cast in progress before a player
+//! concedes, from the copy it keeps, so few castings of a person come here.
+//!
+//! Implements: none. The casting module declares the rules of casting spells.
+//!
+//! [CR 601.2]: https://yawgatog.com/resources/magic-rules/#R6012
+//! [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
+
+use super::costs::cast_payable;
+use super::steps::{target_spec, top};
+use super::targets::{target_options, target_trigger};
+use crate::decision::Decision;
+use crate::fixed::Full;
+use crate::layout::{Layout, Queue};
+use crate::replacement::event::{self, Reason, Sink};
+use crate::state::{AbilityTarget, CastKind, CastStep, Casting, StackEntry, State, Target};
+use crate::table::GameTable;
+
+/// Keeps the open question of `c`, or takes the casting back, once another player has left.
+/// `before` is the question as it was before they left, and `kept` says that everything the
+/// caster controlled is still there.
+pub(crate) fn settle<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+    before: Option<&Decision<L>>,
+    kept: bool,
+) -> Result<(), Full> {
+    if goes_on(s, t, sink, c, before, kept)? {
+        return Ok(());
+    }
+    take_back(s, t, sink, c)
+}
+
+/// Whether `c` can still be completed from its open question.
+fn goes_on<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+    before: Option<&Decision<L>>,
+    kept: bool,
+) -> Result<bool, Full> {
+    let entry = top(s);
+    if !entry.targets.iter().all(|&target| remains(s, target)) {
+        return Ok(false);
+    }
+    match c.step {
+        CastStep::X
+        | CastStep::Phyrexian
+        | CastStep::TargetCount
+        | CastStep::Target { .. }
+        | CastStep::Modes(_)
+        | CastStep::Divide { .. }
+        | CastStep::Replicate { .. }
+        | CastStep::Splice
+        | CastStep::Reduced
+        | CastStep::CostChoice => Ok((c.triggered() || cast_payable(s, t))
+            && choices_left(s, t, entry, c)
+            && !super::decision(s, t, sink, c)?.is_empty()),
+        // Part of the cost may be paid, so what is left of it is not checked against what its
+        // player has: the payment goes on only if it asks the same question as before.
+        CastStep::Plan
+        | CastStep::PlanAfterMana { .. }
+        | CastStep::Manual { .. }
+        | CastStep::Objects(_) => Ok(kept && before == Some(&super::decision(s, t, sink, c)?)),
+        CastStep::Outlet { slot, ability, .. } => Ok(kept
+            && crate::mana::keeps_own_ability(s, t, slot, ability)
+            && before == Some(&super::decision(s, t, sink, c)?)),
+    }
+}
+
+/// Whether a target already chosen is still in the game.
+fn remains<L: Layout>(s: &State<L>, target: Target<L>) -> bool {
+    if let Some(object) = target.as_object() {
+        return s.is_current(object);
+    }
+    if let Some(player) = target.as_player() {
+        return s.players().contains(player);
+    }
+    matches!(target.as_ability(), Some(AbilityTarget::At(_)))
+}
+
+/// Whether the modes and targets still to choose can all be chosen. A modal spell or ability
+/// that has begun choosing its modes, or that has a step before them, is taken back instead of
+/// checked: which modes are legal was settled as it was offered.
+fn choices_left<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+) -> bool {
+    if let CastStep::Modes(picks) = c.step {
+        return picks.is_empty();
+    }
+    let modal = (entry.ability_in(t)).is_some_and(|ability| ability.modes().is_some());
+    if modal && s.entry_modes(entry).is_empty() {
+        return false;
+    }
+    let mut ahead = *c;
+    while let Some(spec) = target_spec(s, t, entry, ahead.spec) {
+        let needed = if let CastStep::Target { left } = ahead.step {
+            left
+        } else if spec.optional {
+            0
+        } else {
+            spec.count
+        };
+        if needed > 0 && target_options(s, t, &ahead).count(s) < u64::from(needed) {
+            return false;
+        }
+        ahead.spec = ahead.spec.next();
+        ahead.step = CastStep::TargetCount;
+    }
+    true
+}
+
+/// Takes `c` back. A triggered ability is put on the stack again from its start, which chooses
+/// its modes and targets anew or, with none legal, removes it (see CR 603.3d).
+fn take_back<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: &Casting<L>,
+) -> Result<(), Full> {
+    let place = s.stack().len() - 1;
+    match c.kind {
+        CastKind::Spell { .. } => {
+            let spell = top(s).spell().and_then(|spell| s.spell(spell));
+            let spell = spell.expect("the spell being cast");
+            super::unstack(s, t, sink, spell, c.from)?;
+            event::move_one(s, t, sink, spell.slot(), c.from, Reason::Effect)?;
+            s.settle_question();
+        }
+        CastKind::Activation => {
+            s.take_ability_off_stack(sink, place);
+            s.settle_question();
+        }
+        CastKind::Trigger => {
+            let entry = s.take_ability_off_stack(sink, place);
+            let entry = entry.expect("the triggered ability being put on the stack");
+            s.settle_question();
+            let again = StackEntry {
+                x: entry.x,
+                batch: entry.batch,
+                ..StackEntry::new(entry.item)
+            };
+            s.put_on_stack_with_words(sink, again, Some(entry.words))?;
+            target_trigger(s, t, sink)?;
+        }
+    }
+    Ok(())
+}

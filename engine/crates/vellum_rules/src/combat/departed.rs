@@ -1,0 +1,188 @@
+//! Combat declarations that are open as a player leaves the game: they go on without the
+//! creatures and the player that left (see [CR 800.4a] and see [CR 800.4j]).
+//!
+//! Every function here is called once the player and their objects are gone and the layers are
+//! fresh, with the question still open.
+//!
+//! Implements: none. The combat module declares the rules of the declarations.
+//!
+//! [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
+//! [CR 800.4j]: https://yawgatog.com/resources/magic-rules/#R8004j
+
+use super::attack_cost::attacking;
+use super::{attack_choices, attack_cost, attack_decision, block_decision, blocks_declared};
+use super::{blocking_player, can_declare_attackers, defenders};
+use crate::PlayerSet;
+use crate::bitboard::Bitboard;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::replacement::event::Sink;
+use crate::state::{AttackTarget, Pending, State};
+use crate::table::GameTable;
+
+/// Goes on with the attack declaration, `attacker` being the creature whose defender is still
+/// to choose. An active player who left declares no more attackers. A creature that left is no
+/// longer asked about.
+pub(crate) fn settle_attack<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    attacker: Option<L::Slot>,
+) -> Result<(), Full> {
+    if !s.players().contains(s.turn().active()) {
+        s.settle_question();
+        return Ok(());
+    }
+    let attacker = attacker.filter(|&slot| s.object(slot).is_attacking());
+    // Until its defender is chosen, a creature attacks the first defending player, who may be
+    // the one who left. With one defending player remaining, nothing else sets it.
+    if let Some(slot) = attacker
+        && let Some(permanent) = s.permanent_at(slot)
+        && let Some(player) = s.players_in_turn_order(s.defending_players()).next()
+    {
+        s.choose_attacked(permanent, AttackTarget::Player(player));
+    }
+    s.ask(Pending::DeclareAttackers { attacker });
+    if attack_decision(s, t, attacker)?.is_empty() {
+        // The attackers declared so far can't be part of a legal declaration any more, so it
+        // starts over (see CR 508.1).
+        withdraw(s, attacking(s));
+        if can_declare_attackers(s, t) {
+            s.ask(Pending::DeclareAttackers { attacker: None });
+        } else {
+            s.settle_question();
+        }
+    }
+    Ok(())
+}
+
+/// Goes on with the block declaration, `blocker` being the creature whose attacker is still to
+/// choose and `done` the defending players who have declared. A defending player who left is
+/// passed over for the next (see CR 802.4), and a creature that can no longer block what it was
+/// chosen to is not a blocker.
+pub(crate) fn settle_blocks<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    blocker: Option<L::Slot>,
+    done: PlayerSet,
+) -> Result<(), Full> {
+    if let Some(slot) = blocker.filter(|&slot| s.object(slot).is_blocking()) {
+        if !block_decision(s, t, Some(slot))?.is_empty() {
+            return Ok(());
+        }
+        if s.object(slot).blocked_attackers().iter().next().is_none() {
+            withdraw(s, Bitboard::single(slot));
+        }
+    }
+    s.ask(Pending::DeclareBlockers {
+        blocker: None,
+        done,
+    });
+    if let Some(player) = blocking_player(s)
+        && block_decision(s, t, None)?.is_empty()
+    {
+        // Their blocks so far can't be part of a legal declaration any more, so theirs starts
+        // over (see CR 509.1).
+        withdraw_blocks(s, player);
+    }
+    match defenders::next_blocking_player(s, t, done) {
+        Some((_, done)) => {
+            s.ask(Pending::DeclareBlockers {
+                blocker: None,
+                done,
+            });
+            Ok(())
+        }
+        None => blocks_declared(s, t, sink),
+    }
+}
+
+/// Removes from combat the creatures of `player` declared as blockers, and makes unblocked
+/// each attacker that none but they blocked.
+fn withdraw_blocks<L: Layout>(s: &mut State<L>, player: Seat) {
+    let theirs: Bitboard<L::Slot> = (s.battlefield().iter().copied())
+        .filter(|&slot| s.object(slot).is_blocking() && s.controller(slot) == player)
+        .collect();
+    let freed = attacking(s).filter(|attacker| {
+        let blockers = super::blockers_of(s, attacker);
+        !blockers.is_empty() && (blockers & !theirs).is_empty()
+    });
+    withdraw(s, theirs);
+    let mut freed = s.permanents_in(freed);
+    while let Some(attacker) = s.next_permanent(&mut freed) {
+        if let Some(target) = s.object(attacker.slot()).attack_target() {
+            // Being declared again makes it an unblocked attacker of the same target.
+            s.declare_attacker(attacker, player);
+            s.choose_attacked(attacker, target);
+        }
+    }
+}
+
+fn withdraw<L: Layout>(s: &mut State<L>, creatures: Bitboard<L::Slot>) {
+    let mut creatures = s.permanents_in(creatures);
+    while let Some(creature) = s.next_permanent(&mut creatures) {
+        s.remove_from_combat(creature);
+    }
+}
+
+/// Before `player` leaves: moves an open exert or enlist question about an attacker they own on
+/// to the next attacker that will stay, since the place of theirs in battlefield order, which
+/// the questions follow, goes with it. With none left the question is left as it is, for
+/// [`settle_choice`] to end.
+pub(crate) fn pass_over<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat) {
+    loop {
+        let theirs = |slot| s.object(slot).owner() == Some(player);
+        let next = if let Pending::Exert { attacker } = *s.pending()
+            && theirs(attacker)
+        {
+            attack_choices::after_exert(s, t, attacker)
+        } else if let Pending::Enlist { attacker, .. } = *s.pending()
+            && theirs(attacker)
+        {
+            attack_choices::after_enlist(s, t, attacker, u8::MAX)
+        } else {
+            return;
+        };
+        let Some(question) = next else {
+            return;
+        };
+        s.ask(question);
+    }
+}
+
+/// Goes on with an exert or enlist question about `attacker`: one that left is asked about no
+/// more, and the attack goes on to any cost to attack.
+pub(crate) fn settle_choice<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    attacker: L::Slot,
+) -> Result<(), Full> {
+    if !s.players().contains(s.turn().active()) {
+        s.settle_question();
+        return Ok(());
+    }
+    if s.object(attacker).is_attacking() {
+        return Ok(());
+    }
+    s.settle_question();
+    super::finish::pay_then_announce(s, t, sink)
+}
+
+/// Goes on with paying the cost to attack. An active player who left pays nothing. If the one
+/// attacking can no longer pay, the attack is not made (see CR 508.1).
+pub(crate) fn settle_payment<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    remaining: vellum_card::ManaCost<L::Mana>,
+) -> Result<(), Full> {
+    if attacking(s).is_empty() {
+        s.settle_question();
+    } else if attack_cost::decision(s, t, sink, remaining)?.is_empty() {
+        withdraw(s, attacking(s));
+        s.settle_question();
+    }
+    Ok(())
+}

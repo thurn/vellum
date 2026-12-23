@@ -59,7 +59,8 @@ pub(crate) use hand::{activate as activate_in_hand, offered as offered_in_hand};
 pub use manual::{ManualOption, manual_options, manual_pay};
 pub(crate) use manual::{each_kind, manual_candidates, manual_float};
 pub(crate) use outlet::{
-    activate_paid as activate_outlet, answer_outlet, outlet_decision, products as outlet_products,
+    activate_paid as activate_outlet, answer_outlet, keeps_own_ability, outlet_decision,
+    products as outlet_products,
 };
 pub use pay::activate;
 pub use pay::pay;

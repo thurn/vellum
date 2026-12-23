@@ -16,7 +16,9 @@
 //!   a turn begins is exiled (`turn`, through [`exile_orphans`]; CR 800.4c);
 //! - a cost they would pay is not paid (`casting::payment`; CR 800.4f);
 //! - a choice a resolving object asks of them is made by another player ([`chooser`], read by
-//!   the interpreter's `Run::chooser`; CR 800.4g).
+//!   the interpreter's `Run::chooser`; CR 800.4g);
+//! - a question that is open as they leave is settled, or stays open for another player
+//!   (`question`; CR 800.4a, 800.4j).
 //!
 //! [CR 800.4]: https://yawgatog.com/resources/magic-rules/#R8004
 //!
@@ -29,9 +31,10 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Entry, Event, LossCause, Reason, Sink};
-use crate::state::{Pending, StackEntry, State, Zone, ZoneKey};
+use crate::state::{StackEntry, State, Zone, ZoneKey};
 use crate::table::GameTable;
-use crate::{sba, turn};
+
+mod question;
 
 /// The zones of a player's own that hold the objects they own, besides the stack.
 const OWNED: [Zone; 5] = [
@@ -101,6 +104,8 @@ pub(crate) fn leave<L: Layout>(
     player: Seat,
     cause: LossCause<L>,
 ) -> Result<(), Full> {
+    let before = question::Before::read(s, t, sink, player)?;
+    s.forget_pass_of(player);
     sink.push(Event::LeftGame { player, cause });
     crate::game::designations::pass_on(s, t, sink, player)?;
     s.mark_left(player);
@@ -165,34 +170,7 @@ pub(crate) fn leave<L: Layout>(
     if s.turn().priority() == player {
         s.give_priority(player);
     }
-    settle_question(s, t, sink)
-}
-
-/// Goes on from an open question that a player's leaving has answered: with their cards gone,
-/// it may have no candidate left to choose.
-///
-/// - The cleanup discard ends once the active player's hand is within its maximum size, as the
-///   empty hand of an active player who left is. The cleanup step goes on without them (see
-///   [CR 800.4j]): "If a player leaves the game during their turn, that turn continues to its
-///   completion without an active player."
-/// - The legend rule applies once no group is without a permanent chosen to stay.
-///
-/// [CR 800.4j]: https://yawgatog.com/resources/magic-rules/#R8004j
-fn settle_question<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-) -> Result<(), Full> {
-    if let Pending::Discard(count) = *s.pending() {
-        if turn::cleanup_discards(s, t) == 0 {
-            return turn::finish_discards(s, t, sink, s.turn().active(), count);
-        }
-    } else if let Pending::LegendRule { kept } = *s.pending()
-        && sba::unresolved_legends(s, t, kept).is_none()
-    {
-        return sba::apply_legend_rule(s, t, sink, kept);
-    }
-    Ok(())
+    question::settle(s, t, sink, &before)
 }
 
 /// Exiles each permanent whose controller has left the game, once the layers are applied

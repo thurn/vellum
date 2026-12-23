@@ -3,13 +3,78 @@
 //!
 //! Implements: none. The combat module declares the rules of declaring blockers.
 
+use super::{banding, defenders};
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::replacement::event::{Event, Sink};
+use crate::replacement::event::{Event, EventKind, Sink};
 use crate::stack::trigger;
 use crate::state::State;
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_kernel::bitboard::Bitboard;
+
+/// Finishes the block declaration, and says what was declared: each blocker and the creature it
+/// blocks, in the order the blockers entered the battlefield, as one group ([CR 509.1]: "First, the
+/// defending player declares blockers. This turn-based action doesn't use the stack."). Once
+/// the declaration is complete ([CR 509.1i]), "Any abilities that trigger on blockers being
+/// declared trigger." Only games with a listener for blocks look for those triggers.
+///
+/// With more than one defending player, each declares in turn (see CR 802.4): finishing one
+/// player's declaration opens the next one's, and only the last finishes the declaration.
+///
+/// When [`Capability::CombatRequirements`] is set, banding spreads declared blocks to other band
+/// members here (see [CR 702.22h]), after the declaration has been checked against requirements
+/// and restrictions ([CR 509.1b], [CR 509.1c]).
+///
+/// [CR 509.1]: https://yawgatog.com/resources/magic-rules/#R5091
+/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+/// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+/// [CR 509.1i]: https://yawgatog.com/resources/magic-rules/#R5091i
+/// [CR 702.22h]: https://yawgatog.com/resources/magic-rules/#R70222h
+pub fn finish_blocks<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    let done = defenders::done(s);
+    s.settle_question();
+    if s.defending_players().count() > 1 && defenders::ask_next(s, t, done) {
+        return Ok(());
+    }
+    blocks_declared(s, t, sink)
+}
+
+/// The end of [`finish_blocks`], once no defending player is left to declare.
+#[inline]
+pub(super) fn blocks_declared<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    s.settle_question();
+    if t.can(Capability::BlockDeclarationRules) {
+        block_declaration_rules(s, t)?;
+    }
+    if sink.records() {
+        note_blocks(s, sink);
+    }
+    Ok(())
+}
+
+/// Runs the optional steps after the declaration, spreading blocks before matching triggers.
+#[cold]
+#[inline(never)]
+fn block_declaration_rules<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+    if t.can(Capability::Banding) && t.can(Capability::CombatRequirements) {
+        banding::spread_blocks(s)?;
+    }
+    if t.listens_anywhere().hears(EventKind::Block) {
+        match_blocks(s, t)?;
+    }
+    if t.listens_anywhere().hears(EventKind::Blocked) {
+        raise_blocked_pairs(s, t)?;
+    }
+    Ok(())
+}
 
 /// Sends one pair per blocking creature to the trigger matcher. Per [CR 509.3a], a
 /// "blocks" ability "generally triggers only once each combat for that creature, even

@@ -42,6 +42,7 @@ use vellum_kernel::stacks::TriggerBatch as _;
 mod bestow;
 mod designations;
 pub(crate) mod immediate;
+pub(crate) mod restarted;
 
 /// Resolves the top of the stack, or continues a paused resolution with its record.
 ///

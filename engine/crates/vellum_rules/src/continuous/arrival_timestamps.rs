@@ -117,6 +117,24 @@ pub(crate) fn pick<L: Layout>(
     Ok(())
 }
 
+/// Goes on with the question of [`Pending::OrderEntered`] once a player has left the game: of
+/// `group`, it is still about the permanents that stayed, for each player with two or more.
+pub(crate) fn settle<L: Layout>(s: &mut State<L>, group: Bitboard<L::Slot>) {
+    let stayed = group.filter(|slot| s.object(slot).zone() == Zone::Battlefield);
+    let mut left = Bitboard::EMPTY;
+    for player in s.players().in_seat_order() {
+        let theirs = stayed.filter(|slot| s.controller(slot) == player);
+        if theirs.count() > 1 {
+            left |= theirs;
+        }
+    }
+    if left.is_empty() {
+        s.settle_question();
+    } else {
+        s.ask(Pending::OrderEntered { group: left });
+    }
+}
+
 /// The first player in turn order who controls permanents of `group`, with those.
 fn next_to_order<L: Layout>(s: &State<L>, group: Bitboard<L::Slot>) -> (Seat, Bitboard<L::Slot>) {
     s.players_in_turn_order(s.players())

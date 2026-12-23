@@ -65,7 +65,7 @@ fn next_source<L: Layout>(s: &State<L>, t: &GameTable, done: Bitboard<L::Slot>) 
 /// Completes forced assignments, stopping at the first creature with a choice. The
 /// attacking creatures without trample assign before tramplers, so a trampler in
 /// a band can count damage its companions have assigned to its blockers.
-fn advance<L: Layout>(
+pub(super) fn advance<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

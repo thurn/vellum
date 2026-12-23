@@ -102,6 +102,22 @@ fn finish_outlet_pick<L: Layout>(
     Ok(())
 }
 
+/// Whether the permanent in `slot` is still there with `ability`, a mana ability of its own
+/// that its controller is activating as another player leaves the game. An ability that another
+/// permanent grants is named by its place among the granted ones, which may now be another's,
+/// so it counts as gone.
+#[cold]
+pub(crate) fn keeps_own_ability<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: ObjectAbility,
+) -> bool {
+    s.permanent_at(slot).is_some()
+        && matches!(ability, ObjectAbility::Own(_))
+        && s.abilities(t, slot).any(|(own, _)| own == ability)
+}
+
 /// The decision for [`Pending::Outlet`]: either choosing which permanent pays (`paid: None`)
 /// or choosing which color of mana the ability adds (`paid: Some`).
 #[cold]

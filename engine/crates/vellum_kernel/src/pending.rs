@@ -505,6 +505,24 @@ impl<L: Layout> State<L> {
         revealed
     }
 
+    /// Has a paused run ([`Pending::paused`]) start over, with none of the answers and random
+    /// outcomes it recorded, from what each player knows now: a player left the game (see
+    /// CR 800.4a), so its questions may have other candidates, and an index recorded for one of
+    /// them could name another answer. Nothing if no run is paused.
+    #[cold]
+    pub fn forget_answers(&mut self) {
+        let knowledge = self.knowledge.clone();
+        if let Pending::Resolving(r) | Pending::StepActions(r) | Pending::TurnStart(r) =
+            &mut self.pending
+        {
+            r.record = Default::default();
+            r.hidden = 0;
+            r.random = 0;
+            r.asks_hidden = false;
+            r.knowledge = knowledge;
+        }
+    }
+
     /// Records the answer to a paused resolution's or step's question, for it to run again
     /// with: for a hidden pick, the [`hidden_pick_answer`] of the slot picked, which the
     /// record then marks as one.

@@ -1,0 +1,255 @@
+//! The question that is open as a player leaves a game that goes on without them. It may name
+//! an object that left with them, or ask the player who left.
+//!
+//! [`Before`] reads what is needed of the question while the player's objects are still there,
+//! and [`settle`] goes on from it once they are gone:
+//!
+//! - a question about an object that left, or a choice only the player who left could make, is
+//!   closed, and the game goes on to what follows it;
+//! - a question that another player can still answer stays open, without the options that left;
+//! - a paused resolution or step runs again from its start ([`State::forget_answers`]), which
+//!   `engine::concede` does, as it needs the scratch copy of the state.
+//!
+//! Implements: none. The parent module declares the rules of leaving the game.
+
+use crate::decision::Decision;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::{Layout, Queue};
+use crate::replacement::event::Sink;
+use crate::state::{Pending, State, Zone};
+use crate::table::GameTable;
+use crate::{casting, combat, continuous, engine, game, mana, sba, turn, zones};
+
+/// What the open question was about, read before the player's objects leave.
+pub(super) struct Before<L: Layout> {
+    /// The spell or ability being cast or resolved, on top of the stack, leaves too.
+    top_leaves: bool,
+    /// The player being asked for a payment or a choice of their own action.
+    asked: Option<Seat>,
+    /// Whether every permanent `asked` controls stays.
+    kept: bool,
+    /// The question of a casting, which only a casting that goes on is compared with.
+    casting: Option<Decision<L>>,
+}
+
+impl<L: Layout> Before<L> {
+    /// Reads the open question before `player` leaves.
+    pub(super) fn read(
+        s: &mut State<L>,
+        t: &GameTable,
+        sink: &mut Sink<L>,
+        player: Seat,
+    ) -> Result<Before<L>, Full> {
+        // A mana ability paused at a replacement effect's choice has changed nothing yet: its
+        // player is back at the question they activated it from.
+        if let Pending::ManaAction(action) = s.pending() {
+            let question = action.start.pending();
+            if question == Pending::None {
+                s.settle_question();
+            } else {
+                s.ask(question);
+            }
+        }
+        combat::pass_over(s, t, player);
+        if matches!(*s.pending(), Pending::Companion { chooser } if chooser == player) {
+            game::companion::answer(s, t, sink, player, None)?;
+        }
+        let asked = match *s.pending() {
+            Pending::Casting(c) => Some(c.player),
+            Pending::CompanionPayment { player, .. } => Some(player),
+            Pending::ManaType(choice) => Some(choice.player),
+            Pending::TurningFaceUp { slot, .. }
+            | Pending::ManaColor { slot, .. }
+            | Pending::ManaPrice { slot, .. }
+            | Pending::Outlet { slot, .. } => Some(s.controller(slot)),
+            Pending::None
+            | Pending::PlayOrDraw { .. }
+            | Pending::Mulligans
+            | Pending::Discard(_)
+            | Pending::LegendRule { .. }
+            | Pending::EnterPayingLife { .. }
+            | Pending::DeclareAttackers { .. }
+            | Pending::DeclareBlockers { .. }
+            | Pending::CombatDamage { .. }
+            | Pending::Resolving(_)
+            | Pending::StepActions(_)
+            | Pending::OrderEntered { .. }
+            | Pending::EnterChoosing { .. }
+            | Pending::TurnStart(_)
+            | Pending::ExactCombatDamage(_)
+            | Pending::Companion { .. }
+            | Pending::ArrangePiles { .. }
+            | Pending::PayingToAttack { .. }
+            | Pending::EnterPaying { .. }
+            | Pending::ManaAction(_)
+            | Pending::CommandZone { .. }
+            | Pending::Exert { .. }
+            | Pending::KeepTapped { .. }
+            | Pending::Enlist { .. } => None,
+        };
+        let casting = if let Pending::Casting(c) = *s.pending()
+            && c.player != player
+        {
+            Some(casting::decision(s, t, sink, &c)?)
+        } else {
+            None
+        };
+        Ok(Before {
+            top_leaves: s.stack().last().is_some_and(|entry| {
+                let spell = entry.spell();
+                entry.controller() == player
+                    || spell.is_some_and(|spell| s.object(spell.slot).owner() == Some(player))
+            }),
+            asked,
+            kept: !s.battlefield().iter().any(|&slot| {
+                s.object(slot).owner() == Some(player) && Some(s.controller(slot)) == asked
+            }),
+            casting,
+        })
+    }
+}
+
+/// Goes on from the question that was open as a player left, now that their objects are gone
+/// and the layers are fresh.
+///
+/// - The cleanup discard ends once the active player's hand is within its maximum size, as the
+///   empty hand of an active player who left is. The cleanup step goes on without them (see
+///   [CR 800.4j]): "If a player leaves the game during their turn, that turn continues to its
+///   completion without an active player."
+/// - The legend rule applies once no group is without a permanent chosen to stay.
+/// - A spell or ability that left the stack is no longer cast, and no longer resolves. As after
+///   any resolution, the active player then has priority (see CR 117.3b).
+///
+/// [CR 800.4j]: https://yawgatog.com/resources/magic-rules/#R8004j
+#[allow(
+    clippy::too_many_lines,
+    clippy::match_same_arms,
+    reason = "one arm for each question, whose order follows the comments"
+)]
+pub(super) fn settle<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    before: &Before<L>,
+) -> Result<(), Full> {
+    if combat::in_combat(s.turn().step()) {
+        combat::prune(s);
+    }
+    let active = s.turn().active();
+    let asked_left = before
+        .asked
+        .is_some_and(|player| !s.players().contains(player));
+    match s.pending().clone() {
+        // Who is asked follows from who is still in the game, or no option can have left.
+        Pending::None
+        | Pending::PlayOrDraw { .. }
+        | Pending::Mulligans
+        | Pending::Companion { .. }
+        | Pending::KeepTapped { .. } => Ok(()),
+        Pending::Discard(count) => {
+            if turn::cleanup_discards(s, t) == 0 {
+                return turn::finish_discards(s, t, sink, active, count);
+            }
+            Ok(())
+        }
+        Pending::LegendRule { kept } => {
+            if sba::unresolved_legends(s, t, kept).is_none() {
+                return sba::apply_legend_rule(s, t, sink, kept);
+            }
+            Ok(())
+        }
+        Pending::OrderEntered { group } => {
+            continuous::arrival_timestamps::settle(s, group);
+            Ok(())
+        }
+        Pending::ArrangePiles { group } => {
+            zones::piles::settle(s, group);
+            Ok(())
+        }
+        Pending::CommandZone { chosen } => zones::command::settle(s, t, sink, chosen),
+        Pending::DeclareAttackers { attacker } => combat::settle_attack(s, t, attacker),
+        Pending::Exert { attacker } | Pending::Enlist { attacker, .. } => {
+            combat::settle_choice(s, t, sink, attacker)
+        }
+        Pending::PayingToAttack { remaining } => combat::settle_payment(s, t, sink, remaining),
+        Pending::DeclareBlockers { blocker, done } => {
+            combat::settle_blocks(s, t, sink, blocker, done)
+        }
+        Pending::CombatDamage { done, lethal, .. } => {
+            combat::settle_damage(s, t, sink, done, lethal.as_slice())
+        }
+        Pending::ExactCombatDamage(dividing) => {
+            combat::settle_exact(s, t, sink, dividing.done, dividing.shares.as_slice())
+        }
+        Pending::Casting(c) => {
+            if before.top_leaves {
+                s.settle_question();
+                return Ok(());
+            }
+            casting::settle_departed(s, t, sink, &c, before.casting.as_ref(), before.kept)
+        }
+        Pending::Resolving(_) => {
+            if before.top_leaves {
+                s.settle_question();
+                s.give_priority(active);
+            } else {
+                s.forget_answers();
+            }
+            Ok(())
+        }
+        Pending::StepActions(_) | Pending::TurnStart(_) => {
+            s.forget_answers();
+            Ok(())
+        }
+        // The land being played is still where it was played from.
+        Pending::EnterPayingLife { slot, .. }
+        | Pending::EnterPaying { slot, .. }
+        | Pending::EnterChoosing { slot, .. }
+            if !s.players().contains(active) || s.object(slot).zone() == Zone::Nowhere =>
+        {
+            s.settle_question();
+            Ok(())
+        }
+        Pending::EnterPaying { slot, pay_life, .. } => {
+            s.settle_question();
+            casting::land::enter_or_choose(s, t, sink, slot, pay_life)
+        }
+        Pending::EnterPayingLife { .. } | Pending::EnterChoosing { .. } => Ok(()),
+        // The mana ability is resolving: its player adds the mana even if its source left.
+        Pending::ManaType(_) => {
+            if asked_left {
+                s.settle_question();
+            }
+            Ok(())
+        }
+        Pending::ManaColor { slot, ability }
+        | Pending::ManaPrice { slot, ability, .. }
+        | Pending::Outlet { slot, ability, .. } => close_unless(
+            s,
+            t,
+            sink,
+            before.kept && !asked_left && mana::keeps_own_ability(s, t, slot, ability),
+        ),
+        Pending::TurningFaceUp { slot, .. } => {
+            let stays = s.object(slot).zone() == Zone::Battlefield;
+            close_unless(s, t, sink, before.kept && !asked_left && stays)
+        }
+        Pending::CompanionPayment { .. } => close_unless(s, t, sink, before.kept && !asked_left),
+        Pending::ManaAction(_) => unreachable!("replaced by the question it began from"),
+    }
+}
+
+/// Keeps the open question of a player's own action if it `goes_on` and still has an answer.
+/// Otherwise the action is not taken, and its player has priority as before.
+fn close_unless<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    goes_on: bool,
+) -> Result<(), Full> {
+    if !goes_on || engine::decision(s, t, sink)?.is_empty() {
+        s.settle_question();
+    }
+    Ok(())
+}

@@ -121,6 +121,27 @@ pub(crate) fn pick<L: Layout>(
     Ok(())
 }
 
+/// Goes on with the question of [`Pending::ArrangePiles`] once a player has left the game: of
+/// `group`, it is still about the cards that stayed, for each owner with two or more in a zone.
+#[cold]
+#[inline(never)]
+pub(crate) fn settle<L: Layout>(s: &mut State<L>, group: Bitboard<L::Slot>) {
+    let mut left = Bitboard::EMPTY;
+    for player in s.players().in_seat_order() {
+        for zone in ZONES {
+            let theirs = owned_in(s, group, player, zone);
+            if theirs.count() > 1 {
+                left |= theirs;
+            }
+        }
+    }
+    if left.is_empty() {
+        s.settle_question();
+    } else {
+        s.ask(Pending::ArrangePiles { group: left });
+    }
+}
+
 /// The first owner in turn order with cards of `group` in their graveyard or library, with
 /// those of them in the first of those zones that holds any.
 fn next_to_arrange<L: Layout>(s: &State<L>, group: Bitboard<L::Slot>) -> (Seat, Bitboard<L::Slot>) {
