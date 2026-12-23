@@ -15,17 +15,17 @@ fn questions(scenario: &Scenario) -> Vec<String> {
 
 #[test]
 fn an_optional_counter_on_the_asking_permanent_names_the_counter() {
-    let crowd = Scenario::new("Cheering Crowd asks for its counter")
+    const CROWD: Scenario = Scenario::new("Cheering Crowd asks for its counter")
         .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::CHEERING_CROWD])
         .library(P0, &[names::ISLAND; 3])
         .actions(&[advance_to(1, TurnStep::PrecombatMain), Resolve, ME.yes()]);
-    assert_eq!(questions(&crowd), ["Put a +1/+1 counter on it?"]);
+    assert_eq!(questions(&CROWD), ["Put a +1/+1 counter on it?"]);
 }
 
 #[test]
 fn an_optional_copy_of_the_cast_spell_says_so() {
-    let verse = Scenario::new("Spider-Verse asks to copy a flashed back spell")
+    const VERSE: Scenario = Scenario::new("Spider-Verse asks to copy a flashed back spell")
         .battlefield(
             P0,
             &[
@@ -47,5 +47,5 @@ fn an_optional_copy_of_the_cast_spell_says_so() {
             Resolve,
             ME.yes(),
         ]);
-    assert_eq!(questions(&verse), ["Copy that spell?"]);
+    assert_eq!(questions(&VERSE), ["Copy that spell?"]);
 }
