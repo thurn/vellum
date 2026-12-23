@@ -143,7 +143,8 @@ prompt-way-sacrifice-mana = Sacrifice: Add { $mana }.
 prompt-way-pay-with = Pay With
 # Arena: hLEgbzXzmhM 9:14.5, hLEgbzXzmhM 9:19.0.
 prompt-way-improvise = Improvise
-# Composed: the keyword, as the other captions name theirs.
+# Arena: yL8aHeztXdY 20:15.7, sPb-ekv9d1c 21:07.0, fsCskc9PJC4 20:16.5 (the caption's first
+# word, before the gift as the card names it: "Gift a Food", "Gift a card").
 prompt-way-gift = Gift
 # Composed: no recording shows a spectacle cast; the keyword, as the other captions name
 # theirs.

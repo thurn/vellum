@@ -178,7 +178,8 @@ pub(super) fn decision_view<L: Layout>(
 }
 
 /// When an alternative cost without a keyword is offered, the chooser omits its paragraph
-/// from casts of that face that do not pay it.
+/// from casts of that face that do not pay it, as it omits the line of a gift that a cast
+/// does not promise.
 fn cast_choice_rules<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -202,9 +203,6 @@ fn cast_choice_rules<L: Layout>(
             _ => None,
         })
         .collect();
-    if alternatives.is_empty() {
-        return;
-    }
     for (candidate, option) in candidates.iter_mut().zip(options) {
         if let Opt::Cast { slot, face, costs } = *option
             && alternatives.contains(&(ObjectId::of(slot), face.get()))
@@ -213,6 +211,7 @@ fn cast_choice_rules<L: Layout>(
             candidate.text = render_cast_choice(t.def(card), face, costs, &obs.words_of(slot));
         }
     }
+    super::gift::omit_from_choices(t, obs, options, candidates);
 }
 
 /// The cards in the viewer's hand they may neither cast nor play as a land at their priority

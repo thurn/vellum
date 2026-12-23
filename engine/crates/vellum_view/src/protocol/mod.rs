@@ -8,6 +8,7 @@ mod costs;
 pub(crate) mod decide;
 mod defined_pt;
 mod event;
+mod gift;
 mod hand_keyword;
 mod handling;
 mod optional;

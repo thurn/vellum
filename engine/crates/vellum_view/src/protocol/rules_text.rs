@@ -333,6 +333,9 @@ pub(super) fn object_rules<L: Layout>(
     {
         text = Some(modes);
     }
+    if let Some(rules) = super::gift::declined(t, obs, slot, text.as_deref()) {
+        text = Some(rules);
+    }
     if matches!(object.zone(), Zone::Hand | Zone::Stack)
         && t.can(vellum_engine::table::Capability::SpellsCast)
         && !object.is_token()
@@ -541,7 +544,7 @@ fn printed_type_line(name: &str) -> String {
 }
 
 /// The printed rules text of the card face, token or emblem named `name` in the card store.
-fn printed_text(name: &str) -> Option<String> {
+pub(super) fn printed_text(name: &str) -> Option<String> {
     let records = STORE.card(name).into_iter().chain(STORE.tokens(name));
     records
         .flat_map(|record| record.faces)

@@ -669,7 +669,11 @@ fn cast_candidate<L: Layout>(
         }
         let flashback = flashback.is_some();
         let options = options.inspect(|&option| {
-            casting_costs.push(option_cost(option));
+            let mut cost = option_cost(option);
+            if option == CastingOption::Gift {
+                cost.mana = vellum_card::render::render_gift(face).unwrap_or_default();
+            }
+            casting_costs.push(cost);
         });
         if flashback {
             options.for_each(drop);

@@ -53,6 +53,8 @@ prompt-candidate-prototyped = { " prototyped" }
 prompt-candidate-without-paying = { $options } without paying its mana cost
 # Composed: as `prompt-candidate-face-down`, with the way's mana cost.
 prompt-candidate-with-kicker = { " with kicker " }{ $cost }
+# Composed: as `prompt-candidate-face-down`.
+prompt-candidate-with-gift = { " with gift" }
 # Composed: as `prompt-candidate-with-kicker`.
 prompt-candidate-with-offspring = { " with offspring " }{ $cost }
 # Composed: as `prompt-candidate-with-kicker`.

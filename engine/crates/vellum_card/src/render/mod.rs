@@ -94,6 +94,7 @@ mod zones;
 #[cfg(test)]
 mod tests;
 
+pub use abilities::render_gift;
 pub use arrival::{render_counters, render_created_tokens};
 pub use attack_keywords::trigger_keyword_label;
 pub use card::{

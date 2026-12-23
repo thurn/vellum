@@ -66,7 +66,8 @@ pub struct ListedFace {
     /// The name a copy's exception gives it, drawn in place of the printed one.
     pub title: Option<String>,
     /// The option shown in the chooser or the announced modes on the stack. On the stack,
-    /// `text.rules` retains the full list so the renderer can fade unchosen modes.
+    /// `text.rules` retains the full list so the renderer can fade unchosen modes
+    /// and the line of a gift that was not promised.
     pub mode: Option<String>,
     /// The declared value of X for a spell on the stack (including a declared zero), shown as
     /// `X=<n>` at the top of the rules box.

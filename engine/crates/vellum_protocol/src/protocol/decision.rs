@@ -130,7 +130,8 @@ impl From<CastingOption> for CastingName {
 #[serde(rename_all = "camelCase")]
 pub struct CastingCost {
     pub kind: CastingName,
-    /// Empty for an option with no mana payment, such as exiling a card for evoke.
+    /// Empty for an option with no mana payment, such as exiling a card for evoke. For a
+    /// promised gift, the gift as the card names it: "a Food".
     pub mana: String,
 }
 

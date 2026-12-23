@@ -195,10 +195,26 @@ pub(super) fn draw_modes(
         .collect();
     let header = declared_x.map(|x| format!("X={x}"));
     let mut lines: Vec<_> = printed.lines().map(|line| (line, style)).collect();
+    let faint = mix(style.color, 0.38, paper);
+    if !(printed.lines()).any(|line| line.starts_with("• ") || line.starts_with("+ ")) {
+        // No line is a mode, so `announced` is the printed text less the line of a gift that
+        // was not promised, which Arena dims (`yL8aHeztXdY 20:17.0`).
+        let mut said = announced.lines().peekable();
+        for (line, ink) in &mut lines {
+            if said.next_if_eq(line).is_none() {
+                ink.color = faint;
+            }
+        }
+        if let Some(header) = header.as_deref() {
+            lines.insert(0, (header, declared_x_style(style, paper)));
+        }
+        draw_lines(canvas, text, room, style.size, &lines);
+        return;
+    }
     let mut matched = !picks.is_empty();
     for (line, ink) in &mut lines {
         if line.starts_with("• ") || line.starts_with("+ ") {
-            ink.color = mix(style.color, 0.38, paper);
+            ink.color = faint;
         }
     }
     for (index, pick) in picks.iter().enumerate() {
