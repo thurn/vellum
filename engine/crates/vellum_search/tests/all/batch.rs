@@ -23,7 +23,9 @@
 //!
 //! A game fails as one of `games::random_games_keep_the_invariants` does: a panic (a debug
 //! assertion of an invariant among them), a reference naming no object, a decision with no
-//! candidate, a repeated state, or a stall for any reason but the turn limit. Each game runs
+//! candidate, a repeated state, or a stall for any reason but the turn limit. A game that spends
+//! its decisions for a turn is played again with a player game's budget, since a large board can
+//! need more than a rollout's in one turn: only one that spends that too fails. Each game runs
 //! under `catch_unwind`, so one failure does not end the run, and the test itself passes: the
 //! report is what the ingest step reads.
 
@@ -39,7 +41,7 @@ use crate::common::{agents, dealt};
 use vellum_cards::CARDS;
 use vellum_cards::decks::{FUZZ_NONBASICS, fuzz_deck_from, rank};
 use vellum_engine::card::{CardDef, Supertypes};
-use vellum_engine::{Format, GameTable, Outcome, StallReason};
+use vellum_engine::{Format, GameTable, Limits, Outcome, StallReason};
 use vellum_search::GreedyAgent;
 
 /// The pool passes: two with random agents, then one with greedy ones.
@@ -330,9 +332,33 @@ fn quote(text: &str) -> String {
 /// Plays game `seed` between `decks`, with greedy agents or random ones, and says how it went.
 /// The failure is the first line of what failed it.
 fn play(seed: u64, decks: [&[(u8, &'static str)]; 2], greedy: bool) -> Line {
+    let line = play_with_budget(seed, decks, greedy, Limits::DEFAULT.decisions_per_turn);
+    if line
+        .failure
+        .as_deref()
+        .is_some_and(|f| f.contains(OVER_BUDGET))
+    {
+        return play_with_budget(seed, decks, greedy, Limits::PLAYER.decisions_per_turn);
+    }
+    line
+}
+
+/// What a failure says of a game that spent its decisions for a turn.
+const OVER_BUDGET: &str = "stalled on DecisionsPerTurn";
+
+/// [`play`] with `decisions_per_turn` decisions in each turn.
+fn play_with_budget(
+    seed: u64,
+    decks: [&[(u8, &'static str)]; 2],
+    greedy: bool,
+    decisions_per_turn: u16,
+) -> Line {
     let played = catch_unwind(AssertUnwindSafe(|| -> Widened {
         let t = GameTable::new(Format::CONSTRUCTED, &CARDS, decks).expect("a legal table");
-        let (t, s) = dealt(t, seed);
+        let (t, mut s) = dealt(t, seed);
+        let mut profile = s.profile();
+        profile.limits.decisions_per_turn = decisions_per_turn;
+        s.set_profile(profile);
         let mut kinds = HashMap::new();
         let compare = compares_layouts(seed);
         if greedy {
@@ -372,6 +398,24 @@ fn play(seed: u64, decks: [&[(u8, &'static str)]; 2], greedy: bool) -> Line {
 mod tests {
     use super::*;
     use std::sync::{Condvar, Mutex};
+
+    /// Greedy players of Sun Warriors end a long game with hundreds of red mana from
+    /// firebending and spend it five at a time, which is more decisions than a rollout has in
+    /// a turn and no loop.
+    #[test]
+    fn a_turn_with_more_decisions_than_a_rollout_has_is_no_failure() {
+        let seed = 12_884_906_201;
+        let card = CARDS.get("Sun Warriors").expect("Sun Warriors");
+        let deck = fuzz_deck_from(seed, &with_basics(&[card]));
+        let short = play_with_budget(
+            seed,
+            [&deck, &deck],
+            true,
+            Limits::DEFAULT.decisions_per_turn,
+        );
+        assert!(short.failure.is_some_and(|f| f.contains(OVER_BUDGET)));
+        assert_eq!(play(seed, [&deck, &deck], true).failure, None);
+    }
 
     #[test]
     fn worker_limit_falls_back_to_one_and_clamps_to_available() {
