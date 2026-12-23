@@ -14,7 +14,7 @@ use super::super::base::{ConfirmError, file_confirmed_failures};
 use super::super::both_sides::Sides;
 use super::super::env::{CheckVerdict, GateTree, LandTrees};
 use super::super::replies::{fleet_only_next, retry_regression_filing};
-use super::turn::{self, KeptTree, TURN_LIMIT_S, Turns};
+use super::turn::{self, KeptTree, Turns};
 use super::{Landing, Rebased, Stop, line, short, stopped};
 use crate::checks::verbs::render;
 use crate::checks::{Excused, RunOptions, UnfiledRegression};
@@ -167,10 +167,7 @@ impl Landing {
             replay.map_err(|error| not_run(candidate, recheck, &error.to_string()))
         })?;
         match ran {
-            None => Ok(Err(format!(
-                "this landing's turn ended after {:.0} minutes, before its recheck did",
-                TURN_LIMIT_S / 60.0
-            ))),
+            None => Ok(Err(turn::over_limit("recheck"))),
             Some(None) if turns.has_turn() => {
                 turns.end();
                 Ok(Err(format!(

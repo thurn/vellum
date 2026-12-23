@@ -2,13 +2,16 @@
 //! again only the families whose inputs the commits landed since touch.
 
 use std::path::PathBuf;
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 use ignite_core::ids::TreeId;
 use ignite_core::protocol::client::Exit;
 
+use super::watch::in_activity;
 use super::{World, world_with_checks};
 use crate::land::env::GateTree;
+use crate::steps;
 
 /// A world with two check families, `fa` reading `a.txt` and `fb` reading `b.txt`, and a ticket
 /// in `tree-01` that edits `a.txt`.
@@ -344,4 +347,169 @@ fn a_cloud_ignite_landing_judges_again_only_the_exact_tip_families_their_inputs_
 
 fn tree_path() -> PathBuf {
     PathBuf::from("/ignite-test-trees/tree-01")
+}
+
+/// During each of the next `gates` gates, another machine tries once to land an edit of Ignite's
+/// own source, so each pass that it beats sends the exact-tip families back to be judged.
+/// Returns who held the lease at each try, in order.
+fn others_land_during(world: &Arc<World>, gates: usize) -> Arc<Mutex<Vec<Option<String>>>> {
+    let held = Arc::new(Mutex::new(Vec::new()));
+    for n in 0..gates {
+        let (other, slot) = (world.clone(), held.clone());
+        world.queue_hook(move || {
+            slot.lock().unwrap().push(other.hub.holder("staging"));
+            other.hub.other_takes("staging", || {
+                other.git.land_other(&[(IGNITE_B, &format!("other {n}"))]);
+            });
+        });
+    }
+    held
+}
+
+/// The landing's own name as a holder of the lease.
+fn own() -> String {
+    "cloud-cse_test:t.1".to_owned()
+}
+
+/// A cloud landing of an Ignite change lost four passes in a row to a moved tip, 42 minutes in
+/// all, because only a landing by verdict took a turn.
+#[test]
+fn an_exact_tip_landing_that_lost_two_passes_holds_the_lease_through_its_third_and_lands() {
+    let world = cloud_ignite_change();
+    let held = others_land_during(&world, 3);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*held.lock().unwrap(), [None, None, Some(own())]);
+    assert!(reply.text.contains("in pass 3 ("), "{}", reply.text);
+    // The turn judges the families that the pass before it judged without one, and the release
+    // family's checks ran on the commit that lands, so it moves the release ref.
+    let judged = judged(&world);
+    assert_eq!(judged.len(), 3, "{judged:?}");
+    assert_eq!(judged[1].1, ["rel", "bld"]);
+    assert_eq!(judged[2], judged[1]);
+    let passes = world.gate.passes.lock().unwrap().clone();
+    assert_eq!(passes[1], ["rel:smoke", "bld:core"]);
+    assert_eq!(passes[2], passes[1]);
+    assert_eq!(super::release::released(&world), ["release"]);
+    let last = world.hub.acquired.lock().unwrap().last().cloned().unwrap();
+    assert_eq!((&last["turn"], &last["lost"]), (&true.into(), &2.into()));
+    assert_eq!(world.git.pushes().len(), 1);
+    assert_eq!(world.hub.holder("staging"), None);
+}
+
+#[test]
+fn an_exact_tip_turn_ends_at_its_limit_and_the_landing_goes_on_and_takes_another() {
+    let world = cloud_ignite_change();
+    let held = others_land_during(&world, 2);
+    // The gate of the first turn does not end until the turn's limit stops it.
+    let (during, slot) = (world.clone(), held.clone());
+    world.queue_hook(move || {
+        slot.lock().unwrap().push(during.hub.holder("staging"));
+        during.clock.advance(8.0 * 60.0);
+        let activity = steps::current().expect("the landing's activity");
+        assert!(activity.wait_stop_requested(Duration::from_secs(120)));
+    });
+    let after = others_land_during(&world, 3);
+
+    let (activity, reply) = in_activity(|| world.land_as("tree-01", "local_a"));
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(!activity.stop_requested());
+    assert_eq!(*held.lock().unwrap(), [None, None, Some(own())]);
+    assert_eq!(*after.lock().unwrap(), [None, None, Some(own())]);
+    assert_eq!(world.hub.turns_taken(), 2);
+    assert_eq!(world.hub.holder("staging"), None);
+    let posted = comments(&world);
+    assert_eq!(posted.len(), 5, "{posted:?}");
+    assert!(
+        posted[2].contains("pass 3 (gated on the exact tip, in this landing's turn) took")
+            && posted[2].contains("turn ended after 8 minutes, before its checks did"),
+        "{posted:?}"
+    );
+    assert!(posted[3].contains("(gated on the exact tip) took"));
+}
+
+#[test]
+fn a_failed_check_ends_an_exact_tip_turn_before_the_comparison_with_staging() {
+    let world = cloud_ignite_change();
+    let held = others_land_during(&world, 2);
+    let (failing, slot) = (world.clone(), held.clone());
+    world.queue_hook(move || {
+        slot.lock().unwrap().push(failing.hub.holder("staging"));
+        let mut checks = failing.gate.failing.lock().unwrap();
+        checks.insert("bld:core".to_owned());
+    });
+    let (hub, slot) = (world.hub.clone(), held.clone());
+    world.gate.during_recheck(move || {
+        slot.lock().unwrap().push(hub.holder("staging"));
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    // The fourth is the comparison, without the lease.
+    assert_eq!(*held.lock().unwrap(), [None, None, Some(own()), None]);
+    assert!(world.git.pushes().is_empty());
+    assert_eq!(world.hub.holder("staging"), None);
+}
+
+#[test]
+fn a_conflict_ends_an_exact_tip_turn() {
+    let world = cloud_ignite_change();
+    let held = others_land_during(&world, 1);
+    let other = world.clone();
+    world.queue_hook(move || {
+        other.git.land_other(&[(CORE, "theirs")]);
+        let mut repo = other.git.repo.lock().unwrap();
+        repo.conflicts.insert(tree_path(), vec![CORE.to_owned()]);
+    });
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+    assert_eq!(*held.lock().unwrap(), [None]);
+    // The third pass took the lease before its rebase found the conflict.
+    assert_eq!(world.hub.turns_taken(), 1);
+    assert_eq!(world.hub.holder("staging"), None);
+    assert!(world.git.pushes().is_empty());
+}
+
+/// A second file that a ticket and another landing both edit.
+const OTHER_EDIT: &str = "ignite/crates/ignite_core/src/c.rs";
+
+/// A pass that may have to judge every family again would hold the lease too long.
+#[test]
+fn a_pass_that_runs_the_whole_gate_is_no_turn() {
+    // In strict mode every family is checked on the exact tip.
+    let mut world = Arc::try_unwrap(cloud_ignite_change()).ok().unwrap();
+    world.ctx.config.land.mode = ignite_core::config::LandMode::Strict;
+    let world = Arc::new(world);
+    let held = others_land_during(&world, 3);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*held.lock().unwrap(), [None, None, None]);
+    assert_eq!(world.hub.turns_taken(), 0);
+
+    // Another landing makes one of the ticket's two edits, so the rebase changes what the
+    // ticket changes and its last gate carries nothing over.
+    let world = cloud_ignite_change();
+    world
+        .git
+        .start(&tree_path(), &[(CORE, "mine"), (OTHER_EDIT, "same")]);
+    let held = others_land_during(&world, 1);
+    let other = world.clone();
+    world.queue_hook(move || other.git.land_other(&[(OTHER_EDIT, "same")]));
+    let (third, slot) = (world.clone(), held.clone());
+    world.queue_hook(move || slot.lock().unwrap().push(third.hub.holder("staging")));
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*held.lock().unwrap(), [None, None]);
+    let judged = judged(&world);
+    assert_eq!(judged[2].1, ["rel", "bld", "src"], "{judged:?}");
 }

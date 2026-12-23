@@ -97,6 +97,35 @@ impl LeaseHub {
         *self.acquire_hook.lock().unwrap() = Some(Box::new(hook));
     }
 
+    /// Another machine tries once to take the lease `name`, and does `work` with it. Returns
+    /// whether it got the lease.
+    pub fn other_takes(&self, name: &str, work: impl FnOnce()) -> bool {
+        let holder = "m-2:other".to_owned();
+        let op = LeaseOp::Acquire {
+            holder: holder.clone(),
+            ttl_s: 180,
+            payload: None,
+            no_queue: true,
+            lost: None,
+        };
+        if !matches!(self.lease(name, op).unwrap(), LeaseReply::Held(_)) {
+            return false;
+        }
+        work();
+        let release = LeaseOp::Release {
+            holder,
+            if_revision: None,
+        };
+        self.lease(name, release).unwrap();
+        true
+    }
+
+    /// How many times a landing took the lease for its turn.
+    pub fn turns_taken(&self) -> usize {
+        let acquired = self.acquired.lock().unwrap();
+        acquired.iter().filter(|said| said["turn"] == true).count()
+    }
+
     pub fn holder(&self, name: &str) -> Option<String> {
         let leases = self.leases.lock().unwrap();
         let now = self.clock.now();

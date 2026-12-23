@@ -62,7 +62,7 @@ pub(crate) fn busy_wait(ctx: &Context, busy: &LeaseBusy) -> f64 {
 /// the lease once it is free, so a long wait would leave it unused.
 const HEAD_WAIT_S: f64 = 2.0;
 
-/// The landing whose turn `busy` says it is (see `super::by_verdict`): its ticket and the
+/// The landing whose turn `busy` says it is (see `super::turn`): its ticket and the
 /// passes it has lost. `None` when the lease is held only for a push.
 fn turn_of(busy: &LeaseBusy) -> Option<String> {
     if busy.payload["turn"] != true {
@@ -237,8 +237,8 @@ impl Drop for Queued<'_> {
 impl super::Landing {
     /// Takes the integration branch's lease, waiting while another landing holds it. The hub
     /// gives a free lease to the waiting landing that has lost the most passes; this one has
-    /// lost `lost`. With `turn`, the landing means to hold the lease through its recheck (see
-    /// `super::by_verdict`), which the hub tells the landings that wait. A holder that died is
+    /// lost `lost`. With `turn`, the landing means to hold the lease through its checks (see
+    /// `super::turn`), which the hub tells the landings that wait. A holder that died is
     /// waited out: its lease expires within [`LEASE_TTL_S`] seconds.
     pub(super) fn acquire(
         &self,

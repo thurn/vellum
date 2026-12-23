@@ -40,6 +40,7 @@ use ignite_core::traits::Error;
 use super::both_sides::Sides;
 use super::env::{CheckVerdict, GateTree};
 use super::passes::Passed;
+use super::turn::Turns;
 use super::{Landing, Rebased, short};
 use crate::checks::{Carried, Excused, GateRun, RunOptions, UnfiledRegression};
 use crate::server::Context;
@@ -76,6 +77,9 @@ pub(super) struct Pass<'a> {
     /// too is not this change's fault: it is left out as known to fail, and the ticket stays
     /// open for it (see [`own_failing_at_base`]).
     pub own: &'a BTreeSet<CheckName>,
+    /// The landing's turns. A gate that does not pass ends the turn it ran in, so that no other
+    /// landing waits while the failures are compared with the tip (see `super::turn`).
+    pub turns: Option<&'a Turns>,
 }
 
 impl Landing {
@@ -98,6 +102,9 @@ impl Landing {
                 Some(earlier) if pass.carried.is_some() => earlier.merge(gated),
                 _ => gated,
             };
+            if let Some(turns) = pass.turns.filter(|_| !gated.run.passed()) {
+                turns.end();
+            }
             // A check left out as known to fail still runs when the change edits its own
             // file, and then its failure is the change's.
             let Some(failed) = gated
@@ -702,7 +709,7 @@ pub(super) fn partial_passed(
     changed: &[String],
     partial: GateRun,
 ) -> Option<Passed> {
-    (!partial.scoped.is_empty()).then(|| Passed::new(head.clone(), changed.to_vec(), partial))
+    (!partial.scoped.is_empty()).then(|| Passed::partial(head.clone(), changed.to_vec(), partial))
 }
 
 /// Resolves the confirmed failure with the hub. A fleet filing can also queue a historical

@@ -3230,5 +3230,10 @@
     "label": "A cloud container's nightly exploration builds on all four cores instead of one, sizes `oracle-generated` batches by their measured CPU per check, and starts the next `fuzz` checks while a long one runs. On December 22 the two families kept 1.2 and 1.4 of 4 cores busy.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A cloud landing of a change to Ignite's own source that has lost two passes to a moved tip holds the `staging` lease through its next pass, as a landing by verdict does. One such landing had lost four passes in a row, 42 minutes, while a commit reached `staging` about every two minutes.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

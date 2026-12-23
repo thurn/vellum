@@ -1,5 +1,5 @@
 //! A landing that keeps losing the tip during its recheck takes the `staging` lease for a turn
-//! and rechecks under it (see `land::by_verdict::turn`). In these worlds `unit` is a build
+//! and rechecks under it (see `land::turn`). In these worlds `unit` is a build
 //! family, the ticket changes `a.txt` and other landings change `b.txt`, so each replay rechecks
 //! `unit:both`.
 
@@ -9,9 +9,9 @@ use std::time::Duration;
 
 use ignite_core::ids::TreeId;
 use ignite_core::protocol::client::Exit;
-use ignite_core::protocol::tickets::{LeaseOp, LeaseReply};
-use ignite_core::traits::{Clock, Hub};
+use ignite_core::traits::Clock;
 
+use super::super::fakes::{LeaseHub, TestGit};
 use super::super::watch::in_activity;
 use super::{World, base_of, in_verdict_mode, store_verdict, world};
 use crate::land::env::GateTree;
@@ -29,25 +29,10 @@ fn gated() -> World {
 }
 
 /// Another machine tries once to land an edit of `b.txt`. Returns whether it got the lease.
-fn other_lands(hub: &dyn Hub, git: &super::super::fakes::TestGit, n: u32) -> bool {
-    let holder = "m-2:other".to_owned();
-    let op = LeaseOp::Acquire {
-        holder: holder.clone(),
-        ttl_s: 180,
-        payload: None,
-        no_queue: true,
-        lost: None,
-    };
-    if !matches!(hub.lease("staging", op).unwrap(), LeaseReply::Held(_)) {
-        return false;
-    }
-    git.land_other(&[("b.txt", &format!("other {n}"))]);
-    let release = LeaseOp::Release {
-        holder,
-        if_revision: None,
-    };
-    hub.lease("staging", release).unwrap();
-    true
+fn other_lands(hub: &LeaseHub, git: &TestGit, n: u32) -> bool {
+    hub.other_takes("staging", || {
+        git.land_other(&[("b.txt", &format!("other {n}"))]);
+    })
 }
 
 /// Has another machine try to land during every recheck, which is so slower than each of its
@@ -58,7 +43,7 @@ fn others_land_during_rechecks(world: &World) -> Arc<Mutex<Vec<bool>>> {
     let count = AtomicU32::new(0);
     world.gate.during_recheck(move || {
         let n = count.fetch_add(1, Ordering::SeqCst) + 1;
-        slot.lock().unwrap().push(other_lands(&*hub, &git, n));
+        slot.lock().unwrap().push(other_lands(&hub, &git, n));
     });
     tries
 }
@@ -67,11 +52,6 @@ fn others_land_during_rechecks(world: &World) -> Arc<Mutex<Vec<bool>>> {
 fn rechecks(world: &World) -> Vec<Vec<String>> {
     let runs = world.gate.checks_runs.lock().unwrap();
     runs.iter().map(|(_, ran)| ran.clone()).collect()
-}
-
-fn turns_taken(world: &World) -> usize {
-    let acquired = world.hub.acquired.lock().unwrap();
-    acquired.iter().filter(|said| said["turn"] == true).count()
 }
 
 #[test]
@@ -102,7 +82,7 @@ fn a_turn_keeps_the_landing_tree_of_the_pass_before_it() {
     let at_recheck = Arc::new(Mutex::new(Vec::new()));
     let slot = at_recheck.clone();
     world.gate.during_recheck(move || {
-        other_lands(&*hub, &git, slot.lock().unwrap().len() as u32 + 1);
+        other_lands(&hub, &git, slot.lock().unwrap().len() as u32 + 1);
         let held = trees.held.lock().unwrap();
         slot.lock().unwrap().push(held[0].1.tree.clone());
     });
@@ -134,7 +114,7 @@ fn a_turn_ends_at_its_limit_and_the_landing_goes_on_and_takes_another() {
             let activity = steps::current().expect("the landing's activity");
             assert!(activity.wait_stop_requested(Duration::from_secs(120)));
         } else {
-            other_lands(&*hub, &git, n);
+            other_lands(&hub, &git, n);
         }
     });
 
@@ -153,7 +133,7 @@ fn a_turn_ends_at_its_limit_and_the_landing_goes_on_and_takes_another() {
         *leased_to.lock().unwrap(),
         [None, None, own.clone(), None, None, own]
     );
-    assert_eq!(turns_taken(&world), 2);
+    assert_eq!(world.hub.turns_taken(), 2);
     assert_eq!(world.hub.holder("staging"), None);
 }
 
@@ -175,7 +155,7 @@ fn a_failed_recheck_ends_the_turn_before_the_comparison_with_staging() {
         let mut seen = slot.lock().unwrap();
         seen.push(holder);
         if seen.len() < 3 {
-            other_lands(&*hub, &git, seen.len() as u32);
+            other_lands(&hub, &git, seen.len() as u32);
         }
     });
 
@@ -290,7 +270,7 @@ fn a_landings_turn_is_marked_for_the_scheduler_until_it_ends() {
             clock.now(),
             &ticket,
         ));
-        other_lands(&*hub, &git, seen.len() as u32);
+        other_lands(&hub, &git, seen.len() as u32);
     });
 
     let reply = world.land_as("tree-01", "local_a");

@@ -25,6 +25,8 @@
 //!    after the gate has passed. If the tip moved since step 2, the lease is let go and the
 //!    landing goes back to step 2. A lease held through a gate once made every other landing
 //!    wait for that gate, 15 minutes and more under load, even those that only needed to push.
+//!    So only a landing that has lost two passes takes it before step 2, and for 8 minutes at
+//!    most (see [`turn`]).
 //!    The lease is renewed once more just before the push; if the hub says another landing
 //!    holds it now, the landing starts over. An emergency in force that does not allow the
 //!    ticket then refuses the push with exit code 6, keeping the gate's results ([`frozen`]).
@@ -80,6 +82,7 @@ mod stack;
 mod timeline;
 mod train;
 mod tree;
+mod turn;
 pub(crate) mod turn_cores;
 mod undone;
 mod watch;
@@ -108,7 +111,6 @@ use args::LandArgs;
 use env::{GateTree, LandGate, LandTrees, TicketTree};
 use express::{ExpressLane, ExpressRun, Expressed};
 use format::{Formatted, Formatter};
-use lease::HeldLease;
 use passes::{GateHome, Passed};
 use records::{LandingRecord, RecordState, Records};
 use replies::{conflict, failed_gate, nothing_to_land, stopped};
@@ -272,7 +274,7 @@ impl Landing {
         let from_tree = || crate::emergency::ignite_only_tree(ctx, &held.path);
         self.refuse_if_frozen(ctx, held, &session, &ticket, false, &from_tree)?;
         let repairs = recovery::checked_repairs(ctx, &ticket)?;
-        let mut lease: Option<HeldLease> = None;
+        let mut turns = turn::Turns::default();
         let mut home = GateHome::new(self.trees.clone(), held);
         let mut last_passed: Option<Passed> = None;
         let mut last_expressed: Option<Expressed> = None;
@@ -300,6 +302,11 @@ impl Landing {
                     ],
                 ));
             }
+            // A pass that must run the whole gate would hold the lease too long for a turn.
+            let may_turn = last_passed.as_ref().is_some_and(Passed::whole)
+                && self.exact_tip_families(ctx).is_some();
+            self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, may_turn)
+                .map_err(io)?;
             let tip = ctx.git.tip(&staging).map_err(io)?;
             if let Some(mut record) = interrupted.take() {
                 // A push that the daemon began before it stopped landed only if its commit is
@@ -401,6 +408,10 @@ impl Landing {
                     }
                     None => None,
                 };
+                // The rebase changed the change's own files, so the whole gate runs.
+                if carried.is_none() {
+                    turns.end();
+                }
                 steps::step(format!("running the gate in {}", gate_tree.tree));
                 let pass = base::Pass {
                     repair: None,
@@ -413,16 +424,19 @@ impl Landing {
                     earlier: last_passed.as_ref(),
                     onto_tip: true,
                     own: off.open(),
+                    turns: Some(&turns),
                 };
                 // The checks the last gate refused the change for run alone first, and one that
                 // still fails refuses the landing without the full gate (see `recheck_first`).
-                let rechecked =
-                    self.recheck_first(ctx, &gate_tree, &rebased.head, &options, &excused);
-                // A tip that moves to a copy of the change, or to a change it conflicts with,
-                // ends the gate at once (see `watch`).
-                let gated = match rechecked {
-                    Some(refused) => Ok(refused),
-                    None => watch::unless_settled(
+                let gate = || {
+                    if let Some(refused) =
+                        self.recheck_first(ctx, &gate_tree, &rebased.head, &options, &excused)
+                    {
+                        return Ok(Ok(refused));
+                    }
+                    // A tip that moves to a copy of the change, or to a change it conflicts with,
+                    // ends the gate at once (see `watch`).
+                    let gated = watch::unless_settled(
                         ctx,
                         &held.path,
                         &rebased.head,
@@ -434,16 +448,23 @@ impl Landing {
                         },
                         || self.gate_pass(ctx, &pass, &mut excused),
                     )
-                    .map_err(|settled| settled.reply(ctx))?,
+                    .map_err(|settled| settled.reply(ctx))?;
+                    if steps::stop_requested() {
+                        return Err(stopped());
+                    }
+                    Ok(gated)
                 };
-                let gated = match gated {
-                    Ok(gated) => gated,
-                    Err(moved) => {
+                let gated = match turns.limited(ctx, gate)? {
+                    None => {
+                        last_cause = turn::over_limit("checks");
+                        continue;
+                    }
+                    Some(Ok(gated)) => gated,
+                    Some(Err(moved)) => {
                         "staging advanced during the baseline check".clone_into(&mut last_cause);
                         last_passed = base::partial_passed(&rebased.head, &changed, *moved.partial)
                             .or(last_passed);
                         excused.clear();
-                        lease = None;
                         continue;
                     }
                 };
@@ -474,24 +495,26 @@ impl Landing {
                     gated.seconds,
                 )));
             }
-            self.require_repairs(ctx, &gate_tree, &options, &repairs, &gated)?;
             off.note(&gated.run);
             off.note_known(&gated, &ticket);
             // Whether the commit may move the release branch is settled now, running the
             // release family if the gate did not, so nothing but a push is left after the
             // landing's own push (see `release`).
             let mut gated = gated;
-            let verdict = self.judge_release(
-                ctx,
-                &gate_tree,
-                &changed,
-                &mut gated,
-                &options,
-                expressed.is_some(),
-            );
-            if steps::stop_requested() {
-                return Err(stopped());
-            }
+            let judged = turns.limited(ctx, || {
+                self.require_repairs(ctx, &gate_tree, &options, &repairs, &gated)?;
+                let express = expressed.is_some();
+                let verdict =
+                    self.judge_release(ctx, &gate_tree, &changed, &mut gated, &options, express);
+                if steps::stop_requested() {
+                    return Err(stopped());
+                }
+                Ok(verdict)
+            })?;
+            let Some(verdict) = judged else {
+                last_cause = turn::over_limit("checks");
+                continue;
+            };
             match &expressed {
                 Some(run) => {
                     last_expressed = Some(Expressed::new(
@@ -509,35 +532,26 @@ impl Landing {
                 }
             }
 
-            if lease.is_none() {
-                lease = Some(
-                    self.acquire(ctx, &holder, &ticket, passes - 1, false)
-                        .map_err(io)?,
-                );
-            }
+            let lease = self.push_lease(ctx, &holder, &ticket, &turns).map_err(io)?;
             // A lease that expired while the gate ran, or that another landing took over, is not
             // this landing's any more: pushing now could race the new holder.
-            if lease.as_ref().is_some_and(|held| !held.still_held()) {
+            if !lease.still_held() {
                 last_cause = format!("the {staging} lease was lost to another landing");
-                lease = None;
                 continue;
             }
             let now = ctx.git.tip(&staging).map_err(io)?;
             if now != tip {
-                let turns = lease
-                    .as_ref()
-                    .map_or_else(String::new, HeldLease::after_turns);
                 last_cause = format!(
-                    "the tip moved from {} to {}{turns}",
+                    "the tip moved from {} to {}{}",
                     short(&tip),
-                    short(&now)
+                    short(&now),
+                    lease.after_turns()
                 );
-                lease = None;
                 continue;
             }
             let ignite_only = || crate::emergency::ignite_only(ctx, &held.path, &changed);
             let heard = self.refuse_if_frozen(ctx, held, &session, &ticket, true, &ignite_only)?;
-            Self::check_scope(ctx, &ticket, &changed, lease.as_ref())?;
+            Self::check_scope(ctx, &ticket, &changed, Some(&lease))?;
 
             let note = match &args.note {
                 Some(note) => note.clone(),
@@ -611,7 +625,6 @@ impl Landing {
                     self.records
                         .remove_if(&ticket, &record.commit)
                         .map_err(io)?;
-                    lease = None;
                     continue;
                 }
                 // The remote answered that it refuses the commit (a hook, a protected branch, a

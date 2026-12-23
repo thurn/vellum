@@ -64,6 +64,7 @@ use super::passes::Passed;
 use super::records::{LandingRecord, RecordState};
 use super::replies::{conflict, failed_gate, nothing_to_land, stopped};
 use super::timeline::{Mode, Timeline};
+use super::turn;
 use super::{Landing, Rebased, Stop, line, short, stop};
 use crate::checks::verbs::{built_lines, gate_lines, render};
 use crate::checks::{Excused, GateRun, RunOptions};
@@ -74,7 +75,6 @@ use crate::steps;
 mod mixed;
 mod rebased;
 mod recheck;
-mod turn;
 
 pub(crate) use mixed::refuse_mixed;
 use mixed::touches_ignite;
@@ -333,6 +333,7 @@ impl Landing {
                 earlier: last_passed.as_ref(),
                 onto_tip: at.onto == tip,
                 own: off.open(),
+                turns: None,
             };
             // Another landing may put a copy of the change, or a change it conflicts with, on
             // staging while the gate runs: the gate then ends early, as the push loop would find
@@ -476,7 +477,7 @@ impl Landing {
                 ));
             }
             passes += 1;
-            self.begin_pass(ctx, &holder, &ticket, &mut turns)
+            self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, true)
                 .map_err(io)?;
             let tip = ctx.git.tip(&staging).map_err(io)?;
             let candidate = match replay_before_gate.take() {
@@ -558,9 +559,7 @@ impl Landing {
                     }
                 }
             }
-            let lease: HeldLease = self
-                .push_lease(ctx, &holder, &ticket, &mut turns)
-                .map_err(io)?;
+            let lease: HeldLease = self.push_lease(ctx, &holder, &ticket, &turns).map_err(io)?;
             if !lease.still_held() {
                 last_cause = format!("the {staging} lease was lost to another landing");
                 continue;

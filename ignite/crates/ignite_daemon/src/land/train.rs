@@ -80,6 +80,7 @@ impl Landing {
             earlier: None,
             onto_tip: true,
             own: &std::collections::BTreeSet::new(),
+            turns: None,
         };
         let Ok(gated) = self.gate_pass(ctx, &pass, &mut excused) else {
             return Ok(None);

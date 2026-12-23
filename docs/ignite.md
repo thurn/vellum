@@ -3206,14 +3206,27 @@ to a moved tip or a lost lease takes a turn: its next pass takes the lease
 before it replays, and holds it through the recheck and the push. The recheck
 runs the same checks as in any pass.
 
-- The turn uses the landing tree of the pass before it, which the landing keeps
-  leased from that pass on, so it builds only what the commits since changed.
-- The turn ends after 8 minutes. The recheck's commands are stopped, the lease
-  is given back, and the landing goes on as before. It takes another turn after
-  two more lost passes.
-- The lease is also given back when the recheck fails, before the failure is
-  compared with `staging`; when no landing tree is free within 30 seconds; and
-  when the landing is stopped. When its process dies, the lease expires.
+A landing gated on the exact tip takes a turn by the same rules (see
+[Changes to Ignite's own source](#changes-to-ignites-own-source)): the pass
+takes the lease before it rebases, and holds it through the gate and the push.
+Only a pass that carries over every family the exact tip is not for may be a
+turn, because a whole gate would hold the lease too long. So strict mode has no
+turns, and neither has a pass after a gate that did not pass. When the rebase
+changes the change's own files, the whole gate runs and the lease is given back
+before it. On 2026-12-23, before such landings had turns, one lost four passes
+in a row, 42 minutes, while a commit reached `staging` about every two minutes.
+
+- The turn uses the tree of the pass before it. A landing by verdict keeps that
+  landing tree leased from that pass on, and a landing gated on the exact tip
+  gates every pass in one tree, so it builds only what the commits since
+  changed.
+- The turn ends after 8 minutes. The commands of its checks are stopped, the
+  lease is given back, and the landing goes on as before. It takes another turn
+  after two more lost passes.
+- The lease is also given back when a check fails, before the failure is
+  compared with `staging`; when the rebase conflicts; when no landing tree is
+  free within 30 seconds; and when the landing is stopped. When its process
+  dies, the lease expires.
 - The commands of a landing that has its turn are urgent (see
   [Cores, memory and shared resources](#cores-memory-and-shared-resources)).
 - Landings that wait for the lease queue for it at the hub. A free lease goes to
@@ -3228,7 +3241,8 @@ runs the same checks as in any pass.
 
 The hub keeps each landing's hold of the lease in the `lease_holds` table: the
 ticket, when the hold began and ended, how many passes the landing had lost, and
-whether it was a turn.
+whether it was a turn. A cloud session's pass comment also says when the pass
+was a turn.
 
 ### Changes to Ignite's own source
 
@@ -3266,12 +3280,15 @@ verdict would be. Those families answer the question a verdict answers for any
 other change, and each commit that landed meanwhile passed its own gate; tip
 verification checks the combination. When the files changed since touch none of
 the inputs of the families to judge again, the pass runs nothing and the landing
-pushes. A build family judged again is scoped to the change's own packages, as
-in any gate, and each of its checks whose inputs the files changed since did not
-touch is answered from the result cache, so it runs only the checks that both
-the change and those files reach. Strict mode still judges again every family
-whose inputs the files changed since touch. `[gate] zero_extra_builds` limits
-what a pass may build, not what it carries over.
+pushes. After two lost passes such a pass is the landing's turn (see
+[A landing's turn](#a-landings-turn)): it holds the `staging` lease from its
+rebase to its push, so the tip cannot move again. A build family judged again is
+scoped to the change's own packages, as in any gate, and each of its checks
+whose inputs the files changed since did not touch is answered from the result
+cache, so it runs only the checks that both the change and those files reach.
+Strict mode still judges again every family whose inputs the files changed since
+touch. `[gate] zero_extra_builds` limits what a pass may build, not what it
+carries over.
 
 On 2026-12-12 a cloud landing of an Ignite change that also edited the `script`
 check manifest started 14 gate passes in 4 hours without landing. Each pass

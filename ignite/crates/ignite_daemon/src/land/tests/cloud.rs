@@ -405,3 +405,44 @@ fn a_gate_on_staging_reruns_when_staging_touches_a_held_check_input() {
     assert!(container.hub.hub.landings().is_empty());
     assert_eq!(container.gate.judged.lock().unwrap().len(), 2);
 }
+
+/// A change to Ignite's own source lands from a container through the gate on the exact tip.
+/// Another machine tries to land during each of its passes: the first two lose the tip, and the
+/// third holds the lease, so it lands from the checkout.
+#[test]
+fn a_cloud_ignite_landing_takes_its_turn_in_the_checkout() {
+    const MINE: &str = "ignite/crates/ignite_core/src/a.rs";
+    const THEIRS: &str = "ignite/crates/ignite_core/src/b.rs";
+    let mut container = Container::new(
+        Fixture::checkout_only(1),
+        vec![("rel:smoke", vec![MINE, THEIRS]), ("src:all", vec![MINE])],
+    );
+    container.ctx.config.land.mode = LandMode::Verdict;
+    container.ctx.config.repository.release_family = Some("rel".to_owned());
+    let path = container.lease.path.clone();
+    Fixture::edit(&path, &[(MINE, "mine\n")], "the ticket's edit");
+    let tries = Arc::new(Mutex::new(Vec::new()));
+    for text in ["one\n", "two\n", "three\n"] {
+        let land_other = container.f.land_other_hook();
+        let (hub, slot) = (container.hub.clone(), tries.clone());
+        let mut hooks = container.gate.hooks.lock().unwrap();
+        hooks.push_back(Box::new(move || {
+            let landed = hub.other_takes("main", || {
+                land_other(&[(THEIRS, text)], "another landing");
+            });
+            slot.lock().unwrap().push(landed);
+        }));
+    }
+
+    let reply = container.land();
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(*tries.lock().unwrap(), [true, true, false]);
+    let judged = container.gate.judged.lock().unwrap().clone();
+    let families: Vec<_> = judged.into_iter().map(|(_, families)| families).collect();
+    assert_eq!(families, [vec!["rel", "src"], vec!["rel"], vec!["rel"]]);
+    assert_eq!(container.hub.turns_taken(), 1);
+    assert_eq!(container.hub.holder("main"), None);
+    let pushed = container.ctx.git.tip("main").unwrap();
+    container.assert_back_on_branch(&pushed);
+}

@@ -41,6 +41,8 @@ pub(super) struct Timeline {
     /// How the landing judges the change, which each comment names: [`Mode::ExactTip`] or
     /// [`Mode::ByVerdict`].
     mode: Mode,
+    /// Whether the pass running now is the landing's turn (see `super::turn`).
+    turn: bool,
 }
 
 /// How a landing judges its change, as its pass comments say. On 2026-12-22 the comments of
@@ -86,6 +88,7 @@ impl Timeline {
             ended: Vec::new(),
             ticket: Some(ticket.clone()),
             mode,
+            turn: false,
         }
     }
 
@@ -103,6 +106,12 @@ impl Timeline {
             self.post(ctx, seconds, cause);
         }
         self.pass_began = Some(now);
+        self.turn = false;
+    }
+
+    /// The pass running now is the landing's turn, which its comment says if it does not land.
+    pub(super) fn takes_turn(&mut self) {
+        self.turn = true;
     }
 
     /// Posts the pass that just ended as a comment on the ticket, from a cloud session only: a
@@ -120,9 +129,14 @@ impl Timeline {
             .map_or_else(String::new, |handle| format!(" ({handle})"));
         let pass = self.ended.len();
         let text = format!(
-            "Landing{handle} pass {pass} ({}) took {seconds:.0} s and ended without landing: \
+            "Landing{handle} pass {pass} ({}{}) took {seconds:.0} s and ended without landing: \
              {cause}. Pass {} starts now.",
             self.mode.words(),
+            if self.turn {
+                ", in this landing's turn"
+            } else {
+                ""
+            },
             pass + 1
         );
         let request = BatchRequest {
@@ -241,6 +255,7 @@ mod tests {
             ended: vec![(70.0, "the tip moved from 5955ef1 to 7520466".to_owned())],
             ticket: None,
             mode: Mode::ExactTip,
+            turn: false,
         };
         let refused = Reply {
             exit: Exit::CheckFailed,
@@ -277,6 +292,7 @@ mod tests {
             ended: Vec::new(),
             ticket: None,
             mode: Mode::ByVerdict,
+            turn: false,
         };
         assert_eq!(
             timeline.lines(at(40.0), 31.0),

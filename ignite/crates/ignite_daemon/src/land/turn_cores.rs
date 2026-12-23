@@ -1,5 +1,5 @@
 //! The mark in the machine's local database that a landing holds the integration branch's lease
-//! for its turn (see `super::by_verdict`), so that the scheduler serves its commands ahead of
+//! for its turn (see `super::turn`), so that the scheduler serves its commands ahead of
 //! other landings and of agents ([`crate::sched::Urgency::Turn`]): every other landing waits
 //! for them.
 //!

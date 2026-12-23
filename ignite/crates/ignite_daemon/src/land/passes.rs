@@ -199,6 +199,8 @@ pub(super) struct Passed {
     /// The change's own files on that commit.
     changed: Vec<String>,
     gated: GateRun,
+    /// Whether every family of the gate passed, not only those that `gated` keeps.
+    whole: bool,
 }
 
 impl Passed {
@@ -207,6 +209,16 @@ impl Passed {
             head,
             changed,
             gated,
+            whole: true,
+        }
+    }
+
+    /// What is left of a gate that did not pass: `gated` holds only the families that did, so
+    /// the next gate judges the others again.
+    pub(super) fn partial(head: Commit, changed: Vec<String>, gated: GateRun) -> Self {
+        Self {
+            whole: false,
+            ..Self::new(head, changed, gated)
         }
     }
 
@@ -229,6 +241,12 @@ impl Passed {
             moved: ctx.git.changed(&self.head, head)?,
             rejudged,
         }))
+    }
+
+    /// Whether the whole gate passed, so that a gate after it judges again only the families
+    /// that the commits landed since can send back.
+    pub(super) fn whole(&self) -> bool {
+        self.whole
     }
 
     /// `gated`, which carried families over from this gate, with this gate's verdicts on those
