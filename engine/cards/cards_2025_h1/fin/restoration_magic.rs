@@ -20,8 +20,11 @@ const ANY_PERMANENT: &[TargetSpec] = &[TargetSpec::permanent(Filter::Types(Types
 
 pub static CARD: CardDef = Printed::RestorationMagic
     .abilities(&[Ability::modal(&Modal::tiered(&[
-        Mode::new(&modify(target(), SHIELD, Duration::EndOfTurn), ANY_PERMANENT)
-            .costed(ManaCost::NONE, Some("Cure")),
+        Mode::new(
+            &modify(target(), SHIELD, Duration::EndOfTurn),
+            ANY_PERMANENT,
+        )
+        .costed(ManaCost::NONE, Some("Cure")),
         Mode::new(
             &sequence(&[
                 modify(target(), SHIELD, Duration::EndOfTurn),

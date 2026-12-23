@@ -20,8 +20,16 @@ pub static CARD: CardDef = Printed::YoureNotAlone
         .target(&TargetSpec::creature())
         .effect(&if_else(
             THREE_CREATURES,
-            &modify(target(), &[Modification::ModifyPt(4, 4)], Duration::EndOfTurn),
-            &modify(target(), &[Modification::ModifyPt(2, 2)], Duration::EndOfTurn),
+            &modify(
+                target(),
+                &[Modification::ModifyPt(4, 4)],
+                Duration::EndOfTurn,
+            ),
+            &modify(
+                target(),
+                &[Modification::ModifyPt(2, 2)],
+                Duration::EndOfTurn,
+            ),
         ))])
     .card();
 
