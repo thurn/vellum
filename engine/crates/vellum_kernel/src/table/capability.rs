@@ -602,6 +602,14 @@ vellum_card::bit_kinds! {
         /// A permission lasts until its source exiles another card
         /// ([`crate::state::Duration::UntilAnotherExiled`]), so a card's exile ends it.
         UntilAnotherExiled = 150,
+        /// A card asks whether a nonland permanent left the battlefield this turn, as void does
+        /// ([`vellum_card::Condition::VOID`]), so the Trackers store keeps a flag of each player's
+        /// for the turn ([`crate::trackers::TurnFlag::NonlandLeft`]).
+        NonlandLeft = 151,
+        /// A card asks whether a spell was cast for its warp cost this turn, as void does, so
+        /// the Trackers store keeps a flag of each player's for the turn
+        /// ([`crate::trackers::TurnFlag::SpellWarped`]).
+        SpellsWarped = 152,
     }
     numbers below Capabilities::BITS;
 }

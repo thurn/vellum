@@ -509,6 +509,38 @@ impl Condition {
         )
     }
 
+    /// "If a nonland permanent left the battlefield this turn or a spell was warped this turn"
+    /// (void): of every player. Void is an ability word ([CR 207.2c]), which has "no special
+    /// rules meaning", so this condition is all that a void ability asks, and the renderer
+    /// writes "Void" before an ability that has it. Whether the permanent was a land is read as
+    /// it last existed on the battlefield. A warped spell that was countered counts
+    /// ([CR 702.185c]): "This means that a spell was cast for its warp cost this turn." Kept only
+    /// in a game with a card that reads it (`vellum_kernel`'s `TurnFlag::NonlandLeft` and
+    /// `TurnFlag::SpellWarped`). Insatiable Skittermaw and Hylderblade ask it.
+    ///
+    /// [CR 207.2c]: https://yawgatog.com/resources/magic-rules/#R2072c
+    /// [CR 702.185c]: https://yawgatog.com/resources/magic-rules/#R702185c
+    pub const VOID: Self = Self::Any(&[
+        Self::Compare(
+            Amount::Tally(
+                Players::EachPlayer,
+                super::Tally::NonlandsLeft,
+                super::Span::ThisTurn,
+            ),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ),
+        Self::Compare(
+            Amount::Tally(
+                Players::EachPlayer,
+                super::Tally::SpellsWarped,
+                super::Span::ThisTurn,
+            ),
+            Comparison::AtLeast,
+            Amount::Fixed(1),
+        ),
+    ]);
+
     /// "If you've played a land or cast a spell this turn from anywhere other than your hand":
     /// at least one of `players` did ([CR 701.18b]): "To play a card means to play that card as a
     /// land or to cast that card as a spell, whichever is appropriate." Kept only in a game with

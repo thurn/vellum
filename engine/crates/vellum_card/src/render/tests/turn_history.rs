@@ -5,8 +5,8 @@ use crate::effect::build::{
     discard, draw, exists, gain_life, if_then, permanents, sequence, yours,
 };
 use crate::prelude::{
-    Ability, Amount, Comparison, Condition, Objects, Players, Span, Subtype, Tally,
-    mana_value_at_least, you,
+    Ability, Amount, Comparison, Condition, Objects, Players, Span, Subtype, Tally, Trigger,
+    TurnStep, mana_value_at_least, you,
 };
 use crate::render::render_ability;
 use crate::{Effect, Filter, Keywords};
@@ -96,5 +96,67 @@ fn another_of_a_subtype_renders_as_an_oracle_clause() {
     assert_eq!(
         render_ability(&Ability::static_ability(&HIDDEN)),
         "As long as you control another Villain, this permanent has hexproof."
+    );
+}
+
+/// Insatiable Skittermaw: void's words, with the ability word before them, on no face.
+#[test]
+fn void_renders_its_ability_word_and_both_halves() {
+    static ABILITY: Ability = Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+        .only_if(&Condition::VOID)
+        .effect(&draw(you(), 1));
+    assert_eq!(
+        render_ability(&ABILITY),
+        "Void — At the beginning of your end step, if a nonland permanent left the battlefield \
+         this turn or a spell was warped this turn, draw a card."
+    );
+}
+
+/// Each half of void asked of one player, and asked not to have happened.
+#[test]
+fn nonlands_that_left_and_warped_spells_render_for_one_player() {
+    const fn asks(who: Players, tally: Tally, comparison: Comparison, n: u8) -> Condition {
+        Condition::Compare(
+            Amount::Tally(who, tally, Span::ThisTurn),
+            comparison,
+            Amount::Fixed(n),
+        )
+    }
+    static LEFT: Effect = if_then(
+        asks(Players::You, Tally::NonlandsLeft, Comparison::AtLeast, 1),
+        &draw(you(), 1),
+    );
+    static NONE_LEFT: Effect = if_then(
+        asks(
+            Players::EachPlayer,
+            Tally::NonlandsLeft,
+            Comparison::Equal,
+            0,
+        ),
+        &draw(you(), 1),
+    );
+    static WARPED: Effect = if_then(
+        asks(Players::You, Tally::SpellsWarped, Comparison::AtLeast, 1),
+        &draw(you(), 1),
+    );
+    static NONE_WARPED: Effect = if_then(
+        asks(Players::You, Tally::SpellsWarped, Comparison::Equal, 0),
+        &draw(you(), 1),
+    );
+    assert_eq!(
+        render(&LEFT),
+        "If a nonland permanent left the battlefield under your control this turn, draw a card."
+    );
+    assert_eq!(
+        render(&NONE_LEFT),
+        "If no nonland permanent left the battlefield this turn, draw a card."
+    );
+    assert_eq!(
+        render(&WARPED),
+        "If you warped a spell this turn, draw a card."
+    );
+    assert_eq!(
+        render(&NONE_WARPED),
+        "If you didn't warp a spell this turn, draw a card."
     );
 }

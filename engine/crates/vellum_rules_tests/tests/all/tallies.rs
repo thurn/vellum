@@ -693,3 +693,52 @@ fn a_sacrifice_counts_for_the_player_who_controlled_the_permanent() {
     g.s.begin_turn(&g.t).unwrap();
     assert_eq!(tally(&g, Count::PermanentsSacrificed, me), 0);
 }
+
+/// "If a nonland permanent left the battlefield this turn or a spell was warped this turn,
+/// draw a card."
+static VOID_DRAW: CardDef = sorcery!("Test Void Draw", if_then(Condition::VOID, &draw(you(), 1)));
+
+/// A land that is a creature too, as a land an effect animates is.
+static GROVE: CardDef = CardDef {
+    name: "Test Grove",
+    shape: vellum_card::definition::Shape::Single,
+    tokens: &[],
+    faces: &[Face {
+        types: Types::LAND.union(Types::CREATURE),
+        power: Some(1),
+        toughness: Some(1),
+        ..Face::EMPTY
+    }],
+};
+
+/// A batch that takes a creature land off the battlefield leaves void off, and one that also
+/// takes a creature, whoever controlled it, turns it on for each player until the turn ends.
+#[test]
+fn void_reads_whether_what_left_was_a_land() {
+    static VOID_CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &WIPE, &VOID_DRAW, &GROVE]);
+    const DECK: &Decklist = &[
+        (20, "Test Land"),
+        (6, "Test Bear"),
+        (4, "Test Wipe"),
+        (6, "Test Void Draw"),
+        (4, "Test Grove"),
+    ];
+    let mut g = Game::with(&VOID_CARDS, DECK, Profile::EXACT);
+    let (me, them) = (g.me, g.them);
+    let draws = |g: &mut Game| {
+        let before = hand(g, me);
+        cast_from_library(g, me, "Test Void Draw", None);
+        hand(g, me) - before
+    };
+    g.give(me, "Test Grove", Zone::Battlefield);
+    g.give(them, "Test Grove", Zone::Battlefield);
+    cast_from_library(&mut g, me, "Test Wipe", None);
+    assert_eq!(draws(&mut g), 0, "only lands left");
+
+    g.give(me, "Test Grove", Zone::Battlefield);
+    g.give(them, "Test Bear", Zone::Battlefield);
+    cast_from_library(&mut g, me, "Test Wipe", None);
+    assert_eq!(draws(&mut g), 1, "an opponent's nonland permanent left");
+    g.s.begin_turn(&g.t).unwrap();
+    assert_eq!(draws(&mut g), 0, "the turn clears it");
+}

@@ -412,6 +412,9 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             let tally_neighbour = match tally {
                 Tally::LifeGained => Some(Tally::LifeLost),
                 Tally::LifeLost => Some(Tally::LifeGained),
+                // A land that left, and a spell cast for its mana cost.
+                Tally::NonlandsLeft => Some(Tally::PermanentsLeft),
+                Tally::SpellsWarped => Some(Tally::SpellsCast),
                 _ => None,
             };
             if let Some(other) = tally_neighbour {

@@ -549,14 +549,14 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         None => crate::PlayerSet::NOBODY,
         Some(shuffled) => shuffled::reveal(s, sink, shuffled, moves.as_slice()),
     };
-    // Revolt, morbid, descend and the counts of sacrifices and discards read pre-move controllers and types
+    // Revolt, void, morbid, descend and the counts of sacrifices and discards read pre-move controllers and types
     // before any tally write marks `derived_dirty` for a static ability that reads a tally in
     // layers. One AND and three
     // loads of the table in a game with no card that asks.
-    let left = if t.can(Capability::LeftBattlefield) {
-        left::left_battlefield(s, moves.as_slice())
+    let left = if left::notes_left(t) {
+        left::left_battlefield(s, t, moves.as_slice())
     } else {
-        crate::PlayerSet::NOBODY
+        left::Left::NOBODY
     };
     if left::counts_sacrifices(t) {
         left::note_sacrificed(s, t, moves.as_slice(), reasons)?;

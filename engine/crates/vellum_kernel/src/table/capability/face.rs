@@ -72,7 +72,8 @@ impl Capability {
             Self::SpellsCast.bit()
                 | Self::SpellsCastThisGame.bit()
                 | Self::NoncreatureSpellsCast.bit()
-                | Self::SpellColorsCast.bit(),
+                | Self::SpellColorsCast.bit()
+                | Self::SpellsWarped.bit(),
         ) {
             capabilities |= Self::TracksSpellCasts.bit();
         }

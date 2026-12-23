@@ -44,6 +44,11 @@ impl Ctx {
                 "the number of permanents that left the battlefield under {} control {when}",
                 self.possessive(players)
             ),
+            Tally::NonlandsLeft => format!(
+                "the number of nonland permanents that left the battlefield under {} control {when}",
+                self.possessive(players)
+            ),
+            Tally::SpellsWarped => format!("the number of spells {who} warped {when}"),
             Tally::DealtDamage => format!("the number of times {who} was dealt damage {when}"),
             Tally::PlayedFromElsewhere => format!(
                 "the number of cards {who} played {when} from anywhere other than {} hand",
