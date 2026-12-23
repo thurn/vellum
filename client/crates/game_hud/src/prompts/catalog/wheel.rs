@@ -12,7 +12,7 @@ use vellum_protocol::protocol::Mana;
 
 use super::Catalog;
 use crate::hud::HudIn;
-use crate::hud::placement_scene::PlacementScene;
+use crate::hud::placement_scene::{Group, PlacementScene};
 
 const COLORS: [Mana; 5] = [Mana::White, Mana::Blue, Mana::Black, Mana::Red, Mana::Green];
 
@@ -65,11 +65,14 @@ pub(super) fn view(mana: &ManaSelection, decline: Option<&PromptButton>, input: 
     }
     panel.children.push(ring);
     if let Some(decline) = decline {
-        panel.children.push(
-            widgets::button(&input.words.format(&decline.label))
-                .enabled(decline.enabled)
-                .on_press(Catalog::message(Click::Button { button: decline.id })),
-        );
+        // No wider than the ring above it: the ordinary button's least width reaches past the
+        // ring, over the card on the stack that asks for the color on a narrow phone.
+        let mut decline_button = widgets::button(&input.words.format(&decline.label))
+            .enabled(decline.enabled)
+            .on_press(Catalog::message(Click::Button { button: decline.id }));
+        decline_button.style.min_width = Some(0.0);
+        decline_button.style.width = panel.style.width;
+        panel.children.push(decline_button);
     }
     // The viewer's floating mana pool stands under the wheel's slot at enlarged font scales,
     // where the wheel's glyphs grow into it. The wheel moves up to stand clear of the pool.
@@ -78,8 +81,20 @@ pub(super) fn view(mana: &ManaSelection, decline: Option<&PromptButton>, input: 
         .and_then(PlacementScene::viewer_pool_bounds)
         .filter(|pool| pool.y > slot.y && pool.x < slot.right() && slot.x < pool.right())
         .map_or(0.0, |pool| (slot.bottom() + space::S - pool.y).max(0.0));
+    // On the narrowest phones the ring reaches a few points over the card on the stack that
+    // asks for the color. The wheel moves left to stand clear of it.
+    let half = panel.style.width.unwrap_or(0.0) / 2.0;
+    let right = slot.centre().x + half;
+    let shift = input
+        .placement_scene
+        .into_iter()
+        .flat_map(|scene| scene.group(Group::Stack))
+        .filter(|card| card.x < right && card.y < slot.bottom() && slot.y < card.bottom())
+        .map(|card| right - card.x)
+        .fold(0.0, f32::max)
+        .min(slot.centre().x - half);
     panel.anchor = Some(Anchor::Point(
-        slot.centre() - Vec2::new(0.0, lift),
+        slot.centre() - Vec2::new(shift, lift),
         Vec2::splat(0.5),
     ));
     panel.layer_depth = LayerDepth::AboveCards;

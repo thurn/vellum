@@ -240,8 +240,22 @@ fn floating_bar(
         .iter()
         .copied()
         .find(|b| b.id == ButtonId::PassOn && !b.primary);
-    let others = (buttons.iter().copied())
-        .filter(|b| Some(b.id) != forward.map(|f| f.id) && Some(b.id) != pass_on.map(|p| p.id));
+    let cancel = (inline.is_none())
+        .then(|| buttons.iter().copied().find(|b| b.id == ButtonId::Cancel))
+        .flatten();
+    let docked_cancel = forward
+        .zip(cancel)
+        .zip(controls.as_ref())
+        .filter(|((forward, cancel), _)| forward.id != cancel.id)
+        .and_then(|((forward, cancel), controls)| {
+            narrow::cancel_in_dock(slots, forward, cancel, controls.size)
+        });
+    let docked_id = docked_cancel.as_ref().and(cancel).map(|b| b.id);
+    let others = (buttons.iter().copied()).filter(move |b| {
+        Some(b.id) != forward.map(|f| f.id)
+            && Some(b.id) != pass_on.map(|p| p.id)
+            && Some(b.id) != docked_id
+    });
     let other_candidates = candidate_buttons
         .as_deref()
         .into_iter()
@@ -260,6 +274,7 @@ fn floating_bar(
             forward,
             forward_candidate,
             pass_on,
+            docked_cancel,
             slots,
             &mut beside_right,
             &mut dock_bottom,
@@ -411,6 +426,7 @@ fn place_floating_dock(
     forward: Option<&PromptButton>,
     forward_candidate: Option<&crate::prompts::candidates::CandidateButton>,
     pass_on: Option<&PromptButton>,
+    cancel: Option<(Element, f32)>,
     slots: &PromptSlots,
     beside_right: &mut f32,
     dock_bottom: &mut f32,
@@ -433,6 +449,10 @@ fn place_floating_dock(
     let width = forward_candidate.map_or(0.0, |b| slots.button_width(&b.label) + gap)
         + forward.map_or(0.0, |b| slots.label_width(b) + gap)
         + pass_on.map_or(0.0, |_| height);
+    let width = width + cancel.as_ref().map_or(0.0, |(_, width)| *width);
+    if let Some((button, _)) = cancel {
+        dock.children.insert(0, button);
+    }
     let (placed, slot) = slots.dock("dock", width, None, None);
     let placed = narrow::fit_dock(slots, slot, placed, &mut dock, pass_on_width);
     if slot != 0 {

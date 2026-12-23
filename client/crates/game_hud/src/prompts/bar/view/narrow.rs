@@ -73,6 +73,48 @@ pub(super) fn number_in_dock(
     Some((stepper, cancel))
 }
 
+/// A column of controls over the dock can reach up into the stack on a short landscape phone.
+/// Where `controls` and Cancel stacked there would cross a card on the stack, Cancel stands in
+/// the dock, left of the button the prompt puts forward, and the column is that much shorter.
+/// Returns Cancel, narrowed to the room right of the viewer's life orb, and the width it takes.
+pub(super) fn cancel_in_dock(
+    slots: &PromptSlots,
+    forward: &PromptButton,
+    cancel: &PromptButton,
+    (width, height): (f32, f32),
+) -> Option<(Element, f32)> {
+    let scene = slots.scene?;
+    let (gap, dock_height) = (slots.metrics.gap, slots.dock.height);
+    let (bottom, right) = (slots.dock_bottom(), slots.dock.right());
+    let width = width.max(slots.label_width(cancel));
+    let foot = (bottom - dock_height - gap).min(slots.strip_top());
+    let tall = height + gap + dock_height;
+    let column = rect(right - width, foot - tall, width, tall);
+    let stack = scene.group(Group::Stack);
+    stack
+        .iter()
+        .find(|&&card| intersection(column, card).is_some())?;
+    let cancel_right = right - slots.label_width(forward) - gap;
+    let start = scene
+        .viewer_controls_bounds()
+        .map_or(slots.bar.x, |orb| orb.right() + gap);
+    let cancel_width = slots.label_width(cancel).min(cancel_right - start);
+    let place = rect(
+        cancel_right - cancel_width,
+        bottom - dock_height,
+        cancel_width,
+        dock_height,
+    );
+    let blocked = [Group::YourRows, Group::TheirRows, Group::Stack]
+        .into_iter()
+        .flat_map(|group| scene.group(group))
+        .any(|card| intersection(place, card).is_some());
+    (cancel_width >= slots.metrics.button_min_width && !blocked).then(|| {
+        let button = fit_payment_label(slots, slots.button(cancel), cancel_width);
+        (button, cancel_width + gap)
+    })
+}
+
 fn right_of(bounds: Rect, obstacles: impl IntoIterator<Item = Rect>, gap: f32) -> Rect {
     let x = obstacles
         .into_iter()
