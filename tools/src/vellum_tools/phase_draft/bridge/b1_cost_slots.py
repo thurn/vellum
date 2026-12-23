@@ -207,6 +207,39 @@ def nested(links: list[Node]) -> Json:
     return nodes[0]
 
 
+def instruction_fields(link: Node) -> tuple[object, Json, object, object]:
+    """The condition, effect, duration and sentence of an "instead" sub-ability, every
+    other field of which must say nothing."""
+    link.expect("kind", "Spell")
+    link.expect("cost", None)
+    link.expect("sub_ability", None)
+    link.expect("target_prompt", None)
+    link.expect("sorcery_speed", False)
+    link.expect("optional_targeting", False)
+    link.expect("optional", False)
+    link.expect("forward_result", False)
+    # Phase marks a link that chooses nothing until it resolves.
+    timing = link.take("target_choice_timing")
+    if timing not in (None, "Resolution"):
+        raise Unsupported(
+            f"instead: target_choice_timing {timing!r}", "instead.target_choice_timing"
+        )
+    condition = link.take("condition")
+    other = cast(Json, link.take("effect"))
+    duration = link.take("duration")
+    sentence = link.take("description")
+    link.finish()
+    return condition, other, duration, sentence
+
+
+def drop_repeated_targets(build: Build, start: int, middle: int, kind: str) -> None:
+    """An alternative acts on its instruction's targets: the specs read for it, from
+    `middle` on, must repeat the instruction's, from `start` to `middle`, and go."""
+    if build.targets[middle:] != build.targets[start:middle]:
+        raise Unsupported("instead: not the same target", kind)
+    del build.targets[middle:]
+
+
 def kicked_instead(chain: list[Node], build: Build) -> str | None:
     """ "[Instruction]. If this spell was kicked, [alternative] instead." as
     `if_else(Condition::Paid(CastingKind::Kicker), &<alternative>, &<instruction>)`."""
@@ -244,31 +277,26 @@ def kicked_instead(chain: list[Node], build: Build) -> str | None:
             first_node.take("duration"),
         )
         first_node.finish()
-        alt_node = alternative[0]
-        alt_node.expect("kind", "Spell")
-        alt_node.expect("cost", None)
-        alt_node.expect("sub_ability", None)
-        alt_node.expect("description", None)
-        alt_node.expect("target_prompt", None)
-        alt_node.expect("sorcery_speed", False)
-        alt_node.expect("condition", {"type": "AdditionalCostPaidInstead"})
-        alt_node.expect("optional_targeting", False)
-        alt_node.expect("optional", False)
-        alt_node.expect("forward_result", False)
-        that = copy.deepcopy(cast(Json, alt_node.take("effect")))
-        alt_duration = alt_node.take("duration")
-        alt_node.finish()
+        _, other, alt_duration, sentence = instruction_fields(alternative[0])
+        if sentence is not None:
+            raise Unsupported(
+                "AdditionalCostPaidInstead: a sentence on the alternative",
+                "condition:AdditionalCostPaidInstead",
+            )
+        that = copy.deepcopy(other)
         that["type"] = "Pump"
         # Read with the instruction's target, whose spec the reader adds again: the
         # alternative's "that creature" is that one target, so the second spec goes.
         specs = len(build.targets)
         second = effect(Node(that, "effect"), build, alt_duration)
-        if len(build.targets) != specs + 1 or build.targets[-1] != build.targets[-2]:
+        if len(build.targets) == specs:
             raise Unsupported(
                 "AdditionalCostPaidInstead: not the same target",
                 "condition:AdditionalCostPaidInstead",
             )
-        build.targets.pop()
+        drop_repeated_targets(
+            build, specs - 1, specs, "condition:AdditionalCostPaidInstead"
+        )
         build.description = description
         return f"if_else({condition}, &{second}, &{first})"
     if (

@@ -169,3 +169,70 @@ def test_exile_top_rejects_non_x_variable_name() -> None:
     with pytest.raises(Unsupported) as error:
         phase_draft.effects.effect(phase_draft.Node(effect, "effect"), build, None)
     assert error.value.node_kind == "ExileTop.count:Y"
+
+
+def trigger_of(name: str) -> str:
+    triggers = CARDS[name]["triggers"]
+    assert isinstance(triggers, list)
+    drafted = phase_draft.triggers.abilities(triggers[0], build_of(name))
+    return drafted[0].expression()
+
+
+def test_that_land_is_a_mountain_deals_the_other_damage_instead() -> None:
+    assert trigger_of("Akoum Hellkite") == (
+        "Ability::triggered(&TRIGGER_0).target(&TargetSpec::any_target())"
+        ".effect(&if_else(Condition::Is(that_card(), "
+        "Filter::Subtype(Subtype::Mountain)), &deal_damage_to_any_target(2), "
+        "&deal_damage_to_any_target(1)))"
+    )
+
+
+def test_an_equipped_vampire_gets_two_counters_instead() -> None:
+    assert trigger_of("Blade of the Bloodchief").endswith(
+        ".effect(&if_else(Condition::Is(Objects::AttachedTo, "
+        "Filter::Subtype(Subtype::Vampire)), "
+        "&add_counters(Objects::AttachedTo, CounterKind::PlusOne, 2), "
+        "&add_counters(Objects::AttachedTo, CounterKind::PlusOne, 1)))"
+    )
+
+
+def test_threshold_is_read_with_the_alternatives_own_sentence() -> None:
+    build = build_of("Grizzly Fate")
+    build.made_tokens = lambda: [{"name": "Bear"}]
+    abilities = CARDS["Grizzly Fate"]["abilities"]
+    assert isinstance(abilities, list)
+    drafted = phase_draft.ability(abilities[0], build).expression()
+    assert drafted == (
+        "Ability::spell().effect(&if_else(Condition::Compare("
+        "Amount::Count(&graveyard_of(&Players::You)), Comparison::AtLeast, "
+        "Amount::Fixed(7)), &create_tokens(you(), &BEAR, 4), "
+        "&create_tokens(you(), &BEAR, 2)))"
+    )
+
+
+def test_an_alternative_keeps_its_instructions_target() -> None:
+    drafted = first_ability("Frost Bite", build_of("Frost Bite"))
+    assert drafted.count("TargetSpec::") == 1
+    assert drafted.endswith(
+        "&Effect::DealDamage { to: Recipients::Permanents(target()), "
+        "amount: Amount::Fixed(3) }, "
+        "&Effect::DealDamage { to: Recipients::Permanents(target()), "
+        "amount: Amount::Fixed(2) }))"
+    )
+
+
+def test_an_alternative_with_another_target_is_rejected() -> None:
+    abilities = json.loads(json.dumps(CARDS["Frost Bite"]["abilities"]))
+    abilities[0]["sub_ability"]["effect"]["target"] = {"type": "Any"}
+    with pytest.raises(Unsupported) as error:
+        phase_draft.ability(abilities[0], build_of("Frost Bite"))
+    assert error.value.node_kind == "condition:ConditionInstead@target"
+
+
+def test_instead_after_two_instructions_is_rejected() -> None:
+    abilities = json.loads(json.dumps(CARDS["Frost Bite"]["abilities"]))
+    first = json.loads(json.dumps(abilities[0]))
+    first["sub_ability"] = {**abilities[0], "condition": None}
+    with pytest.raises(Unsupported) as error:
+        phase_draft.ability(first, build_of("Frost Bite"))
+    assert error.value.node_kind == "condition:ConditionInstead@chain"
