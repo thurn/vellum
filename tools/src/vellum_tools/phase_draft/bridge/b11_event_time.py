@@ -92,7 +92,8 @@ STAT_PROPERTIES: frozenset[str] = frozenset(
 
 def stat_properties(value: object) -> object:
     """`value` with each `PtComparison` of a current power or toughness written as the
-    `PowerGE`-style property. Any other comparison stays, for the filter reader to reject."""
+    `PowerGE`-style property. Any other comparison stays, for the filter reader to reject.
+    """
     if isinstance(value, list):
         return [stat_properties(item) for item in items(value)]
     if not isinstance(value, dict):
@@ -213,7 +214,7 @@ def qualified(node: Node, inner: object, mode: str, build: Build) -> list[Abilit
     found = CLAUSE.findall(text)
     if len(found) != 1:
         raise Unsupported(
-            "EventTime: no one \"while\" or \"during\" clause",
+            'EventTime: no one "while" or "during" clause',
             "description@EventTime",
         )
     clause = found[0]
@@ -228,9 +229,9 @@ def qualified(node: Node, inner: object, mode: str, build: Build) -> list[Abilit
         )
     # A permanent that has left the battlefield is read as it last was, which no condition
     # on the source says it does.
-    if (
-        "Objects::This" in expression or "this()" in expression
-    ) and node.fields.get("origin") == "Battlefield":
+    if ("Objects::This" in expression or "this()" in expression) and node.fields.get(
+        "origin"
+    ) == "Battlefield":
         raise Unsupported(
             "EventTime: a condition of a source that leaves",
             "condition:EventTime.departed-source",
@@ -250,7 +251,8 @@ def qualified(node: Node, inner: object, mode: str, build: Build) -> list[Abilit
     builder = drafted[0].builder
     if len(drafted) != 1 or ".only_if(" in builder or ".triggers_while(" in builder:
         raise Unsupported(
-            "EventTime: the ability already has a condition", "condition:EventTime.second"
+            "EventTime: the ability already has a condition",
+            "condition:EventTime.second",
         )
     return [replace(drafted[0], builder=f"{builder}.triggers_while(&{expression})")]
 

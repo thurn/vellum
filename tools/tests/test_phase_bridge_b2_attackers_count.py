@@ -143,7 +143,9 @@ def test_attack_with_a_count_wrapped_in_event_time(card: str, count: int) -> Non
 def test_attack_with_exactly_that_many() -> None:
     value = copy.deepcopy(CARDS["Military Intelligence"]["triggers"][0])  # type: ignore[index]
     value["condition"]["condition"]["comparator"] = "EQ"
-    value["description"] = "Whenever you attack with exactly two creatures, draw a card."
+    value["description"] = (
+        "Whenever you attack with exactly two creatures, draw a card."
+    )
     assert read("Military Intelligence", value).startswith(
         "Ability::triggered(&Trigger::attack_with(Players::You, creature(),"
         " Declared::exactly(2))).effect("
