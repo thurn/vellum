@@ -747,12 +747,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::Mutate(o) => objects_of(o, Effect::Mutate, &mut add),
         Effect::RemoveAllCounters(o) => objects_of(o, Effect::RemoveAllCounters, &mut add),
         Effect::DoubleCounters { objects, kind } => {
-            // Every kind doubled, against +1/+1 counters alone.
-            if kind.is_none() {
-                let kind = Some(vellum_card::CounterKind::PlusOne);
-                let name = "+1/+1 counters alone".to_owned();
-                add(Kind::PlacedCounter, name, Effect::DoubleCounters { objects, kind });
-            }
+            counters::one_kind_doubled(objects, kind, &mut add);
             objects_of(objects, |objects| Effect::DoubleCounters { objects, kind }, &mut add);
         }
         Effect::Monstrosity(amount) => {

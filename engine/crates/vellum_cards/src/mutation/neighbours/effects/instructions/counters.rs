@@ -137,3 +137,21 @@ pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String,
         _ => unreachable!("only instructions about counters on players or optional payments"),
     }
 }
+
+/// "Double the number of each kind of counter": against +1/+1 counters alone. A doubling of one
+/// kind has no such neighbour.
+pub(super) fn one_kind_doubled(
+    objects: Objects,
+    kind: Option<CounterKind>,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    if kind.is_none() {
+        let kind = Some(CounterKind::PlusOne);
+        let name = "+1/+1 counters alone".to_owned();
+        add(
+            Kind::PlacedCounter,
+            name,
+            Effect::DoubleCounters { objects, kind },
+        );
+    }
+}

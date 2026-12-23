@@ -8,8 +8,8 @@ use super::Ctx;
 use super::filters::{Kind, zone_name};
 use super::references::mentions_owner;
 use super::words::{
-    a_types, color_words, colors, keywords, land_types, list, number, other_types, plural, plural_types,
-    possessive, protection, pt_change, types, with_article,
+    a_types, color_words, colors, keywords, land_types, list, number, other_types, plural,
+    plural_types, possessive, protection, pt_change, types, with_article,
 };
 use crate::characteristics::Types;
 use crate::continuous::{Modification, PtSigns};
