@@ -70,7 +70,7 @@ PHRASES: list[tuple[str, str]] = [
     (r"\b(enter(?:s|ed)?) the battlefield this turn\b", r"\1 this turn"),
     # A triggered ability that lasts the turn says so before or after its event.
     (
-        r"(^|[.—] ?)until end of turn, (whenever [^.]*?\b(?:attacks?|dies?))\b",
+        r"(^|[.—] ?)until end of turn ?, (whenever [^.]*?\b(?:attacks?|dies?))\b",
         r"\1\2 this turn",
     ),
     # An artifact creature keeps its other types (CR 205.1b), said or not.
