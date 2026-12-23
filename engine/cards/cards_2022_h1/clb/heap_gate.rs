@@ -56,6 +56,12 @@ pub mod scenarios {
             // A land to play, so that the player stops at priority.
             .hand(P0, &[Card::Island])
             .actions(&[ME.can_activate(Card::HeapGate, false)]),
+        // CR 601.2g: the other Gate is the only mana for the {1}, and a Gate tapped for mana
+        // is no untapped Gate to tap.
+        Scenario::new("Heap Gate's one other Gate can't both pay and be tapped")
+            .battlefield(P0, &[Card::HeapGate, Card::HeapGate])
+            .hand(P0, &[Card::Island])
+            .actions(&[ME.can_activate(Card::HeapGate, false)]),
         Scenario::new("Heap Gate's Treasure provides exactly one mana")
             .battlefield(P0, &[Card::HeapGate, Card::HeapGate, Card::Wastes])
             .hand(P0, &[Prop::Artifact])
