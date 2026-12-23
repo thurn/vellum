@@ -6,7 +6,7 @@
 //! {2}, {T}, Exile an artifact card from your graveyard: Put a +1/+1 counter on this creature, then
 //! it deals damage equal to its power to any target.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

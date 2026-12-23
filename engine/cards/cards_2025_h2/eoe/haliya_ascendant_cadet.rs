@@ -6,7 +6,7 @@
 //! Whenever one or more creatures you control with +1/+1 counters on them deal combat damage to a
 //! player, draw a card.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

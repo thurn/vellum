@@ -6,7 +6,7 @@
 //! Ward—Discard a card.
 //! Whenever this creature attacks, put a +1/+1 counter on target creature an opponent controls.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

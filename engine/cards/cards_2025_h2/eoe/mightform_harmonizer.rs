@@ -7,7 +7,7 @@
 //! Warp {2}{G} (You may cast this card from your hand for its warp cost. Exile this creature at the
 //! beginning of the next end step, then you may cast it from exile on a later turn.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

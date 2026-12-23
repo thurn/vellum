@@ -6,7 +6,7 @@
 //! Whenever this creature attacks, you may sacrifice another creature or artifact. If you do, this
 //! creature gets +2/+0 until end of turn.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

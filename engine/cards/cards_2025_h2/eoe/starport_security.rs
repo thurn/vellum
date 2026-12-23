@@ -5,7 +5,7 @@
 //! {3}{W}, {T}: Tap another target creature. This ability costs {2} less to activate if you control
 //! a creature with a +1/+1 counter on it.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

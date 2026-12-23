@@ -6,7 +6,7 @@
 //! {4}{W}{W}, Sacrifice this creature: Search your library for an Equipment card, put it onto the
 //! battlefield, then shuffle.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

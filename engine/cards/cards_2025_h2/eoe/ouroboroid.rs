@@ -5,7 +5,7 @@
 //! At the beginning of combat on your turn, put X +1/+1 counters on each creature you control,
 //! where X is this creature's power.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

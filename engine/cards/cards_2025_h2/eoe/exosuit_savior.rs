@@ -6,7 +6,7 @@
 //! When this creature enters, return up to one other target permanent you control to its owner's
 //! hand.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

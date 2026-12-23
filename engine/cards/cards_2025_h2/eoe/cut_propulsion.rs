@@ -5,7 +5,7 @@
 //! Target creature deals damage to itself equal to its power. If that creature has flying, it deals
 //! twice that much damage to itself instead.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

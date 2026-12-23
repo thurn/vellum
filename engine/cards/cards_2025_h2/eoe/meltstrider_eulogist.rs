@@ -4,7 +4,7 @@
 //!
 //! Whenever a creature you control with a +1/+1 counter on it dies, draw a card.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

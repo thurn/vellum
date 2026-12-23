@@ -9,7 +9,7 @@
 //! Whenever this Spacecraft attacks, each opponent discards a card. Each opponent who can't loses 3
 //! life.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

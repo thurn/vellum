@@ -5,7 +5,7 @@
 //! Whenever this creature attacks, you may pay {2}. If you do, create a 2/2 colorless Robot
 //! artifact creature token that's tapped and attacking. Sacrifice that token at end of combat.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

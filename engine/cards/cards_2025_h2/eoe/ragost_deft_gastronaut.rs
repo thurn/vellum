@@ -7,7 +7,7 @@
 //! {1}, {T}, Sacrifice a Food: Ragost deals 3 damage to each opponent.
 //! At the beginning of each end step, if you gained life this turn, untap Ragost.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

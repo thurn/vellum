@@ -6,7 +6,7 @@
 //! counter it unless that player pays {2}.)
 //! Harmonious Grovestrider's power and toughness are each equal to the number of lands you control.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

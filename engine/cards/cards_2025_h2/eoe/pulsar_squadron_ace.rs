@@ -7,7 +7,7 @@
 //! library in a random order. If you didn't put a card into your hand this way, put a +1/+1 counter
 //! on this creature.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

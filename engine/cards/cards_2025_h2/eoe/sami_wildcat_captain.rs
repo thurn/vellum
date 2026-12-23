@@ -6,7 +6,7 @@
 //! Spells you cast have affinity for artifacts. (They cost {1} less to cast for each artifact you
 //! control.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

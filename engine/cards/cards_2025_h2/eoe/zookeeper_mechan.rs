@@ -5,7 +5,7 @@
 //! {T}: Add {R}.
 //! {6}{R}: Target creature you control gets +4/+0 until end of turn. Activate only as a sorcery.
 // End of the generated card header.
-// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

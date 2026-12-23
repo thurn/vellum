@@ -7,7 +7,7 @@
 //! counter it unless that player pays {2}.)
 //! When this creature enters, creatures your opponents control get -3/-0 until your next turn.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

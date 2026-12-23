@@ -5,7 +5,7 @@
 //! Destroy all creatures, then any number of target players each mill half their library, rounded
 //! down.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

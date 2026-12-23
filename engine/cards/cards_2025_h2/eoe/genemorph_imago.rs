@@ -7,7 +7,7 @@
 //! until end of turn. If you control six or more lands, that creature has base power and toughness
 //! 6/6 until end of turn instead.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

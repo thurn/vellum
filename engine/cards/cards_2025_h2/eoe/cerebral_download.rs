@@ -6,7 +6,7 @@
 //! look at the top X cards of your library, then put any number of them into your graveyard and the
 //! rest on top of your library in any order.)
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Whenever a nontoken artifact creature you control deals combat damage to a player, that player
 //! gets two poison counters. (A player with ten or more poison counters loses the game.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

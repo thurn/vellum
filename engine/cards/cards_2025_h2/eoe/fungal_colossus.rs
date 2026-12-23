@@ -4,7 +4,7 @@
 //!
 //! This spell costs {X} less to cast, where X is the number of differently named lands you control.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

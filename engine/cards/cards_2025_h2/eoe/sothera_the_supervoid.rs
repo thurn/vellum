@@ -8,7 +8,7 @@
 //! put a creature card exiled with it onto the battlefield under your control with two additional
 //! +1/+1 counters on it.
 // End of the generated card header.
-// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, oracle-gap, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

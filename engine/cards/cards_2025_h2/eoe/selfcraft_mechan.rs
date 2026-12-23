@@ -5,7 +5,7 @@
 //! When this creature enters, you may sacrifice an artifact. When you do, put a +1/+1 counter on
 //! target creature and draw a card.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
