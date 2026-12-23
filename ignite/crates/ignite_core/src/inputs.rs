@@ -466,7 +466,8 @@ thread_local! {
 }
 
 /// How many times this thread has tested a path pattern against one path, with
-/// [`path_matches`] or while [`resolve`] looks through the tracked files. Tests compare it before and after planning a
+/// [`path_matches`], counting once each pattern that [`resolve`] looks for among the tracked
+/// files. Tests compare it before and after planning a
 /// large change, so that matching every changed path against every check's patterns, which
 /// grows with both, fails a test rather than a landing.
 pub fn matches_tried() -> u64 {
@@ -609,11 +610,12 @@ pub fn lint(manifest: &Manifest, graph: &CrateGraph, tracked: &[String]) -> Vec<
 
 /// The paths a path pattern names; an error if it names nothing tracked.
 fn match_path(pattern: &str, tracked: &[String]) -> Result<Vec<String>, InputError> {
+    count_matches(1);
     let none = || input_error(pattern, "matches no tracked file");
     if let Some(dir) = pattern.strip_suffix("/**")
         && !has_wildcard(dir)
     {
-        return if any_tracked(tracked, |f| is_within(f, dir) && f != dir) {
+        return if tracked.iter().any(|f| is_within(f, dir) && f != dir) {
             Ok(vec![dir.to_owned()])
         } else {
             Err(none())
@@ -621,14 +623,13 @@ fn match_path(pattern: &str, tracked: &[String]) -> Result<Vec<String>, InputErr
     }
     if !has_wildcard(pattern) {
         let path = pattern.trim_end_matches('/');
-        return if any_tracked(tracked, |f| is_within(f, path)) {
+        return if tracked.iter().any(|f| is_within(f, path)) {
             Ok(vec![path.to_owned()])
         } else {
             Err(none())
         };
     }
     let segments: Vec<&str> = pattern.split('/').collect();
-    count_matches(tracked.len());
     let matched: Vec<String> = tracked
         .iter()
         .filter(|f| glob(&segments, &f.split('/').collect::<Vec<_>>()))
@@ -639,13 +640,6 @@ fn match_path(pattern: &str, tracked: &[String]) -> Result<Vec<String>, InputErr
     } else {
         Ok(matched)
     }
-}
-
-/// Whether any tracked path passes `test`, counting each path tested for [`matches_tried`].
-fn any_tracked(tracked: &[String], test: impl Fn(&str) -> bool) -> bool {
-    let found = tracked.iter().position(|path| test(path));
-    count_matches(found.map_or(tracked.len(), |index| index + 1));
-    found.is_some()
 }
 
 fn has_wildcard(text: &str) -> bool {
