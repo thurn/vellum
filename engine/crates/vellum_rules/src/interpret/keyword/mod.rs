@@ -2,13 +2,14 @@
 //! ([`KeywordEffect`]), reached from the interpreter's one arm for
 //! [`vellum_card::Effect::Keyword`]. Each has its own module here.
 //!
-//! Implements: CR 701.30, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.110, CR 702.112, CR 702.123, CR 702.171
+//! Implements: CR 701.30, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.63, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.110, CR 702.112, CR 702.123, CR 702.171
 
 mod attached;
 mod blight;
 mod bolster;
 mod clash;
 mod connive;
+mod endure;
 mod exploit;
 mod fabricate;
 mod harness;
@@ -53,6 +54,11 @@ pub(crate) fn keyword<L: Layout>(
         }
         KeywordEffect::ExileFaceDown(objects) => Ok(exile_face_down(run, objects)?),
         KeywordEffect::Connive { objects, count } => connive::instruction(run, objects, count),
+        KeywordEffect::Endure {
+            objects,
+            count,
+            token,
+        } => endure::instruction(run, objects, count, token),
         KeywordEffect::Learn(players) => learn::instruction(run, players),
         KeywordEffect::Clash { opponent } => clash::instruction(run, opponent),
         KeywordEffect::Exploit => exploit::instruction(run),

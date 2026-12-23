@@ -22,9 +22,7 @@ use super::leave_stack;
 ///
 /// [CR 716.3c]: https://yawgatog.com/resources/magic-rules/#R7163c
 /// [CR 716.3d]: https://yawgatog.com/resources/magic-rules/#R7163d
-#[cold]
-#[inline(never)]
-pub(crate) fn finish_adventure<L: Layout>(
+pub(super) fn finish_adventure<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

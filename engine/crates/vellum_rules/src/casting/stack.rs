@@ -4,6 +4,7 @@
 //!
 //! Implements: CR 702.27a, CR 702.88a, CR 702.127a
 
+use vellum_card::definition::Shape;
 use vellum_kernel::reference::Spell;
 
 use crate::card::{AbilityIx, CastingOption, Castings, FaceIx};
@@ -14,6 +15,8 @@ use crate::state::{
     AbilityRef, Continuous, Duration, MoveReplacement, StackEntry, State, TriggeredAbility, Zone,
 };
 use crate::table::{Capability, GameTable};
+
+use super::{adventure::finish_adventure, omen::finish_omen};
 
 /// Takes a spell off the stack for an effect that moves its card to `to` without its
 /// resolving: where the card goes ([`crate::replacement::exiled_instead`]), or nothing if the
@@ -68,6 +71,26 @@ pub(crate) fn finish_resolving<L: Layout>(
         return resolved_elsewhere(s, t, sink, entry);
     }
     leave_stack(s, t, sink, entry, Zone::Graveyard, Reason::Resolve)
+}
+
+/// [`finish_resolving`] for a resolved spell of the inset face of a card of `shape`: an
+/// Adventure is exiled ([`finish_adventure`]) and an Omen is shuffled into a library
+/// ([`finish_omen`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn finish_inset<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    entry: &StackEntry<L>,
+    spell: Spell<L>,
+    shape: Shape,
+) -> Result<(), Full> {
+    if shape == Shape::Omen {
+        finish_omen(s, t, sink, entry, spell)
+    } else {
+        finish_adventure(s, t, sink, entry, spell)
+    }
 }
 
 /// [`finish_resolving`] in a game with a card that has buyback or rebound.

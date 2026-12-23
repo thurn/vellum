@@ -10,7 +10,7 @@ use crate::effect::{Amount, Effect, Objects, Operands, Players};
 
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
 /// defines (CR 701, CR 702, CR 111.10): bolster, connive, learn, clash, fabricate, exploit,
-/// populate, incubate, creating a token attached to an object, face-down exile, becoming
+/// populate, incubate, endure, creating a token attached to an object, face-down exile, becoming
 /// renowned, pairing, suspecting and harnessing.
 #[derive(Clone, Copy, Debug)]
 pub enum KeywordEffect {
@@ -56,6 +56,21 @@ pub enum KeywordEffect {
     Fabricate {
         count: u8,
         token: &'static crate::CardDef,
+    },
+    /// "[Objects] endures [count]" ([CR 701.63a]): "that permanent’s controller creates an N/N
+    /// white Spirit creature token unless they put N +1/+1 counters on that permanent." `token`
+    /// is the Spirit, whose power and toughness are the N it was created with
+    /// ([`crate::Ability::sized_by_x`]). The permanent's controller chooses, who need not be the
+    /// ability's; the last controller of one that has left the battlefield creates the token
+    /// unasked. Enduring 0 does nothing ([CR 701.63b]). Fortress Kin-Guard, Krumar Initiate,
+    /// Warden of the Grove.
+    ///
+    /// [CR 701.63a]: https://yawgatog.com/resources/magic-rules/#R70163a
+    /// [CR 701.63b]: https://yawgatog.com/resources/magic-rules/#R70163b
+    Endure {
+        objects: Objects,
+        count: Amount,
+        token: &'static CardDef,
     },
     /// "[This creature] exploits" ([CR 702.110a]): its controller may sacrifice a creature, and
     /// if they do, the creature "exploits" the one sacrificed ([CR 702.110b]), which makes its
@@ -153,7 +168,7 @@ impl KeywordEffect {
             // Bolster: which of the creatures tied for the least toughness. Blight: which
             // creature gets the counters. Connive: which
             // cards to discard. Learn: which of its actions to take. Clash: top or bottom.
-            // Fabricate: counters or tokens. Exploit: which creature to sacrifice. Populate:
+            // Fabricate and endure: counters or tokens. Exploit: which creature to sacrifice. Populate:
             // which creature token to copy. Pair: whether and with which creature. A Role:
             // which of several created at once to keep, as Doubling Season can make.
             KeywordEffect::Bolster { .. }
@@ -162,6 +177,7 @@ impl KeywordEffect {
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
             | KeywordEffect::CreateAttached { .. }
@@ -198,7 +214,8 @@ impl KeywordEffect {
                 objects: Some(objects),
                 ..Operands::NONE
             },
-            KeywordEffect::Connive { objects, count } => Operands {
+            KeywordEffect::Connive { objects, count }
+            | KeywordEffect::Endure { objects, count, .. } => Operands {
                 objects: Some(objects),
                 amount: Some(count),
                 ..Operands::NONE
@@ -229,6 +246,7 @@ impl KeywordEffect {
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
             | KeywordEffect::Incubate { .. }
@@ -251,6 +269,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
             | KeywordEffect::Incubate { .. }
@@ -286,6 +305,7 @@ impl KeywordEffect {
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Echo
             | KeywordEffect::BecomeRenowned(_)
@@ -308,6 +328,7 @@ impl KeywordEffect {
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Endure { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
             | KeywordEffect::Incubate { .. }
@@ -327,6 +348,7 @@ impl KeywordEffect {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Connive { .. }
             | KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Endure { .. }
             | KeywordEffect::Incubate { .. } => Some(CounterKind::PlusOne),
             KeywordEffect::Blight { .. } => Some(CounterKind::MinusOne),
             KeywordEffect::ExileFaceDown(_)
@@ -350,7 +372,8 @@ impl KeywordEffect {
         match *self {
             KeywordEffect::Incubate { token, .. }
             | KeywordEffect::CreateAttached { token, .. }
-            | KeywordEffect::Fabricate { token, .. } => Some(token),
+            | KeywordEffect::Fabricate { token, .. }
+            | KeywordEffect::Endure { token, .. } => Some(token),
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::ExileFaceDown(_)

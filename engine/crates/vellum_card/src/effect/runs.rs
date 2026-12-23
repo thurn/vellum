@@ -1,7 +1,7 @@
 //! Asking an effect whether it can run an instruction of some kind, so that what a prompt
 //! says can follow what the ability that asks does.
 
-use super::{Branches, CastFace, Effect, KeywordEffect};
+use super::{Branches, CastFace, Effect, KeywordEffect, Objects};
 use crate::ability::{Ability, Behavior};
 
 impl Effect {
@@ -66,6 +66,23 @@ impl Ability {
                 }
             )
         })
+    }
+
+    /// Whether the ability's effect, or one of its modes, tells `objects` to endure
+    /// ([`KeywordEffect::Endure`]), so the last controller of a permanent that has left creates
+    /// the token.
+    pub fn endures(&self, objects: Objects) -> bool {
+        let endures = |effect: &Effect| {
+            effect.any(&|instruction| {
+                matches!(instruction, Effect::Keyword(KeywordEffect::Endure { objects: these, .. })
+                    if *these == objects)
+            })
+        };
+        if let Some(modal) = self.modes() {
+            return modal.shared.is_some_and(endures)
+                || modal.modes.iter().any(|mode| endures(mode.effect));
+        }
+        matches!(self.body(), Behavior::Data(effect) if endures(effect))
     }
 
     fn runs_effect(&self, is: &dyn Fn(&Effect) -> bool) -> bool {

@@ -352,7 +352,8 @@ fn helps_first_target(a: &Ability, e: &Effect) -> bool {
 /// - A transforming or flipping card starts as its front and may become its back, so it is
 ///   worth the mean of the two.
 /// - A split, modal double-faced or prototype card is cast as one of its faces (or, with
-///   fuse, as the combined spell), so it is worth its best face.
+///   fuse, as the combined spell), so it is worth its best face. So is an omen card: casting
+///   the Omen shuffles the card away, and with it the creature.
 ///
 /// A card with one face is worth that face, so the values of single-faced cards, the only
 /// kind the decks it was tuned on held, are what they were.
@@ -368,6 +369,7 @@ pub(crate) fn by_shape(def: &CardDef, face_value: impl Fn(&Face) -> i16) -> i16 
         CardShape::Single
         | CardShape::Modal
         | CardShape::Split { .. }
+        | CardShape::Omen
         | CardShape::Meld { .. }
         | CardShape::Melded
         | CardShape::Designation(_)

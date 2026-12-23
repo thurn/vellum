@@ -1,7 +1,7 @@
 //! Neighbours of the instructions that keywords define ([`KeywordEffect`]).
 
 use vellum_card::prelude::may;
-use vellum_card::{Effect, KeywordEffect, Objects, Players};
+use vellum_card::{Amount, CardDef, Effect, KeywordEffect, Objects, Players};
 
 use super::super::super::operands::{amounts, chooser, objects_in, player_count, players};
 use super::super::super::{Kind, leak};
@@ -31,6 +31,11 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 add(Kind::EffectObjects, name, connive(objects));
             }
         }
+        KeywordEffect::Endure {
+            objects,
+            count,
+            token,
+        } => endure(objects, count, token, add),
         KeywordEffect::Learn(player) => {
             for (name, player) in players(player) {
                 let changed = KeywordEffect::Learn(player);
@@ -96,6 +101,28 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 );
             }
         }
+    }
+}
+
+/// Endure's neighbours are the N on each side of it and other permanents.
+fn endure(
+    objects: Objects,
+    count: Amount,
+    token: &'static CardDef,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let endure = |objects, count| {
+        Effect::Keyword(leak(KeywordEffect::Endure {
+            objects,
+            count,
+            token,
+        }))
+    };
+    for (name, count) in amounts(count) {
+        add(Kind::Amount, name, endure(objects, count));
+    }
+    for (name, objects) in objects_in(objects, &|objects| endure(objects, count)) {
+        add(Kind::EffectObjects, name, endure(objects, count));
     }
 }
 

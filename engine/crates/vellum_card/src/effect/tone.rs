@@ -403,7 +403,9 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
                 ToneAcc::None
             }
         }
-        KeywordEffect::Connive { objects, .. } | KeywordEffect::BecomeRenowned(objects) => {
+        KeywordEffect::Connive { objects, .. }
+        | KeywordEffect::Endure { objects, .. }
+        | KeywordEffect::BecomeRenowned(objects) => {
             if is_target_obj(objects, target) {
                 ToneAcc::One(TargetTone::Beneficial)
             } else {
