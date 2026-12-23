@@ -280,6 +280,7 @@ fn permission(replacement: Option<MoveReplacement>) -> Permission {
         unavailable_on_turn: None,
         free: false,
         instead: None,
+        during_your_turn: false,
         plays_land: false,
         status: vellum_card::PermitStatus::None,
         replacement,

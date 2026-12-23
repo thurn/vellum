@@ -186,6 +186,7 @@ fn waterbending_in_a_resolution_renders_as_the_cards_say() {
     use crate::effect::build::{discard, unless};
     static DISCARD: Effect = discard(you(), 1);
     const TWO: Cost = Cost::of(mana("{2}"), &[CostPart::waterbend(2)]);
+    const FOUR: Cost = Cost::of(mana("{4}"), &[CostPart::waterbend(4)]);
     static UNLESS: Effect = unless(&DISCARD, you(), TWO);
     static THEIRS: Effect = unless(&DISCARD, Players::ThatPlayer, TWO);
     assert_eq!(
@@ -195,10 +196,7 @@ fn waterbending_in_a_resolution_renders_as_the_cards_say() {
     let theirs = render_ability(&Ability::spell().effect(&THEIRS));
     assert!(theirs.ends_with(" waterbends {2}."), "{theirs}");
     assert_eq!(
-        render_ability(&Ability::ward(Cost::of(
-            mana("{4}"),
-            &[CostPart::waterbend(4)]
-        ))),
+        render_ability(&Ability::ward(FOUR)),
         "Ward\u{2014}Waterbend {4}."
     );
     static CARD: TargetSpec = TargetSpec::one(TargetKind::GraveyardCard, Filter::Any);
