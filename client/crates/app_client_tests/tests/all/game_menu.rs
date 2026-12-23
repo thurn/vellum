@@ -424,3 +424,71 @@ fn escape_cancels_a_binding_capture_before_it_closes_settings() {
     page.key(KeyCode::Escape);
     page.assert_focus("Settings");
 }
+
+fn resized(page: &mut Page, size: Size) {
+    page.resize(game_table::table::Window {
+        size,
+        ..game_table::table::Window::default()
+    });
+    page.still();
+}
+
+/// A button's height and the type size of its label.
+fn lettering(page: &mut Page, name: &str) -> (f32, f32) {
+    let frame = page.frame();
+    let index = super::flat_layer::find(frame, Role::Button, name);
+    let line = (frame.lines.iter())
+        .find(|line| line.element as usize == index)
+        .expect("the button has a label");
+    let size = line.size;
+    let height = page.find(&format!("button \"{name}\"")).rect().height;
+    (height, size)
+}
+
+#[test]
+fn the_actions_are_the_size_of_the_main_menu_s_buttons() {
+    for (width, height) in [
+        (2560.0, 1440.0),
+        (1180.0, 820.0),
+        (393.0, 759.0),
+        (780.0, 360.0),
+    ] {
+        let size = Size { width, height };
+        let mut home = super::amethyst::home_at(size);
+        resized(&mut home, size);
+        let expected = lettering(&mut home, "Settings");
+        let mut page = game(size, false, false);
+        resized(&mut page, size);
+        open(&mut page);
+        for name in ["Return to Game", "Settings", "Concede"] {
+            let shown = lettering(&mut page, name);
+            assert!(
+                (shown.0 - expected.0).abs() <= 1.0 && (shown.1 - expected.1).abs() <= 1.0,
+                "{width}x{height} {name}: {shown:?}, main menu {expected:?}"
+            );
+        }
+    }
+}
+
+#[test]
+fn a_phone_reaches_every_action_clear_of_the_build_number() {
+    for (width, height) in [(393.0, 759.0), (780.0, 360.0)] {
+        let mut page = game(Size { width, height }, true, false);
+        page.client_mut().set_build_commit("abcd123456789");
+        open(&mut page);
+        for (step, name) in ACTIONS.iter().enumerate() {
+            if step > 0 {
+                page.key(KeyCode::ArrowDown);
+                page.still();
+            }
+            page.assert_focus(name);
+            let button = page.find(&format!("button \"{name}\"")).rect();
+            let foot = page.find("text \"abcd123\"").rect();
+            assert!(button.height >= 40.0, "{width} {name}: {button:?}");
+            assert!(
+                button.y + button.height <= foot.y,
+                "{width} {name}: {button:?} over {foot:?}"
+            );
+        }
+    }
+}

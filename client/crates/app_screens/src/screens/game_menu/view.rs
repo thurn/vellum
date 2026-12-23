@@ -15,7 +15,8 @@ pub const NAME: &str = "game menu";
 pub(super) fn view(state: State, input: &Inputs) -> Element {
     let words = &input.words;
     let card = Card::fit(input.window, input.compact);
-    let action = |label: Msg, press: Message| card.action(&words.format(&label)).on_press(press);
+    let action =
+        |label: Msg, press: Message| card.navigation(&words.format(&label)).on_press(press);
     let concede = words.format(&Msg::screen_concede());
     let shown = if state.confirm_concede {
         card.short_question(
