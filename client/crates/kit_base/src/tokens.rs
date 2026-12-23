@@ -168,4 +168,12 @@ pub mod badge {
     pub const COPY: [u8; 4] = [0x42, 0x35, 0x24, 0xff];
     pub const COPY_BORDER: [u8; 4] = [0xc9, 0xb9, 0x8c, 0xff];
     pub const COPY_INK: [u8; 4] = [0xff, 0xf4, 0xd6, 0xff];
+    /// The tile of an ability a permanent gained: its fill, border and glyph. Arena's tile is
+    /// light blue with a dark glyph too.
+    pub const ABILITY: [u8; 4] = [0x8f, 0xc9, 0xea, 0xff];
+    pub const ABILITY_BORDER: [u8; 4] = [0x14, 0x11, 0x0f, 0xff];
+    pub const ABILITY_INK: [u8; 4] = [0x14, 0x1c, 0x33, 0xff];
+    /// The tile of an ability a permanent lost, and the stroke across its glyph.
+    pub const ABILITY_LOST: [u8; 4] = [0xa9, 0xa5, 0x9e, 0xff];
+    pub const ABILITY_LOST_STROKE: [u8; 4] = [0xb5, 0x1f, 0x1f, 0xff];
 }

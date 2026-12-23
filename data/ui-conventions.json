@@ -1451,6 +1451,24 @@
     },
     {
       "kind": "settled",
+      "name": "Abilities gained and lost",
+      "rule": "A permanent wears a small light-blue tile at its lower left for each ability it gained, such as flying, hexproof, indestructible or defender, and for \"can't attack\" and \"can't block\" from an Aura, an Equipment or a resolved effect. A keyword it prints and has lost wears a grey tile with a red stroke across the icon. Tiles that don't fit beside the power and toughness go in a row above. A tile leaves when the change ends. Permanents pile together only when their tiles are the same.",
+      "arena": {
+        "does": "When Freestrider Aces gives a creature first strike and vigilance, two light-blue square icons appear at the card's lower left, left of its power and toughness, and stay through combat. Zack Fair's indestructible shows the same way as one light-blue shield. Arena also shows an icon for each printed ability, because its table cards show no rules text. No recording we read shows a creature losing a printed keyword. Vellum's table cards print their keywords, so only what differs from the print is marked, and a lost one is struck through because the card still prints it.",
+        "evidence": [
+          {
+            "recording": "VXnx3DA7NkQ",
+            "time": "36:31.0"
+          },
+          {
+            "recording": "SKdweFR8E9s",
+            "time": "1:09:33.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Additional costs",
       "rule": "A chooser that lowers the mana to pay (Delve) opens before mana taps, over every card of the graveyard, titled \"Delve\" with \"Each card you exile from your graveyard pays for {1}\" under it, and with \"Submit\" and \"Cancel\"; a sacrifice cost is chosen after the lands tap, as \"Sacrifice a land.\" over Cancel and Submit 0 (Crop Rotation).",
       "reports": [
@@ -1622,7 +1640,7 @@
     {
       "kind": "settled",
       "name": "An earthbent land",
-      "rule": "Earthbend asks \"Target a land you control.\" As it resolves, its +1/+1 counters arrive on the land where it lies, in a white flash, and stones break out of the table round it and stand for about 0.8 s. The land then slides into the creatures' row like any land that becomes a creature, and fewer stones follow it there and crumble. It stands there with its power and toughness at the lower right, its +1/+1 counters down the right edge, and a stone-peaks badge in its top-left corner while earthbend's return waits for it. When it dies or is exiled, the return goes on the stack drawn over the land's picture, reading \"When this dies or is exiled, return it to the battlefield tapped under your control.\" (\"Opponent's control\" for the other seat), and a prompt that targets it calls it the land's ability. The plate is titled \"Earthbend\". The land shows its power and toughness once it is in the creatures' row, where Arena shows them as the counters arrive, and Vellum shows no haste icon, as its cards print their keywords.",
+      "rule": "Earthbend asks \"Target a land you control.\" As it resolves, its +1/+1 counters arrive on the land where it lies, in a white flash, and stones break out of the table round it and stand for about 0.8 s. The land then slides into the creatures' row like any land that becomes a creature, and fewer stones follow it there and crumble. It stands there with its power and toughness at the lower right, its +1/+1 counters down the right edge, and a stone-peaks badge in its top-left corner while earthbend's return waits for it. When it dies or is exiled, the return goes on the stack drawn over the land's picture, reading \"When this dies or is exiled, return it to the battlefield tapped under your control.\" (\"Opponent's control\" for the other seat), and a prompt that targets it calls it the land's ability. The plate is titled \"Earthbend\". The land shows its power and toughness once it is in the creatures' row, where Arena shows them as the counters arrive, and it wears the tile of the haste it gained.",
       "arena": {
         "does": "The target prompt reads \"Target a land you control.\" with Submit 0. As the ability resolves, the Forest takes its counters and power and toughness in the lands' row, a white flash covers it, and tall brown stones stand behind its top edge for about 0.8 s. The stones sink, the land slides to the creatures' row in about 0.3 s with its counter, and a second, smaller group of stones follows it and crumbles over about 0.7 s (the clip shows the opponent's seat). The earthbent Windswept Heath stands in the creature row with a blue +1/+1 counter disc, a 1/1 plaque, and a haste icon beside an amber earthbend badge at the lower left. Sacrificed, it bursts in light and a stack plate titled \"Earthbend\" with the land's art and the words \"When this dies or is exiled, return it to the battlefield tapped under <player>'s control.\" goes above the land's own ability.",
         "evidence": [

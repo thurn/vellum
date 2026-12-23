@@ -1,0 +1,130 @@
+//! Which abilities a permanent has gained and lost, compared with the face it shows.
+
+use vellum_card::{Modification, Objects};
+use vellum_engine::card::{Colors, Face, Keywords};
+use vellum_engine::{GameTable, Layout, Observation, Zone};
+
+use crate::protocol::{AbilityChange, MarkedAbility};
+
+/// The keywords each mark stands for.
+const MARKS: [(MarkedAbility, Keywords); 17] = [
+    (MarkedAbility::Flying, Keywords::FLYING),
+    (MarkedAbility::Reach, Keywords::REACH),
+    (MarkedAbility::FirstStrike, Keywords::FIRST_STRIKE),
+    (MarkedAbility::DoubleStrike, Keywords::DOUBLE_STRIKE),
+    (MarkedAbility::Vigilance, Keywords::VIGILANCE),
+    (MarkedAbility::Haste, Keywords::HASTE),
+    (MarkedAbility::Trample, Keywords::TRAMPLE),
+    (MarkedAbility::Menace, Keywords::MENACE),
+    (MarkedAbility::Lifelink, Keywords::LIFELINK),
+    (MarkedAbility::Deathtouch, Keywords::DEATHTOUCH),
+    (
+        MarkedAbility::Hexproof,
+        Keywords::HEXPROOF
+            .union(Keywords::HEXPROOF_FROM_WHITE)
+            .union(Keywords::HEXPROOF_FROM_BLUE)
+            .union(Keywords::HEXPROOF_FROM_BLACK)
+            .union(Keywords::HEXPROOF_FROM_RED)
+            .union(Keywords::HEXPROOF_FROM_GREEN),
+    ),
+    (MarkedAbility::Shroud, Keywords::SHROUD),
+    (MarkedAbility::Indestructible, Keywords::INDESTRUCTIBLE),
+    (MarkedAbility::Defender, Keywords::DEFENDER),
+    (
+        MarkedAbility::CantBlock,
+        Keywords::CANT_BLOCK.union(Keywords::DECAYED),
+    ),
+    (
+        MarkedAbility::Evasion,
+        Keywords::SHADOW
+            .union(Keywords::FEAR)
+            .union(Keywords::INTIMIDATE)
+            .union(Keywords::SKULK)
+            .union(Keywords::HORSEMANSHIP)
+            .union(Keywords::PLAINSWALK)
+            .union(Keywords::ISLANDWALK)
+            .union(Keywords::SWAMPWALK)
+            .union(Keywords::MOUNTAINWALK)
+            .union(Keywords::FORESTWALK),
+    ),
+    (
+        MarkedAbility::Other,
+        Keywords::BANDING
+            .union(Keywords::FLANKING)
+            .union(Keywords::INFECT)
+            .union(Keywords::WITHER),
+    ),
+];
+
+/// The abilities the permanent in `slot` has gained and lost: what the layers leave it with
+/// ([CR 613.1f]): "Layer 6: Ability-adding effects, keyword counters, ability-removing effects,
+/// and effects that say an object can't have an ability are applied", against what its face
+/// prints. A copy prints what it copied ([CR 707.2]), and a face-down permanent prints nothing
+/// ([CR 708.2a]). A restriction from an Aura, an Equipment or a resolved effect counts as
+/// gained too. None off the battlefield or for a phased-out permanent.
+///
+/// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
+/// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+/// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
+pub(super) fn of<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Vec<AbilityChange> {
+    let object = obs.object(slot);
+    if object.zone() != Zone::Battlefield || object.is_phased_out() {
+        return Vec::new();
+    }
+    let face = (!object.face().is_face_down())
+        .then(|| obs.card(slot))
+        .flatten()
+        .map(|card| t.def(card).face(object.face()));
+    let printed = face.map_or(Keywords::NONE, |face| face.keywords);
+    let derived = obs.derived(slot);
+    let has = derived.keywords;
+    let restricted = vellum_engine::combat_bans_from_effects(obs.shown(), t, slot);
+    let mut changes = Vec::new();
+    if has != printed {
+        for (ability, keywords) in MARKS {
+            let (before, now) = (printed.intersects(keywords), has.intersects(keywords));
+            if before != now {
+                changes.push(AbilityChange {
+                    ability,
+                    lost: before,
+                });
+            }
+        }
+    }
+    let mut gain = |ability| {
+        let change = AbilityChange {
+            ability,
+            lost: false,
+        };
+        if !changes.contains(&change) {
+            changes.push(change);
+        }
+    };
+    if restricted.attack {
+        gain(MarkedAbility::CantAttack);
+    }
+    if restricted.block {
+        gain(MarkedAbility::CantBlock);
+    }
+    // The layer results hold the colors a permanent has protection from, its own printed
+    // protection included. Only a permanent that prints none has gained what they say.
+    if derived.protection != Colors::NONE && !face.is_some_and(prints_protection) {
+        gain(MarkedAbility::Protection);
+    }
+    changes.sort_by_key(|change| (change.lost, change.ability));
+    changes
+}
+
+/// Whether a static ability of `face` gives the permanent itself protection.
+fn prints_protection(face: &Face) -> bool {
+    (face.abilities.iter())
+        .filter_map(vellum_engine::card::Ability::layer)
+        .any(|spec| {
+            spec.affected == Objects::This
+                && (spec.modifications.iter()).any(|m| matches!(m, Modification::AddProtection(_)))
+        })
+}

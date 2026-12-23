@@ -49,6 +49,7 @@ pub use table::{CardTable, Decklist, GameTable, TableError};
 pub use vellum_kernel::invariants::{At, Violation};
 pub use vellum_kernel::{CombatPosition, Placement, StepPosition, StepTarget, TurnPhase};
 pub use vellum_kernel::{Misfit, PlayerSet};
+pub use vellum_rules::{CombatBans, combat_bans_from_effects};
 pub use vellum_rules::{
     AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, Together, activation_mana, apply,
     apply_decided, assigned_combat_damage, attack_refusal, cant_gain_life, cast_payable,

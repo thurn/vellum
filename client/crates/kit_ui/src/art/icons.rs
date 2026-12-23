@@ -164,10 +164,14 @@ const fn section(icon: IconId, shapes: &'static [Shape]) -> Artwork {
 }
 
 /// The count of widget icons, whose IDs precede feature-supplied icons.
-pub const COUNT: u16 = WIDGETS.len() as u16 + super::pad::ALL.len() as u16;
+pub const COUNT: u16 = (WIDGETS.len() + super::pad::ALL.len() + super::abilities::ALL.len()) as u16;
 
-/// Every widget icon, in ID order: the widgets' own, then the controller buttons'.
-pub const ALL: [Artwork; COUNT as usize] = join(&WIDGETS, &super::pad::ALL);
+/// Every widget icon, in ID order: the widgets' own, the controller buttons', then the
+/// ability tiles'.
+pub const ALL: [Artwork; COUNT as usize] = join(
+    &join::<{ WIDGETS.len() + super::pad::ALL.len() }>(&WIDGETS, &super::pad::ALL),
+    &super::abilities::ALL,
+);
 
 /// `first` followed by `second`.
 const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork; N] {

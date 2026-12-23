@@ -312,7 +312,7 @@ pub use casting::{
     target_takes, target_tone, targets_together, waterbends,
 };
 pub use combat::{assigned as assigned_combat_damage, attack_refusal, preferred_damage};
-pub use continuous::combat_rules::defender_stops;
+pub use continuous::combat_rules::{CombatBans, combat_bans_from_effects, defender_stops};
 pub use continuous::land_plays::land_plays_left;
 pub use continuous::layers::rederive;
 pub use continuous::rule_change::stations_with_toughness;
