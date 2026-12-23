@@ -145,6 +145,13 @@ pub fn catalog_label<L: Layout>(
         let label = crate::prompt::wording::search_zone_option(option);
         return Some(crate::english().format(&label));
     }
+    if d.prompt.purpose == vellum_card::Purpose::ChooseKeyword
+        && let Opt::Number(bit) = o
+    {
+        let bit = vellum_engine::UnsignedNumber::to_u8_saturating(bit);
+        let keyword = vellum_card::Keywords(1 << bit);
+        return Some(vellum_card::render::render_keyword(keyword));
+    }
     if d.prompt.purpose == vellum_card::Purpose::RemoveCounterKind
         && let Opt::Number(index) = o
     {

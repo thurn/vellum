@@ -419,14 +419,17 @@ impl<L: Layout> Run<'_, '_, L> {
                 color,
                 amount,
             } => mana::add_until_end_of_combat_instruction(self, player, color, amount)?,
-            Effect::AddManaInAnyCombination { player, amount } => {
-                mana::add_in_any_combination_instruction(self, player, amount)?
-            }
+            Effect::AddManaInAnyCombination {
+                player,
+                amount,
+                colors,
+            } => mana::add_in_any_combination_instruction(self, player, amount, colors)?,
             Effect::Modify {
                 objects,
                 modifications,
                 duration,
             } => continuous::instruction(self, objects, modifications, duration)?,
+            Effect::ModifyByChoice(by) => continuous::by_choice_instruction(self, by)?,
             Effect::ChangeText {
                 objects,
                 words,

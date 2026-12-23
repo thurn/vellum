@@ -466,6 +466,12 @@ purposes! {
     /// (see [CR 107.3a](https://yawgatog.com/resources/magic-rules/#R1073a)): exactly
     /// [`Prompt::count`] of them, with no way to decline. Secluded Starforge asks it.
     TapX = "tap-x" => Pick,
+    /// The keyword an effect gives, of those it offers, chosen as it resolves (CR 608.2d). Each
+    /// option is the bit of one keyword in `Keywords`.
+    ChooseKeyword = "choose-keyword" => Mode,
+    /// Permanents to sacrifice for an optional payment an effect offers as it resolves
+    /// (CR 118.12), all of them or none.
+    MaySacrifice = "may-sacrifice" => Pick,
     /// Whether a blocked creature assigns its combat damage as though it weren't blocked
     /// ([`crate::Assigns::AsThoughUnblocked`]): yes assigns all of it to the player,
     /// planeswalker or battle it attacks (see CR 510.1b), no divides it among its blockers as

@@ -181,6 +181,29 @@ impl RolloutPolicy {
                     Some(slot) => small_token(obs, p.me, slot).then_some(1),
                     None => Some(0),
                 }),
+            // An optional payment of several permanents, all or none, is made only with cheap
+            // ones ([`cheap_to_lose`]): declined while there are fewer of them than it takes.
+            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::MaySacrifice => {
+                let mut offers_end = false;
+                let mut cheap = 0;
+                for option in d.candidates.options() {
+                    match option {
+                        Opt::Done => offers_end = true,
+                        Opt::Object(slot) if cheap_to_lose(obs, slot) => {
+                            cheap += obs.shown().multiplicity(slot);
+                        }
+                        _ => {}
+                    }
+                }
+                let decline = offers_end && cheap < u64::from(d.prompt.count);
+                pick.choose_fixed(d, |c| {
+                    Some(match c.object() {
+                        Some(slot) => i32::from(cheap_to_lose(obs, slot)),
+                        None if decline => 2,
+                        None => -1,
+                    })
+                })
+            }
             // Amplify reveals every card it can: revealing costs nothing, and each card adds
             // counters. Its scores are fixed, so a hand of many is one pass a pick.
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Amplify => {
@@ -313,6 +336,16 @@ impl RolloutPolicy {
             }
         }
     }
+}
+
+/// Whether `slot` is a token that is no creature, or has power 1 or less: what a rollout gives
+/// up for an optional payment of permanents.
+fn cheap_to_lose<L: Layout>(obs: Observation<'_, L>, slot: L::Slot) -> bool {
+    let derived = obs.derived(slot);
+    obs.object(slot).is_token()
+        && (!derived.types.contains(vellum_engine::card::Types::CREATURE) || { derived.power }
+            .quantity_i64()
+            <= 1)
 }
 
 /// With [`Rules::goals`], the fixed score of picking `slot` in a search beyond the library:

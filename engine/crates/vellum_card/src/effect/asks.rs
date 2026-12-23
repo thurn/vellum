@@ -63,6 +63,7 @@ impl Effect {
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
             // The two words are chosen as it resolves.
+            | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
             | Effect::PutBack { .. }
             | Effect::PutAnyOnBottom { .. }
@@ -367,6 +368,7 @@ impl Effect {
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::Modify { .. }
+            | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)

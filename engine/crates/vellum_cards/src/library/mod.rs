@@ -9,8 +9,10 @@ pub mod actions;
 pub mod aggregates;
 pub mod amount_costs;
 pub mod amounts;
+pub mod amount_into_hand;
 pub mod attached_bans;
 pub mod attackers_count;
+pub mod battlefield_or_hand;
 pub mod bending;
 pub mod blighted_lands;
 pub mod block_triggers;
@@ -43,9 +45,11 @@ mod elves;
 pub mod emblems;
 pub mod entering_ways;
 pub mod equip_costs;
+pub mod exiled_by_type;
 pub mod expend;
 pub mod first_of_turn;
 pub mod first_time;
+pub mod gift_targets;
 pub mod given_rules;
 pub(crate) mod interactions;
 pub mod keywords;
@@ -68,6 +72,7 @@ pub mod paid;
 pub mod pawprints;
 pub mod references;
 pub mod replacement;
+pub mod resolving_choices;
 pub mod retarget;
 pub mod roles;
 pub mod rulings;
@@ -114,8 +119,10 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     aggregates::BY_CARD,
     amount_costs::BY_CARD,
     amounts::BY_CARD,
+    amount_into_hand::BY_CARD,
     attached_bans::BY_CARD,
     attackers_count::BY_CARD,
+    battlefield_or_hand::BY_CARD,
     bending::BY_CARD,
     blighted_lands::BY_CARD,
     block_triggers::BY_CARD,
@@ -150,9 +157,11 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     elves::BY_CARD,
     equip_costs::BY_CARD,
     emblems::BY_CARD,
+    exiled_by_type::BY_CARD,
     expend::BY_CARD,
     first_of_turn::BY_CARD,
     first_time::BY_CARD,
+    gift_targets::BY_CARD,
     given_rules::BY_CARD,
     entering_ways::BY_CARD,
     interactions::BY_CARD,
@@ -171,6 +180,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     pawprints::BY_CARD,
     references::BY_CARD,
     replacement::BY_CARD,
+    resolving_choices::BY_CARD,
     retarget::BY_CARD,
     roles::BY_CARD,
     second_halves::BY_CARD,

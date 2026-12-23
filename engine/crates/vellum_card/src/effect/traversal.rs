@@ -155,6 +155,7 @@ impl Effect {
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::Modify { .. }
+            | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
@@ -243,6 +244,8 @@ impl Effect {
     pub const fn modifications(&self) -> &'static [Modification] {
         match *self {
             Effect::Modify { modifications, .. } => modifications,
+            // Each choice, though only one of them begins.
+            Effect::ModifyByChoice(by) => by.choices,
             Effect::Earthbend { .. } => crate::ability::EARTHBEND_BECOMES,
             Effect::Keyword(keyword) => keyword.modifications(),
             Effect::PutOntoBattlefield(onto) => onto.changed,
@@ -638,6 +641,7 @@ impl Effect {
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::Modify { .. }
+            | Effect::ModifyByChoice(_)
             | Effect::ChangeText { .. }
             | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)

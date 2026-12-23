@@ -144,6 +144,7 @@ pub fn prompt_view<L: Layout>(
             | Purpose::SearchZone
             | Purpose::CostChoice
             | Purpose::RemoveCounterKind
+            | Purpose::ChooseKeyword
     ) {
         show_choices(&mut view, t, obs, d);
     }
@@ -182,6 +183,13 @@ fn word_selection<L: Layout>(
         {
             view.title = Msg::prompt_accept_damage(source, i64::from(d.prompt.count));
             view.subtitle = Msg::prompt_destroy_otherwise(target.name(t));
+        }
+        Purpose::May
+            if d.prompt.places == [Place::Battlefield, Place::Hand]
+                && let Some(slot) = d.about.sole()
+                && let Some(card) = obs.copiable(slot) =>
+        {
+            view.title = Msg::prompt_may_put_onto_battlefield_title(card.name(t));
         }
         // "You may instead create that many tokens that are copies of enchanted permanent": a
         // yes or no whose tokens reach the battlefield either way.
@@ -340,6 +348,9 @@ fn show_choices<L: Layout>(
             } else if d.prompt.purpose == Purpose::RemoveCounterKind {
                 let kind = crate::protocol::Counter::from_index(u64::from(number))?;
                 Msg::prompt_remove_counter_kind_option(kind.name())
+            } else if d.prompt.purpose == Purpose::ChooseKeyword {
+                let keyword = vellum_card::Keywords(1 << number);
+                Msg::literal(vellum_card::render::render_keyword(keyword))
             } else if d.prompt.purpose == Purpose::CostChoice {
                 Msg::prompt_cost_choice_option(crate::protocol::cost_choice_label(t, obs, number)?)
             } else if d.prompt.purpose == Purpose::Dungeon {

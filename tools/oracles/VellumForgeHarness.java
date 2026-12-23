@@ -3219,6 +3219,18 @@ public final class VellumForgeHarness {
         /** Queued enlist picks from `enlistAttackers`, consumed by `chooseCardsForCost`. */
         private final java.util.ArrayDeque<JsonObject> enlistPicks = new java.util.ArrayDeque<>();
 
+        /** "Gains your choice of double strike or trample": the keyword Vellum chose. */
+        @Override
+        public String chooseKeywordForPump(List<String> options, SpellAbility sa, String prompt, Card tgtCard) {
+            JsonObject pick = run.takeFor(player, "choose-keyword");
+            if (pick == null) {
+                return super.chooseKeywordForPump(options, sa, prompt, tgtCard);
+            }
+            String name = pick.get("name").getAsString();
+            return options.stream().filter(option -> option.equalsIgnoreCase(name)).findFirst()
+                    .orElseThrow(() -> new StepFailed("keyword " + name + " among " + options));
+        }
+
         /**
          * Vellum's answers to "enlist" questions (CR 702.154a). Vellum asks once per enlist
          * attacker which creature to tap (or Done); Forge asks first which attackers enlist
@@ -3585,6 +3597,23 @@ public final class VellumForgeHarness {
                 payment.getCostParts().replaceAll(part -> part instanceof CostDiscard discard
                         && "Card".equals(discard.getType()) && discard.getAbilityAmount(ability) == 1
                         ? run.new ScriptedDiscard(discard) : part);
+                ability.setPayCosts(payment);
+            }
+            // "You may sacrifice three other nonland permanents. If you do, ...": Vellum asks for
+            // them one pick at a time ("may-sacrifice"), and a first answer without a card
+            // declines, so the ability does nothing.
+            if (ability.getPayCosts() != null && run.isAnswerFor(run.peekPastAsserts(), player, "may-sacrifice")) {
+                JsonObject pick = run.takeFor(player, "may-sacrifice");
+                if (!pick.has("card")) {
+                    return;
+                }
+                ArrayDeque<JsonObject> picks = new ArrayDeque<>();
+                for (; pick != null; pick = run.takeFollowingFor(player, "may-sacrifice")) {
+                    picks.add(pick);
+                }
+                Cost payment = ability.getPayCosts().copy();
+                payment.getCostParts().replaceAll(part -> part instanceof CostSacrifice sac && !sac.payCostFromSource()
+                        ? run.new ScriptedSacrifice(sac, picks) : part);
                 ability.setPayCosts(payment);
             }
             // "You may sacrifice an artifact or creature. If you do, ..." is a cost of the trigger

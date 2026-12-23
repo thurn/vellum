@@ -134,6 +134,9 @@ impl Effect {
                 modifications,
                 ..
             } => is_target(objects) && modifications.iter().all(Modification::helps_target),
+            Effect::ModifyByChoice(by) => {
+                is_target(&by.objects) && by.choices.iter().all(Modification::helps_target)
+            }
             Effect::Earthbend { target, .. } => is_target(target),
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })

@@ -499,10 +499,12 @@ impl Objects {
             return self.types_among(None).0.count_ones() >= u32::from(need);
         }
         let picked = self.picked.len();
-        // Two permanents an effect offers to tap are both tapped or neither: one alone pays
+        // Permanents an effect offers to tap or sacrifice are all paid or none: fewer pay
         // nothing.
-        // Nor are some of the X a cost taps.
-        if matches!(self.purpose, Purpose::TapCost | Purpose::TapX)
+        if matches!(
+            self.purpose,
+            Purpose::TapCost | Purpose::TapX | Purpose::MaySacrifice
+        )
             && picked != usize::from(self.most)
         {
             return false;

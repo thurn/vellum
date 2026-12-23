@@ -29,10 +29,11 @@ def collects_evidence(exporter: Exporter, card: str | None) -> bool:
     )
 
 
-def permanents_tapped(exporter: Exporter, card: str | None) -> int:
-    """How many permanents resolving `card` offers to tap ("you may tap two untapped creatures
-    and/or Treasures you control"), or 0. Vellum asks for them one pick at a time, the first of
-    which may decline, and XMage's `DoIfCostPaid` asks a yes or no and then for each."""
+def permanents_paid(exporter: Exporter, card: str | None, action: str) -> int:
+    """How many permanents resolving `card` offers to tap or sacrifice, as `action` says ("you
+    may tap two untapped creatures and/or Treasures you control"), or 0. Vellum asks for them one
+    pick at a time, the first of which may decline, and XMage's `DoIfCostPaid` asks a yes or no
+    and then for each."""
     if card is None:
         return 0
     for instruction in exporter.cards.instructions(card):
@@ -40,7 +41,7 @@ def permanents_tapped(exporter: Exporter, card: str | None) -> int:
             continue
         cost = cast(Json, instruction.get("cost") or {})
         for part in cast(list[Json], cost.get("parts", [])):
-            if part["action"] == "Tap" and part.get("of") == "Chosen":
+            if part["action"] == action and part.get("of") == "Chosen":
                 return cast(int, part["count"])
     return 0
 
@@ -48,7 +49,7 @@ def permanents_tapped(exporter: Exporter, card: str | None) -> int:
 def tap_answer(
     exporter: Exporter, who: str, p: Position, card: str | None, count: int
 ) -> None:
-    """Queues one pick of [`permanents_tapped`]: a yes before the first and each by name, or a
+    """Queues one pick of [`permanents_paid`]: a yes before the first and each by name, or a
     no where the first declines."""
     if card is None:
         exporter.emit(f"setChoice({who}, false);")
@@ -69,9 +70,10 @@ def answered(
     purpose: object,
 ) -> bool:
     """Whether the answer is a pick of evidence collected as `source` resolves, a pick
-    already begun included, or of permanents to tap, and if so queues it ([`answer`],
-    [`tap_answer`])."""
-    if purpose == "tap-cost" and (count := permanents_tapped(exporter, source)):
+    already begun included, or of permanents to tap or sacrifice, and if so queues it
+    ([`answer`], [`tap_answer`])."""
+    offered = {"tap-cost": "Tap", "may-sacrifice": "Sacrifice"}.get(str(purpose))
+    if offered and (count := permanents_paid(exporter, source, offered)):
         tap_answer(exporter, who, p, card, count)
         return True
     if purpose != "exile-cost" or not (

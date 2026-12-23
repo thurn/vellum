@@ -194,6 +194,13 @@ impl Effect {
                     ToneAcc::None
                 }
             }
+            Effect::ModifyByChoice(by) => {
+                if is_target_obj(by.objects, target) {
+                    modifications_tone(by.choices)
+                } else {
+                    ToneAcc::None
+                }
+            }
             Effect::ChangeRule { rule, .. } => rule_change_tone(rule, Some(target)),
             Effect::LoseLife { player, .. }
             | Effect::Discard { player, .. }

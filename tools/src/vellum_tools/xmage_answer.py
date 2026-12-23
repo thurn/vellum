@@ -6,6 +6,7 @@ from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import (
+    CHOSEN_KEYWORDS,
     KEEP_BY_TYPE,
     SEARCH_PURPOSES,
     Cards,
@@ -154,6 +155,11 @@ def queue_answer(
         if not 0 <= n <= 2**31 - 1:
             raise Unsupported(f"counter payment {n} outside XMage's integer range")
         exporter.emit(f'setChoice({who}, "X={n}");')
+        return
+    if action.get("purpose", p.purpose) == "choose-keyword":
+        # XMage's `GainsChoiceOfAbilitiesEffect` offers each ability by its rules text.
+        name = CHOSEN_KEYWORDS[cast(int, pick["n"])].lower()
+        exporter.emit(f"setChoice({who}, {java_string(name)});")
         return
     if action.get("purpose", p.purpose) == "cost-choice":
         # XMage's OrCost asks `chooseUse` between its first two payable costs, yes for the
@@ -559,7 +565,17 @@ def queue_answer(
         action.get("purpose", p.purpose) in ("color", "mana-color") and what == "Number"
     ):
         color = cast(int, pick["n"])
-        if p.purpose == "mana-color" and p.mana_choices_remaining is None:
+        # XMage asks a combination of some colors for the amount of each of those alone.
+        offered = exporter.cards.combination_colors(resolving)
+        if offered and p.mana_choices_remaining is not None:
+            exporter.mana_distribution.append(color)
+            if p.mana_choices_remaining == 1:
+                amounts = ", ".join(
+                    str(exporter.mana_distribution.count(n)) for n in offered
+                )
+                exporter.emit(f"setChoiceAmount({who}, {amounts});")
+                exporter.mana_distribution.clear()
+        elif p.purpose == "mana-color" and p.mana_choices_remaining is None:
             exporter.emit(f"setManaColorChoice({who}, {color});")
         elif p.mana_choices_remaining is None:
             # XMage names an ordinary color choice; Vellum numbers it as CR 105.1 does.
