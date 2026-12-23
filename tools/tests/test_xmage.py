@@ -322,10 +322,10 @@ def test_payments_replay_the_lands_vellum_tapped() -> None:
     assert lines.index(tap) < lines.index(cast)
 
 
-@pytest.mark.parametrize("passes", [False, True])
+@pytest.mark.parametrize("passes", ["resolve", "pass", "both"])
 @pytest.mark.parametrize("answer", ["Yes", "No"])
 def test_an_unless_cost_taps_the_recorded_land_before_the_resolution(
-    answer: str, passes: bool
+    answer: str, passes: str
 ) -> None:
     # Archway Commons asks for {1} as its trigger resolves. Left to itself, XMage could tap
     # the land that Vellum keeps for its next spell.
@@ -356,18 +356,23 @@ def test_an_unless_cost_taps_the_recorded_land_before_the_resolution(
         position | {"kind": "YesNo", "purpose": "unless-pays"},
         position | {"stack": []} | paid,
     ]
+    passed = {
+        "action": "Answer",
+        "player": 1,
+        "kind": "Priority",
+        "pick": {"pick": "Pass"},
+    }
+    resolutions = {
+        "resolve": [{"action": "Resolve"}],
+        "pass": [passed],
+        # XMage resolves at the first of these, so the mana goes before that one.
+        "both": [passed | {"player": 0}, {"action": "Resolve"}],
+    }[passes]
+    if passes == "both":
+        entry["trace"].insert(1, position | {"decider": 0})
     entry["actions"] = [
         life,
-        (
-            {
-                "action": "Answer",
-                "player": 1,
-                "kind": "Priority",
-                "pick": {"pick": "Pass"},
-            }
-            if passes
-            else {"action": "Resolve"}
-        ),
+        *resolutions,
         {"action": "Answer", "player": 1, "kind": "YesNo", "pick": {"pick": answer}},
         life,
     ]
@@ -2766,6 +2771,34 @@ def test_an_untapped_time_vault_in_player_a_setup_is_unsupported() -> None:
     xmage_guards.refuse_untapped_vault(
         writer, "playerA", {"card": "Time Vault", "tapped": True}
     )
+
+
+def test_becomes_untapped_triggers_with_a_tapped_entry_are_unsupported() -> None:
+    # XMage puts the Gates onto the battlefield tapped and untaps them in turn 1, which
+    # triggers Wake Thrasher before a scenario that Vellum starts with them untapped.
+    entry: card_facts.Json = {
+        "setup": {
+            "turn": 3,
+            "active": 0,
+            "step": "PrecombatMain",
+            "players": [
+                {"battlefield": [{"card": "Wake Thrasher"}]},
+                {"battlefield": []},
+            ],
+        },
+        "actions": [],
+        "cards": {"Wake Thrasher": {"faces": [{"name": "Wake Thrasher"}]}},
+    }
+    export = xmage_java.Export(card="Wake Thrasher", scenario="s", method="s")
+    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    writer.cards.oracle["North Pole Gates"] = "This land enters tapped."
+    writer.cards.oracle["Wake Thrasher"] = (
+        "Whenever a permanent you control becomes untapped, this creature gets +1/+1."
+    )
+    gates: card_facts.Json = {"card": "North Pole Gates", "tapped": False}
+    with pytest.raises(card_facts.Unsupported, match="becomes untapped"):
+        xmage_guards.refuse_untapped_vault(writer, "playerA", gates)
+    xmage_guards.refuse_untapped_vault(writer, "playerB", gates)
 
 
 def test_a_setup_starting_at_a_targeted_main_phase_trigger_is_unsupported() -> None:

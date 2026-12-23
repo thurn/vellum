@@ -48,6 +48,19 @@ def refuse_untapped_vault(exporter: Exporter, who: str, permanent: Json) -> None
     if who != "playerA" or permanent["tapped"]:
         return
     oracle = exporter.cards.oracle.get(cast(str, permanent["card"]), "")
+    listeners = [
+        cast(str, other["card"])
+        for player in cast("list[Json]", exporter.setup.get("players", []))
+        for other in cast("list[Json]", player["battlefield"])
+    ]
+    if "enters tapped" in oracle and any(
+        "becomes untapped" in exporter.cards.oracle.get(card, "") for card in listeners
+    ):
+        # The first untap step untaps it, which the listener sees and Vellum never had.
+        raise Unsupported(
+            f"an untapped {permanent['card']} in the starting position beside a "
+            '"becomes untapped" ability, which XMage\'s first untap step triggers'
+        )
     if "enters tapped" in oracle and (
         "doesn't untap during your untap step" in oracle or "stun counter" in oracle
     ):
