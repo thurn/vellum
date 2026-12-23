@@ -4,6 +4,7 @@
 //!
 //! [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
 
+use vellum_engine::card::CounterKind;
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
@@ -153,7 +154,7 @@ pub const FORMER: &[Scenario] = &[Scenario::new(
     ME.targets(BEARS),
     Resolve,
     ME.has(Zone::Graveyard, ZACK, 1),
-    ME.counters(BEARS, vellum_engine::card::CounterKind::PlusOne, 1),
+    ME.counters(BEARS, CounterKind::PlusOne, 1),
     ME.pt(BEARS, 6, 3),
     THEM.life(20),
 ])];
