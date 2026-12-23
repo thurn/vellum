@@ -53,7 +53,7 @@ pub const SCHEMES_SCENARIOS: &[Scenario] = &[
             Resolve,
             ME.has(Zone::Hand, BOLT, 1),
             ME.casts(BOLT),
-            ME.targets_player(P1),
+            ME.targets_player(THEM),
             Resolve,
             THEM.life(17),
         ]),
@@ -84,7 +84,7 @@ pub const SACRIFICE_SCENARIOS: &[Scenario] = &[
         .hand(P1, &[BOLT])
         .actions(&[
             THEM.casts(BOLT),
-            THEM.targets_player(P0),
+            THEM.targets_player(ME),
             ME.casts(SACRIFICE),
             Resolve,
             stack(0),
