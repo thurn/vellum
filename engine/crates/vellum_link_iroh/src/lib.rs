@@ -5,10 +5,18 @@
 //! the index of its home relay in [`RELAYS`] and its endpoint key. A guest dials that invite with
 //! [`IrohLink::connect`]. The connection is encrypted and authenticated with both endpoints'
 //! keys, so [`PeerInfo::key`](vellum_link::PeerInfo::key) on the host's end is the guest's key.
+//!
+//! An app makes one [`Endpoints`] and hosts, joins and searches through it, because a relay
+//! serves only one endpoint per key. The free-standing functions, such as [`IrohHost::open_on`]
+//! and [`IrohLink::connect_on`], each bind an endpoint of their own and are for tests.
 
+mod endpoints;
+mod host;
 mod identity;
 mod transport;
 
+pub use endpoints::Endpoints;
+pub use host::IrohHost;
 pub use identity::Identity;
 pub use transport::{IrohLink, probe_peer};
 
@@ -20,15 +28,11 @@ use std::{
 };
 
 use iroh::{
-    Endpoint, RelayMode, RelayUrl, Watcher,
-    endpoint::{Incoming, NetReportConfig, PortmapperConfig, presets},
+    Endpoint, RelayMode, RelayUrl,
+    endpoint::{NetReportConfig, PortmapperConfig, presets},
 };
-use tokio::{
-    runtime::{Builder, Handle, Runtime},
-    sync::mpsc,
-};
-use vellum_link::{Invite, LinkError};
-use vellum_net::Limits;
+use tokio::runtime::{Builder, Handle, Runtime};
+use vellum_link::LinkError;
 
 /// The protocol both endpoints name when they connect. A later, incompatible link protocol
 /// takes a new number, so that an old app and a new one refuse each other at the handshake.
@@ -65,9 +69,9 @@ pub enum Network {
     Loopback(u16),
 }
 
-/// The Tokio runtime shared by all live `IrohHost` and `IrohLink` handles.
+/// The Tokio runtime shared by all live endpoints, each of which holds it.
 ///
-/// The last handle to drop shuts the runtime down within `RUNTIME_SHUTDOWN_TIMEOUT`, so no
+/// The last endpoint to close shuts the runtime down within `RUNTIME_SHUTDOWN_TIMEOUT`, so no
 /// `vellum-iroh` worker threads remain after the client closes, and a later client in the same
 /// process acquires a fresh runtime.
 pub(crate) struct OwnedRuntime(Option<Runtime>);
@@ -113,151 +117,6 @@ impl Drop for OwnedRuntime {
     }
 }
 
-/// A host's endpoint, which accepts guests' connections.
-///
-/// A task on the runtime takes each incoming connection and starts a handshake task for it,
-/// which waits up to `limits.read` for the guest to finish QUIC, open its stream and send the
-/// stream marker. Finished handshakes reach [`IrohHost::accept`] through a channel, so a peer
-/// that connects and never opens a stream delays only its own handshake, not other guests'.
-#[derive(Clone)]
-pub struct IrohHost {
-    endpoint: Endpoint,
-    runtime: Arc<OwnedRuntime>,
-    accepted: Arc<tokio::sync::Mutex<mpsc::UnboundedReceiver<Handshake>>>,
-}
-
-/// The outcome of one incoming connection's handshake: its connection and stream once the
-/// guest has sent the stream marker, or why it failed. `LinkError::Closed` means the endpoint
-/// has closed.
-type Handshake = Result<transport::Accepted, LinkError>;
-
-impl IrohHost {
-    /// Open an endpoint on n0's relays within the multiplayer client's registered limits, and
-    /// return it with the invite that reaches it.
-    pub fn open(identity: Identity) -> Result<(Self, Invite), LinkError> {
-        Self::open_on(identity, Network::Relays, Limits::MULTIPLAYER)
-    }
-
-    /// Open an endpoint on `network`, waiting on the network at most as long as `limits` says.
-    /// On [`Network::Loopback`] the invite's `relay` byte is 0 and means nothing.
-    pub fn open_on(
-        identity: Identity,
-        network: Network,
-        limits: Limits,
-    ) -> Result<(Self, Invite), LinkError> {
-        let key = identity.public_key();
-        let runtime = OwnedRuntime::acquire()?;
-        let host_runtime = Arc::clone(&runtime);
-        wait_within(&runtime, limits, async move {
-            let relays = relay_urls(&network)?;
-            let port = match network {
-                Network::Loopback(port) => port,
-                Network::Relays | Network::LoopbackRelays(_) | Network::RelayOnly(_) => 0,
-            };
-            let endpoint = bind(identity, &network, &relays, port).await?;
-            let relay = if relays.is_empty() {
-                0
-            } else {
-                wait_for_relay(&endpoint, limits).await?;
-                let status = endpoint.home_relay_status().get();
-                let home = status
-                    .iter()
-                    .find(|relay| relay.is_connected())
-                    .ok_or_else(|| LinkError::Io("Vellum lost its relay connection.".into()))?;
-                let index = relays.iter().position(|url| url == home.url());
-                index
-                    .and_then(|index| u8::try_from(index).ok())
-                    .ok_or_else(|| {
-                        LinkError::Io(format!("Vellum's home relay {} is not listed.", home.url()))
-                    })?
-            };
-            let (handshakes, accepted) = mpsc::unbounded_channel();
-            tokio::spawn(accept_loop(endpoint.clone(), handshakes, limits));
-            Ok((
-                Self {
-                    endpoint,
-                    runtime: host_runtime,
-                    accepted: Arc::new(tokio::sync::Mutex::new(accepted)),
-                },
-                Invite { relay, key },
-            ))
-        })
-    }
-
-    /// The local port the endpoint is bound to, which a guest on [`Network::Loopback`] dials.
-    pub fn port(&self) -> Option<u16> {
-        self.endpoint
-            .bound_sockets()
-            .first()
-            .map(std::net::SocketAddr::port)
-    }
-
-    /// Stop accepting and release the endpoint, including its bound socket.
-    pub fn close(self) -> Result<(), LinkError> {
-        wait(&self.runtime, async {
-            self.endpoint.close().await;
-            Ok(())
-        })
-    }
-
-    /// Wait for the next guest whose handshake has finished. Each guest must open its stream
-    /// within the read limit, and handshakes run side by side, so a slow one holds back no
-    /// other. Fails with `LinkError::Closed` once the endpoint has closed.
-    pub fn accept(&self) -> Result<IrohLink, LinkError> {
-        let accepted = wait(&self.runtime, async {
-            self.accepted
-                .lock()
-                .await
-                .recv()
-                .await
-                .unwrap_or(Err(LinkError::Closed))
-        })?;
-        Ok(IrohLink::accepted(
-            Arc::clone(&self.runtime),
-            self.endpoint.clone(),
-            accepted,
-        ))
-    }
-}
-
-/// Takes each connection `endpoint` receives and runs its handshake as a task of its own,
-/// until the endpoint closes or every `IrohHost` handle is dropped.
-async fn accept_loop(
-    endpoint: Endpoint,
-    handshakes: mpsc::UnboundedSender<Handshake>,
-    limits: Limits,
-) {
-    loop {
-        let incoming = tokio::select! {
-            incoming = endpoint.accept() => incoming,
-            () = handshakes.closed() => return,
-        };
-        let Some(incoming) = incoming else {
-            let _ = handshakes.send(Err(LinkError::Closed));
-            return;
-        };
-        let handshakes = handshakes.clone();
-        tokio::spawn(async move {
-            let handshake = tokio::time::timeout(limits.read, handshake(incoming))
-                .await
-                .unwrap_or_else(|_| {
-                    Err(LinkError::Refused(
-                        "The guest did not open a Vellum stream.".into(),
-                    ))
-                });
-            // A send fails only once the host is gone, which drops the connection.
-            let _ = handshakes.send(handshake);
-        });
-    }
-}
-
-/// Finish QUIC with `incoming` and read the stream marker of the stream the guest opens.
-async fn handshake(incoming: Incoming) -> Handshake {
-    let connection = incoming.await.map_err(io_error)?;
-    let (send, receive) = connection.accept_bi().await.map_err(io_error)?;
-    transport::Accepted::read_marker(connection, send, receive).await
-}
-
 /// The relays `network` uses, in invite order.
 pub(crate) fn relay_urls(network: &Network) -> Result<Vec<RelayUrl>, LinkError> {
     let parse = |url: &str| {
@@ -271,12 +130,6 @@ pub(crate) fn relay_urls(network: &Network) -> Result<Vec<RelayUrl>, LinkError> 
         }
         Network::Loopback(_) => Ok(Vec::new()),
     }
-}
-
-async fn wait_for_relay(endpoint: &Endpoint, limits: Limits) -> Result<(), LinkError> {
-    tokio::time::timeout(limits.connect, endpoint.online())
-        .await
-        .map_err(|_| LinkError::Io("Vellum could not reach its relay.".into()))
 }
 
 /// An endpoint on `network` using `relays`, bound to `local_port` (0 for any) when `network`
@@ -347,19 +200,6 @@ pub(crate) fn wait<T: Send>(
     } else {
         runtime.block_on(future)
     }
-}
-
-/// [`wait`] for `future`, giving up once it has taken longer than `limits.total`.
-pub(crate) fn wait_within<T: Send>(
-    runtime: &OwnedRuntime,
-    limits: Limits,
-    future: impl Future<Output = Result<T, LinkError>> + Send,
-) -> Result<T, LinkError> {
-    wait(runtime, async move {
-        tokio::time::timeout(limits.total, future)
-            .await
-            .map_err(|_| LinkError::Io("Vellum's connection took too long.".into()))?
-    })
 }
 
 pub(crate) fn io_error(error: impl std::fmt::Display) -> LinkError {

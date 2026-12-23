@@ -5,9 +5,10 @@
 //! each with `SessionError::Disconnected`.
 
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 
 use vellum_link::{Link, LinkError};
-use vellum_link_iroh::{Identity, IrohHost, IrohLink, Network, probe_peer};
+use vellum_link_iroh::{Endpoints, Identity, Network};
 use vellum_net::Limits;
 
 use super::discover::ProbeResult;
@@ -30,11 +31,21 @@ pub fn connect(
         .probing_with(probe)
 }
 
-/// `live`, connected to multiplayer over iroh, the network an installed app uses.
+/// `live`, connected to multiplayer over iroh, the network an installed app uses. Hosting, joining
+/// and searching for open games share one endpoint, because a relay delivers a key's traffic only
+/// to the endpoint that registered with it last.
 #[must_use]
 pub fn connect_iroh(live: Live, data: Option<PathBuf>) -> Live {
-    let probe = probe_iroh(data.clone());
-    connect(live, data, open_endpoint, guest, probe)
+    let hosting = Arc::new(Endpoints::new(Network::Relays));
+    let joining = Arc::clone(&hosting);
+    let probe = probe_iroh(Arc::clone(&hosting), data.clone());
+    connect(
+        live,
+        data,
+        move |key| open_endpoint(&hosting, key),
+        move |data| guest(Arc::clone(&joining), data),
+        probe,
+    )
 }
 
 /// What connects a `Live` to multiplayer in place of iroh, as a test sets it.
@@ -71,11 +82,12 @@ pub(crate) fn installed_connector() -> impl Fn(Live, Option<PathBuf>) -> Live + 
     }
 }
 
-/// Opens the endpoint a hosted room's guests reach, with the key kept in the file at `key`
-/// (`Identity::open` makes the key if the file is new).
-pub fn open_endpoint(key: &Path) -> Result<Endpoint, LinkError> {
+/// Opens a room on the one of `endpoints` whose key is kept in the file at `key`
+/// (`Identity::open` makes the key if the file is new). Closing the room leaves that endpoint
+/// open for joins and searches.
+pub fn open_endpoint(endpoints: &Endpoints, key: &Path) -> Result<Endpoint, LinkError> {
     let identity = Identity::open(key)?;
-    let (host, invite) = IrohHost::open(identity)?;
+    let (host, invite) = endpoints.host(identity, Limits::MULTIPLAYER)?;
     let accepting = host.clone();
     Ok(Endpoint {
         invite,
@@ -111,10 +123,10 @@ pub fn identity_key_path(data: &Path) -> PathBuf {
     identity
 }
 
-/// A guest that dials over iroh with the install's unified identity key,
+/// A guest that dials from `endpoints` with the install's unified identity key,
 /// `<data>/multiplayer/identity.key` (migrating any legacy `guest.key`). Without a data folder
 /// it has no key file and cannot dial. `Joining` sets its name from the command.
-pub fn guest(data: Option<PathBuf>) -> Guest {
+pub fn guest(endpoints: Arc<Endpoints>, data: Option<PathBuf>) -> Guest {
     let data_for_dial = data.clone();
     let dial: Dial = Box::new(move |invite| {
         let data = data_for_dial.as_ref().ok_or(LinkError::Closed)?;
@@ -122,15 +134,16 @@ pub fn guest(data: Option<PathBuf>) -> Guest {
         if let Some(folder) = key.parent() {
             std::fs::create_dir_all(folder).map_err(|e| LinkError::Io(e.to_string()))?;
         }
-        let link = IrohLink::connect(Identity::open(&key)?, invite)?;
+        let link = endpoints.connect(Identity::open(&key)?, invite, Limits::MULTIPLAYER)?;
         Ok(Box::new(link) as Box<dyn Link>)
     });
     Guest::new(String::new(), data, dial)
 }
 
-/// A peer prober over iroh that dials with `<data>/multiplayer/identity.key` and
+/// A peer prober that dials from `endpoints` with `<data>/multiplayer/identity.key` and
 /// [`Limits::PROBE`], trying the peer's remembered relay first before falling back across relays.
 pub fn probe_iroh(
+    endpoints: Arc<Endpoints>,
     data: Option<PathBuf>,
 ) -> impl Fn([u8; 32], Option<u8>) -> ProbeResult + Send + Sync + 'static {
     move |peer_key, preferred_relay| {
@@ -139,11 +152,10 @@ pub fn probe_iroh(
         if let Some(folder) = key.parent() {
             std::fs::create_dir_all(folder).map_err(|e| LinkError::Io(e.to_string()))?;
         }
-        let (link, relay) = probe_peer(
+        let (link, relay) = endpoints.probe(
             Identity::open(&key)?,
             peer_key,
             preferred_relay,
-            Network::Relays,
             Limits::PROBE,
         )?;
         Ok((Box::new(link) as Box<dyn Link>, relay))
