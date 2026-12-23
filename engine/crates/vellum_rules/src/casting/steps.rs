@@ -26,6 +26,7 @@ use super::phyrexian;
 use super::replicate;
 use super::spent;
 use super::start;
+use super::targets::{Itself, paid};
 
 mod activate;
 mod counts;
@@ -315,6 +316,11 @@ pub(super) fn advance<L: Layout>(
                     }
                     return finish_announcing(s, t, sink, c);
                 };
+                // A target the spell has only if a cost was paid, which was not.
+                if !paid::applies(s, t, spec, || Itself::top(entry)) {
+                    c.spec = c.spec.next();
+                    continue;
+                }
                 if c.step == CastStep::TargetCount {
                     // CR 601.2c: "If the spell has a variable number of targets, the player
                     // announces how many targets they will choose before they announce those

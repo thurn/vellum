@@ -256,3 +256,67 @@ def test_instead_after_two_instructions_is_rejected() -> None:
     with pytest.raises(Unsupported) as error:
         phase_draft.ability(first, build_of("Frost Bite"))
     assert error.value.node_kind == "condition:ConditionInstead@chain"
+
+
+def link(effect: dict[str, object], **fields: object) -> dict[str, object]:
+    """A Phase ability node with this effect, and `fields` in place of its empty ones."""
+    return {
+        "kind": "Spell",
+        "effect": effect,
+        "cost": None,
+        "sub_ability": None,
+        "duration": None,
+        "description": None,
+        "target_prompt": None,
+        "sorcery_speed": False,
+        "condition": None,
+        "optional_targeting": False,
+        "optional": False,
+        "forward_result": False,
+    } | fields
+
+
+def draw_then_kicked_discard() -> dict[str, object]:
+    """Probe's last sentence after a draw: "Draw three cards. If this spell was kicked,
+    target player discards two cards." """
+    discard = link(
+        {
+            "type": "Discard",
+            "count": {"type": "Fixed", "value": 2},
+            "target": {"type": "Player"},
+        },
+        condition={"type": "AdditionalCostPaid"},
+    )
+    return link(
+        {
+            "type": "Draw",
+            "count": {"type": "Fixed", "value": 3},
+            "target": {"type": "Controller"},
+        },
+        sub_ability=discard,
+    )
+
+
+def kicker_build() -> Build:
+    return Build(
+        casting=['CastingOption::Kicker { cost: mana("{1}{B}"), min_x: 0, parts: &[] }']
+    )
+
+
+def test_a_target_named_only_if_kicked_is_chosen_only_if_kicked() -> None:
+    drafted = phase_draft.ability(draw_then_kicked_discard(), kicker_build())
+    assert drafted.expression() == (
+        "Ability::spell()"
+        ".target(&TargetSpec::player().if_paid(CastingKind::Kicker))"
+        ".effect(&sequence(&[draw(you(), 3), "
+        "if_then(Condition::Paid(CastingKind::Kicker), &discard(target_player(), 2))]))"
+    )
+
+
+def test_a_triggered_ability_asks_for_its_target_whatever_was_paid() -> None:
+    drafted = phase_draft.ability(
+        draw_then_kicked_discard(),
+        kicker_build(),
+        trigger="Ability::triggered(&Trigger::ENTERS)",
+    )
+    assert "if_paid" not in drafted.expression()

@@ -5,7 +5,7 @@
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Colors, FaceIx, TargetKind, TargetSpec, Words};
+use crate::card::{Ability, Castings, Colors, FaceIx, TargetKind, TargetSpec, Words};
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::filter::{self, Evaluate, Filter};
@@ -26,6 +26,7 @@ pub(super) mod different;
 pub(super) mod distinct;
 mod face_down;
 mod on_stack;
+pub(super) mod paid;
 mod protected;
 mod takes;
 pub(super) mod together;
@@ -68,6 +69,9 @@ pub(crate) struct Itself<L: Layout = Small> {
     pub spell: Option<L::Slot>,
     on_stack: bool,
     preview: Option<SpellPreview>,
+    /// The face a spell is or was cast as and the casting options it pays for, which a target it
+    /// has only if a cost was paid asks for ([`TargetSpec::if_paid`]).
+    cast: Option<(FaceIx, Castings)>,
     /// The place on the stack of an entry whose targets an effect changes (see CR 115.7),
     /// which, as an ability, can't be its own new target. A place past `u8::MAX` saturates,
     /// which is past every place an ability target can name.
@@ -92,6 +96,7 @@ impl<L: Layout> Default for Itself<L> {
             spell: None,
             on_stack: false,
             preview: None,
+            cast: None,
             changing: None,
             carried: None,
         }
@@ -99,10 +104,11 @@ impl<L: Layout> Default for Itself<L> {
 }
 
 impl<L: Layout> Itself<L> {
-    pub(super) fn casting(slot: L::Slot, face: FaceIx) -> Self {
+    pub(super) fn casting(slot: L::Slot, face: FaceIx, costs: Castings) -> Self {
         Self {
             spell: Some(slot),
             preview: Some(SpellPreview::Cast(face)),
+            cast: Some((face, costs)),
             ..Self::default()
         }
     }
@@ -121,15 +127,21 @@ impl<L: Layout> Itself<L> {
     /// triggered ability carries, read in one test of what the entry is.
     #[inline]
     fn of_entry(entry: &StackEntry<L>, on_stack: bool) -> Itself<L> {
-        let (spell, carried) = match &entry.item {
-            StackItem::Spell { object, .. } => (Some(object.slot), None),
-            StackItem::Triggered { info, .. } => (None, Some(info.player())),
-            StackItem::Activated { .. } => (None, None),
+        let (spell, cast, carried) = match &entry.item {
+            StackItem::Spell {
+                object,
+                face,
+                costs,
+                ..
+            } => (Some(object.slot), Some((*face, *costs)), None),
+            StackItem::Triggered { info, .. } => (None, None, Some(info.player())),
+            StackItem::Activated { .. } => (None, None, None),
         };
         Itself {
             spell,
             on_stack,
             preview: None,
+            cast,
             changing: None,
             carried,
         }
@@ -493,7 +505,7 @@ pub(super) fn targetable<L: Layout>(
     ability.is_none_or(|ability| match ability.targets_or_modes() {
         Ok(specs) => {
             specs.iter().all(|spec| {
-                spec.required_at(x) == 0
+                paid::required(s, t, spec, itself, x) == 0
                     || enough_candidates(s, t, spec, you, itself, x, source, || {
                         printed_on(s, itself, source)
                     })

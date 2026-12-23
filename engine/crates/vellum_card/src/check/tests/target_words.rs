@@ -7,11 +7,14 @@ use super::checked;
 use crate::ability::Ability;
 use crate::check::Malformed;
 use crate::continuous::{Duration, Modification};
-use crate::cost::Cost;
+use crate::cost::{CastingKind, CastingOption, Cost};
+use crate::definition::{CardDef, Face, Shape};
 use crate::effect::build::{modify, target};
 use crate::effect::{Effect, Quality};
 use crate::filter::Filter;
+use crate::mana::ManaCost;
 use crate::target::{TargetKind, TargetSpec};
+use crate::trigger::Trigger;
 
 static TAP: Effect = Effect::Tap(target());
 
@@ -41,6 +44,37 @@ static OTHERS: [Ability; 2] = [
             Duration::Indefinite,
         )),
 ];
+
+static PAID_TRIGGER: [Ability; 1] = [Ability::triggered(&Trigger::ENTERS)
+    .targeting(&[TargetSpec::creature().if_paid(CastingKind::Kicker)])
+    .effect(&TAP)];
+static PAID_SPELL: [Ability; 1] = [Ability::spell()
+    .targeting(&[TargetSpec::creature().if_paid(CastingKind::Kicker)])
+    .effect(&TAP)];
+
+#[test]
+fn a_target_for_a_paid_cost_belongs_to_a_spell_with_that_cost() {
+    const KICKER: CastingOption = CastingOption::Kicker {
+        cost: ManaCost::generic(1),
+        min_x: 0,
+        parts: &[],
+    };
+    let kicked = |abilities| {
+        let face: &'static Face = Box::leak(Box::new(
+            Face::EMPTY.casting(&[KICKER]).abilities(abilities),
+        ));
+        CardDef {
+            name: "Test",
+            shape: Shape::Single,
+            faces: std::slice::from_ref(face),
+            tokens: &[],
+        }
+        .check()
+    };
+    assert_eq!(kicked(&PAID_SPELL), Ok(()));
+    assert_eq!(kicked(&PAID_TRIGGER), Err(Malformed::PaidTarget));
+    assert_eq!(checked(&PAID_SPELL), Err(Malformed::Paid));
+}
 
 #[test]
 fn x_targets_belong_to_a_spell() {

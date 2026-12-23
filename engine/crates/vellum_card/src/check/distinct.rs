@@ -50,6 +50,11 @@ const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
                     && !matches!(targets[i].kind, TargetKind::Player) => {}
             Some(_) => return Err(Malformed::Different),
         }
+        // Only a spell has costs paid as it was cast: a triggered ability that asks says so of
+        // itself as a whole ([`Ability::only_if`]).
+        if targets[i].if_paid.is_some() && !spell {
+            return Err(Malformed::PaidTarget);
+        }
         if spell && targets[i].other {
             return Err(Malformed::OtherOnSpell);
         }

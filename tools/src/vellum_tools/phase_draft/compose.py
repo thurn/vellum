@@ -48,6 +48,10 @@ TARGET_REFERENCE: re.Pattern[str] = re.compile(
     r"\((?P<number>\d*)\)"
 )
 UNNUMBERED = ("target", "target_player", "its_controller", "its_owner")
+# The condition that a cost of the spell was paid, "if this spell was kicked".
+PAID_TEST: re.Pattern[str] = re.compile(
+    r"Condition::Paid\(CastingKind::(?P<kind>\w+)\)"
+)
 # Builders that name the first target with no form that names another.
 FIXED_FIRST: re.Pattern[str] = re.compile(
     r"(?<![\w:])(?:deal_divided|deal_x_divided|distribute_counters"
@@ -147,6 +151,8 @@ def ability(
     raw = value
     node = Node(value, "ability")
     kind = node.take("kind")
+    if not parent:
+        build.of_spell = kind == "Spell" and not trigger
     activation = node.take("cost")
     duration = node.take("duration")
     child = node.take("sub_ability")
@@ -377,6 +383,9 @@ def ability(
                     "ability.optional@chain",
                 )
             expression = f"may(you(), &{expression})"
+        paid = PAID_TEST.fullmatch(test)
+        if paid and otherwise is None and build.of_spell:
+            build.pay_for_targets(targets_before, paid["kind"])
         if test:
             expression = tested(test, expression, otherwise, build)
         effects: tuple[str, ...] = (expression,)

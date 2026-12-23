@@ -208,6 +208,7 @@ mod outlet_payment;
 mod outlet_prices;
 mod paid;
 mod paid_entry;
+mod paid_targets;
 mod payment;
 mod phasing;
 mod phyrexian;

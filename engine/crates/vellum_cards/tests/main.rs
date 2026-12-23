@@ -8,6 +8,7 @@ mod dump;
 mod exhaust;
 mod land_types;
 mod million_tokens;
+mod paid_targets;
 mod prompts;
 mod replay;
 mod shared_zones;

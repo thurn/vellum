@@ -22,6 +22,7 @@ use crate::layout::{Layout, Queue as _};
 use crate::state::{ObjectRef, StackEntry, State, Target, TargetPlace, placed};
 use crate::table::GameTable;
 
+use super::paid::required;
 use super::{Itself, TargetSet, candidates_through, entry_candidates};
 
 /// How many of `specs` are linked by distinctness: through the last distinct one. None when
@@ -124,7 +125,7 @@ pub(in crate::casting) fn fillable<L: Layout>(
     for (place, spec) in sets.iter_mut().zip(&specs[..n.min(MOST_LINKED)]) {
         *place = (
             candidates_through(s, t, spec, you, itself, x, source, words),
-            u8::try_from(spec.required_at(x)).unwrap_or(u8::MAX),
+            u8::try_from(required(s, t, spec, itself, x)).unwrap_or(u8::MAX),
         );
     }
     hall(s, &sets[..n.min(MOST_LINKED)], TargetSet::empty())
@@ -185,7 +186,7 @@ pub(super) fn announce<L: Layout>(
     for (place, spec) in later.iter_mut().zip(&specs[local + 1..n]) {
         *place = (
             entry_candidates(s, t, entry, spec, itself),
-            spec.required_at(entry.x.to_u64())
+            required(s, t, spec, itself, entry.x.to_u64())
                 .try_into()
                 .unwrap_or(u8::MAX),
         );

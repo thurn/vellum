@@ -103,6 +103,41 @@ impl Scope {
     }
 }
 
+/// `spec` without each thing it says of its targets together, or without the cost it needs, each
+/// dropped alone.
+fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 4] {
+    [
+        (spec.sharing.is_some()).then_some((
+            "sharing nothing",
+            TargetSpec {
+                sharing: None,
+                ..*spec
+            },
+        )),
+        (spec.total.is_some()).then_some((
+            "with any total",
+            TargetSpec {
+                total: None,
+                ..*spec
+            },
+        )),
+        (spec.different.is_some()).then_some((
+            "not different",
+            TargetSpec {
+                different: None,
+                ..*spec
+            },
+        )),
+        (spec.if_paid.is_some()).then_some((
+            "whatever was paid",
+            TargetSpec {
+                if_paid: None,
+                ..*spec
+            },
+        )),
+    ]
+}
+
 /// Change one target of an ability or mode. Check the rebuilt definition before
 /// counting a neighbour for any part of a compound filter.
 pub(super) fn target_neighbours(
@@ -158,31 +193,7 @@ pub(super) fn target_neighbours(
                 })
             })
             .filter(|changed| !super::recording() || valid(*changed).is_ok());
-        // What the targets must be together, each dropped alone.
-        let apart = [
-            (spec.sharing.is_some()).then_some((
-                "sharing nothing",
-                TargetSpec {
-                    sharing: None,
-                    ..*spec
-                },
-            )),
-            (spec.total.is_some()).then_some((
-                "with any total",
-                TargetSpec {
-                    total: None,
-                    ..*spec
-                },
-            )),
-            (spec.different.is_some()).then_some((
-                "not different",
-                TargetSpec {
-                    different: None,
-                    ..*spec
-                },
-            )),
-        ];
-        let apart = apart.into_iter().flatten();
+        let apart = loosened(spec).into_iter().flatten();
         record(
             &node,
             || what("TargetSpec", spec),

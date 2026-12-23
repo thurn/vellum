@@ -318,7 +318,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             s,
             t,
             now,
-            Itself::casting(slot, face_index),
+            Itself::casting(slot, face_index, costs),
             modal,
             |picks| cost_refusal(0, super::costs::add_mode_costs(base(0), modal, picks)),
         );
@@ -332,7 +332,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             face,
             costs,
             player,
-            Itself::casting(slot, face_index),
+            Itself::casting(slot, face_index, costs),
         )
     {
         return targets.refusal(least, &now.probe, |x, raise| {
@@ -363,7 +363,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         return None;
     }
     let ability = face.spell_ability_with(costs);
-    let itself = Itself::casting(slot, face_index);
+    let itself = Itself::casting(slot, face_index, costs);
     (!targetable(s, t, ability, player, itself, 0, None)
         || (!costs.is_empty()
             && t.can(Capability::ModalSpells)
