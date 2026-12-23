@@ -83,6 +83,7 @@ abzan-charm/exiles-a-creature-with-power-three-0
 abzan-charm/loses-the-counter-assigned-to-an-illegal-target
 abzan-charm/puts-one-counter-on-each-of-two-creatures
 abzan-charm/puts-two-counters-on-one-creature
+abzan-charm/puts-two-counters-on-one-creature-ask-2
 accumulated-knowledge/counts-copies-in-the-shared-graveyard-once
 accumulated-knowledge/draws-a-card-plus-one-for-each-copy-in-every-graveyard
 acererak-the-archlich/acererak-keeps-venturing-after-lost-mine-but-stays-after-tomb
@@ -189,7 +190,6 @@ aerial-doombot/stops-their-end
 aerial-formation/cast-for-free-still-pays-2u-for-a-second-target
 aerial-formation/chalice-on-one-counters-aerial-formation-even-when-it-costs-four
 aerial-formation/fork-keeps-two-targets-for-aerial-formation-and-changes-one
-aerial-formation/fork-keeps-two-targets-for-aerial-formation-and-changes-one-ask-3
 aerial-formation/still-boosts-its-remaining-legal-target
 aerial-formation/with-one-target-gives-11-and-flying-until-end-of-turn
 aerial-formation/with-one-target-gives-11-and-flying-until-end-of-turn-0
@@ -3331,7 +3331,6 @@ force-of-vigor/cannot-pitch-a-green-card-on-your-turn
 force-of-vigor/on-your-turn-force-of-vigor-costs-mana-and-can-destroy-one-artifact
 force-of-vigor/pitches-a-green-card-and-destroys-two-permanents
 force-of-vigor/pitches-a-green-card-and-destroys-two-permanents-0
-force-of-vigor/pitches-a-green-card-and-destroys-two-permanents-ask-3
 force-of-will/a-pitched-force-of-will-gives-mana-drain-five-mana
 force-of-will/a-pitched-force-of-will-gives-mana-drain-five-mana-1
 force-of-will/for-its-alternative-cost-under-trinisphere-costs-three
@@ -3393,7 +3392,6 @@ frantic-purification/discarded-is-cast-for-its-madness-cost-ask-2
 frantic-purification/discarded-is-cast-for-its-madness-cost-no-2
 frost-breath/generated-1-cast-from-hand
 frost-breath/generated-10-cast-from-hand-with-filter-partners
-frost-breath/generated-10-cast-from-hand-with-filter-partners-ask-3
 frost-breath/generated-11-cast-from-hand-with-filter-partners
 frost-breath/generated-12-cast-from-hand-with-filter-partners
 frost-breath/generated-13-cast-from-hand-with-filter-partners
@@ -4313,6 +4311,8 @@ kappa-cannoneer/cant-be-blocked-the-turn-an-artifact-enters
 kappa-cannoneer/declining-to-pay-ward-4-counters-the-removal-spell
 kappa-cannoneer/its-controllers-own-pump-spell-does-not-trigger-ward
 kappa-cannoneer/paying-for-one-kappa-cannoneers-ward-but-not-the-others-counters-the-spell
+kappa-cannoneer/paying-for-one-kappa-cannoneers-ward-but-not-the-others-counters-the-spell-ask-2
+kappa-cannoneer/paying-for-one-kappa-cannoneers-ward-but-not-the-others-counters-the-spell-no-2
 kappa-cannoneer/paying-ward-4-lets-the-removal-spell-resolve
 kappa-cannoneer/ward-counters-an-opponents-planeswalker-ability
 kappa-cannoneer/ward-counters-the-removal-spell-of-a-player-who-cant-pay-4
@@ -6265,7 +6265,7 @@ rolling-thunder/has-no-targets-when-x-is-zero
 rolling-thunder/keeps-the-legal-targets-share
 rolling-thunder/splits-four-damage-among-three-targets
 rolling-thunder/splits-four-damage-among-three-targets-0
-rolling-thunder/splits-four-damage-among-three-targets-ask-4
+rolling-thunder/splits-four-damage-among-three-targets-ask-2
 rolling-thunder/splits-four-damage-among-three-targets-ask-6
 rubinia-soulsinger/bounced
 rubinia-soulsinger/kept-tapped-holds-the-creature-until-it-untaps
@@ -7339,6 +7339,8 @@ teferi-time-raveler/1-lets-a-sorcery-be-cast-on-the-opponents-turn-until-the-nex
 teferi-time-raveler/1-lets-a-sorcery-be-cast-on-the-opponents-turn-until-the-next-pass
 teferi-time-raveler/3-returns-an-opposing-artifact-and-draws-a-card
 teferi-time-raveler/3-returns-an-opposing-artifact-and-draws-a-card-bounced-0
+teferi-time-raveler/3-returns-an-opposing-artifact-and-draws-a-card-next-turn
+teferi-time-raveler/3-returns-an-opposing-artifact-and-draws-a-card-pass
 teferi-time-raveler/a-rule-changed-by-an-effect-is-changed-in-the-turn-it-resolves
 teferi-time-raveler/ability-1
 teferi-time-raveler/ability-2
