@@ -10,7 +10,7 @@
 
 use vellum_card::{Ability, AbilityKind, Amount, CardDef, CounterKind, Effect, Node, Objects};
 use vellum_cards::{CARDS, derive, names};
-use vellum_engine::{DecisionKind, Number as _, Step, TurnStep, Zone};
+use vellum_engine::{DecisionKind, Number as _, StackEntry, Step, TurnStep, Zone};
 use vellum_scenario::{Action, Live, P0, P1, Permanent, Scenario, setup_source, source};
 
 /// What an ability reads of its source.
@@ -260,13 +260,13 @@ fn branch(
     }
     let state = live.state();
     let seats = vellum_card::Seat::ALL.iter().take(usize::from(seats));
-    let mut life: Vec<i64> = seats
+    let mut totals: Vec<i64> = seats
         .clone()
         .map(|&p| state.player(p).life().to_i64())
         .collect();
     // Lifelink pays for damage to the source only while there is a source to damage.
     if variant == Variant::Lifelink && present(&live) {
-        life[0] -= damage(&live) - marked;
+        totals[0] -= damage(&live) - marked;
     }
     let libraries = seats.map(|&p| state.library(p).len()).collect();
     let skipped = [names::DARKSTEEL_CITADEL, names::LIFELINK];
@@ -291,7 +291,7 @@ fn branch(
         .collect();
     permanents.sort();
     let facts = Facts {
-        life,
+        life: totals,
         libraries,
         permanents,
     };
@@ -353,17 +353,11 @@ fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
                     && let Some(ability) = about_to_resolve(&live, def)
                     && takes(def, ability, variant)
                     && !done.iter().any(|&d| std::ptr::eq(d, ability))
-                    && let Some(source) = live.state().stack().last().and_then(|e| e.source())
+                    && let Some(source) = live.state().stack().last().and_then(StackEntry::source)
                 {
                     let seats = scenario.setup.seats;
                     let own = live.name(source.slot);
-                    let stay = branch(
-                        &live,
-                        seats,
-                        variant,
-                        names::DARKSTEEL_CITADEL,
-                        false,
-                    );
+                    let stay = branch(&live, seats, variant, names::DARKSTEEL_CITADEL, false);
                     let gone = branch(&live, seats, variant, own, true);
                     if let (Some((stay, stayed)), Some((gone, left))) = (stay, gone) {
                         let kind = ability.kind();
