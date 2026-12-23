@@ -166,15 +166,18 @@ pub(super) fn counter_rewrites(
 /// Neighbours of "you may have this enter as a copy of [a filter] in [a zone], except [...].
 /// When you do, [...]" ([`Rewrite::EnterAsCopy`]): an exact copy, no linked ability, and for a
 /// copy of a card, one of a permanent instead.
-pub(super) fn copy_rewrites(rewrite: Rewrite) -> Vec<(String, Rewrite)> {
+pub(super) fn copy_rewrites(
+    replacement: &Replacement,
+    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
+) {
     let Rewrite::EnterAsCopy {
         of,
         zone,
         except,
         when_you_do,
-    } = rewrite
+    } = replacement.rewrite
     else {
-        return Vec::new();
+        return;
     };
     let build = |zone, except, when_you_do| Rewrite::EnterAsCopy {
         of,
@@ -182,18 +185,24 @@ pub(super) fn copy_rewrites(rewrite: Rewrite) -> Vec<(String, Rewrite)> {
         except,
         when_you_do,
     };
-    let mut out = Vec::new();
+    let mut push = |name: &str, rewrite| {
+        out.push((
+            "replacement rewrite",
+            Kind::ReplacementRewrite,
+            name.to_owned(),
+            Replacement {
+                rewrite,
+                ..*replacement
+            },
+        ));
+    };
     if except.is_some() {
-        out.push(("an exact copy".to_owned(), build(zone, None, when_you_do)));
+        push("an exact copy", build(zone, None, when_you_do));
     }
     if when_you_do.is_some() {
-        out.push(("no linked ability".to_owned(), build(zone, except, None)));
+        push("no linked ability", build(zone, except, None));
     }
     if zone == Zone::Graveyard {
-        out.push((
-            "a permanent".to_owned(),
-            build(Zone::Battlefield, except, when_you_do),
-        ));
+        push("a permanent", build(Zone::Battlefield, except, when_you_do));
     }
-    out
 }

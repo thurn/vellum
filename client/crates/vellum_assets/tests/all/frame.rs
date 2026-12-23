@@ -800,3 +800,39 @@ fn an_ability_s_own_title_is_printed_over_the_scan_s_name() {
         );
     }
 }
+
+/// A copy that keeps its own name, as Superior Spider-Man does, prints it over the name on the
+/// copied card's scan, and the mana cost at the title bar's right end stays.
+#[test]
+fn a_copy_s_own_name_is_printed_over_the_scan_s_name() {
+    let mut bear = made_up(
+        "Grizzly Bears",
+        &["G"],
+        FaceText {
+            mana_cost: Some("{1}{G}".to_owned()),
+            ..FaceText::default()
+        },
+    );
+    bear.title = Some("Superior Spider-Man".to_owned());
+    for size in SIZES {
+        let (width, height) = dimensions(size);
+        let mut scan = [0xc0, 0xbc, 0xb8, 0xff].repeat((width * height) as usize);
+        // The cost, in a color no frame uses.
+        for y in (0.05 * height as f32) as u32..(0.093 * height as f32) as u32 {
+            for x in (0.84 * width as f32) as u32..(0.93 * width as f32) as u32 {
+                let at = ((y * width + x) * 4) as usize;
+                scan[at..at + 3].copy_from_slice(&[0xff, 0x00, 0xff]);
+            }
+        }
+        let shown = title_over(scan.clone(), &bear, size);
+        assert!(
+            dark_pixels(&shown, width, (0.05, 0.093), (0.07, 0.6), 100) > 0,
+            "{size:?}: the name is inked on the title bar"
+        );
+        let cost = |pixels: &[u8]| {
+            let magenta = |pixel: &&[u8; 4]| pixel[..3] == [0xff, 0x00, 0xff];
+            pixels.as_chunks::<4>().0.iter().filter(magenta).count()
+        };
+        assert_eq!(cost(&shown), cost(&scan), "{size:?}: the mana cost");
+    }
+}

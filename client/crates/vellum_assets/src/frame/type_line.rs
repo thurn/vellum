@@ -25,6 +25,9 @@ const SCAN_TYPE: [f32; 4] = [0.07, 0.82, 0.568, 0.611];
 /// end to its right end. A basic land prints no cost there.
 const SCAN_TITLE: [f32; 4] = [0.07, 0.93, 0.05, 0.093];
 
+/// How wide a scan prints one symbol of a mana cost, as a share of the card's width.
+const SCAN_SYMBOL: f32 = 0.055;
+
 /// `pixels`, a decoded scan of `face` at `size`, with its type bar's words covered in the bar's
 /// own color and the face's current type line (`FaceText::type_line`) printed there, when an
 /// effect changed it (`MatchFace::printed_type_line`). The rest of the scan stays as printed.
@@ -42,11 +45,23 @@ pub fn type_line_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<
 /// `pixels` unchanged when it has neither.
 #[must_use]
 pub fn title_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
-    let of_plate = face.plate.as_ref().and_then(|plate| plate.title.as_deref());
-    let Some(title) = of_plate.or(face.title.as_deref()) else {
+    if let Some(title) = face.plate.as_ref().and_then(|plate| plate.title.as_deref()) {
+        return words_over(pixels, title, SCAN_TITLE, 0.053, size);
+    }
+    let Some(name) = face.title.as_deref() else {
         return pixels;
     };
-    words_over(pixels, title, SCAN_TITLE, 0.053, size)
+    // The name stops short of the mana cost printed at the bar's right end.
+    let cost = face.text.mana_cost.as_deref().unwrap_or_default();
+    let symbols = u8::try_from(cost.matches('{').count()).unwrap_or(u8::MAX);
+    let [left, right, top, bottom] = SCAN_TITLE;
+    let area = [
+        left,
+        (right - SCAN_SYMBOL * f32::from(symbols)).max(0.5),
+        top,
+        bottom,
+    ];
+    words_over(pixels, name, area, 0.053, size)
 }
 
 /// `pixels`, a decoded scan at `size`, with the bar at `area` (shares as [`SCAN_TYPE`]'s) covered
