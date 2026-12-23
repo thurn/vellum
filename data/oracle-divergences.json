@@ -964,5 +964,12 @@
     "scenario": "a creature card exiled with a permanent is cast in its controller's upkeep",
     "cr": "CR 607.2a (https://yawgatog.com/resources/magic-rules/#R6072a): \"If an object has an activated or triggered ability printed on it that instructs a player to exile one or more cards and an ability printed on it that refers either to 'the exiled cards' or to cards 'exiled with [this object],' these abilities are linked. The second ability refers only to cards in the exile zone that were put there as a result of an instruction to exile them in the first ability.\"",
     "reason": "XMage never offers a card exiled with Azula, Cunning Usurper for casting, even in its controller's main phase with mana of the card's own colors. The enters ability and the static ability each look up the exile zone by the source's zone change counter, and only the triggered ability is given one."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Superior Spider-Man",
+    "scenario": "Superior Spider-Man exiles nothing once the copied card has left",
+    "cr": "CR 400.7 (https://yawgatog.com/resources/magic-rules/#R4007): \"An object that moves from one zone to another becomes a new object with no memory of, or relation to, its previous existence. This rule has the following exceptions.\"",
+    "reason": "XMage's SuperiorSpiderManCopyEffect names the copied card by its ID alone (a FixedTarget with a dynamic zone change counter), so it exiles the card from its owner's hand after the copied Gravedigger's trigger has returned it there."
   }
 ]

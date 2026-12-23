@@ -3,8 +3,8 @@
 //! Implements: none. Starts the copy that [`crate::replacement`] chose, and queues the trigger
 //! that [`crate::stack::delayed_triggers`] defines.
 
-use vellum_kernel::event::{EntersAs, LinkedCopy, Sink};
 use vellum_kernel::Number as _;
+use vellum_kernel::event::{EntersAs, LinkedCopy, Sink};
 use vellum_kernel::layout::Queue as _;
 use vellum_kernel::reference::Permanent;
 
@@ -29,7 +29,11 @@ pub(super) fn start_copy<L: Layout>(
     permanent: Permanent<L>,
 ) -> Result<(), Full> {
     let slot = permanent.slot();
-    let Some(i) = sink.copies.iter().position(|entering| entering.copier == slot) else {
+    let Some(i) = sink
+        .copies
+        .iter()
+        .position(|entering| entering.copier == slot)
+    else {
         return Ok(());
     };
     let EntersAs { values, linked, .. } = sink.copies.remove(i);

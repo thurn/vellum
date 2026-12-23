@@ -334,8 +334,8 @@ pub(super) fn link_copy<L: Layout>(
     linked: Option<LinkedCopy<L>>,
 ) {
     if linked.is_some()
-        && let Some(entering) = (sink.copies.as_mut_slice().iter_mut())
-            .find(|entering| entering.copier == slot)
+        && let Some(entering) =
+            (sink.copies.as_mut_slice().iter_mut()).find(|entering| entering.copier == slot)
     {
         entering.linked = linked;
     }
@@ -441,7 +441,11 @@ fn copy_to_enter<L: Layout>(
     let eligible = if zone == Zone::Graveyard {
         s.in_zone(Zone::Graveyard).filter(accepts)
     } else {
-        s.battlefield().iter().copied().filter(|&p| accepts(p)).collect()
+        s.battlefield()
+            .iter()
+            .copied()
+            .filter(|&p| accepts(p))
+            .collect()
     };
     Candidates::<L>::extend_options(&mut options, eligible, |out, p| out.push(Opt::Object(p)))?;
     let d = Decision::options(
