@@ -13,7 +13,7 @@ pub mod marks;
 pub mod streaks;
 
 use vellum_protocol::protocol::{CardHandling, ObjectId};
-use vellum_protocol::script::{self, Arrow, Mark, Stream, Subject};
+use vellum_protocol::script::{self, Act, Arrow, Mark, Stream, Subject};
 
 use crate::verbs::Interval;
 use game_table::table::AttackChoice;
@@ -63,6 +63,39 @@ pub struct SpanChange {
     pub end: script::Span,
     pub over: Interval,
     pub step: usize,
+}
+
+impl SpanChange {
+    /// The arrow, mark or lift that `act`, step number `step`, begins or ends over `over`;
+    /// `None` for an act that is not itself a span's edge.
+    pub(crate) fn of(act: &Act, over: Interval, step: usize) -> Option<Self> {
+        let (span, end) = match *act {
+            Act::Point {
+                span,
+                arrow,
+                from,
+                to,
+                lane,
+            } => (
+                Span::Arrow(ArrowSpan {
+                    arrow,
+                    from,
+                    to,
+                    lane,
+                }),
+                span,
+            ),
+            Act::Mark { span, mark, on } => (Span::Mark(MarkSpan { mark, on }), span),
+            Act::Lift { span, handling } => (Span::Lift(handling), span),
+            _ => return None,
+        };
+        Some(Self {
+            span,
+            end,
+            over,
+            step,
+        })
+    }
 }
 
 /// Mana or damage streaming from one thing to another, or a bolt flying from a spell to what

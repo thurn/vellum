@@ -5,25 +5,20 @@
 //! (`StepTiming::each`, `stagger`), the top card first. The look itself is a span the table shows
 //! from the step that begins it to the step that ends it (`Span::Lift`).
 
-use vellum_protocol::script::{Act, Subject};
+use vellum_protocol::script::Subject;
 
 use super::{Interval, StepIn, StepOut};
-use crate::light::{Span, SpanChange};
+use crate::light::SpanChange;
 use crate::play::nanoseconds;
 use kit_base::pose::Segment;
 
 pub const BUILT: bool = true;
 
 pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
-    let Act::Lift { span, handling } = step.act else {
+    let Some(change) = SpanChange::of(step.act, step.own, step.number) else {
         return;
     };
-    out.span(SpanChange {
-        span: Span::Lift(*handling),
-        end: *span,
-        over: step.own,
-        step: step.number,
-    });
+    out.span(change);
     let timing = step.timing;
     for (index, &slot) in step.places.handled().iter().enumerate() {
         let subject = Subject::Object { slot };

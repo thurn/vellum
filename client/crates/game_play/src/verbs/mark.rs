@@ -3,19 +3,12 @@
 //! `light::marks` draws the mark from there until the step that ends it.
 
 use super::{StepIn, StepOut};
-use crate::light::{MarkSpan, Span, SpanChange};
-use vellum_protocol::script::Act;
+use crate::light::SpanChange;
 
 pub const BUILT: bool = true;
 
 pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
-    let Act::Mark { span, mark, on } = *step.act else {
-        return;
-    };
-    out.span(SpanChange {
-        span: Span::Mark(MarkSpan { mark, on }),
-        end: span,
-        over: step.own,
-        step: step.number,
-    });
+    if let Some(change) = SpanChange::of(step.act, step.own, step.number) {
+        out.span(change);
+    }
 }

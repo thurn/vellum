@@ -243,6 +243,39 @@ fn lit_glows(frame: &Frame) -> usize {
         .count()
 }
 
+/// A page that opens on a spell with a target, and an undo that goes back to one, take their
+/// view with a reset script. That script alone opens the arrow. The interface checks compare
+/// what is drawn between frames, so an arrow that is never drawn is no fault to them.
+#[test]
+fn a_reset_shows_the_arrows_it_opens_at_once() {
+    let (start, cards) = before();
+    let mut reset = start.clone();
+    let mut script = ScriptBuilder::reset();
+    script.beat([point(
+        Span::Begin,
+        Arrow::HostileTarget,
+        card(cards.angel),
+        card(cards.island),
+    )]);
+    reset.view.script = Some(script.build());
+    let timings = vec![point_timing("stack arrow")];
+
+    let mut first = show();
+    first.push(Box::new(reset.clone()), timings.clone());
+    let drawn = frame(&mut first, &mut empty_frame(), 0);
+    assert_eq!(arrows(&drawn).len(), 1, "the first view's arrow");
+    assert!(lit_glows(&drawn) >= RIBBON, "it stands whole at once");
+
+    let (mut played, _, _) = Played::new();
+    played.play((reset.clone(), timings.clone()), |_, _| {});
+    assert_eq!(arrows(&played.last_frame()).len(), 1, "an undo's arrow");
+    // The reset drops the arrow shown before it, so one is drawn and not two.
+    played.play((reset, timings), |_, _| {});
+    assert_eq!(arrows(&played.last_frame()).len(), 1, "one after another");
+    played.play((start, Vec::new()), |_, _| {});
+    assert_eq!(arrows(&played.last_frame()).len(), 0, "a reset without it");
+}
+
 #[test]
 fn an_arrow_lasts_across_scripts_until_the_script_that_ends_it() {
     let (mut played, start, cards) = Played::new();

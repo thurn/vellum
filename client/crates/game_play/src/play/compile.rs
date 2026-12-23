@@ -24,9 +24,10 @@ use super::relay::settle;
 use super::step::{Motion, numbers_of, restore_hidden};
 use crate::beat::{Laid, beat};
 use crate::hud::counts::{Count, CountChange};
+use crate::light::SpanChange;
 use crate::named_curve;
 use crate::sound::Sounds;
-use crate::verbs;
+use crate::verbs::{self, Interval};
 use game_table::table::{FIRST_STACK_COUNT, PileCount, Table, Turn, ZoneChange};
 use kit_base::data::effect::{Effects, Target};
 use kit_base::pose::Segment;
@@ -44,7 +45,7 @@ use kit_space::motion::Track;
 /// (the first view), with a reset, or
 /// with timings that do not match the steps, nothing moves: the table takes `after` as it stands
 /// when the script ends. Of the first view's script, nothing plays, and of a reset's only its
-/// announcements, as on the web stage.
+/// announcements, over the arrows, marks and lifts it opens, which stand whole at once.
 pub(super) fn compile<'a>(
     before: Option<(&'a PlayerView, &'a Played)>,
     after: &'a PlayerView,
@@ -168,8 +169,8 @@ impl<'a> Compiling<'a> {
         // The steps sound whether or not they move anything.
         compiling.sounds = Some(Sounds::new(script, after, compiling.motion.is_some()));
         // With no table before it, or with a reset, the table takes the script's steps at once,
-        // and only a reset's announcements play, as the web stage's `play` does (`resetSteps` in
-        // `ui/src/stage/table.ts`).
+        // and only a reset's announcements play. The spans a reset opens are shown at once
+        // (`step`).
         out.immediate = compiling.motion.is_none();
         out.laid.reserve_exact(timings.len());
         out.closes.reserve_exact(timings.len());
@@ -440,6 +441,13 @@ impl<'a> Compiling<'a> {
                     cues: cues.unwrap_or_default(),
                 });
             }
+        }
+        // The arrows, marks and lifts a reset opens stand whole as the table is taken: the table
+        // before it, whose steps drew them in, is gone, and no later script begins them again.
+        if out.immediate && script.reset.is_some() {
+            let at = nanoseconds(laid.from);
+            let over = Interval { from: at, to: at };
+            out.spans.extend(SpanChange::of(&step.act, over, number));
         }
         out.laid.push(laid);
         self.index += 1;
