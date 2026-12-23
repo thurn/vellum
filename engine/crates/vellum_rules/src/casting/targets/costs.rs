@@ -178,7 +178,12 @@ fn affordable_equip<L: Layout>(
             target,
         )
     };
-    if set.objects.sorted(|slot| slot).into_iter().all(|slot| less(slot) == 0) {
+    if set
+        .objects
+        .sorted(|slot| slot)
+        .into_iter()
+        .all(|slot| less(slot) == 0)
+    {
         return Ok(());
     }
     let cost = super::super::costs::total_cost(s, t, entry, c)?;

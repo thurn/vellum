@@ -556,10 +556,9 @@ pub struct PutOnto {
     /// ([CR 614.12](https://yawgatog.com/resources/magic-rules/#R61412)): "check the
     /// characteristics of the permanent as it would exist on the battlefield". Empty for none.
     pub changed: &'static [Modification],
-    /// "If that card is an enchantment card, it enters tapped and attacking": what a card
-    /// must pass, read before it moves, for `tapped` and `attacking` to apply to it. Another
-    /// enters untapped and attacks nothing. `None` applies them to every card. With several
-    /// cards, they apply only when every one passes.
+    /// "If that card is an enchantment card, it enters tapped and attacking": what every card
+    /// must pass, read before any moves, for `tapped` and `attacking` to apply; otherwise
+    /// they enter untapped and attack nothing. `None` always applies them.
     pub attacking_if: Option<&'static Filter>,
 }
 

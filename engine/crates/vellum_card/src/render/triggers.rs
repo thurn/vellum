@@ -15,8 +15,6 @@ use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, PutOnto};
 use crate::ids::Zone;
 use crate::trigger::{DamageTaker, Dealing, DealtTo, Subject, Trigger, TriggerEvent};
-use crate::Subtype;
-use crate::filter::Filter;
 
 /// Whether `ability` triggers at a step of each player's turn and its effect refers to the
 /// active player as "that player".
@@ -569,16 +567,7 @@ impl Ctx {
                 "it"
             }
             TriggerEvent::AbilityTriggers { .. } => "that ability",
-            // "Whenever an Equipment you control enters": an Equipment is no creature.
-            TriggerEvent::Enters
-                if matches!(
-                    trigger.subject,
-                    Subject::A(Filter::All([Filter::SubtypeWord(word), ..]))
-                        if word.read(&self.words) == Subtype::Equipment
-                ) =>
-            {
-                "that Equipment"
-            }
+            TriggerEvent::Enters if self.names_equipment(trigger.subject) => "that Equipment",
             TriggerEvent::Casts if trigger.this_turn => "it",
             TriggerEvent::Discards
             | TriggerEvent::Draws(_)

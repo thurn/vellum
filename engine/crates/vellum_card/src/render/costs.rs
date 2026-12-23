@@ -145,9 +145,7 @@ impl Ctx {
                 let permanent = self.objects(Objects::AttachedTo);
                 format!("{permanent}'s activated abilities")
             }
-            AbilitySources::Matching(filter)
-                if crate::continuous::names_maker(&filter) =>
-            {
+            AbilitySources::Matching(filter) if crate::continuous::names_maker(&filter) => {
                 let permanent = self.objects(Objects::This);
                 format!("{permanent}'s activated abilities")
             }
