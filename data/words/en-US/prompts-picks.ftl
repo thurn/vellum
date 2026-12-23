@@ -168,8 +168,9 @@ prompt-choose =
 prompt-choose-from-exile = Choose { $what }.
 
 # Composed: the instruction of an effect that returns one of the cards it put into graveyards.
-# `$what` is "a creature card". The unnamed form is for a prompt whose filter is unknown.
+# `$what` is "a creature card".
 prompt-choose-return = Return { $what } to the battlefield.
+# Composed: as `prompt-choose-return`, for a prompt whose filter is unknown.
 prompt-choose-return-unnamed = Return a card to the battlefield.
 
 # Arena: _IBqPx0gcag 20:12.0, 26:31.0 ("(Mockingbird) Select object to copy.").
