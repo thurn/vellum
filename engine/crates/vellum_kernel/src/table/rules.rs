@@ -23,6 +23,13 @@ impl GameTable {
         self.rule_changes.condition(id)
     }
 
+    /// Whether abilities with different conditions make the rule change `id` for their own
+    /// permanents, so that [`GameTable::rule_condition`] is not the condition of each.
+    #[inline]
+    pub fn rule_conditions_differ(&self, id: RuleId) -> bool {
+        self.rule_changes.conditions_differ(id)
+    }
+
     /// The number of `rule` in the game, if a card of it names that rule change
     /// ([`vellum_card::Ability::rule`]).
     #[inline]
