@@ -266,7 +266,9 @@ impl Ctx {
             } else {
                 ""
             };
-            clauses.insert(0, format!("{who}{each} {}", list(&predicates, "and")));
+            // Here several targets said before are the subject, not the object.
+            let subject = if who == "them" { "they" } else { &who };
+            clauses.insert(0, format!("{subject}{each} {}", list(&predicates, "and")));
         }
         self.plural = plural;
         list(&clauses, "and")

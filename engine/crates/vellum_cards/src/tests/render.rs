@@ -52,3 +52,20 @@ fn every_card_renders_to_rules_text() {
         }
     }
 }
+
+/// A range from one to two targets doesn't allow zero, and the targets said again are the
+/// subject of their sentence.
+#[test]
+fn a_range_of_one_or_two_targets_renders_as_oracle_says_it() {
+    let text = CARDS
+        .cards()
+        .iter()
+        .flat_map(|def| def.printed_face_ixs().map(move |face| (def, face)))
+        .find(|&(def, face)| def.face_name(face) == "Fancy Footwork")
+        .map(|(def, face)| vellum_card::render::render_face(def, face));
+    let text = text.expect("Fancy Footwork is implemented");
+    assert!(
+        text.contains("Untap one or two target creatures. They each get +2/+2"),
+        "{text}"
+    );
+}
