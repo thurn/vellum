@@ -38,8 +38,8 @@ has its own allocation and closes by itself:
 - **Playable**: every card is in the game, and every new prompt and effect is
   built. This is the date that counts.
 - **Proven**: what the cards still owe is settled in at most three rounds. It
-  waits for the Playable epic and runs at a lower allocation, and no other set
-  waits for it.
+  waits for the Playable epic, and stays parked until the user releases it. No
+  other set waits for it.
 
 A card lands provisionally when it compiles, its rendered text matches its
 Oracle text, its scenarios pass in Vellum, neither oracle disagrees, and its
@@ -485,7 +485,7 @@ Acceptance of the Proven epic:
    about two minutes.
 3. `ignite ticket batch <file>`, then `ignite plan check` on both epics, and fix
    what it finds. File both with allocation zero: the user or a vizier round releases
-   them.
+   the Playable epic, and only the user releases the Proven one.
 4. Report to the user: the two epics, the cards per kind of ticket, the headline mechanics,
    the critical path in tickets and minutes, the total agent hours, the ids of the
    recordings you added, and what the oracles or Phase do not know. Give how many
