@@ -16,6 +16,12 @@ pub enum TargetKind {
     SpellOrPermanent,
     /// A card in a graveyard, such as "target instant or sorcery card from your graveyard".
     GraveyardCard,
+    /// A card in a graveyard or in exile, as Sorceress's Schemes' "instant or sorcery card from
+    /// your graveyard or exiled card with flashback you own" (see [CR 115.1]). The filter says
+    /// which cards of each zone, with [`Filter::InZone`].
+    ///
+    /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
+    GraveyardOrExiledCard,
     /// A player. The filter is [`Filter::Any`] for "target player" or [`Filter::Whose`], read
     /// for players, for "target opponent".
     Player,
@@ -59,6 +65,7 @@ impl TargetKind {
             | TargetKind::Spell
             | TargetKind::SpellOrPermanent
             | TargetKind::GraveyardCard
+            | TargetKind::GraveyardOrExiledCard
             | TargetKind::Player
             | TargetKind::PermanentOrPlayer => None,
         }
@@ -133,7 +140,7 @@ pub enum TargetTone {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 #[allow(
     clippy::struct_excessive_bools,
-    reason = "each flag is a separate word of Oracle text: up to, other, another of the targets, put with this, up to X, up to that many, with a single target"
+    reason = "each flag is a separate word of Oracle text: up to, other, another of the targets, put with this, up to X, up to that many, with a single target, from a single graveyard, for each opponent"
 )]
 pub struct TargetSpec {
     pub kind: TargetKind,
@@ -194,6 +201,12 @@ pub struct TargetSpec {
     /// "If this spell was kicked, ... target": a target the spell has only if this kind of cost
     /// was paid as it was cast ([`TargetSpec::if_paid`]).
     pub if_paid: Option<CastingKind>,
+    /// "From a single graveyard": each target after the first has the owner of the first
+    /// ([`TargetSpec::same_owner`]).
+    pub same_owner: bool,
+    /// "For each opponent, up to one target ... that opponent controls": one target at most
+    /// for each opponent ([`TargetSpec::for_each_opponent`]).
+    pub per_opponent: bool,
 }
 
 impl TargetSpec {
@@ -217,6 +230,41 @@ impl TargetSpec {
             exactly_x: false,
             different: None,
             if_paid: None,
+            same_owner: false,
+            per_opponent: false,
+        }
+    }
+
+    /// The same spec for "from a single graveyard": every target after the first is a card with
+    /// the owner of the first, since a graveyard holds its owner's cards ([CR 601.2c]): "The
+    /// player announces their choice of an appropriate object or player for each target the
+    /// spell requires." Qutrub Forayer's "exile up to two target cards from a single
+    /// graveyard".
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    #[must_use]
+    pub const fn same_owner(self) -> TargetSpec {
+        TargetSpec {
+            same_owner: true,
+            ..self
+        }
+    }
+
+    /// "For each opponent, up to one target [permanent] that opponent controls": zero or one
+    /// target for each opponent, chosen as the ability goes on the stack ([CR 601.2c]): "If the
+    /// spell has a variable number of targets, the player announces how many targets they will
+    /// choose before they announce those targets." With one opponent it is one target. The
+    /// filter says which permanents. Omega, Heartless Evolution.
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    #[must_use]
+    pub const fn for_each_opponent(self) -> TargetSpec {
+        TargetSpec {
+            count: u8::MAX,
+            optional: true,
+            minimum: 0,
+            per_opponent: true,
+            ..self
         }
     }
 

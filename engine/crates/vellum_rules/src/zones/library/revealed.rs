@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Uses the library's ordering and the kernel's reveal and zone moves.
 
-use vellum_card::{DistinctTypes, Filter, prompt};
+use vellum_card::{DistinctTypes, Filter, Players, prompt};
 
 use super::may_take_from_look;
 use crate::actions::reveal;
@@ -12,7 +12,7 @@ use crate::decision::{Decision, DecisionKind};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::choices;
+use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Reason;
 use crate::resolution::{Resolution, picked};
@@ -123,4 +123,69 @@ pub(super) fn take_by_type<L: Layout>(
     }
     zones::move_all_by(game, player, taken, Zone::Hand, Reason::Effect)?;
     Ok(taken)
+}
+
+/// "Reveal the top [look] cards of your library. Put one of them into your hand. Then choose an
+/// opponent. They put one on the bottom of your library. Then you put one into your hand", and
+/// so on until the last goes to your hand
+/// (see [CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of
+/// the spell or ability follows its instructions in the order written." The opponent is chosen
+/// only if a card is left after your first pick, and a pick of one card is no question (see
+/// CR 609.3). The outcome is the cards put into the hand.
+#[cold]
+#[inline(never)]
+pub(super) fn alternate<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    look: u32,
+    other: Players,
+) -> Result<Outcome<L>, Stop> {
+    let mut taken = Bitboard::EMPTY;
+    for player in run.in_turn_order(players) {
+        let mut left = super::top(run.state(), player, look);
+        reveal_dig(run.game(), player, left)?;
+        let mut chooser = None;
+        let mut yours = true;
+        while !left.is_empty() {
+            let picker = if yours {
+                player
+            } else {
+                if chooser.is_none() {
+                    chooser = choices::choose_opponent(run, player, other)?;
+                }
+                match chooser {
+                    Some(opponent) => opponent,
+                    None => break,
+                }
+            };
+            let card = if let Some(only) = left.sole() {
+                only
+            } else {
+                let (game, resolution) = run.resolving();
+                let to = if yours {
+                    prompt::Place::Hand
+                } else {
+                    prompt::Place::Bottom
+                };
+                let prompt = Prompt::new(Purpose::DigAlternate)
+                    .most(1)
+                    .places(to, prompt::Place::None);
+                choices::pick(game, resolution, picker, left, prompt)?
+            };
+            left.remove(card);
+            let to = if yours {
+                taken.insert(card);
+                Zone::Hand
+            } else {
+                Zone::Library
+            };
+            if yours {
+                zones::move_all_by(run.game(), player, Bitboard::single(card), to, Reason::Effect)?;
+            } else {
+                super::put_on_bottom_in_random_order(run.game(), player, Bitboard::single(card))?;
+            }
+            yours = !yours;
+        }
+    }
+    Ok(Outcome::acted_on(run.state(), taken))
 }

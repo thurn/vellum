@@ -22,6 +22,7 @@ impl Ctx {
             TargetKind::SpellOrPermanent => (Kind::Permanent, "spell or "),
             TargetKind::SpellOrTriggeredAbility => (Kind::Spell, "triggered ability or "),
             TargetKind::GraveyardCard => (Kind::Card(Some(Zone::Graveyard)), ""),
+            TargetKind::GraveyardOrExiledCard => return self.graveyard_or_exiled(spec),
             TargetKind::Player => (Kind::Player, ""),
             TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => (
                 Kind::Ability(spec.kind.abilities().expect("an ability")),
@@ -43,6 +44,15 @@ impl Ctx {
         }
         if let Some(listed) = spells_or_triggered_ability(spec) {
             return format!("target {listed}");
+        }
+        // "Target activated ability, triggered ability, or noncreature spell": a filter
+        // that says which spells follows the abilities.
+        if spec.kind == TargetKind::SpellOrAbility
+            && !matches!(spec.filter, Filter::Any | Filter::Whose(_))
+            && !spec.several()
+        {
+            let spell = self.noun(spec.filter, Kind::Spell).singular(Kind::Spell);
+            return format!("target activated ability, triggered ability, or {spell}");
         }
         let several = spec.several();
         let (prefix, named) = if spec.kind == TargetKind::SpellOrPermanent
@@ -103,6 +113,15 @@ impl Ctx {
             (TargetKind::SpellOrAbility, true) => " or abilities",
             _ => "",
         };
+        // "From a single graveyard" follows the noun, and one target per opponent is worded
+        // by the whole phrase.
+        let named = match spec.kind {
+            TargetKind::GraveyardCard if spec.same_owner => format!("{named} from a single graveyard"),
+            _ => named,
+        };
+        if spec.per_opponent {
+            return format!("up to one target {named} that opponent controls");
+        }
         // "With a single target" (see CR 115.9a).
         let single = if spec.single_target {
             " with a single target"
@@ -110,6 +129,17 @@ impl Ctx {
             ""
         };
         format!("{count}{other}target {prefix}{named}{abilities}{single}")
+    }
+
+    /// "Instant or sorcery card from your graveyard or exiled card with flashback you own": a
+    /// filter of two branches, each naming its zone ([`Filter::InZone`]).
+    fn graveyard_or_exiled(&mut self, spec: TargetSpec) -> String {
+        let (graveyard, exiled) =
+            zone_branches(spec.filter).expect("a graveyard-or-exile target names both zones");
+        let kind = Kind::Card(None);
+        let graveyard = self.noun(graveyard, kind).singular(kind);
+        let exiled = self.noun(exiled, kind).singular(kind);
+        format!("target {graveyard} from your graveyard or exiled {exiled} you own")
     }
 
     /// What the targets of `spec` must be to each other, after what each must be: "that share a
@@ -138,6 +168,7 @@ impl Ctx {
             | TargetKind::SpellOrTriggeredAbility
             | TargetKind::SpellOrAbility => Kind::Spell,
             TargetKind::GraveyardCard => Kind::Card(Some(Zone::Graveyard)),
+            TargetKind::GraveyardOrExiledCard => Kind::Card(Some(Zone::Exile)),
             TargetKind::Player => Kind::Player,
             TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => {
                 Kind::Ability(spec.kind.abilities().expect("an ability"))
@@ -149,6 +180,25 @@ impl Ctx {
         let noun = self.noun(spec.filter, kind);
         noun.singular(kind)
     }
+}
+
+/// What a graveyard-or-exile target asks of the card in each zone: the two filters of
+/// `Filter::All(&[Filter::Owned(you), Filter::AnyOf(&[graveyard, exiled])])`, where each branch
+/// is `Filter::All(&[Filter::InZone(zone), what])`.
+fn zone_branches(filter: Filter) -> Option<(Filter, Filter)> {
+    let Filter::All([Filter::Owned(crate::effect::Players::You), Filter::AnyOf([graveyard, exiled])]) =
+        filter
+    else {
+        return None;
+    };
+    let within = |branch: &Filter, zone: Zone| match *branch {
+        Filter::All([Filter::InZone(named), what]) if *named == zone => Some(*what),
+        _ => None,
+    };
+    Some((
+        within(graveyard, Zone::Graveyard)?,
+        within(exiled, Zone::Exile)?,
+    ))
 }
 
 /// "Instant spell, sorcery spell, or triggered ability": what one target of a spell of several

@@ -367,6 +367,7 @@ impl Ctx {
             }
             Filter::FaceDown => noun.adjectives.push("face-down".to_owned()),
             Filter::Saddled => noun.adjectives.push("saddled".to_owned()),
+            Filter::HasFlashback => noun.suffix("with flashback".to_owned()),
             Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -551,6 +552,7 @@ impl Ctx {
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::Saddled
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }

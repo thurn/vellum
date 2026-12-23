@@ -43,6 +43,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -104,6 +105,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }
+        | Filter::HasFlashback
         | Filter::InZone(_) => false,
     }
 }

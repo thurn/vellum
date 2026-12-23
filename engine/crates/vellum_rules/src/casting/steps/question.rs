@@ -54,11 +54,12 @@ pub(crate) fn decision<L: Layout>(
         CastStep::CostChoice => super::super::cost_choice::decision(s, t, c)?,
         CastStep::Modes(picks) => super::super::modal::decision(s, t, c, picks)?,
         CastStep::TargetCount => {
-            use super::super::targets::different;
+            use super::super::targets::{different, restricted};
             let spec = target_spec(s, t, top(s), c.spec).expect("the pending target spec");
             let options = target_options(s, t, c);
             let most = match spec.different {
                 Some(quality) => different::most(s, t, options, quality),
+                None if spec.per_opponent => restricted::most(s, c.player, options),
                 None => options.count(s),
             };
             divide::target_count_decision(s, t, c, spec, most)?

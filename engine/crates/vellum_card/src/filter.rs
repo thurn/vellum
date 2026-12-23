@@ -321,6 +321,13 @@ pub enum Filter {
     ///
     /// [CR 702.38a]: https://yawgatog.com/resources/magic-rules/#R70238a
     SharesCreatureTypeWithThis,
+    /// A card with a printed flashback ability ([CR 702.34a]): "Flashback appears on some
+    /// instants and sorceries." It is read of the card as printed, so an exiled card needs no
+    /// other quality, and a face-down card has none. Sorceress's Schemes' "exiled card with
+    /// flashback you own".
+    ///
+    /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
+    HasFlashback,
 }
 
 mod last_known;

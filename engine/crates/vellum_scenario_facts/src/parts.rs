@@ -100,6 +100,7 @@ pub(crate) fn take_fact(take: Taken) -> Value {
         }
         Taken::MayTakeRevealed(_) => Value::from("MayTakeRevealed"),
         Taken::OneOfEachType => Value::from("OneOfEachType"),
+        Taken::Alternate { .. } => Value::from("Alternate"),
         Taken::FaceDown(1) => Value::from("ExileFaceDown"),
         Taken::FaceDown(n) => serde_json::json!({ "face_down": n }),
     }

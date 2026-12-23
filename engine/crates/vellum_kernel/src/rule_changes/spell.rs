@@ -147,6 +147,7 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -199,6 +200,7 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

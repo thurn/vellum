@@ -66,6 +66,8 @@ pub(super) fn passes<L: Layout>(
         Filter::ManaCostIs(costs) => filter::mana_cost_is(s, t, s.battlefield()[i], costs),
         // The layers apply to permanents, which are on the battlefield.
         Filter::InZone(zone) => zone == Zone::Battlefield,
+        // A permanent is no card in a graveyard or exile that could flash back.
+        Filter::HasFlashback => false,
         // The designation is the memo's player's while they control it (see CR 701.54e),
         // the controller layer 2 settled.
         Filter::RingBearer(players) => {
@@ -208,6 +210,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             | ChosenKind::Word
             | ChosenKind::Parity,
         )
+        | Filter::HasFlashback
         | Filter::InZone(_) => Characteristics::NONE,
         // Layer 6 gives and takes keywords.
         Filter::Keywords(_) => {

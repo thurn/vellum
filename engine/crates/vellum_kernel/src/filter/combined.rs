@@ -3,7 +3,7 @@
 //!
 //! Implements: CR 115.9b, CR 115.9c, CR 700.9
 
-use vellum_card::{Objects, Recipients, Stat, StatValue, Subtype, Words, Zone};
+use vellum_card::{CastingOption, Objects, Recipients, Stat, StatValue, Subtype, Words, Zone};
 
 use super::{Evaluate, Filter, is_for};
 use crate::ids::{Seat, SlotId as _};
@@ -108,6 +108,7 @@ pub(super) fn combined<L: Layout>(
         Filter::Chosen(kind) => crate::chosen::ChosenValue::<L>::of_x(kind, x)
             .is_some_and(|value| has_chosen(s, t, slot, value)),
         Filter::Targets { what, only } => spell_targets(s, t, slot, what, only, you, words, x),
+        Filter::HasFlashback => printed_flashback(s, t, slot),
         Filter::Modified => modified(s, t, slot),
         Filter::Equipped => attached(s, t, slot, Subtype::Equipment, false),
         Filter::Enchanted { ours } => attached(s, t, slot, Subtype::Aura, ours),
@@ -385,6 +386,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -459,4 +461,20 @@ fn has_chosen<L: Layout>(
     }
     let subtypes = creature_types(s, t, slot);
     value.is_of(t, s.types(t, slot), s.colors(t, slot), subtypes)
+}
+
+/// Whether the card in `slot` has a printed flashback ability ([CR 702.34a]): "Flashback
+/// appears on some instants and sorceries." A token is no card, and a card exiled face down
+/// has no characteristics to read ([CR 406.3]).
+///
+/// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
+/// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+#[cold]
+#[inline(never)]
+fn printed_flashback<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let object = s.object(slot);
+    !object.is_token()
+        && !object.face().is_face_down()
+        && (t.def(s.card(slot)).front().casting.iter())
+            .any(|option| matches!(option, CastingOption::Flashback { .. }))
 }

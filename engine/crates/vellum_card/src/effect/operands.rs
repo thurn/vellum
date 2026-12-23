@@ -121,6 +121,7 @@ const fn taken_of(take: &Taken) -> Option<&Filter> {
         Taken::None
         | Taken::PutIf { .. }
         | Taken::OneOfEachType
+        | Taken::Alternate { .. }
         | Taken::FaceDown(_)
         | Taken::Choose(Choose {
             filter: Filter::Any,
@@ -419,6 +420,7 @@ impl Effect {
                     | Taken::Choose(_)
                     | Taken::MayTakeRevealed(_)
                     | Taken::OneOfEachType
+                    | Taken::Alternate { .. }
                     | Taken::FaceDown(_) => None,
                 },
                 ..Operands::of_players(player)

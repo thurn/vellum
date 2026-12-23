@@ -27,6 +27,7 @@ impl Scope<'_> {
                     | TargetKind::Spell
                     | TargetKind::SpellOrPermanent
                     | TargetKind::GraveyardCard
+                    | TargetKind::GraveyardOrExiledCard
                     | TargetKind::Ability
                     | TargetKind::ActivatedAbility
                     | TargetKind::TriggeredAbility

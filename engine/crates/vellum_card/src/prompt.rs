@@ -160,6 +160,10 @@ impl Purpose {
     pub const LEARN_REDRAW: u8 = 1;
     /// [`Purpose::Learn`]'s option to do nothing.
     pub const LEARN_NOTHING: u8 = 2;
+    /// The options of [`Purpose::SearchZone`].
+    pub const SEARCH_LIBRARY: u8 = 0;
+    pub const SEARCH_GRAVEYARD: u8 = 1;
+    pub const SEARCH_BOTH: u8 = 2;
 }
 
 /// Which part of its prompt's shape one pick answers. Before this said so, the kind of the

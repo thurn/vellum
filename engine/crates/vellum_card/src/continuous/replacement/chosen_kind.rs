@@ -85,6 +85,8 @@ impl ChosenKind {
             | Purpose::Proliferate
             | Purpose::CommandZone
             | Purpose::Learn
+            | Purpose::SearchZone
+            | Purpose::DigAlternate
             | Purpose::Fabricate
             | Purpose::Pair
             | Purpose::TapCost

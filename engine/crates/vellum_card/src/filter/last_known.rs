@@ -51,6 +51,7 @@ impl Filter {
             | Filter::InZone(_)
             | Filter::Keywords(_)
             | Filter::ManaCostIs(_)
+            | Filter::HasFlashback
             | Filter::Modified
             | Filter::Multicolored
             | Filter::Named(_)

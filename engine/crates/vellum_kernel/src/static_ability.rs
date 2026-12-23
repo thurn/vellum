@@ -459,6 +459,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::WithCounter(_)
         // An attachment's change marks the layers' results stale (`State::attach_to` and
         // `State::unattach`), and a counter's change is an input ([`Inputs::ANY_COUNTERS`]).
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

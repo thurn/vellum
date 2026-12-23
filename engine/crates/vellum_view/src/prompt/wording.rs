@@ -119,6 +119,15 @@ pub fn learn_option(option: u8) -> Msg {
     }
 }
 
+/// The label of one choice of where to search, a [`Purpose::SearchZone`] option.
+pub fn search_zone_option(option: u8) -> Msg {
+    match option {
+        Purpose::SEARCH_LIBRARY => Msg::prompt_search_zone_library(),
+        Purpose::SEARCH_GRAVEYARD => Msg::prompt_search_zone_graveyard(),
+        _ => Msg::prompt_search_zone_both(),
+    }
+}
+
 /// The level printed on each option of the Class chooser.
 pub(super) fn class_level(level: u8) -> Msg {
     Msg::prompt_class_level(i64::from(level))

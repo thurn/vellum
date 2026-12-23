@@ -44,6 +44,7 @@ pub(super) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::RingBearer(_)
         | Filter::FaceDown
         | Filter::Saddled
+        | Filter::HasFlashback
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
