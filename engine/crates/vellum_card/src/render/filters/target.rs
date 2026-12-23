@@ -210,9 +210,14 @@ fn zone_branches(filter: Filter) -> Option<(Filter, Filter)> {
     else {
         return None;
     };
-    let within = |branch: &Filter, zone: Zone| match *branch {
-        Filter::All([Filter::InZone(named), what]) if *named == zone => Some(*what),
-        _ => None,
+    let within = |branch: &Filter, zone: Zone| {
+        if let Filter::All([Filter::InZone(named), what]) = *branch
+            && *named == zone
+        {
+            Some(*what)
+        } else {
+            None
+        }
     };
     Some((
         within(graveyard, Zone::Graveyard)?,
