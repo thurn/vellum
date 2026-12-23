@@ -31,8 +31,20 @@ use super::events::{CARDS, DECK, INSECT, PRODIGY_CARDS, find, game, put};
 mod dig;
 mod dig_up_to;
 
-/// An ability that may ask, as data that asks says of itself.
-static ASKS: Ability = Ability::spell().effect(&scry(you(), 1));
+/// An ability that may ask, as data that asks says of itself. It holds the filters that the
+/// tests here search and look with, since a question names its cards by a filter of its ability.
+static ASKS: Ability = Ability::spell().effect(&vellum_card::Effect::Sequence(&[
+    scry(you(), 1),
+    vellum_card::Effect::Tap(all_of(Types::CREATURE)),
+    vellum_card::Effect::Tap(all_of(Types::PERMANENT)),
+]));
+
+const fn all_of(types: Types) -> vellum_card::Objects {
+    vellum_card::Objects::All {
+        zone: Zone::Battlefield,
+        filter: vellum_card::Filter::Types(types),
+    }
+}
 
 /// Does `act` as a step of an ability of `source` resolving, its questions answered from
 /// `answers` in turn. Returns what it came to, and the question it stopped at if it did.

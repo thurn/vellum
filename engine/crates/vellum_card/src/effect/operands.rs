@@ -127,8 +127,9 @@ impl Recipients {
     }
 }
 
-/// The filter of the one card a cost is paid with, where it is such a cost: what an
-/// [`Effect::Unless`] may have its player discard.
+/// The filter of the objects a cost is paid with, where it is such a cost: what an
+/// [`Effect::Unless`] may have its player discard, or an [`Effect::MayPay`] may have its player
+/// tap.
 const fn chosen_for(cost: &Cost) -> Option<&Filter> {
     match cost.parts() {
         [CostPart::Chosen(_, Chosen { filter, .. })] => Some(filter),
@@ -203,7 +204,6 @@ impl Effect {
             Effect::RestartGame { filter } => Operands::NONE.filter(Some(filter)),
             Effect::May { player, .. }
             | Effect::MayPayAnyCounters { player, .. }
-            | Effect::MayPay { player, .. }
             | Effect::ForEachPlayer {
                 players: player, ..
             }
@@ -228,7 +228,7 @@ impl Effect {
             Effect::RollDie(crate::Roll { player, .. }) => Operands::of_players(player),
             Effect::ChooseValue { player, among, .. } => Operands::of_players(player).filter(*among),
             Effect::CopySpell { spells, count, .. } => Operands::of_objects(spells).amount(count),
-            Effect::Unless { player, cost, .. } => {
+            Effect::Unless { player, cost, .. } | Effect::MayPay { player, cost } => {
                 let operands = Operands::of_players(player).filter(chosen_for(cost));
                 match cost.parts() {
                     [CostPart::GenericFor(amount)] => operands.amount(amount),

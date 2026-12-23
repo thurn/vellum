@@ -6011,3 +6011,12 @@ fixed in the same session. Newest first.
   card is another player's, and the words are "its owner's". Guard:
   `a_move_of_another_players_card_never_calls_it_yours` in
   `vellum_view/src/prompt/wording/tests.rs`.
+- **Rent Is Due asked to tap "up to one untapped creature" when it wanted two
+  creatures and/or Treasures.** The prompt names what may be tapped by looking
+  up the cost's filter among the filters of the ability, and `Effect::operands`
+  in `engine/crates/vellum_card/src/effect/operands.rs` listed only the player
+  of an `Effect::MayPay`, not the filter of its cost. The lookup found nothing,
+  so the prompt used the sentence written for harmonize. Guard:
+  `Resolution::described_by` in `engine/crates/vellum_rules/src/resolution.rs`
+  stops a debug build when a question's filter is not among the ability's
+  filters, so any scenario that asks such a question fails.

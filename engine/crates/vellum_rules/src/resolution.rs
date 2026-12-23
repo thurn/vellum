@@ -114,6 +114,11 @@ impl<'a, L: Layout> Resolution<'a, L> {
     ) -> T {
         let before = self.filter;
         self.filter = self.ability.filter_index(filter);
+        // A search or sacrifice of any card or permanent has nothing to name.
+        debug_assert!(
+            self.filter.is_some() || filter == Filter::Any,
+            "`Effect::operands` leaves out a filter that a question reads: {filter:?}"
+        );
         let asked = ask(self);
         self.filter = before;
         asked
