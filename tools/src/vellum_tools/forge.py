@@ -33,7 +33,6 @@ from .forge_payment import (
 from .oracle_counters import FORGE_ENUM_COUNTERS, forge_counters, require_counter
 from .outlets import refuse_outlet_payments
 from .random_choices import refuse_random_choices
-from .mana_symbols import SELF_REFERENCE
 from .card_facts import (
     as_their_own,
     Cards,
@@ -47,7 +46,7 @@ from .card_facts import (
     made_by,
     named_cards,
 )
-from .forge_abilities import ability_selector as ability_selector
+from .forge_abilities import ability_selector as ability_selector, activate_step
 from .forge_casting import cast_cost, casting_option, placed_face, splices_onto_cast
 from .forge_commander import CommanderMark, commander_setup
 from .trigger_facts import forge_trigger_pick
@@ -255,24 +254,7 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             out["divided"] = divided
         return out
     if kind == "Activate":
-        card = cast(str, action["card"])
-        written, source, index = cards.ability_card(card, action["ability"])
-        described = cards.ability(written, source, index)
-        selector = ability_selector(cards, written, source, index)
-        out = {
-            "op": "activate",
-            "player": action["player"],
-            "card": action["card"],
-            "ability": selector,
-        }
-        if described is not None and described["kind"] == "Mana":
-            out["mana"] = True
-            if cards.priced_activation_text(written, source, index) is not None:
-                out["priced_mana"] = True
-                out["ability"] = SELF_REFERENCE.sub(lambda _: f" {card}", selector)
-        elif described is not None and described.get("once_each_turn"):
-            out["once_each_turn"] = True
-        return out
+        return activate_step(cards, action)
     if kind == "TurnFaceUp":
         # Forge offers turning a manifested permanent face up as its "Unmanifest" ability.
         return {

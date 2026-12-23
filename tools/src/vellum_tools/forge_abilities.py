@@ -8,11 +8,14 @@ from typing import cast
 
 from .card_facts import Cards, Unsupported
 from .mana_symbols import (
+    SELF_REFERENCE as FORGE_SELF,
     cost_text,
     equip_line,
     keyword_cost,
     limit_prefix,
     nonmana_paragraphs,
+    shared_start,
+    typecycling_line,
     word_prefix,
 )
 
@@ -53,6 +56,10 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         return text
     if ability["kind"] != "Activated":
         raise Unsupported("activating an ability that is not an activated ability")
+    printed = cards.paragraphs(cards.written_on(card, how))
+    if typecycling := typecycling_line(ability, cost, parts, printed):
+        # Forge's description starts with the keyword: "Basic landcycling {1} (...)".
+        return typecycling.rsplit(" ", 1)[0]
     keyword = keyword_cost(ability, cost, parts)
     if keyword is not None and keyword.startswith("Encore"):
         # Forge activates encore, but its declaration of attackers never completes once the
@@ -93,6 +100,10 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
             if not keyword and how == "Granted" and f'"{text}' in p
         ]
     )
+    if len(written) > 1 and not keyword:
+        starting = [p for p, _ in written]
+        own = shared_start(ability, cards.abilities(card), starting)
+        written = [w for w in written if w[0] == own]
     if len(written) != 1:
         raise Unsupported("an activated ability not found by its cost in Oracle text")
     paragraph, activation = written[0]
@@ -110,6 +121,41 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
     # Effects can be identical or start with a reference Forge replaces with the card's name.
     if all(text not in p for p in others):
         return text
+    # Or the whole cost: "Sacrifice a land" beside "Sacrifice a creature".
+    whole = activation.partition(": ")[0]
+    if all(f"{whole}:" not in p for p in others):
+        return f"{whole}:"
     raise Unsupported(
         "an activated ability whose effect and cost match another ability"
     )
+
+
+def activate_step(cards: Cards, action: JsonObject) -> JsonObject:
+    """The harness's step for the activation `action`."""
+    card = cast(str, action["card"])
+    written, source, index = cards.ability_card(card, action["ability"])
+    described = cards.ability(written, source, index)
+    selector = ability_selector(cards, written, source, index)
+    out: JsonObject = {
+        "op": "activate",
+        "player": action["player"],
+        "card": action["card"],
+        "ability": selector,
+    }
+    spent = cast(JsonObject, (described or {}).get("cost", {}))
+    # How many cards its cost discards, which the payment's picks are counted against.
+    discards = sum(
+        cast(int, part.get("count", 0))
+        for part in cast(list[JsonObject], spent.get("parts", []))
+        if part["action"] == "Discard" and part.get("of") == "Chosen"
+    )
+    if discards:
+        out["discards"] = discards
+    if described is not None and described["kind"] == "Mana":
+        out["mana"] = True
+        if cards.priced_activation_text(written, source, index) is not None:
+            out["priced_mana"] = True
+            out["ability"] = FORGE_SELF.sub(lambda _: f" {card}", selector)
+    elif described is not None and described.get("once_each_turn"):
+        out["once_each_turn"] = True
+    return out

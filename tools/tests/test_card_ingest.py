@@ -17,7 +17,7 @@ import pytest
 from vellum_tools import card, card_check, card_store, draft, paths, progress
 from vellum_tools.card_ingest import checkpoint_inputs, driver, marker, register
 from vellum_tools.card_ingest.report import InfrastructureError, Report, summary_path
-from vellum_tools.card_ingest.steps import build, ui
+from vellum_tools.card_ingest.steps import build, oracles, ui
 from vellum_tools.card_ingest.steps.ui import baseline as ui_baseline
 from vellum_tools.client import corpus
 
@@ -1944,3 +1944,15 @@ def test_manifest_run_overlaps_baseline_acquisition_with_selection(
     assert driver.ingest(args, sources) == 0
     assert events.index("baseline") < events.index("write")
     assert events.index("select") < events.index("write")
+
+
+def test_a_bucket_leaves_out_the_cards_name() -> None:
+    skipped: card_store.Json = {
+        "name": "Made-Up Elk/draw",
+        "status": "unsupported",
+        "reason": "Made-Up Elk's ability Own 0",
+    }
+    [(bucket, _)] = oracles.problems("Made-Up Elk", {"xmage": [skipped], "forge": []})[
+        :1
+    ]
+    assert bucket == "oracle:xmage:CARD's ability Own 0"

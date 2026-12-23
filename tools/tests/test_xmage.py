@@ -3621,3 +3621,49 @@ def test_crewing_ends_with_an_optional_skip() -> None:
         "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);",
     ]
     assert taken == {id(pick), id(forced)}
+
+
+def test_a_cost_of_a_chosen_object_is_named_by_its_first_word() -> None:
+    def ability(index: int, action: str, zone: str) -> dict[str, object]:
+        part = {"action": action, "of": "Chosen", "zone": zone, "count": 1}
+        return {"index": f"Own {index}", "kind": "Activated", "cost": {"parts": [part]}}
+
+    described: dict[str, object] = {
+        "Made-Up Altar": {
+            "faces": [
+                {
+                    "name": "Made-Up Altar",
+                    "abilities": [
+                        ability(0, "Sacrifice", "Battlefield"),
+                        ability(1, "Sacrifice", "Battlefield"),
+                        ability(2, "Discard", "Hand"),
+                        ability(3, "Exile", "Graveyard"),
+                        {
+                            "index": "Own 4",
+                            "kind": "Activated",
+                            "cost": {
+                                "mana": "{2}",
+                                "parts": [{"action": "Discard", "of": "This"}],
+                            },
+                            "instructions": [{"kind": "Search"}],
+                        },
+                    ],
+                }
+            ]
+        }
+    }
+    oracle = {
+        "Made-Up Altar": "Sacrifice a creature: Draw a card.\n"
+        "Sacrifice a land: You gain 1 life.\n"
+        "Discard a card: Draw a card.\n"
+        "Exile a card from your graveyard: Draw a card.\n"
+        "Swampcycling {2} ({2}, Discard this card: Search.)"
+    }
+    cards = card_facts.Cards(described, oracle)
+    assert [cards.ability_text("Made-Up Altar", "Own", i) for i in range(5)] == [
+        "Sacrifice a creature: Draw a card.",
+        "Sacrifice a land: You gain 1",
+        "Discard",
+        "Exile",
+        "Swampcycling {2}",
+    ]

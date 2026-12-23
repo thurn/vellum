@@ -344,6 +344,53 @@ NUMBER_WORDS: tuple[str, ...] = tuple(
 )
 
 
+# The actions of a cost whose objects its payer chooses, written as their first word.
+CHOSEN_COSTS = ("Sacrifice", "Discard", "Exile")
+
+
+def shared_start(
+    ability: Json, abilities: Sequence[Json], written: list[str]
+) -> str | None:
+    """Which of the Oracle paragraphs `written`, all starting with the same cost words, is
+    `ability`'s: the card's `abilities` of those words are listed in the order their
+    paragraphs are printed. None where the two don't pair off."""
+    if len(written) == 1:
+        return written[0]
+
+    def words(a: Json) -> str | None:
+        cost = cast(Json, a.get("cost", {}))
+        return cost_text(a, cost, cast(list[Json], cost.get("parts", [])))
+
+    peers = [
+        a for a in abilities if a["kind"] == "Activated" and words(a) == words(ability)
+    ]
+    if len(peers) != len(written) or ability not in peers:
+        return None
+    return written[peers.index(ability)]
+
+
+def typecycling_line(
+    ability: Json, cost: Json, parts: list[Json], paragraphs: list[str]
+) -> str | None:
+    """The keyword and cost of a typecycling ability (CR 702.29e), "Swampcycling {2}" or
+    "Basic landcycling {1}", as the card's Oracle `paragraphs` print it; None for any other
+    ability, and where no one keyword has the cost."""
+    discards = [(p["action"], p.get("of")) for p in parts] == [("Discard", "This")]
+    kinds = [i["kind"] for i in cast(list[Json], ability.get("instructions", []))]
+    if not discards or "Search" not in kinds or "mana" not in cost:
+        return None
+    mana = re.escape(cast(str, cost["mana"]))
+    lines = {
+        found
+        for p in paragraphs
+        for found in re.findall(rf"(?:^|, )([A-Za-z ]*cycling) {mana}(?![{{\w])", p)
+    }
+    if len(lines) != 1:
+        return None
+    line = lines.pop()
+    return f"{line[0].upper()}{line[1:]} {cost['mana']}"
+
+
 def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
     """XMage's activation cost prefix, including a colon for a complete cost."""
     keyword = keyword_cost(ability, cost, parts)
@@ -380,9 +427,11 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             counter = _COUNTER_WORDS.get(kind, kind.lower())
             count = NUMBER_WORDS[cast(int, part["count"])]
             return ", ".join([*words, f"Remove {count} {counter} counters from among"])
-        if part["action"] == "Exile" and part.get("zone") == "Battlefield":
-            # "Exile a creature you control", as the card's text goes on.
-            return ", ".join([*words, "Exile"])
+        if part.get("of") == "Chosen" and part["action"] in CHOSEN_COSTS:
+            # "Sacrifice a creature", "Discard a card" and "Exile a card from your
+            # graveyard", as the card's text goes on: the count and the filter's words
+            # are left to the text.
+            return ", ".join([*words, cast(str, part["action"])])
         if part.get("of") != "This":
             return None
         action = part["action"]

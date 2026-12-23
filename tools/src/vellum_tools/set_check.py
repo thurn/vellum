@@ -246,7 +246,7 @@ class Oracles(oracles.Oracles):
         passed: list[driver.Card] = []
         for one, by_engine in oracles.scenarios_of(cards, full) if cards else []:
             wrong = False
-            for bucket, detail in oracles.problems(by_engine):
+            for bucket, detail in oracles.problems(one.name, by_engine):
                 if set_drafts.debt(bucket) is None:
                     report.reject(one, "oracle", detail, bucket)
                     wrong = True
