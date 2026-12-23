@@ -1761,5 +1761,11 @@
     "card": "Jasmine Dragon Tea Shop",
     "scenario": "generated 8: spend restricted White mana on the battlefield",
     "gap": "The scenario ends with Hada Freeblade on the stack. XMage goes on to resolve it and asks whether to put a +1/+1 counter on it as its trigger resolves (\"Missing CHOICE def\"), after the last answer the exporter has from Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cheering Crowd",
+    "scenario": "generated 10: wait for a step twice on the battlefield",
+    "gap": "The scenario ends at turn 3's question whether to put a counter on Cheering Crowd, which it leaves unanswered. XMage asks it before the run ends and finds no choice queued."
   }
 ]
