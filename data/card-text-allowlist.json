@@ -14,6 +14,14 @@
     "extra": [],
     "order": "exile -> exile, exile"
   },
+  "Aunt May": {
+    "reason": "wording",
+    "note": "\"It's a Spider\" asks whether the creature that entered is a Spider; the renderer says \"that creature is a Spider card\" of the same subtype test on the same creature.",
+    "missing": [],
+    "extra": [
+      "card"
+    ]
+  },
   "Blood Artist": {
     "reason": "wording",
     "note": "\"Whenever this creature or another creature dies\" and \"whenever a creature dies\" are the same trigger, since \"a creature\" includes the creature the ability is on; the renderer says it the second way.",

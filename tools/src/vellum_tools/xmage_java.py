@@ -258,10 +258,14 @@ def xmage_spelling(text: str) -> str:
     return "".join(c for c in folded if not unicodedata.combining(c))
 
 
+# The tokens XMage names otherwise than the card store does.
+XMAGE_TOKEN_NAMES = {"Human Citizen Token": "Human Token"}
+
+
 def java_string(text: str) -> str:
     """`text` as a Java string literal, in XMage's spelling: every name the exporter writes
     goes through here, so an accented card is found by XMage."""
-    return json.dumps(xmage_spelling(text), ensure_ascii=False)
+    return json.dumps(xmage_spelling(XMAGE_TOKEN_NAMES.get(text, text)), ensure_ascii=False)
 
 
 def class_name(card: str) -> str:
