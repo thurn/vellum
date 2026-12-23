@@ -1,6 +1,6 @@
 //! Enforcing a tree's build output ceiling and disk headroom before a build starts.
 
-use std::fs::File;
+use std::fs::{File, TryLockError};
 use std::path::Path;
 use std::sync::mpsc;
 use std::thread;
@@ -11,7 +11,7 @@ use ignite_core::traits::{Error, Result};
 use ignite_store::local::{rows, trees as store};
 
 use super::super::{Seeding, Trees, disk, store_error};
-use super::{describe_occupant, invalidate_artifacts, try_exclusive, volume_space};
+use super::{command_lock, describe_occupant, invalidate_artifacts, try_exclusive, volume_space};
 
 /// Minimum free disk space a single-tree checkout (`checkout_only`, such as a cloud container)
 /// keeps before build preparation reclaims outputs. Above this threshold, the single tree may
@@ -63,6 +63,11 @@ impl Trees {
     /// output bytes to restore `headroom` plus a 20% buffer so the next build does not trigger
     /// cleanup again immediately. If the volume's free space cannot be read, falls back to the
     /// nominal `ceiling`.
+    ///
+    /// While another command uses the tree, only incremental caches that no build is using go,
+    /// and the build then starts if half of `headroom` is free ([`CheckoutRoom::fits_busy`]).
+    /// A cleanup that waited for the tree to be idle held the next build of a cloud gate for as
+    /// long as its interface checks ran, four to five minutes, with 7.8 to 9.1 GB free.
     pub(in crate::trees) fn prepare_checkout_build(
         &self,
         tree: &TreeId,
@@ -84,14 +89,13 @@ impl Trees {
             self.lock().build_space.deferred.remove(tree);
             return Ok(());
         }
-        let deficit = headroom.saturating_add(headroom / 5).saturating_sub(free);
         self.prepare_build_for_mode(
             tree,
             ceiling,
             false,
             disk::Size::Logical,
             disk::CleanupMode::Headroom,
-            Some(deficit),
+            Some(CheckoutRoom { free, headroom }),
             stopped,
         )
     }
@@ -125,7 +129,7 @@ impl Trees {
         has_headroom: bool,
         size: disk::Size,
         mode: disk::CleanupMode,
-        deficit: Option<u64>,
+        room: Option<CheckoutRoom>,
         stopped: &dyn Fn() -> bool,
     ) -> Result<()> {
         let (row, dirs, measured) = {
@@ -165,7 +169,7 @@ impl Trees {
             disk::Size::Private => measured.bytes?,
             disk::Size::Logical => size.measure(&dirs)?,
         };
-        let limit = deficit.map_or(ceiling, |deficit| bytes.saturating_sub(deficit));
+        let limit = room.map_or(ceiling, |room| bytes.saturating_sub(room.deficit()));
         if bytes <= limit {
             self.lock().build_space.deferred.remove(tree);
             return Ok(());
@@ -180,13 +184,9 @@ impl Trees {
             .entry(tree.clone())
             .or_insert(now);
         let may_defer = now.seconds_since(since) < DEFERRAL_SECONDS;
-        let mut guard = if bytes <= hard_ceiling(limit) && has_headroom && may_defer {
-            match self.probe_cleanup_lock(tree, &row, "")? {
-                CleanupLock::Acquired(guard) => guard,
-                CleanupLock::Busy { .. } => return Ok(()),
-            }
-        } else {
-            self.lock_for_cleanup(tree, &row, stopped)?
+        let may_defer = bytes <= hard_ceiling(limit) && has_headroom && may_defer;
+        let Some(mut guard) = self.guard_for_cleanup(tree, &row, may_defer, room, stopped)? else {
+            return Ok(());
         };
         let dirs = self.directories(&self.lock(), &row);
         self.lock().build_space.deferred.remove(tree);
@@ -228,6 +228,67 @@ impl Trees {
         self.record_tree_event(&self.lock(), tree, "clean", family, Some(released), None);
         result?;
         Ok(())
+    }
+
+    /// The exclusive command lock for a cleanup, or `None` when the build goes ahead without one
+    /// because another command uses the tree: when it `may_defer`, or when the checkout has
+    /// `room` for a build once its unused caches are gone. Otherwise waits for the lock.
+    fn guard_for_cleanup(
+        &self,
+        tree: &TreeId,
+        row: &rows::Tree,
+        may_defer: bool,
+        room: Option<CheckoutRoom>,
+        stopped: &dyn Fn() -> bool,
+    ) -> Result<Option<File>> {
+        if may_defer || room.is_some() {
+            if let CleanupLock::Acquired(guard) = self.probe_cleanup_lock(tree, row, "")? {
+                return Ok(Some(guard));
+            }
+            if may_defer {
+                return Ok(None);
+            }
+        }
+        if let Some(room) = room {
+            let released = self.trim_busy_checkout(tree, row, room.deficit())?;
+            if room.fits_busy(released) {
+                self.lock().build_space.deferred.remove(tree);
+                return Ok(None);
+            }
+        }
+        self.lock_for_cleanup(tree, row, stopped).map(Some)
+    }
+
+    /// Deletes up to `needed` bytes of incremental caches that no build is using, without
+    /// waiting for the commands that use the tree. Recorded builds stay usable. Returns the
+    /// bytes freed.
+    fn trim_busy_checkout(&self, tree: &TreeId, row: &rows::Tree, needed: u64) -> Result<u64> {
+        let path = Path::new(&row.path);
+        // A directory copy replaces whole target directories, and holds no command lock.
+        if Seeding::involves(path) {
+            return Ok(0);
+        }
+        // The shared lock keeps out a cleanup of the whole tree, which needs it exclusively.
+        let lock = command_lock(path)?;
+        match lock.try_lock_shared() {
+            Ok(()) => (),
+            Err(TryLockError::WouldBlock) => return Ok(0),
+            Err(TryLockError::Error(error)) => return Err(error.into()),
+        }
+        let dirs = self.directories(&self.lock(), row);
+        let _step = crate::steps::during(format!("trimming unused caches in {tree}"));
+        let mut passes = Vec::new();
+        let released = disk::reclaim_unused_caches(&dirs, needed, |stage, bytes| {
+            passes.push(stage);
+            self.report_cleanup(format!(
+                "cleaned {stage} in {tree} beside a running command ({bytes} bytes)"
+            ));
+        })?;
+        if released > 0 {
+            let family = Some(passes.join(","));
+            self.record_tree_event(&self.lock(), tree, "clean", family, Some(released), None);
+        }
+        Ok(released)
     }
 
     /// Makes cached builds check their outputs again before any deletion can take effect.
@@ -325,6 +386,28 @@ impl Trees {
     pub(in crate::trees) fn report_cleanup(&self, text: String) {
         eprintln!("ignite: {text}");
         self.lock().build_space.last_cleanup = Some((self.inner.clock.now(), text));
+    }
+}
+
+/// The free space of a single-tree checkout that is under its headroom.
+#[derive(Clone, Copy)]
+struct CheckoutRoom {
+    free: u64,
+    headroom: u64,
+}
+
+impl CheckoutRoom {
+    /// The bytes to delete to have the headroom free, plus a fifth.
+    fn deficit(self) -> u64 {
+        let target = self.headroom.saturating_add(self.headroom / 5);
+        target.saturating_sub(self.free)
+    }
+
+    /// Whether a build may start in a busy tree after `released` bytes were deleted. Half the
+    /// 10 GB headroom covers most warm builds: they add 0 to 13 GB, most under 5 GB
+    /// (`WARM_FALLBACK_SHARE` in `build/growth.rs`).
+    fn fits_busy(self, released: u64) -> bool {
+        self.free.saturating_add(released) >= self.headroom / 2
     }
 }
 

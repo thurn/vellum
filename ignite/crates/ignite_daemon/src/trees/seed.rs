@@ -74,8 +74,9 @@ use super::{Kind, LeaseRequest, Trees, store_error};
 pub(super) use copy::clone_dir;
 use copy::clone_target;
 pub(super) use copy::set_modified;
+pub(super) use swap::tree_locks;
 pub use swap::wait_for_seed_on_disk;
-use swap::{clear, move_dir, remove, staging, swap_in, tree_locks, tree_profiles};
+use swap::{clear, move_dir, remove, staging, swap_in, tree_profiles};
 
 /// The lock files Cargo holds in a profile directory while it builds there: Cargo 1.98 holds the
 /// build and artifact locks exclusively for the whole build, and older versions `.cargo-lock`.

@@ -97,7 +97,7 @@ pub(super) fn tree_profiles(
 /// Holds Cargo's lock files in each of `profiles` exclusively, creating any that is missing,
 /// so that no build in the tree runs while its target directories are swapped. `None` when a
 /// build holds one now.
-pub(super) fn tree_locks(profiles: &[PathBuf]) -> io::Result<Option<Vec<File>>> {
+pub(in crate::trees) fn tree_locks(profiles: &[PathBuf]) -> io::Result<Option<Vec<File>>> {
     let mut held = Vec::new();
     for profile in profiles {
         fs::create_dir_all(profile)?;

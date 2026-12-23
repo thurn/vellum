@@ -7,6 +7,7 @@ use std::io::{self, BufRead, BufReader};
 use std::path::{Component, Path, PathBuf};
 use std::time::SystemTime;
 
+use super::super::seed::tree_locks;
 use super::{
     FINGERPRINTS, children, objects, profile_dirs, remove_output, removed::sweep_removed,
     sweep_superseded, sweep_unused, traced_units,
@@ -234,8 +235,11 @@ impl Pass {
     ) -> Result<bool, E> {
         match self {
             Self::Removed => return Ok(sweep_removed(dirs)?),
-            Self::Sessions => return Ok(sweep_sessions(dirs)?),
-            Self::Incremental => return Ok(trim_incremental(dirs, excess, size, eviction)?),
+            Self::Sessions => return Ok(sweep_sessions(&incremental_caches(dirs)?)?),
+            Self::Incremental => {
+                let caches = incremental_caches(dirs)?;
+                return Ok(trim_incremental(caches, excess, size, eviction)?);
+            }
             Self::Profiles => return trim_profiles(dirs, used, excess, size, before_delete),
             Self::RemainingProfiles => {
                 return remove_oldest(
@@ -392,6 +396,52 @@ pub(in crate::trees) fn reclaim(
     Ok(start.saturating_sub(before))
 }
 
+/// Deletes incremental sessions that a newer one replaced, then whole incremental caches,
+/// largest first, until `needed` bytes are gone, while other commands use the tree. Returns the
+/// bytes freed.
+///
+/// Only rustc reads an incremental cache, so a running test or program never misses one. Cargo
+/// holds its lock files in a profile directory for as long as it runs rustc there, so this
+/// skips a profile whose locks it cannot take, and holds the others until it is done. A build
+/// that starts in one of those meanwhile waits for the lock, as it does for another Cargo.
+pub(in crate::trees) fn reclaim_unused_caches(
+    dirs: &[PathBuf],
+    needed: u64,
+    mut log: impl FnMut(&'static str, u64),
+) -> io::Result<u64> {
+    let mut locks = Vec::new();
+    let mut idle = Vec::new();
+    for profile in dirs.iter().flat_map(|dir| profile_dirs(dir)) {
+        // Taking the locks creates their files, so leave a profile without caches alone.
+        if profile.join("incremental").is_dir()
+            && let Some(held) = tree_locks(std::slice::from_ref(&profile))?
+        {
+            locks.push(held);
+            idle.push(profile);
+        }
+    }
+    let caches = profile_caches(idle)?;
+    let start = Size::Logical.measure(&caches)?;
+    let mut freed = 0;
+    for pass in [Pass::Sessions, Pass::Incremental] {
+        if freed >= needed {
+            break;
+        }
+        if matches!(pass, Pass::Sessions) {
+            sweep_sessions(&caches)?;
+        } else {
+            let excess = needed - freed;
+            trim_incremental(caches.clone(), excess, Size::Logical, Eviction::Largest)?;
+        }
+        let total = start.saturating_sub(Size::Logical.measure(&caches)?);
+        if total > freed {
+            log(pass.label(), total - freed);
+        }
+        freed = total;
+    }
+    Ok(freed)
+}
+
 /// Deletes from each crate's incremental cache every session that a newer finished one replaced.
 ///
 /// When rustc recompiles a crate it writes a new session (`s-<time>-<random>-<hash>`) and leaves
@@ -400,10 +450,10 @@ pub(in crate::trees) fn reclaim(
 /// again. Without this pass, a cloud container short of disk deleted whole caches instead, and
 /// the next `cargo check` of the client after an edit to `vellum_card` took 253 CPU-seconds
 /// in place of 40.
-fn sweep_sessions(dirs: &[PathBuf]) -> io::Result<bool> {
+fn sweep_sessions(caches: &[PathBuf]) -> io::Result<bool> {
     let mut deleted = false;
-    for cache in incremental_caches(dirs)? {
-        let mut finished: Vec<(usize, String)> = children(&cache)
+    for cache in caches {
+        let mut finished: Vec<(usize, String)> = children(cache)
             .iter()
             .filter_map(|session| session.file_name()?.to_str().map(str::to_owned))
             .filter_map(|name| Some((session_time(&name)?.len(), name)))
@@ -433,15 +483,17 @@ fn session_time(name: &str) -> Option<&str> {
 
 /// Every crate's incremental cache (`<profile>/incremental/<crate>-<hash>`) under `dirs`.
 fn incremental_caches(dirs: &[PathBuf]) -> io::Result<Vec<PathBuf>> {
+    profile_caches(dirs.iter().flat_map(|dir| profile_dirs(dir)))
+}
+
+fn profile_caches(profiles: impl IntoIterator<Item = PathBuf>) -> io::Result<Vec<PathBuf>> {
     let mut caches = Vec::new();
-    for dir in dirs {
-        for profile in profile_dirs(dir) {
-            let Ok(entries) = fs::read_dir(profile.join("incremental")) else {
-                continue;
-            };
-            for entry in entries {
-                caches.push(entry?.path());
-            }
+    for profile in profiles {
+        let Ok(entries) = fs::read_dir(profile.join("incremental")) else {
+            continue;
+        };
+        for entry in entries {
+            caches.push(entry?.path());
         }
     }
     Ok(caches)
@@ -455,12 +507,11 @@ fn incremental_caches(dirs: &[PathBuf]) -> io::Result<Vec<PathBuf>> {
 /// worked on compile it from scratch, so only as many go as must. A cache never changes what
 /// rustc builds, only how fast, so keeping one cannot change a check's result.
 fn trim_incremental(
-    dirs: &[PathBuf],
+    caches: Vec<PathBuf>,
     excess: u64,
     size: Size,
     eviction: Eviction,
 ) -> io::Result<bool> {
-    let caches = incremental_caches(dirs)?;
     let mut before_delete = || Ok(());
     match eviction {
         Eviction::Oldest => remove_oldest(caches, excess, size, &mut before_delete),

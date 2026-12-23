@@ -612,6 +612,7 @@ fn newest_write(folder: &Path) -> SystemTime {
 
 mod ceiling;
 pub(super) use ceiling::{
-    CleanupMode, Eviction, Measurement, Size, clean, directories, reclaim, size,
+    CleanupMode, Eviction, Measurement, Size, clean, directories, reclaim, reclaim_unused_caches,
+    size,
 };
 pub(crate) use largest::largest_directories;

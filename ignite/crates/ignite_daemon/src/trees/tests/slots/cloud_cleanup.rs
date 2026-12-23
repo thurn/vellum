@@ -122,3 +122,70 @@ fn cloud_checkout_falls_back_to_nominal_ceiling_when_free_space_is_unknown() {
         Some(f.tip().as_str())
     );
 }
+
+/// A command that uses the checkout, as the interface checks of a cloud gate do for minutes.
+fn running_check(lease: &TreeLease) -> fs::File {
+    let lock = command_lock(&lease.path).unwrap();
+    lock.lock_shared().unwrap();
+    lock
+}
+
+/// For a preparation that must not wait: only a wait asks whether its work was stopped.
+fn must_not_wait() -> bool {
+    panic!("the build waited for the running check");
+}
+
+#[test]
+fn a_build_beside_a_running_check_trims_unused_caches_without_waiting() {
+    let f = Fixture::checkout_only(1);
+    let (lease, profile) = populate_checkout(&f);
+    let _check = running_check(&lease);
+
+    // 75 bytes free is under the 100-byte headroom. The 45-byte deficit takes one cache.
+    f.trees
+        .prepare_checkout_build(&lease.tree, 400, Some(75), 100, &must_not_wait)
+        .unwrap();
+    let caches = fs::read_dir(profile.join("incremental")).unwrap().count();
+    assert_eq!(caches, 1);
+    assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());
+    assert_eq!(
+        f.trees.row(&lease.tree).unwrap().built_commit.as_deref(),
+        Some(f.tip().as_str())
+    );
+}
+
+#[test]
+fn a_build_beside_a_running_check_keeps_the_caches_that_a_running_cargo_uses() {
+    let f = Fixture::checkout_only(1);
+    let (lease, profile) = populate_checkout(&f);
+    let _check = running_check(&lease);
+    write(&profile, ".cargo-build-lock", "");
+    let cargo = fs::File::open(profile.join(".cargo-build-lock")).unwrap();
+    cargo.lock().unwrap();
+
+    f.trees
+        .prepare_checkout_build(&lease.tree, 400, Some(75), 100, &must_not_wait)
+        .unwrap();
+    let caches = fs::read_dir(profile.join("incremental")).unwrap().count();
+    assert_eq!(caches, 2);
+}
+
+/// Starting anyway would fill the disk, which ended whole landings.
+#[test]
+fn a_build_beside_a_running_check_waits_when_trimming_leaves_too_little_room() {
+    let f = Fixture::checkout_only(1);
+    let (lease, profile) = populate_checkout(&f);
+    let _check = running_check(&lease);
+    write(&profile, ".cargo-build-lock", "");
+    let cargo = fs::File::open(profile.join(".cargo-build-lock")).unwrap();
+    cargo.lock().unwrap();
+
+    let asked = std::cell::Cell::new(false);
+    let stopped = || asked.replace(true);
+    let error = f
+        .trees
+        .prepare_checkout_build(&lease.tree, 400, Some(40), 100, &stopped)
+        .unwrap_err();
+    assert!(error.to_string().contains("stopped waiting to clean"));
+    assert!(profile.join("deps/libpkg-aaaa.rlib").is_file());
+}

@@ -1500,12 +1500,13 @@ Rules for trees:
   within 150% of its ceiling and the volume has at least one ceiling of free
   space; the next build on an idle tree cleans it immediately. Above 150% of the
   ceiling or under low disk headroom, the build waits for the tree to clear
-  before cleaning. A process that only waits on Ignite does not count as using
-  it: an `ignite` client inside the tree, its ancestors, the other processes of
-  its command line (its process group), and the same for the caller of the
-  command that needs the cleanup. A process running an executable from inside
-  the tree always counts. On 2026-11-28 a landing waited ten minutes to clean a
-  tree because the agent waited on it with
+  before cleaning. A cloud container waits only when less than 5 GB would be
+  free (see [Cloud workers](#cloud-workers)). A process that only waits on
+  Ignite does not count as using it: an `ignite` client inside the tree, its
+  ancestors, the other processes of its command line (its process group), and
+  the same for the caller of the command that needs the cleanup. A process
+  running an executable from inside the tree always counts. On 2026-11-28 a
+  landing waited ten minutes to clean a tree because the agent waited on it with
   `cd <tree> && ignite wait <handle> | tail`, and the cleanup went ahead only
   when the agent's shell timed out.
 - The hub receives a `tree-create` record when Ignite creates or adopts a tree,
@@ -8107,7 +8108,12 @@ for more free disk than a container has beside its tree. When a lone build sees
 less free disk than its estimate, the daemon first reclaims the tree's own
 replaced objects and builds, then replaced incremental sessions, then whole
 incremental caches. A build also starts that cleanup itself when less than 10 GB
-is free. The container deletes its largest caches first, where a fleet machine
+is free. While another command uses the tree, such as the interface checks of the
+same gate, the build does not wait to clean. It deletes only incremental caches, in
+the profiles whose Cargo locks it can take, because no running test or program reads
+them, and then starts if at least 5 GB is free. Below that it waits for the tree to
+be idle and cleans it fully. On 2026-12-23 builds waited four to five minutes for
+running interface checks with 7.8 to 9.1 GB free. The container deletes its largest caches first, where a fleet machine
 deletes the ones used longest ago. The caches of the five products that an
 engine change builds take 19 GB, which does not fit beside the unpacked pack, so
 the caches used longest ago were always the ones the next build of a check
