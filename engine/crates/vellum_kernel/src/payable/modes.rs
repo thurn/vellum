@@ -73,7 +73,10 @@ pub(super) fn check_modes(
                     option.cost().x != 0 || option.cost().phyrexian() != 0
                         || matches!(option, vellum_card::CastingOption::Replicate(_))
                 })))
-        || (modal.choose.budget != 0 && (modal.spree || modal.has_mode_costs()))
+        // A spell that chose no mode remembers none, so its modes would be asked for again after
+        // its X.
+        || (modal.choose.budget != 0
+            && (modal.spree || modal.has_mode_costs() || face.cost.x != 0))
         || !modal_kind_supported(face, ability, modal)
         || !ability.targets().is_empty()
         || !(2..=ModePicks::MAX_MODES).contains(&modal.modes.len())

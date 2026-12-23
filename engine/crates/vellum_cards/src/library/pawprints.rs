@@ -155,12 +155,12 @@ pub const BURROWS: &[Scenario] = &[
     // still draws for the player who controlled it.
     burrow("Season of the Burrow exiles one permanent twice for two cards")
         .battlefield(P0, &[names::PLAINS; 5])
-        .battlefield(P1, &[CREATURE])
+        .battlefield(P1, &[CREATURE, OTHER])
         .actions(&[
             ME.casts(BURROW),
             mode(1),
+            // One pawprint is left after the second, and no later mode costs so little.
             mode(1),
-            NO_MORE,
             ME.targets(CREATURE),
             ME.targets(CREATURE),
             Resolve,
@@ -174,9 +174,8 @@ pub const BURROWS: &[Scenario] = &[
         .actions(&[
             ME.casts(BURROW),
             mode(1),
+            // Each target is the only one, so neither is asked for.
             mode(2),
-            ME.targets(OTHER),
-            ME.targets(CREATURE),
             Resolve,
             THEM.controls(OTHER, 0),
             THEM.has_cards(Zone::Hand, 1),
