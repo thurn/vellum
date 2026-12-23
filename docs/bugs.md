@@ -6,6 +6,15 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A spell was called payable when its payment had no option.** A land with
+  "{1}, {T}: Add {G} for each creature you control." beside one creature that
+  sacrifices itself for mana could not pay {1}{G}, but casting legality and the
+  payment plans said it could: they counted the creature that the land's {1} had
+  to sacrifice, and carrying out such a plan made mana that did not exist. Each
+  plan of such a board is now run on a copy of the state, and the amount is read
+  as the source is activated. Guard: the board in `granted_sacrifice.rs`,
+  compared with `reference_sequences`.
+
 - **A daybound creature with no abilities still transformed at night.** Day and
   night read daybound from the printed face, so an effect that removed all
   abilities did not stop it. It now asks the layers once any effect can remove

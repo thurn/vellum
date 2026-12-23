@@ -23,6 +23,7 @@ mod outlets;
 mod payability;
 mod plans;
 mod prune;
+mod recount;
 mod reach;
 mod terms;
 mod walk;
@@ -186,7 +187,7 @@ pub(super) fn pays<L: Layout>(
             // widens.
             return super::approximate::assumed_payable();
         };
-        pays_with_sources(s, funds.player(), cost, &sources)
+        pays_with_sources(s, t, funds.player(), cost, &sources)
             .unwrap_or_else(|_| super::approximate::assumed_payable())
     } || (outlets == Outlets::Count
             && t.can(Capability::PricedMana)
@@ -199,6 +200,30 @@ pub(super) fn pays<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(super) fn pays_with_sources<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
+    sources: &Sources<L>,
+) -> Result<bool, Full> {
+    if !pays_as_counted(s, player, cost, sources)? {
+        return Ok(false);
+    }
+    if !recount::applies(sources) {
+        return Ok(true);
+    }
+    let mut pays = false;
+    each_plan(s, t, player, cost, sources, true, &mut |_, _| {
+        pays = true;
+        false
+    })?;
+    Ok(pays)
+}
+
+/// [`pays_with_sources`] with every counted amount as the board is before the payment, which
+/// says yes to every payable cost, and also to one that only a sacrifice pays which lowers
+/// what a counted source then makes.
+fn pays_as_counted<L: Layout>(
     s: &State<L>,
     player: Seat,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,

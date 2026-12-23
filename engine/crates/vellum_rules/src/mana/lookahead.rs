@@ -513,7 +513,7 @@ pub(super) fn looking_ahead<L: Layout>(
         true
     })?;
     if !sources.extras.is_empty() {
-        super::rich::each_plan(s, player, cost, sources, false, &mut |plan, sequence| {
+        super::rich::each_plan(s, t, player, cost, sources, false, &mut |plan, sequence| {
             consider(&plan, Some(sequence));
             true
         })?;

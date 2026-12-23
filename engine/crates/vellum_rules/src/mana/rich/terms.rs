@@ -66,6 +66,9 @@ pub(in crate::mana) struct RichActivation<M> {
     pub(super) limited: bool,
     /// The kind of counter its cost removes from its source ([`removed_counter`]).
     pub(super) removes: Option<CounterKind>,
+    /// Whether an amount it makes is counted from the game, as "for each creature you control"
+    /// is, so sacrificing a permanent before it can change it ([`super::recount`]).
+    pub(super) counted: bool,
 }
 
 impl<M: UnsignedNumber> RichActivation<M> {
@@ -284,6 +287,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             conditional: false,
             limited: false,
             removes: None,
+            counted: false,
         };
         if changes.can_replace() {
             for &product in &intrinsic_products {
@@ -537,6 +541,7 @@ fn eval_activation<L: Layout>(
         conditional: a.condition().is_some(),
         limited: a.limit().is_once(),
         removes: removed_counter(a),
+        counted: (a.product().iter()).any(|term| !matches!(term.amount, Amount::Fixed(_))),
     };
     let no_changes = MatchingChanges::default();
     let changes = if a.cost().does(CostAction::Tap) {
@@ -560,6 +565,41 @@ fn eval_activation<L: Layout>(
         };
         record_activation(act, terms, changes, None, product, activations)
     }
+}
+
+/// How much mana `act` of the permanent in `slot` makes as the board is now: what
+/// [`RichActivation::total_mana`] said when the payment was planned, unless the payment has
+/// since changed what it counts.
+pub(super) fn total_now<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    act: &RichActivation<L::Mana>,
+) -> Result<u64, Full> {
+    let Some((id, a)) = s
+        .abilities(t, slot)
+        .find(|&(id, _)| Some(id) == act.ability)
+    else {
+        return Ok(0);
+    };
+    let changes = if s.has_mana_changes() {
+        changes::matching(s, t, slot)?
+    } else {
+        MatchingChanges::default()
+    };
+    let mut now = Vec::new();
+    eval_activation(
+        s,
+        t,
+        slot,
+        id,
+        a,
+        &changes,
+        act.restricted,
+        act.rider,
+        &mut now,
+    )?;
+    Ok(now.iter().map(RichActivation::total_mana).max().unwrap_or(0))
 }
 
 /// Records one replacement outcome as an alternative activation of the same permanent.

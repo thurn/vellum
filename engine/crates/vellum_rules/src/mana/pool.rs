@@ -466,7 +466,7 @@ impl<L: Layout> Funds<L> {
             });
             // The payment's own scan widens if the sources don't fit in the layout.
             if sources.as_ref().is_none_or(|sources| {
-                super::rich::pays_with_sources(s, self.player, cost, sources)
+                super::rich::pays_with_sources(s, t, self.player, cost, sources)
                     .unwrap_or_else(|_| super::approximate::assumed_payable())
             }) {
                 return true;

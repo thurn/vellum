@@ -71,7 +71,7 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
     // against: a `Small` game whose sources outgrow it widens to `Large`, which checks it.
     debug_assert!(
         match super::super::sources::Sources::of(s, t, player, exclude, paying) {
-            Ok(sources) => super::pays_with_sources(s, player, cost, &sources) == Ok(false),
+            Ok(sources) => super::pays_with_sources(s, t, player, cost, &sources) == Ok(false),
             Err(_) => true,
         },
         "a cost beyond every source's reach is unpayable on the rich path"

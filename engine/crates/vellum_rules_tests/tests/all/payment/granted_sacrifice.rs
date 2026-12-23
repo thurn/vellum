@@ -577,3 +577,50 @@ fn granted_tap_and_self_sacrifice_agree_with_reference_sequences() {
     run_generated_boards(true, PRICED_CRADLE.name, 0x6A47_5AC2);
     run_generated_boards(true, STATIONED_CRADLE.name, 0x6A47_5AC3);
 }
+
+/// A land that counts creatures makes nothing once the only creature is sacrificed to pay its
+/// price, so no payment of {1}{G} exists. With a second creature the sacrifice pays both.
+#[test]
+fn a_creature_sacrificed_for_the_price_is_not_counted() {
+    static CARDS: CardTable = CardTable::new(&[&GRANT_RITE, &OWN_TAP_AND_TAP_SAC, &PRICED_CRADLE]);
+    let deck = [
+        (4, PRICED_CRADLE.name),
+        (2, GRANT_RITE.name),
+        (6, OWN_TAP_AND_TAP_SAC.name),
+    ];
+    let t = crate::facade::GameTable::new(
+        vellum_kernel::format::Format::CONSTRUCTED,
+        &CARDS,
+        [&deck, &deck],
+    )
+    .unwrap();
+    let cost = ManaCost::new(1, [0, 0, 0, 0, 1, 0]);
+    for (creatures, expected) in [(1, false), (2, true)] {
+        let mut s = crate::facade::State::new(&t, 1, Profile::EXACT).unwrap();
+        super::super::begin(&t, &mut s);
+        let p = s.turn().starting_player();
+        for (name, count) in [
+            (GRANT_RITE.name, 1),
+            (PRICED_CRADLE.name, 1),
+            (OWN_TAP_AND_TAP_SAC.name, creatures),
+        ] {
+            let slots: Vec<_> = s
+                .library(p)
+                .iter()
+                .copied()
+                .filter(|&sl| s.definition_name(&t, sl) == name)
+                .take(count)
+                .collect();
+            assert_eq!(slots.len(), count);
+            for slot in slots {
+                s.board().place(slot, Zone::Battlefield).unwrap();
+            }
+        }
+        crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+        assert_eq!(
+            crate::facade::reference::reference_sequences(&s, &t, p, cost),
+            Ok(expected)
+        );
+        verify_plans(&s, &t, p, cost, expected, &format!("{creatures} creatures"));
+    }
+}
