@@ -205,6 +205,10 @@ RULE_MODIFICATIONS: Registry[AbilityReader] = Registry(
 GENERIC_EFFECT_MODES: Registry[Reader] = Registry(
     "mode", "generic_effect", bridge_only=True
 )
+# A `SearchLibrary` node's `filter` that is not one `Typed` node, keyed by its type.
+SEARCH_FILTERS: Registry[Reader] = Registry(
+    "filter", "SearchLibrary.filter", bridge_only=True
+)
 COSTS: Registry[CostReader] = Registry("cost")
 RESTRICTIONS: Registry[RestrictionReader] = Registry(
     "activation_restrictions", "restriction", bridge_only=True

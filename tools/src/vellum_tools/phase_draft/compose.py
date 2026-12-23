@@ -20,6 +20,7 @@ from .registry import (
     GATES,
     PRODUCED,
     REPLACEMENTS,
+    SEARCH_FILTERS,
     TARGET_HEADS,
     Fold,
 )
@@ -677,12 +678,8 @@ def searched_filter(value: object, build: Build) -> str:
     if kind == "Any":
         node.finish()
         return "Filter::Any"
-    if kind != "Typed":
-        raise Unsupported(
-            f"SearchLibrary.filter: unsupported {kind!r}",
-            node_kind("SearchLibrary.filter", kind),
-        )
-    result = filter_of(node, build)
+    read = filter_of if kind == "Typed" else SEARCH_FILTERS.reader(kind)
+    result = read(node, build)
     node.finish()
     return result
 

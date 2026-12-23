@@ -298,3 +298,55 @@ def test_a_mandatory_tap_or_untap_is_rejected() -> None:
 def test_a_target_head_before_a_die_roll_is_rejected() -> None:
     value = normalized("aberrant_mind_sorcerer", "triggers")
     assert refused(value, "triggers") == "effect:TargetOnly"
+
+
+@pytest.mark.parametrize(
+    ("card", "field", "searched"),
+    [
+        (
+            "Bad River",
+            "abilities",
+            "Filter::AnyOf(&[Filter::Subtype(Subtype::Island), "
+            "Filter::Subtype(Subtype::Swamp)])",
+        ),
+        (
+            "Bant Panorama",
+            "abilities",
+            "Filter::All(&[Filter::Supertypes(Supertypes::BASIC), Filter::AnyOf(&["
+            "Filter::Subtype(Subtype::Forest), Filter::Subtype(Subtype::Plains), "
+            "Filter::Subtype(Subtype::Island)])])",
+        ),
+        (
+            "Bogbrew Witch",
+            "abilities",
+            'Filter::AnyOf(&[Filter::Named("Festering Newt"), '
+            'Filter::Named("Bubbling Cauldron")])',
+        ),
+        (
+            "District Guide",
+            "triggers",
+            "Filter::AnyOf(&[Filter::All(&[Filter::Types(Types::LAND), "
+            "Filter::Supertypes(Supertypes::BASIC)]), Filter::Subtype(Subtype::Gate)])",
+        ),
+    ],
+)
+def test_a_search_for_one_of_several_kinds(
+    card: str, field: str, searched: str
+) -> None:
+    expression, _ = read(card, field)
+    assert f"search(you(), {searched}, Found::" in expression
+
+
+@pytest.mark.parametrize(
+    ("card", "field", "kind"),
+    [
+        ("Krosan Verge", "abilities", "SearchLibrary.selection_constraint"),
+        ("Alpine Houndmaster", "triggers", "SearchLibrary.filter.and_or"),
+    ],
+)
+def test_a_search_for_one_card_of_each_kind_is_rejected(
+    card: str, field: str, kind: str
+) -> None:
+    with pytest.raises(Unsupported) as raised:
+        read(card, field)
+    assert raised.value.node_kind == kind
