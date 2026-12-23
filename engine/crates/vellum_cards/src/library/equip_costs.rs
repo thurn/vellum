@@ -4,7 +4,7 @@
 //!
 //! [CR 702.6a]: https://yawgatog.com/resources/magic-rules/#R7026a
 
-use vellum_engine::card::CounterKind;
+use vellum_card::CounterKind;
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
