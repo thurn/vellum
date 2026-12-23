@@ -124,6 +124,7 @@ impl ObjectView {
             keywords: Vec::new(),
             ward: None,
             devotion: None,
+            station: None,
             condition_progress: Vec::new(),
             cost: None,
             mana_ability: false,

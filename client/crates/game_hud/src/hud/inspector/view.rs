@@ -155,6 +155,8 @@ pub struct CardInputs<'a> {
     transformed_from: Option<(&'a str, FaceId)>,
     /// The printed ∞ abilities of a permanent ([`infinity_lines`]), a paragraph each.
     infinity: Vec<&'a str>,
+    /// The printed rules text of a face-up permanent.
+    rules: Option<&'a str>,
     words: &'a Words,
 }
 
@@ -216,9 +218,10 @@ impl<'a> CardInputs<'a> {
                 Some((other, faces.find(other)?))
             })
             .flatten();
-        let infinity = (object.zone == ZoneName::Battlefield && object.facing == Facing::Up)
+        let rules = (object.zone == ZoneName::Battlefield && object.facing == Facing::Up)
             .then(|| faces.get(inspected.face)?.text.rules.as_deref())
-            .flatten()
+            .flatten();
+        let infinity = rules
             .into_iter()
             .flat_map(str::lines)
             .filter(|paragraph| paragraph.starts_with('∞'))
@@ -264,6 +267,7 @@ impl<'a> CardInputs<'a> {
             refused_by,
             transformed_from,
             infinity,
+            rules,
             words,
         })
     }
@@ -493,6 +497,7 @@ pub(super) fn inspector(input: &CardInputs<'_>) -> Element {
                 .then(|| private_note(inner, input.words)),
         )
         .children(infinity_lines(input, inner))
+        .children(super::station::lines(input.object, input.rules, inner))
         .children(lines)
         .children(
             inspected

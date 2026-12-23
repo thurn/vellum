@@ -65,6 +65,8 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
                             "amass"
                         } else if *action == CounterAction::Earthbend {
                             "earthbend"
+                        } else if *action == CounterAction::Station {
+                            "station"
                         } else if *counter == Counter::Shield {
                             "shield counter add"
                         } else if is_negative_counter(*counter) {
@@ -256,19 +258,19 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
                 None
             }
         }
-        Act::Emerge { item, .. } => Some(
-            if matches!(
-                item,
-                StackItem::Ability {
-                    triggered: true,
-                    ..
-                }
-            ) {
-                "triggered ability"
-            } else {
-                "activated ability"
-            },
-        ),
+        Act::Emerge { item, .. } => Some(if stationed_by(item, found).is_some() {
+            "station activated"
+        } else if matches!(
+            item,
+            StackItem::Ability {
+                triggered: true,
+                ..
+            }
+        ) {
+            "triggered ability"
+        } else {
+            "activated ability"
+        }),
         Act::Vanish {
             subject,
             from,
@@ -429,6 +431,31 @@ pub(super) fn crew_source(act: &Act, found: &Table) -> Option<Subject> {
         .get(&slot)
         .filter(|object| object.zone == ZoneName::Battlefield)
         .map(|_| Subject::Object { slot })
+}
+
+/// The permanent that the station ability `item` came from, while it is on the battlefield.
+fn stationed_by(item: &StackItem, found: &Table) -> Option<Subject> {
+    let StackItem::Ability {
+        station: true,
+        source: Some(slot),
+        ..
+    } = item
+    else {
+        return None;
+    };
+    found
+        .objects
+        .get(slot)
+        .filter(|object| object.zone == ZoneName::Battlefield)
+        .map(|_| Subject::Object { slot: *slot })
+}
+
+/// The permanent whose station ability `act` puts on the stack.
+pub(super) fn station_activated(act: &Act, found: &Table) -> Option<Subject> {
+    let Act::Emerge { item, .. } = act else {
+        return None;
+    };
+    stationed_by(item, found)
 }
 
 /// Whether `act` takes an ability with a waterbend cost off the stack as it resolves.

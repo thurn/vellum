@@ -1,10 +1,12 @@
 //! Per-object subviews: hand costs, combat roles, and counters.
 
 use vellum_card::{Amount, Designation, Node, Players};
-use vellum_engine::state::{AttackTarget, CombatRole, Memo, Object, ObjectMarks, Zone};
+use vellum_engine::state::{
+    AttackTarget, CombatRole, CounterKind, Memo, Object, ObjectMarks, Zone,
+};
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
 
-use super::super::{Combat, CounterView, DesignationView, LevelBar, ObjectId};
+use super::super::{Combat, CounterView, DesignationView, LevelBar, ObjectId, StationView};
 
 /// What the card in `slot` would cost its caster now, when that differs from its printed cost:
 /// a card in the viewer's own hand, or one in exile that the viewer may cast. An opponent of
@@ -283,4 +285,39 @@ pub(super) fn devotion<L: Layout>(
     })?;
     let count = state.devotion_of(t, obs.controller(slot), colors);
     Some(u64::try_from(count).unwrap_or(u64::MAX))
+}
+
+/// The charge counters and the station symbols of a face-up permanent that has a symbol
+/// ([CR 722.2a]). Read its current abilities, so that a copy counts and a permanent that has
+/// lost its abilities shows none. Another card's "as long as it has N or more charge counters on
+/// it" is no station symbol, so the permanent must have a station ability as well. No game
+/// without a station ability looks for one: station's effect reads the creature its cost tapped,
+/// which sets the capability asked first.
+///
+/// [CR 722.2a]: https://yawgatog.com/resources/magic-rules/#R7222a
+pub(super) fn station<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<StationView> {
+    let object = obs.object(slot);
+    if !t.can(vellum_engine::table::Capability::ReadsPaid)
+        || !object.on_battlefield()
+        || object.face().is_face_down()
+    {
+        return None;
+    }
+    let state = obs.shown();
+    if !state
+        .abilities(t, slot)
+        .any(|(_, ability)| ability.is_station())
+    {
+        return None;
+    }
+    let thresholds = state
+        .abilities(t, slot)
+        .filter_map(|(_, ability)| Some(u32::from(ability.layer()?.station_threshold()?)));
+    let counters =
+        vellum_engine::UnsignedNumber::to_u64(obs.counters(slot).get(CounterKind::Charge));
+    StationView::of(counters, thresholds)
 }

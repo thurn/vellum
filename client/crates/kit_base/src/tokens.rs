@@ -101,6 +101,8 @@ pub mod color {
     pub const SICKNESS_SMOKE: [u8; 4] = [170, 184, 204, 255];
     /// The water round a stack item with a waterbend cost.
     pub const WATER: [u8; 4] = [104, 168, 226, 255];
+    /// The field round a permanent whose station ability is on the stack.
+    pub const STATION: [u8; 4] = [84, 158, 255, 255];
     /// A token's coin: the `--mark` of `.mark-token` in the same file.
     pub const COIN: [u8; 4] = [214, 210, 204, 255];
     /// The outer halo round a card shown away from the zone it is in: a cool violet, apart from
@@ -137,6 +139,13 @@ pub mod badge {
     pub const PLAQUE_COLORLESS: [u8; 4] = [0xd0, 0xc7, 0xbc, 0xff];
     /// The plaque's border, `.card-pt`'s `border` in `card-frame.css`.
     pub const PLAQUE_BORDER: [u8; 4] = [0x14, 0x11, 0x0f, 0xff];
+    /// The plate of a permanent's charge counters under its station symbols, and its edge: dark
+    /// until the first symbol is reached and warm brown from then on. Read off Arena's Wedgelight
+    /// Rammer and The Seriema (`lD1ugQMKlDo` 1:04:15.2, `T3rHEyTB-xw` 5:33.0).
+    pub const STATION_PLATE: [u8; 4] = [0x20, 0x20, 0x22, 0xff];
+    pub const STATION_PLATE_EDGE: [u8; 4] = [0x8e, 0x90, 0x94, 0xff];
+    pub const STATION_PLATE_REACHED: [u8; 4] = [0x5a, 0x34, 0x20, 0xff];
+    pub const STATION_PLATE_REACHED_EDGE: [u8; 4] = [0xf0, 0xc8, 0x9e, 0xff];
     /// A number on the plaque that reads as printed, `.card-pt b`'s `--pt-ink`.
     pub const PLAQUE_INK: [u8; 4] = [0x19, 0x21, 0x3a, 0xff];
     /// A counter badge's fill, the middle of `.mark-badge`'s gradient in `card-frame.css`.

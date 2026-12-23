@@ -706,7 +706,7 @@ impl<'a> Builder<'a> {
                     if object.types.contains(&CardType::Planeswalker) {
                         let loyalty = counted(&object.counters, Counter::Loyalty);
                         let loyalty = loyalty.saturating_sub(delta).max(0);
-                        set_counters(&mut object.counters, Counter::Loyalty, loyalty);
+                        set_counters(object, Counter::Loyalty, loyalty);
                     }
                 }
                 (Subject::Object { slot }, object)

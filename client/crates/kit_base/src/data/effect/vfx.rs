@@ -173,6 +173,12 @@ vfx_kinds! {
     Web = 64,
     /// Thin pale rings of wind that circle a card and close round it.
     WindRings = 65,
+    /// A hexagon of blue panels round a card, which sends out a thin ring now and then.
+    StationField = 66,
+    /// Three sheets of a blueprint that open over a card and fade.
+    StationUnfold = 67,
+    /// A cyan flash over a card and its field, with streaks falling into its corner.
+    StationFill = 68,
 }
 
 /// Visual palette and shimmer style for outline highlight VFX (`Vfx::HighlightShimmer` and

@@ -1308,6 +1308,24 @@
       "until": "first chooseObject decision for seat 0"
     },
     {
+      "name": "station-pick",
+      "board": "station-pick",
+      "until": "first chooseObject decision for seat 0",
+      "where": ["prompt station"]
+    },
+    {
+      "name": "station-stack",
+      "board": "station-stack",
+      "until": "first priority decision for seat 0",
+      "where": ["1 stack items"]
+    },
+    {
+      "name": "station-threshold",
+      "board": "station-threshold",
+      "until": "first priority decision for seat 0",
+      "where": ["Galvanizing Sawship has 3 charge"]
+    },
+    {
       "name": "target-player",
       "board": "target-player",
       "until": "first target decision for seat 0"

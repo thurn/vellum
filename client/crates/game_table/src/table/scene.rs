@@ -16,6 +16,7 @@ use super::pile::{PILE_SLOTS, PileShown, PilesNow, uncovered};
 use super::place::{Placement, Rest, RowFits, Rows, Scroll, Zooms};
 use super::shadows::Floors;
 use super::shown::Shown;
+use super::station::Fields;
 use super::tray::{TrayMotion, TrayOpens};
 use super::tray_layout::Held;
 use super::{Camera, Layout, Place, PlayerAnchor, ScreenProjection, TableShape};
@@ -143,6 +144,8 @@ pub struct Table {
     fights: Fights,
     /// Which cards were drawn without their scans, and when each scan arrived, by slot.
     loads: Loads,
+    /// When the field round each stationed permanent came or went, by slot.
+    fields: Fields,
     /// The cards a prompt holds up in its tray, and how they lie and move (`table::tray`).
     pub(super) held: Option<Held>,
     /// The glow over each library while its owner scries (`table::scry_glow`).
@@ -412,7 +415,7 @@ impl Table {
                     })
                 })
             else {
-                self.fights.forget(slot);
+                self.forget_marks(slot);
                 continue;
             };
             let track = motion.and_then(|motion| Some((motion.tracks.get(slot)?, motion.t)));
@@ -436,7 +439,7 @@ impl Table {
             }
             under_way = self.shown_look(slot, &mut object, dress.now) || under_way;
             if !object.visible || (dress.hands_hidden && drawn.zone == ZoneName::Hand) {
-                self.fights.forget(slot);
+                self.forget_marks(slot);
                 continue;
             }
             let mut state = u32::from(under_way || paused) * StateBits::MOVING;
@@ -448,6 +451,7 @@ impl Table {
             let landed =
                 object.place.on_battlefield() && drawn.summoning_sick && self.landed(slot, motion);
             let left = self.toward_stack(slot, (view, drawn), motion);
+            let field = self.field(slot, (view, drawn), motion, dress.now, builder);
             // A spell a step is yet to carry off can already be drawn with the record it is
             // carried off with, which says no X (`toward_stack`).
             let mut spell = if drawn.zone == ZoneName::Stack || left.0 {
@@ -460,7 +464,13 @@ impl Table {
             spell.cast_for = spell.cast_for.filter(|_| drawn.zone == ZoneName::Stack);
             self.write_card(
                 slot,
-                (&object, drawn, (under_way, state), (held_at, landed, left)),
+                (
+                    &object,
+                    drawn,
+                    (under_way, state),
+                    (held_at, landed, left),
+                    field,
+                ),
                 (view, faces, spell),
                 (back, dress, handed_waiting || between_zones),
                 builder,
@@ -476,6 +486,12 @@ impl Table {
         self.write_revealed(faces, (back, dress.now), revealed, builder);
         self.write_empty_table(dress.now, view.shared.is_some(), builder);
         self.write_tray_grids(builder);
+    }
+
+    /// The card in `slot` is not drawn in this frame, so the marks that keep times start again.
+    fn forget_marks(&self, slot: usize) {
+        self.fights.forget(slot);
+        self.fields.forget(slot);
     }
 
     /// The table with nothing on it at `now`, in nanoseconds: the cloth and its ambient layer.

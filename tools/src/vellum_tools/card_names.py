@@ -81,8 +81,7 @@ RUST_VOCABULARY_TYPES: tuple[str, ...] = (
     "Shaped",
     "Subtype",
 )
-# These type names also occur as card identifiers. Review their import sources separately
-# so that a grouped import from a card module or a different enum still counts.
+# These type names are also card identifiers, so only imports from these modules are vocabulary.
 RUST_TYPE_MODULES: dict[str, str] = {
     "Status": r"crate|super|(?:crate::)?protocol|vellum_session|vellum_view",
     "Regeneration": r"crate|(?:crate::)?effect|terms|vellum_card",
@@ -97,6 +96,7 @@ RUST_REVIEWED_VARIANTS: dict[str, tuple[str, ...]] = {
     "CastingOption": ("Replicate",),
     "CastStep": ("Replicate",),
     "Continuous": ("Regeneration",),
+    "Counter": ("Charge",),
     "OptionKind": ("Replicate",),
     "PaidCost": ("Replicate",),
     "Payload": ("Regeneration",),

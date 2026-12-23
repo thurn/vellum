@@ -381,6 +381,7 @@ impl Display for Tally {
                     CounterAction::Plain => "",
                     CounterAction::Amass => " (amass)",
                     CounterAction::Earthbend => " (earthbend)",
+                    CounterAction::Station => " (station)",
                 };
                 write!(f, "{} {} {count}{kind}", Named(object), wire(counter))
             }

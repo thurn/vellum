@@ -25,6 +25,9 @@ pub enum CounterAction {
     Plain,
     Amass,
     Earthbend,
+    /// A station ability of the permanent that took them (CR 702.184a). A script says it of a
+    /// step, and no event does.
+    Station,
 }
 
 impl CounterAction {

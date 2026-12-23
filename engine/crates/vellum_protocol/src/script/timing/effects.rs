@@ -26,13 +26,14 @@ pub(super) fn effects_for(
     let band = band_of(act, found, before).map(|band| data.strike(band));
     let duration = band.map_or_else(|| data.timing(act.verb(), case).duration, |b| b.duration);
     let mut effects = effects_in(act, case, responsible, duration, band);
-    if case == Some("crew resolves") {
-        let vehicle = cases::crew_source(act, found);
-        for effect in &mut effects {
-            effect.on = vehicle;
-        }
-    } else if case == Some("spell copy") {
-        let source = cases::spell_copy_source(act, responsible, found);
+    // These play on a permanent or a spell that the step's own subject came from.
+    let source = match case {
+        Some("crew resolves") => Some(cases::crew_source(act, found)),
+        Some("station activated") => Some(cases::station_activated(act, found)),
+        Some("spell copy") => Some(cases::spell_copy_source(act, responsible, found)),
+        _ => None,
+    };
+    if let Some(source) = source {
         for effect in &mut effects {
             effect.on = source;
         }

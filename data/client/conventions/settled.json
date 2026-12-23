@@ -685,6 +685,11 @@
       "recording": "mayhem-discard",
       "at": "prompt:3",
       "shows": "card \"Raging Goblinoids\" hand.yours"
+    },
+    "Station and the station threshold": {
+      "recording": "station-pick",
+      "at": "end",
+      "shows": "text \"Tap a creature to add charge counters equal to its power.\""
     }
   }
 }

@@ -15,6 +15,7 @@ use vellum_protocol::protocol::{ObjectId, PlayerView, RefusalView, Refused, Side
 
 mod permission;
 mod place;
+mod station;
 mod view;
 use place::place_inspector_corner;
 pub use view::*;

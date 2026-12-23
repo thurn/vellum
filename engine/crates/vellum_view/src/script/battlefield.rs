@@ -3,7 +3,7 @@
 use super::build::Builder;
 use super::moves::{counted, set_counters};
 use super::{Act, Fact, Subject, Tally};
-use crate::protocol::{Counter, CounterAction, DesignationView, ObjectId};
+use crate::protocol::{Counter, CounterAction, DesignationView, ObjectId, StackItem};
 
 impl Builder<'_> {
     /// The next event can already use the new slot, even if the token leaves before
@@ -45,6 +45,20 @@ impl Builder<'_> {
         );
     }
 
+    /// Whether `cause` is a station ability of the permanent in `slot`.
+    fn stations(&self, cause: Option<Subject>, slot: ObjectId) -> bool {
+        let Some(Subject::Ability { id }) = cause else {
+            return false;
+        };
+        self.table.stack.iter().any(|entry| {
+            entry.id == Some(id)
+                && matches!(
+                    entry.item,
+                    StackItem::Ability { station: true, source: Some(source), .. } if source == slot
+                )
+        })
+    }
+
     pub(super) fn counters(
         &mut self,
         slot: ObjectId,
@@ -59,7 +73,7 @@ impl Builder<'_> {
         };
         let had = counted(&object.counters, counter);
         let count = had.saturating_add(by).max(0);
-        set_counters(&mut object.counters, counter, count);
+        set_counters(&mut object, counter, count);
         // The counter's own change to its creature shows with it
         // ([CR 122.1a](https://yawgatog.com/resources/magic-rules/#R1221a): "A +X/+Y counter
         // on a creature ... adds X to that object's power and Y to that object's toughness.
@@ -73,6 +87,11 @@ impl Builder<'_> {
             pt.power = pt.power.saturating_add(each);
             pt.toughness = pt.toughness.saturating_add(each);
         }
+        let action = if by > 0 && counter == Counter::Charge && self.stations(cause, slot) {
+            CounterAction::Station
+        } else {
+            action
+        };
         let tally = Tally::Counters {
             counter,
             object,

@@ -21,6 +21,7 @@ fixed in the same session. Newest first.
   collects the subtypes a game's cards can give read only continuous effects of
   a resolving instruction, not the changes a permanent enters with. Guard:
   Xu-Ifit's scenario, which checks the subtype.
+
 - **Manual payment reached a question with no option.** Paying by hand with
   Gaea's Cradle beside creatures that sacrifice themselves for mana, the player
   was offered the sacrifice while the rest of the cost still needed the Cradle

@@ -16,15 +16,17 @@ use super::{SceneObject, Table};
 use crate::faces::Faces;
 use crate::table::labels::{COPY_NOTE, FACE_NOTE, LOADING, OVERLAPPED, PHASED_OUT, PICKED, TAPPED};
 use crate::table::look::{Dress, Look};
-use crate::table::{Place, badges, hands, loading, own, water};
+use crate::table::{Place, badges, hands, loading, own, station, water};
 
 /// A card to write: its object, its current record, whether it is under way with its state
-/// bits, and the pose of a box that holds it with whether it rests in its slot.
+/// bits, the pose of a box that holds it with whether it rests in its slot, and the field it
+/// stands in while it is stationed.
 type Drawn<'a> = (
     &'a SceneObject,
     &'a ObjectView,
     (bool, u32),
     (Option<Pose>, bool, (bool, Option<u64>)),
+    Option<station::Field>,
 );
 
 /// The flags shared by a card in its slot and the same card held up for inspection.
@@ -68,7 +70,7 @@ impl Table {
     pub(super) fn write_card(
         &self,
         slot: usize,
-        (object, shown, (under_way, mut state), (held_at, landed, left_stack)): Drawn<'_>,
+        (object, shown, (under_way, mut state), (held_at, landed, left_stack), field): Drawn<'_>,
         (shown_view, faces, spell): (&PlayerView, &Faces, OnStack),
         (back, dress, waiting): (u16, &Dress<'_>, bool),
         builder: &mut FrameBuilder,
@@ -158,6 +160,9 @@ impl Table {
         );
         if spell.waterbends {
             water::ring(slot, (&look, &self.data.own), (dress.now, band), builder);
+        }
+        if let Some(field) = field {
+            station::write(field, (&look, &self.data.own), band, builder);
         }
         if let Some(really) = shown.really.as_deref() {
             builder.annotate(at, COPY_NOTE, really);

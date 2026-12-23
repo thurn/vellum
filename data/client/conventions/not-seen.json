@@ -141,7 +141,7 @@
       "at": "end",
       "shows": "text \"Choose one additional cost\""
     },
-    "Words: station and blight": {
+    "Words: blight and Power-up": {
       "recording": "wild-unraveling/blights-one-creature-with-both-counters-1",
       "at": "end",
       "shows": "text \"Blight 2\""
@@ -686,11 +686,6 @@
       "recording": "trove-tracker/encore-makes-a-hasty-copy-that-attacks-and-is-sacrificed-at-the-end-step",
       "at": "end",
       "shows": "the encore copy attacking"
-    },
-    "Station and the station threshold": {
-      "recording": "warmaker-gunship/stationed-twice-by-3-power-creatures-is-a-43-flier-1",
-      "at": "end",
-      "shows": "card \"Warmaker Gunship\" battlefield.yours.creatures"
     },
     "Job select": {
       "recording": "warriors-sword/arrives-with-a-hero-warrior-it-is-attached-to",

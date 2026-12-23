@@ -170,6 +170,14 @@ impl Label {
         label
     }
 
+    /// The charge counters on the plate of a permanent with a station symbol.
+    #[must_use]
+    pub fn station(count: u64) -> Self {
+        let mut label = Self::default();
+        label.unsigned_with_tone(count, badge::COUNT_INK, Tone::Printed);
+        label
+    }
+
     /// A Roman numeral assembled from the badge atlas's letter glyphs.
     #[must_use]
     pub fn roman(mut chapter: u8, ink: [u8; 4]) -> Self {
@@ -403,7 +411,9 @@ pub fn counters(object: &ObjectView) -> impl Iterator<Item = Disc> + '_ {
     let others = object
         .counters
         .iter()
-        .filter(move |counter| Some(counter.kind) != plaqued && counter.count != 0);
+        .filter(move |counter| Some(counter.kind) != plaqued && counter.count != 0)
+        // The station plate counts these.
+        .filter(|counter| counter.kind != Counter::Charge || object.station.is_none());
     loyalty.chain(others).map(|counter| {
         let (ink, sign) = match counter.kind {
             Counter::PlusOne => (color::STAT_UP, Some(Sign::Plus)),

@@ -15,6 +15,7 @@ mod shapes;
 mod shared;
 mod shorthand;
 mod stack;
+mod station;
 mod table;
 mod tables;
 mod targets;
@@ -30,6 +31,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     combat::COMBAT,
     commander::COMMANDER,
     stack::STACK,
+    station::STATION,
     targets::TARGETS,
     choices::CHOICES,
     costs::COSTS,

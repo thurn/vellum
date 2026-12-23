@@ -298,6 +298,15 @@ fn dispatch_vfx(in: VfxOut) -> vec4<f32> {
         case VFX_WEB: {
             return shade_web(uv, time_s, seed, aspect, tint);
         }
+        case VFX_STATION_FIELD: {
+            return shade_station_field(uv, time_s, aspect, tint);
+        }
+        case VFX_STATION_UNFOLD: {
+            return shade_station_unfold(uv, time_s, aspect, tint);
+        }
+        case VFX_STATION_FILL: {
+            return shade_station_fill(uv, time_s, seed, aspect, tint);
+        }
         default: {
             return vec4<f32>(0.0);
         }
@@ -420,7 +429,7 @@ fn vfx_bloom_gain(kind: u32, style: u32) -> f32 {
         case VFX_FIRE_BURST, VFX_FIRE_RING: {
             return BLOOM_GAIN_FIRE;
         }
-        case VFX_ESCAPE: {
+        case VFX_ESCAPE, VFX_STATION_FIELD, VFX_STATION_UNFOLD, VFX_STATION_FILL: {
             return 0.2;
         }
         case VFX_SHUFFLE: {
