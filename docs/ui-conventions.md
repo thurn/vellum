@@ -655,6 +655,21 @@ restore the old behavior.
   foam curls round the left of its place, from the lower right to the upper
   right, for about 0.8 s (Z7v8MeRXmR0 5:43.7, Z7v8MeRXmR0 6:41.6, Z7v8MeRXmR0
   6:44.0, Z7v8MeRXmR0 7:29.5, Z7v8MeRXmR0 7:31.2).
+- **Abilities gained and lost.** A permanent wears a small light-blue tile at
+  its lower left for each ability it gained, such as flying, hexproof,
+  indestructible or defender, and for "can't attack" and "can't block" from an
+  Aura, an Equipment or a resolved effect. A keyword it prints and has lost
+  wears a grey tile with a red stroke across the icon. Tiles that don't fit
+  beside the power and toughness go in a row above. A tile leaves when the
+  change ends. Permanents pile together only when their tiles are the same. When
+  Freestrider Aces gives a creature first strike and vigilance, two light-blue
+  square icons appear at the card's lower left, left of its power and toughness,
+  and stay through combat. Zack Fair's indestructible shows the same way as one
+  light-blue shield. Arena also shows an icon for each printed ability, because
+  its table cards show no rules text. No recording we read shows a creature
+  losing a printed keyword. Vellum's table cards print their keywords, so only
+  what differs from the print is marked, and a lost one is struck through
+  because the card still prints it (VXnx3DA7NkQ 36:31.0, SKdweFR8E9s 1:09:33.0).
 - **Additional costs.** A chooser that lowers the mana to pay (Delve) opens
   before mana taps, over every card of the graveyard, titled "Delve" with "Each
   card you exile from your graveyard pays for {1}" under it, and with "Submit"
@@ -735,22 +750,21 @@ restore the old behavior.
   the battlefield tapped under your control." ("Opponent's control" for the
   other seat), and a prompt that targets it calls it the land's ability. The
   plate is titled "Earthbend". The land shows its power and toughness once it is
-  in the creatures' row, where Arena shows them as the counters arrive, and
-  Vellum shows no haste icon, as its cards print their keywords. The target
-  prompt reads "Target a land you control." with Submit 0. As the ability
-  resolves, the Forest takes its counters and power and toughness in the lands'
-  row, a white flash covers it, and tall brown stones stand behind its top edge
-  for about 0.8 s. The stones sink, the land slides to the creatures' row in
-  about 0.3 s with its counter, and a second, smaller group of stones follows it
-  and crumbles over about 0.7 s (the clip shows the opponent's seat). The
-  earthbent Windswept Heath stands in the creature row with a blue +1/+1 counter
-  disc, a 1/1 plaque, and a haste icon beside an amber earthbend badge at the
-  lower left. Sacrificed, it bursts in light and a stack plate titled
-  "Earthbend" with the land's art and the words "When this dies or is exiled,
-  return it to the battlefield tapped under <player>'s control." goes above the
-  land's own ability (IACoyoys7w8 6:43.5, IACoyoys7w8 6:55.0, IEXcjBn3BXk
-  57:06.0, IEXcjBn3BXk 57:07.5, Z7v8MeRXmR0 6:05.8, Z7v8MeRXmR0 6:06.8,
-  Z7v8MeRXmR0 8:29.0).
+  in the creatures' row, where Arena shows them as the counters arrive, and it
+  wears the tile of the haste it gained. The target prompt reads "Target a land
+  you control." with Submit 0. As the ability resolves, the Forest takes its
+  counters and power and toughness in the lands' row, a white flash covers it,
+  and tall brown stones stand behind its top edge for about 0.8 s. The stones
+  sink, the land slides to the creatures' row in about 0.3 s with its counter,
+  and a second, smaller group of stones follows it and crumbles over about 0.7 s
+  (the clip shows the opponent's seat). The earthbent Windswept Heath stands in
+  the creature row with a blue +1/+1 counter disc, a 1/1 plaque, and a haste
+  icon beside an amber earthbend badge at the lower left. Sacrificed, it bursts
+  in light and a stack plate titled "Earthbend" with the land's art and the
+  words "When this dies or is exiled, return it to the battlefield tapped under
+  <player>'s control." goes above the land's own ability (IACoyoys7w8 6:43.5,
+  IACoyoys7w8 6:55.0, IEXcjBn3BXk 57:06.0, IEXcjBn3BXk 57:07.5, Z7v8MeRXmR0
+  6:05.8, Z7v8MeRXmR0 6:06.8, Z7v8MeRXmR0 8:29.0).
 - **An exalted trigger.** Each exalted trigger goes on the stack as its source's
   ability card with the plate text "Exalted" alone, without the reminder. Two
   exalted permanents put two cards on the stack, one after the other. The

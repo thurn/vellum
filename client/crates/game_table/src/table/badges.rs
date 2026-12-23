@@ -7,6 +7,7 @@
 //! as views introduce them. The frame places their glyphs without allocating. See `tags`
 //! for a permanent's chosen value and copy label.
 
+mod abilities;
 pub mod discs;
 mod named;
 mod plaque;
@@ -114,6 +115,8 @@ pub struct Badges {
     monstrous: Option<Sprite>,
     saddled: Option<Sprite>,
     chain: Option<Sprite>,
+    /// Where it holds the icons of the ability tiles.
+    abilities: abilities::AbilitySprites,
     /// Where the atlas holds the marks of stun and shield counters' discs.
     stun: Option<Sprite>,
     shield: Option<Sprite>,
@@ -228,6 +231,7 @@ impl Badges {
                 *dst = Some(Sprite { page, rect: c.rect });
             }
         }
+        self.abilities.add(page, cells);
         for (layer, dst) in spinner::CARD_LAYERS.iter().zip(&mut self.spinner) {
             if let Some(c) = cells
                 .iter()
@@ -452,6 +456,7 @@ impl Badges {
             }
         }
         foot.x += taken;
+        self.write_abilities(object, &mut foot, (card, on), &mut left, builder);
         if let Some(line) = self.tags.copy(object).filter(|_| on.show_copy_label) {
             self.foot_label(line, &mut foot, (card, on), builder);
         }

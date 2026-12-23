@@ -62,6 +62,30 @@ const MARK_ICONS: [(&str, IconId); 12] = [
     ("D20", icons::D20),
 ];
 
+/// The names of the ability tiles' icons, in the order of `AbilityIcon::ALL`.
+const ABILITY_NAMES: [&str; 20] = [
+    "Flying",
+    "Reach",
+    "First St.",
+    "Double St.",
+    "Vigilance",
+    "Haste",
+    "Trample",
+    "Menace",
+    "Lifelink",
+    "Death.",
+    "Hexproof",
+    "Shroud",
+    "Indestr.",
+    "Protect.",
+    "Defender",
+    "No Attack",
+    "No Block",
+    "Evasion",
+    "Other",
+    "Lost",
+];
+
 const PHASE_NAMES: [&str; 5] = ["Begin", "Main 1", "Combat", "Main 2", "End"];
 
 const STEP_NAMES: [&str; 12] = [
@@ -114,11 +138,19 @@ pub(super) fn view(card: Card, input: &Inputs) -> Element {
         .child(preferences::heading(
             icons::SHIELD,
             &words.format(&Msg::screen_amethyst_icons_marks()),
-            [grid(
-                MARK_ICONS
-                    .into_iter()
-                    .map(|(name, id)| tile(name, id, color::HEADING)),
-            )],
+            [
+                grid(
+                    MARK_ICONS
+                        .into_iter()
+                        .map(|(name, id)| tile(name, id, color::HEADING)),
+                ),
+                grid(
+                    ABILITY_NAMES
+                        .into_iter()
+                        .zip(icons::AbilityIcon::ALL)
+                        .map(|(name, ability)| tile(name, ability.id(), color::HEADING)),
+                ),
+            ],
         ))
         .child(preferences::heading(
             icons::GLOBE,

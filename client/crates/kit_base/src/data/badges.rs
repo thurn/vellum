@@ -26,6 +26,7 @@ pub struct BadgeTuning {
     #[serde(default)]
     pub progress: ProgressBadge,
     pub lock: LockBadge,
+    pub ability: AbilityTile,
     pub count: CountBadge,
     pub note: NoteTag,
     pub copy: CopyTag,
@@ -186,6 +187,22 @@ pub struct LockBadge {
     pub padding_left: f32,
     #[serde(deserialize_with = "nonnegative")]
     pub padding_right: f32,
+    #[serde(deserialize_with = "nonnegative")]
+    pub radius: f32,
+    #[serde(deserialize_with = "nonnegative")]
+    pub border: f32,
+}
+
+/// The tile of an ability a permanent gained or lost, on the foot of the card's left edge.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct AbilityTile {
+    #[serde(deserialize_with = "positive")]
+    pub size: f32,
+    #[serde(deserialize_with = "positive")]
+    pub icon: f32,
+    #[serde(deserialize_with = "nonnegative")]
+    pub gap: f32,
     #[serde(deserialize_with = "nonnegative")]
     pub radius: f32,
     #[serde(deserialize_with = "nonnegative")]

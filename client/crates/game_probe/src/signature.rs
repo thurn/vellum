@@ -466,6 +466,13 @@ fn object_shape(object: &ObjectView, words: &mut Words) -> Value {
             .collect::<Vec<_>>(),
         named_badges,
         object.keywords.len(),
+        // Each ability gained or lost wears a tile of its own (`table::badges`).
+        object
+            .ability_changes
+            .iter()
+            .filter(|change| change.lost)
+            .count(),
+        object.ability_changes.len(),
         object.saga_chapters,
         object.class_level(),
         object.renowned,

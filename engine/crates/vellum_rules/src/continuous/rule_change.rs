@@ -511,7 +511,11 @@ fn defender_condition(what: Governed) -> Option<Filter> {
 /// Whether an effect of a resolved spell or ability in force on the creature in `slot` makes one
 /// of `rules` of it: a restriction on attacking (see CR 508.1c) or on blocking (see CR 509.1b).
 /// The effect names the creature it targeted, so it follows that creature to a new controller.
-fn restricted_by_an_effect<L: Layout>(s: &State<L>, slot: L::Slot, rules: Rules) -> bool {
+pub(super) fn restricted_by_an_effect<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    rules: Rules,
+) -> bool {
     !rules.is_empty()
         && !s
             .effect_rules_on(s.object_ref(slot))

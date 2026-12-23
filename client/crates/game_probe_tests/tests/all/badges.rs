@@ -390,3 +390,67 @@ fn a_station_plate_counts_the_charge_counters_and_no_disc_does() {
         }
     }
 }
+
+/// Gained and lost abilities each wear a tile, clear of the plaque and of each other, however
+/// many there are. The generic checks see the card as one element and would miss an overlap.
+#[test]
+fn gained_and_lost_abilities_wear_tiles_clear_of_the_plaque() {
+    use kit_ui::widgets::icons::AbilityIcon;
+    use vellum_protocol::protocol::{
+        AbilityChange, CardType, MarkedAbility, PowerToughness, Side, ZoneName,
+    };
+    use vellum_protocol::testing::ViewBuilder;
+
+    let change = |ability, lost| AbilityChange { ability, lost };
+    let mut view = ViewBuilder::new();
+    let permanent = view.card(ZoneName::Battlefield, Side::YOU, "Wetland Sambar");
+    permanent.types = vec![CardType::Creature];
+    permanent.pt = Some(PowerToughness {
+        power: 2,
+        toughness: 1,
+    });
+    permanent.ability_changes = vec![
+        change(MarkedAbility::Hexproof, false),
+        change(MarkedAbility::Indestructible, false),
+        change(MarkedAbility::CantBlock, false),
+        change(MarkedAbility::Flying, true),
+    ];
+    let drawn = [
+        AbilityIcon::Hexproof,
+        AbilityIcon::Indestructible,
+        AbilityIcon::CantBlock,
+        AbilityIcon::Flying,
+        AbilityIcon::Lost,
+    ];
+    let cells: Vec<IconCell> = (1..)
+        .zip(drawn)
+        .map(|(x, ability)| IconCell {
+            icon: ability.id(),
+            size: LOCK_SIDE,
+            rect: [x * 48, 0, 48, 48],
+            shadow: 0,
+        })
+        .collect();
+    for (width, height) in [(1728.0, 1117.0), (393.0, 852.0)] {
+        let mut show = badged(
+            Show::new(Table::new(crate::test_data::data(), window(width, height))),
+            &view.update(),
+        );
+        show.badges_mut().add_icons(3, &cells);
+        let mut scratch = empty_frame();
+        let frame = frame(&mut show, &mut scratch, 1_000 * MS);
+        assert_badges(
+            &frame,
+            &show,
+            &[(0, "2/1"), (0, ""), (0, ""), (0, ""), (0, "")],
+        );
+        let icons: Vec<u16> = table_records(&frame, Material::Icon)
+            .into_iter()
+            .map(|(x, _)| x)
+            .collect();
+        for (nth, ability) in (1..).zip(drawn) {
+            let count = icons.iter().filter(|&&x| x == nth * 48).count();
+            assert_eq!(count, 1, "{ability:?} is drawn once");
+        }
+    }
+}

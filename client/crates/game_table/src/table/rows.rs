@@ -402,6 +402,8 @@ fn same_pile_face(a: &ObjectView, b: &ObjectView) -> bool {
         && a.summoning_sick == b.summoning_sick
         && a.types == b.types
         && a.pt == b.pt
+        // One that gained flying is not under or over one that didn't.
+        && a.ability_changes == b.ability_changes
         && a.saga_chapters == b.saga_chapters
         && a.station == b.station
         // A suspected creature is not under or over one that isn't, and so on.

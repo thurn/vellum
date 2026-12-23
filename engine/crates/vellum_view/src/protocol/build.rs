@@ -21,6 +21,7 @@ use super::{
     game_events, halt_view, outcome_view, own_number, stack_item,
 };
 
+mod ability_changes;
 mod objects;
 pub(super) mod players;
 
@@ -607,6 +608,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
                 .map(|&(_, k)| k)
                 .collect()
         }),
+        ability_changes: ability_changes::of(t, obs, slot),
         devotion: objects::devotion(t, obs, slot),
         station: objects::station(t, obs, slot),
         condition_progress: super::progress::of(t, obs, slot),

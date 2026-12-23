@@ -59,6 +59,13 @@
     "radius": 0.9,
     "border": 0.1
   },
+  "ability": {
+    "size": 1.8,
+    "icon": 1.4,
+    "gap": 0.15,
+    "radius": 0.4,
+    "border": 0.1
+  },
   "count": {
     "right": 0.15,
     "top": 0.15,

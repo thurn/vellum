@@ -99,6 +99,86 @@ pub const fn pad_icon(button: PadButton) -> IconId {
     IconId(PAD_FIRST + button as u16)
 }
 
+/// The glyph on the tile of an ability that a permanent gained or lost (`table::badges`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[repr(u8)]
+pub enum AbilityIcon {
+    /// A spread wing.
+    Flying,
+    /// An arrow rising to a bar.
+    Reach,
+    /// One sword.
+    FirstStrike,
+    /// Two crossed swords.
+    DoubleStrike,
+    /// An open eye.
+    Vigilance,
+    /// Two chevrons pointing ahead.
+    Haste,
+    /// An arrow breaking through a line.
+    Trample,
+    /// A horned mask.
+    Menace,
+    /// A heart.
+    Lifelink,
+    /// A skull.
+    Deathtouch,
+    /// A hexagon inside another.
+    Hexproof,
+    /// A hooded cloak.
+    Shroud,
+    /// A solid shield around a gem.
+    Indestructible,
+    /// A round shield with a cross.
+    Protection,
+    /// A castle tower.
+    Defender,
+    /// A sword beside a cross.
+    CantAttack,
+    /// A shield with a cross cut out of it.
+    CantBlock,
+    /// An arrow passing over a block.
+    Evasion,
+    /// A four-pointed star.
+    Other,
+    /// A stroke drawn across a lost ability's icon.
+    Lost,
+}
+
+/// The first of the ability tiles' icons, one for each of `AbilityIcon::ALL` in its order.
+const ABILITY_FIRST: u16 = PAD_FIRST + PadButton::ALL.len() as u16;
+
+impl AbilityIcon {
+    pub const ALL: [AbilityIcon; 20] = [
+        AbilityIcon::Flying,
+        AbilityIcon::Reach,
+        AbilityIcon::FirstStrike,
+        AbilityIcon::DoubleStrike,
+        AbilityIcon::Vigilance,
+        AbilityIcon::Haste,
+        AbilityIcon::Trample,
+        AbilityIcon::Menace,
+        AbilityIcon::Lifelink,
+        AbilityIcon::Deathtouch,
+        AbilityIcon::Hexproof,
+        AbilityIcon::Shroud,
+        AbilityIcon::Indestructible,
+        AbilityIcon::Protection,
+        AbilityIcon::Defender,
+        AbilityIcon::CantAttack,
+        AbilityIcon::CantBlock,
+        AbilityIcon::Evasion,
+        AbilityIcon::Other,
+        AbilityIcon::Lost,
+    ];
+
+    /// The icon's id. Its artwork is [`LOCK_SIDE`] wide in the atlas, as a corner badge's is.
+    #[must_use]
+    pub const fn id(self) -> IconId {
+        IconId(ABILITY_FIRST + self as u16)
+    }
+}
+
 /// The corner badges' icons and the counter marks, each drawn at [`LOCK_SIDE`].
 pub const CORNER_MARKS: [IconId; 12] = [
     LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED, WEB, AIRBEND, MAYHEM,
@@ -142,7 +222,7 @@ pub const fn atlas_size(icon: IconId) -> u16 {
         D20_SIDE
     } else if icon.0 == CARET_RIGHT.0 {
         CARET_SIDE
-    } else if is_corner_mark(icon) {
+    } else if is_corner_mark(icon) || is_ability(icon) {
         LOCK_SIDE
     } else if icon.0 >= PHASES[0].0 && icon.0 <= PHASES[4].0 {
         PHASE_SIDE
@@ -165,6 +245,11 @@ const fn is_corner_mark(icon: IconId) -> bool {
         i += 1;
     }
     false
+}
+
+/// Whether `icon` is one of [`AbilityIcon`]'s.
+const fn is_ability(icon: IconId) -> bool {
+    icon.0 >= ABILITY_FIRST && icon.0 < ABILITY_FIRST + AbilityIcon::ALL.len() as u16
 }
 
 /// The step icons from id 11, filled and outlined in turn, offset by `outlined`.

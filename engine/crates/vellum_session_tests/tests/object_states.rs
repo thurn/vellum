@@ -6,6 +6,7 @@ use crate::common::fixtures::{
     COPY_MERGED_CREATURE, GEMRAZER_OVER_FACE_DOWN_CARD, GEMRAZER_UNDER_CREATURE, TEFERIS_PROTECTION,
 };
 use vellum_cards::names;
+use vellum_cards::props::Prop;
 use vellum_engine::TurnStep;
 use vellum_scenario::prelude::{ME, Resolve, advance_to};
 use vellum_scenario::{P0, P1, Permanent, Scenario};
@@ -97,6 +98,54 @@ fn both_seats_see_which_station_symbols_are_reached() {
         assert_eq!(station(SAWSHIP), StationView::of(3, [3]));
         assert!(station(SAWSHIP).unwrap().reached() && !station(GUNSHIP).unwrap().reached());
         assert_eq!(station(names::SAVANNAH_LIONS), None);
+    }
+}
+
+/// A flier that gained defender and lost flying, and a creature that can neither attack nor
+/// block, say so to both seats. A creature with no change says nothing, and neither does one
+/// whose own card prints the keyword.
+#[test]
+fn both_seats_see_the_abilities_a_creature_gained_and_lost() {
+    use vellum_session::protocol::{AbilityChange, MarkedAbility};
+
+    const AURAS: Scenario = Scenario::new("a flier loses its abilities, another can't fight")
+        .battlefield(
+            P0,
+            &[names::ISLAND, names::ISLAND, names::PLAINS, names::PLAINS],
+        )
+        .battlefield(P1, &[Prop::Flier, Prop::Vanilla, names::ORNITHOPTER])
+        .hand(P0, &[names::SPIDER_MAN_NO_MORE, names::PACIFISM])
+        .actions(&[
+            ME.casts(names::SPIDER_MAN_NO_MORE),
+            ME.targets(Prop::Flier),
+            Resolve,
+            ME.casts(names::PACIFISM),
+            ME.targets(Prop::Vanilla),
+            Resolve,
+        ]);
+    let gained = |ability| AbilityChange {
+        ability,
+        lost: false,
+    };
+    let lost = AbilityChange {
+        ability: MarkedAbility::Flying,
+        lost: true,
+    };
+    let views = common::views(&AURAS, |_, _, _| {});
+    for view in views.last().expect("the scenario has views") {
+        let changes = |name| &named(view, name)[0].ability_changes[..];
+        assert_eq!(
+            changes(Prop::Flier),
+            [gained(MarkedAbility::Defender), lost]
+        );
+        assert_eq!(
+            changes(Prop::Vanilla),
+            [
+                gained(MarkedAbility::CantAttack),
+                gained(MarkedAbility::CantBlock),
+            ]
+        );
+        assert_eq!(changes(names::ORNITHOPTER), []);
     }
 }
 

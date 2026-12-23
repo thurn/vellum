@@ -12,11 +12,13 @@ use super::{
     PlayerDesignation, Players, ProposalView, Side, Step, StopsSetting, TargetRef, ZoneName,
 };
 
+mod ability_changes;
 mod battle;
 mod designations;
 mod exile;
 mod station;
 
+pub use ability_changes::{AbilityChange, MarkedAbility};
 pub use designations::{DesignationView, LevelBar};
 pub use exile::{CastDuration, ExileCastKind, ExileStatus};
 pub use station::{StationSymbol, StationView};
@@ -452,6 +454,10 @@ pub struct ObjectView {
     /// 6: Ability-adding effects, keyword counters, ability-removing effects, and effects that
     /// say an object can't have an ability are applied"), so one gained this turn shows.
     pub keywords: Vec<Keyword>,
+    /// On the battlefield: the abilities it has gained and lost, which its printed text does
+    /// not show and the table marks. Gained ones come first, each in [`MarkedAbility`]'s order.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub ability_changes: Vec<AbilityChange>,
     /// A face-down permanent's "Ward {2}", told to both players (CR 702.21a).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub ward: Option<String>,

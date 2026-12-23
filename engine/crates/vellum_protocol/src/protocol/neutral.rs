@@ -122,6 +122,7 @@ impl ObjectView {
             copy_pt: None,
             copy_name: None,
             keywords: Vec::new(),
+            ability_changes: Vec::new(),
             ward: None,
             devotion: None,
             station: None,

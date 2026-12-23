@@ -695,6 +695,11 @@
       "recording": "station-pick",
       "at": "end",
       "shows": "text \"Tap a creature to add charge counters equal to its power.\""
+    },
+    "Abilities gained and lost": {
+      "recording": "spectacular-spider-man/ability-0",
+      "at": "end",
+      "shows": "card \"Spectacular Spider-Man\" battlefield.yours.creatures"
     }
   }
 }

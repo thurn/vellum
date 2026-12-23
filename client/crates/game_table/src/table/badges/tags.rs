@@ -242,16 +242,18 @@ impl Tags {
     }
 }
 
-/// Where the next label at a card's foot goes, in millimetres from the face's middle.
+/// Where the next label or tile at a card's foot goes, in millimetres from the face's middle.
 pub(super) struct Foot {
-    /// Where a row of labels starts.
+    /// Where a row starts.
     start: f32,
-    /// The next label's left edge.
+    /// The next one's left edge.
     pub x: f32,
     /// Where the room at the foot ends, at the plaque.
     end: f32,
-    /// How many rows above the foot the next label is.
-    row: u8,
+    /// The bottom of the current row above the plaque's top, or none in the row at the foot.
+    raised: Option<f32>,
+    /// The height of the tallest one in the current row.
+    tall: f32,
 }
 
 impl Foot {
@@ -260,21 +262,29 @@ impl Foot {
             start,
             x: start,
             end,
-            row: 0,
+            raised: None,
+            tall: 0.0,
         }
     }
 
-    /// The left edge and row of a label `width` wide, `gap` before the one after it. One that
+    /// The left edge of a label or tile of `size`, `gap` before the one after it, and how far
+    /// above the plaque's top its middle is, or none for one in the row at the foot. One that
     /// would run into the plaque, or past the card's edge at `edge` above it, starts a row above.
-    fn next(&mut self, width: f32, gap: f32, edge: f32) -> (f32, u8) {
-        let end = if self.row == 0 { self.end } else { edge };
-        if self.x + width > end && (self.row == 0 || self.x > self.start) {
+    fn next(&mut self, size: Vec2, gap: f32, edge: f32) -> (f32, Option<f32>) {
+        let end = if self.raised.is_none() {
+            self.end
+        } else {
+            edge
+        };
+        if self.x + size.x > end && (self.raised.is_none() || self.x > self.start) {
             self.x = self.start;
-            self.row += 1;
+            self.raised = Some(self.raised.map_or(0.0, |bottom| bottom + self.tall) + gap);
+            self.tall = 0.0;
         }
         let x = self.x;
-        self.x += width + gap;
-        (x, self.row)
+        self.x += size.x + gap;
+        self.tall = self.tall.max(size.y);
+        (x, self.raised.map(|bottom| bottom + size.y / 2.0))
     }
 }
 
@@ -290,15 +300,20 @@ impl Badges {
     ) {
         let gap = self.tuning().copy.padding_x * self.em();
         let size = self.copy_size(line);
-        let (x, row) = foot.next(size.x, gap, -foot.start);
-        if row == 0 {
-            let _ = self.copy_label(line, x, (card, on), builder);
-            return;
-        }
-        let plaque = self.tuning().plaque;
-        let above = -self.sizes().card.height / 2.0 + (plaque.bottom + plaque.height) * self.em();
-        let middle = above + gap + size.y / 2.0 + f32::from(row - 1) * (size.y + gap);
-        let _ = self.copy_label_at(line, Vec2::new(x, middle), (card, on), builder);
+        let at = self.foot_place(size, gap, foot);
+        let _ = self.copy_label_at(line, at, (card, on), builder);
+    }
+
+    /// Takes the next place at `foot` for a label or tile of `size`, `gap` before the one after
+    /// it: its left edge and its middle's height, in millimetres from the face's middle.
+    pub(super) fn foot_place(&self, size: Vec2, gap: f32, foot: &mut Foot) -> Vec2 {
+        let (x, raised) = foot.next(size, gap, -foot.start);
+        let (counter, plaque) = (self.tuning().counter, self.tuning().plaque);
+        let middle = match raised {
+            None => (counter.bottom + counter.height / 2.0) * self.em(),
+            Some(raised) => (plaque.bottom + plaque.height) * self.em() + raised,
+        };
+        Vec2::new(x, middle - self.sizes().card.height / 2.0)
     }
 
     /// Writes a copy's label, `line`, onto `card` with its left edge `x` millimetres from the
@@ -556,12 +571,13 @@ mod tests {
     #[test]
     fn a_label_with_no_room_beside_the_plaque_goes_above_it() {
         let mut foot = Foot::new(-10.0, 0.0);
-        let mut place = |width| foot.next(width, 1.0, 10.0);
-        assert_eq!(place(4.0), (-10.0, 0));
-        assert_eq!(place(5.0), (-5.0, 0));
-        assert_eq!(place(8.0), (-10.0, 1));
-        assert_eq!(place(11.0), (-1.0, 1));
-        assert_eq!(place(3.0), (-10.0, 2));
+        let mut place = |width, height| foot.next(Vec2::new(width, height), 1.0, 10.0);
+        assert_eq!(place(4.0, 2.0), (-10.0, None));
+        assert_eq!(place(5.0, 2.0), (-5.0, None));
+        assert_eq!(place(8.0, 2.0), (-10.0, Some(2.0)));
+        assert_eq!(place(11.0, 4.0), (-1.0, Some(3.0)));
+        // The next row clears the taller of the two, whose top is 5 above the plaque.
+        assert_eq!(place(3.0, 2.0), (-10.0, Some(7.0)));
     }
 
     #[test]

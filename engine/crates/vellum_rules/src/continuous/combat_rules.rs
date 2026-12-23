@@ -12,7 +12,7 @@
 
 use vellum_card::{Governed, Keywords, ManaCost, Objects, Words};
 
-use super::rule_change::{maker_of, object_rules, own_condition_holds};
+use super::rule_change::{maker_of, object_rules, own_condition_holds, restricted_by_an_effect};
 
 mod blocked_by;
 use crate::filter::Evaluate;
@@ -103,6 +103,37 @@ pub(crate) fn attached_ban<L: Layout>(
         .filter(|&id| t.rule(id).what.about() == Some(Objects::AttachedTo))
         .fold(Rules::NONE, Rules::with);
     !about_attached.is_empty() && attached_ban_in_force(s, t, slot, about_attached)
+}
+
+/// Which parts of combat something other than a creature's own abilities bans it from.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CombatBans {
+    pub attack: bool,
+    pub block: bool,
+}
+
+/// What an attached Aura or Equipment, or a resolved effect, bans the creature in `slot` from,
+/// for the table to mark on it. These are restrictions on attacking (see [CR 508.1c]) and on
+/// blocking (see [CR 509.1b]): "effects that say a creature can't block, or that it can't block
+/// unless some condition is met". A ban that the creature's own text prints is left out.
+///
+/// [CR 508.1c]: https://yawgatog.com/resources/magic-rules/#R5081c
+/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
+#[must_use]
+pub fn combat_bans_from_effects<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> CombatBans {
+    let banned = |kind| {
+        let of_kind = t.rules_of(kind);
+        !of_kind.is_empty()
+            && (attached_ban(s, t, slot, of_kind) || restricted_by_an_effect(s, slot, of_kind))
+    };
+    CombatBans {
+        attack: banned(RuleKind::CantAttack),
+        block: banned(RuleKind::CantBlock),
+    }
 }
 
 /// [`attached_ban`] in a game whose cards say it of an attached creature.
