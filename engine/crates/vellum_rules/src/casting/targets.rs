@@ -763,9 +763,10 @@ pub(super) fn target_options<L: Layout>(
         different::narrow(s, t, entry, c.spec, None, quality, &mut set);
     }
     if restricted::restricts(spec) {
-        let left = match c.step {
-            CastStep::Target { left } => left,
-            _ => 0,
+        let left = if let CastStep::Target { left } = c.step {
+            left
+        } else {
+            0
         };
         restricted::narrow(s, entry, spec, c.spec, None, left, &mut set);
     }

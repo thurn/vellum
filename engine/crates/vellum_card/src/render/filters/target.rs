@@ -29,24 +29,8 @@ impl Ctx {
                 "",
             ),
         };
-        if spec == TargetSpec::any_target() {
-            return "any target".to_owned();
-        }
-        // "Any other target": any target but the ability's source (Screaming Nemesis), or but
-        // what an earlier target of the spell chose (Bond of Passion).
-        // So is one that is not what the source is attached to ("enchanted creature deals
-        // damage ... to any other target").
-        if spec == TargetSpec::any_target().other()
-            || spec == TargetSpec::any_target().distinct()
-            || spec.kind == TargetKind::PermanentOrPlayer && spec.filter.excludes_attached_host()
-        {
-            return "any other target".to_owned();
-        }
-        if let Some(listed) = spells_or_triggered_ability(spec) {
-            return format!("target {listed}");
-        }
-        if let Some(listed) = self.abilities_or_spell(spec) {
-            return listed;
+        if let Some(whole) = self.whole_phrase(spec) {
+            return whole;
         }
         let several = spec.several() && !spec.per_opponent;
         let (prefix, named) = if spec.kind == TargetKind::SpellOrPermanent
@@ -125,6 +109,27 @@ impl Ctx {
             ""
         };
         format!("{count}{other}target {prefix}{named}{abilities}{single}")
+    }
+
+    /// The phrases that are worded whole, apart from a noun for the filter.
+    fn whole_phrase(&mut self, spec: TargetSpec) -> Option<String> {
+        if spec == TargetSpec::any_target() {
+            return Some("any target".to_owned());
+        }
+        // "Any other target": any target but the ability's source (Screaming Nemesis), or but
+        // what an earlier target of the spell chose (Bond of Passion).
+        // So is one that is not what the source is attached to ("enchanted creature deals
+        // damage ... to any other target").
+        if spec == TargetSpec::any_target().other()
+            || spec == TargetSpec::any_target().distinct()
+            || spec.kind == TargetKind::PermanentOrPlayer && spec.filter.excludes_attached_host()
+        {
+            return Some("any other target".to_owned());
+        }
+        if let Some(listed) = spells_or_triggered_ability(spec) {
+            return Some(format!("target {listed}"));
+        }
+        self.abilities_or_spell(spec)
     }
 
     /// "Target activated ability, triggered ability, or noncreature spell": a filter that
