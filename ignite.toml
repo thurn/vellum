@@ -965,7 +965,7 @@ os = "macos"
 # and `~/arena`), so multivac runs the `video` delegate for cloud sessions.
 lacks = ["person"]
 families = [
-  "rust", "doctests", "clippy", "rust-format", "ignite", "ignite-lint", "ignite-clippy", "source", "markdown",
+  "rust", "doctests", "clippy", "rust-format", "ignite", "ignite-lint", "ignite-clippy", "source", "phase-drafts-daily", "markdown",
   "repository", "commit", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform",
   "native-app", "native-swap", "native-package", "native-ios", "native-android",
   "allocations", "card-text", "card-scenarios", "script", "scale", "iroh", "fuzz", "exhaust",
@@ -1018,7 +1018,7 @@ lacks = ["person"]
 tip_build_cores = 6
 landing_trees = 4
 families = [
-  "rust", "doctests", "clippy", "rust-format", "ignite", "ignite-lint", "ignite-clippy", "source", "markdown",
+  "rust", "doctests", "clippy", "rust-format", "ignite", "ignite-lint", "ignite-clippy", "source", "phase-drafts-daily", "markdown",
   "repository", "commit", "black", "pytest", "pyre", "client-format", "client-source", "client-boundary", "ignite-platform",
   "native-android",
   "counts", "allocations", "card-text", "card-scenarios", "script", "scale", "iroh", "fuzz", "exhaust",

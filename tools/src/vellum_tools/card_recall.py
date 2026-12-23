@@ -23,7 +23,8 @@ nothing and exits 1 when the pinned Phase data or the rendered cards the drafter
 are unavailable, since a draft made without them would differ for that reason alone.
 
 `problems` is the `phase-drafts` check of `ignite/checks/rules.toml`: every marked file must
-be what the current translator drafts.
+be what the current translator drafts. In a landing it drafts only the files whose inputs the
+landing changes (`draft_scope.affected`), and the `phase-drafts-daily` family drafts them all.
 """
 
 from __future__ import annotations
@@ -38,6 +39,7 @@ from . import (
     card_files,
     card_store,
     draft,
+    draft_scope,
     paths,
     phase_coverage,
     render_diff,
@@ -57,9 +59,10 @@ class Unavailable(Exception):
     """An input of the drafter is missing, so no draft made now can be trusted."""
 
 
-def drafter(sources: card.Sources) -> draft.Drafter:
+def drafter(sources: card.Sources, audit: bool = True) -> draft.Drafter:
     """A drafter that raises `Unavailable` instead of drafting without the pinned Phase data
-    or without the rendered cards it borrows abilities from."""
+    or without the rendered cards it borrows abilities from. Without `audit`, which only the
+    `agree` step reads, it renders cards only when a draft has a clause to borrow."""
 
     def render(names: list[str]) -> render_diff.Rendered | str:
         result = render_diff.rendered(names)
@@ -67,7 +70,7 @@ def drafter(sources: card.Sources) -> draft.Drafter:
             raise Unavailable(f"the cards could not be rendered: {result}")
         return result
 
-    found = draft.Drafter(sources, render)
+    found = draft.Drafter(sources, render, audit)
     if isinstance(found.phase, str):
         raise Unavailable(found.phase)
     return found
@@ -236,10 +239,14 @@ def line_of(path: Path) -> int:
 def problems(
     sources: card.Sources,
     make: Callable[[card.Sources], draft.Drafter] | None = None,
+    scope: Callable[[dict[str, Path]], draft_scope.Scope] | None = None,
+    say: Callable[[str], None] = lambda line: None,
 ) -> list[str]:
     """The `phase-drafts` check: each marked file someone edited without deleting its line,
-    and each untouched one the current translator drafts differently. Raises `Unavailable`
-    when it cannot draft."""
+    and each untouched one the current translator drafts differently. `scope` picks, from the
+    marked files by card name, those to draft again; without it, all are. The hand edits are
+    looked for in every file, which costs one hash each. `say` is told how many drafts were
+    made and how many were skipped. Raises `Unavailable` when it cannot draft."""
     found = marked(sources)
     if not found:
         return []
@@ -247,9 +254,17 @@ def problems(
     edited = {name for name, path in found.items() if not marker.untouched(path)}
     for name in sorted(edited):
         out.append(f"{where(found[name])}:{line_of(found[name])}: {EDITED}")
-    rest = {name: path for name, path in found.items() if name not in edited}
+    picked = draft_scope.Scope(None, "a full run") if scope is None else scope(found)
+    rest = {
+        name: path
+        for name, path in found.items()
+        if name not in edited and (picked.names is None or name in picked.names)
+    }
+    skipped = len(found) - len(edited) - len(rest)
+    say(f"made {len(rest)} drafts and skipped {skipped}: {picked.reason}")
     if rest:
-        for d in redraft(rest, sources, (make or drafter)(sources)):
+        making = drafter(sources, audit=False) if make is None else make(sources)
+        for d in redraft(rest, sources, making):
             if not d.unchanged:
                 said = (
                     "drafts it differently"

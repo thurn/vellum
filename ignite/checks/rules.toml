@@ -33,6 +33,12 @@ inputs = [
 # needs the pinned Phase JSON (downloaded into the cache when missing) and, for the abilities
 # the drafter borrows, a build that renders cards, as card-text does; without them it reports
 # incomplete, never failed.
+# In a landing it drafts only the files whose inputs the landing changes
+# (tools/src/vellum_tools/draft_scope.py): the edited drafts, the drafts of changed card store
+# rows, and the drafts that could borrow an ability from a changed hand-written card. A change to
+# the translator, the Phase pin or the vocabulary drafts them all, as does a run without
+# IGNITE_BASE and a tip verification that runs the check. A tip verification that finds the
+# landing's own pass in the cache reuses it, so `phase-drafts-daily` drafts every file each day.
 # Linux: `platforms = "any"` includes Linux, where the family passed in the spike.
 [family.source]
 stage = "gate"
@@ -48,6 +54,27 @@ platforms = "any"
 always = true
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list source"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run source {checks}"
+inputs = [
+  "tools/src/vellum_tools/ignite/rules.py",
+  "tools/src/vellum_tools/paths.py",
+  "tools/src/vellum_tools/**",
+]
+
+# The phase-drafts check of `source` over every file, whatever changed. A landing's pass covers
+# only the drafts it could change, and tip verification reuses that pass when the tip has the
+# same inputs, so this family is what drafts every file again once every 24 hours. On
+# 2026-12-22 all 5,327 drafts took 31 CPU-seconds on a 4-core container, and about 15,000 are
+# expected.
+[family.phase-drafts-daily]
+stage = "nightly"
+cpu_minutes = 1.0
+native_tier = "scheduled"
+schedule_hours = 24
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list phase-drafts-daily"
+run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run phase-drafts-daily {checks}"
 inputs = [
   "tools/src/vellum_tools/ignite/rules.py",
   "tools/src/vellum_tools/paths.py",

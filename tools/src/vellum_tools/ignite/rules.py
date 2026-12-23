@@ -1,5 +1,5 @@
 """Ignite's source-rule and repository checks: the `commit`, `source`, `markdown` and
-`repository` families of `ignite/checks/rules.toml`.
+`repository` families of `ignite/checks/rules.toml`, and its daily `phase-drafts-daily`.
 
 Two commands, both run from the checkout's root:
 
@@ -278,12 +278,25 @@ def rulings_check(root: Path) -> list[str]:
 
 def phase_drafts_check(root: Path) -> list[str]:
     """Every card file `just card ingest` wrote and nobody has read is what the current
-    translator and Phase pin draft (`card_recall.problems`). A tree with no such file passes
-    without drafting anything. A machine without the pinned Phase JSON, or one that cannot
-    render the cards the drafter borrows from, has no verdict."""
+    translator and Phase pin draft. It drafts only the files whose inputs changed since the
+    tree left `IGNITE_BASE`, and every file without a base or in tip verification
+    (`draft_scope.affected`)."""
+    return phase_drafts(root, os.environ.get("IGNITE_BASE"))
+
+
+def every_phase_draft_check(root: Path) -> list[str]:
+    """What `phase_drafts_check` holds, with every file drafted again whatever changed."""
+    return phase_drafts(root, None)
+
+
+def phase_drafts(root: Path, base: str | None) -> list[str]:
+    """The problems of `card_recall.problems`, with how many files it drafted on standard
+    error. A tree with no unread draft passes without drafting anything. A machine without
+    the pinned Phase JSON, or one that cannot render the cards a draft borrows from, has no
+    verdict."""
     # Imported here: drafting pulls in the translator, which no other check of the family
     # needs on every run.
-    from .. import card, card_recall
+    from .. import card, card_recall, draft_scope
 
     sources = card.Sources(
         store=root / "data" / "card-store.tsv",
@@ -291,7 +304,11 @@ def phase_drafts_check(root: Path) -> list[str]:
         escalations=root / "data" / "card-escalations.json",
     )
     try:
-        return card_recall.problems(sources)
+        return card_recall.problems(
+            sources,
+            scope=lambda found: draft_scope.affected(root, base, found),
+            say=lambda line: print(f"phase-drafts: {line}", file=sys.stderr),
+        )
     except card_recall.Unavailable as reason:
         raise Incomplete(f"machine fault, not the change's: {reason}") from reason
 
@@ -366,6 +383,21 @@ CARD_NAME_INPUTS: list[str] = [
     allowlist("card-names"),
     *CARD_NAME_MODULES,
 ]
+
+PHASE_DRAFT_INPUTS: tuple[str, ...] = (
+    "engine/cards/**",
+    "data/catalogs.json",
+    "data/card-store.tsv",
+    "data/set-groups.json",
+    "data/phase-data.json",
+    "engine/crates/vellum_card/src/**",
+    "engine/crates/vellum_cards/src/**",
+    "rustfmt.toml",
+    "tools/src/vellum_tools/phase_draft/**",
+    "tools/src/vellum_tools/card_ingest/**",
+    module("card_recall"),
+    module("draft"),
+)
 
 CHECKS: tuple[Check, ...] = (
     Check("commit-subject", "commit", commit_subject, ()),
@@ -555,18 +587,13 @@ CHECKS: tuple[Check, ...] = (
         "phase-drafts",
         "source",
         phase_drafts_check,
-        (
-            "engine/cards/**",
-            "data/card-store.tsv",
-            "data/set-groups.json",
-            "data/phase-data.json",
-            "engine/crates/vellum_card/src/**",
-            "engine/crates/vellum_cards/src/**",
-            "tools/src/vellum_tools/phase_draft/**",
-            "tools/src/vellum_tools/card_ingest/**",
-            module("card_recall"),
-            module("draft"),
-        ),
+        PHASE_DRAFT_INPUTS,
+    ),
+    Check(
+        "every-draft",
+        "phase-drafts-daily",
+        every_phase_draft_check,
+        PHASE_DRAFT_INPUTS,
     ),
     Check(
         "markdown-conflict-markers",

@@ -400,7 +400,13 @@ def test_every_family_lists_its_checks_with_their_own_inputs(
     capsys: pytest.CaptureFixture[str],
 ) -> None:
     names = []
-    for family in ("commit", "source", "markdown", "repository"):
+    for family in (
+        "commit",
+        "source",
+        "markdown",
+        "repository",
+        "phase-drafts-daily",
+    ):
         assert rules.main(["list", family]) == 0
         for line in capsys.readouterr().out.splitlines():
             entry = json.loads(line)
@@ -458,7 +464,11 @@ def test_the_manifest_declares_each_family_the_adapter_lists() -> None:
     families = declared()
     assert set(families) == {c.family for c in rules.CHECKS}
     for name, family in families.items():
-        assert family["kind"] == "regression" and family["always"] is True
+        # The daily family drafts every file on a schedule, and no landing waits for it.
+        daily = name == "phase-drafts-daily"
+        assert family["kind"] == "regression"
+        assert family.get("always", False) is not daily
+        assert family.get("schedule_hours") == (24 if daily else None)
         assert family["adapter"] == "jsonl" and family["platforms"] == "any"
         assert f"rules list {name}" in str(family["list"])
         assert f"rules run {name} {{checks}}" in str(family["run"])
@@ -588,7 +598,7 @@ def drafted_tree(root: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
         def draft(self, record: card_store.Json) -> draft.Draft:
             return draft.Draft("Printed::B.card()")
 
-    monkeypatch.setattr(card_recall, "drafter", lambda sources: Drafter())
+    monkeypatch.setattr(card_recall, "drafter", lambda sources, audit: Drafter())
     return path
 
 
@@ -626,7 +636,7 @@ def test_phase_drafts_has_no_verdict_without_the_phase_data(
     root = repository(tmp_path)
     drafted_tree(root, monkeypatch)
 
-    def unavailable(sources: object) -> None:
+    def unavailable(sources: object, audit: bool) -> None:
         raise card_recall.Unavailable("Phase data unavailable: offline")
 
     monkeypatch.setattr(card_recall, "drafter", unavailable)
@@ -737,7 +747,7 @@ def test_phase_drafts_batches_rustfmt_and_falls_back_on_error(
         def draft(self, record: card_store.Json) -> draft.Draft:
             return proposals[str(record["name"])]
 
-    monkeypatch.setattr(card_recall, "drafter", lambda sources: Drafter())
+    monkeypatch.setattr(card_recall, "drafter", lambda sources, audit: Drafter())
 
     real_command: Callable[..., object] = card_check.command
     rustfmt_calls: list[list[str]] = []

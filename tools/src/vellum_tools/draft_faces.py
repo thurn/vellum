@@ -30,6 +30,7 @@ def compose(
     phase: dict[str, Json] | None,
     fallback: Callable[[], tuple[Candidate, ...]],
     source_note: str = "",
+    audit: bool = True,
 ) -> Draft:
     """The card's draft. Each face must have its own Phase entry with the card's layout: a
     face with none blocks the card as `layout:<layout>.face`. With `phase` None (no Phase
@@ -51,7 +52,7 @@ def compose(
                 )
             )
             continue
-        part = compose_face(record, index, entry, fallback, source_note)
+        part = compose_face(record, index, entry, fallback, source_note, audit)
         unresolved.extend(part.unresolved)
         parts.append(part)
     if unresolved or not all(part.expression for part in parts):
