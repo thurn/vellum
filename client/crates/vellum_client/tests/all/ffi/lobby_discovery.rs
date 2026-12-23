@@ -6,16 +6,12 @@
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
-use std::sync::mpsc::{Receiver, Sender, channel};
+use std::sync::mpsc::{Sender, channel};
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
+use std::time::Duration;
 
-use super::*;
-use vellum_client::ffi::{
-    VELLUM_BUTTON_PRIMARY, VELLUM_PHASE_DOWN, VELLUM_PHASE_UP, VELLUM_REQUEST_COPY, last_frame,
-    vellum_client_pointer,
-};
-use vellum_client::multiplayer::connect::{Connector, connect_this_thread_with};
+use super::app::TestApp;
+use vellum_client::multiplayer::connect::Connector;
 use vellum_client::multiplayer::{Endpoint, Guest, Peers, connect, host};
 use vellum_client::session::Live;
 use vellum_link::{Invite, Link, LinkError, memory};
@@ -116,193 +112,6 @@ impl Mesh {
     }
 }
 
-struct TestApp {
-    app: *mut VellumClient,
-    now: u64,
-    woke: Receiver<u64>,
-    // Kept boxed at a stable address for the wake callback until `vellum_client_close` runs.
-    _sender: Box<Sender<u64>>,
-}
-
-#[allow(unsafe_code)]
-impl TestApp {
-    fn start(mesh: &Arc<Mesh>, key: [u8; 32], relay: u8, dir: &Path) -> Self {
-        connect_this_thread_with(mesh.connector(key, relay));
-        let path = CString::new(dir.to_string_lossy().as_bytes()).expect("no NUL in data path");
-        let (sender, woke) = channel::<u64>();
-        let sender = Box::new(sender);
-        let context = std::ptr::from_ref(&*sender).cast_mut().cast();
-        let config = VellumConfig {
-            fixture: std::ptr::null(),
-            mode: VELLUM_MODE_COMPUTER,
-            native_text_entry: 1,
-            wake: Some(woken),
-            context,
-            ..replay_config(&path)
-        };
-        // SAFETY: `config` and its strings live for the call, and `sender` stays boxed on the
-        // heap until after `vellum_client_close` in `Drop`.
-        let app = unsafe { vellum_client_new(&raw const config) };
-        assert!(!app.is_null(), "vellum_client_new failed to start");
-        let mut this = Self {
-            app,
-            now: 1_000_000_000,
-            woke,
-            _sender: sender,
-        };
-        this.woke
-            .recv_timeout(WAIT)
-            .expect("the start screen's first view wakes the host");
-        // SAFETY: `app` is live on this thread.
-        unsafe {
-            assert_eq!(
-                vellum_client_offscreen(this.app, 1280, 720),
-                VELLUM_STATUS_OK
-            );
-        }
-        this.frame();
-        this
-    }
-
-    fn frame(&mut self) -> bool {
-        self.now += 100_000_000;
-        // SAFETY: `app` is live on this thread.
-        let wake = unsafe { vellum_client_frame(self.app, self.now) };
-        wake.kind != VELLUM_WAKE_NEVER
-    }
-
-    fn shows(&self, name: &str) -> bool {
-        // SAFETY: `app` is live on this thread.
-        unsafe { shows(self.app, name) }
-    }
-
-    fn wait_for(&mut self, description: &str, mut predicate: impl FnMut(&Self) -> bool) {
-        let deadline = Instant::now() + WAIT;
-        loop {
-            let scheduled = self.frame();
-            if predicate(self) {
-                return;
-            }
-            assert!(
-                Instant::now() < deadline,
-                "timed out waiting for {description}"
-            );
-            // Advance the simulated display clock for scheduled frames. When the host would
-            // pause, only an input from another thread can change what the client shows.
-            if !scheduled {
-                self.woke
-                    .recv_timeout(deadline.saturating_duration_since(Instant::now()))
-                    .unwrap_or_else(|error| panic!("waiting for {description}: {error}"));
-            }
-        }
-    }
-
-    fn close(self, dir: &Path) {
-        let dirs = vellum_shell::Dirs::new(dir, dir.join("logs"), vellum_shell::Profile::current());
-        // The restart reads the first quit marker but can leave it in place.
-        let marker = dirs.quit_marker();
-        if marker.exists() {
-            std::fs::remove_file(&marker).expect("remove the previous quit marker");
-        }
-        drop(self);
-        assert!(marker.exists(), "the desktop client exited cleanly");
-    }
-
-    fn click_point(&mut self, x: f32, y: f32) {
-        for phase in [VELLUM_PHASE_DOWN, VELLUM_PHASE_UP] {
-            // SAFETY: `app` is live on this thread.
-            unsafe {
-                vellum_client_pointer(
-                    self.app,
-                    VellumPointer {
-                        kind: VELLUM_POINTER_MOUSE,
-                        button: VELLUM_BUTTON_PRIMARY,
-                        phase,
-                        x,
-                        y,
-                        ..VellumPointer::default()
-                    },
-                );
-            }
-        }
-        self.frame();
-    }
-
-    fn click(&mut self, name: &str) {
-        // SAFETY: `app` is live on this thread.
-        let visible = unsafe { last_frame(self.app) }.expect("frame rendered");
-        let element = visible
-            .resolved
-            .iter()
-            .find(|each| visible.name(each.name) == name)
-            .unwrap_or_else(|| panic!("no visible element named {name:?}"));
-        let at = (element.corners[0] + element.corners[2]) * 0.5;
-        self.click_point(at.x, at.y);
-    }
-
-    fn click_in(&mut self, parent_name: &str, child_name: &str) {
-        // SAFETY: `app` is live on this thread.
-        let visible = unsafe { last_frame(self.app) }.expect("frame rendered");
-        let parent = visible
-            .resolved
-            .iter()
-            .find(|each| visible.name(each.name) == parent_name)
-            .unwrap_or_else(|| panic!("no visible container named {parent_name:?}"));
-        let min_x = parent.corners[0].x.min(parent.corners[2].x);
-        let max_x = parent.corners[0].x.max(parent.corners[2].x);
-        let min_y = parent.corners[0].y.min(parent.corners[2].y);
-        let max_y = parent.corners[0].y.max(parent.corners[2].y);
-        let child = visible
-            .resolved
-            .iter()
-            .find(|each| {
-                if visible.name(each.name) != child_name {
-                    return false;
-                }
-                let center = (each.corners[0] + each.corners[2]) * 0.5;
-                center.x >= min_x && center.x <= max_x && center.y >= min_y && center.y <= max_y
-            })
-            .unwrap_or_else(|| {
-                panic!("no visible element named {child_name:?} inside {parent_name:?}")
-            });
-        let at = (child.corners[0] + child.corners[2]) * 0.5;
-        self.click_point(at.x, at.y);
-    }
-
-    fn copy_invite(&mut self) -> String {
-        self.click("Copy invite link");
-        // SAFETY: `app` is live on this thread.
-        let copied = unsafe {
-            requests(self.app, |req| {
-                (req.kind == VELLUM_REQUEST_COPY && !req.text.is_null())
-                    .then(|| CStr::from_ptr(req.text).to_str().unwrap().to_owned())
-            })
-        };
-        copied
-            .into_iter()
-            .flatten()
-            .next()
-            .expect("Copy invite link emits VELLUM_REQUEST_COPY")
-    }
-
-    fn open_invite(&mut self, invite: &str) {
-        let code = CString::new(invite).expect("no NUL in invite");
-        // SAFETY: `app` is live on this thread and `code` lives for the call.
-        let status = unsafe { vellum_client_invite(self.app, code.as_ptr()) };
-        assert_eq!(status, VELLUM_STATUS_OK);
-        self.frame();
-    }
-}
-
-#[allow(unsafe_code)]
-impl Drop for TestApp {
-    fn drop(&mut self) {
-        // SAFETY: `app` came from `vellum_client_new` and is closed once here before `_sender`
-        // drops.
-        unsafe { vellum_client_close(self.app) };
-    }
-}
-
 #[test]
 fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
     let _hook = crate::write_failures::hook_lock();
@@ -310,8 +119,8 @@ fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
     let dir_a = tempfile::tempdir().expect("temp dir for client A");
     let dir_b = tempfile::tempdir().expect("temp dir for client B");
 
-    let mut client_a = TestApp::start(&mesh, KEY_A, RELAY_A, dir_a.path());
-    let mut client_b = TestApp::start(&mesh, KEY_B, RELAY_B, dir_b.path());
+    let mut client_a = TestApp::start(mesh.connector(KEY_A, RELAY_A), dir_a.path());
+    let mut client_b = TestApp::start(mesh.connector(KEY_B, RELAY_B), dir_b.path());
 
     // 1. Client A hosts a room and Client B joins via invite link.
     client_a.wait_for("Client A Multiplayer button", |app| {
@@ -352,8 +161,8 @@ fn past_opponents_discover_and_join_open_lobbies_through_vellum_client_new() {
     assert!(!mesh.is_hosting(KEY_A));
 
     // 2. Restart both clients with the same data dirs; Client B hosts a brand-new room (roles swapped).
-    let mut client_b = TestApp::start(&mesh, KEY_B, RELAY_B, dir_b.path());
-    let mut client_a = TestApp::start(&mesh, KEY_A, RELAY_A, dir_a.path());
+    let mut client_b = TestApp::start(mesh.connector(KEY_B, RELAY_B), dir_b.path());
+    let mut client_a = TestApp::start(mesh.connector(KEY_A, RELAY_A), dir_a.path());
 
     client_b.wait_for("Client B Multiplayer button", |app| {
         app.shows("Multiplayer")
