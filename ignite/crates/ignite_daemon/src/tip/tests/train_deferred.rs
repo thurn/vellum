@@ -93,6 +93,28 @@ fn the_deferred_checks_run_at_the_promoted_master_oldest_newest_result_first() {
     assert!(verifier.next_candidate(&fleet.linux).unwrap().is_none());
 }
 
+/// A check with no recorded result is new, or the hub did not answer for its family. It runs
+/// before a check that ran an hour ago, but not before one that ran 20 hours ago: on December 23
+/// such checks of one large family kept `client-test` over a day without a verdict.
+#[test]
+fn a_check_with_no_recorded_result_waits_for_one_near_the_verdict_bound() {
+    for (expensive_hours, old_hours) in [(None, Some(20.)), (Some(1.), None)] {
+        let (fleet, expensive, old) = promoting();
+        let mut verifier = fleet.local();
+        ship(&fleet, &mut verifier);
+        let now = fleet.world.clock.now();
+        for (check, hours) in [(&expensive, expensive_hours), (&old, old_hours)] {
+            let mut scoring = fleet.world.work.scoring.lock().unwrap();
+            let records = &mut scoring.as_mut().unwrap().checks;
+            let record = records.iter_mut().find(|r| r.check == check.check).unwrap();
+            record.last_result = hours.map(|hours: f64| now.plus_seconds(-hours * 3600.));
+        }
+        let before = fleet.world.work.runs().len();
+        round(&fleet, &mut verifier);
+        assert_eq!(ran_at(&fleet, CUT, before), [old.check, expensive.check]);
+    }
+}
+
 #[test]
 fn a_deferred_failure_files_one_regression_and_the_next_train_still_ships() {
     let (fleet, expensive, _) = promoting();

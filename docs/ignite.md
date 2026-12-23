@@ -5050,6 +5050,12 @@ generation it has passed.
   promotion those are the checks the train deferred. The check whose newest
   result, at any input hash, is oldest runs first: this replaces the six-hour
   staleness rule (`STALE_S`) of continuous tip verification with "oldest first".
+  A check with no recorded result, because it is new or because the hub did not
+  answer for its family's records, counts as 12 hours old, half the bound below.
+  Until December 23 it sorted before every other check and took its whole family
+  with it. That day 40 new `client-interface` checks put all 327,200 of that
+  family first, and trains ended the sweeps before `client-test`, which went
+  over 24 hours without a verdict.
   Families and their batches run in the order of their oldest check, with every
   family keyed to a platform before the portable ones. Only machines of that
   platform can run those, and a train often cuts a sweep short after a few

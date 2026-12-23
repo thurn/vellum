@@ -57,7 +57,7 @@ use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{FoundBy, RegressionReport, ResultKey};
 use ignite_core::time::{Timestamp, next_pacific_boundary};
 use ignite_core::tipround::CulpritSearch;
-use ignite_core::tipround::shared::train::{Action, Phase, Pin};
+use ignite_core::tipround::shared::train::{Action, Phase, Pin, VERDICT_BOUND_HOURS};
 use ignite_core::traits::{Error, Result};
 
 use super::super::coverage::{Required, Scope};
@@ -67,6 +67,11 @@ use super::super::verify::count;
 use super::super::{ListingPhase, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, meter, tail};
 use super::{Selected, distinct_keys, remote, require_running, send};
 use crate::server::Context;
+
+/// How old the sweep takes the newest result of a check to be when the hub's records show none:
+/// half the bound on how long a check may go without a verdict. The check then runs before
+/// everything that ran more recently, and after the checks closer to the bound.
+const UNRECORDED_AGE_S: f64 = VERDICT_BOUND_HOURS / 2.0 * 3600.0;
 
 /// Decides when a deferred sweep should poll the hub for a due train while a listing, build,
 /// resource wait or batch is in flight.
@@ -418,7 +423,15 @@ impl TipVerifier {
     }
 
     /// Orders `checks` by when each one's newest result was stored, at any input hash, oldest
-    /// and never first, ties by name. Without the hub's records they stay in name order.
+    /// first, ties by name. A check with no recorded result counts as [`UNRECORDED_AGE_S`] old.
+    /// Without the hub's records they stay in name order.
+    ///
+    /// A check has no recorded result when it is new, and also when the hub did not answer for
+    /// its family's records. Until December 23 such a check sorted before every other, and its
+    /// whole family with it (see [`oldest_first`]). One sweep that day put 327,200
+    /// `client-interface` checks first for the sake of 40 new ones. On another machine the read
+    /// of that family's records timed out in most long sweeps, so the family ran first in those.
+    /// Trains ended those sweeps before `client-test`, which went over 24 hours without a verdict.
     fn oldest_results_first(&self, ctx: &Context, master: &Commit, checks: &mut [&TipCheck]) {
         checks.sort_by(|a, b| a.check.cmp(&b.check));
         if checks.is_empty() {
@@ -427,7 +440,11 @@ impl TipVerifier {
         let Some(scores) = self.score(ctx, master, master, checks) else {
             return;
         };
-        let newest = |check: &TipCheck| scores.record(&check.check).and_then(|r| r.last_result);
+        let unrecorded = ctx.clock.now().plus_seconds(-UNRECORDED_AGE_S);
+        let newest = |check: &TipCheck| {
+            let record = scores.record(&check.check);
+            record.and_then(|r| r.last_result).unwrap_or(unrecorded)
+        };
         checks.sort_by_key(|check| newest(check));
     }
 
@@ -602,8 +619,7 @@ fn unaccounted(pending: &[&TipCheck], runs: &[TipRun], elsewhere: &Elsewhere) ->
 /// Puts the families, and each family's batches, in the order of their first check in
 /// `to_run`, which the sweep sorted oldest newest result first. Families keyed to a platform
 /// come before all portable ones: only machines of that platform can run them, and a sweep is
-/// often cut short by a train. A portable family with a check that never ran sorts before every
-/// family without one, so large families with new checks took the whole of each short sweep.
+/// often cut short by a train.
 pub(in crate::tip) fn oldest_first(queue: &mut [FamilyBatches], to_run: &[&TipCheck]) {
     let rank: HashMap<&CheckName, usize> = to_run
         .iter()
