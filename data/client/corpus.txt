@@ -7936,6 +7936,7 @@ voltaic-key/generated-7-activate-ability-0-on-the-battlefield-with-filter-partne
 voltaic-key/generated-8-pay-exactly-for-ability-0-on-the-battlefield
 voltaic-key/generated-8-pay-exactly-for-ability-0-on-the-battlefield-pass
 voltaic-key/generated-9-pay-exactly-for-ability-0-on-the-battlefield
+voltaic-key/lands-tapped
 voltaic-key/stops-main
 voltaic-key/stops-their-end
 voracious-cobra/a-33-it-deals-first-strike-damage-to-is-destroyed
