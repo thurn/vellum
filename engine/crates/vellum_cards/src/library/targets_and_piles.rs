@@ -174,7 +174,6 @@ Scenario::new("Omega leaves alone a permanent that has moved to another opponent
         ME.targets(BEAR),
         Player(P2).casts(DOMINATE),
         Player(P2).targets(BEAR),
-        Player(P2).x(2),
         Resolve,
         Player(P2).controls(BEAR, 1),
         Resolve,
