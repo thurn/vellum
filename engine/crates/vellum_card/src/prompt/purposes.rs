@@ -398,7 +398,7 @@ purposes! {
     Station = "station" => Pick,
     /// The Equipment to attach (see CR 701.3a), asked before what to attach it to where it
     /// may be declined: "Attach an Equipment." Gilgamesh, Master-at-Arms and Zack Fair.
-    Attach = "attach" => Pick,
+    AttachWhich = "attach-which" => Pick,
     /// What to attach the Equipment already picked to, the one object the prompt is about:
     /// "Attach Dark Knight's Greatsword to a Samurai."
     AttachTo = "attach-to" => Pick,
