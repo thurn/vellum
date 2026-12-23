@@ -267,6 +267,10 @@ def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
             "Target artifact becomes an artifact creature in addition to its other "
             "types until end of turn.",
         ),
+        (
+            "Enchanted creature doesn't untap during its controller's untap step.",
+            "Enchanted creature doesn't untap during your untap step.",
+        ),
     ],
 )
 def test_two_wordings_of_one_instruction_have_the_same_words(

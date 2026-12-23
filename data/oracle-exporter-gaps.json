@@ -1967,5 +1967,11 @@
     "card": "Summon: Bahamut",
     "scenario": "generated 10: cast from hand with regeneration shields",
     "gap": "XMage pays the spell with other sources than the scenario's script taps, so Dryad Arbor ends untapped there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retrieve the Esper",
+    "scenario": "generated 2: cast with options 1 from the graveyard",
+    "gap": "The script cannot cast a card for its own flashback cost in XMage, so no Robot Warrior token is created there."
   }
 ]
