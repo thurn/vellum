@@ -408,28 +408,9 @@ fn copy_to_enter<L: Layout>(
         return Ok(None);
     }
     let player = entering_player(s, slot, entry.controller);
-    let words = crate::card::Words::NONE;
     let mut options = <L::Queue<Opt<L>, OPTIONS>>::default();
     options.push(Opt::Done)?;
-    let limit = of
-        .reads_amount()
-        .map(|amount| copy_filter_amount(entry, *amount));
-    let accepts = |p| {
-        p != slot
-            && match limit {
-                Some(x) => of.matches_x(s, t, p, player, &words, x),
-                None => of.matches(s, t, p, player, &words),
-            }
-    };
-    let eligible = if zone == Zone::Graveyard {
-        s.in_zone(Zone::Graveyard).filter(accepts)
-    } else {
-        s.battlefield()
-            .iter()
-            .copied()
-            .filter(|&p| accepts(p))
-            .collect()
-    };
+    let eligible = copyable(s, t, slot, entry, player, (of, zone));
     Candidates::<L>::extend_options(&mut options, eligible, |out, p| out.push(Opt::Object(p)))?;
     let d = Decision::options(
         player,
@@ -466,6 +447,35 @@ fn copy_to_enter<L: Layout>(
         });
     }
     Ok(Some((copy, x)))
+}
+
+/// The objects of `zone`, the battlefield or every graveyard, that the filter `of` lets the
+/// object in `slot` enter as a copy of, read for `player`, who chooses: never itself.
+fn copyable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+    player: Seat,
+    (of, zone): (&Filter, Zone),
+) -> Bitboard<L::Slot> {
+    let words = crate::card::Words::NONE;
+    let limit = of
+        .reads_amount()
+        .map(|amount| copy_filter_amount(entry, *amount));
+    // The battlefield's list has no phased-out permanent (see CR 702.26b).
+    let among = if zone == Zone::Battlefield {
+        s.battlefield().iter().copied().collect()
+    } else {
+        s.in_zone(zone)
+    };
+    among.filter(|p| {
+        p != slot
+            && match limit {
+                Some(x) => of.matches_x(s, t, p, player, &words, x),
+                None => of.matches(s, t, p, player, &words),
+            }
+    })
 }
 
 /// The copiable values a permanent chose to enter as a copy of, and the X it takes with them
