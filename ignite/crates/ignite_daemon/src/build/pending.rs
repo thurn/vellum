@@ -3,15 +3,14 @@
 //! exact stamps after publication. A failed union cannot blame any one package.
 
 use std::collections::{BTreeSet, HashMap, HashSet};
-use std::fs::{File, OpenOptions, TryLockError};
-use std::io;
-use std::path::{Path, PathBuf};
+use std::fs::File;
+use std::path::PathBuf;
 use std::sync::{Arc, Weak};
 
 use ignite_core::ids::TreeId;
 use ignite_core::traits::{BuildFor, BuildResult};
 
-use super::flight::{STOP_RECHECK, is_prebuild};
+use super::flight::is_prebuild;
 use super::store::Change;
 use super::{BuildManager, Plan, State, lock};
 use crate::steps::{self, Activity, Work};
@@ -19,7 +18,8 @@ use crate::steps::{self, Activity, Work};
 #[derive(Default)]
 pub(super) struct Pending {
     requests: Vec<Weak<Waiting>>,
-    writers: HashMap<PathBuf, Weak<File>>,
+    /// The lock file of each output directory a build of this process holds.
+    pub(super) writers: HashMap<PathBuf, Weak<File>>,
     /// Requests that were in a failed union. Each builds alone once, so one
     /// broken package does not fail a fresh union for every later waiter.
     solo: HashSet<super::Request>,
@@ -308,70 +308,5 @@ impl Group {
             };
             manager.store_change(&request, &plan.hash, &change);
         }
-    }
-}
-
-/// The tree's command lock is shared by a build and its supervisor, which
-/// keeps cleanup out during daemon restarts. This companion lock distinguishes
-/// readers of published products from commands replacing them.
-pub(crate) fn product_lock(tree: &Path) -> io::Result<File> {
-    let name = tree
-        .file_name()
-        .ok_or_else(|| io::Error::other("tree has no name"))?;
-    let mut file = std::ffi::OsString::from(".");
-    file.push(name);
-    file.push(".products.lock");
-    OpenOptions::new()
-        .create(true)
-        .truncate(false)
-        .read(true)
-        .write(true)
-        .open(tree.with_file_name(file))
-}
-
-impl BuildManager {
-    // The flight table has already excluded every overlapping output, so
-    // disjoint local writers may share the exclusion of external readers.
-    pub(super) fn try_writer(&self, path: &Path) -> io::Result<Option<Arc<File>>> {
-        let file = product_lock(path)?;
-        let mut state = lock(&self.state);
-        let writers = &mut state.pending.writers;
-        if let Some(existing) = writers.get(path).and_then(Weak::upgrade) {
-            return Ok(Some(existing));
-        }
-        writers.retain(|_, entry| entry.strong_count() > 0);
-        match file.try_lock() {
-            Ok(()) => {
-                let guard = Arc::new(file);
-                writers.insert(path.to_owned(), Arc::downgrade(&guard));
-                Ok(Some(guard))
-            }
-            Err(TryLockError::WouldBlock) => Ok(None),
-            Err(TryLockError::Error(error)) => Err(error),
-        }
-    }
-
-    pub(super) fn writer(
-        &self,
-        plan: &Plan,
-        stopped: &dyn Fn() -> bool,
-    ) -> io::Result<Option<Arc<File>>> {
-        if !self.tracks_compiled_outputs(plan) {
-            return Ok(None);
-        }
-        let mut waiting = None;
-        while !stopped() {
-            if let Some(guard) = self.try_writer(&plan.path)? {
-                return Ok(Some(guard));
-            }
-            waiting.get_or_insert_with(|| {
-                steps::waiting(format!(
-                    "published products in use in {}",
-                    plan.request.tree
-                ))
-            });
-            std::thread::sleep(STOP_RECHECK);
-        }
-        Err(io::Error::other("stopped waiting for published products"))
     }
 }

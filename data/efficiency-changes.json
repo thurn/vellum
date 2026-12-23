@@ -3315,5 +3315,10 @@
     "label": "A landing gate asks the hub by name whether the recent product catches of families it did not list are switched on. It read each such family's whole record before, about 42 pages of 18 seconds each for `client-interface`, and the `planning` stage took 5 to 13 minutes of each gate on multivac on December 23.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A release train runs its build checks while it lists the other families, lists the required and optional families at once, and reads the check records meanwhile, and a build no longer waits for a listing that reads another product. The first macOS round of train 32, cut at 5:54 AM Pacific on December 23, listed for 35 minutes, 7.6 of them on the `script` list alone, read check records for 9 more, and ran its first check at 6:39 AM.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]

@@ -14,8 +14,10 @@ use crate::config::Os;
 
 mod covers;
 mod native;
+mod product;
 mod shares;
 pub use native::NativeTier;
+pub use product::Product;
 pub use shares::{CpuMinutes, Severity};
 
 /// Whether a family's checks verify commits or search for new bugs.
@@ -454,46 +456,6 @@ impl Family {
     }
 }
 
-/// A `[product.<name>]` table.
-#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
-pub struct Product {
-    /// The build command; `{packages}` stands for the packages the caller needs.
-    pub build: String,
-    /// The directory the command runs in, relative to the checkout's root.
-    pub dir: Option<String>,
-    pub inputs: Vec<InputPattern>,
-    /// The directories the command writes, which a build tree keeps between tickets.
-    pub outputs: Vec<String>,
-    /// A product with only path inputs that still writes compiled build outputs.
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub compiles: bool,
-    /// The build command rereads the file `IGNITE_CORES_FILE` names while it runs and starts
-    /// more threads as its grant grows, as `grows` on a family.
-    #[serde(default)]
-    pub grows: bool,
-    /// Workspace packages a build of the whole workspace leaves out: with no packages named,
-    /// `{packages}` stands for `--workspace --exclude <package>` for each. Products and families
-    /// that select the same set of packages build with the same Cargo features, so they reuse
-    /// each other's compiled crates instead of rebuilding them.
-    #[serde(default)]
-    pub exclude: Vec<String>,
-}
-
-impl Product {
-    pub fn uses_build_slot(&self) -> bool {
-        !self.outputs.is_empty()
-            && (self.compiles
-                || self.inputs.iter().any(|input| {
-                    matches!(
-                        input,
-                        InputPattern::Crate(_)
-                            | InputPattern::CrateLib(_)
-                            | InputPattern::CrateClosure
-                    )
-                }))
-    }
-}
-
 /// An `[[rebuild]]` entry of `ignite.toml`: an edit whose rebuild cost is measured.
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 pub struct RebuildEdit {
@@ -637,12 +599,9 @@ impl Manifest {
                         "must not be empty".to_owned(),
                     ));
                 }
-                if product.outputs.is_empty() {
-                    return Err(error(
-                        format!("{key}.outputs"),
-                        "names no directory".to_owned(),
-                    ));
-                }
+                product
+                    .check_outputs()
+                    .map_err(|(field, message)| error(format!("{key}.{field}"), message))?;
                 if let Some(first) = origin.insert(key.clone(), path) {
                     return Err(error(
                         key,

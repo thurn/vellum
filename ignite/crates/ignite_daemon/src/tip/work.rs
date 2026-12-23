@@ -298,20 +298,57 @@ impl TipWork for CheckTipWork {
             return self.checks(ctx, commit, phase);
         }
         let builds = self.build_families();
+        // A train round lists its build families first and keeps the tree for the rest, so it
+        // looks for the tree that holds the most of everything it will build.
+        let train = ctx.config.effective_train().is_some();
         let products = self.products_for(|family| {
             let is_build = builds.contains(family);
-            phase.includes(is_build) && filter.includes(family, is_build)
+            train || phase.includes(is_build) && filter.includes(family, is_build)
         });
         self.at(ctx, commit, &products, |tree| {
-            self.checks.regression_with_witnesses_in(
+            let target = BatchTarget {
+                commit,
+                tree: Some(tree),
+            };
+            self.candidate_checks_at(ctx, target, phase, witnesses, off_platforms, filter)
+        })?
+    }
+
+    fn candidate_checks_at(
+        &self,
+        ctx: &Context,
+        target: BatchTarget<'_>,
+        phase: ListingPhase,
+        witnesses: &std::collections::BTreeSet<CheckName>,
+        off_platforms: &std::collections::BTreeSet<ignite_core::config::Os>,
+        filter: FamilyFilter<'_>,
+    ) -> Result<TipSet> {
+        let Some(tree) = target.tree else {
+            return self.candidate_checks(
                 ctx,
-                tree,
+                target.commit,
                 phase,
                 witnesses,
                 off_platforms,
                 filter,
-            )
-        })?
+            );
+        };
+        self.checks
+            .regression_with_witnesses_in(ctx, tree, phase, witnesses, off_platforms, filter)
+    }
+
+    fn read_records(&self, ctx: &Context, from: &Commit, target: BatchTarget<'_>) {
+        let Some(tree) = target.tree else {
+            return;
+        };
+        let read = changed_paths(ctx, from, target.commit)
+            .and_then(|changed| self.checks.read_records(ctx, tree, &changed));
+        if let Err(error) = read {
+            eprintln!(
+                "ignite: tip {}: check records not read while listing: {error}",
+                target.commit
+            );
+        }
     }
 
     fn check_states(
@@ -501,10 +538,7 @@ impl TipWork for CheckTipWork {
         to: &Commit,
         checks: &[&TipCheck],
     ) -> Option<Scoring> {
-        let scored = ignite_git::changed::commits(&ctx.repo, from, to).and_then(|commits| {
-            let mut changed: Vec<String> = commits.into_iter().flat_map(|c| c.paths).collect();
-            changed.sort();
-            changed.dedup();
+        let scored = changed_paths(ctx, from, to).and_then(|changed| {
             let named: Vec<_> = checks
                 .iter()
                 .map(|c| (c.check.clone(), c.family.clone(), c.key.platform))
@@ -532,6 +566,15 @@ impl TipWork for CheckTipWork {
     ) -> std::collections::BTreeSet<CheckName> {
         self.checks.proven_checks(rules)
     }
+}
+
+/// Every path a commit after `from`, up to `to`, changed, sorted.
+fn changed_paths(ctx: &Context, from: &Commit, to: &Commit) -> Result<Vec<String>> {
+    let commits = ignite_git::changed::commits(&ctx.repo, from, to)?;
+    let mut changed: Vec<String> = commits.into_iter().flat_map(|c| c.paths).collect();
+    changed.sort();
+    changed.dedup();
+    Ok(changed)
 }
 
 /// Compare the immutable cut with the hub's original receipt groups. Later

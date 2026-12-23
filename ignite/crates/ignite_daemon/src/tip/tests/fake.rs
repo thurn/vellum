@@ -118,7 +118,7 @@ const UNTIL_STOPPED_LIMIT: Duration = Duration::from_secs(60);
 /// What [`FakeWork::before_batches`] calls for one family.
 pub(super) type BeforeBatches = Arc<dyn Fn() + Send + Sync>;
 
-type BeforeListing = Box<dyn Fn(ListingPhase) + Send>;
+type BeforeListing = Arc<dyn Fn(ListingPhase) + Send + Sync>;
 
 impl FakeWork {
     pub(super) fn set_proven(&self, check: &CheckName) {
@@ -337,7 +337,9 @@ impl TipWork for FakeWork {
         _off_platforms: &BTreeSet<ignite_core::config::Os>,
         filter: FamilyFilter<'_>,
     ) -> Result<TipSet> {
-        if let Some(before) = self.before_listing.lock().unwrap().as_ref() {
+        // The lock is freed first, because a train round lists two phases at once.
+        let before = self.before_listing.lock().unwrap().clone();
+        if let Some(before) = before {
             before(phase);
         }
         if let Some(error) = self.listing_errors.lock().unwrap().get(&ctx.machine) {

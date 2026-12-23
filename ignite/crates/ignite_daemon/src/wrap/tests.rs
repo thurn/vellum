@@ -361,6 +361,9 @@ fn a_test_ended_at_its_time_limit_is_recorded_with_its_cpu_time() {
             "--exact",
             "wrap::tests::a_test_ended_at_its_time_limit_is_recorded_with_its_cpu_time",
             "--nocapture",
+            // With one thread the harness prints the test's name before the test runs, on the line
+            // that would otherwise be the shell's empty one, and this test then waited forever.
+            "--test-threads=2",
         ])
         .env(CHILD, "1")
         .env(UNITS_ENV, &units)

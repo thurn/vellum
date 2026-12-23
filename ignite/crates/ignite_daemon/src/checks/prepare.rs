@@ -238,19 +238,23 @@ impl Checks {
         // A `nextest` family that misses its kept listing may reuse its newest listing for the
         // packages whose test names cannot have changed (see `package_listings`).
         let reusing = Stopwatch::start(ctx);
-        let mut reuse: BTreeMap<String, Reuse> = among
+        let missed: Vec<_> = among
             .iter()
+            .copied()
             .filter(|(name, _)| !kept.contains_key(*name) && !scopes.contains_key(*name))
-            .filter_map(|&(name, family)| {
-                self.reuse(ctx, tree, name, family)
-                    .map(|r| (name.to_owned(), r))
-            })
             .collect();
+        let mut reuse: BTreeMap<String, Reuse> = on_threads(missed, |(name, family), _| {
+            Some((name.to_owned(), self.reuse(ctx, tree, name, family)?))
+        })
+        .into_iter()
+        .filter_map(|(found, _)| found)
+        .collect();
         run.slow(ctx, "comparing newest listings by package", reusing);
         let mut among = among.to_vec();
         // The landing gate, `ignite test` (`only`), and tip/train rounds can answer a family
         // from its newest listing without building its listing products when its listing inputs
         // did not change and every required check already has a passing cached verdict.
+        let answering = Stopwatch::start(ctx);
         let answered = if gate.is_some() || only.is_some() || options.class == Class::Tip {
             self.answer_by_newest_listings(
                 ctx,
@@ -269,6 +273,7 @@ impl Checks {
         } else {
             Vec::new()
         };
+        run.slow(ctx, "taking checks from newest listings", answering);
         if let Some(gate) = gate {
             among.retain(|&(name, family)| {
                 let whole = matches!(reuse.get(name), Some(Reuse::Whole(_)));

@@ -11,6 +11,7 @@ use ignite_core::protocol::{Class, Usage};
 use ignite_core::traits::{BuildFor, BuildResult, Error};
 
 use super::{Built, CheckRun, Checks, OpenTree, RunOptions};
+use crate::build::{OutputLocks, Use, hold_outputs, product_lock};
 use crate::server::Context;
 
 /// A mixed batch still needs the wrapper and all its products. Only the named tests
@@ -354,12 +355,16 @@ impl Checks {
     }
 }
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+#[derive(Clone, PartialEq, Eq)]
 pub(super) enum Access {
     /// Only non-Cargo products, such as a Python environment.
     Other,
-    Read,
-    Write,
+    /// Reads the products in these directories.
+    Read(Vec<String>),
+    /// Runs Cargo in these directories, which can replace the products in them.
+    Write(Vec<String>),
+    /// Compiles, in directories no product declares.
+    WriteTree,
 }
 
 impl Checks {
@@ -376,20 +381,41 @@ impl Checks {
     ) -> Access {
         let compiles_here =
             family.compiles_in_adapter && !outputs.compiles_inside(&family.resources);
+        let products = &self.settings.manifest.products;
+        let needed: Vec<_> = needs
+            .iter()
+            .filter_map(|name| products.get(name))
+            .filter(|product| product.uses_build_slot())
+            .collect();
         // Nextest runs Cargo again even when the requested packages are warm.
-        if compiles_here || matches!(family.adapter, ignite_core::manifest::Adapter::Nextest) {
-            Access::Write
-        } else if needs.iter().any(|name| {
-            self.settings
-                .manifest
-                .products
-                .get(name)
-                .is_none_or(ignite_core::manifest::Product::uses_build_slot)
-        }) {
-            Access::Read
-        } else {
+        let nextest = matches!(family.adapter, ignite_core::manifest::Adapter::Nextest);
+        if compiles_here || (nextest && needed.is_empty()) {
+            Access::WriteTree
+        } else if nextest {
+            Access::Write(self.declared(needed.iter().flat_map(|p| &p.outputs)))
+        } else if needed.is_empty() {
             Access::Other
+        } else {
+            Access::Read(self.declared(needed.iter().flat_map(|p| p.read_outputs())))
         }
+    }
+
+    /// Every output directory a product declares that overlaps one of `directories`, so that
+    /// a build of a directory inside or around one of them is kept out too.
+    fn declared<'a>(&self, directories: impl Iterator<Item = &'a String>) -> Vec<String> {
+        let directories: Vec<_> = directories.collect();
+        self.settings
+            .manifest
+            .products
+            .values()
+            .flat_map(|product| &product.outputs)
+            .filter(|output| {
+                directories
+                    .iter()
+                    .any(|directory| crate::build::outputs_overlap(output, directory))
+            })
+            .cloned()
+            .collect()
     }
 }
 
@@ -422,7 +448,7 @@ impl Checks {
         let products = hold_build_products(
             &tree.path,
             &family.needs,
-            self.product_access(&ctx.config.checks, family, &family.needs),
+            &self.product_access(&ctx.config.checks, family, &family.needs),
             || {
                 let who = build_for(options, Some(name));
                 self.build(ctx, tree, family, &packages, &who, run)
@@ -440,7 +466,30 @@ impl Checks {
 
 pub(super) struct Products {
     _cleanup: File,
-    _products: Option<File>,
+    _products: Option<Outputs>,
+}
+
+/// The locks on what a command reads or replaces.
+enum Outputs {
+    Named { _locks: OutputLocks },
+    Tree { _lock: File },
+}
+
+fn hold_access(tree: &Path, access: &Access) -> io::Result<Option<Outputs>> {
+    let named = |directories: &[String], how| {
+        let locks = hold_outputs(tree, directories, how)?;
+        Ok(Some(Outputs::Named { _locks: locks }))
+    };
+    match access {
+        Access::Other => Ok(None),
+        Access::Read(directories) => named(directories, Use::Read),
+        Access::Write(directories) => named(directories, Use::Replace),
+        Access::WriteTree => {
+            let lock = product_lock(tree)?;
+            lock.lock()?;
+            Ok(Some(Outputs::Tree { _lock: lock }))
+        }
+    }
 }
 
 // A check obtains its products before taking a shared tree lock. If a cleanup
@@ -448,11 +497,11 @@ pub(super) struct Products {
 pub(super) fn hold_build_products<E>(
     tree: &Path,
     needs: &[String],
-    access: Access,
+    access: &Access,
     mut prepare: impl FnMut() -> std::result::Result<(), E>,
     failure: impl Fn(io::Error) -> E,
 ) -> std::result::Result<Option<Products>, E> {
-    if (needs.is_empty() && access == Access::Other) || !tree.is_dir() {
+    if (needs.is_empty() && *access == Access::Other) || !tree.is_dir() {
         prepare()?;
         return Ok(None);
     }
@@ -460,17 +509,7 @@ pub(super) fn hold_build_products<E>(
     let mut generation = lock.metadata().map_err(&failure)?.len();
     for _ in 0..3 {
         prepare()?;
-        let products = if access == Access::Other {
-            None
-        } else {
-            let products = crate::build::product_lock(tree).map_err(&failure)?;
-            if access == Access::Write {
-                products.lock().map_err(&failure)?;
-            } else {
-                products.lock_shared().map_err(&failure)?;
-            }
-            Some(products)
-        };
+        let products = hold_access(tree, access).map_err(&failure)?;
         lock.lock_shared().map_err(&failure)?;
         let current = lock.metadata().map_err(&failure)?.len();
         if current == generation {
@@ -492,26 +531,21 @@ fn hold_build_products_separates_consumers_compilers_and_environment_only_checks
     let root = ignite_core::test_files::temp_dir()
         .join(format!("check-output-lock-{}", std::process::id()));
     std::fs::create_dir_all(&root).unwrap();
-    let hold = |mode| {
-        hold_build_products(&root, &["product".to_owned()], mode, || Ok(()), |e| e)
+    let hold = |access: &Access| {
+        hold_build_products(&root, &["product".to_owned()], access, || Ok(()), |e| e)
             .unwrap()
             .unwrap()
     };
-    let probe = crate::build::product_lock(&root).unwrap();
-    let reader = hold(Access::Read);
-    probe.try_lock_shared().unwrap();
-    probe.unlock().unwrap();
-    assert!(matches!(
-        probe.try_lock(),
-        Err(std::fs::TryLockError::WouldBlock)
-    ));
-    drop(reader);
-    let compiler = hold(Access::Write);
-    assert!(matches!(
-        probe.try_lock_shared(),
-        Err(std::fs::TryLockError::WouldBlock)
-    ));
-    let _environment = hold(Access::Other);
+    let probe = product_lock(&root).unwrap();
+    let blocked = |result| matches!(result, Err(std::fs::TryLockError::WouldBlock));
+    let directories = || vec!["out".to_owned()];
+    let reader = hold(&Access::Read(directories()));
+    let reader_too = hold(&Access::Read(directories()));
+    assert!(blocked(probe.try_lock()));
+    drop((reader, reader_too));
+    let compiler = hold(&Access::WriteTree);
+    assert!(blocked(probe.try_lock_shared()));
+    let _environment = hold(&Access::Other);
     drop(compiler);
     probe.try_lock().unwrap();
 }

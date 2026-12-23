@@ -71,6 +71,8 @@ inputs = [
 # Cargo shares compiled units in target. Only reserve the client's artifact profile so
 # builds with their own target and build directories under client/target can run alongside it.
 outputs = ["target", "client/target/debug"]
+# The families that need these programs run them from here. `target` holds only compiled crates.
+used_outputs = ["client/target/debug"]
 
 # Autoplay also needs the native app. Neither product generates recordings. The
 # recorder locks the source hash when a replay or a corpus check requests a pack.
@@ -112,6 +114,8 @@ inputs = [
   "tools/src/vellum_tools/system.py",
 ]
 outputs = ["target", "client/target/debug"]
+# The families that need these programs run them from here. `target` holds only compiled crates.
+used_outputs = ["client/target/debug"]
 
 # Check the client library against changes to the shared interfaces. This
 # Cargo product shares the workspace writer and has its own input fingerprint.

@@ -237,7 +237,7 @@ impl BuildManager {
                     let lock = crate::trees::command_lock(&path)?;
                     lock.try_lock_shared().map_err(io::Error::other)?;
                     let writer = self
-                        .try_writer(&path)?
+                        .try_writer(&path, &flight.outputs)?
                         .ok_or_else(|| io::Error::other("published products in use"))?;
                     Ok::<_, io::Error>((lock, writer))
                 })

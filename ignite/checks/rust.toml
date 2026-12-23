@@ -460,3 +460,5 @@ inputs = [
   "data/set-groups.json",
 ]
 outputs = ["target", "engine/target/debug"]
+# The families that need these programs run them from here. `target` holds only compiled crates.
+used_outputs = ["engine/target/debug"]

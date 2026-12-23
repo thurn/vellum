@@ -24,7 +24,7 @@
 //! replacements for excluded landings are forced. Unanswered checks from earlier rounds,
 //! witnesses and displaced catches are deferred. No check is selected by value.
 
-use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::hub::ResultKey;
@@ -34,7 +34,7 @@ use ignite_core::tipround::shared::train::Evidence;
 
 use super::super::admission::Scores;
 use super::super::families::FamilyBatches;
-use super::super::{FamilyFilter, ListingPhase, TipCheck, TipSet, TipVerifier};
+use super::super::{TipCheck, TipVerifier};
 use super::spent;
 use crate::checks::plan::class_rates;
 use crate::server::Context;
@@ -193,108 +193,6 @@ pub(in crate::tip) fn past_deadline(deadline: Option<Timestamp>, now: Timestamp)
 }
 
 impl TipVerifier {
-    pub(in crate::tip) fn candidate_checks_for(
-        &self,
-        ctx: &Context,
-        tip: &Commit,
-        phase: ListingPhase,
-        filter: FamilyFilter<'_>,
-    ) -> ignite_core::traits::Result<TipSet> {
-        let off = self
-            .fleet_notice()
-            .map_or_else(BTreeSet::new, |notice| notice.off_platforms);
-        self.work
-            .candidate_checks(ctx, tip, phase, &self.displaced_catches, &off, filter)
-    }
-
-    /// List every family that can still matter at the deadline before launching
-    /// work that only contributes to value selection. Sweeps use the full listing.
-    pub(super) fn discover_train(
-        &self,
-        ctx: &Context,
-        base: &Commit,
-        evidence: &Evidence,
-    ) -> ignite_core::traits::Result<TipSet> {
-        let tip = &evidence.pin.head;
-        let attempt = self.train.as_ref().expect("claimed train");
-        let Some(deadline) = attempt
-            .deadline
-            .filter(|_| ctx.config.train.verify_minutes > 0)
-        else {
-            return self.candidate_checks(ctx, tip, ListingPhase::All);
-        };
-        let required = self.deadline_families(ctx, base, evidence);
-        let mut listing = self.candidate_checks_for(
-            ctx,
-            tip,
-            ListingPhase::All,
-            FamilyFilter::Required(&required),
-        )?;
-        if ctx.clock.now() < deadline {
-            let optional = self.candidate_checks_for(
-                ctx,
-                tip,
-                ListingPhase::Other,
-                FamilyFilter::Optional {
-                    required: &required,
-                    deadline,
-                },
-            )?;
-            if ctx.clock.now() < deadline {
-                listing.extend_families(optional);
-                return Ok(listing);
-            }
-        }
-        // Discovery can reveal another edited family. A partial optional listing
-        // cannot prove it passed. List it without a cutoff, as in a fresh round.
-        let mut missing = self.deadline_families(ctx, base, evidence);
-        missing.retain(|name| !required.contains(name));
-        if !missing.is_empty() {
-            listing.extend_families(self.candidate_checks_for(
-                ctx,
-                tip,
-                ListingPhase::Other,
-                FamilyFilter::Required(&missing),
-            )?);
-        }
-        Ok(listing)
-    }
-
-    /// Build families are included separately by the candidate manifest.
-    fn deadline_families(
-        &self,
-        ctx: &Context,
-        base: &Commit,
-        evidence: &Evidence,
-    ) -> BTreeSet<String> {
-        let attempt = self.train.as_ref().expect("claimed train");
-        let mut families: BTreeSet<String> = attempt
-            .forced_failures(evidence)
-            .into_iter()
-            .map(|check| check.family().to_owned())
-            .collect();
-        families.extend(
-            evidence
-                .passed
-                .iter()
-                .map(|key| key.check.family().to_owned()),
-        );
-        families.extend(
-            ctx.config
-                .rules
-                .protected
-                .iter()
-                .filter_map(|entry| entry.split_once(':').map(|(family, _)| family.to_owned())),
-        );
-        families.extend(
-            self.displaced_catches
-                .iter()
-                .map(|check| check.family().to_owned()),
-        );
-        families.extend(self.work.edited_families(ctx, base, &evidence.pin.head));
-        families
-    }
-
     /// Returns the generation's obligations and records the other listed keys in
     /// `evidence.deferred`. With `verify_minutes = 0`, or without scores, every listed check is
     /// an obligation.

@@ -272,6 +272,9 @@ impl Checks {
             } else {
                 self.prepare_among(ctx, tree, &local, &options, &mut run)
             };
+            if train.is_some() {
+                log_listing(phase, &run);
+            }
             if tree.listing_expired(ctx) {
                 return TipSet::default();
             }
@@ -728,4 +731,16 @@ fn missing_listing(name: &str, os: Os, run: Option<&CheckRun>) -> String {
         return format!("a product the listing of {name}{LISTING_BUILD_FAILED}{product}");
     }
     format!("the family {name} could not be listed")
+}
+
+/// Writes how long a train round's listing took, by family and by step, to the round's log.
+/// A round that ran no check for 45 minutes logged only that it was listing.
+fn log_listing(phase: ListingPhase, run: &CheckRun) {
+    let lines = [
+        super::time_lines::listed_line(run),
+        super::time_lines::slow_line(run),
+    ];
+    for (label, text) in lines.into_iter().flatten() {
+        eprintln!("ignite: {phase:?} families: {label}: {text}");
+    }
 }

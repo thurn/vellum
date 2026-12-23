@@ -27,6 +27,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Mutex, OnceLock, PoisonError};
 
 use ignite_core::config::Os;
+use ignite_core::hash;
 use ignite_core::protocol::hub::CheckStatsReply;
 use ignite_core::time::Timestamp;
 use serde::{Deserialize, Serialize};
@@ -61,6 +62,42 @@ pub(crate) struct TipStats {
     /// How many times a kept file was looked for, for the tests.
     #[cfg(test)]
     loads: std::sync::atomic::AtomicUsize,
+}
+
+impl super::Checks {
+    /// Reads the record of every family a train round can list, for the areas of `changed`, as
+    /// [`super::Checks::scoring`] will ask for them. A train round calls this while it lists. On
+    /// release train 32 (December 23) the first macOS round read them once it had listed every
+    /// family, and ran nothing for the nine minutes that took, almost all of them the 491 MB of
+    /// `client-interface`.
+    pub(crate) fn read_records(
+        &self,
+        ctx: &crate::server::Context,
+        tree: &ignite_core::ids::TreeId,
+        changed: &[String],
+    ) -> ignite_core::traits::Result<()> {
+        let (view, tree) = self.open(ctx, tree)?;
+        let areas = super::plan::areas(changed, &tree.graph);
+        let platforms: HashMap<String, Option<Os>> = view
+            .families()
+            .filter(|(_, family)| family.train_required())
+            .map(|(name, family)| {
+                let os = hash::platform(&family.platforms, view.settings.os);
+                (name.to_owned(), os)
+            })
+            .collect();
+        let now = ctx.clock.now();
+        let tip = TipView {
+            day: now.days(),
+            now,
+            platforms: &platforms,
+        };
+        let families = platforms.keys().map(String::as_str);
+        let _reading = crate::steps::during("reading the check records");
+        self.tip_stats
+            .read(self.history.as_ref(), families, &areas, tip);
+        Ok(())
+    }
 }
 
 impl TipStats {

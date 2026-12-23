@@ -228,7 +228,7 @@ fn a_run_with_inputs_the_head_does_not_list_is_run_again() {
     // The run named other inputs than the head's, as in a tree whose files were changed: each
     // listing of the head still gives the original key.
     let (work, tip, listed) = (world.work.clone(), pin.head.clone(), original.clone());
-    *world.work.before_listing.lock().unwrap() = Some(Box::new(move |_| {
+    *world.work.before_listing.lock().unwrap() = Some(Arc::new(move |_| {
         work.set_checks(&tip, vec![listed.clone()]);
     }));
     let result = fleet.local().verify(&fleet.linux, &pin.head).unwrap();
@@ -257,7 +257,11 @@ fn three_identical_conflicts_back_off_until_a_retry_or_new_generation() {
     fleet.world.work.set_checks(&pin.head, vec![windows_check]);
     let listings = Arc::new(AtomicUsize::new(0));
     let count = listings.clone();
-    *fleet.world.work.before_listing.lock().unwrap() = Some(Box::new(move |_| {
+    *fleet.world.work.before_listing.lock().unwrap() = Some(Arc::new(move |phase| {
+        // Every round begins with its build families.
+        if phase != ListingPhase::Build {
+            return;
+        }
         count.fetch_add(1, Ordering::Relaxed);
     }));
     let path = ignite_core::test_files::temp_dir().join("train-conflicts.db");

@@ -4,8 +4,6 @@ use std::collections::BTreeSet;
 
 use ignite_core::time::Timestamp;
 
-use super::TipSet;
-
 /// The regression families a round lists in one phase.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ListingPhase {
@@ -46,19 +44,5 @@ impl FamilyFilter<'_> {
             Self::Required(required) => builds || required.contains(name),
             Self::Optional { required, .. } => !builds && !required.contains(name),
         }
-    }
-}
-
-impl TipSet {
-    /// Combine disjoint families before applying platform, repair and coverage rules.
-    pub(super) fn extend_families(&mut self, other: Self) {
-        self.checks.extend(other.checks);
-        self.unlisted.extend(other.unlisted);
-        self.off.extend(other.off);
-        self.defer_platforms.extend(other.defer_platforms);
-        self.declared_families.extend(other.declared_families);
-        self.authoritative_listings
-            .extend(other.authoritative_listings);
-        self.dropped_witnesses.extend(other.dropped_witnesses);
     }
 }

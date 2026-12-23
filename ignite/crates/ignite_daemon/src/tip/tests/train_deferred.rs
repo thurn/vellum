@@ -290,7 +290,7 @@ fn a_sweep_yields_to_a_train_cut_while_it_lists() {
     fleet.history(CUT, LATER, &[LATER]);
     let clock = fleet.world.clock.clone();
     *fleet.world.work.before_listing.lock().unwrap() =
-        Some(Box::new(move |_| clock.advance(6. * 3600.)));
+        Some(Arc::new(move |_| clock.advance(6. * 3600.)));
     let before = fleet.world.work.runs().len();
     assert!(matches!(
         round(&fleet, &mut verifier),

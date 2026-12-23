@@ -23,6 +23,7 @@ use crate::server::Context;
 
 mod after;
 mod delivery;
+mod discover;
 mod idle;
 mod incomplete;
 mod interim;
@@ -749,7 +750,8 @@ impl TipVerifier {
     ) -> Result<Vec<CheckName>> {
         let tip = &evidence.pin.head.clone();
         let started = ctx.clock.now();
-        let mut listing = self.discover_train(ctx, base, evidence)?;
+        let discover::Discovered { mut listing, early } =
+            self.discover_train(ctx, base, evidence)?;
         require_running()?;
         listing.train_platform(ctx, evidence.platform);
         let waited = self.drop_witnesses(evidence, &mut listing.dropped_witnesses);
@@ -800,6 +802,7 @@ impl TipVerifier {
                 cached,
                 repairs: &repairs,
                 unlisted: waiting,
+                early,
             },
             evidence,
             tally,

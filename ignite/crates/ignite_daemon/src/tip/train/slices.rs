@@ -24,6 +24,7 @@ use super::super::families::RunPhase;
 use super::super::run_plan::{RunPlan, compiling_inside, exclusive_resources};
 use super::super::verify::count;
 use super::super::{BatchTarget, BatchTree, TipCheck, TipRun, TipVerifier, cache, meter};
+use super::discover::Early;
 use super::{incomplete, require_running, send, settle};
 use crate::server::Context;
 
@@ -36,6 +37,8 @@ pub(super) struct Slices<'a> {
     pub repairs: &'a BTreeMap<CheckName, BuildRepair>,
     /// The families that could not be listed, which wait whatever the round runs.
     pub unlisted: Vec<CheckName>,
+    /// The build checks that ran while the round listed.
+    pub early: Early,
 }
 
 impl TipVerifier {
@@ -56,9 +59,10 @@ impl TipVerifier {
             mut cached,
             repairs,
             unlisted,
+            early,
         } = slices;
         let mut first = true;
-        let mut ran = 0;
+        let mut ran = early.ran.len();
         // The round's obligations were selected when it began (see `select_train`). Past the
         // deadline only mandatory checks and existing verdicts remain. A selection made
         // before it keeps every earlier obligation. Train 11's third generation began 11
@@ -68,18 +72,23 @@ impl TipVerifier {
         // again under the deadline's rule, keeping every verdict.
         let deadline = self.train.as_ref().and_then(|attempt| attempt.deadline);
         let selected_past = super::select::past_deadline(deadline, ctx.clock.now());
-        let mut estimated: Vec<CheckName> = Vec::new();
+        let mut estimated = early.ran;
+        // A verdict found while the round listed counts only for a check it now requires.
+        let mut early = early.passed;
+        early.retain(|key, _| checks.iter().any(|c| c.key == *key));
         loop {
             let settled = settled_keys(evidence);
             let pending = checks
                 .iter()
                 .zip(std::mem::take(&mut cached))
-                .filter(|(c, _)| !settled.contains(&c.key));
+                .filter(|(c, _)| !settled.contains(&c.key) && !early.contains_key(&c.key));
             let planning = ctx.clock.now();
             let mut verdicts = HashMap::new();
             let mut plan = self.plan_runs(ctx, tip, pending, &mut verdicts);
             if first {
                 tally.cached = count(settled.len() + verdicts.len());
+                tally.ran = count(ran);
+                verdicts.extend(std::mem::take(&mut early));
                 let posting = ctx.clock.now();
                 self.report_cached(ctx, evidence, &verdicts);
                 tally.phases.since(ctx, "posting", posting);

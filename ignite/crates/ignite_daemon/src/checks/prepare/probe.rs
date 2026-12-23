@@ -50,33 +50,69 @@ impl Checks {
         only: Option<&HashSet<CheckName>>,
         listed_anyway: impl Fn(&str) -> bool,
     ) -> Vec<Prepared> {
+        // Reading and keying a large family's listing takes tens of seconds, so the families are
+        // asked at once. Release train 32 (December 23) asked them one after another and
+        // listed nothing for the first four and a half minutes of its first round.
+        let asked: Vec<(&str, &Family)> = among
+            .iter()
+            .copied()
+            .filter(|(name, _)| !listed_anyway(name))
+            .collect();
+        let found: HashMap<String, (Prepared, Kept)> = super::on_threads(asked, |family, _| {
+            let found = self.answered_by_newest_listing(ctx, tree, family, options, only)?;
+            Some((family.0.to_owned(), found))
+        })
+        .into_iter()
+        .filter_map(|(found, _)| found)
+        .collect();
+        self.take_answered(
+            ctx,
+            tree,
+            among,
+            found,
+            hashes,
+            options,
+            run,
+            only.is_none(),
+        )
+    }
+
+    /// Takes the families in `found` out of `among`, records what they did not build and, when
+    /// `whole` says the round lists whole families, keeps their listings under the tree's keys.
+    #[allow(clippy::too_many_arguments)]
+    fn take_answered(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        among: &mut Vec<(&str, &Family)>,
+        mut found: HashMap<String, (Prepared, Kept)>,
+        hashes: &HashMap<String, InputHash>,
+        options: &RunOptions,
+        run: &mut CheckRun,
+        whole: bool,
+    ) -> Vec<Prepared> {
         let mut answered = Vec::new();
         among.retain(|&(name, family)| {
-            if listed_anyway(name) {
+            let Some((prepared, kept)) = found.remove(name) else {
                 return true;
-            }
-            match self.answered_by_newest_listing(ctx, tree, (name, family), options, only) {
-                Some((prepared, kept)) => {
-                    let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
-                    self.record_skipped_builds(ctx, tree, name, needs, options);
-                    run.listings_kept += 1;
-                    if options.class == Class::Tip && only.is_none() {
-                        self.note_listed(name, &kept.checks);
-                        if let Some(hash) = hashes.get(name) {
-                            self.keep(
-                                ListingKey {
-                                    family: name.to_owned(),
-                                    hash: hash.clone(),
-                                },
-                                kept,
-                            );
-                        }
-                    }
-                    answered.push(prepared);
-                    false
+            };
+            let needs = family.list_needs.as_ref().unwrap_or(&family.needs);
+            self.record_skipped_builds(ctx, tree, name, needs, options);
+            run.listings_kept += 1;
+            if options.class == Class::Tip && whole {
+                self.note_listed(name, &kept.checks);
+                if let Some(hash) = hashes.get(name) {
+                    self.keep(
+                        ListingKey {
+                            family: name.to_owned(),
+                            hash: hash.clone(),
+                        },
+                        kept,
+                    );
                 }
-                None => true,
             }
+            answered.push(prepared);
+            false
         });
         answered
     }

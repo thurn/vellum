@@ -443,8 +443,7 @@ fn an_adopted_build_that_cannot_publish_is_interrupted_not_failed() {
     let db = first.dir.join("restarted.db");
     let again = restarted(&first, &db);
 
-    let reader = product_lock(&first.dir).unwrap();
-    reader.lock_shared().unwrap();
+    let reader = hold_outputs(&first.dir, &names(&["target"]), Use::Read).unwrap();
     let unfinished = SupervisedLauncher::new(Path::new("ignite"), runs).unfinished();
     assert_eq!(again.manager.rejoin(unfinished, &[]), 1);
     let request = {

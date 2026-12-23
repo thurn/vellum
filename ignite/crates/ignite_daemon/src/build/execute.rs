@@ -296,7 +296,7 @@ fn record_output_wait(
     }
 }
 
-fn outputs_overlap(a: &str, b: &str) -> bool {
+pub(crate) fn outputs_overlap(a: &str, b: &str) -> bool {
     // The checkout volume can be case-insensitive. Treat unusual paths
     // conservatively when their relationship cannot be established lexically.
     let a = a.replace('\\', "/").to_ascii_lowercase();

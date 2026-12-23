@@ -501,7 +501,7 @@ impl Checks {
         let _products = super::products::hold_build_products(
             &tree.path,
             needs,
-            self.product_access(&ctx.config.checks, family, needs),
+            &self.product_access(&ctx.config.checks, family, needs),
             || {
                 if tree.listing_expired(ctx) {
                     return Err(ListError::Deadline);

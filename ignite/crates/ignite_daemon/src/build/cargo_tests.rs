@@ -300,6 +300,7 @@ fn tests_in(dir: &str, exclude: &[&str]) -> Product {
         dir: Some(dir.to_owned()),
         inputs: vec![InputPattern::CrateClosure],
         outputs: vec!["target".to_owned()],
+        used_outputs: Vec::new(),
         compiles: true,
         grows: false,
         exclude: names(exclude),
@@ -532,8 +533,8 @@ fn unions_require_the_same_checkout_toolchain_and_cargo_arguments() {
 #[test]
 fn a_waiting_writer_includes_new_requests_only_after_the_reader_finishes() {
     let f = fixture("consumer-before-union", true);
-    let reader = product_lock(&f.dir).unwrap();
-    reader.lock_shared().unwrap();
+    let outputs = names(&["target"]);
+    let reader = hold_outputs(&f.dir, &outputs, Use::Read).unwrap();
     let steps = crate::steps::Steps::new(Arc::new(ignite_core::time::SystemClock));
     let work = steps.begin(
         crate::steps::Kind::Verb("check".to_owned()),
@@ -554,16 +555,21 @@ fn a_waiting_writer_includes_new_requests_only_after_the_reader_finishes() {
     assert!(f.launcher.builds().is_empty());
     drop(reader);
     f.launcher.wait_for(|s| s.active == 1);
+    assert!(
+        f.manager
+            .try_writer(&f.dir, &names(&["elsewhere"]))
+            .unwrap()
+            .is_some()
+    );
     assert!(matches!(
-        product_lock(&f.dir).unwrap().try_lock_shared(),
+        product_lock(&f.dir).unwrap().try_lock(),
         Err(fs::TryLockError::WouldBlock)
     ));
     f.launcher.release_one();
     f.launcher.release_one();
     assert!(matches!(a.join().unwrap(), BuildResult::Built { .. }));
     assert!(matches!(b.join().unwrap(), BuildResult::Current));
-    let next_reader = product_lock(&f.dir).unwrap();
-    next_reader.try_lock_shared().unwrap();
+    let _next_reader = hold_outputs(&f.dir, &outputs, Use::Read).unwrap();
     assert!(
         f.manager
             .is_current(&f.manager.plan(&tree(), "tests", &names(&["b"])).unwrap())

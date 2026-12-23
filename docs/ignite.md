@@ -1444,6 +1444,15 @@ Rules for trees:
   compiled build checks disk room and the tree ceiling before it runs and keeps
   the shared command lock until its result is recorded. Cleanup takes the
   exclusive lock and checks the size again before invalidating any outputs.
+- A command that uses a product holds the output directories it reads, and a
+  build waits only for commands that hold a directory it writes. A product whose
+  build also fills a directory of crates shared with other products names the
+  directories its users read in `used_outputs`; without the key they hold every
+  directory of `outputs`. The commands of a `nextest` family run Cargo again, so
+  they hold their products' directories as a build does. A shell's Cargo command
+  could write anywhere, so it holds the whole tree. One lock for the whole tree
+  made the client's build wait three minutes on release train 32 (December 23)
+  for a listing that read only the engine's programs.
 - A build first uses its tree's slot or takes an empty one within its limit.
   When it needs to reclaim a slot, it clears the build directories of the oldest
   free tree whose removal makes room under the limit, and records a `clean` tree
@@ -5089,7 +5098,22 @@ batches. A round looks up only its obligations that have no verdict yet in the
 generation's evidence, after it has selected them, so the checks it defers cost
 it nothing. Past its deadline, train 7 listed 339,183 checks on macOS and
 required 25,317 of them, and its rounds looked up all the others before
-deferring them. Each train round logs its wall time by phase (listing,
+deferring them.
+
+A round lists its build families first, which needs no build. Every build check
+is an obligation whatever the budget, so the round then runs those without a
+verdict while it lists the other families in the same tree. A pass counts for
+the round, and a failure is run again after the listing, as any stored failure
+is. The other checks wait for the whole listing, because the selection takes the
+best-valued of all of them. The families that can still matter past the deadline
+and the others are listed at once while at least `verify_minutes` are left
+before it, and one after the other later. The check records the selection scores
+by are read during the listing too. Train 32 did all of this in turn: its first
+macOS round listed for 35 minutes and read records for 9 more, and ran its first
+check 45 minutes after the cut.
+
+Each train round logs its slowest families and steps for each part of the
+listing, and its wall time by phase (listing,
 selecting, cache lookups, planning, running, recording and posting) beside its
 figures, in the round's `verb.log`. To choose its obligations a round reads each
 family's check records from the hub, which takes minutes for a family of

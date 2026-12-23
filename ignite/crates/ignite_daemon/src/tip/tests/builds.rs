@@ -1,7 +1,7 @@
 //! The build step: a round runs its build checks first, ends when one fails, and pushes no ref
 //! but `master`.
 
-use std::sync::mpsc;
+use std::sync::{Condvar, Mutex, mpsc};
 use std::time::Duration;
 
 use super::rounds::{connect_machine, running_hub, select};
@@ -167,10 +167,11 @@ fn a_newer_tip_that_does_not_compile_keeps_the_last_built_tip() {
 fn hold_ordinary_listing(work: &FakeWork) -> (mpsc::Receiver<ListingPhase>, mpsc::Sender<()>) {
     let (started, phases) = mpsc::channel();
     let (release, resume) = mpsc::channel();
-    *work.before_listing.lock().unwrap() = Some(Box::new(move |phase| {
+    let resume = Mutex::new(resume);
+    *work.before_listing.lock().unwrap() = Some(Arc::new(move |phase| {
         started.send(phase).unwrap();
         if matches!(phase, ListingPhase::All | ListingPhase::Other) {
-            resume.recv().unwrap();
+            resume.lock().unwrap().recv().unwrap();
         }
     }));
     (phases, release)
@@ -392,11 +393,19 @@ fn timed_train(minutes: u32) -> super::trains::Fleet {
     fleet
 }
 
+/// The families of each listing that found any, in order.
+fn listed(fleet: &super::trains::Fleet) -> Vec<BTreeSet<String>> {
+    let mut listed = fleet.world.work.listed_families.lock().unwrap().clone();
+    listed.retain(|families| !families.is_empty());
+    listed
+}
+
 fn cross_during_listing(fleet: &super::trains::Fleet) {
     let clock = fleet.world.clock.clone();
-    *fleet.world.work.before_listing.lock().unwrap() = Some(Box::new(move |phase| {
-        assert_eq!(phase, ListingPhase::All);
-        clock.advance(1.0);
+    *fleet.world.work.before_listing.lock().unwrap() = Some(Arc::new(move |phase| {
+        if phase == ListingPhase::Other {
+            clock.advance(1.0);
+        }
     }));
 }
 
@@ -427,10 +436,12 @@ fn crossing_the_deadline_during_required_discovery_matches_a_late_start() {
     assert_eq!(actual, expected);
     for fleet in [&late, &crossing] {
         assert_eq!(fleet.active().phase, Phase::Promoting);
-        let listed = fleet.world.work.listed_families.lock().unwrap();
         assert_eq!(
-            *listed,
-            [BTreeSet::from(["vet".into(), "prot".into(), "edit".into()])]
+            listed(fleet),
+            [
+                BTreeSet::from(["vet".into()]),
+                BTreeSet::from(["prot".into(), "edit".into()])
+            ]
         );
     }
     assert_eq!(actual.passed.len(), 3);
@@ -441,8 +452,8 @@ fn discovery_rechecks_which_families_contain_edits_at_the_deadline() {
     let fleet = timed_train(60);
     let clock = fleet.world.clock.clone();
     let work = Arc::downgrade(&fleet.world.work);
-    *fleet.world.work.before_listing.lock().unwrap() = Some(Box::new(move |phase| {
-        if phase == ListingPhase::All {
+    *fleet.world.work.before_listing.lock().unwrap() = Some(Arc::new(move |phase| {
+        if phase == ListingPhase::Other {
             let work = work.upgrade().unwrap();
             let mut scoring = work.scoring.lock().unwrap();
             let records = &mut scoring.as_mut().unwrap().checks;
@@ -461,9 +472,9 @@ fn discovery_rechecks_which_families_contain_edits_at_the_deadline() {
             .iter()
             .any(|key| key.check == name("slow:heavy"))
     );
-    let listed = fleet.world.work.listed_families.lock().unwrap();
-    assert_eq!(listed.len(), 2);
-    assert_eq!(listed[1], ["slow".to_owned()].into());
+    let listed = listed(&fleet);
+    assert_eq!(listed.len(), 3);
+    assert_eq!(listed[2], ["slow".to_owned()].into());
 }
 
 #[test]
@@ -474,7 +485,7 @@ fn optional_families_still_list_before_the_deadline_and_without_a_budget() {
             cross_during_listing(&fleet);
         }
         let evidence = verify_timed(&fleet);
-        let listed = fleet.world.work.listed_families.lock().unwrap();
+        let listed = listed(&fleet);
         let all = listed
             .iter()
             .flatten()
@@ -553,9 +564,8 @@ fn deadline_train_mode_lists_failing_and_settled_families_only() {
 
     // Round 1 (before deadline): every family lists.
     assert_eq!(verify(&fleet), Exit::Success);
-    let first_listed = fleet.world.work.listed_families.lock().unwrap().clone();
     assert_eq!(
-        first_listed,
+        listed(&fleet),
         [
             BTreeSet::from(["vet".into()]),
             BTreeSet::from(["unit".into(), "fail".into(), "slow".into()])
@@ -567,13 +577,78 @@ fn deadline_train_mode_lists_failing_and_settled_families_only() {
     fleet.world.clock.advance(31.0 * 60.0);
     fleet.world.work.listed_families.lock().unwrap().clear();
     assert_eq!(verify(&fleet), Exit::Success);
-    let second_listed = fleet.world.work.listed_families.lock().unwrap().clone();
-    assert_eq!(second_listed.len(), 1, "{second_listed:?}");
     assert_eq!(
-        second_listed[0],
-        ["vet", "unit", "fail"]
-            .into_iter()
-            .map(str::to_owned)
-            .collect::<BTreeSet<_>>()
+        listed(&fleet),
+        [
+            BTreeSet::from(["vet".into()]),
+            BTreeSet::from(["unit".into(), "fail".into()])
+        ]
+    );
+}
+
+/// A train round runs its build checks while the other families are still being listed, and
+/// lists the optional families beside the ones it must list. Release train 32 ran its first
+/// check 45 minutes after its cut, because its round listed every family first. Neither of
+/// the listings here ends before both have begun and the build check has started, so a round
+/// that did one after another would fail at the time limit.
+#[test]
+fn a_train_runs_its_build_checks_while_slower_families_are_being_listed() {
+    let mut fleet = timed_train(60);
+    // Two hours are left before the deadline, more than the round's 60 minutes of checks.
+    fleet.linux.config.train.deadline_minutes = 150;
+    let seen = Arc::new((Mutex::new((0, false)), Condvar::new()));
+    let listing = seen.clone();
+    *fleet.world.work.before_listing.lock().unwrap() = Some(Arc::new(move |phase| {
+        if phase != ListingPhase::Other {
+            return;
+        }
+        let (state, changed) = &*listing;
+        let mut state = state.lock().unwrap();
+        state.0 += 1;
+        changed.notify_all();
+        let (_state, waited) = changed
+            .wait_timeout_while(state, Duration::from_secs(10), |(listings, built)| {
+                *listings < 2 || !*built
+            })
+            .unwrap();
+        assert!(!waited.timed_out(), "the round did one thing at a time");
+    }));
+    fleet.world.work.on_run.lock().unwrap().insert(
+        commit(super::trains::CUT),
+        Arc::new(move || {
+            seen.0.lock().unwrap().1 = true;
+            seen.1.notify_all();
+        }),
+    );
+
+    let evidence = verify_timed(&fleet);
+
+    assert_eq!(evidence.passed.len(), 5);
+    let runs = fleet.world.work.runs();
+    let builds = runs.iter().filter(|run| run.2.contains(&name("vet:a")));
+    assert_eq!(builds.count(), 1, "the pass counts for the round");
+}
+
+/// A build check that fails while the round lists is run again after the listing, as any
+/// stored failure is, before the round reports the build as broken.
+#[test]
+fn a_build_check_that_fails_during_the_listing_still_breaks_the_build() {
+    let fleet = timed_train(60);
+    let cut = commit(super::trains::CUT);
+    fleet
+        .world
+        .work
+        .set_outcome(&cut, &name("vet:a"), Outcome::Fail);
+    let _ = super::trains::selection::verify(&fleet);
+    let runs = fleet.world.work.runs();
+    let reruns: Vec<bool> = runs
+        .iter()
+        .filter(|run| run.2.contains(&name("vet:a")))
+        .map(|run| run.3)
+        .collect();
+    assert_eq!(reruns, [false, true]);
+    assert_ne!(
+        fleet.active().phase,
+        ignite_core::tipround::shared::train::Phase::Promoting
     );
 }

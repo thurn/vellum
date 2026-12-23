@@ -245,6 +245,7 @@ pub struct CachedTipSet {
 }
 
 /// The commit for a family's batches and the tree shared by the phase, when leased.
+#[derive(Clone, Copy)]
 pub struct BatchTarget<'a> {
     pub commit: &'a Commit,
     pub tree: Option<&'a TreeId>,
@@ -279,6 +280,22 @@ pub trait TipWork: Send + Sync {
     ) -> Result<TipSet> {
         self.checks(ctx, commit, phase)
     }
+    /// [`TipWork::candidate_checks`] in `target.tree`, when the caller has leased one and other
+    /// work runs in it at the same time.
+    fn candidate_checks_at(
+        &self,
+        ctx: &Context,
+        target: BatchTarget<'_>,
+        phase: ListingPhase,
+        witnesses: &BTreeSet<CheckName>,
+        off_platforms: &BTreeSet<ignite_core::config::Os>,
+        filter: FamilyFilter<'_>,
+    ) -> Result<TipSet> {
+        self.candidate_checks(ctx, target.commit, phase, witnesses, off_platforms, filter)
+    }
+    /// Reads the hub's records that [`TipWork::scoring`] will ask for over the same commits, so
+    /// that a round reads them while it lists and not after.
+    fn read_records(&self, _ctx: &Context, _from: &Commit, _target: BatchTarget<'_>) {}
     /// Families that may contain a check whose own file changed between `from` and `to`.
     fn edited_families(&self, _ctx: &Context, _from: &Commit, _to: &Commit) -> BTreeSet<String> {
         BTreeSet::new()
