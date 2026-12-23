@@ -309,6 +309,9 @@ impl<'a> PromptSlots<'a> {
         let boxes = candidates.iter().map(|&(index, bounds)| {
             let slot = if index == 0 {
                 strip_slot
+            } else if index > 10 {
+                // The place after those of `stacked_middles`.
+                "prompt.stacked (lowered into the empty dock)"
             } else {
                 "prompt.stacked (middle band)"
             };

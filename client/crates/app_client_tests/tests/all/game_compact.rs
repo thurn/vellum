@@ -19,7 +19,7 @@ use kit_ui::input::{Insets, PointerPhase, Size};
 use vellum_card_records::{TokenMakers, fixture_message};
 use vellum_protocol::ipc::FixtureMessage;
 use vellum_protocol::prompt::{ButtonId, Click, ClickRequest};
-use vellum_protocol::protocol::{GameEvent, ManaPool, Side, ZoneName};
+use vellum_protocol::protocol::{CardType, GameEvent, ManaPool, SharedPiles, Side, ZoneName};
 use vellum_protocol::script::{Act, Notice, Table as Played, Tally, time_script};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
@@ -238,6 +238,68 @@ fn stacked_buttons_stand_in_the_middle_band_when_a_permanent_lies_under_them() {
                 && !placement.avoided.is_empty())
     );
     assert!(keep_clear(frame, &context).is_empty());
+}
+
+/// On a phone held sideways, a shared deck's piles take the left of the middle band and the
+/// stack its right, so that beside wide rows of lands no place on the band has room for two prompt
+/// buttons. With no button in the dock, they stand in its row, below the stack.
+#[test]
+fn stacked_buttons_stand_below_the_stack_of_a_shared_deck_held_sideways() {
+    for (width, height) in [(852.0, 393.0), (667.0, 375.0)] {
+        let mut view = ViewBuilder::new();
+        let library = view.card(ZoneName::Library, Side::YOU, "Island").slot;
+        let graveyard = view.card(ZoneName::Graveyard, Side::YOU, "Predict").slot;
+        view.card(ZoneName::Hand, Side::YOU, "Island");
+        view.card(ZoneName::Stack, Side::YOU, "Brainstorm");
+        for side in [Side::YOU, Side::OPPONENT] {
+            for land in ["Plains", "Island", "Swamp", "Mountain", "Forest", "Tundra"] {
+                view.card(ZoneName::Battlefield, side, land).types = vec![CardType::Land];
+            }
+        }
+        let Input::Update(mut update) = deciding(vellum_protocol::testing::prompt(
+            vellum_protocol::prompt::Purpose::Choose,
+            "Choose a target.",
+            vec![
+                super::flat_layer::prompt_button(ButtonId::Cancel, "Cancel", false),
+                super::flat_layer::prompt_button(ButtonId::Confirm, "Submit 0", false),
+            ],
+            vellum_protocol::testing::one_pick(),
+        )) else {
+            unreachable!("`deciding` gives an update")
+        };
+        let mut built = view.build();
+        for side in [Side::YOU, Side::OPPONENT] {
+            built.players.at_mut(side).library.clear();
+            built.players.at_mut(side).graveyard.clear();
+        }
+        update.view.objects = built.objects;
+        update.view.stack = built.stack;
+        update.view.battlefield = built.battlefield;
+        update.view.players = built.players;
+        update.view.shared = Some(SharedPiles {
+            library: vec![library],
+            graveyard: vec![graveyard],
+        });
+
+        let mut client = super::flat_layer::client();
+        let window = window(width, height);
+        let data = crate::test_data::data();
+        let profile = Profile::for_window(&data.profiles, window);
+        client.handle(surface(Window {
+            safe_area: profile.data().test_safe_area(),
+            ..window
+        }));
+        client.handle(Input::Update(update));
+        let frame = client.frame(0);
+        let spell = edges(frame, find(frame, Role::Card, "Brainstorm"));
+        for name in ["Cancel", "Submit 0"] {
+            let button = edges(frame, find(frame, Role::Button, name));
+            assert!(
+                button.1 >= spell.3 && button.3 <= height,
+                "{width}x{height}: {name} {button:?} is not below the spell {spell:?}"
+            );
+        }
+    }
 }
 
 /// The viewer paying a cost, with a hand of one card and the spells `stack` on the stack, and

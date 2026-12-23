@@ -307,7 +307,7 @@ fn floating_bar(
             prompt,
             more,
             size,
-            over,
+            (over, dock.is_none().then_some(dock_bottom)),
             controls_size.is_none(),
             slots,
             &mut beside_left,
@@ -346,7 +346,7 @@ fn place_floating_more(
     prompt: &PromptView,
     mut more: Element,
     (width, tall): (f32, f32),
-    over: f32,
+    (over, empty_dock): (f32, Option<f32>),
     buttons_only: bool,
     slots: &PromptSlots,
     beside_left: &mut f32,
@@ -370,12 +370,25 @@ fn place_floating_more(
     };
     let (slot, mut placed) = below_stack.map_or_else(
         || {
-            slots.place(
+            let strip = |foot| rect(right - width, foot - tall, width, tall);
+            // Last, when no button stands in the dock, the strip lowered into the dock's row.
+            // The strip starts above that row, where a shared deck's stack can reach into it.
+            let mut candidates = [None; 11];
+            candidates[..10].copy_from_slice(&slots.stacked_middles(
+                right - beside - width,
+                width,
+                tall,
+                least,
+            ));
+            candidates[10] = empty_dock.filter(|foot| *foot > over).map(strip);
+            let (index, bounds) = slots.place(
                 "stacked prompt controls",
                 "prompt.stacked",
-                rect(right - width, over - tall, width, tall),
-                slots.stacked_middles(right - beside - width, width, tall, least),
-            )
+                strip(over),
+                candidates,
+            );
+            // The lowered strip is fitted as the strip is, not as a place on the middle band.
+            (if index == candidates.len() { 0 } else { index }, bounds)
         },
         |bounds| (0, bounds),
     );
