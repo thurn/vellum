@@ -438,8 +438,8 @@ saved schedule and eligible receipts across restarts. It leaves recovery to an
 existing repair owner and waits for reconciliation before clearing the train
 alert.
 
-The automatic freeze stays enabled at 24 hours from receipt acceptance in
-train mode. It preserves manual stops. See
+The automatic freeze stays enabled at 24 hours from receipt acceptance in train
+mode. It preserves manual stops. See
 [Release train recovery](ignite.md#release-train-recovery). The candidate policy
 below applies with trains off.
 
