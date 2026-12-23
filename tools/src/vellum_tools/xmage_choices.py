@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
-from .card_facts import CHOSEN_KEYWORDS
-from .xmage_java import java_string
+from .keyword_bits import CHOSEN_KEYWORDS
+from .xmage_java import COLORS, java_string
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -35,3 +35,22 @@ def combination(
         amounts = ", ".join(str(exporter.mana_distribution.count(n)) for n in offered)
         exporter.emit(f"setChoiceAmount({who}, {amounts});")
         exporter.mana_distribution.clear()
+
+
+def color_choice(
+    exporter: Exporter, who: str, p: Position, resolving: str, color: int
+) -> None:
+    """Answers one pick of a color or of the color of one mana."""
+    offered = exporter.cards.combination_colors(resolving)
+    if p.mana_choices_remaining is None:
+        if p.purpose == "mana-color":
+            exporter.emit(f"setManaColorChoice({who}, {color});")
+        else:
+            # XMage names an ordinary color choice; Vellum numbers it as CR 105.1 does.
+            exporter.emit(f"setChoice({who}, {java_string(COLORS[color])});")
+    elif (
+        not offered and p.mana_choices_remaining == 1 and not exporter.mana_distribution
+    ):
+        exporter.emit(f"setManaColorChoice({who}, {color});")
+    else:
+        combination(exporter, who, p, offered or list(range(len(COLORS))), color)

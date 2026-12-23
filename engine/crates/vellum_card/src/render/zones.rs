@@ -16,6 +16,7 @@ use crate::ids::Zone;
 
 mod put;
 mod taking;
+use put::{dig_rest, other_place};
 
 impl Ctx {
     /// A default draw followed by the alternative the city's blessing enables.
@@ -750,31 +751,9 @@ pub(super) fn owners(plural: bool, zone: &str) -> String {
     }
 }
 
-/// Where the one card left over from a dig goes: as [`dig_rest_place`], without an order for
-/// the bottom of the library.
-fn other_place(rest: LibraryRest, library: &str) -> String {
-    match rest {
-        LibraryRest::Bottom(_) => format!("on the bottom of {library} library"),
-        LibraryRest::Top => format!("on top of {library} library"),
-        LibraryRest::Graveyard | LibraryRest::Exile | LibraryRest::Shuffled => {
-            dig_rest_place(rest, library)
-        }
-    }
-}
-
 /// "Up to " before the number of cards a dig puts on top, when that number is a most.
 const fn up_to(optional: bool) -> &'static str {
     if optional { "up to " } else { "" }
-}
-
-/// The cards left over from a dig and where they go, after "and": "the rest on the bottom
-/// of your library in a random order", or "exile the rest".
-fn dig_rest(c: &Ctx, rest: LibraryRest, library: &str) -> String {
-    if rest == LibraryRest::Exile {
-        format!("{} the rest", c.verb("exile", "exiles"))
-    } else {
-        format!("the rest {}", dig_rest_place(rest, library))
-    }
 }
 
 impl Ctx {

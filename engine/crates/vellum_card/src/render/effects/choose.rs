@@ -5,7 +5,6 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::{list, types as type_words, with_article};
-use super::own_cards;
 use crate::characteristics::Types;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
@@ -113,4 +112,23 @@ impl Ctx {
         self.plural = false;
         vec![clause]
     }
+}
+
+/// Whether `objects` are cards in the ability controller's own hand, library or graveyard.
+pub(super) fn own_cards(objects: Objects) -> bool {
+    if let Objects::Matching(objects, _) | Objects::ExceptThose(objects) = objects {
+        return own_cards(*objects);
+    }
+    matches!(
+        objects,
+        Objects::InZoneOf {
+            zone: crate::Zone::Hand | crate::Zone::Library | crate::Zone::Graveyard,
+            players: Players::You,
+            ..
+        } | Objects::DrawnThisTurn(Players::You)
+            | Objects::CardsIn {
+                players: Players::You,
+                ..
+            }
+    )
 }

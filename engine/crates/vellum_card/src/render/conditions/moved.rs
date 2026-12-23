@@ -5,7 +5,7 @@ use super::super::filters::Kind;
 use super::super::words::with_article;
 use super::{Ctx, kind_of};
 use crate::target::TargetKind;
-use crate::{Amount, Comparison, Condition, Effect, Filter, Objects};
+use crate::{Amount, Comparison, Condition, Effect, Filter, Objects, Zone};
 
 impl Ctx {
     /// "If that creature had power 2 or less": the instruction before moved the target, so
@@ -97,4 +97,14 @@ impl Ctx {
             .indefinite(Kind::Card(None));
         Some(format!("{first} or returned {card} to your hand this way"))
     }
+}
+
+/// Whether `parts` are the object being cast from each zone a card can be cast from other than
+/// a hand, which Oracle text says as "from anywhere other than your hand".
+pub(super) fn cast_from_outside_the_hand(parts: &[Condition]) -> bool {
+    let zones = [Zone::Graveyard, Zone::Exile, Zone::Library, Zone::Command];
+    parts.len() == zones.len()
+        && zones
+            .iter()
+            .all(|&zone| parts.contains(&Condition::CastFrom(Objects::This, zone)))
 }

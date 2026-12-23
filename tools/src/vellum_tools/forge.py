@@ -42,10 +42,10 @@ from .forge_positions import (
 from .oracle_counters import FORGE_ENUM_COUNTERS, forge_counters, require_counter
 from .outlets import refuse_outlet_payments
 from .random_choices import refuse_random_choices
+from .keyword_bits import CHOSEN_KEYWORDS
 from .card_facts import (
     as_their_own,
     Cards,
-    CHOSEN_KEYWORDS,
     ESCAPE,
     FACE_DOWN,
     FACE_DOWN_WARD,

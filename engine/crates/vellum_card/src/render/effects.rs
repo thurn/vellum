@@ -781,22 +781,3 @@ impl Ctx {
 pub(super) fn says_nothing(body: Behavior) -> bool {
     matches!(body, Behavior::Data(Effect::Sequence([])))
 }
-
-/// Whether `objects` are cards in the ability controller's own hand, library or graveyard.
-fn own_cards(objects: Objects) -> bool {
-    if let Objects::Matching(objects, _) | Objects::ExceptThose(objects) = objects {
-        return own_cards(*objects);
-    }
-    matches!(
-        objects,
-        Objects::InZoneOf {
-            zone: crate::Zone::Hand | crate::Zone::Library | crate::Zone::Graveyard,
-            players: Players::You,
-            ..
-        } | Objects::DrawnThisTurn(Players::You)
-            | Objects::CardsIn {
-                players: Players::You,
-                ..
-            }
-    )
-}
