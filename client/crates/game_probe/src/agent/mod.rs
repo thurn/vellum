@@ -4,6 +4,7 @@ mod asking;
 mod cards;
 pub mod controls;
 pub mod face_check;
+mod heading;
 mod report;
 mod rows;
 pub mod schedule;
@@ -13,6 +14,7 @@ pub mod steps;
 
 pub use asking::asking_card;
 pub use cards::{FaceRetention, blank_cards};
+pub use heading::heading_sizes;
 pub use report::print_fault;
 pub use rows::row_overlaps;
 pub use stack::stack_covered;
@@ -56,6 +58,7 @@ pub fn check_with(
     faults.extend(row_overlaps(frame, context));
     faults.extend(stack_covered(frame, context));
     faults.extend(asking_card(frame, context));
+    faults.extend(heading_sizes(frame, context));
     faults
 }
 
@@ -65,6 +68,7 @@ pub fn count_frame(tally: &mut Judged, frame: &Frame) {
         Rule::BlankCard,
         cards::face_up(frame).count() + cards::piles(frame).count(),
     );
+    tally.add(Rule::HeadingSizes, heading::count(frame));
     tally.add(Rule::RowOverlap, rows::row_cards(frame).count());
 }
 

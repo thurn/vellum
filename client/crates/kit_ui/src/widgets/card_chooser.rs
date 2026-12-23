@@ -250,24 +250,13 @@ pub struct Panel {
     pub area: Rect,
     pub gap: f32,
     pub title_size: f32,
-    pub subtitle_size: Option<f32>,
+    pub subtitle_size: f32,
     pub font_scale: f32,
     pub button_height: f32,
     pub landscape: bool,
 }
 
 impl Panel {
-    fn subtitle_size(self) -> f32 {
-        if let Some(size) = self.subtitle_size {
-            return size;
-        }
-        if self.landscape {
-            type_style::MENU.size
-        } else {
-            type_style::BODY.size
-        }
-    }
-
     /// Puts the heading and choices together in the panel's space.
     #[must_use]
     pub fn view(self, title: &str, subtitle: &str, choices: Element) -> Element {
@@ -295,7 +284,7 @@ impl Panel {
                 label(
                     subtitle,
                     TypeStyle {
-                        size: self.subtitle_size(),
+                        size: self.subtitle_size,
                         ..type_style::BODY
                     },
                 )
@@ -404,7 +393,7 @@ impl Panel {
     fn heading_height(&self, picked: bool) -> f32 {
         let subtitle_lines = if self.landscape || !picked { 1.0 } else { 2.0 };
         (self.title_size * type_style::TITLE.line_height
-            + subtitle_lines * self.subtitle_size() * type_style::BODY.line_height)
+            + subtitle_lines * self.subtitle_size * type_style::BODY.line_height)
             * self.font_scale
     }
 

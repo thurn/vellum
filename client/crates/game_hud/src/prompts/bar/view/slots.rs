@@ -4,6 +4,7 @@
 
 use kit_base::data::profiles::{FloatingPrompt, Piece, SlotName};
 use kit_base::geometry::Rect;
+use kit_base::tokens::type_style;
 use kit_scene::NodeQuery;
 use kit_ui::element::Element;
 
@@ -103,6 +104,13 @@ impl<'a> PromptSlots<'a> {
             font_scale: input.font_scale,
             words: input.words,
         })
+    }
+
+    /// The type size of the line under a prompt's title. Body type is scaled down as far as the
+    /// phone's title is from the desktop's, but never under the least text size the phone allows.
+    pub(super) fn subtitle_size(&self) -> f32 {
+        (type_style::BODY.size * self.metrics.pill_text / type_style::TITLE.size)
+            .max(self.text_points)
     }
 
     /// The phase icon the bar draws in the middle band while the table is not shaded
