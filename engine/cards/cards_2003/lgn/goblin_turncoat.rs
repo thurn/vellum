@@ -1,0 +1,18 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Goblin Turncoat {1}{B}
+//! Creature — Goblin Mercenary, 2/1
+//!
+//! Sacrifice a Goblin: Regenerate this creature.
+// End of the generated card header.
+// Phase draft ae54810c9924: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::GoblinTurncoat
+    .abilities(&[
+        Ability::activated(Cost::of_parts(&[CostPart::sacrifice(Filter::Subtype(
+            Subtype::Goblin,
+        ))]))
+        .effect(&regenerate(this())),
+    ])
+    .card();
