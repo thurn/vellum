@@ -94,7 +94,6 @@ impl Ctx {
             return None;
         };
         if matches!(next, Effect::Exile(Objects::Those)) {
-            self.exiled_at_random = true;
             self.discarded = None;
             self.those_named = None;
             self.plural = false;

@@ -4,6 +4,44 @@ use crate::effect::{Amount, Condition, Effect, Objects, Players, Stop};
 use crate::render::Ctx;
 
 impl Ctx {
+    /// "Exile a card, then [do something with it]. If the exiled card is a [kind] card, repeat
+    /// this process." The pass exiles, the repeat does that something and goes again while the
+    /// card is of that kind, and the same instruction follows for the last card.
+    pub(in crate::render) fn repeat_on_exiled(
+        &mut self,
+        effects: &[Effect],
+    ) -> Option<Vec<String>> {
+        let &[
+            Effect::Repeat {
+                body,
+                stop: Stop::UnlessThen { condition, then },
+                ..
+            },
+            ref last,
+        ] = effects
+        else {
+            return None;
+        };
+        let (&Effect::Sequence(steps), &Condition::Is(Objects::Those, filter)) = (body, condition)
+        else {
+            return None;
+        };
+        if !matches!(steps.last(), Some(Effect::Exile(Objects::Those))) {
+            return None;
+        }
+        let mut clauses = self.effect(body);
+        let made = self.effect(then);
+        // The instruction after the loop is the one the loop does, said once.
+        if self.effect(last) != made {
+            return None;
+        }
+        clauses.extend(made);
+        let kind = crate::render::filters::Kind::Card(None);
+        let card = self.noun(filter, kind).indefinite(kind);
+        clauses.push(format!("if the exiled card is {card}, repeat this process"));
+        Some(clauses)
+    }
+
     /// "... You may repeat this process any number of times", or "... If [condition], repeat
     /// this process": the body's clauses, then the one that says when it is done again.
     pub(super) fn repeat(&mut self, player: Players, body: &Effect, stop: Stop) -> Vec<String> {
@@ -14,15 +52,7 @@ impl Ctx {
                 format!("{who} may repeat this process any number of times")
             }
             Stop::Unless(condition) => {
-                let condition = match *condition {
-                    Condition::Is(Objects::Those, filter) if self.exiled_at_random => {
-                        let kind = crate::render::filters::Kind::Card(None);
-                        let card = self.noun(filter, kind).indefinite(kind);
-                        format!("the exiled card is {card}")
-                    }
-                    other => self.condition(other),
-                };
-                format!("if {condition}, repeat this process")
+                format!("if {}, repeat this process", self.condition(*condition))
             }
             Stop::UnlessThen { condition, then } => {
                 let condition = if let Condition::Is(Objects::Those, filter) = *condition

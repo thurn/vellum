@@ -176,8 +176,6 @@ struct Ctx {
     /// Whether the cards put onto the battlefield from a mill are what a delayed ability carries:
     /// "those creatures".
     carried_milled: bool,
-    /// Whether the last card exiled was chosen at random: "the exiled card".
-    exiled_at_random: bool,
     /// Set from `discarded` once the text names this object after the discard, so "it" would
     /// mean this object: "those" is then "the discarded card".
     those_named: Option<bool>,
@@ -358,7 +356,6 @@ impl Ctx {
             taken_this_way: false,
             milled_this_way: false,
             carried_milled: false,
-            exiled_at_random: false,
             those_named: None,
             revealed_card: false,
             exiled_one: false,
@@ -401,6 +398,9 @@ impl Ctx {
         self.each = None;
         self.this_is_it = false;
         self.discarded = None;
+        self.taken_this_way = false;
+        self.milled_this_way = false;
+        self.carried_milled = false;
         self.those_named = None;
         self.revealed_card = false;
         self.exiled_one = false;
