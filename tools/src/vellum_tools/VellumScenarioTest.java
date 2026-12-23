@@ -376,6 +376,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             return false;
         }
 
+        /** An optional "X=1" answers a number that XMage asks only where there is a choice. */
+        @Override
+        public int getAmount(int min, int max, String message, Ability source, Game game) {
+            return withOptional(
+                    choice -> choice.startsWith("X=") && min < max,
+                    () -> super.getAmount(min, max, message, source, game));
+        }
+
         /** Whether an optional choice's question would have come by now. */
         private static boolean overdue(String choice, Game game) {
             if (!choice.startsWith(OPTIONAL)) {
@@ -849,22 +857,28 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             throw new AssertionError("no untapped " + name + " of " + getName() + " makes " + color);
         }
 
+        /** The permanent the starting position gave this alias. */
+        private Permanent setupPermanent(String alias, Game game) {
+            UUID id = getAliasByName(alias);
+            Permanent permanent = game.getPermanent(id);
+            // The setup alias for a front-face double-faced card names its whole card.
+            if (permanent == null && id != null) {
+                Card card = game.getCard(id);
+                if (card instanceof DoubleFacedCard) {
+                    permanent = game.getPermanent(((DoubleFacedCard) card).getLeftHalfCard().getId());
+                }
+            }
+            Assert.assertNotNull("no setup permanent with alias " + alias, permanent);
+            return permanent;
+        }
+
         @Override
         public void beginTurn(Game game) {
             // XMage cheats setup cards onto the battlefield before the first beginTurn.
             // Vellum starts with those permanents already there, so their entry chapters never trigger.
             for (Map.Entry<String, Integer> setup : startingLore.entrySet()) {
                 String alias = setup.getKey();
-                UUID id = getAliasByName(alias);
-                Permanent permanent = game.getPermanent(id);
-                // The setup alias for a front-face double-faced card names its whole card.
-                if (permanent == null && id != null) {
-                    Card card = game.getCard(id);
-                    if (card instanceof DoubleFacedCard) {
-                        permanent = game.getPermanent(((DoubleFacedCard) card).getLeftHalfCard().getId());
-                    }
-                }
-                Assert.assertNotNull("no setup permanent with alias " + alias, permanent);
+                Permanent permanent = setupPermanent(alias, game);
                 for (TriggeredAbility ability : game.getState().getTriggered(getId())) {
                     if (permanent.getId().equals(ability.getSourceId()) && SagaAbility.isChapterAbility(ability)) {
                         game.getState().removeTriggeredAbility(ability);
@@ -879,16 +893,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
             }
             startingLore.clear();
             for (String alias : clearStartingPlusOneCounters) {
-                Permanent permanent = game.getPermanent(getAliasByName(alias));
-                Assert.assertNotNull("no setup permanent with alias " + alias, permanent);
+                Permanent permanent = setupPermanent(alias, game);
                 permanent.getCounters(game).remove(CounterType.P1P1.getName());
             }
             clearStartingPlusOneCounters.clear();
             // Vellum's setup puts a permanent's counters on with no event, so no "whenever
             // counters are put on" ability triggers on them.
             for (Map.Entry<String, Map.Entry<CounterType, Integer>> setup : startingCounters.entrySet()) {
-                Permanent permanent = game.getPermanent(getAliasByName(setup.getKey()));
-                Assert.assertNotNull("no setup permanent with alias " + setup.getKey(), permanent);
+                Permanent permanent = setupPermanent(setup.getKey(), game);
                 CounterType type = setup.getValue().getKey();
                 permanent.getCounters(game).addCounter(type.createInstance(setup.getValue().getValue()));
             }
