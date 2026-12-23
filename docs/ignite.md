@@ -1423,9 +1423,11 @@ Rules for trees:
   while its build directories exist. Documentation and Python work can use a
   tree without taking a build slot. A build product with only path inputs can
   declare `compiles = true` to take a slot for its output directories.
-- On a machine with at least six build slots, ticket trees and idle work can
-  occupy all but two; with two to five slots, all but one. Tip verification and
-  foreground landing gates use the reserved slots, so leases held between
+- On a machine with at least six build slots, one slot is reserved for each
+  landing tree, at least two and at most half of the slots. With two to five
+  slots, one is reserved. Ticket trees and idle work can occupy the rest. Tip
+  verification, foreground landing gates and scheduled native sweeps use the
+  reserved slots, so leases held between
   commands by ordinary tickets cannot consume the whole budget. A landing gate
   can need a second tree while its ticket tree still holds its outputs. On a
   one-slot machine all work shares the slot. If it holds a leased tree's

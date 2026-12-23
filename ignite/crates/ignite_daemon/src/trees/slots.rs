@@ -115,13 +115,24 @@ fn configured_slots(root: &Path, settings: &TreeSettings) -> u32 {
     slot_count(settings, disk)
 }
 
-/// The slots ticket and idle trees may hold; the rest stay for landing trees, which tip
-/// verification and foreground landing gates use. With one reserved slot, a busy machine's
-/// landing trees cleared each other's build directories before every build (85 clears and
-/// 41.6 core-hours of cold builds from Dec 15 to Dec 18, 2026), so 6 or more slots reserve two.
+/// The slots ticket and idle trees may hold; the rest stay for the machine's `landing` trees,
+/// which tip verification, foreground landing gates and scheduled native sweeps use. With one
+/// reserved slot, a busy machine's landing trees cleared each other's build directories before
+/// every build (85 clears and 41.6 core-hours of cold builds from Dec 15 to Dec 18, 2026), so
+/// 6 or more slots reserve at least two. A machine with four landing trees kept clearing them
+/// with two: 49 clears in the 32 hours to Dec 23, 2026, after which its overdue sweeps built
+/// from nothing each turn or waited up to 11 minutes for a slot. So each landing tree has a
+/// slot, up to half of them all.
 /// A machine with only one slot shares it, so ticket work can still build there.
-fn ordinary_limit(total: u32) -> u32 {
-    total.saturating_sub(if total >= 6 { 2 } else { 1 }).max(1)
+fn ordinary_limit(total: u32, landing: usize) -> u32 {
+    let reserved = if total >= 6 {
+        u32::try_from(landing)
+            .unwrap_or(u32::MAX)
+            .clamp(2, total / 2)
+    } else {
+        1
+    };
+    total.saturating_sub(reserved).max(1)
 }
 
 /// Only idle jobs that can be stopped through their owner may borrow the reserved slots.
@@ -307,7 +318,7 @@ impl Trees {
             let free = total.saturating_sub(unavailable);
             (
                 free,
-                free.min(ordinary_limit(total).saturating_sub(ordinary_unavailable)),
+                free.min(ordinary_limit(total, self.landing_count()).saturating_sub(ordinary_unavailable)),
             )
         });
         (BuildSlots { total, free }, ordinary_free, holders)
@@ -327,7 +338,7 @@ impl Trees {
         rows.iter()
             .filter(|row| uses_ordinary_slot(row) && self.occupied(locked, row))
             .count()
-            < ordinary_limit(total) as usize
+            < ordinary_limit(total, self.landing_count()) as usize
     }
 
     pub(super) fn build_directories(&self) -> Result<Vec<Vec<PathBuf>>> {
@@ -473,7 +484,7 @@ impl Trees {
                 rows.retain(|row| self.occupied(&locked, row));
                 let ordinary_full = ordinary
                     && rows.iter().filter(|row| uses_ordinary_slot(row)).count()
-                        >= ordinary_limit(total) as usize;
+                        >= ordinary_limit(total, self.landing_count()) as usize;
                 if held
                     || (!locked.build_space.reclaiming
                         && !ordinary_full

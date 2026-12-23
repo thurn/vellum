@@ -3180,5 +3180,10 @@
     "label": "A scheduled sweep that is a day overdue uses up to four cores for its builds and commands. On one core a `client-windows-test` turn spent 90 minutes on builds that the next turn had to repeat.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Each landing tree has its own build slot, where cygnus's four shared two and cleared each other's build directories 49 times in 32 hours. Overdue scheduled sweeps there rebuilt `client-headless` from nothing in most turns.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]
