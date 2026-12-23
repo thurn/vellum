@@ -266,12 +266,7 @@ pub fn for_card_with(cards: &'static CardTable, def: &'static CardDef) -> Genera
     generator.followed_positions();
     generator.late_openings();
     witness::condition_contrasts(&mut generator);
-    for opening in witness::expiry::openings(def)
-        .into_iter()
-        .chain(witness::standing::openings(def))
-    {
-        generator.play_recipe(&opening);
-    }
+    generator.last_openings();
     generated
 }
 
@@ -498,6 +493,17 @@ impl Generator<'_> {
             .chain(witness::modification::static_layer_openings(def))
             .chain(recipe::extra_replacement_openings(def))
             .chain(witness::keywords::extra_keyword_openings(def))
+        {
+            self.play_recipe(&opening);
+        }
+    }
+
+    /// Play the openings added after every other one, so the numbers of the scenarios before
+    /// them stay the same.
+    fn last_openings(&mut self) {
+        for opening in witness::expiry::openings(self.def)
+            .into_iter()
+            .chain(witness::standing::openings(self.def))
         {
             self.play_recipe(&opening);
         }
