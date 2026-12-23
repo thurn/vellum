@@ -2,7 +2,7 @@
 
 use serde::Deserialize;
 
-use super::super::tuning::{finite, fraction, interior, nonnegative, positive, positive_fraction};
+use super::super::tuning::{finite, fraction, nonnegative, positive, positive_fraction};
 
 /// Pieces of the screen drawn around the opening and the action bar.
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq, Eq)]
@@ -133,9 +133,6 @@ const fn is_wide(character: char) -> bool {
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Heading {
-    /// The height of the line's middle, from the top.
-    #[serde(deserialize_with = "interior")]
-    pub line: f32,
     /// The size of its type, against the height.
     #[serde(deserialize_with = "positive_fraction")]
     pub text: f32,

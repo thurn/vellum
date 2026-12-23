@@ -145,16 +145,13 @@ pub(super) fn candidate_dock(
 }
 
 /// Crew and similar instructions stand between the creature rows, as they do during crew in
-/// Arena (`RwKoGGUmw2k` at 23:07.5). Mana payment titles stay with Auto Pay in the dock. Project
-/// the table's middle with the same camera that places the cards.
+/// Arena (`RwKoGGUmw2k` at 23:07.5). Mana payment titles stay with Auto Pay in the dock.
 pub(super) fn payment(prompt: &PromptView, asks: &str, input: &HudIn) -> Option<Element> {
-    let mut heading = (!prompt.is(Purpose::Mana))
+    let heading = (!prompt.is(Purpose::Mana))
         .then_some(input.profile.data().hud.heading)
         .flatten()?;
     let (window, layout) = (input.window, input.profile.layout());
     let camera = layout.fit(window);
-    let height = window.size.height - window.safe_area.top - window.safe_area.bottom;
-    heading.line = (camera.to_screen(Vec3::ZERO).y - window.safe_area.top) / height;
     let right = layout
         .stack_reservation(&camera)
         .map(|(left, _)| left.x - space::M);
@@ -277,7 +274,14 @@ fn line(
         size: heading.text * height,
         ..type_style::TITLE
     };
-    let band_y = top + heading.line * height;
+    // The gap between the two players' creature rows, projected with the camera that places the
+    // cards, so that a one-line question covers neither row's power and toughness.
+    let band_y = input
+        .profile
+        .layout()
+        .fit(input.window)
+        .to_screen(Vec3::ZERO)
+        .y;
     let half = (heading.band * height / 2.0).max(style.size * style.line_height) + space::S;
     let meets_band =
         |panel: kit_base::geometry::Rect| panel.y < band_y + half && panel.bottom() > band_y - half;

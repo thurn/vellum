@@ -1,8 +1,12 @@
 //! Where a prompt's question is written on the desktop table: across the middle over the
 //! prompt heading's dark band, or in the lower-right dock.
 
+use app_client::Input;
+use kit_scene::hit::bounds;
+use kit_ui::input::{Input as DeviceInput, Insets, Size};
 use vellum_protocol::prompt::{ButtonId, Purpose, ShapeBody};
-use vellum_protocol::testing;
+use vellum_protocol::protocol::{CardType, Side, ZoneName};
+use vellum_protocol::testing::{self, ViewBuilder};
 
 use super::flat_layer::{centre, client, deciding, edges, find, prompt_button};
 use kit_frame::frame::Role;
@@ -56,6 +60,69 @@ fn the_legend_rule_question_is_centred_over_the_heading_band() {
         submit.x > WIDTH * 0.75,
         "Submit stays in the dock, not at {submit}"
     );
+}
+
+/// A question written across the table once stood at a fixed share of the window's height,
+/// which put its words and band over the bottom of the opponent's creatures and hid their power
+/// and toughness. Arena writes it in the gap between the two creature rows
+/// (`UrGalw_f35w 57:17.0`). The generic checks leave out text over the table's cards, since a
+/// long question may have to lie on them, so this asserts that a one-line question does not.
+#[test]
+fn a_one_line_question_stands_between_the_creature_rows() {
+    let mut builder = ViewBuilder::new();
+    for side in [Side::YOU, Side::OPPONENT] {
+        for index in 0..5 {
+            let creature = builder.card(ZoneName::Battlefield, side, &format!("Dandân {index}"));
+            creature.types = vec![CardType::Creature];
+        }
+    }
+    for (width, height) in [(1600.0, 900.0), (1440.0, 900.0), (1728.0, 1117.0)] {
+        let question = super::prompts::prompt(
+            Purpose::MayShuffle,
+            "Shuffle?",
+            vec![
+                prompt_button(ButtonId::Option { index: 0 }, "Take Action", true),
+                prompt_button(ButtonId::Option { index: 1 }, "Decline", false),
+            ],
+            ShapeBody::YesNo {
+                about: Vec::new(),
+                places: None,
+            },
+        );
+        let mut client = client();
+        client.handle(Input::Device(DeviceInput::Surface {
+            size: Size { width, height },
+            scale: 2.0,
+            safe_area: Insets::default(),
+        }));
+        client.handle(super::prompts::deciding(&builder, question, Vec::new()));
+        client.frame(0);
+        let frame = client.frame(5_000_000_000);
+        let row = |place: &str| {
+            let cards: Vec<_> = frame
+                .resolved
+                .iter()
+                .filter(|element| element.role == Role::Card && element.place.label() == place)
+                .map(bounds)
+                .collect();
+            assert_eq!(cards.len(), 5, "{place} holds the five creatures");
+            cards
+        };
+        let theirs = row("battlefield.theirs.creatures")
+            .iter()
+            .map(|card| card.bottom())
+            .fold(f32::MIN, f32::max);
+        let yours = row("battlefield.yours.creatures")
+            .iter()
+            .map(|card| card.y)
+            .fold(f32::MAX, f32::min);
+        let (_, top, _, bottom) = edges(frame, find(frame, Role::Text, "Shuffle?"));
+        assert!(
+            theirs <= top && bottom <= yours,
+            "{width}x{height}: the question ({top} to {bottom}) lies between the opponent's \
+             creatures, which end at {theirs}, and the viewer's, which start at {yours}"
+        );
+    }
 }
 
 const CONVOKE: &str = "Tap creatures to Convoke ({B/G}{B/G})";
