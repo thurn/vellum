@@ -1,0 +1,164 @@
+//! Choosing a target among the abilities on the stack. The session sends such a choice with no
+//! prompt state (`ShapeBody::Candidates`), so the client marks the abilities and answers with the
+//! one that is pressed.
+
+use app_client::Client;
+use app_client::Input;
+use app_client::command::SessionCommand;
+use game_table::table::labels::ABILITY_ROLE;
+use kit_frame::frame::{Frame, Role, StateBits};
+use kit_ui::input::Input as DeviceInput;
+use kit_ui::input::{Nav, NavEvent, NavPhase, PointerPhase};
+use vellum_messages::Msg;
+use vellum_protocol::GameUpdate;
+use vellum_protocol::ipc::ChooseRequest;
+use vellum_protocol::prompt::{Purpose, ShapeBody};
+use vellum_protocol::protocol::{
+    Candidate, CandidateIndex, CandidateView, DecisionView, Kind, SessionId, Side, StackItem,
+    Status, ZoneName,
+};
+use vellum_protocol::testing::ViewBuilder;
+
+use super::flat_layer::{self, client, decision, pointer};
+use super::prompts::prompt;
+
+const MS: u64 = 1_000_000;
+
+fn trigger(name: &str) -> StackItem {
+    StackItem::Ability {
+        source: None,
+        ability: 0,
+        granted: false,
+        name: name.to_owned(),
+        triggered: true,
+        taps_to_pay: None,
+        chapter: None,
+        crew: None,
+        related_object: None,
+        cycling: false,
+        firebending: false,
+        nth: 0,
+        text: None,
+        title: None,
+        controller: Side::OPPONENT,
+        targets: Vec::new(),
+        x: 0,
+        count: 1,
+    }
+}
+
+fn target(label: &str, option: Candidate) -> CandidateView {
+    CandidateView {
+        label: Msg::literal(label),
+        option,
+        payments: Vec::new(),
+        blocks: Vec::new(),
+        nth: None,
+        text: None,
+        targets: Vec::new(),
+    }
+}
+
+/// A client asked to choose between two abilities on the stack, which has a spell between them.
+fn asked() -> Client {
+    let mut client = client();
+    let mut view = ViewBuilder::new();
+    let spell = view.card(ZoneName::Stack, Side::OPPONENT, "Thought-Knot Seer");
+    let spell = StackItem::Spell {
+        slot: spell.slot,
+        targets: Vec::new(),
+        x: 0,
+        paid: Vec::new(),
+        count: 1,
+    };
+    let mut view = view.build();
+    view.stack = vec![trigger("Mountain"), spell, trigger("Swamp")];
+    let mut unheld = prompt(
+        Purpose::Target,
+        "Choose a target.",
+        Vec::new(),
+        ShapeBody::Candidates,
+    );
+    unheld.words.cancel = Msg::literal("Cancel");
+    view.status = Status::Deciding {
+        decision: DecisionView {
+            id: decision(),
+            kind: Kind::Target,
+            candidates: vec![
+                target("Mountain's ability", Candidate::Ability { place: 0 }),
+                target("Swamp's ability", Candidate::Ability { place: 2 }),
+            ],
+            resolving: None,
+            prompt: Box::new(unheld),
+            pass_to: None,
+            pass_on: None,
+            source: None,
+            halt: false,
+            cancellable: true,
+            undo: 0,
+            undo_depth: 0,
+            refused: Vec::new(),
+            acting_for: None,
+            shortcuts: Vec::new(),
+        },
+    };
+    client.handle(Input::Update(Box::new(GameUpdate {
+        session: SessionId(1),
+        view,
+    })));
+    client.frame(0);
+    client.frame(5_000 * MS);
+    client
+}
+
+fn ability(frame: &Frame, name: &str) -> usize {
+    (frame.resolved.iter())
+        .position(|element| element.role == ABILITY_ROLE && frame.name(element.name) == name)
+        .expect("the ability is on the stack")
+}
+
+/// The dock had a button for each ability, tall enough to cover the abilities themselves.
+#[test]
+fn an_ability_on_the_stack_is_marked_and_has_no_button() {
+    let mut client = asked();
+    let frame = client.frame(8_000 * MS);
+    for name in ["Mountain", "Swamp"] {
+        let element = &frame.resolved[ability(frame, name)];
+        assert!(element.interactive && element.state.has(StateBits::ELIGIBLE));
+    }
+    assert!(!frame.resolved.iter().any(|element| {
+        element.role == Role::Button && frame.name(element.name).ends_with("ability")
+    }));
+    let faults = game_probe::agent::stack_covered(frame, &flat_layer::context());
+    assert!(faults.is_empty(), "{:?}", faults[0].message);
+}
+
+#[test]
+fn pressing_an_ability_on_the_stack_chooses_it() {
+    let mut client = asked();
+    let frame = client.frame(8_000 * MS);
+    let index = ability(frame, "Swamp");
+    let at = kit_probe::agent::press_point(frame, index as u32).expect("a press reaches it");
+    client.handle(pointer(PointerPhase::Down, at));
+    client.handle(pointer(PointerPhase::Up, at));
+    assert_eq!(
+        client.next_command(),
+        Some(SessionCommand::Choose(ChooseRequest {
+            decision: decision(),
+            index: CandidateIndex(1),
+            continuation: None,
+        }))
+    );
+}
+
+/// The main action key chooses the first candidate of a payment, which has a button. It must not
+/// choose a target for the player.
+#[test]
+fn the_main_action_key_chooses_no_target() {
+    let mut client = asked();
+    client.handle(Input::Device(DeviceInput::Nav(NavEvent {
+        action: Nav::Primary,
+        phase: NavPhase::Down,
+    })));
+    assert_eq!(client.next_command(), None);
+}

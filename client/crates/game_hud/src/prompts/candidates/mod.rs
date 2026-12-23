@@ -10,9 +10,9 @@ use vellum_protocol::prompt::{ButtonId, Click};
 use vellum_protocol::protocol::CandidateIndex;
 
 use super::feature::{self, Command, Details, Inputs};
-use super::{Shown, Steps};
+use super::{Shown, Span, Steps, begin_spans, end_spans, mark_spans};
 
-pub(super) use view::{CandidateButton, bar_buttons, bar_details};
+pub(super) use view::{CandidateButton, bar_buttons, bar_details, on_stack};
 
 /// Actions routed to an unheld (`ShapeBody::Candidates`) prompt feature.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -36,7 +36,17 @@ impl Candidates {
         Message::Cancel
     }
 
-    pub(super) fn own(_shown: Option<Shown>, _was: Option<Shown>, _steps: &mut Steps) {}
+    /// Draws the marks the client gave the targets on the stack (`Router::mark_stack_targets`).
+    pub(super) fn own(shown: Option<Shown>, was: Option<Shown>, steps: &mut Steps) {
+        end_spans(spans, shown, was, steps);
+        begin_spans(spans, shown, was, steps);
+    }
+}
+
+fn spans(prompt: Option<Shown<'_>>) -> impl Iterator<Item = Span> + '_ {
+    prompt
+        .into_iter()
+        .flat_map(|shown| mark_spans(shown.prompt))
 }
 
 impl Feature for Candidates {

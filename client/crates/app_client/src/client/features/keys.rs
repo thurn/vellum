@@ -177,14 +177,13 @@ impl Client {
                 .enabled
                 .then(|| Action::new(bar::Message::Button(button.id)));
         }
-        (prompt.body == vellum_protocol::prompt::ShapeBody::Candidates
-            && prompt.buttons.is_empty()
-            && prompts.candidate_count() > 0)
-            .then(|| {
-                Action::new(game_hud::prompts::candidates::Message::Choose(
-                    vellum_protocol::protocol::CandidateIndex(0),
-                ))
+        prompts
+            .default_candidate()
+            .filter(|_| {
+                prompt.body == vellum_protocol::prompt::ShapeBody::Candidates
+                    && prompt.buttons.is_empty()
             })
+            .map(|index| Action::new(game_hud::prompts::candidates::Message::Choose(index)))
     }
 }
 

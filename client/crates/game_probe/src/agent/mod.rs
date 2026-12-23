@@ -7,11 +7,13 @@ mod report;
 mod rows;
 pub mod schedule;
 pub mod soft_lock;
+mod stack;
 pub mod steps;
 
 pub use cards::{FaceRetention, blank_cards};
 pub use report::print_fault;
 pub use rows::row_overlaps;
+pub use stack::stack_covered;
 
 use game_hud::hud::players::orb_name;
 use game_table::table::HudAnchor;
@@ -50,6 +52,7 @@ pub fn check_with(
         faults.extend(cards::opening_cards_on_screen(frame, context));
     }
     faults.extend(row_overlaps(frame, context));
+    faults.extend(stack_covered(frame, context));
     faults
 }
 

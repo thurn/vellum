@@ -61,7 +61,7 @@ enum Step {
     Primary,
     /// The prompt's own controls other than Primary: answer buttons, ways, catalog entries.
     Answers,
-    /// Cards the prompt marks eligible, or else players a press can choose.
+    /// Cards and abilities the prompt marks eligible, or else players a press can choose.
     Eligible,
     /// Any card not yet pressed: a split's cards, which a press moves to the other pile.
     Cards,
@@ -241,7 +241,8 @@ impl Completer {
                 .cloned(),
             Step::Eligible => targets
                 .find(|target| {
-                    target.role == Role::Card && has(tick.frame, target.index, StateBits::ELIGIBLE)
+                    target.role != Role::Button
+                        && has(tick.frame, target.index, StateBits::ELIGIBLE)
                 })
                 .cloned()
                 .or_else(|| {

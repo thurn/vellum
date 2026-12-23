@@ -3,8 +3,9 @@
 
 use app_screens::screens::Screen;
 use game_hud::inspect::Viewed;
+use game_table::table::labels::ABILITY_ROLE;
 use game_table::table::{Place as TablePlace, Table, has_attachments, host_slot};
-use kit_frame::frame::{Place, Resolved, Role};
+use kit_frame::frame::{Place, Resolved, Role, ability_element};
 use kit_scene::input::Target;
 use kit_scene::targets::TableTarget;
 use vellum_protocol::PlayerView;
@@ -82,8 +83,15 @@ impl TableScene<'_> {
             (Role::Pile, Some(pile)) => Node::Pile(pile),
             (Role::Card, Some(pile)) if !element.interactive => Node::Pile(pile),
             (Role::Card, _) => Node::Card(element.id.0 as usize),
+            (ABILITY_ROLE, _) if let Some(id) = self.ability_of(element) => Node::Ability(id),
             _ => tray_grid(element.id).map_or(Node::Other(element.id), Node::Tray),
         }
+    }
+
+    /// The number of the ability on the stack that `element` draws. An element id holds only the
+    /// low bits of the number (`ability_element`), so the number is found among the table's.
+    fn ability_of(&self, element: &Resolved) -> Option<u32> {
+        (self.table.abilities().iter().copied()).find(|&id| ability_element(id) == element.id)
     }
 
     /// The focus target a table card, pile or player makes: its group, in the order the group

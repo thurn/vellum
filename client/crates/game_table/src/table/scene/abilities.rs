@@ -174,6 +174,9 @@ impl Table {
             &mut look,
         );
         (dress.marks)(on, &mut look);
+        // An ability does nothing when pressed unless the open prompt may choose it.
+        look.interactive =
+            look.state & StateBits::ELIGIBLE != 0 && !under_way && self.takes_presses(object.place);
         let at = self.write_look(
             title.as_deref().unwrap_or(name),
             (ability_element(id), ABILITY_ROLE, object.copies),

@@ -32,6 +32,8 @@ pub(super) use control::Control;
 pub(super) enum Node {
     Control(ElementId),
     Card(usize),
+    /// An ability on the stack, by the number the table gives it.
+    Ability(u32),
     Pile(Viewed),
     Tray(usize),
     Other(ElementId),
@@ -475,6 +477,7 @@ impl Client {
             self.press_flat(point);
             if table {
                 self.card_point(point);
+                self.ability_point(point);
                 self.pile_point(point);
             }
         }
