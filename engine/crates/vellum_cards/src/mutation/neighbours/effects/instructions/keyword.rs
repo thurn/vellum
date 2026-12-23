@@ -57,6 +57,17 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::Pair { .. } | KeywordEffect::Exploit => {}
         KeywordEffect::Harness => add(Kind::Keyword, "no harness".to_owned(), Effect::NOTHING),
         KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),
+        KeywordEffect::GainSuspend(objects) => {
+            add(Kind::Keyword, "no suspend".to_owned(), Effect::NOTHING);
+            status(objects, KeywordEffect::GainSuspend, add);
+        }
+        KeywordEffect::NextSpellCantBeCountered(player) => {
+            add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);
+            for (name, player) in players(player) {
+                let changed = KeywordEffect::NextSpellCantBeCountered(player);
+                add(Kind::EffectPlayers, name, Effect::Keyword(leak(changed)));
+            }
+        }
         KeywordEffect::Echo => add(Kind::Keyword, "no echo".to_owned(), Effect::NOTHING),
         KeywordEffect::ExileFaceDown(which) => exile_face_down(which, add),
         KeywordEffect::BecomeRenowned(objects) => {

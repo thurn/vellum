@@ -600,7 +600,7 @@ pub(super) fn pay_substitutes<L: Layout>(
             card, face, costs, ..
         } => {
             let face = t.def(card).face(face);
-            if delves(face) {
+            if delves(s, t, c.player, face) {
                 let cards = delve_candidates(s, t, c.player, itself(entry));
                 Some((DELVE_PART, delve_most(t, face, costs, cards)))
             } else {

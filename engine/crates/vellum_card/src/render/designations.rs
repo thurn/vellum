@@ -208,6 +208,7 @@ impl Ctx {
                     copy: false,
                     face: CastFace::Up,
                     within_x: false,
+                    any_number: false,
                 },
             ] if *count > 1 => {
                 let mut clauses = self.effect(draw);

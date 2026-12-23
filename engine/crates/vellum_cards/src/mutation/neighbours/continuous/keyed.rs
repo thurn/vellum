@@ -1,7 +1,8 @@
-//! Neighbours of a rule change that gives spells, or cards in a hand, a keyword cost.
+//! Neighbours of a rule change that gives spells, or cards in a hand, a keyword cost, or spells a
+//! keyword that pays.
 
 use vellum_card::Governed as G;
-use vellum_card::{CostKeyword, Filter, Governed, ManaCost};
+use vellum_card::{CostKeyword, Filter, Governed, Keywords, ManaCost};
 
 use super::super::{Neighbours, costs};
 use super::filters;
@@ -44,5 +45,27 @@ pub(super) fn grant_warp_neighbours(cards: Filter, cost: ManaCost) -> Neighbours
         let cost = ManaCost { generic, ..cost };
         (format!("generic {generic}"), G::GrantWarp { cards, cost })
     }));
+    out
+}
+
+/// Other spells given the keyword, and the other keywords that pay with objects.
+pub(super) fn granted_payment_neighbours(
+    spells: Filter,
+    keyword: Keywords,
+) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(spells)
+        .into_iter()
+        .map(|(name, spells)| (name, G::GrantPayment { spells, keyword }))
+        .collect();
+    let keywords = [
+        ("delve", Keywords::DELVE),
+        ("convoke", Keywords::CONVOKE),
+        ("improvise", Keywords::IMPROVISE),
+    ];
+    out.extend(
+        (keywords.into_iter())
+            .filter(|&(_, other)| other != keyword)
+            .map(|(name, keyword)| (name.to_owned(), G::GrantPayment { spells, keyword })),
+    );
     out
 }

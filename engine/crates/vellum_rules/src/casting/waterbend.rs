@@ -153,7 +153,7 @@ pub(super) fn pays<L: Layout>(
     paying: Paying<L>,
 ) -> bool {
     let able = objects(s, player) & !used;
-    let Some(part) = convoke::part_of(face) else {
+    let Some(part) = convoke::part_of(s, t, player, face) else {
         return if let Some(funds) = funds {
             parts::payable_with_substitutes(s, t, funds, cost, most, able, used, paying)
         } else {
@@ -233,7 +233,7 @@ fn after_delve<L: Layout>(
     costs: Castings,
     cost: PaymentCost<L>,
 ) -> PaymentCost<L> {
-    if !delve::delves(face) {
+    if !delve::delves(s, t, player, face) {
         return cost;
     }
     let cards = delve::delve_candidates(s, t, player, slot);

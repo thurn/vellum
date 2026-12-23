@@ -85,7 +85,7 @@ impl Capability {
 
     /// The capabilities a face gives a game that can contain it.
     #[allow(clippy::too_many_lines)]
-    fn of(face: &Face) -> Capabilities {
+    pub(in crate::table) fn of(face: &Face) -> Capabilities {
         let mut found = casting_capabilities(face) | keyword_capabilities(face.keywords);
         for change in face.excepts.iter().flat_map(|exception| exception.0) {
             if let vellum_card::CopyChange::AddKeywords(keywords) = *change {

@@ -2,7 +2,7 @@
 //! card from your graveyard rather than pay that mana." The part of a spell's cost that delve
 //! adds, and how many cards it may take; `parts` pays it.
 //!
-//! Implements: CR 702.66a, CR 607.2q
+//! Implements: CR 702.66a, CR 702.66c, CR 607.2q
 //!
 //! [CR 702.66a]: https://yawgatog.com/resources/magic-rules/#R70266a
 
@@ -26,6 +26,7 @@ use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::memos::LinkKind;
 
 use super::convoke;
+use super::payment_keywords;
 use super::parts::{candidates, payable_with_substitutes};
 use super::waterbend;
 
@@ -48,13 +49,15 @@ pub(super) static DELVE: CostPart = CostPart::Chosen(
 /// The index the casting steps give [`DELVE`] among a spell's parts, past any it prints.
 pub(super) const DELVE_PART: u8 = u8::MAX;
 
-/// Whether `face`, a spell's, has delve. Delve functions only while its spell is on the
-/// stack ([CR 702.66a]), where an effect that grants or removes abilities reaches no spell
-/// this engine plays, so the face's keywords answer.
+/// Whether a spell of `face` that `player` casts has delve, of its own or by a rule
+/// ([`payment_keywords::of`]). Delve functions only while its spell is on the stack
+/// ([CR 702.66a]). A second instance does nothing more ([CR 702.66c]): "Multiple instances of
+/// delve on the same spell are redundant."
 ///
 /// [CR 702.66a]: https://yawgatog.com/resources/magic-rules/#R70266a
-pub(super) fn delves(face: &Face) -> bool {
-    face.keywords.contains(Keywords::DELVE)
+/// [CR 702.66c]: https://yawgatog.com/resources/magic-rules/#R70266c
+pub(super) fn delves<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &Face) -> bool {
+    payment_keywords::of(s, t, player, face).contains(Keywords::DELVE)
 }
 
 /// Whether `player` can pay `cost` for casting the card in `slot` as its face `face`, a spell
@@ -81,7 +84,7 @@ pub(super) fn delve_pays<L: Layout>(
     let cards = delve_candidates(s, t, player, slot);
     let face_ref = s.copiable(slot).turned(t, face).face(t);
     let most = delve_most(t, face_ref, costs, cards);
-    if let Some(part) = convoke::part_of(face_ref) {
+    if let Some(part) = convoke::part_of(s, t, player, face_ref) {
         return convoke::convoke_pays(
             s,
             t,
@@ -122,12 +125,12 @@ pub(super) fn pays_without_mana<L: Layout>(
     if cost.is_zero() {
         return true;
     }
-    if delves(face) && mana::most_generic(cost) != 0 {
+    if delves(s, t, player, face) && mana::most_generic(cost) != 0 {
         let cards = delve_candidates(s, t, player, slot);
         cost = after_delving::<L>(cost, delve_most(t, face, costs, cards));
     }
     cost.is_zero()
-        || convoke::part_of(face).is_some_and(|part| convoke::objects_pay(s, player, part, cost))
+        || convoke::part_of(s, t, player, face).is_some_and(|part| convoke::objects_pay(s, player, part, cost))
 }
 
 /// Tests the announced cost while selecting X or a Phyrexian payment.
@@ -199,7 +202,7 @@ pub(super) fn after_delve_pays<L: Layout>(
         let (face, used) = (t.def(card).face(face), Bitboard::EMPTY);
         return waterbend::pays(s, t, funds, player, face, cost, bends, used, paying);
     }
-    if let Some(part) = convoke::part_of(t.def(card).face(face)) {
+    if let Some(part) = convoke::part_of(s, t, player, t.def(card).face(face)) {
         return match funds {
             Some(funds) => {
                 convoke::convoke_pays(s, t, funds, player, object.slot, face, part, cost)

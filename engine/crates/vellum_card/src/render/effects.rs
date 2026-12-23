@@ -703,7 +703,9 @@ impl Ctx {
                 rewrite,
                 duration,
             } => vec![self.lasting_damage(matching, rewrite, duration)],
-            Effect::GainFlashback(cards) => self.gain_flashback(cards),
+            Effect::GainGraveyardCast { objects, keyword } => {
+                self.gain_graveyard_cast(objects, keyword)
+            }
             Effect::PermitCast {
                 player,
                 cards,
@@ -719,7 +721,10 @@ impl Ctx {
                 copy,
                 face,
                 within_x,
-            } => self.may_cast(player, card, *terms, free_below, copy, face, within_x),
+                any_number,
+            } => self.may_cast(
+                player, card, *terms, free_below, copy, face, within_x, any_number,
+            ),
             // Turns, later events and the game.
             Effect::Delay {
                 ability, object, ..

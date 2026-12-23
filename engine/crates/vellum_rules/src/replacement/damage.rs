@@ -679,7 +679,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::ChangeRule { .. }
         | Effect::ReplaceDamage { .. }
         | Effect::ChangeMana { .. }
-        | Effect::GainFlashback(_)
+        | Effect::GainGraveyardCast { .. }
         | Effect::PermitCast { .. }
         | Effect::MayCast { .. }
         | Effect::UntapUpTo { .. }

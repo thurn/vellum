@@ -29,6 +29,7 @@ mod counter_durations;
 mod dungeons;
 mod face_facts;
 mod goals;
+mod inherent;
 mod layer_faces;
 mod listeners;
 mod lists;
@@ -338,22 +339,7 @@ impl GameTable {
         let subtypes =
             SubtypeNumbers::new(&defs).map_err(|count| TableError::Subtypes { count })?;
         let mut capabilities = Capability::of_game(&defs, &subtypes);
-        if capabilities.contains(Capability::Ascend)
-            && !defs
-                .iter()
-                .any(|def| def.shape == Shape::Designation(PlayerDesignation::CitysBlessing))
-        {
-            defs.push(&vellum_card::designations::CITYS_BLESSING);
-        }
-        // A player with speed has its inherent triggered ability (see CR 702.179d), whichever
-        // card gave them speed.
-        if capabilities.contains(Capability::Speed)
-            && !defs
-                .iter()
-                .any(|def| std::ptr::eq(*def, &raw const vellum_card::designations::SPEED))
-        {
-            defs.push(&vellum_card::designations::SPEED);
-        }
+        inherent::add(&mut defs, &mut capabilities);
         let face_down_copy = (
             CardIx::try_from_index(last).unwrap_or_default(),
             LargeCardIx::try_from_index(last).unwrap_or_default(),

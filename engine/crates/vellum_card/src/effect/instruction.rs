@@ -2,7 +2,7 @@
 
 use crate::{
     AbilityIx, Amount, CardDef, CastFace, CastTerms, ChosenKind, Condition, Cost, CounterKind,
-    Departure, Duration, ExceptIx, ExileMatch, Filter, Found, LibraryPosition, LibraryRest,
+    Departure, Duration, ExceptIx, ExileMatch, Filter, Found, GraveyardKeyword, LibraryPosition, LibraryRest,
     ManaColor, ManaSet, Modification, Objects, Players, PreventSide, Prevention, Prompt, PutOnto,
     Recipients, Regeneration, Revealed, RuleChange, Stop, Taken, TurnPhase, Types, Zone,
 };
@@ -587,14 +587,12 @@ pub enum Effect {
         rewrite: crate::Rewrite,
         duration: Duration,
     },
-    /// "[Cards] gain flashback until end of turn. The flashback cost is equal to its mana
-    /// cost": a keyword ability granted to a card that is no permanent
-    /// ([CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)): "'Flashback
-    /// [cost]' means 'You may cast this card from your graveyard if the resulting spell is an
-    /// instant or sorcery spell by paying [cost] rather than paying its mana cost' and 'If the
-    /// flashback cost was paid, exile this card instead of putting it anywhere else any time
-    /// it would leave the stack.'" Each card's owner is the player who may cast it.
-    GainFlashback(Objects),
+    /// "[Objects] gain [keyword] until end of turn. The [keyword] cost is equal to its mana
+    /// cost." Its rules are on the docs of `build::gain_flashback` and `build::gain_harmonize`.
+    GainGraveyardCast {
+        objects: Objects,
+        keyword: GraveyardKeyword,
+    },
     /// "[Player] may cast [cards] [duration]": a permission
     /// ([CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013)): "A player can begin
     /// to cast a spell only if a rule or effect allows that player to cast it and no rule or
@@ -618,6 +616,7 @@ pub enum Effect {
         copy: bool,
         face: CastFace,
         within_x: bool,
+        any_number: bool,
     },
     /// "[Player] untaps up to [count] [permanents]" ([`super::build::untap_up_to`]).
     UntapUpTo {

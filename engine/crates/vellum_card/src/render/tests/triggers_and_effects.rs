@@ -28,6 +28,7 @@ const fn may_cast(card: Objects, free_below: Option<Amount>) -> Effect {
         copy: false,
         face: CastFace::Up,
         within_x: false,
+        any_number: false,
     }
 }
 

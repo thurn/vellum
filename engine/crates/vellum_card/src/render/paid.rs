@@ -249,6 +249,27 @@ impl super::Ctx {
         )
     }
 
+    /// A keyword that pays for spells with objects, which a rule gives them: "spells you cast
+    /// have delve. (Each card you exile from your graveyard while casting those spells pays for
+    /// {1}.)"
+    pub(super) fn granted_payment(
+        &mut self,
+        spells: Filter,
+        who: &str,
+        keyword: crate::Keywords,
+    ) -> String {
+        let spells = self
+            .noun(spells, super::filters::Kind::Spell)
+            .plural(super::filters::Kind::Spell);
+        let name = crate::continuous::payment_keyword(keyword);
+        let reminder = if keyword.contains(crate::Keywords::DELVE) {
+            ". (Each card you exile from your graveyard while casting those spells pays for {1}.)"
+        } else {
+            ""
+        };
+        format!("{spells} {who} cast have {name}{reminder}")
+    }
+
     /// A keyword cost a rule gives spells: "each legendary spell you cast that's one or more
     /// colors has web-slinging {G}{W}{U}".
     pub(super) fn keyed_cost(

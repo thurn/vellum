@@ -60,6 +60,9 @@ pub(super) struct Ways {
     /// With the mayhem an effect grants a card this player discarded this turn
     /// ([`Castings::GRANTED_MAYHEM`]).
     pub(super) granted_mayhem: bool,
+    /// With the harmonize an effect gave a card in a graveyard
+    /// ([`Castings::GRANTED_HARMONIZE`]).
+    pub(super) granted_harmonize: bool,
     /// With an escape or flashback cost printed on a face of a card in a graveyard
     /// ([`CastingOption::from_graveyard`]).
     pub(super) printed_graveyard: bool,
@@ -100,6 +103,7 @@ impl Ways {
             granted_escape: false,
             granted_retrace: false,
             granted_mayhem: false,
+            granted_harmonize: false,
             printed_graveyard: false,
             graveyard: false,
             on_adventure: false,
@@ -132,6 +136,7 @@ impl Ways {
                 let granted_mayhem = s.reaches_elsewhere()
                     && s.holds(player, slot)
                     && granted::has(s, t, player, slot, Granted::Mayhem);
+                let granted_harmonize = start::harmonized(s, player, slot);
                 let library_top = permission.is_none()
                     && t.can(Capability::LibraryTop)
                     && s.object(slot).zone() == Zone::Library;
@@ -152,6 +157,7 @@ impl Ways {
                         && (!(granted_escape
                             || granted_retrace
                             || granted_mayhem
+                            || granted_harmonize
                             || printed_graveyard)
                             || graveyard
                             || permission.is_some()
@@ -163,6 +169,7 @@ impl Ways {
                     granted_escape,
                     granted_retrace,
                     granted_mayhem,
+                    granted_harmonize,
                     printed_graveyard,
                     graveyard: graveyard || library_top,
                     on_adventure: permission.is_some_and(|p| p.terms.on_adventure),
@@ -202,10 +209,14 @@ impl Ways {
     }
 
     /// Whether a way to cast the card from a graveyard that the face or an effect gives
-    /// applies: escape, flashback, retrace, mayhem or disturb.
+    /// applies: escape, flashback, retrace, mayhem, harmonize or disturb.
     #[inline]
     pub(super) fn casts_from_graveyard(self) -> bool {
-        self.granted_escape | self.granted_retrace | self.granted_mayhem | self.printed_graveyard
+        self.granted_escape
+            | self.granted_retrace
+            | self.granted_mayhem
+            | self.granted_harmonize
+            | self.printed_graveyard
     }
 
     /// Whether the card may be cast only for its foretell cost
@@ -279,7 +290,7 @@ impl Ways {
     /// face option; the granted escape cost uses [`Castings::ESCAPE`], and the granted retrace
     /// [`Castings::GRANTED_RETRACE`]. Granted mayhem, whose cost is the face's mana cost, uses
     /// [`Castings::GRANTED_MAYHEM`], and a face with no mana cost is not cast for it (see
-    /// CR 118.6). Each can be combined with the face's additional costs.
+    /// CR 118.6). Granted harmonize is the same, with [`Castings::GRANTED_HARMONIZE`]. Each can be combined with the face's additional costs.
     ///
     /// Granted retrace pays the face's mana cost, or an alternative cost the face lists, as
     /// the retrace a face prints does (see CR 702.81a): "Casting a spell using its retrace
@@ -301,6 +312,11 @@ impl Ways {
         let mayhem = (self.granted_mayhem && face.has_mana_cost).then(|| {
             option_sets::<false>(face, true, || false, |_| false).map(Castings::with_mayhem)
         });
+        // Harmonize is an alternative cost (see CR 702.180a), so no other joins it. A face with no
+        // mana cost has no cost to harmonize for (see CR 118.6).
+        let harmonize = (self.granted_harmonize && face.has_mana_cost).then(|| {
+            option_sets::<false>(face, true, || false, |_| false).map(Castings::with_harmonize)
+        });
         let printed = self
             .printed_graveyard
             .then(|| option_sets::<true>(face, false, || false, meets_condition));
@@ -309,6 +325,7 @@ impl Ways {
             .flatten()
             .chain(retrace.into_iter().flatten())
             .chain(mayhem.into_iter().flatten())
+            .chain(harmonize.into_iter().flatten())
             .chain(printed.into_iter().flatten())
     }
 }
@@ -327,6 +344,7 @@ pub(super) fn disturbed(ways: Ways) -> Ways {
         granted_escape: false,
         granted_retrace: false,
         granted_mayhem: false,
+        granted_harmonize: false,
         only: None,
         on_adventure: false,
         ..ways

@@ -673,6 +673,11 @@ vellum_card::bit_kinds! {
         /// ([`Condition::FirstCountersThisTurn`]), so each permanent given counters is marked for
         /// the turn ([`crate::memos::ObjectMarks::COUNTERS_PUT`]).
         FirstCounters = 165,
+        /// An effect gives an exiled card suspend ([`vellum_card::KeywordEffect::GainSuspend`]).
+        GivesSuspend = 166,
+        /// An effect protects the next spell a player casts
+        /// ([`vellum_card::KeywordEffect::NextSpellCantBeCountered`]).
+        ProtectsNextSpell = 167,
     }
     numbers below Capabilities::BITS;
 }

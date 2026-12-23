@@ -38,6 +38,7 @@ mod option_triggers;
 mod outlets;
 pub(crate) mod owed;
 pub(crate) mod parts;
+pub(crate) mod payment_keywords;
 pub mod payment;
 mod phyrexian;
 mod power_up;

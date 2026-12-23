@@ -3,6 +3,7 @@
 //!
 //! Implements: CR 107.3m, CR 508.3e, CR 603.2, CR 603.3, CR 603.4, CR 603.6a, CR 603.8, CR 603.10
 
+use vellum_kernel::memos::ObjectMarks;
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -184,9 +185,11 @@ pub(crate) fn away<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> 
                 .fold(Bitboard::EMPTY, |all, p| all | s.zone(ZoneKey::Of(p, zone))),
         };
     }
+    // A card in exile that an effect gave suspend has its triggered abilities there.
+    let suspended = s.marked(ObjectMarks::SUSPEND);
     candidates.filter(|slot| {
         let (card, _) = s.definition(slot).record(t);
-        t.works_away(card).contains(s.object(slot).zone())
+        t.works_away(card).contains(s.object(slot).zone()) || suspended.contains(slot)
     })
 }
 

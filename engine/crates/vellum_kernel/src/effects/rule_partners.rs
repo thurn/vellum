@@ -3,8 +3,9 @@
 //!
 //! Implements: none. Reads the Effects store's rule changes, cited where the rules read them.
 
-use super::{Affects, Kinds, Payload};
-use crate::layout::Layout;
+use super::{Affects, ContinuousEffect, Kinds, Payload};
+use crate::ids::Seat;
+use crate::layout::{Layout, Queue as _};
 use crate::object::ObjectRef;
 use crate::player_set::PlayerSet;
 use crate::rule_changes::RuleId;
@@ -30,6 +31,21 @@ impl<L: Layout> State<L> {
             };
             (id == rule && e.affected == affected).then_some(other)
         })
+    }
+
+    /// Ends the effects that hold the rule change the game numbered `rule` for `player`, and
+    /// gives the card of the first, if there was one: "the next spell you cast this turn can't be
+    /// countered" is such an effect, which the next spell takes from its caster.
+    #[cold]
+    #[inline(never)]
+    pub fn take_rule_from(&mut self, player: Seat, rule: RuleId) -> Option<L::Card> {
+        let held = |e: &ContinuousEffect<L>| {
+            e.affected == Affects::Player(player) && e.payload == Payload::Rule(rule)
+        };
+        let source = self.effects.entries.iter().find(|e| held(e))?.source;
+        let done = self.effects.end(|e| !held(e));
+        self.settle_ended(done);
+        Some(source)
     }
 
     /// The players who have goaded the creature `object` and whose goading lasts now

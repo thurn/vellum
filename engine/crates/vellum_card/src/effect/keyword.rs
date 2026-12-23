@@ -11,7 +11,8 @@ use crate::effect::{Amount, Effect, Objects, Operands, Players};
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
 /// defines (CR 701, CR 702, CR 111.10): bolster, connive, learn, clash, fabricate, exploit,
 /// populate, incubate, endure, creating a token attached to an object, face-down exile, becoming
-/// renowned, pairing, suspecting and harnessing.
+/// renowned, pairing, suspecting, harnessing and gaining suspend. And one that few cards say,
+/// kept here so that [`Effect`] has no arm for it: protecting a player's next spell.
 #[derive(Clone, Copy, Debug)]
 pub enum KeywordEffect {
     /// "[Player] bolsters [count]" (CR 701.39a): the player chooses a creature they control
@@ -159,6 +160,22 @@ pub enum KeywordEffect {
     ///
     /// [CR 701.64a]: https://yawgatog.com/resources/magic-rules/#R70164a
     Harness,
+    /// "If [objects] don't have suspend, they gain suspend", of cards in exile ([CR 702.62a]):
+    /// each card without suspend has, for as long as it stays in exile, the two triggered
+    /// abilities of suspend that work there ([`crate::SUSPEND_UPKEEP`], [`crate::SUSPEND_CAST`]).
+    /// A card that has suspend keeps its own. The special action of suspend, which works in a
+    /// hand, does nothing for a card in exile. An object that is in another zone gains nothing.
+    /// Taigam, Master Opportunist.
+    ///
+    /// [CR 702.62a]: https://yawgatog.com/resources/magic-rules/#R70262a
+    GainSuspend(Objects),
+    /// "The next spell [player] casts this turn can't be countered": a mark on the player until
+    /// end of turn, which the next spell they cast takes with it as it becomes cast
+    /// ([CR 601.2i]), so that the spell is under [`crate::CANT_BE_COUNTERED`]. A copy of a spell
+    /// is not cast, so it takes no mark. Mistrise Village.
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    NextSpellCantBeCountered(Players),
 }
 
 impl KeywordEffect {
@@ -188,6 +205,8 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Harness
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_) => false,
         }
     }
@@ -195,7 +214,9 @@ impl KeywordEffect {
     /// The expressions it holds ([`Effect::operands`]).
     pub const fn operands(&self) -> Operands<'_> {
         match self {
-            KeywordEffect::Learn(player) | KeywordEffect::Populate { player } => Operands {
+            KeywordEffect::Learn(player)
+            | KeywordEffect::NextSpellCantBeCountered(player)
+            | KeywordEffect::Populate { player } => Operands {
                 players: Some(player),
                 ..Operands::NONE
             },
@@ -210,6 +231,7 @@ impl KeywordEffect {
             | KeywordEffect::BecomeRenowned(objects)
             | KeywordEffect::Pair { with: objects }
             | KeywordEffect::Suspect(objects)
+            | KeywordEffect::GainSuspend(objects)
             | KeywordEffect::BecomeSaddled(objects) => Operands {
                 objects: Some(objects),
                 ..Operands::NONE
@@ -256,6 +278,8 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Harness
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_) => false,
         }
     }
@@ -279,6 +303,8 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Harness
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_) => false,
         }
     }
@@ -289,6 +315,15 @@ impl KeywordEffect {
             crate::ability::SUSPECTED
         } else {
             &[]
+        }
+    }
+
+    /// The rule change it starts ([`Effect::started_rule`]).
+    pub(crate) const fn started_rule(&self) -> Option<&'static crate::RuleChange> {
+        if let KeywordEffect::NextSpellCantBeCountered(_) = self {
+            Some(&crate::CANT_BE_COUNTERED)
+        } else {
+            None
         }
     }
 
@@ -312,6 +347,8 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Harness
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_) => None,
         }
     }
@@ -338,6 +375,8 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Harness
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_) => Ok(()),
         }
     }
@@ -362,6 +401,8 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Harness
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_) => None,
         }
     }
@@ -387,6 +428,8 @@ impl KeywordEffect {
             | KeywordEffect::Pair { .. }
             | KeywordEffect::Suspect(_)
             | KeywordEffect::Harness
+            | KeywordEffect::GainSuspend(_)
+            | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_) => None,
         }
     }

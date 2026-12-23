@@ -1,6 +1,9 @@
 //! Neighbours of stack instructions, cast offers and casting permissions.
 
-use vellum_card::{CastFace, CastTerms, Duration, Effect, ManaCost, StackEffect, TargetChange};
+use vellum_card::{
+    CastFace, CastTerms, Duration, Effect, GraveyardKeyword, ManaCost, Objects, StackEffect,
+    TargetChange,
+};
 
 use super::super::super::here;
 use super::super::super::operands::{fixed_object, objects_in, objects_of, valid_objects};
@@ -155,6 +158,25 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
     out
 }
 
+/// The keyword given to other cards, and the other keyword given instead.
+pub(super) fn graveyard_cast(
+    objects: Objects,
+    keyword: GraveyardKeyword,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let gain = |objects, keyword| Effect::GainGraveyardCast { objects, keyword };
+    objects_of(objects, |objects| gain(objects, keyword), add);
+    let other = match keyword {
+        GraveyardKeyword::Flashback => GraveyardKeyword::Harmonize,
+        GraveyardKeyword::Harmonize => GraveyardKeyword::Flashback,
+    };
+    add(
+        Kind::Keyword,
+        other.name().to_owned(),
+        gain(objects, other),
+    );
+}
+
 /// A free cast becomes one that pays, and one that pays a free one. An offer that casts face
 /// down or is limited by the mana spent on X also casts face up, and flips that limit. A spell that would be exiled instead goes to the
 /// graveyard.
@@ -167,6 +189,7 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
         copy,
         face,
         within_x,
+        any_number,
     } = *effect
     else {
         return;
@@ -180,7 +203,24 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
         copy,
         face,
         within_x,
+        any_number,
     };
+    if any_number {
+        add(
+            Kind::FreeCast,
+            "one spell".to_owned(),
+            Effect::MayCast {
+                player,
+                card,
+                terms: leak(terms),
+                free_below,
+                copy,
+                face,
+                within_x,
+                any_number: false,
+            },
+        );
+    }
     objects_of(
         card,
         |other| offer(other, terms, free_below, face, within_x),

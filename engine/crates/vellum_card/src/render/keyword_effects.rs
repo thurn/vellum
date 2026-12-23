@@ -60,6 +60,29 @@ impl Ctx {
                 "harness {}. (Once harnessed, its ∞ ability is active.)",
                 self.this_word()
             )],
+            // "If it doesn't have suspend, it gains suspend. (At the beginning of its owner's
+            // upkeep, they remove a time counter. ...)"
+            KeywordEffect::GainSuspend(objects) => {
+                let what = self.objects(objects);
+                let (have, gain) = if self.is_plural(objects) {
+                    ("don't", "gain")
+                } else {
+                    ("doesn't", "gains")
+                };
+                vec![format!(
+                    "if {what} {have} have suspend, {what} {gain} suspend. (At the beginning of \
+                     its owner's upkeep, they remove a time counter. When the last is removed, \
+                     they may play it without paying its mana cost. If it's a creature, it has \
+                     haste.)"
+                )]
+            }
+            KeywordEffect::NextSpellCantBeCountered(player) => {
+                let who = self.player(player);
+                let casts = if player == Players::You { "cast" } else { "casts" };
+                vec![format!(
+                    "the next spell {who} {casts} this turn can't be countered"
+                )]
+            }
             KeywordEffect::Connive { objects, count } => vec![self.connive(objects, count)],
             KeywordEffect::Endure { objects, count, .. } => vec![self.endure(objects, count)],
             KeywordEffect::Learn(player) => vec![self.learn(player)],

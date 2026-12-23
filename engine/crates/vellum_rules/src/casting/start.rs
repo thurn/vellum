@@ -481,8 +481,8 @@ pub(crate) fn permission<L: Layout>(
             && permission_met(s, t, p)
     });
     match found {
-        Some(p) if p.terms.status == PermitStatus::Plotted => {
-            plotted_permission(s, t, player, slot, face)
+        Some(p) if matches!(p.terms.status, PermitStatus::Plotted | PermitStatus::Harmonized) => {
+            particular_permission(s, t, player, slot, face)
         }
         None if s.reaches_elsewhere() => flashback::granted(s, t, player, slot, face),
         found => found,
@@ -492,26 +492,43 @@ pub(crate) fn permission<L: Layout>(
 /// [`permission`] where the first permission found is a plotted card's, which lets its
 /// player cast it only at sorcery speed (see [CR 702.170d]): "A plotted card's owner may
 /// cast it from exile without paying its mana cost during their main phase while the stack
-/// is empty during any turn after the turn in which it became plotted." Out of line: only
-/// a game with a plotted card comes here.
+/// is empty during any turn after the turn in which it became plotted." Or where it is for
+/// harmonize, which is a way to cast the card of its own ([`harmonized`]) and no permission to
+/// cast it otherwise. Out of line: only a game with such a card comes here.
 ///
 /// [CR 702.170d]: https://yawgatog.com/resources/magic-rules/#R702170d
 #[cold]
 #[inline(never)]
-fn plotted_permission<L: Layout>(
+fn particular_permission<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
     slot: L::Slot,
     face: FaceIx,
 ) -> Option<Permitted<L>> {
-    s.cast_permissions().find(|p| {
+    let found = s.cast_permissions().find(|p| {
         p.card.slot == slot
             && p.terms.player == player
             && p.terms.allows_face(face)
             && p.terms
                 .available(s.turn(), || super::timing::sorcery_timing(s, player))
+            && p.terms.status != PermitStatus::Harmonized
             && permission_met(s, t, p)
+    });
+    if found.is_none() && s.reaches_elsewhere() {
+        return flashback::granted(s, t, player, slot, face);
+    }
+    found
+}
+
+/// Whether an effect gave the card in `slot` harmonize for `player`, its cost the card's mana
+/// cost ([`PermitStatus::Harmonized`]). One pass over no entries where no permission lasts.
+#[inline]
+pub(crate) fn harmonized<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot) -> bool {
+    s.cast_permissions().any(|p| {
+        p.card.slot == slot
+            && p.terms.player == player
+            && p.terms.status == PermitStatus::Harmonized
     })
 }
 
@@ -612,8 +629,34 @@ impl<L: Layout> Offered<L> {
     }
 }
 
+/// "You may cast any number of spells from among them": offers `player` one of `cards` after
+/// another, until they decline or none left can be cast. Each spell is put on the stack and paid
+/// for before the next is offered (see CR 608.2g), so one card may be cast because of another. A
+/// card whose cast is over is offered no more, wherever it is. The slots of the spells cast.
+#[cold]
+#[inline(never)]
+fn offer_any_number<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    mut cards: Bitboard<L::Slot>,
+    player: Seat,
+    terms: CastTerms,
+    below: Option<i64>,
+    face: CastFace,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let mut cast = Bitboard::EMPTY;
+    while let Some(slot) = offer_spell(
+        game, resolution, cards, player, terms, below, false, face,
+    )? {
+        cast.insert(slot);
+        cards.remove(slot);
+    }
+    Ok(cast)
+}
+
 /// [`Effect::MayCast`](vellum_card::Effect::MayCast) offers one cast. Its outcome is the
-/// spell the player cast, if any: with `copy`, the copy of the card chosen.
+/// spell the player cast, if any: with `copy`, the copy of the card chosen. With `any_number` it
+/// offers one after another ([`offer_any_number`]), and the outcome is every spell cast.
 #[allow(clippy::too_many_arguments)]
 pub(crate) fn may_cast_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -624,6 +667,7 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     copy: bool,
     face: CastFace,
     within_x: bool,
+    any_number: bool,
 ) -> Result<Outcome<L>, Stop> {
     let mut cards = run.scene().objects(card);
     let below = free_below
@@ -635,6 +679,10 @@ pub(crate) fn may_cast_instruction<L: Layout>(
     let (game, resolution) = run.resolving();
     if within_x {
         cards = within_spent(game.state, game.table, cards, resolution.entry.spent_on_x());
+    }
+    if any_number {
+        let cast = offer_any_number(game, resolution, cards, player, terms, below, face)?;
+        return Ok(Outcome::acted_on(run.state(), cast));
     }
     Ok(
         offer_spell(game, resolution, cards, player, terms, below, copy, face)?

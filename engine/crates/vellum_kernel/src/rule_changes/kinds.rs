@@ -24,6 +24,7 @@ impl RuleKind {
                 | RuleKind::CantEnterFromZone
                 | RuleKind::AlternativeCost
                 | RuleKind::KeyedCost
+                | RuleKind::GrantPayment
                 | RuleKind::Player
                 | RuleKind::CantPreventDamage
                 | RuleKind::SkipStep

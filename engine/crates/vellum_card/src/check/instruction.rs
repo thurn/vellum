@@ -640,7 +640,7 @@ impl Scope<'_> {
             | Effect::Fight(..)
             | Effect::Attach { .. }
             | Effect::ChangeMana { .. }
-            | Effect::GainFlashback(_)
+            | Effect::GainGraveyardCast { .. }
             | Effect::UntapUpTo { .. }
             | Effect::WinGame(_)
             | Effect::TakeDesignation { .. }

@@ -66,8 +66,8 @@ pub(super) use ways::{
     hit_granted, only_for_mayhem, use_self_graveyard_permission, uses_self_cast_permission,
 };
 
-// Only a face with one of these keywords can pay with objects, even when another card
-// in the same game enables the capability.
+// Only a spell with one of these keywords can pay with objects, even when another card
+// in the same game enables the capability ([`super::payment_keywords`]).
 const OBJECT_PAYMENT_KEYWORDS: Keywords = Keywords::DELVE
     .union(Keywords::CONVOKE)
     .union(Keywords::IMPROVISE);
@@ -303,7 +303,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     // An emerge or harmonize cost is paid with some permanent's reduction (see CR 702.119a
     // and see CR 702.180a).
     if t.can(Capability::UsesPermanentToCast)
-        && let Some(reduced) = super::reduced::reduced(face, costs)
+        && let Some(reduced) = super::reduced::reduced(t, face, costs)
     {
         let x = u64::from(least.unwrap_or(0));
         let at = (slot, face_index, face, costs);

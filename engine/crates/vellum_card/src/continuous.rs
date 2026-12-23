@@ -20,8 +20,10 @@ pub use lent::{Lends, Lent, LentFrom};
 pub use mana_change::{Added, ManaChange, Tapped};
 pub use player_rules::{PlayerRules, UnspentMana};
 pub use pt_signs::PtSigns;
+pub(crate) use rule_change::payment_keyword;
 pub use rule_change::{
-    AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, GOADED, Governed, HandSize, Named,
+    AFFINITY_FOR_ARTIFACTS, AbilitySources, Assigns, BlockedBy, CANT_BE_COUNTERED, GOADED,
+    Governed, HandSize, Named,
     RuleChange, SpellCost, TriggerCause, When,
 };
 
@@ -374,7 +376,7 @@ pub enum Modification {
     /// means 'You may cast this card from your graveyard if the resulting spell is an instant or
     /// sorcery spell by paying [cost] rather than paying its mana cost'". Like
     /// [`Modification::GrantRetrace`], only an effect on [`crate::Objects::Everywhere`] reaches
-    /// it. Iroh, Grand Lotus gives it. [`crate::Effect::GainFlashback`] is the effect of a
+    /// it. Iroh, Grand Lotus gives it. [`crate::Effect::GainGraveyardCast`] is the effect of a
     /// resolving spell or ability that gives a card flashback for a while.
     ///
     /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a

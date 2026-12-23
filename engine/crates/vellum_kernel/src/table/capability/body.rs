@@ -172,6 +172,23 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
         if let Effect::MayCast { terms, .. } = instruction {
             walked.set(walked.get() | Capabilities::when(terms.any_mana, Capability::AnyTypeMana));
         }
+        // Harmonize is cast from a graveyard, and taps a creature its caster chooses with the
+        // cost, which a printed one's capabilities say (`capability::face`).
+        if let Effect::GainGraveyardCast {
+            keyword: vellum_card::GraveyardKeyword::Harmonize,
+            ..
+        } = instruction
+        {
+            walked.set(walked.get() | Capability::UsesPermanentToCast.bit());
+        }
+        if let Effect::Keyword(vellum_card::KeywordEffect::GainSuspend(_)) = instruction {
+            walked.set(walked.get() | Capability::GivesSuspend.bit());
+        }
+        if let Effect::Keyword(vellum_card::KeywordEffect::NextSpellCantBeCountered(_)) =
+            instruction
+        {
+            walked.set(walked.get() | Capability::ProtectsNextSpell.bit());
+        }
         if let Effect::PermitCast {
             duration, terms, ..
         } = instruction

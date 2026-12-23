@@ -133,7 +133,7 @@ impl Effect {
             | Effect::ForEachObject { .. }
             | Effect::ForEachColor(_)
             | Effect::ForEachPlayer { .. }
-            | Effect::GainFlashback(_)
+            | Effect::GainGraveyardCast { .. }
             | Effect::GainLife { .. }
             | Effect::GetEmblem { .. }
             | Effect::Goad(_)

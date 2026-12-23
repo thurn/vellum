@@ -184,6 +184,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
         | Governed::KeyedCost { .. }
+        | Governed::GrantPayment { .. }
         | Governed::CounterAny
         | Governed::PreventDamage { .. }
         | Governed::TakeStep(_)

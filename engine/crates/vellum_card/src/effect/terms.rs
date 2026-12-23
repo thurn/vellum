@@ -223,6 +223,10 @@ pub enum PermitStatus {
     /// a warp ability." The permission that ability starts makes it one, so the two end
     /// together as the card leaves exile.
     Warped,
+    /// A card in a graveyard that an effect gave harmonize, its cost the card's mana cost
+    /// ([`crate::Effect::GainGraveyardCast`]). The permission lets its player cast the card for
+    /// that cost and in no other way, so nothing else that reads permissions to cast finds it.
+    Harmonized,
 }
 
 impl CastTerms {

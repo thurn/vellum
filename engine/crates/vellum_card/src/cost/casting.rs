@@ -22,8 +22,8 @@ pub use option::{
 /// most [`Castings::MOST`], and above them a code of three bits for a way of casting that no
 /// face lists: [`Castings::FREE`] for a cast without paying its mana cost that a rule change
 /// gives, [`Castings::with_keyed`] for a cast for a keyword cost that a rule change gives, and
-/// [`Castings::ESCAPE`], [`Castings::GRANTED_RETRACE`] and [`Castings::GRANTED_MAYHEM`] for a
-/// cast with the ability an effect grants the card.
+/// [`Castings::ESCAPE`], [`Castings::GRANTED_RETRACE`], [`Castings::GRANTED_MAYHEM`] and
+/// [`Castings::GRANTED_HARMONIZE`] for a cast with the ability an effect grants the card.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Castings(u8);
 
@@ -71,6 +71,13 @@ impl Castings {
     /// the card's mana cost.
     pub const GRANTED_MAYHEM: Castings = Castings(1 << 5);
 
+    /// Cast with the harmonize an effect grants the card
+    /// ([`crate::GraveyardKeyword::Harmonize`]): from a graveyard, for a harmonize cost equal to
+    /// the card's mana cost. Escape and mayhem are both alternative costs, so no cast has both of
+    /// their bits, and this is the value with both set.
+    pub const GRANTED_HARMONIZE: Castings =
+        Castings(Castings::ESCAPE.0 | Castings::GRANTED_MAYHEM.0);
+
     /// The option at index `i` in [`Face::casting`] alone, counting from 0, as a scenario
     /// writes it.
     pub const fn only(i: u8) -> Castings {
@@ -110,6 +117,12 @@ impl Castings {
         Castings(self.0 | Castings::GRANTED_MAYHEM.0)
     }
 
+    /// The same options, with the granted harmonize too ([`Castings::GRANTED_HARMONIZE`]).
+    #[must_use]
+    pub const fn with_harmonize(self) -> Castings {
+        Castings(self.0 | Castings::GRANTED_HARMONIZE.0)
+    }
+
     /// Whether an effect gives the cast an option it pays: any way no face lists but the free
     /// cast, which pays none.
     const fn pays_given(self) -> bool {
@@ -143,6 +156,12 @@ impl Castings {
     /// Whether it is a cast with the mayhem an effect grants ([`Castings::GRANTED_MAYHEM`]).
     pub const fn has_granted_mayhem(self) -> bool {
         self.0 & Castings::UNLISTED == Castings::GRANTED_MAYHEM.0
+    }
+
+    /// Whether it is a cast with the harmonize an effect grants
+    /// ([`Castings::GRANTED_HARMONIZE`]).
+    pub const fn has_granted_harmonize(self) -> bool {
+        self.0 & Castings::UNLISTED == Castings::GRANTED_HARMONIZE.0
     }
 
     /// Whether it pays either a printed or a granted escape cost.
@@ -195,9 +214,10 @@ impl Castings {
 
     /// Everything the cast pays: the options `face` lists ([`Castings::listed`]), and then
     /// what an effect gives it. That is the granted escape, its cost the face's mana cost
-    /// ([`CastingOption::Escape`]), the granted mayhem, its cost the face's mana cost too
-    /// ([`CostKeyword::Mayhem`]), the granted retrace, an additional cost
-    /// ([`CastingOption::Retrace`]), or the granted keyword cost ([`KeyedGrant::option`]),
+    /// ([`CastingOption::Escape`]), the granted mayhem or harmonize, its cost the face's mana cost
+    /// too ([`CostKeyword::Mayhem`], [`ReducingKeyword::Harmonize`]), the granted retrace, an
+    /// additional cost ([`CastingOption::Retrace`]), or the granted keyword cost
+    /// ([`KeyedGrant::option`]),
     /// one of `grants`, the game's.
     #[inline]
     pub fn paid<'a>(
@@ -211,8 +231,8 @@ impl Castings {
             .chain((0..given).filter_map(move |i| self.given(i, face, grants)))
     }
 
-    /// The options an effect gives the cast, by place: the granted escape, mayhem or retrace,
-    /// and then the granted keyword cost.
+    /// The options an effect gives the cast, by place: the granted escape, mayhem, harmonize or
+    /// retrace, and then the granted keyword cost.
     #[cold]
     #[inline(never)]
     fn given(self, place: u8, face: &Face, grants: &KeyedGrants) -> Option<CastingOption> {
@@ -225,6 +245,8 @@ impl Castings {
             })
         } else if self.has_granted_mayhem() {
             Some(CastingOption::keyed(CostKeyword::Mayhem, face.cost))
+        } else if self.has_granted_harmonize() {
+            Some(CastingOption::harmonize(face.cost))
         } else {
             self.retraces().then_some(CastingOption::Retrace)
         }

@@ -231,7 +231,7 @@ pub(super) fn begin_graveyard_cast<L: Layout>(
     // Jump-start's and harmonize's exile is the same replacement (see CR 702.133a and see
     // CR 702.180a), started for the keyed or reduced way whose table says it exiles its spell
     // ([`super::keyed`], [`super::reduced`]).
-    if paid(costs, cast_face, |option| {
+    if costs.paid(cast_face, t.keyed_grants()).any(|option| {
         matches!(option, CastingOption::Aftermath)
             || matches!(option, CastingOption::Keyed { keyword, .. } if keyword.exiles_on_leave())
             || matches!(option, CastingOption::Reduced { keyword, .. } if keyword.exiles_on_leave())

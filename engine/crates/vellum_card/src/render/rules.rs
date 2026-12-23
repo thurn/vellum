@@ -335,6 +335,9 @@ impl Ctx {
                 cost,
             } => return self.keyed_cost(spells, &who, keyword, cost),
             Governed::GrantWarp { cards, cost } => return self.hand_has_warp(cards, cost),
+            Governed::GrantPayment { spells, keyword } => {
+                return self.granted_payment(spells, &who, keyword);
+            }
             Governed::SpendAsAnyColor(filter) => {
                 let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
                 return format!(
@@ -457,6 +460,7 @@ impl Ctx {
             | Governed::AlternativeCost { .. }
             | Governed::GrantWarp { .. }
             | Governed::KeyedCost { .. }
+            | Governed::GrantPayment { .. }
             | Governed::Player(_)
             | Governed::MaximumHandSize(_)
             | Governed::ExtraLandPlays(_)

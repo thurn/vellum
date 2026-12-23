@@ -101,7 +101,7 @@ impl Effect {
             | Effect::Untap(objects)
             | Effect::Regenerate(objects)
             | Effect::Explore(objects)
-            | Effect::GainFlashback(objects)
+            | Effect::GainGraveyardCast { objects, .. }
             | Effect::Earthbend {
                 target: objects, ..
             } => {
@@ -458,6 +458,8 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Pair { .. }
         | KeywordEffect::Blight { .. }
         | KeywordEffect::Harness
+        | KeywordEffect::GainSuspend(_)
+        | KeywordEffect::NextSpellCantBeCountered(_)
         | KeywordEffect::BecomeSaddled(_) => ToneAcc::None,
     }
 }
@@ -593,6 +595,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AlternativeCost { .. }
         | Governed::GrantWarp { .. }
         | Governed::KeyedCost { .. }
+        | Governed::GrantPayment { .. }
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
         | Governed::SpendAsAnyColor(_)

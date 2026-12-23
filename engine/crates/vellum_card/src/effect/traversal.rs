@@ -169,7 +169,7 @@ impl Effect {
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
-            | Effect::GainFlashback(_)
+            | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }
@@ -365,7 +365,7 @@ impl Effect {
             | Effect::ChangeRule { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
-            | Effect::GainFlashback(_)
+            | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }
@@ -542,6 +542,7 @@ impl Effect {
             Effect::ChangeRule { rule, .. } => Some(rule),
             Effect::AdditionalPhases { only, .. } => *only,
             Effect::Goad(_) => Some(&crate::GOADED),
+            Effect::Keyword(effect) => effect.started_rule(),
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
             | Effect::If { .. }
@@ -609,7 +610,6 @@ impl Effect {
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
-            | Effect::Keyword(_)
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
             | Effect::Subgame
@@ -659,7 +659,7 @@ impl Effect {
             | Effect::Attach { .. }
             | Effect::ReplaceDamage { .. }
             | Effect::ChangeMana { .. }
-            | Effect::GainFlashback(_)
+            | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }

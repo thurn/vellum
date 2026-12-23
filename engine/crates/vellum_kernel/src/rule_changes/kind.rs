@@ -100,6 +100,9 @@ pub enum RuleKind {
     ///
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     KeyedCost,
+    /// The spells some players cast have delve, convoke or improvise
+    /// ([`Governed::GrantPayment`]), read as their total cost is paid (see CR 601.2h).
+    GrantPayment,
     /// A change to some players themselves ([`vellum_card::PlayerRules`]): their life totals
     /// can't change (see [CR 119.8]), or they have protection from everything (see [CR 702.16j]). Each
     /// rule asked about reads which changes it makes.
@@ -375,6 +378,12 @@ impl RuleKind {
                 }
                 for_players(RuleKind::KeyedCost)
             }
+            (Governed::GrantPayment { spells, .. }, When::AsUsual) => {
+                if !of_a_spells_characteristics(spells) {
+                    return Err(Unchecked::Filter);
+                }
+                for_players(RuleKind::GrantPayment)
+            }
             // Only its controller activates a permanent's abilities (see CR 606.3), so the
             // change is asked of the permanent, and is for "you" or for nobody.
             (Governed::ActivateLoyaltyAbilities(Objects::This), When::AsInstant) => {
@@ -646,6 +655,7 @@ impl RuleKind {
                 | Governed::AlternativeCost { .. }
                 | Governed::GrantWarp { .. }
                 | Governed::KeyedCost { .. }
+                | Governed::GrantPayment { .. }
                 | Governed::Player(_)
                 | Governed::CounterAny
                 | Governed::PreventDamage { .. }

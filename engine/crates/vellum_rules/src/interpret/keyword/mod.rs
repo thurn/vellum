@@ -12,15 +12,18 @@ mod connive;
 mod endure;
 mod exploit;
 mod fabricate;
+mod gain_suspend;
 mod harness;
 mod incubate;
 mod learn;
+mod next_spell;
 mod pair;
 mod populate;
 mod renown;
 mod saddle;
 mod suspect;
 
+pub(crate) use next_spell::protect as protect_next_spell;
 use vellum_card::{KeywordEffect, Objects};
 
 use crate::bitboard::Bitboard;
@@ -67,6 +70,8 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::Pair { with } => pair::instruction(run, with),
         KeywordEffect::BecomeSaddled(objects) => Ok(saddle::instruction(run, objects)?),
         KeywordEffect::Suspect(objects) => suspect::instruction(run, objects),
+        KeywordEffect::GainSuspend(objects) => gain_suspend::instruction(run, objects),
+        KeywordEffect::NextSpellCantBeCountered(players) => next_spell::instruction(run, players),
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::Echo => {
             crate::keywords::echo::instruction(run)?;

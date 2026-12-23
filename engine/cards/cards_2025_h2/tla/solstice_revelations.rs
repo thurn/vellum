@@ -35,6 +35,7 @@ pub static CARD: CardDef = Printed::SolsticeRevelations
                     copy: false,
                     face: CastFace::Up,
                     within_x: false,
+                    any_number: false,
                 },
                 if_then(
                     Condition::Not(&Condition::Did),

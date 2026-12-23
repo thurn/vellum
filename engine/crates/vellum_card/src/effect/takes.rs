@@ -162,7 +162,7 @@ impl Effect {
             | Effect::Flip(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
-            | Effect::GainFlashback(_)
+            | Effect::GainGraveyardCast { .. }
             | Effect::PermitCast { .. }
             | Effect::Subgame
             | Effect::FlipCoin(_)
