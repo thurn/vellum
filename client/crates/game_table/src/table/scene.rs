@@ -431,6 +431,10 @@ impl Table {
             // or out of a prompt's tray.
             under_way = under_way || self.slide_look(slot, &mut object, dress.now);
             under_way = under_way || self.tray_look(slot, &mut object, dress.now);
+            if self.in_tray(slot) {
+                // A prompt holds the card up by itself, apart from the pile its row stands as.
+                object.copies = object.copies.max(1);
+            }
             // A card a box shows takes no effect there: its effects play where the table holds
             // it, as the web's opening and viewer draw their own copy of the card while the
             // stage's card plays the script (`write_card`).

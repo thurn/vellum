@@ -58,7 +58,7 @@ impl Table {
 
     /// The top card of the collapsed battlefield row's pile that the card in `slot` lies
     /// beneath (`Rows::collapsed`), which wears the pile's marks for it. `None` for the top card
-    /// itself, a card shown in one of the viewer's boxes, and any card of a row laid out card by
+    /// itself, a card shown in one of the viewer's boxes or held up in a prompt's tray, and any card of a row laid out card by
     /// card.
     #[must_use]
     pub fn collapsed_top(&self, slot: ObjectId) -> Option<ObjectId> {
@@ -71,7 +71,7 @@ impl Table {
         else {
             return None;
         };
-        if self.in_box(index) {
+        if self.in_box(index) || self.in_tray(index) {
             return None;
         }
         (self.rows().collapsed(side, row)).filter(|top| *top != slot)

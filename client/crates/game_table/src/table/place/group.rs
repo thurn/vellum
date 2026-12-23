@@ -2,7 +2,7 @@
 
 use vellum_protocol::protocol::{ObjectView, RowName, Side, ZoneName};
 
-use super::{Place, ROWS, in_hand_fan, row_index, row_of, side_of};
+use super::{Place, ROWS, Rows, in_hand_fan, row_index, row_of, side_index, side_of};
 use crate::table::{MAX_SIDES, TableShape};
 
 /// What `Zones::of_table_grouped` holds for a slot with no object, or one the table does not
@@ -238,5 +238,22 @@ impl Group {
             ZoneName::Stack => Group::Stack,
             _ => return None,
         })
+    }
+}
+
+impl Rows {
+    /// Takes from `other` which cards of `group` are in view, and whether it stands as one pile.
+    /// A group that never scrolls has nothing to take.
+    pub fn take_group(&mut self, group: Group, other: &Self) {
+        match group {
+            Group::Row { side, row } => {
+                let (side, row) = (side_index(side), row_index(row));
+                self.battlefield[side][row] = other.battlefield[side][row];
+                self.collapsed[side][row] = other.collapsed[side][row];
+            }
+            Group::Hand(Side::YOU) => self.hand = other.hand,
+            Group::Stack => self.stack = other.stack,
+            Group::Hand(_) | Group::Pile { .. } => {}
+        }
     }
 }
