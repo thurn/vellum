@@ -8,7 +8,7 @@
 //! [CR 700.11]: https://yawgatog.com/resources/magic-rules/#R70011
 
 use vellum_card::{Castings, CounterKind, FaceIx};
-use vellum_engine::{TurnStep, Zone};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
@@ -168,7 +168,6 @@ pub const VOID: &[Scenario] = &[
         .actions(&[
             WARPS_MECHAN,
             THEM.casts(COUNTER),
-            Resolve,
             ME.has(Zone::Graveyard, MECHAN, 1),
             advance_to(1, TurnStep::End),
             stack(1),
@@ -194,7 +193,8 @@ pub const VOID: &[Scenario] = &[
         .actions(&[
             WARPS_MECHAN,
             Resolve,
-            advance_to(1, TurnStep::End),
+            ME.passes(),
+            ME.chooses(DecisionKind::TriggerOrder, SKITTERMAW),
             stack(2),
             Resolve,
             Resolve,

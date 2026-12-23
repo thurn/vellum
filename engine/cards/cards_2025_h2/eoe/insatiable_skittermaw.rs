@@ -6,6 +6,7 @@
 //! Void — At the beginning of your end step, if a nonland permanent left the battlefield this turn
 //! or a spell was warped this turn, put a +1/+1 counter on this creature.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
