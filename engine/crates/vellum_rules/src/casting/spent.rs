@@ -21,9 +21,9 @@ use crate::card::{Amount, Behavior, Effect, FaceIx, ManaColor, ManaCost, Rewrite
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat};
 use crate::layout::Layout;
+use crate::replacement::event::Sink;
 use crate::state::{CastKind, Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
-use crate::replacement::event::Sink;
 
 /// Whether the effect of `entry`'s ability reads the mana spent on its X.
 fn reads_spent<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> bool {

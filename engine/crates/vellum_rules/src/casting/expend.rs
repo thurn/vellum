@@ -13,9 +13,9 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::EventKind;
+use crate::replacement::event::Sink;
 use crate::state::{Count, State};
 use crate::table::GameTable;
-use crate::replacement::event::Sink;
 
 /// Records `spent`, mana actually spent paying a cost to cast a spell by `player`, into the
 /// player's `Count::ManaSpentOnSpells` tally and raises an expend event when the tally rises.

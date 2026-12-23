@@ -149,8 +149,7 @@ fn either_player_activates_a_conditional_ability_from_the_shared_graveyard() {
         for _ in 0..3 {
             g.put(MOUNTAIN, player, Zone::Battlefield);
         }
-        let activates =
-            |o: Opt| matches!(o, Opt::Activate { slot, .. } if slot == phoenix);
+        let activates = |o: Opt| matches!(o, Opt::Activate { slot, .. } if slot == phoenix);
         g.play(
             |_, d| d.candidates.options().find(|&o| activates(o)),
             |s| s.object(phoenix).zone() == Zone::Hand,

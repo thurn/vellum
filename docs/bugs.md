@@ -45,8 +45,9 @@ fixed in the same session. Newest first.
   three unrelated cards in one game, so no card's own scenarios showed it. The
   guard is the kernel's debug assertions under the seeded fuzz searches, which
   found all four, plus a scenario for each in the card files of Disruptor Flute,
-  Junkblade Bruiser and Screaming Nemesis and in
+  Bark-Knuckle Boxer and Screaming Nemesis and in
   `engine/crates/vellum_cards/tests/shared_zones.rs`.
+
 - **Two cards misplayed with more than one opponent.** In a Commander game,
   Villainous Wrath made the targeted opponent lose life for the creatures of
   every opponent, and Bloodghast had haste only while the life totals of all
