@@ -2432,12 +2432,12 @@ def test_payments_with_mana_choice_replay_recorded_taps_when_made_text_matches()
             "produces": {"colors": ["White"], "amount": 2},
         }
     )
-    for pos in entry["trace"]:
-        if pos.get("taps"):
-            pos["mana"] = [
-                {"source": name, "color": "White", "restricted": False}
-                for name in pos["taps"]
-            ]
+    paid, *later = [pos for pos in entry["trace"] if pos.get("taps")]
+    paid["mana"] = [
+        {"source": name, "color": "White", "restricted": False} for name in paid["taps"]
+    ]
+    for pos in later:
+        pos["taps"] = []
     faces = xmage_java.Faces.load(card_store.STORE)
     export = xmage_export.export_one(entry, 1, faces, XMAGE_CARDS)
     assert export.unsupported is None, export.unsupported
@@ -3414,18 +3414,13 @@ def test_hidden_hand_pick_routes_put_into_play_to_choice_queue(
             [],
         ),
         (
-            "Trample\nSoulshift 8 (When this creature dies, you may return target Spirit.)",
-            "No",
-            ["setChoice(playerA, false);"],
-        ),
-        (
             "Soulshift 8\nWhenever this creature attacks, you may draw a card.",
             "Yes",
             ["setChoice(playerA, true);"],
         ),
     ],
 )
-def test_soulshift_yes_skips_unasked_choice_but_keeps_no_and_other_may(
+def test_soulshift_yes_skips_unasked_choice_but_keeps_other_may(
     oracle: str, answer: str, expected: list[str]
 ) -> None:
     source = "Body of Jukai"
@@ -3463,6 +3458,64 @@ def test_soulshift_yes_skips_unasked_choice_but_keeps_no_and_other_may(
         pos,
     )
     assert export.body == expected
+
+
+@pytest.mark.parametrize("card", ["Venerable Kumo", "Generated"])
+def test_declining_soulshift_is_unsupported_in_a_random_scenario(card: str) -> None:
+    # XMage returns the card without asking, so the scripted no would go unused.
+    kumo = "Venerable Kumo"
+    faces = xmage_java.Faces(
+        back={},
+        land_back={},
+        loyalty={},
+        defense={},
+        mana_cost={},
+        sagas=set(),
+        oracle={kumo: "Reach\nSoulshift 4 (You may return target Spirit.)"},
+        toughness={},
+    )
+    setup: card_facts.Json = {"turn": 1, "active": 0, "step": "PrecombatMain"}
+    entry: card_facts.Json = {"setup": setup, "actions": [], "cards": {}}
+    export = xmage_java.Export(card=card, scenario="soulshift", method="soulshift")
+    writer = xmage.Exporter(entry, faces, export)
+    assert xmage_costs.unasked_soulshift(writer, kumo, "Yes")
+    if card == "Generated":
+        with pytest.raises(card_facts.Unsupported, match="soulshift"):
+            xmage_costs.unasked_soulshift(writer, kumo, "No")
+    else:
+        assert not xmage_costs.unasked_soulshift(writer, kumo, "No")
+
+
+def test_a_player_passes_for_each_object_resolved_before_their_response() -> None:
+    # Player B activates Oboro in response to Soured Springs' trigger, not to the Arid Mesa
+    # that player A activated and resolved before it.
+    passes = xmage_guards.MissedPasses()
+    waiting = {"playerB"}
+    passes.resolved(waiting)  # Arid Mesa's ability
+    assert passes.before("playerA", waiting, stacked=False) == 0
+    assert passes.before("playerB", waiting, stacked=True) == 1
+    assert passes.before("playerB", set(), stacked=True) == 0
+
+
+@pytest.mark.parametrize(
+    ("ability", "costly"),
+    [
+        ({"kind": "Mana", "cost": {"parts": [{"action": "Tap"}]}}, False),
+        (
+            {
+                "kind": "Mana",
+                "cost": {"parts": [{"action": "Tap"}, {"action": "Sacrifice"}]},
+            },
+            True,
+        ),
+        ({"kind": "Mana", "instructions": [{"kind": "DealDamage"}]}, True),
+        ({"kind": "Activated", "instructions": [{"kind": "DealDamage"}]}, False),
+    ],
+)
+def test_mana_that_costs_more_than_a_tap(
+    ability: card_facts.Json, costly: bool
+) -> None:
+    assert xmage_guards.costs_more_than_a_tap(ability) == costly
 
 
 def test_a_three_color_lands_tap_is_replayed_beside_an_any_color_land() -> None:

@@ -116,6 +116,7 @@ class Exporter:
         # Who must pass before their next command at an empty stack (`prepare`).
         self.step: tuple[int, str] = (0, "")
         self.waiting: set[str] = set()
+        self.passes = xmage_guards.MissedPasses()
         # The scenario as `run` walks it: the actions, their positions, the index of the one at
         # hand, and the answers an earlier command already took (by `id`).
         self.actions: list[Json] = cast(list[Json], entry["actions"])
@@ -221,6 +222,9 @@ class Exporter:
         if step != self.step:
             self.step = step
             self.waiting.clear()
+            self.passes.forget()
+        for _ in range(self.passes.before(who, self.waiting, bool(p.stack))):
+            self.emit(f"passPriority({self.at(p)}, {who});")
         if not p.stack:
             if who in self.waiting:
                 self.emit(f"passPriority({self.at(p)}, {who});")
@@ -489,6 +493,7 @@ class Exporter:
                 )
             self.payments.resolve_at = (p.turn, p.step, len(self.lines))
             self.emit(f"resolveTop({self.at(p)}, {who});")
+            self.passes.resolved(self.waiting)
             meld_partner(self, p)
             self.lines.extend(
                 resolution_skips(
@@ -642,8 +647,8 @@ class Exporter:
             else:
                 self.emit(self.payments.for_cast(who, objects))
         if self.cards.unless_pays(card, chosen.face):
-            self.unless_pays[chosen.name] = self.target_controller(
-                action["player"], card
+            self.unless_pays[chosen.name] = xmage_retarget.target_controller(
+                self, action["player"], card
             )
         if self.cards.takes(card, chosen.face) is not None:
             self.take_pending = chosen.name
@@ -658,26 +663,11 @@ class Exporter:
         if position is None:
             self.payments.as_made = False
             return
-        taps, mana = list(position.taps), list(position.mana)
-        self.lines.extend(
-            self.payments.pay(who, self.at(p), bool(p.stack), taps, mana, source)
-        )
+        self.lines.extend(xmage_guards.checked_payment(self, who, p, position, source))
 
     def payment(self) -> Position | None:
         at = payment_position(self.actions, [t.taps for t in self.trace], self.index)
         return self.trace[at] if at is not None else None
-
-    def target_controller(self, seat: object, card: str) -> str:
-        """The controller of the spell that `card`, cast at hand by `seat`, targets."""
-        names = {
-            cast(Json, target.answer["pick"]).get("card")
-            for target in cast_targets(self.actions, self.trace, self.index)
-            if target.answer["player"] == seat and target.answer["kind"] == "Target"
-        }
-        for item in self.trace[self.index].stack:
-            if item["name"] in names:
-                return self.player(item["controller"])
-        raise Unsupported(f"{card} without a target spell on the stack")
 
     def take_targets(self, seat: object) -> list[str]:
         """The cards the cast at hand targets (`cast_targets`); they are taken, not queued
@@ -776,6 +766,8 @@ class Exporter:
             # so which permanents are tapped and how much they floated can differ.
             self.export.skipped.append(f"{what}: after XMage chose a payment's sources")
             return
+        if what == "PermanentState":
+            xmage_guards.refuse_copied_changeling(self, assertion)
         code = assertion_code(assertion, self.player, self.cards)
         who = self.retargeted or self.player(p.decider)
         self.prepare(who, p)

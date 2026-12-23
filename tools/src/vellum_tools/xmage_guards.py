@@ -349,3 +349,125 @@ def casts_once_each_turn(oracle: str) -> bool:
     asks whether to use the ability before the ability offers the cast. A declined cast is the
     no to that first question, and an accepted one needs a yes to each."""
     return CASTS_ONCE_EACH_TURN.search(oracle) is not None
+
+
+def is_random(exporter: Exporter) -> bool:
+    """Whether the scenario is one of the random ones. A known difference in a scenario of a
+    card is an entry of data/oracle-divergences.json that names it. A seed draws other cards
+    once cards are added, so no entry can name a random scenario, which is refused instead.
+    """
+    return exporter.export.card == "Generated"
+
+
+def checked_payment(
+    exporter: Exporter,
+    who: str,
+    p: Position,
+    paid: Position,
+    source: str | None,
+) -> list[str]:
+    """The commands of `Payments.pay` for the taps and mana of `paid`, unless a random scenario leaves the choice of sources
+    to XMage where that choice matters (`refuse_guessed_sources`)."""
+    payments = exporter.payments
+    taps, mana = list(paid.taps), list(paid.mana)
+    already_left = who in payments.left_to_xmage
+    commands = payments.pay(who, exporter.at(p), bool(p.stack), taps, mana, source)
+    refuse_guessed_sources(exporter, who, already_left, taps, commands)
+    return commands
+
+
+def refuse_guessed_sources(
+    exporter: Exporter,
+    who: str,
+    already_left: bool,
+    taps: Sequence[str],
+    commands: Sequence[str],
+) -> None:
+    """Refuses, in a random scenario, a payment whose sources XMage chooses where its choice can change more than
+    which lands are tapped: when it chose the sources of an earlier payment too
+    (`already_left`) and may have used up one this payment needs, or when `who` has a source
+    that costs something, such as Svyelunite Temple, which can be sacrificed for {U}{U}, or
+    Ancient Tomb, which deals 2 damage."""
+    if not is_random(exporter):
+        return
+    if who not in exporter.payments.left_to_xmage or not taps:
+        return
+    if already_left:
+        if not commands:
+            raise Unsupported("a payment after one XMage chose the sources of")
+        return
+    for name in sorted(exporter.payments.player_cards.get(who, set())):
+        if any(map(costs_more_than_a_tap, exporter.cards.abilities(name))):
+            raise Unsupported(
+                f"a payment XMage chooses the sources of, beside {name}, whose mana "
+                "costs more than a tap"
+            )
+
+
+def costs_more_than_a_tap(ability: Json) -> bool:
+    """Whether a mana ability sacrifices something, or costs its player life or damage."""
+    if ability["kind"] != "Mana":
+        return False
+    cost = cast(Json, ability.get("cost", {}))
+    parts = cast(list[Json], cost.get("parts", []))
+    instructions = cast(list[Json], ability.get("instructions", []))
+    return any(part["action"] == "Sacrifice" for part in parts) or any(
+        done["kind"] in ("DealDamage", "LoseLife") for done in instructions
+    )
+
+
+def refuse_copied_changeling(exporter: Exporter, assertion: Json) -> None:
+    """Refuses, in a random scenario, a check of a permanent's creature types after a creature with changeling
+    became a copy of another. XMage keeps every creature type on it (`CopyEffect` leaves
+    `isAllCreatureTypes` set), but a copy has only the copied card's types (CR 707.2).
+    """
+    if not is_random(exporter) or cast(Json, assertion["state"])["all_creature_types"]:
+        return
+    changelings = {
+        cast(str, permanent["card"])
+        for player in cast(list[Json], exporter.setup["players"])
+        for permanent in cast(list[Json], player["battlefield"])
+        if "Changeling" in exporter.cards.oracle.get(cast(str, permanent["card"]), "")
+    }
+    copied = any(
+        instruction["kind"] == "BecomeCopy"
+        for action in exporter.actions[: exporter.index]
+        if action["action"] in ("Activate", "Cast")
+        for ability in exporter.cards.abilities(cast(str, action["card"]))
+        for instruction in cast(list[Json], ability.get("instructions", []))
+    )
+    if changelings and copied:
+        raise Unsupported(
+            "a creature with changeling that became a copy, which XMage leaves with "
+            "every creature type"
+        )
+
+
+class MissedPasses:
+    """How often each player passed while an object they did not answer resolved, on a stack
+    that has since emptied. XMage runs a player's command the first time they hold priority,
+    so without a pass for each of these, an ability activated in response to a land's trigger
+    is activated in response to the fetch land before it."""
+
+    def __init__(self) -> None:
+        self.ongoing: dict[str, int] = {}
+        self.over: dict[str, int] = {}
+
+    def forget(self) -> None:
+        self.ongoing.clear()
+        self.over.clear()
+
+    def resolved(self, waiting: set[str]) -> None:
+        for who in waiting:
+            self.ongoing[who] = self.ongoing.get(who, 0) + 1
+
+    def before(self, who: str, waiting: set[str], stacked: bool) -> int:
+        """The passes to script before a command of `who`, given whether the stack holds
+        something. A command onto an empty stack passes by itself."""
+        if not stacked:
+            for other in waiting - {who}:
+                passed = self.ongoing.pop(other, 0)
+                self.over[other] = self.over.get(other, 0) + passed
+        self.ongoing.pop(who, None)
+        missed = self.over.pop(who, 0)
+        return missed if stacked else 0

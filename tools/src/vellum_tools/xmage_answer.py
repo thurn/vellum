@@ -27,7 +27,8 @@ from .xmage_costs import (
     puts_hand_card_by_choice,
     puts_hand_card_without_asking,
     settled_blight as settled_blight,
-    unasked_soulshift_yes,
+    first_repeat,
+    unasked_soulshift,
 )
 from .xmage_java import (
     ANOTHER_CARD,
@@ -634,10 +635,9 @@ def queue_answer(
         exporter.emit(cast_card_choice(exporter, who, p, card))
         exporter.emit(f"setChoice({who}, true);")
     elif kind in YES_NO_KINDS and what in ("Yes", "No", "Card"):
-        if not (
-            what == "Yes"
-            and unasked_soulshift_yes(exporter.faces.oracle.get(resolving, ""))
-        ):
+        if action.get("purpose", p.purpose) == "repeat":
+            exporter.lines.extend(first_repeat(exporter, who, resolving))
+        if not unasked_soulshift(exporter, resolving, what):
             exporter.emit(f"setChoice({who}, {'false' if what == 'No' else 'true'});")
     elif kind == "X" and what == "Number":
         exporter.emit(f'setChoice({who}, "X={pick["n"]}");')

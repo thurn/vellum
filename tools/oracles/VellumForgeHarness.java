@@ -358,6 +358,10 @@ public final class VellumForgeHarness {
         int advanceTurn;
         PhaseType advancePhase;
         int advanceStackLimit;
+        // The player Vellum asked at that priority, at whose priority Forge stops too, or -1.
+        int advanceDecider = -1;
+        // Why Forge may be unable to pay for the spell or ability being played, or null.
+        String paymentDoubt;
         // Where the last priority pass of the scenario was taken.
         int passTurn = -1;
         PhaseType passPhase;
@@ -366,8 +370,6 @@ public final class VellumForgeHarness {
         // Whether the game has stopped at a priority decision a step asked for (after a Resolve
         // or an AdvanceTo), where asserts apply even if passing is all the player can do.
         boolean stopped;
-        // The first scripted priority action in Vellum came after any setup triggers resolved.
-        boolean settleSetupStack;
         // How many objects Vellum has on the stack at its opening priority decision.
         int openingStack;
         // The script's answer to a target requested by the opening stack, if any.
@@ -401,8 +403,6 @@ public final class VellumForgeHarness {
             this.scenario = scenario;
             setupTarget = scenario.has("setup_target") ? scenario.get("setup_target").getAsInt() : -1;
             openingStack = scenario.has("opening_stack") ? scenario.get("opening_stack").getAsInt() : 0;
-            settleSetupStack = scenario.has("settle_setup_stack")
-                    && scenario.get("settle_setup_stack").getAsBoolean();
             for (JsonElement step : scenario.getAsJsonArray("steps")) {
                 steps.add(step.getAsJsonObject());
             }
@@ -435,6 +435,27 @@ public final class VellumForgeHarness {
                         break;
                     }
                 }
+            }
+        }
+
+        /**
+         * GameState checks state-based actions before the replacement effects of the permanents
+         * it loads apply, so a setup creature with toughness 0 goes to its owner's graveyard
+         * where Samurai of the Pale Curtain would exile it.
+         */
+        void refuseReplacedSetupDeath() {
+            int loaded = 0;
+            for (String line : scenario.get("state").getAsString().split("\n")) {
+                int equals = line.indexOf('=');
+                if (equals > 0 && equals + 1 < line.length() && line.substring(0, equals).endsWith("battlefield")) {
+                    loaded += line.split(";").length;
+                }
+            }
+            CardCollectionView left = game.getCardsIn(ZoneType.Battlefield);
+            if (left.size() < loaded && left.anyMatch(card -> card.getReplacementEffects().anyMatch(effect ->
+                    effect.getParamOrDefault("Destination", "").contains("Graveyard")))) {
+                throw new Unsupported("a setup permanent that dies as Forge loads it, beside a "
+                        + "replacement effect of its move to a graveyard");
             }
         }
 
@@ -502,6 +523,7 @@ public final class VellumForgeHarness {
                 Setup setup = new Setup();
                 setup.parse(state);
                 setup.apply(game);
+                refuseReplacedSetupDeath();
                 forgetSetupArrivals();
                 applySickSetup();
                 protectBattles();
@@ -951,18 +973,14 @@ public final class VellumForgeHarness {
                 // triggers they cause are registered, so the opening target never comes up.
                 throw new Unsupported("a setup trigger whose target Forge did not ask for");
             }
-            setupTarget = -1;
-            if (settleSetupStack) {
-                // Forge gives both players priority on setup triggers that Vellum already
-                // resolved while advancing to its first scripted action. Pass until that
-                // action can start with the same empty stack.
-                if (!game.getStack().isEmpty()) {
-                    return null;
-                }
-                settleSetupStack = false;
+            if (next <= setupTarget && steps.get(next).get("kind").getAsString().equals("TriggerOrder")) {
+                // Forge orders triggers before any priority, so it saw fewer of them.
+                throw new Unsupported("setup triggers whose order Forge did not ask for");
             }
+            setupTarget = -1;
             if (mode == Mode.ADVANCE) {
-                if (!reached() || !active || game.getStack().size() > advanceStackLimit) {
+                if (!reached() || !active && seat(player) != advanceDecider
+                        || game.getStack().size() > advanceStackLimit) {
                     return null;
                 }
                 mode = Mode.PLAY;
@@ -974,6 +992,16 @@ public final class VellumForgeHarness {
                 }
                 mode = Mode.PLAY;
                 stopped = true;
+            }
+            // Forge skips the priority of a combat damage step in which no damage is dealt.
+            while (next < steps.size() && isPriorityPass(steps.get(next)) && steps.get(next).has("phase")
+                    && phases.getPhase().isAfter(PhaseType.valueOf(steps.get(next).get("phase").getAsString()))) {
+                next++;
+            }
+            // With no card in the library that matches, Forge resolves "you may search" unasked.
+            if (stopped && isAnswerFor(peekPastAsserts(), player, "may-search")) {
+                checkAsserts();
+                next++;
             }
             // Where Vellum's runner stops, as its exact profile does: at a decision with more than
             // a pass in it, and at a breakpoint the next step sets: the active player's next
@@ -1013,16 +1041,27 @@ public final class VellumForgeHarness {
                             + " that Forge never asked for; the harness may not handle this purpose");
                 }
             }
+            if (head != null && head.has("empty_stack") && !game.getStack().isEmpty()) {
+                // Vellum took this action once the stack was empty, having resolved a trigger
+                // of the setup or of the action before (such as "When this land enters, you
+                // gain 1 life") that nobody could answer. Forge gives priority on it: pass
+                // until it resolves.
+                return null;
+            }
+            // Vellum asked this player here, perhaps for a choice that `hasChoice` misses:
+            // Forge's `ComputerUtilCost.canPayCost` counts no mana from a filter land.
+            boolean asked = head != null && head.has("decider") && head.get("decider").getAsInt() == seat(player);
             boolean mine = head != null && isPriorityStep(head, player);
             boolean stop;
             if (stopped || mine && (op(head).equals("answer") || paysForItself(head)
                     || holdsPriority(head)
-                    || head.has("tap_position") && at(head.getAsJsonObject("tap_position")))) {
+                    || head.has("turn") && at(head)
+                            && (!head.has("held") || holdsPriority(head)))) {
                 stop = true;
             } else if (head != null && op(head).equals("resolve")) {
-                stop = active || hasChoice(player);
+                stop = active || asked || hasChoice(player);
             } else if (head != null && op(head).equals("advance")) {
-                stop = active && at(head) || hasChoice(player);
+                stop = (active || asked) && at(head) || hasChoice(player);
             } else {
                 stop = hasChoice(player);
             }
@@ -1080,7 +1119,8 @@ public final class VellumForgeHarness {
                         return priority(player);
                     }
                     mode = Mode.ADVANCE;
-                    return at(step) && active ? priority(player) : null;
+                    advanceDecider = step.has("decider") ? step.get("decider").getAsInt() : -1;
+                    return at(step) && (active || seat(player) == advanceDecider) ? priority(player) : null;
                 }
                 default -> {
                 }
@@ -1094,6 +1134,7 @@ public final class VellumForgeHarness {
             }
             next++;
             stopped = false;
+            paymentDoubt = step.has("payment_doubt") ? step.get("payment_doubt").getAsString() : null;
             return switch (op(step)) {
                 case "answer" -> {
                     // A priority pass: note where Forge gave it (see the "advance" step).
@@ -1589,7 +1630,9 @@ public final class VellumForgeHarness {
             boolean hasStation = step.has("station");
             String crew = step.has("crew") ? "crew" : step.has("saddle") ? "saddle" : null;
             boolean hasCounters = step.has("remove-counters-among");
-            boolean hasExile = step.has("exile-cost");
+            // `cast` has already scripted the exile an evoke or escape cost takes, and expects
+            // its own picks to be used up.
+            boolean hasExile = step.has("exile-cost") && exilePayment == null;
             if (!hasReturn && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile) {
                 return ability;
             }
@@ -2686,6 +2729,9 @@ public final class VellumForgeHarness {
                 run.conspirePayment = null;
             }
             if (!played) {
+                if (run.paymentDoubt != null) {
+                    throw new Unsupported("Forge's AI could not make " + run.paymentDoubt);
+                }
                 throw new StepFailed("Forge did not play " + sa + " (stack " + before + ")");
             }
             return true;
@@ -2903,6 +2949,14 @@ public final class VellumForgeHarness {
                         return Map.entry(option.getKey(), color);
                     }
                 }
+            }
+            if (!made.has("sacrifice")) {
+                // The exporter takes a granted "{T}: Add {U}" in the scenario for the ability
+                // used, though this source may have none and was sacrificed for the mana.
+                JsonObject sacrificed = made.deepCopy();
+                sacrificed.addProperty("sacrifice", true);
+                sacrificed.addProperty("amount", 1);
+                return recorded(card, options, sacrificed);
             }
             throw new StepFailed("Forge's " + card + " has no mana ability that makes " + made);
         }
@@ -4125,6 +4179,12 @@ public final class VellumForgeHarness {
                     return picked;
                 }
                 pick = run.takeFollowing(player, followingKinds);
+                if (pick == null && alike(options)) {
+                    // Vellum does not ask which of several identical cards to take.
+                    picked.add(options.get(0));
+                    lastPicks.add(options.get(0));
+                    return picked;
+                }
                 if (pick == null) {
                     throw new StepFailed("a Yes to " + question + " without a pick among " + options);
                 }

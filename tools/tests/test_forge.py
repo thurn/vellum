@@ -8,6 +8,7 @@ import pytest
 from vellum_tools import (
     card_store,
     forge,
+    forge_positions,
     oracle_runner,
     oracle_summary,
     oracles,
@@ -516,7 +517,7 @@ def test_forge_advances_to_the_snapshot_after_a_silent_turn_change() -> None:
     assert skipped == []
     assert steps(scenarios[0]) == [
         {"op": "resolve"},
-        {"op": "advance", "turn": 2, "phase": "MAIN1"},
+        {"op": "advance", "turn": 2, "phase": "MAIN1", "stack": 0},
         {"op": "assert", "assertion": assertion},
     ]
 
@@ -545,8 +546,15 @@ def test_forge_stops_for_snapshot_assertions_after_a_land_play() -> None:
     scenarios, skipped = forge.export([entry], card_store.STORE)
     assert skipped == []
     assert steps(scenarios[0]) == [
-        {"op": "play_land", "player": 0, "card": "Island"},
-        {"op": "advance", "turn": 1, "phase": "MAIN1", "stack": 0},
+        {
+            "op": "play_land",
+            "player": 0,
+            "card": "Island",
+            "turn": 1,
+            "phase": "MAIN1",
+            "empty_stack": True,
+        },
+        {"op": "advance", "turn": 1, "phase": "MAIN1", "stack": 0, "decider": 0},
         {"op": "assert", "assertion": assertion},
         {"op": "assert", "assertion": assertion},
     ]
@@ -566,7 +574,7 @@ def test_forge_stops_at_the_recorded_stack_depth_after_a_resolution_choice(
         },
         {**phase, "kind": "Priority", "stack": remaining},
     ]
-    assert forge.advance_to_snapshot(phase, actions, trace, 1) == (
+    assert forge.advance_to_snapshot(actions, trace, 1) == (
         1,
         {"op": "advance", "turn": 3, "phase": "MAIN1", "stack": len(remaining)},
     )
@@ -611,14 +619,82 @@ def test_forge_waits_for_resolution_before_explicit_snapshot_assertions() -> Non
 
 
 @pytest.mark.parametrize("stack", [[], [{"name": "Dark Depths"}]])
-def test_first_priority_action_records_whether_setup_stack_should_be_empty(
+def test_priority_action_records_whether_the_stack_should_be_empty(
     stack: list[Json],
 ) -> None:
     entry = dumped()[0]
     entry["trace"] = [{"kind": "Priority", "stack": stack, "flips": [], "forced": []}]
     scenarios, skipped = forge.export([entry], card_store.STORE)
     assert skipped == []
-    assert scenarios[0].get("settle_setup_stack", False) == (not stack)
+    assert steps(scenarios[0])[0].get("empty_stack", False) == (not stack)
+
+
+def test_a_step_says_which_priority_vellum_took_it_at() -> None:
+    main: Json = {
+        "kind": "Priority",
+        "turn": 3,
+        "step": "PrecombatMain",
+        "active": 0,
+        "stack": [{"name": "New Benalia"}],
+    }
+    # The other player held priority, with a filter land that Forge counts no mana from.
+    resolve: Json = {"op": "resolve"}
+    forge_positions.place(resolve, {**main, "decider": 1})
+    assert resolve == {"op": "resolve", "decider": 1}
+    own: Json = {"op": "resolve"}
+    forge_positions.place(own, {**main, "decider": 0})
+    assert own == {"op": "resolve"}
+    # Forge skips the priority of a damage step in which no damage is dealt.
+    passed: Json = {"op": "answer", "kind": "Priority"}
+    forge_positions.place(passed, {**main, "decider": 0, "step": "CombatDamage"})
+    assert passed["phase"] == "COMBAT_DAMAGE"
+
+
+@pytest.mark.parametrize(
+    ("opening", "expected"),
+    [
+        ({"purpose": "priority", "stack": [{"name": "Arcbound Bruiser"}]}, 1),
+        ({"purpose": "trigger-order", "stack": []}, 1),
+        ({"purpose": "attack", "stack": []}, None),
+    ],
+)
+def test_choices_for_setup_triggers_are_marked(
+    opening: Json, expected: int | None
+) -> None:
+    choice: Json = {"op": "answer", "kind": "Target"}
+    passed: Json = {"op": "answer", "kind": "Priority"}
+    script = [choice, choice, passed, choice]
+    assert forge_positions.last_setup_choice(script, opening) == expected
+
+
+def paid_cast(taps: list[str], mana: list[Json], forced: list[Json]) -> list[Json]:
+    priority: Json = {"kind": "Priority", "stack": []}
+    return [priority, {**priority, "taps": taps, "mana": mana, "forced": forced}]
+
+
+def test_a_payment_the_export_does_not_replay_is_named() -> None:
+    cast_spell: Json = {"action": "Cast", "player": 0, "card": "Tor Wauki"}
+    made: Json = {"source": "Barrels of Blasting Jelly", "color": "Red", "amount": 1}
+    trace = paid_cast(["Swamp"], [made], [])
+    actions: list[Json] = [cast_spell, {"action": "Resolve"}]
+    doubt = forge_positions.payment_doubt(cast_spell, actions, trace, 0, ["Swamp"])
+    assert doubt == "a payment with Barrels of Blasting Jelly"
+    trace = paid_cast(["Swamp"], [{**made, "source": "Swamp"}], [])
+    assert (
+        forge_positions.payment_doubt(cast_spell, actions, trace, 0, ["Swamp"]) is None
+    )
+
+
+def test_mana_from_sacrificing_the_target_is_unsupported() -> None:
+    cast_spell: Json = {"action": "Cast", "player": 0, "card": "Earth Rift"}
+    dig = "Archaeological Dig"
+    target: Json = {"purpose": "target", "pick": {"pick": "Card", "card": dig}}
+    trace = paid_cast([dig], [{"source": dig, "color": "Red", "amount": 1}], [target])
+    tap: Json = {"card": dig, "color": "R", "sacrifice": True}
+    with pytest.raises(Unsupported, match="sacrificing the target"):
+        forge_positions.payment_doubt(
+            cast_spell, [cast_spell, {"action": "Resolve"}], trace, 0, [tap]
+        )
 
 
 def test_unless_payment_replays_the_source_used_before_the_next_spell() -> None:
@@ -865,6 +941,7 @@ def test_granted_escape_keeps_delve_and_exile_picks_on_the_cast(
             "player": 0,
             "card": "Gurmag Angler",
             "cost": "Escape",
+            "empty_stack": True,
             "delve": [delve],
             "exile-cost": [exile] * 3,
         },
@@ -986,6 +1063,7 @@ def test_return_to_hand_pick_is_attached_to_the_alternate_cast(forced: bool) -> 
             "player": 0,
             "card": "Daze",
             "cost": "Alternative",
+            "empty_stack": True,
             purpose: [pick],
         },
         {
@@ -1053,6 +1131,7 @@ def test_sacrifice_pick_is_attached_to_the_cast(forced: bool) -> None:
             "player": 0,
             "card": "Cabal Therapy",
             "cost": "Flashback",
+            "empty_stack": True,
             "sacrifice-cost": [pick],
         },
         {

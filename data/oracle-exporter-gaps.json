@@ -980,20 +980,8 @@
   {
     "oracle": "xmage",
     "card": "Ad Nauseam",
-    "scenario": "Ad Nauseam: three reveals, then the player stops",
-    "gap": "XMage fails with \"Missing CHOICE def\" at the spell's repeat decision, because the exporter emits no choice for the yes or no that Vellum asks after each revealed card."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Ad Nauseam",
     "scenario": "generated 1: cast from hand",
-    "gap": "XMage fails with \"Missing CHOICE def\" at the spell's repeat decision, because the exporter emits no choice for the yes or no that Vellum asks after each revealed card."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Ad Nauseam",
-    "scenario": "generated 2: cast from hand",
-    "gap": "XMage fails with \"Missing CHOICE def\" at the spell's repeat decision, because the exporter emits no choice for the yes or no that Vellum asks after each revealed card."
+    "gap": "The player reveals the whole library, after which Vellum has nothing left to repeat and asks nothing. XMage's class asks before it looks for a card, so it asks once more and fails with \"Missing CHOICE def\"."
   },
   {
     "oracle": "xmage",

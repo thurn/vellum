@@ -30,6 +30,14 @@ from .forge_payment import (
     starts_payment,
     taps,
 )
+from .forge_positions import (
+    advance_step,
+    PHASES as PHASES,
+    advance_to_snapshot,
+    last_setup_choice,
+    place,
+    payment_doubt,
+)
 from .oracle_counters import FORGE_ENUM_COUNTERS, forge_counters, require_counter
 from .outlets import refuse_outlet_payments
 from .random_choices import refuse_random_choices
@@ -53,23 +61,6 @@ from .forge_commander import CommanderMark, commander_setup
 from .trigger_facts import forge_trigger_pick
 
 JsonObject = dict[str, object]
-
-# Vellum's TurnStep variants as Forge's PhaseType names.
-PHASES: Mapping[str, str] = {
-    "Untap": "UNTAP",
-    "Upkeep": "UPKEEP",
-    "Draw": "DRAW",
-    "PrecombatMain": "MAIN1",
-    "BeginningOfCombat": "COMBAT_BEGIN",
-    "DeclareAttackers": "COMBAT_DECLARE_ATTACKERS",
-    "DeclareBlockers": "COMBAT_DECLARE_BLOCKERS",
-    "FirstStrikeDamage": "COMBAT_FIRST_STRIKE_DAMAGE",
-    "CombatDamage": "COMBAT_DAMAGE",
-    "EndOfCombat": "COMBAT_END",
-    "PostcombatMain": "MAIN2",
-    "End": "END_OF_TURN",
-    "Cleanup": "CLEANUP",
-}
 
 # Vellum's CounterKind variants as Forge's counter names.
 COUNTERS: Mapping[str, str] = forge_counters()
@@ -212,14 +203,6 @@ def permanent_text(
         # Likewise a battle needs its printed defense (CR 310.4b).
         parts.append(f"Counters:DEFENSE={up.defense}")
     return "|".join(parts)
-
-
-def advance_step(position: JsonObject) -> JsonObject:
-    return {
-        "op": "advance",
-        "turn": position["turn"],
-        "phase": PHASES[cast(str, position["step"])],
-    }
 
 
 def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject | None:
@@ -379,53 +362,6 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
     raise Unsupported(f"action {kind}")
 
 
-def advance_to_snapshot(
-    setup: JsonObject,
-    actions: Sequence[JsonObject],
-    trace: Sequence[JsonObject],
-    snapshot: int | None,
-) -> tuple[int, JsonObject] | None:
-    """Where to stop Forge before checking assertions at the final priority."""
-    if snapshot is None or snapshot >= len(trace):
-        return None
-    position = trace[snapshot]
-    if position["kind"] != "Priority":
-        return None
-    previous = setup
-    advance_index = snapshot
-    stack_size = len(cast(list[JsonObject], position.get("stack", [])))
-    for i in reversed(range(snapshot)):
-        action = actions[i]
-        if action["action"] != "Assert":
-            previous = action if action["action"] == "AdvanceTo" else trace[i]
-            # Vellum can resolve triggers after the answer before it offers priority.
-            if (
-                action["action"] == "Answer"
-                and previous.get("kind") != "Priority"
-                and len(cast(list[JsonObject], previous.get("stack", []))) > stack_size
-            ):
-                return advance_index, advance_step(position) | {"stack": stack_size}
-            # Forge can pass the active player's priority after a land play when
-            # its available actions differ from Vellum's. Stop at the recorded
-            # priority so the assertions run before the phase advances.
-            if (
-                action["action"] == "PlayLand"
-                and position.get("active") is not None
-                and position.get("decider") == position["active"]
-                and (previous["turn"], previous["step"])
-                == (position["turn"], position["step"])
-            ):
-                return advance_index, advance_step(position) | {"stack": stack_size}
-            break
-        # Explicit assertions at this priority must wait for the same phase and
-        # stack as the generated snapshot. Choices earlier in the trace stay put.
-        if i + 1 == advance_index and trace[i].get("kind") == "Priority":
-            advance_index = i
-    if (previous["turn"], previous["step"]) != (position["turn"], position["step"]):
-        return snapshot, advance_step(position)
-    return None
-
-
 def export(
     entries: Sequence[JsonObject], store: Path
 ) -> tuple[list[JsonObject], list[JsonObject]]:
@@ -455,7 +391,6 @@ def export(
             refuse_random_choices(described, cast(JsonObject, entry["setup"]))
             steps: list[JsonObject] = []
             unchecked = 0
-            setup_target = None
             snapshot = cast("int | None", entry.get("snapshot"))
             paid_as_made = False
             mixed_pool = False
@@ -471,7 +406,7 @@ def export(
                 for i, a in enumerate(cast(list[JsonObject], entry["actions"]))
             ]
             setup = cast(JsonObject, entry["setup"])
-            snapshot_advance = advance_to_snapshot(setup, actions, trace, snapshot)
+            snapshot_advance = advance_to_snapshot(actions, trace, snapshot)
             paying: JsonObject | None = None
             for i, action in enumerate(actions):
                 position = trace[i] if i < len(trace) else {}
@@ -511,7 +446,8 @@ def export(
                     if (
                         forced["kind"] in ("Mode", "Target", "X", "DamageDivision")
                         or combat_pick
-                        or purpose in ("legend-rule", "convoke", "improvise", "surveil")
+                        or purpose
+                        in ("legend-rule", "delve", "convoke", "improvise", "surveil")
                     ):
                         forced_step = cast(JsonObject, step(answer, described, purpose))
                         add_position_details(forced_step, forced)
@@ -667,6 +603,10 @@ def export(
                         lands,
                         priced_activation=bool(converted.get("priced_mana")),
                     )
+                    if converted["op"] in ("cast", "activate") and (
+                        doubt := payment_doubt(action, actions, trace, i, tapped)
+                    ):
+                        converted["payment_doubt"] = doubt
                     if tapped:
                         destination = (
                             cast(JsonObject, converted["pick"])
@@ -674,17 +614,6 @@ def export(
                             else converted
                         )
                         destination["taps"] = tapped
-                        if (
-                            converted["op"] in ("cast", "activate")
-                            and position.get("kind") == "Priority"
-                            and any(
-                                isinstance(t, dict) and "ability" in t for t in tapped
-                            )
-                        ):
-                            # Forge's affordability check can miss a filter that spends
-                            # mana made by the preceding taps. Give the recorded payment
-                            # a chance at the priority where the action was taken.
-                            converted["tap_position"] = advance_step(position)
                     paid_as_made = any(isinstance(t, dict) for t in tapped) and len(
                         tapped
                     ) == len(payment(action, actions, trace, i))
@@ -712,13 +641,7 @@ def export(
                         converted["stack"] = len(
                             cast(list[JsonObject], trace[i].get("stack", []))
                         )
-                    if (
-                        i == 0
-                        and trace
-                        and trace[0].get("stack")
-                        and converted.get("kind") == "Target"
-                    ):
-                        setup_target = len(steps)
+                    place(converted, position)
                     if (
                         purpose == "resolving-mana-color"
                         and converted.get("kind") == "ChooseUpTo"
@@ -747,8 +670,8 @@ def export(
             }
             if sick := sick_setup(setup):
                 scenario["sick"] = sick
-            if setup_target is not None:
-                scenario["setup_target"] = setup_target
+            if trace and (last := last_setup_choice(steps, trace[0])) is not None:
+                scenario["setup_target"] = last
             scenario["players"] = len(cast(list[JsonObject], setup["players"]))
             if (commander := commander_setup(setup)) is not None:
                 scenario["commander"] = commander
@@ -761,12 +684,6 @@ def export(
                 opening_stack = cast("list[JsonObject] | None", trace[0].get("stack"))
                 if opening_stack and steps[0].get("kind") == "Priority":
                     scenario["opening_stack"] = len(opening_stack)
-                elif opening_stack == [] and steps[0]["op"] in (
-                    "cast",
-                    "activate",
-                    "play_land",
-                ):
-                    scenario["settle_setup_stack"] = True
             # The dump's trace records Vellum's coin flips and die rolls; the harness replays
             # them. Without a trace, a scenario that flips a coin or rolls a die is unsupported.
             if "trace" in entry:

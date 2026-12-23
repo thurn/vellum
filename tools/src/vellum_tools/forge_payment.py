@@ -504,6 +504,9 @@ def taps(
             # Name the color even when a triggered mana ability adds another of it.
             color = SYMBOLS[cast(str, made_color)].strip("{}")
             tapped.append({"card": name, "color": color, "restricted": False})
+        elif (tap := recorded_tap(cards, name, produced)) and tap.get("sacrifice"):
+            # Left to Forge, the payment can sacrifice another land for the color.
+            tapped.append(tap)
         elif (
             cards.taps_for_one_mana(name)
             # Replay a single fixed-output tap when the trace confirms what it made.
