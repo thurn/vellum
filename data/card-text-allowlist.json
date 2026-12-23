@@ -900,5 +900,31 @@
       "was"
     ],
     "extra": []
+  },
+  "Sami, Wildcat Captain": {
+    "reason": "wording",
+    "note": "Affinity for artifacts means \"costs {1} less to cast for each artifact you control\", which the renderer prints for the rule it gives your spells.",
+    "missing": [
+      "affinity"
+    ],
+    "extra": [
+      "control",
+      "cost",
+      "less",
+      "{1}"
+    ]
+  },
+  "Starport Security": {
+    "reason": "wording",
+    "note": "The renderer words the conditional discount of {2} as {X} less, where X is 2 with such a creature and 0 otherwise.",
+    "missing": [
+      "{2}"
+    ],
+    "extra": [
+      "0",
+      "2",
+      "otherwise",
+      "{x}"
+    ]
   }
 }
