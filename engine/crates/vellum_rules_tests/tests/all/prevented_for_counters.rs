@@ -66,7 +66,7 @@ static UNPREVENTABLE: CardDef = card(
     "Test Unpreventable Damage",
     &[enchantment(&[Ability::rule_change(&RuleChange {
         players: Players::EachPlayer,
-        what: Governed::PreventDamage,
+        what: Governed::PreventDamage { combat_only: false },
         when: When::Never,
     })])],
 );

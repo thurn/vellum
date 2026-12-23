@@ -64,6 +64,10 @@ impl Ctx {
                 "the number of creatures that entered the battlefield under {} control {when}",
                 self.possessive(players)
             ),
+            Tally::ArtifactsEntered => format!(
+                "the number of artifacts that entered the battlefield under {} control {when}",
+                self.possessive(players)
+            ),
             Tally::LandsEntered => format!(
                 "the number of lands that entered the battlefield under {} control {when}",
                 self.possessive(players)

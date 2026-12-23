@@ -271,7 +271,7 @@ impl Ctx {
         }
         if matches!(
             rule.what,
-            Governed::PreventDamage
+            Governed::PreventDamage { .. }
                 | Governed::Block(Objects::Target(_))
                 | Governed::Counter(Objects::All {
                     zone: Zone::Stack,

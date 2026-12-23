@@ -236,6 +236,12 @@ impl<L: Layout> Scene<'_, L> {
                 .in_seat_order()
                 .map(|player| i64::from(self.s.speed(player)))
                 .sum(),
+            // The format gives every player the same one (see CR 103.4).
+            Amount::StartingLife(players) => self
+                .players(players)
+                .in_seat_order()
+                .map(|_| i64::from(self.t.format().starting_life()))
+                .sum(),
             // See CR 700.11 and see CR 700.13: each player's tally of the span, summed
             // (`scene::amounts::tally`).
             Amount::Tally(players, tally, span) => self.tally(players, tally, span),

@@ -259,6 +259,39 @@ pub(crate) fn lose_instruction<L: Layout>(
     )
 }
 
+/// [`Effect::SetLife`](vellum_card::Effect::SetLife): "[Player]'s life total becomes [amount]"
+/// ([CR 119.5]): "If an effect sets a player's life total to a specific number, the player gains
+/// or loses the necessary amount of life to end up with the new total." The gain or loss is an
+/// ordinary one, which replacement effects and triggers see, and a player who can't gain or lose
+/// that life keeps their total. A total that is already the number changes nothing. The outcome is
+/// the life gained or lost.
+///
+/// [CR 119.5]: https://yawgatog.com/resources/magic-rules/#R1195
+#[cold]
+#[inline(never)]
+pub(crate) fn set_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    players: Players,
+    to: Amount,
+) -> Result<Outcome<L>, Full> {
+    let to = run.scene().value(to)?;
+    change(
+        run,
+        players,
+        |game, player| {
+            let now = game.state.player(player).life().to_i64();
+            let by = i64::try_from(now.abs_diff(to)).map_err(|_| Full::here())?;
+            let by = L::Life::try_from_i64(by).ok_or(Full::here())?;
+            match now.cmp(&to) {
+                std::cmp::Ordering::Less => gain(game, player, by),
+                std::cmp::Ordering::Greater => lose(game, player, by),
+                std::cmp::Ordering::Equal => Ok(()),
+            }
+        },
+        false,
+    )
+}
+
 /// [`Effect::ExchangeLife`](vellum_card::Effect::ExchangeLife): "exchange life totals with
 /// [player]" ([CR 701.12c]): "When life totals are exchanged, each player gains or loses the
 /// amount of life necessary to equal the other player's previous life total. Replacement effects

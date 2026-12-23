@@ -107,6 +107,7 @@ impl Effect {
             | Effect::SearchZones { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
+            | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateCopies { .. }

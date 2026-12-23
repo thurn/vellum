@@ -391,6 +391,10 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, who)| (name, Amount::Speed(who)))
             .collect(),
+        Amount::StartingLife(who) => vec![(
+            "life total, not starting life total".to_owned(),
+            Amount::Life(who),
+        )],
         Amount::Party(who) => chooser(who)
             .into_iter()
             .map(|(name, who)| (name, Amount::Party(who)))

@@ -44,6 +44,10 @@ impl Ctx {
         } else {
             "casts"
         };
+        // From every zone, the trigger names none.
+        if zones == ZoneSet::ALL {
+            return format!("whenever {play} a land or {verb} {spell}");
+        }
         if zones == ZoneSet::OUTSIDE_HAND {
             format!("whenever {play} a land or {verb} {spell} {from}")
         } else {

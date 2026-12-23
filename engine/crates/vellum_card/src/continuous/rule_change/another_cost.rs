@@ -23,6 +23,25 @@ impl RuleChange {
                 spells,
                 from,
                 cost: ManaCost::NONE,
+                nth: None,
+                own_turn: false,
+            },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "The first [spell] each player casts during each of their turns may be cast without
+    /// paying its mana cost", or the nth: [`RuleChange::cast_without_paying`] for only the `nth`
+    /// spell that `spells` accepts, cast from any zone during its caster's own turn (Weftwalking).
+    pub const fn nth_spell_without_paying(nth: u8, players: Players, spells: Filter) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::AlternativeCost {
+                spells,
+                from: None,
+                cost: ManaCost::NONE,
+                nth: Some(nth),
+                own_turn: true,
             },
             when: When::AsUsual,
         }

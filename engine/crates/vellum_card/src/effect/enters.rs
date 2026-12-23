@@ -179,6 +179,7 @@ impl Effect {
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
+            | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::BecomeCopy { .. }

@@ -210,6 +210,7 @@ impl Effect {
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
+            | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateCopies { .. }
@@ -553,7 +554,7 @@ impl Effect {
         {
             changed |= Quantities::OPPONENT_LIFE;
         }
-        if let Effect::LoseLife { player, .. } = self
+        if let Effect::LoseLife { player, .. } | Effect::SetLife { player, .. } = self
             && includes_opponent(player)
         {
             changed |= Quantities::OPPONENT_LIFE;

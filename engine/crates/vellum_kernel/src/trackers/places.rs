@@ -24,7 +24,7 @@ use crate::table::{Capability, GameTable};
 pub const TALLY_PLACES: usize = 2 * Count::ALL.len();
 
 /// How many rule changes about the nth matching spell of a turn
-/// ([`vellum_card::Governed::SpellCosts`]) a game may have, each with a place for its count.
+/// ([`vellum_card::Governed::SpellCosts`], [`vellum_card::Governed::AlternativeCost`]) a game may have, each with a place for its count.
 pub const MATCHING_PLACES: usize = 8;
 
 /// How many places [`crate::Large`] keeps for each player: [`TALLY_PLACES`], and a place for the
@@ -61,6 +61,9 @@ pub struct Tallies {
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
     /// change in one marks the layer results stale ([`Tallies::in_layers`]).
     layers: bool,
+    /// Whether the game keeps a count of the permanents of some type that entered the
+    /// battlefield ([`Tallies::counts_entered`]).
+    entered: bool,
     /// The filters of the spells the cards of the game ask whether a player cast this turn
     /// ([`Tallies::cast_filters`]).
     cast_filters: Vec<&'static Filter>,
@@ -84,6 +87,7 @@ impl Tallies {
         last_turn: Vec::new(),
         matching: Vec::new(),
         layers: false,
+        entered: false,
         cast_filters: Vec::new(),
     };
 
@@ -147,6 +151,13 @@ impl Tallies {
             }
             self.take(count, span);
         }
+        self.entered = [
+            Count::LandsEntered,
+            Count::CreaturesEntered,
+            Count::ArtifactsEntered,
+        ]
+        .iter()
+        .any(|&count| self.place(count, Span::ThisTurn).is_some());
         self.last_turn.clear();
         for count in Count::ALL {
             if let (Some(this), Some(last)) = (
@@ -202,6 +213,13 @@ impl Tallies {
     #[inline]
     pub const fn in_layers(&self) -> bool {
         self.layers
+    }
+
+    /// Whether a card of the game reads how many lands, creatures or artifacts entered the
+    /// battlefield under a player's control this turn, so that each arrival is counted.
+    #[inline]
+    pub const fn counts_entered(&self) -> bool {
+        self.entered
     }
 
     /// The filters of the spells the cards of the game ask whether a player cast this turn

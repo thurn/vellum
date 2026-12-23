@@ -178,6 +178,13 @@ kinds! {
         ///
         /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
         CreaturesEntered = "creatures that entered the battlefield this turn" => None,
+        /// The artifacts that entered the battlefield under the player's control this turn,
+        /// tokens included (see [CR 603.6a]): "Enters-the-battlefield abilities trigger when a
+        /// permanent enters the battlefield." Mechan Shieldmate's "as long as an artifact entered
+        /// the battlefield under your control this turn" reads it.
+        ///
+        /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
+        ArtifactsEntered = "artifacts that entered the battlefield this turn" => None,
         /// Which kinds of spell the player cast this turn, of those the cards of the game ask
         /// about (`vellum_card`'s `Condition::CastSpellThisTurn`): not a count but one bit for
         /// each filter, by the number the game's table gives it

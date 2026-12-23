@@ -414,6 +414,8 @@ pub enum Effect {
     GainLife { player: Players, amount: Amount },
     /// "[Player] loses [amount] life" (CR 119.3).
     LoseLife { player: Players, amount: Amount },
+    /// "[Player]'s life total becomes [amount]". Its rules are on the docs of `build::set_life`.
+    SetLife { player: Players, to: Amount },
     /// "[Player] creates [count] [token] tokens[ that are tapped and attacking]"
     /// ([`super::build::create_tokens_arriving`]).
     CreateTokens {

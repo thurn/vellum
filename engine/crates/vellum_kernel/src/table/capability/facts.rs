@@ -416,7 +416,11 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         matches!(rule.what, Governed::CastExiledWithThis { .. }),
         Capability::CastsExiled,
     ) | Capabilities::when(
-        matches!(rule.what, Governed::SpellCosts { nth: Some(_), .. }),
+        matches!(
+            rule.what,
+            Governed::SpellCosts { nth: Some(_), .. }
+                | Governed::AlternativeCost { nth: Some(_), .. }
+        ),
         Capability::TracksSpellCasts,
     );
     if let Governed::KeyedCost { keyword, cost, .. } = rule.what {

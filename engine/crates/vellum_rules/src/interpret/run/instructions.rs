@@ -335,6 +335,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::DealDamage { to, amount } => damage::instruction(self, to, amount)?,
             Effect::GainLife { player, amount } => life::gain_instruction(self, player, amount)?,
             Effect::LoseLife { player, amount } => life::lose_instruction(self, player, amount)?,
+            Effect::SetLife { player, to } => life::set_instruction(self, player, to)?,
             Effect::CreateTokens {
                 player,
                 token,
@@ -583,6 +584,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::Fight(..)
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
+            | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
             | Effect::CreateCopies { .. }

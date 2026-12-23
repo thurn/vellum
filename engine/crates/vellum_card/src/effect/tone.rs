@@ -289,6 +289,7 @@ impl Effect {
             | Effect::Mutate(_)
             | Effect::CopySpell { .. }
             | Effect::ExchangeLife { .. }
+            | Effect::SetLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
@@ -541,7 +542,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::SpellCap { .. }
         | Governed::CastNamed(_)
         | Governed::Counter(_)
-        | Governed::PreventDamage
+        | Governed::PreventDamage { .. }
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AlternativeCost { .. }

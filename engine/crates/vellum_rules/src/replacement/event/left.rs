@@ -184,18 +184,17 @@ pub(super) fn note_discarded<L: Layout>(
     Ok(())
 }
 
-/// Whether a card of the game reads the lands or the creatures that entered under a player's
-/// control this turn: two loads of the table.
+/// Whether a card of the game reads the lands, the creatures or the artifacts that entered under
+/// a player's control this turn: one load of the table.
 #[inline]
 pub(super) fn counts_entered(t: &GameTable) -> bool {
-    t.tally_place(Count::LandsEntered, Span::ThisTurn).is_some()
-        || (t.tally_place(Count::CreaturesEntered, Span::ThisTurn)).is_some()
+    t.tallies().counts_entered()
 }
 
-/// Counts each land and each creature of `arrived`, the permanents the batch put onto the
+/// Counts each land, each creature and each artifact of `arrived`, the permanents the batch put onto the
 /// battlefield, for the player it entered under the control of (see [CR 603.6a]):
 /// "Enters-the-battlefield abilities trigger when a permanent enters the battlefield." A token
-/// counts, each token of a stack once, and a creature land counts as both. The layer results
+/// counts, each token of a stack once, and an artifact creature counts as both. The layer results
 /// are current, so a permanent that an effect makes a land as it enters is one. As
 /// [`note_put_into_graveyards`] does, it reads every type and controller before it writes a
 /// count.
@@ -211,8 +210,9 @@ pub(super) fn note_entered<L: Layout>(
     let kinds = [
         (Types::LAND, Count::LandsEntered),
         (Types::CREATURE, Count::CreaturesEntered),
+        (Types::ARTIFACT, Count::ArtifactsEntered),
     ];
-    let mut entered: [L::PerPlayer<L::Count>; 2] =
+    let mut entered: [L::PerPlayer<L::Count>; 3] =
         std::array::from_fn(|_| Table::filled(L::Count::ZERO));
     for &slot in arrived {
         let types = s.types(t, slot);

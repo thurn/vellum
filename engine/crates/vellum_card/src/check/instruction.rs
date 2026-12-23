@@ -447,6 +447,7 @@ impl Scope<'_> {
                 | Amount::Devotion { .. }
                 | Amount::If { .. }
                 | Amount::Speed(_)
+                | Amount::StartingLife(_)
                 | Amount::Tally(..)
                 | Amount::TimesResolvedThisTurn
                 | Amount::SpellsCastBefore
@@ -633,6 +634,7 @@ impl Scope<'_> {
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
+            | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }

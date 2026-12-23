@@ -6,7 +6,7 @@ use vellum_card::{Governed, PermitStatus, When};
 
 use crate::bitboard::Bitboard;
 use crate::card::{CardDef, CastingOption, Castings, Face, FaceIx, ManaCost, OptionKind};
-use crate::continuous::rule_change;
+use crate::continuous::{rule_change, spell_cost};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::ZoneKey;
@@ -371,11 +371,19 @@ fn free_by_rule_mode<L: Layout, const AS_INSTANT: bool>(
         .common(t.rules_of(RuleKind::AlternativeCost));
     own && in_force.iter().any(|id| {
         let rule = t.rule(id);
-        let Governed::AlternativeCost { spells, from, .. } = rule.what else {
+        let Governed::AlternativeCost {
+            spells,
+            from,
+            own_turn,
+            ..
+        } = rule.what
+        else {
             unreachable!("a rule of kind AlternativeCost");
         };
         (!AS_INSTANT || rule.when == When::AsInstant)
             && from.is_none_or(|from| from == zone)
+            && (!own_turn || s.turn().active() == player)
+            && spell_cost::would_be_the_nth(s, t, id, player)
             && rule_change::accepts(spells, face, 0)
     })
 }

@@ -71,9 +71,10 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Half { of: amount, .. } => of(amount),
             Amount::Count(&Objects::All { filter, .. })
             | Amount::Counters(Objects::All { filter, .. }, _)
-            | Amount::Greatest(Stat::ManaValue, &Objects::All { filter, .. }) => {
-                filter_reads(filter)
-            }
+            | Amount::Greatest(
+                Stat::ManaValue,
+                &(Objects::All { filter, .. } | Objects::Other(&Objects::All { filter, .. })),
+            ) => filter_reads(filter),
             Amount::Distinct(vellum_card::Quality::Color, &Objects::All { filter, .. }) => {
                 filter_reads(filter).union(Characteristics::COLORS)
             }
@@ -94,6 +95,9 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                     Some((GraveyardScope::Controller, _))
                 ) =>
             {
+                Characteristics::CONTROLLER
+            }
+            Amount::Count(objects) if static_ability::exiled_you_own(objects) => {
                 Characteristics::CONTROLLER
             }
             Amount::ThatMany
@@ -122,6 +126,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::StartingLife(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated

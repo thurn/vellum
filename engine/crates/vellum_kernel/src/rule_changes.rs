@@ -46,8 +46,7 @@ pub(crate) struct RuleChanges {
     pub(crate) changes_land_plays: bool,
     /// All kinds of activation prohibition, so listing activations can test one set.
     prohibiting_activation: Rules,
-    /// Those that change the cost of only the nth matching spell a player casts each turn, so
-    /// that the matching spells are counted ([`crate::trackers::Tallies::matching`]).
+    /// Those about the cost of only the nth matching spell a player casts each turn, so that the matching spells are counted ([`crate::trackers::Tallies::matching`]).
     counting_spells: Rules,
     /// Those that stop activating the abilities of the permanents of some card types for each
     /// player, as "Activated abilities of artifacts can't be activated." does, and the card
@@ -95,7 +94,11 @@ impl RuleChanges {
             return Ok(id);
         }
         let kind = RuleKind::of(rule)?;
-        let counts_spells = matches!(rule.what, Governed::SpellCosts { nth: Some(_), .. });
+        let counts_spells = matches!(
+            rule.what,
+            Governed::SpellCosts { nth: Some(_), .. }
+                | Governed::AlternativeCost { nth: Some(_), .. }
+        );
         if self.list.len() == Rules::CAPACITY
             || (counts_spells
                 && self.counting_spells.iter().count() == crate::trackers::MATCHING_PLACES)

@@ -496,7 +496,7 @@ impl RuleKind {
                 }
                 for_players(RuleKind::SpellsCantBeCountered)
             }
-            (Governed::PreventDamage, When::Never)
+            (Governed::PreventDamage { .. }, When::Never)
                 if matches!(rule.players, Players::EachPlayer) =>
             {
                 Ok(RuleKind::CantPreventDamage)
@@ -569,7 +569,7 @@ impl RuleKind {
                 | Governed::AlternativeCost { .. }
                 | Governed::KeyedCost { .. }
                 | Governed::Player(_)
-                | Governed::PreventDamage
+                | Governed::PreventDamage { .. }
                 | Governed::TakeStep(_)
                 | Governed::MaximumHandSize(_)
                 | Governed::ExtraLandPlays(_)

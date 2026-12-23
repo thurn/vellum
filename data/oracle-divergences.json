@@ -971,5 +971,12 @@
     "scenario": "Black Cat exiles the one card left in the library",
     "cr": "CR 609.3 (https://yawgatog.com/resources/magic-rules/#R6093): \"If an effect attempts to do something impossible, it does only as much as possible.\"",
     "reason": "XMage asks for exactly two cards and exiles none when the library holds only one. Exiling two cards is impossible, so the player exiles the one there is."
+  },
+  {
+    "oracle": "forge",
+    "card": "Weftwalking",
+    "scenario": "Weftwalking's caster shuffles away a hand and graveyard for seven cards",
+    "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
+    "reason": "Weftwalking says \"shuffle your hand and graveyard into your library\", so only its controller shuffles. Forge shuffles the opponent's library too, so the order of that library, which the scenario checks, changes."
   }
 ]

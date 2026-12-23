@@ -25,7 +25,7 @@ use crate::layout::Layout;
 use crate::object::Flag;
 use crate::player_set::PlayerSet;
 use crate::state::{State, ZoneKey};
-use crate::static_ability::{GraveyardScope, graveyard_cards};
+use crate::static_ability::{GraveyardScope, exiled_you_own, graveyard_cards};
 use crate::table::{Capability, GameTable};
 
 impl<L: Layout> State<L> {
@@ -209,12 +209,17 @@ impl<L: Layout> State<L> {
                 .permanents_passing(t, filter, you, words)
                 .map(|permanent| self.counters_on_each(permanent, kind))
                 .fold(0, usize::saturating_add),
+            // Off the battlefield, every permanent is another one.
             Amount::Greatest(
                 Stat::ManaValue,
-                &Objects::All {
+                &(Objects::All {
                     zone: Zone::Battlefield,
                     filter,
-                },
+                }
+                | Objects::Other(&Objects::All {
+                    zone: Zone::Battlefield,
+                    filter,
+                })),
             ) => {
                 let greatest = self
                     .permanents_passing(t, filter, you, words)
@@ -222,6 +227,7 @@ impl<L: Layout> State<L> {
                     .max();
                 usize::try_from(greatest.unwrap_or(0)).unwrap_or(usize::MAX)
             }
+            Amount::Count(objects) if exiled_you_own(objects) => self.cards_owned_in_exile(you),
             Amount::Count(objects) => {
                 let (scope, filter) =
                     graveyard_cards(objects).expect("card table checks graveyard amounts");
@@ -283,6 +289,7 @@ impl<L: Layout> State<L> {
             | Amount::Devotion { .. }
             | Amount::If { .. }
             | Amount::Speed(_)
+            | Amount::StartingLife(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
@@ -335,6 +342,26 @@ impl<L: Layout> State<L> {
                 each.saturating_mul(usize::try_from(self.multiplicity(slot)).unwrap_or(usize::MAX))
             })
             .fold(0, usize::saturating_add)
+    }
+
+    /// The number of cards `you` own in exile, those exiled face down included, and none for a
+    /// card in a shared zone, which has no owner. A token or a copy of a card there is not a card
+    /// (see [CR 111.6]): "A token isn't a card".
+    ///
+    /// [CR 111.6]: https://yawgatog.com/resources/magic-rules/#R1116
+    #[cold]
+    #[inline(never)]
+    pub fn cards_owned_in_exile(&self, you: Option<Seat>) -> usize {
+        you.map_or(0, |you| {
+            (self.zone(ZoneKey::Of(you, Zone::Exile)).iter())
+                .filter(|&slot| {
+                    let object = self.object(slot);
+                    object.owner() == Some(you)
+                        && !object.is_token()
+                        && !object.flags().has(Flag::Copy)
+                })
+                .count()
+        })
     }
 
     /// Counts cards in the named graveyards, counting a shared graveyard once.

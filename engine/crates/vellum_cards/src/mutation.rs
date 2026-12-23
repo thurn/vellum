@@ -45,6 +45,12 @@ use neighbours::mutants;
 /// why. An entry a scenario kills fails its card's check too, so the list stays current.
 pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     (
+        "The Endstone",
+        "ability 1",
+        "round down",
+        "every format starts a player at 20 or 40 life, so half of the starting life total is a whole number",
+    ),
+    (
         "Spider-Verse",
         "ability 1, inside, step 1",
         "Objects::This",

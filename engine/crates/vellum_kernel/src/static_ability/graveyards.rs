@@ -1,4 +1,5 @@
-//! Which graveyards a static ability's count can read.
+//! Which cards outside the battlefield a static ability's count can read: those in graveyards,
+//! and those you own in exile.
 //!
 //! Implements: none. Classifies the object sets supported by the layer evaluator.
 
@@ -78,6 +79,18 @@ pub fn graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
         return None;
     };
     reads_printed(filter).then_some((scope, filter))
+}
+
+/// Whether `objects` is "cards you own in exile", which a static ability can count. Cards exiled
+/// face down are among them, since their owner is known whatever their characteristics.
+pub const fn exiled_you_own(objects: &Objects) -> bool {
+    matches!(
+        objects,
+        Objects::All {
+            zone: Zone::Exile,
+            filter: Filter::Owned(Players::You),
+        }
+    )
 }
 
 /// Whether `filter` asks only for card types, supertypes and subtypes, which the layers read

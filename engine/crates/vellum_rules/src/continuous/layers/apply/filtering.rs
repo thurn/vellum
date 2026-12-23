@@ -268,7 +268,8 @@ pub(super) fn devotion<L: Layout>(
 /// "The greatest mana value among [permanents]" that pass `filter`, and 0 with none, as a
 /// power that a characteristic-defining ability sets (see [CR 613.4a]): "Layer 7a: Effects from
 /// characteristic-defining abilities that define power and/or toughness are applied." No layer
-/// changes a mana value, and a token copy has that of what it copies (see CR 202.3).
+/// changes a mana value, and a token copy has that of what it copies (see CR 202.3). With
+/// `other`, the permanent with the ability is left out, but not the other tokens of its stack.
 ///
 /// [CR 613.4a]: https://yawgatog.com/resources/magic-rules/#R6134a
 #[cold]
@@ -277,9 +278,12 @@ pub(super) fn greatest_mana_value<L: Layout>(
     s: &Rederive<'_, L>,
     t: &GameTable,
     filter: Filter,
+    other: bool,
     by: Reader,
 ) -> Result<usize, Full> {
+    let left_out = |i: usize| other && by.at == Some(i) && s.multiplicity(s.battlefield()[i]) == 1;
     let greatest = (0..s.battlefield().len())
+        .filter(|&i| !left_out(i))
         .filter(|&i| passes(s, t, filter, i, by))
         .map(|i| s.mana_value(t, s.battlefield()[i]))
         .max();

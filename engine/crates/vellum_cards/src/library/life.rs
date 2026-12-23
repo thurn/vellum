@@ -277,6 +277,42 @@ pub const GAME_LOCKS: &[Scenario] = &[
         ]),
 ];
 
+/// "Your life total becomes half your starting life total, rounded up." ([CR 119.5]): "If an effect
+/// sets a player's life total to a specific number, the player gains or loses the necessary
+/// amount of life to end up with the new total." Others see that gain, and a player who can't
+/// gain life keeps a lower total.
+///
+/// [CR 119.5]: https://yawgatog.com/resources/magic-rules/#R1195
+pub const LIFE_BECOMES: &[Scenario] = &[
+    Scenario::new("The Endstone takes a higher life total down to half the starting one")
+        .battlefield(P0, &[names::THE_ENDSTONE])
+        .life(P0, 17)
+        .actions(&[
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.life(10),
+            THEM.life(20),
+        ]),
+    Scenario::new("The Endstone's rise to half the starting life total is life gained")
+        .interaction(&[PRIDEMATE])
+        .battlefield(P0, &[names::THE_ENDSTONE])
+        .permanents(P0, &[Permanent::new(PRIDEMATE).tapped()])
+        .life(P0, 3)
+        .actions(&[
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.life(10),
+            Resolve,
+            ME.counters(PRIDEMATE, CounterKind::PlusOne, 1),
+        ]),
+    Scenario::new("The Endstone does nothing for a player who can't gain life")
+        .interaction(&[names::RAMPAGING_FEROCIDON])
+        .battlefield(P0, &[names::THE_ENDSTONE])
+        .battlefield(P1, &[names::RAMPAGING_FEROCIDON])
+        .life(P0, 3)
+        .actions(&[advance_to(1, TurnStep::End), Resolve, ME.life(3)]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -285,4 +321,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::AJANIS_PRIDEMATE, GAINS_LIFE),
     (names::LIGHT_OF_PROMISE, GRANTED_GAINS_LIFE),
     (names::EXQUISITE_BLOOD, LOSES_LIFE),
+    (names::THE_ENDSTONE, LIFE_BECOMES),
 ];

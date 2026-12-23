@@ -229,6 +229,12 @@ pub enum Amount {
     ///
     /// [CR 702.179f]: https://yawgatog.com/resources/magic-rules/#R702179f
     Speed(Players),
+    /// "Your starting life total" ([CR 103.4]): "Each player begins the game with a starting life
+    /// total of 20." In a Commander game it is 40. Of several players, their total. The Endstone's
+    /// "half your starting life total, rounded up" reads it.
+    ///
+    /// [CR 103.4]: https://yawgatog.com/resources/magic-rules/#R1034
+    StartingLife(Players),
     /// "For each creature blocking [it] beyond the first": how many creatures block the first
     /// object `of` names, less `beyond`, and never below zero, read as the instruction is
     /// reached. Rampage reads it of its creature with `beyond` 1 ([CR 702.23a]): "Whenever
@@ -384,6 +390,7 @@ impl Amount {
             | Amount::UnspentMana(players)
             | Amount::Devotion { players, .. }
             | Amount::Speed(players)
+            | Amount::StartingLife(players)
             | Amount::Tally(players, ..)
             | Amount::Party(players) => players.needs_a_resolution(),
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
@@ -449,6 +456,7 @@ impl Amount {
             | Amount::PlayerCounters(players, _)
             | Amount::ThoseOf(players)
             | Amount::Speed(players)
+            | Amount::StartingLife(players)
             | Amount::Tally(players, ..)
             | Amount::Party(players) => players.names_paid(),
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {

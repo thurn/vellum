@@ -416,6 +416,14 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 &mut add,
             );
         }
+        Effect::SetLife { player, to } => {
+            player_count(
+                player,
+                to,
+                |player, to| Effect::SetLife { player, to },
+                &mut add,
+            );
+        }
         Effect::CreateTokens { .. }
         | Effect::CreateSizedTokens(_) => tokens::neighbours(*effect, &mut add),
         Effect::CreateCopies {

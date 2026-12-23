@@ -408,6 +408,10 @@ impl Ctx {
                     }
                 })]
             }
+            Effect::SetLife { player, to } => {
+                let whose = self.possessive(player);
+                vec![format!("{whose} life total becomes {}", self.amount(to))]
+            }
             // "Create a tapped Treasure token", "create two tapped 4/4 green Beast creature
             // tokens", "... that are tapped and attacking".
             Effect::CreateTokens {

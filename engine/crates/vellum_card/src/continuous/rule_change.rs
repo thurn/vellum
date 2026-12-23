@@ -137,11 +137,12 @@ pub enum Governed {
     Counter(Objects),
     /// Preventing damage. With `When::Never` for each player, "Damage can't be prevented"
     /// (see [CR 615.12]). This also stops protection from preventing damage. Protection's
-    /// targeting restrictions still apply (see [CR 702.16b]).
+    /// targeting restrictions still apply (see [CR 702.16b]). With `combat_only`, only combat
+    /// damage: Frenzied Baloth's "Combat damage can't be prevented."
     ///
     /// [CR 615.12]: https://yawgatog.com/resources/magic-rules/#R61512
     /// [CR 702.16b]: https://yawgatog.com/resources/magic-rules/#R70216b
-    PreventDamage,
+    PreventDamage { combat_only: bool },
     /// What casting the spells a filter accepts costs, read of each spell's own
     /// characteristics, as "Noncreature spells cost {1} more to cast." says. It changes the
     /// total cost ([CR 601.2f]): "The total cost is the mana cost or alternative cost (as
@@ -178,11 +179,20 @@ pub enum Governed {
     /// [`When::AsInstant`] allows the cast as though the spell had flash when this
     /// alternative cost is used, as with Aluren.
     ///
+    /// With `nth`, it is offered only for the nth of those spells each player casts in a turn,
+    /// counted as [`Governed::SpellCosts`] counts them: every such spell the player has cast this
+    /// turn, whatever was paid for it and whether or not the permanent that says this was there.
+    /// With `own_turn`, it is offered to each player only during that player's own turn. "The
+    /// first spell each player casts during each of their turns may be cast without paying its
+    /// mana cost." (Weftwalking) is both.
+    ///
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     AlternativeCost {
         spells: Filter,
         from: Option<crate::ids::Zone>,
         cost: ManaCost,
+        nth: Option<u8>,
+        own_turn: bool,
     },
     /// The spells a filter accepts have a keyword that names another way to pay for them, with
     /// this cost, as "Each legendary spell you cast that's one or more colors has web-slinging
@@ -497,7 +507,7 @@ impl Governed {
             | Governed::EnterFromZone { .. }
             | Governed::TakeStep(_)
             | Governed::ActivateAbilities { .. }
-            | Governed::PreventDamage
+            | Governed::PreventDamage { .. }
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
             | Governed::AlternativeCost { .. }
@@ -688,8 +698,23 @@ impl RuleChange {
                 cost.less,
                 cost.sources.words()
             ),
-            (Governed::AlternativeCost { spells: filter, .. }, _) => {
-                format!("casting {} for an alternative cost", spells(filter))
+            (
+                Governed::AlternativeCost {
+                    spells: filter,
+                    nth,
+                    own_turn,
+                    ..
+                },
+                _,
+            ) => {
+                let mut words = format!("casting {} for an alternative cost", spells(filter));
+                if let Some(n) = nth {
+                    words = format!("{words}, for number {n} of them each turn");
+                }
+                if own_turn {
+                    words.push_str(", on their own turn");
+                }
+                words
             }
             (
                 Governed::KeyedCost {
@@ -702,7 +727,12 @@ impl RuleChange {
                 let keyword = keyword.words().0.to_lowercase();
                 format!("casting {} with {keyword}", spells(filter))
             }
-            (Governed::PreventDamage, _) => "unable to prevent damage".to_owned(),
+            (Governed::PreventDamage { combat_only: false }, _) => {
+                "unable to prevent damage".to_owned()
+            }
+            (Governed::PreventDamage { combat_only: true }, _) => {
+                "unable to prevent combat damage".to_owned()
+            }
             (Governed::Player(changes), _) => player_words(changes),
             (Governed::MaximumHandSize(HandSize::Set(n)), _) => {
                 format!("with a maximum hand size of {n}")

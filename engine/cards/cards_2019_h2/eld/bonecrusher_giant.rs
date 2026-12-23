@@ -15,7 +15,7 @@ use crate::prelude::*;
 
 static NO_PREVENTION: RuleChange = RuleChange {
     players: Players::EachPlayer,
-    what: Governed::PreventDamage,
+    what: Governed::PreventDamage { combat_only: false },
     when: When::Never,
 };
 

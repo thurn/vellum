@@ -395,6 +395,7 @@ fn turn_trackers() {
         Count::LandsEntered,
         Count::CardsDiscarded,
         Count::CreaturesEntered,
+        Count::ArtifactsEntered,
         Count::SpellKindsCast,
         Count::Bends,
     ];

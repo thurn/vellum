@@ -13,7 +13,7 @@ use crate::table::GameTable;
 
 use super::condition::inputs_read;
 use super::mentions::{mentions_counter, mentions_tapped};
-use super::{GraveyardScope, graveyard_cards, reads_counters, state_condition};
+use super::{GraveyardScope, exiled_you_own, graveyard_cards, reads_counters, state_condition};
 
 /// What a face's static abilities read as the layers apply that no layer writes, one bit
 /// each: the layer results are stale when one of these changes while a permanent on the
@@ -57,6 +57,9 @@ impl Inputs {
     /// How much unspent mana a player has, which an "as long as" compares
     /// ([`vellum_card::Amount::UnspentMana`]): "as long as you have six or more unspent mana".
     pub const UNSPENT_MANA: Inputs = Inputs(256);
+    /// The cards in exile, which an amount counts: "power is equal to the number of cards you
+    /// own in exile".
+    pub const EXILE: Inputs = Inputs(512);
 
     /// Both sets' inputs.
     #[inline]
@@ -123,6 +126,15 @@ impl Inputs {
                 })
             }) {
                 inputs = inputs.union(Inputs::HAND);
+            }
+            // "The number of cards you own in exile": a move into or out of exile marks the
+            // results stale while a permanent reads it.
+            if spec.modifications.iter().any(|m| {
+                m.pt_amounts().is_some_and(|(power, toughness)| {
+                    power.is_some_and(reads_exile) || toughness.is_some_and(reads_exile)
+                })
+            }) {
+                inputs = inputs.union(Inputs::EXILE);
             }
             // "Gets +1/+0 for each tapped creature you control", "power is equal to the number
             // of +1/+1 counters on lands you control": a permanent tapped or untapped, and a
@@ -244,6 +256,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::Life(_)
             | Amount::Most(..)
             | Amount::Speed(_)
+            | Amount::StartingLife(_)
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
@@ -285,6 +298,18 @@ fn reads_tally(amount: &Amount) -> bool {
     found
 }
 
+/// Whether the layers' reading of `amount` counts cards in exile.
+fn reads_exile(amount: &Amount) -> bool {
+    let mut found = false;
+    amount.walk(&mut |node| {
+        found |= matches!(
+            node,
+            vellum_card::Node::Amount(Amount::Count(objects)) if exiled_you_own(objects)
+        );
+    });
+    found
+}
+
 /// Whether the layers' reading of `amount` reads a life total.
 fn reads_life(amount: &Amount) -> bool {
     match amount {
@@ -321,6 +346,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::StartingLife(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
@@ -375,6 +401,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::StartingLife(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
@@ -428,6 +455,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::Devotion { .. }
         | Amount::If { .. }
         | Amount::Speed(_)
+        | Amount::StartingLife(_)
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
@@ -493,5 +521,19 @@ impl<L: Layout> State<L> {
     #[inline]
     pub(crate) fn layers_read_linked(&self) -> bool {
         self.layer_inputs.contains(Inputs::LINKED)
+    }
+
+    /// Whether a card entering exile can change a layer result ([`Inputs::EXILE`]). A card is
+    /// linked to the permanent that exiled it afterwards.
+    #[inline]
+    pub(crate) fn layers_read_exile(&self) -> bool {
+        self.layer_inputs.contains(Inputs::EXILE)
+    }
+
+    /// Whether a card leaving exile can change a layer result: a permanent counts the cards in
+    /// exile, or reads those exiled with it.
+    #[inline]
+    pub(crate) fn layers_read_leaving_exile(&self) -> bool {
+        self.layer_inputs.0 & Inputs::EXILE.union(Inputs::LINKED).0 != 0
     }
 }

@@ -191,7 +191,8 @@ impl<L: Layout> State<L> {
             Zone::Stack => self.zones.stack.insert(slot),
             Zone::Hand => self.flags.derived_dirty |= self.layers_read_hands(),
             Zone::Command if Self::KEEPS_COMMAND_ZONE => self.enter_command_zone(slot),
-            Zone::Exile | Zone::Nowhere | Zone::Merged | Zone::Command => {}
+            Zone::Exile => self.flags.derived_dirty |= self.layers_read_exile(),
+            Zone::Nowhere | Zone::Merged | Zone::Command => {}
         }
         if Self::KEEPS_COMMAND_ZONE {
             self.note_commander_moved(slot, to);
@@ -736,7 +737,7 @@ fn leave<L: Layout, const SHARED: bool>(s: &mut State<L>, slot: L::Slot, to: Zon
             if to != Zone::Stack && o.is_token() {
                 s.detach_prepare_copy(slot);
             }
-            s.flags.derived_dirty |= s.layers_read_linked();
+            s.flags.derived_dirty |= s.layers_read_leaving_exile();
         }
         Zone::Command if State::<L>::KEEPS_COMMAND_ZONE => s.leave_command_zone(slot),
         Zone::Nowhere | Zone::Merged | Zone::Command => {}

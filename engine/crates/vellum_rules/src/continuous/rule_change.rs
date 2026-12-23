@@ -171,7 +171,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::AbilityCosts(_)
         | Governed::AlternativeCost { .. }
         | Governed::KeyedCost { .. }
-        | Governed::PreventDamage
+        | Governed::PreventDamage { .. }
         | Governed::TakeStep(_)
         | Governed::Player(_)
         | Governed::SpendAsAnyColor(_)

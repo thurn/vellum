@@ -328,6 +328,35 @@ fn each_player_takes_their_turn_at_an_effect_from_the_active_player() {
     assert_eq!(lost, [s.turn().active(), s.turn().active().other()]);
 }
 
+/// "Each player's life total becomes half their starting life total" (CR 119.5): the one above it
+/// loses the difference, the one below gains it, and one already there has no event.
+#[test]
+fn a_life_total_set_to_a_number_is_gained_or_lost() {
+    static HALF: Ability = does(&Effect::SetLife {
+        player: each_player(),
+        to: Amount::Half {
+            of: &Amount::StartingLife(you()),
+            round_up: true,
+        },
+    });
+    for (lives, gained, lost) in [((17, 3), 7, 7), ((10, 25), 0, 15)] {
+        let (t, mut s, mut x, p, source) = game_with_source();
+        s.board().set_life(p, lives.0);
+        s.board().set_life(p.other(), lives.1);
+        assert!(resolve(&t, &mut s, &mut x, source, &HALF, &[], &[]).is_none());
+        assert_eq!((life(&s, p), life(&s, p.other())), (10, 10));
+        let (mut up, mut down) = (0, 0);
+        for event in x.events.drain() {
+            match event {
+                Event::LifeGain { amount, .. } => up += amount,
+                Event::LifeLoss { amount, .. } => down += amount,
+                _ => {}
+            }
+        }
+        assert_eq!((up, down), (gained, lost));
+    }
+}
+
 #[test]
 fn a_choice_in_the_data_pauses_until_it_is_answered() {
     static MAY: Ability = does(&sequence(&[
