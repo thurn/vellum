@@ -655,8 +655,8 @@ fixed in the same session. Newest first.
   were reversed, the other copy got the counter and the blocker decision showed
   their toughness in the opposite order. When the engine collapses
   interchangeable permanents, it now keeps the one that entered the battlefield
-  first. `exhaust::every_scenario` compares the blocker
-  decision across slot orders.
+  first. `exhaust::every_scenario` compares the blocker decision across slot
+  orders.
 
 - **A release train waited almost two hours for checks that no longer existed,
   and said nothing.** On 2026-12-16 train 2 generation 3 waited from 3:08 AM to
@@ -1677,10 +1677,10 @@ fixed in the same session. Newest first.
   `pick_at_random` in `vellum_kernel/src/chance.rs` indexed the candidates in
   slot order, and slots are handles that the deal fills at random. It now
   indexes them in `State::in_game_order`. The guard is
-  `exhaust::every_scenario`, which replays each generated
-  scenario under every slot numbering. That check had been switched off, which
-  is why the bug reached green. A type that keeps a `Bitboard` from being
-  indexed by position would stop the class, but none exists yet.
+  `exhaust::every_scenario`, which replays each generated scenario under every
+  slot numbering. That check had been switched off, which is why the bug reached
+  green. A type that keeps a `Bitboard` from being indexed by position would
+  stop the class, but none exists yet.
 
 - **A mutant that the definition check refuses reached the engine.** The
   mutation test in `vellum_cards` gave Jace, the Mind Sculptor a fateseal of 2
@@ -4891,8 +4891,8 @@ fixed in the same session. Newest first.
   the walk of a venture never saw it, and Dungeon of the Mad Mage and Tomb of
   Annihilation (ventured into only by Acererak the Archlich) got no scenario.
   The walk now also counts a venture marker on one of the dungeon's rooms.
-  Prevention: `exhaust::every_scenario`
-  fails for any non-meld card with no generated scenario.
+  Prevention: `exhaust::every_scenario` fails for any non-meld card with no
+  generated scenario.
 
 - **A stack of phased-out tokens failed the invariant check.** In a four-seat
   Commander game of greedy agents, a player cast Teferi's Protection while
