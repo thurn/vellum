@@ -578,7 +578,12 @@ fn resolved_filter_what<L: Layout>(
             )
         } else {
             let x = Some(vellum_engine::UnsignedNumber::to_u8_saturating(e.x));
-            if d.prompt.purpose == Purpose::Look && d.prompt.most > 1 {
+            // A look or a search that takes several names them in the plural.
+            let several = matches!(
+                d.prompt.purpose,
+                Purpose::Look | Purpose::Search | Purpose::SearchDifferentNames
+            );
+            if several && d.prompt.most > 1 {
                 Some(render_card_filter_plural(filter, &words, x))
             } else {
                 Some(render_card_filter_with_x(filter, &words, x))

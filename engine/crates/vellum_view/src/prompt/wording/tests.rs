@@ -425,6 +425,27 @@ fn search_question_does_not_name_its_source() {
     );
 }
 
+/// A search for several cards says how many, and "up to" where it may find fewer.
+#[test]
+fn a_search_for_several_cards_says_how_many() {
+    let search = Prompt::new(Purpose::Search).most(2);
+    let title = |what, optional| {
+        let holes = Holes {
+            what,
+            optional,
+            most: search.most,
+            ..Holes::default()
+        };
+        english(&holes.said(&search, Some(Zone::Library)).title)
+    };
+    assert_eq!(
+        title(Some("basic land cards"), true),
+        "Search for up to two basic land cards."
+    );
+    assert_eq!(title(None, true), "Search for up to two cards.");
+    assert_eq!(title(None, false), "Search for two cards.");
+}
+
 const STEPS: [Step; 13] = [
     Step::Untap,
     Step::Upkeep,

@@ -342,6 +342,12 @@ prompt-search =
     .title = Search for { $what }.
     .unnamed = Search for a card.
     .up-to-one = Choose Up To One
+    # Composed: a search for several cards says how many, with the cards in the plural.
+    # `.up-to-*` is a search that may find fewer.
+    .several = Search for { prompt-number-word } { $what }.
+    .several-unnamed = Search for { prompt-number-word } cards.
+    .up-to-several = Search for up to { prompt-number-word } { $what }.
+    .up-to-several-unnamed = Search for up to { prompt-number-word } cards.
 
 # Arena: tovCPHl-gOM 40:24.0 ("Exile" over one fan of the cards searched, with "Done" alone:
 # Surgical Extraction's search of a graveyard, a hand and a library).
@@ -652,7 +658,11 @@ prompt-submit-power = Submit { $power }/{ $limit }
 # Composed: for a search with two different kinds or different names.
 prompt-search-pair = Search for { $first } and { $second }.
 # Composed: as `prompt-search-pair`, for cards that share no name.
-prompt-search-distinct = Search for { $what } with different names.
+prompt-search-distinct =
+    { $most ->
+        [1] Search for { $what } with different names.
+       *[other] Search for up to { prompt-number-word } { $what } with different names.
+    }
 # Composed: the line under "Choose One" where the cards picked go to the graveyard and the rest to
 # the battlefield.
 prompt-choose-graveyard = Choose cards to put into their owner's graveyard.
