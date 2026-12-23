@@ -84,7 +84,7 @@ static VOID: [Witness; 5] = [
             Permanent::new(names::MOUNTAIN),
         ],
         &[],
-        &[warps(P1), Resolve],
+        &[ME.passes(), warps(P1), Resolve],
     ),
     earlier(
         "after a land left",

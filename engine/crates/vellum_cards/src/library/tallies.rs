@@ -93,6 +93,7 @@ const WARPS_MECHAN: Action = Action::Cast {
 /// [CR 702.185c]: https://yawgatog.com/resources/magic-rules/#R702185c
 pub const VOID: &[Scenario] = &[
     Scenario::new("A land that left does not turn void on")
+        .at(1, P0, TurnStep::PostcombatMain)
         .interaction(&[names::STONE_RAIN])
         .battlefield(
             P0,
@@ -115,6 +116,7 @@ pub const VOID: &[Scenario] = &[
             ME.counters(SKITTERMAW, CounterKind::PlusOne, 0),
         ]),
     Scenario::new("A token that left turns void on")
+        .at(1, P0, TurnStep::PostcombatMain)
         .interaction(&[names::RAISE_THE_ALARM, SWORDS])
         .battlefield(
             P0,
@@ -125,15 +127,16 @@ pub const VOID: &[Scenario] = &[
             ME.casts(names::RAISE_THE_ALARM),
             Resolve,
             ME.casts(SWORDS),
-            ME.targets("Soldier"),
+            ME.targets("Soldier Token"),
             Resolve,
-            ME.controls("Soldier", 1),
+            ME.controls("Soldier Token", 1),
             advance_to(1, TurnStep::End),
             stack(1),
             Resolve,
             ME.counters(SKITTERMAW, CounterKind::PlusOne, 1),
         ]),
     Scenario::new("An opponent's permanent that left turns void on for one turn")
+        .at(1, P0, TurnStep::PostcombatMain)
         .interaction(&[SWORDS, BEARS])
         .battlefield(P0, &[SKITTERMAW, names::PLAINS])
         .hand(P0, &[SWORDS])
@@ -148,11 +151,15 @@ pub const VOID: &[Scenario] = &[
             stack(1),
             Resolve,
             ME.counters(SKITTERMAW, CounterKind::PlusOne, 1),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
             advance_to(3, TurnStep::End),
             stack(0),
             ME.counters(SKITTERMAW, CounterKind::PlusOne, 1),
         ]),
     Scenario::new("A warped spell that was countered turns void on")
+        .at(1, P0, TurnStep::PostcombatMain)
         .interaction(&[MECHAN])
         .battlefield(P0, &[SKITTERMAW, names::MOUNTAIN, names::MOUNTAIN])
         .hand(P0, &[MECHAN])
@@ -169,6 +176,7 @@ pub const VOID: &[Scenario] = &[
             ME.counters(SKITTERMAW, CounterKind::PlusOne, 1),
         ]),
     Scenario::new("A warped card cast from exile for its mana cost was not warped")
+        .at(1, P0, TurnStep::PostcombatMain)
         .interaction(&[MECHAN])
         .battlefield(
             P0,
@@ -196,6 +204,9 @@ pub const VOID: &[Scenario] = &[
             ME.casts(MECHAN),
             Resolve,
             ME.controls(MECHAN, 1),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
             advance_to(3, TurnStep::End),
             stack(0),
             ME.counters(SKITTERMAW, CounterKind::PlusOne, 1),
