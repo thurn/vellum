@@ -5,7 +5,7 @@
 //! At the beginning of your end step, you may tap two untapped creatures and/or Treasures you
 //! control. If you do, draw a card. Otherwise, sacrifice this enchantment.
 // End of the generated card header.
-// Provisional (oracle-gap): `just set debt` says what is left to settle.
+// Provisional (oracle-gap, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
