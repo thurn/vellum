@@ -654,6 +654,11 @@ mod tests {
         let treasure = "Create a Treasure token. (It's an artifact with \"{T}, Sacrifice this \
                         artifact: Add one mana of any color.\")";
         assert_eq!(paragraphs(treasure, at(AbilityClass::Activated)), 0);
+        // A trigger after an ability word is not a static ability, though it ends in a period.
+        let landfall = "Landfall — Whenever a land you control enters, you gain 1 life.\n\
+                        Threshold — This creature gets +2/+2.";
+        assert_eq!(paragraphs(landfall, at(AbilityClass::Triggered)), 1);
+        assert_eq!(paragraphs(landfall, at(AbilityClass::Static)), 1);
         // "Atop" does not start with the word "At".
         assert_eq!(
             paragraphs("Atop the library.", at(AbilityClass::Triggered)),
