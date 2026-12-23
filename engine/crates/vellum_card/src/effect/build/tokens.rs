@@ -182,6 +182,17 @@ pub const fn copy_spell(spells: Objects) -> Effect {
     copy_spell_for(Players::You, spells)
 }
 
+/// [`Effect::CopySpell`] of one copy with no choice of new targets: "Copy [spell]."
+pub const fn copy_spell_keeping_targets(spells: Objects) -> Effect {
+    Effect::CopySpell {
+        spells,
+        count: Amount::Fixed(1),
+        except: None,
+        new_targets: false,
+        controller: Players::You,
+    }
+}
+
 /// [`Effect::CopySpell`] of `count` copies, for each of which its controller may choose new
 /// targets: "Copy [spell or ability] X times. You may choose new targets for the copies."
 pub const fn copy_spell_times(spells: Objects, count: Amount) -> Effect {

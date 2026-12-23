@@ -1,0 +1,24 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Taigam, Master Opportunist {1}{U}
+//! Legendary Creature — Human Monk, 2/2
+//!
+//! Flurry — Whenever you cast your second spell each turn, copy it, then exile the spell you cast
+//! with four time counters on it. If it doesn't have suspend, it gains suspend. (At the beginning
+//! of its owner's upkeep, they remove a time counter. When the last is removed, they may play it
+//! without paying its mana cost. If it's a creature, it has haste.)
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::TaigamMasterOpportunist
+    .abilities(&[Ability::triggered(
+        &Trigger::casts(you(), Filter::Any).numbered(CastNumber::ByCaster(2)),
+    )
+    .effect(&sequence(&[
+        copy_spell_keeping_targets(Objects::TriggeredOn),
+        exile(Objects::TriggeredOn),
+        add_counters(those(), CounterKind::Time, 4),
+        Effect::Keyword(&KeywordEffect::GainSuspend(those())),
+    ]))])
+    .flavor_words(&[FlavorWord::new(0, "Flurry")])
+    .card();

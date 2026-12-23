@@ -93,6 +93,18 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
             if copies_itself(effect) {
                 found |= Capability::ReadsDepartedSpell.bit();
             }
+            // A spell countered before the trigger it made resolves is still copied.
+            if effect.any(&|instruction| {
+                matches!(
+                    instruction,
+                    Effect::CopySpell {
+                        spells: Objects::TriggeredOn,
+                        ..
+                    }
+                )
+            }) {
+                found |= Capability::ReadsDepartedTriggeringSpell.bit();
+            }
             // A card cast face down is turned face up as a morph is, and is told apart from
             // other face-down objects the same way; so is a manifested or cloaked one.
             if effect.any(&casts_face_down) {
