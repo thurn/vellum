@@ -46,7 +46,6 @@ pub mod scenarios {
                 .battlefield(P1, &[Card::WallOfStone])
                 .actions(&[
                     ME.attacks_with(Card::JuneBountyHunter),
-                    ME.done_attacking(),
                     THEM.deciding(DecisionKind::Blocker, 2),
                 ]),
         ];
