@@ -53,6 +53,7 @@ pub use costs::{
 };
 mod designations;
 mod devotion;
+mod equip_choice;
 mod dice;
 mod each_player;
 mod effects;

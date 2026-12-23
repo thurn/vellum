@@ -124,6 +124,16 @@ impl Ctx {
             Some(condition) => self.reflexive_condition(condition),
             None => "you do".to_owned(),
         };
+        self.reflexive_led(&lead, ability, named)
+    }
+
+    /// [`Ctx::reflexive_after`] whose condition is already worded as `lead`.
+    pub(super) fn reflexive_led(
+        &mut self,
+        lead: &str,
+        ability: AbilityIx,
+        named: bool,
+    ) -> Vec<String> {
         let reflexive = self
             .face
             .and_then(|face| face.abilities.get(ability.index()));

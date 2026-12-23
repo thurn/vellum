@@ -1138,5 +1138,13 @@
     ],
     "extra": [],
     "order": "double, double -> double"
+  },
+  "Gilgamesh, Master-at-Arms": {
+    "reason": "wording",
+    "note": "Putting any number of cards onto the battlefield includes none, which is the card's \"You may\".",
+    "missing": [
+      "may"
+    ],
+    "extra": []
   }
 }

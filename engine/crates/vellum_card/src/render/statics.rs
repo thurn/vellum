@@ -170,6 +170,13 @@ impl Ctx {
                     self.this
                 )]
             }
+            // "During your turn, as long as Cloud is equipped, it has double strike."
+            Some(Condition::All(&[Condition::TurnOf(Players::You), rest]))
+                if ability.layer().is_some() =>
+            {
+                let text = self.while_condition(ability, rest, &text);
+                vec![format!("during your turn, {text}")]
+            }
             Some(condition) => vec![self.while_condition(ability, condition, &text)],
             None => vec![text],
         }
