@@ -288,6 +288,7 @@ inputs = [
   "tools/src/vellum_tools/card_crates.py",
   "tools/src/vellum_tools/card_header.py",
   "tools/src/vellum_tools/card_names.py",
+  "tools/src/vellum_tools/card_names_lex.py",
   "tools/src/vellum_tools/cards.py",
   "tools/src/vellum_tools/catalogs.py",
   "tools/src/vellum_tools/nearest.py",
