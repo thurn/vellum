@@ -4,7 +4,6 @@
 //!
 //! {3}: You may put a Minotaur permanent card from your hand onto the battlefield.
 // End of the generated card header.
-// Phase draft 3981541e140d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -32,6 +31,7 @@ pub static CARD: CardDef = Printed::Didgeridoo
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             }),
         ])),
     ])

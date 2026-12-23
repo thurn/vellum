@@ -161,9 +161,26 @@ pub(super) fn replacement_players(event: Replaced) -> Neighbours<Replaced> {
         Replaced::Draw(who, draws) => changed(who, |p| Replaced::Draw(p, draws)),
         Replaced::DrawOfAny(who) => changed(who, Replaced::DrawOfAny),
         Replaced::DamageTo(who) => changed(who, Replaced::DamageTo),
-        Replaced::Tokens { players: who } => players(who)
+        Replaced::Tokens {
+            players: who,
+            first_each_turn,
+        } => players(who)
             .into_iter()
-            .map(|(name, players)| (name, Replaced::Tokens { players }))
+            .map(|(name, players)| {
+                let changed = Replaced::Tokens {
+                    players,
+                    first_each_turn,
+                };
+                (name, changed)
+            })
+            // "The first time ... each turn" read as every time.
+            .chain(first_each_turn.then(|| {
+                let every = Replaced::Tokens {
+                    players: who,
+                    first_each_turn: false,
+                };
+                ("every time".to_owned(), every)
+            }))
             .collect(),
         Replaced::Damage(matching) => matching
             .to

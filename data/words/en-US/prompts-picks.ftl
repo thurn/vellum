@@ -497,6 +497,12 @@ prompt-may =
 prompt-may-create-tokens =
     .title = Create { $what }?
 
+# Composed, as `prompt-may-create-tokens`: no recording shows tokens replaced by copies of a
+# permanent. `$source` is the permanent copied.
+prompt-may-copy-tokens =
+    .title = Create copies of { $source } instead?
+    .yes = Create Copies
+
 # Arena: fCpA9w_6hI0 3:40.5 (Arena's "(Arcbound Ravager) Put +1/+1 counters on target creature?", over
 # Decline and Take Action): the "may" of modular's dies trigger.
 prompt-may-modular =

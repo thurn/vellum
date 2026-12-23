@@ -4,7 +4,6 @@
 //!
 //! {T}: You may put a land card from your hand onto the battlefield.
 // End of the generated card header.
-// Phase draft 74c28bbeaed8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -24,6 +23,7 @@ pub static CARD: CardDef = Printed::SakuraTribeScout
             linked: false,
             attacking: None,
             counters: None,
+            changed: &[],
         }),
     ]))])
     .card();

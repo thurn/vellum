@@ -6,7 +6,6 @@
 //! {4}{W}, {T}: Exile another target creature you control, then return it to the battlefield under
 //! its owner's control.
 // End of the generated card header.
-// Phase draft 0107c990b6a8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;
@@ -38,6 +37,7 @@ pub static CARD: CardDef = Printed::DistinguishedConjurer
                     linked: false,
                     attacking: None,
                     counters: None,
+                    changed: &[],
                 }),
             ])),
     ])

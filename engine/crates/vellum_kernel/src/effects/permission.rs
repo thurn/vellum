@@ -94,6 +94,8 @@ pub struct Permission {
     /// player puts that land onto the battlefield from the zone it was in (usually that
     /// player's hand)."
     pub plays_land: bool,
+    /// A land played under it enters tapped: "Each land played this way enters tapped."
+    pub lands_tapped: bool,
     /// Mana of any type can be spent to cast the spell (`vellum_card`'s
     /// [`CastTerms::any_mana`](vellum_card::CastTerms::any_mana)). The spell keeps it as
     /// [`CostChange::AnyType`](super::CostChange::AnyType).
@@ -128,6 +130,9 @@ impl std::hash::Hash for Permission {
             // Apart from the turn above, which is hashed alone too.
             (generic, if waterbends { "waterbend" } else { "instead" }).hash(h);
         }
+        if self.lands_tapped {
+            "lands tapped".hash(h);
+        }
         if self.during_your_turn {
             "during your turn".hash(h);
         }
@@ -151,6 +156,7 @@ impl Permission {
             instead: None,
             during_your_turn: false,
             plays_land: false,
+            lands_tapped: false,
             any_mana: false,
             status: PermitStatus::None,
         }

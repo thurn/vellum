@@ -43,8 +43,9 @@ fn others_entering<L: Layout>(
                     objects,
                     not_cast: false,
                 },
-            rewrite: Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)),
-        } if a.kind() == AbilityKind::Replacement => Some((objects, Some((kind, n)))),
+            rewrite:
+                Rewrite::EntersWithCounters(kind, amount @ (Amount::Fixed(_) | Amount::Tally(..))),
+        } if a.kind() == AbilityKind::Replacement => Some((objects, Some((kind, amount)))),
         Replacement {
             replaces:
                 Replaced::Enters {
@@ -74,8 +75,17 @@ fn others_entering<L: Layout>(
             continue;
         }
         crate::coverage::hit(a);
-        if let Some((kind, n)) = counters {
-            add(&mut entry, kind, L::Count::from(n))?;
+        if let Some((kind, amount)) = counters {
+            let n = if let Amount::Fixed(n) = *amount {
+                L::Count::from(n)
+            } else {
+                // Read for the permanent with the ability: "for each land that entered the
+                // battlefield under your control this turn".
+                count::<L>(crate::interpret::amount_for(s, t, p, you, *amount)?)?
+            };
+            if !n.is_zero() {
+                add(&mut entry, kind, n)?;
+            }
         } else {
             // See CR 614.1d: "Continuous effects that read ‘[This permanent] enters . . .’
             // or ‘[Objects] enter [the battlefield] . . .’ are replacement effects."
@@ -83,6 +93,11 @@ fn others_entering<L: Layout>(
         }
     }
     Ok(entry)
+}
+
+/// `n` as a number of counters, or [`Full`] past what the layout holds.
+pub(super) fn count<L: Layout>(n: u32) -> Result<L::Count, Full> {
+    L::Count::try_from_i64(n.into()).ok_or_else(Full::here)
 }
 
 /// Adds `n` counters of `kind` to what `entry` enters with: to [`Entry::counters`] if they are

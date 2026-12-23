@@ -2,10 +2,10 @@
 //! the objects they name.
 
 use super::{
-    Amount, Behavior, Branches, CastingKind, CastingOption, Checked, Chosen, Condition, Cost,
-    CostAction, CostPart, Effect, Filter, LayerSpec, Malformed, Measure, Modification, Moved,
-    Objects, Rewrite, Scope, SpecIx, TargetKind, Zone, admits_everywhere, both, flanking, moved_by,
-    no_mana, trigger, valid_rule,
+    Behavior, Branches, CastingKind, CastingOption, Checked, Chosen, Condition, Cost, CostAction,
+    CostPart, Effect, Filter, LayerSpec, Malformed, Measure, Modification, Moved, Objects, Scope,
+    SpecIx, TargetKind, Zone, admits_everywhere, both, flanking, moved_by, no_mana, trigger,
+    valid_rule,
 };
 use crate::{Comparison, Players, StatValue};
 
@@ -121,59 +121,7 @@ impl Scope<'_> {
             },
             Behavior::Custom(_) => Ok(()),
         };
-        let copy = match self.ability.replacement() {
-            Some(replacement) => match replacement.rewrite {
-                Rewrite::EnterAsCopy {
-                    except: Some(ix), ..
-                } if ix.index() >= self.face.excepts.len() => Err(Malformed::Copy),
-                Rewrite::EnterAsCopy { zone, .. }
-                    if !matches!(zone, Zone::Battlefield | Zone::Graveyard) =>
-                {
-                    Err(Malformed::Copy)
-                }
-                Rewrite::None
-                | Rewrite::ToZone(_)
-                | Rewrite::ToZoneWithCounter(..)
-                | Rewrite::EntersTapped
-                | Rewrite::EntersPrepared
-                | Rewrite::BecomesDay
-                | Rewrite::Sunburst
-                | Rewrite::EntersTappedUnlessFewLands(_)
-                | Rewrite::EntersTappedUnlessYouControl(..)
-                | Rewrite::EntersTappedUnlessPayLife(_)
-                | Rewrite::EntersWithCounters(
-                    _,
-                    Amount::Fixed(_)
-                    | Amount::X
-                    | Amount::Count(
-                        Objects::ExiledWithThis | Objects::Matching(Objects::ExiledWithThis, _),
-                    )
-                    | Amount::ManaValue(Objects::Paid(CostAction::ReturnToHand)),
-                )
-                | Rewrite::Instead
-                | Rewrite::Dredge(_)
-                | Rewrite::Choose(..)
-                | Rewrite::MaySkipTurnToUntap
-                | Rewrite::Multiply(_)
-                | Rewrite::Plus(_)
-                | Rewrite::DealtTo(_)
-                | Rewrite::PreventAll
-                | Rewrite::PreventAndAddCounters(_)
-                | Rewrite::EntersUnless { .. }
-                | Rewrite::ForEach { .. }
-                | Rewrite::Tribute(_)
-                | Rewrite::LookAtHand(_)
-                | Rewrite::MayAddCounter { .. }
-                | Rewrite::EnterAsCopy { .. }
-                | Rewrite::RevealAndShuffleIntoLibrary => Ok(()),
-                Rewrite::PlusAmount(amount) => self.amount(amount),
-                Rewrite::EntersWithCounters(_, Amount::TimesKicked) => self.kicked_counters(),
-                Rewrite::EntersWithCounters(..) => Err(Malformed::EntersWith),
-                // Madness's discard works in the hand, and only with a madness cost to cast for.
-                Rewrite::Madness => self.madness(),
-            },
-            None => Ok(()),
-        };
+        let copy = self.rewrite();
         both(
             both(both(condition, self.ability_targets()), both(layer, body)),
             both(copy, self.rule_filter()),

@@ -35,6 +35,7 @@ pub static CARD: CardDef = Printed::EldraziConfluence
                             linked: false,
                             attacking: None,
                             counters: None,
+                            changed: &[],
                         }),
                     ]),
                     &[TargetSpec::permanent(nonland())],

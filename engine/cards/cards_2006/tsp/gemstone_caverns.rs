@@ -19,6 +19,7 @@ static BEGIN_ON_BATTLEFIELD: PutOnto = PutOnto {
     linked: false,
     attacking: None,
     counters: Some((CounterKind::Luck, 1)),
+    changed: &[],
 };
 
 static HAS_LUCK_COUNTER: Condition = Condition::Compare(

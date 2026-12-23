@@ -239,8 +239,21 @@ fn played<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Entry<L> {
     Entry {
         face: land_face(s, t, slot).expect("a land face"),
         controller: Some(s.turn().active()),
+        tapped: enters_tapped_as_played(s, slot),
         ..Entry::default()
     }
+}
+
+/// Whether the permission the active player plays the card in `slot` under says "each land
+/// played this way enters tapped" (see CR 614.1c).
+fn enters_tapped_as_played<L: Layout>(s: &State<L>, slot: L::Slot) -> bool {
+    let player = s.turn().active();
+    s.cast_permissions().any(|p| {
+        p.terms.lands_tapped
+            && p.terms.player == player
+            && p.card.slot == slot
+            && s.is_current(p.card)
+    })
 }
 
 /// The question of [`Pending::EnterPaying`]: while `picked` is `None`, whether to pay the cost

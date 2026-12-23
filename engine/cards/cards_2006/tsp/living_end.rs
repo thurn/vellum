@@ -33,6 +33,7 @@ pub static CARD: CardDef = Printed::LivingEnd
                 linked: true,
                 attacking: None,
                 counters: None,
+                changed: &[],
             }),
         ])),
     ])

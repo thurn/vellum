@@ -5,10 +5,11 @@
 //!
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
-use vellum_card::Prompt;
-use vellum_card::prompt::Purpose;
+use vellum_card::{Prompt, Span};
+use vellum_card::prompt::{Place, Purpose};
 use vellum_kernel::{Number, UnsignedNumber};
 
+use crate::bitboard::Bitboard;
 use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
@@ -16,7 +17,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{ReplacementKind, Sink};
-use crate::state::State;
+use crate::state::{Count, State, Zone};
 use crate::table::GameTable;
 
 /// Token creation proposed before the tokens are made: the proposal that replacement effects
@@ -127,7 +128,8 @@ impl Change {
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::EntersUnless { .. }
-            | Rewrite::EnterAsCopy { .. } => None,
+            | Rewrite::EnterAsCopy { .. }
+            | Rewrite::MayCreateCopiesOf(_) => None,
         }
     }
 }
@@ -198,7 +200,7 @@ fn candidates<L: Layout>(
     let mut found = Candidates::<L>::default();
     let pick = |_, a: &Ability, r: &Replacement| match *r {
         Replacement {
-            replaces: Replaced::Tokens { players },
+            replaces: Replaced::Tokens { players, .. },
             rewrite,
         } if a.kind() == AbilityKind::Replacement => Some((players, Change::of(rewrite)?)),
         _ => None,
@@ -273,4 +275,93 @@ pub(super) fn choose<L: Layout>(
         .copied()
         .find(|r| chosen == Some(Opt::Object(r.slot)))
         .or_else(|| reps.as_slice().iter().flatten().copied().next()))
+}
+
+/// The permanent the `count` tokens an effect would create under `controller`'s control are
+/// made copies of instead, if any: that of a permanent whose Aura says "you may instead create that many
+/// tokens that are copies of enchanted permanent" and whose controller accepts ([CR 614.1a]):
+/// "Effects that use the word 'instead' are replacement effects." Each applicable one is asked
+/// in battlefield order, so the last accepted is what is made. One for "the first time you
+/// would create one or more tokens each turn" applies only then, and declining it uses that
+/// time up. None keeps the tokens the effect describes. Also notes that `controller` would have created tokens this turn.
+///
+/// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
+#[inline]
+pub(crate) fn copies_instead<L: Layout>(
+    game: &mut Game<'_, L>,
+    controller: Seat,
+    count: L::Count,
+) -> Result<Option<L::Slot>, Full> {
+    if count.is_zero() {
+        return Ok(None);
+    }
+    let turn = Span::ThisTurn;
+    let created = game
+        .state
+        .counted(game.table, Count::TokensCreated, turn, controller);
+    let first = created.is_zero();
+    game.state
+        .count(game.table, Count::TokensCreated, controller)?;
+    if !game
+        .state()
+        .replacing()
+        .is_some_and(|r| r.replaces(ReplacementKind::Tokens))
+    {
+        return Ok(None);
+    }
+    offered_copies(game, controller, first)
+}
+
+#[cold]
+#[inline(never)]
+fn offered_copies<L: Layout>(
+    game: &mut Game<'_, L>,
+    controller: Seat,
+    first: bool,
+) -> Result<Option<L::Slot>, Full> {
+    let mut copied = None;
+    let (s, t) = (game.state(), game.table());
+    let pick = |_, a: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces:
+                Replaced::Tokens {
+                    players,
+                    first_each_turn,
+                },
+            rewrite: Rewrite::MayCreateCopiesOf(vellum_card::Objects::AttachedTo),
+        } if a.kind() == AbilityKind::Replacement => Some((players, first_each_turn)),
+        _ => None,
+    };
+    let mut enchanted = <L::Queue<Option<L::Slot>, MOST>>::default();
+    for (slot, _, a, (players, first_each_turn)) in
+        super::replacements(s, t, ReplacementKind::Tokens, pick)
+    {
+        if (first_each_turn && !first)
+            || !crate::filter::is_for(&players, controller, s.controller(slot))
+            || s.controller(slot) != controller
+        {
+            continue;
+        }
+        if let Some(host) = s.object(slot).attached_to()
+            && s.object(host).zone() == Zone::Battlefield
+        {
+            crate::coverage::hit(a);
+            enchanted.push(Some(host))?;
+        }
+    }
+    for &host in enchanted.as_slice().iter().flatten() {
+        let mut prompt = Prompt::new(Purpose::May);
+        prompt.places = [Place::Battlefield, Place::Battlefield];
+        let mut list = <L::Queue<Opt<L>, OPTIONS>>::default();
+        for option in [Opt::Yes, Opt::No] {
+            list.push(option)?;
+        }
+        let d = Decision::options(controller, DecisionKind::YesNo, list, prompt)
+            .about(Bitboard::single(host));
+        let answered = super::answer(game.state, game.sink, &d)?;
+        if d.candidates.option(answered) == Some(Opt::Yes) {
+            copied = Some(host);
+        }
+    }
+    Ok(copied)
 }

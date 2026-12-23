@@ -637,6 +637,9 @@ impl Ctx {
                 terms.costs_more
             ));
         }
+        if terms.lands_tapped {
+            clauses.push("each land played this way enters tapped".to_owned());
+        }
         if terms.any_mana {
             let spells = if several {
                 "spells this way"

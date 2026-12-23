@@ -35,6 +35,7 @@ static EFFECT: Effect = sequence(&[
         linked: false,
         attacking: None,
         counters: Some((CounterKind::PlusOne, 3)),
+        changed: &[],
     }),
 ]);
 

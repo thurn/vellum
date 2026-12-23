@@ -29,6 +29,7 @@ pub static CARD: CardDef = Printed::TalonGatesOfMadara
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             })),
     ])
     .card();

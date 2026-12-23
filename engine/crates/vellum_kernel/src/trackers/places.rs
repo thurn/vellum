@@ -108,6 +108,9 @@ impl Tallies {
             }
         }
         tallies.read(reads);
+        if can(Capability::FirstTokensEachTurn) {
+            tallies.read(&[(Count::TokensCreated, Span::ThisTurn)]);
+        }
         for rule in matching.iter() {
             let free = tallies
                 .free()

@@ -131,7 +131,7 @@ impl Ability {
                 Replaced::Draw(players, _)
                 | Replaced::DrawOfAny(players)
                 | Replaced::DamageTo(players)
-                | Replaced::Tokens { players },
+                | Replaced::Tokens { players, .. },
             ) => {
                 players.walk(visit);
             }
@@ -177,6 +177,7 @@ impl Ability {
                 Rewrite::PlusAmount(amount) => amount.walk(visit),
                 Rewrite::LookAtHand(players) => players.walk(visit),
                 Rewrite::EnterAsCopy { of, .. } => of.walk(visit),
+                Rewrite::MayCreateCopiesOf(of) => of.walk(visit),
                 Rewrite::ForEach { filter, .. } => {
                     visit(Node::PlacedCounter(CounterKind::PlusOne));
                     filter.walk(visit);

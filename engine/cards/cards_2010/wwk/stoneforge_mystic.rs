@@ -29,6 +29,7 @@ pub static CARD: CardDef = Printed::StoneforgeMystic
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             }),
         ])),
     ])

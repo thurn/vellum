@@ -125,9 +125,10 @@ impl Replacement {
     /// for that spell". The amount may also count the cards exiled with it, which as it
     /// enters are the cards exiled to pay the cost of the spell that became it (Murktide
     /// Regent's "for each instant and sorcery card exiled with it"; see [CR 607.2q]). The
-    /// amount is [`Amount::Fixed`], [`Amount::X`] or [`Amount::Count`] of
-    /// [`crate::Objects::ExiledWithThis`], directly or through
-    /// [`crate::Objects::Matching`]: the card table refuses any other.
+    /// amount is [`Amount::Fixed`], [`Amount::X`], [`Amount::Count`] of
+    /// [`crate::Objects::ExiledWithThis`] (directly or through [`crate::Objects::Matching`]) or
+    /// of permanents on the battlefield, [`Amount::Tally`] of lands that entered this turn, or
+    /// the mana spent to cast it: the card table refuses any other.
     ///
     /// [CR 614.1c]: https://yawgatog.com/resources/magic-rules/#R6141c
     /// [CR 107.3m]: https://yawgatog.com/resources/magic-rules/#R1073m
@@ -274,8 +275,27 @@ impl Replacement {
     /// [rewrite] instead." (Parallel Lives)
     pub const fn tokens_created(players: Players, rewrite: Rewrite) -> Replacement {
         Replacement {
-            replaces: Replaced::Tokens { players },
+            replaces: Replaced::Tokens {
+                players,
+                first_each_turn: false,
+            },
             rewrite,
+        }
+    }
+
+    /// This replacement of token creation, applied only "the first time you would create one or
+    /// more tokens each turn" (Moonlit Meditation). Any other replacement is unchanged.
+    #[must_use]
+    pub const fn first_each_turn(self) -> Replacement {
+        let Replaced::Tokens { players, .. } = self.replaces else {
+            return self;
+        };
+        Replacement {
+            replaces: Replaced::Tokens {
+                players,
+                first_each_turn: true,
+            },
+            rewrite: self.rewrite,
         }
     }
 
@@ -361,7 +381,12 @@ pub enum Replaced {
     /// the permanent's controller
     /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use the
     /// word 'instead' are replacement effects."
-    Tokens { players: Players },
+    Tokens {
+        players: Players,
+        /// "The first time you would create one or more tokens each turn"
+        /// ([`Replacement::first_each_turn`]).
+        first_each_turn: bool,
+    },
     /// One or more counters of `kind` (of any kind with `None`) being put on a permanent the
     /// filter accepts, read for the permanent with the ability's controller. With
     /// `only_effects`, only counters an effect puts: not those of a cost (a loyalty ability's)
@@ -529,6 +554,12 @@ pub enum Rewrite {
     /// Tribute N ([`Replacement::tribute`]): an opponent its controller chooses may have it
     /// enter with N additional +1/+1 counters.
     Tribute(u8),
+    /// "You may instead create that many tokens that are copies of [the object]", a
+    /// replacement of token creation ([`Replaced::Tokens`]). Its controller chooses as the
+    /// tokens would be created
+    /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use the
+    /// word 'instead' are replacement effects."
+    MayCreateCopiesOf(Objects),
     /// The object is revealed and shuffled into its owner's library instead
     /// ([`Replacement::this_shuffled_instead`]). It is revealed only from a zone where its
     /// owner alone could see it ([CR 701.20a]): "To reveal a card, show that card to all

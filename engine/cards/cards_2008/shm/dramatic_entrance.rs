@@ -4,7 +4,6 @@
 //!
 //! You may put a green creature card from your hand onto the battlefield.
 // End of the generated card header.
-// Phase draft afccd118cb13: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -31,6 +30,7 @@ pub static CARD: CardDef = Printed::DramaticEntrance
             linked: false,
             attacking: None,
             counters: None,
+            changed: &[],
         }),
     ]))])
     .card();

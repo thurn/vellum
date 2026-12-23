@@ -398,6 +398,14 @@ impl Scope<'_> {
                 ..
             } => Err(Malformed::Permitted),
             Effect::PermitCast { terms, .. } => super::cast_terms(terms),
+            // What a permanent enters changed to is settled as it arrives, so it reads nothing.
+            Effect::PutOntoBattlefield(PutOnto { changed, .. })
+                if !super::movement::enters_changed(changed) =>
+            {
+                Err(Malformed::NotYet(
+                    "PutOnto::changed with other than a subtype or losing all abilities",
+                ))
+            }
             // "An opponent's control" is `EachOpponent`, one of whom the controller chooses.
             Effect::PutOntoBattlefield(PutOnto {
                 under: Some(Players::EachPlayer | Players::EachOther(_)),

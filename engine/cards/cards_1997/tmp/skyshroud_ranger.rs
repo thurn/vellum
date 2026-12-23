@@ -4,7 +4,6 @@
 //!
 //! {T}: You may put a land card from your hand onto the battlefield. Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 51d4a0c0d61c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -26,6 +25,7 @@ pub static CARD: CardDef = Printed::SkyshroudRanger
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             }),
         ]))])
     .card();

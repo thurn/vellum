@@ -5,7 +5,6 @@
 //! {T}: Add {C}.
 //! {2}, {T}: You may put a basic land card from your hand onto the battlefield tapped.
 // End of the generated card header.
-// Phase draft 6706df501ab2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -34,6 +33,7 @@ pub static CARD: CardDef = Printed::TerrainGenerator
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             }),
         ])),
     ])

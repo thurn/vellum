@@ -37,6 +37,7 @@ mod eldrazi_aggro;
 mod elsewhere;
 mod elves;
 pub mod emblems;
+pub mod entering_ways;
 pub mod expend;
 pub mod first_time;
 pub mod given_rules;
@@ -134,6 +135,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     expend::BY_CARD,
     first_time::BY_CARD,
     given_rules::BY_CARD,
+    entering_ways::BY_CARD,
     interactions::BY_CARD,
     layer_amounts::BY_CARD,
     library::BY_CARD,

@@ -342,3 +342,18 @@ pub(super) const fn outlasts_no_exile(effect: &Effect) -> bool {
         }
     )
 }
+
+/// Whether each of `changed` is a change a permanent can enter with ([`PutOnto::changed`]).
+pub(super) const fn enters_changed(changed: &[crate::Modification]) -> bool {
+    let mut i = 0;
+    while i < changed.len() {
+        if !matches!(
+            changed[i],
+            crate::Modification::AddSubtypeWord(_) | crate::Modification::LoseAllAbilities
+        ) {
+            return false;
+        }
+        i += 1;
+    }
+    true
+}

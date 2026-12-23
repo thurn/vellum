@@ -28,6 +28,7 @@ const EFFECT: Effect = sequence(&[
         linked: false,
         attacking: None,
         counters: None,
+        changed: &[],
     }),
 ]);
 

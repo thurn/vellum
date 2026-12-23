@@ -1907,5 +1907,11 @@
     "card": "The Seriema",
     "scenario": "generated 4: activate ability 1 on the battlefield with filter partners",
     "gap": "XMage asks an extra choice while the enters trigger searches for a legendary creature card, and the exporter has no answer for it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dyadrine, Synthesis Amalgam",
+    "scenario": "generated 47: attack on the battlefield with a +1/+1 counter on a creature",
+    "gap": "With exactly two creatures holding a counter, XMage still asks which two to remove one from, where Vellum takes both without asking. The exporter has no answer to this extra choice."
   }
 ]

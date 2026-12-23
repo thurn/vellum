@@ -15,6 +15,7 @@ static BEGIN_ON_BATTLEFIELD: PutOnto = PutOnto {
     linked: false,
     attacking: None,
     counters: None,
+    changed: &[],
 };
 
 /// "A card owned by an opponent": a token is not a card, so it still goes to the graveyard and dies

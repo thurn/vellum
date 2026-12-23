@@ -27,6 +27,7 @@ pub static CARD: CardDef = Printed::Wolfbat
                         linked: false,
                         attacking: None,
                         counters: Some((CounterKind::Finality, 1)),
+                        changed: &[],
                     }),
                 ),
             ])),

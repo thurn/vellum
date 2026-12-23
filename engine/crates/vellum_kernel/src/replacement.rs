@@ -228,11 +228,12 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 Replaced::Enters {
                     not_cast: false, ..
                 },
-                Rewrite::EntersWithCounters(_, &vellum_card::Amount::Fixed(n)),
-            ) if n > 0 => {
-                mask = mask | ReplacementKind::Counters;
-            }
-            (Replaced::Enters { not_cast: false, .. }, Rewrite::EntersTapped) => {
+                Rewrite::EntersWithCounters(
+                    _,
+                    &vellum_card::Amount::Fixed(1..) | &vellum_card::Amount::Tally(..),
+                )
+                | Rewrite::EntersTapped,
+            ) => {
                 mask = mask | ReplacementKind::Counters;
             }
             // Dredge works from a graveyard, not the battlefield, so it adds no kind to the
@@ -268,13 +269,22 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
             (Replaced::DamageToThis, Rewrite::PreventAndAddCounters(_)) => {
                 mask = mask | ReplacementKind::Damage;
             }
-            (Replaced::Tokens { players }, Rewrite::Multiply(n)) if n > 1 => {
+            (Replaced::Tokens { players, .. }, Rewrite::Multiply(n)) if n > 1 => {
                 if !reads(&players) {
                     return Err(Unreplaced::Players);
                 }
                 mask = mask | ReplacementKind::Tokens;
             }
-            (Replaced::Tokens { players }, Rewrite::Plus(n)) if n > 0 => {
+            (Replaced::Tokens { players, .. }, Rewrite::Plus(n)) if n > 0 => {
+                if !reads(&players) {
+                    return Err(Unreplaced::Players);
+                }
+                mask = mask | ReplacementKind::Tokens;
+            }
+            (
+                Replaced::Tokens { players, .. },
+                Rewrite::MayCreateCopiesOf(vellum_card::Objects::AttachedTo),
+            ) => {
                 if !reads(&players) {
                     return Err(Unreplaced::Players);
                 }
@@ -329,7 +339,8 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::EntersUnless { .. }
                 | Rewrite::EnterAsCopy { .. }
-                | Rewrite::RevealAndShuffleIntoLibrary,
+                | Rewrite::RevealAndShuffleIntoLibrary
+                | Rewrite::MayCreateCopiesOf(_),
             ) => return Err(Unreplaced::Rewrite),
         }
     }

@@ -207,6 +207,31 @@ pub(super) fn entering<L: Layout>(
             Rewrite::EntersWithCounters(kind, Amount::ManaValue(Objects::Paid(_))) => {
                 entry.counters = Some((kind, entry.returned));
             }
+            // "For each land that entered ... this turn" and "for each other creature ... you
+            // control" count before the permanent enters, so it is never one of them, and
+            // permanents entering with it are not counted (CR 614.12).
+            Rewrite::EntersWithCounters(
+                kind,
+                &amount @ (Amount::Tally(..)
+                | Amount::Count(
+                    Objects::All {
+                        zone: vellum_card::Zone::Battlefield,
+                        ..
+                    }
+                    | Objects::Other(Objects::All {
+                        zone: vellum_card::Zone::Battlefield,
+                        ..
+                    }),
+                )),
+            ) => {
+                let n = crate::interpret::amount_for(s, t, slot, controller, amount)?;
+                entry.counters = Some((kind, others::count::<L>(n)?));
+            }
+            // The mana spent on the spell still in this slot, none for a permanent that was
+            // not cast.
+            Rewrite::EntersWithCounters(kind, Amount::ManaSpent(Objects::This)) => {
+                entry.counters = Some((kind, others::count::<L>(entry.mana_spent)?));
+            }
             Rewrite::EntersWithCounters(kind, &amount) => {
                 entry.counters = Some((kind, exiled_to_pay(s, t, slot, amount)?.into()));
             }
@@ -247,7 +272,8 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PlusAmount(_)
-            | Rewrite::Plus(_) => continue,
+            | Rewrite::Plus(_)
+            | Rewrite::MayCreateCopiesOf(_) => continue,
         }
         crate::coverage::hit(ability);
     }
@@ -377,6 +403,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::Plus(_)
+            | Rewrite::MayCreateCopiesOf(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EnterAsCopy { .. } => None,
         })
@@ -518,6 +545,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::Plus(_)
+            | Rewrite::MayCreateCopiesOf(_)
             | Rewrite::EntersUnless { .. }
             | Rewrite::EnterAsCopy { .. } => None,
         })

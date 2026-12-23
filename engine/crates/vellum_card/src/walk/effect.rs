@@ -16,6 +16,15 @@ impl Effect {
         self.any(&|instruction| {
             let mut found = found.borrow_mut();
             match instruction {
+                Effect::PutOntoBattlefield(onto) => {
+                    for given in onto
+                        .changed
+                        .iter()
+                        .filter_map(Modification::granted_subtypes)
+                    {
+                        *found = found.union(given);
+                    }
+                }
                 Effect::Modify { modifications, .. } => {
                     for given in modifications
                         .iter()
@@ -71,7 +80,6 @@ impl Effect {
                 | Effect::ReturnToHand(_)
                 | Effect::PutIntoGraveyard(_)
                 | Effect::ReturnToBattlefield(_)
-                | Effect::PutOntoBattlefield(_)
                 | Effect::ReturnTransformed { .. }
                 | Effect::Transform(_)
                 | Effect::Meld(_)

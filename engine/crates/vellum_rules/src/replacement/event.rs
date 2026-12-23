@@ -112,6 +112,9 @@ pub struct Entry<L: Layout = Small> {
     pub color_spent: [L::Count; 6],
     /// The object or player an Aura spell attaches to as it resolves (see CR 608.3c).
     pub attach: Option<Attachment<L::Slot>>,
+    /// Changes it enters with and keeps as long as it stays ([`vellum_card::PutOnto`]'s
+    /// `changed`): it is never on the battlefield without them (see CR 614.12).
+    pub changed: &'static [vellum_card::Modification],
 }
 
 /// Whether tribute was paid for an arriving permanent ([`Entry::tribute`]).
@@ -148,6 +151,9 @@ pub(crate) fn arrive<L: Layout>(
         attach: entry.attach,
     };
     s.arrive(permanent, arrival)?;
+    if !entry.changed.is_empty() {
+        super::entry_choice::changed_as_entered(s, t, permanent, entry.changed)?;
+    }
     if let Some((kind, amount)) = entry.additional {
         let object = s
             .current(crate::state::ObjectRef::from(permanent))

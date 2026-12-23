@@ -42,7 +42,7 @@ mod tokens;
 pub(crate) use counters::{Counters, Entering, counters, entering_counters};
 pub(crate) use damage::{Damage, Prevented, damage, dealt_to_any_of, puts_counters};
 pub(crate) use destruction::destruction;
-pub(crate) use tokens::{Tokens, only_multiplied, tokens};
+pub(crate) use tokens::{Tokens, copies_instead, only_multiplied, tokens};
 
 mod draws;
 mod enchant;

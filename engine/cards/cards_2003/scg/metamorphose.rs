@@ -42,6 +42,7 @@ pub static CARD: CardDef = Printed::Metamorphose
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             }),
         ]))])
     .card();

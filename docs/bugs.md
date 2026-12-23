@@ -6,6 +6,22 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A daybound creature with no abilities still transformed at night.** Day and
+  night read daybound from the printed face, so an effect that removed all
+  abilities did not stop it. It now asks the layers once any effect can remove
+  abilities. Guard: Xu-Ifit's scenario returning a daybound creature at night.
+
+- **Returning a creature with entry changes crashed the game.** Xu-Ifit returned
+  a creature card and the engine stopped with "derived read while dirty":
+  starting the changes read the new permanent's controller before the layers had
+  caught up with its arrival. Guard: the debug assertion that fired, which
+  Xu-Ifit's scenario now reaches.
+
+- **A game with Xu-Ifit could not name the Skeleton subtype.** The walk that
+  collects the subtypes a game's cards can give read only continuous effects of
+  a resolving instruction, not the changes a permanent enters with. Guard:
+  Xu-Ifit's scenario, which checks the subtype.
+
 - **Conceding during a cast, a combat declaration or a resolution crashed the
   game.** In a game of three to six players, a player conceded while a question
   was open: choosing a target, a blocker, how to divide combat damage, or what

@@ -21,6 +21,7 @@ pub static CARD: CardDef = Printed::SilversmoteGhoul
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             })),
         Ability::activated(Cost::of(mana("{1}{B}"), &[CostPart::SACRIFICE]))
             .effect(&draw(you(), 1)),

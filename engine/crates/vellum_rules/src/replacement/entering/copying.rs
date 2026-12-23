@@ -115,6 +115,7 @@ fn copy_to_enter<L: Layout>(
                 | Rewrite::Choose(..)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::Multiply(_)
+                | Rewrite::MayCreateCopiesOf(_)
                 | Rewrite::Madness
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::DealtTo(_)

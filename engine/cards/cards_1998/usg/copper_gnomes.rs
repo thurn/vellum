@@ -4,7 +4,6 @@
 //!
 //! {4}, Sacrifice this creature: You may put an artifact card from your hand onto the battlefield.
 // End of the generated card header.
-// Phase draft de5b7b3817af: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -25,6 +24,7 @@ pub static CARD: CardDef = Printed::CopperGnomes
                 linked: false,
                 attacking: None,
                 counters: None,
+                changed: &[],
             }),
         ])),
     ])
