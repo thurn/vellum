@@ -343,8 +343,7 @@ impl Ctx {
             .or_else(|| self.each_chooses_and_exiles(effects))
             .or_else(|| self.tap_others_and_lock_untap(effects))
             .or_else(|| self.fight_named_before(effects))
-            .or_else(|| self.look_then_may_take(effects))
-            .or_else(|| self.draw_if_or_else(effects))
+            .or_else(|| self.if_you_did_not(effects))
         {
             return clauses;
         }
