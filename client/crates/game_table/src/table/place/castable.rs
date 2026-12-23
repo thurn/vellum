@@ -1,6 +1,7 @@
 //! The cards of a player's graveyard that player may cast or play from there, and the cards of
 //! exile the viewer may cast, which the table shows at the end of their hand row rather than on
-//! their pile, as MTG Arena does for both seats.
+//! their pile, as MTG Arena does for both seats. Of the cards left on a graveyard's pile, those a
+//! spell or ability on the stack targets lie on top while it is on the stack.
 
 use vellum_protocol::protocol::{ObjectView, Side, ZoneName};
 
@@ -10,12 +11,22 @@ pub use crate::faces::in_hand_fan;
 /// The cards of `side`'s graveyard (or the shared graveyard when `side` is `None`), in the
 /// pile's order, split into those the pile shows and those `side`'s hand row shows
 /// (`in_hand_fan`). A shared graveyard's playable cards go to the viewer's hand.
+///
+/// A pile draws only its top cards, so a targeted card is moved to the top of its pile, where
+/// both players can read it and the arrow to it ends on its face. Only the top item of the stack
+/// draws its arrows, so the target of the item nearest the top of the stack lies highest.
 pub(super) fn graveyard_pile<'a>(
     zones: &Zones<'a>,
     side: Option<Side>,
 ) -> (Vec<&'a ObjectView>, Vec<&'a ObjectView>) {
     let cards = zones.listed(side.map_or(zones.shared_piles[1], |s| zones.piles[side_index(s)][1]));
-    cards.into_iter().partition(|object| !in_hand_fan(object))
+    let (mut pile, fan): (Vec<_>, Vec<_>) =
+        cards.into_iter().partition(|object| !in_hand_fan(object));
+    if zones.has_stack() {
+        // The sort is stable, so the other cards keep the graveyard's order.
+        pile.sort_by_key(|object| zones.targeted_by(object.slot));
+    }
+    (pile, fan)
 }
 
 /// Known exile cards the viewer may cast, in arrival order.

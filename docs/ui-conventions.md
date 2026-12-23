@@ -592,12 +592,18 @@ restore the old behavior.
   3SEgIYXJgdQ 15:34.0, TbrYIs2juCw 1:01:49.0).
 - **A target in either graveyard.** Each graveyard tab shows the cards in its
   pile and marks the eligible targets. Picks stay selected when the other tab is
-  shown. On portrait phones, the tabs sit below the fan, beside the stack.
-  Choose One opens on Opponent Graveyard over the shaded table. The two tabs sit
-  to the left of the fan, with the open tab filled. Every card of that graveyard
-  can be read and legal targets have an outline. A click on the one target
-  closes the chooser and an arrow connects the stack entry to its graveyard
-  (WQiYBv23buw 35:54.3, WQiYBv23buw 35:55.5, 2VW6ZzmS8U4 6:13.7).
+  shown. On portrait phones, the tabs sit below the fan, beside the stack. While
+  the spell or ability is on the stack, the card it targets lies on top of its
+  graveyard's pile for both players, and the arrow ends on that card. The pile
+  returns to its own order once nothing on the stack targets the card. Choose
+  One opens on Opponent Graveyard over the shaded table. The two tabs sit to the
+  left of the fan, with the open tab filled. Every card of that graveyard can be
+  read and legal targets have an outline. A click on the one target closes the
+  chooser and an arrow connects the stack entry to its graveyard. About half a
+  second later the targeted card appears on top of the pile, a little lower than
+  the card it covers, and the arrow ends on it. It stays there until the ability
+  resolves (WQiYBv23buw 35:54.3, WQiYBv23buw 35:55.5, 2VW6ZzmS8U4 6:13.7,
+  2VW6ZzmS8U4 4:37.2, 0VsYGs88NXA 39:47.5).
 - **A target with ward.** Choosing an opponent's permanent with ward as the
   target of the player's spell or ability asks first, as the own-target warning
   does: "Are You Sure?" over "This target has Ward. Your spell will be countered

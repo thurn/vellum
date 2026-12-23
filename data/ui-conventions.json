@@ -1326,9 +1326,9 @@
     {
       "kind": "settled",
       "name": "A target in either graveyard",
-      "rule": "Each graveyard tab shows the cards in its pile and marks the eligible targets. Picks stay selected when the other tab is shown. On portrait phones, the tabs sit below the fan, beside the stack.",
+      "rule": "Each graveyard tab shows the cards in its pile and marks the eligible targets. Picks stay selected when the other tab is shown. On portrait phones, the tabs sit below the fan, beside the stack. While the spell or ability is on the stack, the card it targets lies on top of its graveyard's pile for both players, and the arrow ends on that card. The pile returns to its own order once nothing on the stack targets the card.",
       "arena": {
-        "does": "Choose One opens on Opponent Graveyard over the shaded table. The two tabs sit to the left of the fan, with the open tab filled. Every card of that graveyard can be read and legal targets have an outline. A click on the one target closes the chooser and an arrow connects the stack entry to its graveyard.",
+        "does": "Choose One opens on Opponent Graveyard over the shaded table. The two tabs sit to the left of the fan, with the open tab filled. Every card of that graveyard can be read and legal targets have an outline. A click on the one target closes the chooser and an arrow connects the stack entry to its graveyard. About half a second later the targeted card appears on top of the pile, a little lower than the card it covers, and the arrow ends on it. It stays there until the ability resolves.",
         "evidence": [
           {
             "recording": "WQiYBv23buw",
@@ -1341,6 +1341,14 @@
           {
             "recording": "2VW6ZzmS8U4",
             "time": "6:13.7"
+          },
+          {
+            "recording": "2VW6ZzmS8U4",
+            "time": "4:37.2"
+          },
+          {
+            "recording": "0VsYGs88NXA",
+            "time": "39:47.5"
           }
         ]
       }

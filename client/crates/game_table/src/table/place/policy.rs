@@ -69,6 +69,28 @@ impl Zones<'_> {
             StackItems::Played(stack) => stack_names(names, stack.iter().map(|entry| &entry.item)),
         }
     }
+
+    /// How high on the stack the highest item that targets the object in `slot` is, counting the
+    /// bottom item as 1, or 0 where no item targets it.
+    pub(super) fn targeted_by(&self, slot: ObjectId) -> usize {
+        match self.stack_items {
+            StackItems::View(view) => highest_targeting(slot, view.stack_with_resolving()),
+            StackItems::Played(stack) => {
+                highest_targeting(slot, stack.iter().map(|entry| &entry.item))
+            }
+        }
+    }
+}
+
+fn highest_targeting<'a>(slot: ObjectId, stack: impl Iterator<Item = &'a StackItem>) -> usize {
+    let mut highest = 0;
+    for (index, item) in stack.enumerate() {
+        let (StackItem::Spell { targets, .. } | StackItem::Ability { targets, .. }) = item;
+        if targets.contains(&TargetRef::Object { slot }) {
+            highest = index + 1;
+        }
+    }
+    highest
 }
 
 impl PileRules {
@@ -109,6 +131,7 @@ impl PileRules {
         if dirty[Group::Stack.index()] {
             zones.stack_names(&mut self.scratch);
             self.mark_named_changes(zones, dirty);
+            self.mark_named_graveyards(zones, dirty);
             std::mem::swap(&mut self.scratch, &mut self.named);
         }
     }
@@ -141,6 +164,19 @@ impl PileRules {
                     })
                 }),
             (named, was) => named == was,
+        }
+    }
+
+    /// Places again each graveyard holding a card the stack names or named before the step, since
+    /// a graveyard's targeted cards lie on top of its pile in the stack's order
+    /// (`castable::graveyard_pile`), which can change while the named cards stay the same.
+    fn mark_named_graveyards(&self, zones: &Zones, dirty: &mut [bool]) {
+        for object in (self.named.iter().chain(&self.scratch)).filter_map(|&slot| zones.get(slot)) {
+            if object.zone == ZoneName::Graveyard
+                && let Some(group) = zones.group_of(object)
+            {
+                dirty[group.index()] = true;
+            }
         }
     }
 
