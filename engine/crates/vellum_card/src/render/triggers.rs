@@ -675,7 +675,12 @@ impl Ctx {
         match trigger.event {
             TriggerEvent::Enters => "enters".to_owned(),
             TriggerEvent::EntersFrom(zone) => {
-                format!("enters from {}", super::filters::zone_name(zone))
+                let place = super::filters::zone_name(zone);
+                if zone == crate::Zone::Exile {
+                    format!("enters from {place}")
+                } else {
+                    format!("enters from a {place}")
+                }
             }
             TriggerEvent::EntersUntapped => "enters untapped".to_owned(),
             TriggerEvent::Dies

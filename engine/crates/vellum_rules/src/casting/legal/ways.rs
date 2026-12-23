@@ -3,7 +3,6 @@
 //! Implements: CR 702.102a, CR 702.138a, CR 702.81a
 
 use vellum_card::{Governed, PermitStatus, When};
-use vellum_kernel::reference::Graveyard;
 
 use crate::bitboard::Bitboard;
 use crate::card::{CardDef, CastingOption, Castings, Face, FaceIx, OptionKind};
@@ -19,8 +18,11 @@ use super::super::start;
 use super::super::{commander, graveyard, land};
 use super::{Situation, copies};
 
+mod granted;
 mod printed;
 
+use granted::Granted;
+pub(in crate::casting) use granted::hit_granted;
 pub(in crate::casting) use printed::use_self_graveyard_permission;
 use printed::{printed_graveyard_sources, printed_graveyard_ways, self_graveyard_permission};
 
@@ -52,6 +54,9 @@ pub(super) struct Ways {
     /// With the retrace an effect grants a card in a graveyard
     /// ([`Castings::GRANTED_RETRACE`]).
     pub(super) granted_retrace: bool,
+    /// With the mayhem an effect grants a card this player discarded this turn
+    /// ([`Castings::GRANTED_MAYHEM`]).
+    pub(super) granted_mayhem: bool,
     /// With an escape or flashback cost printed on a face of a card in a graveyard
     /// ([`CastingOption::from_graveyard`]).
     pub(super) printed_graveyard: bool,
@@ -91,6 +96,7 @@ impl Ways {
             free: false,
             granted_escape: false,
             granted_retrace: false,
+            granted_mayhem: false,
             printed_graveyard: false,
             graveyard: false,
             on_adventure: false,
@@ -114,12 +120,15 @@ impl Ways {
                 // cast it ([`State::holds`]).
                 let granted_escape = s.reaches_elsewhere()
                     && s.holds(player, slot)
-                    && has_granted_escape(s, t, slot);
+                    && granted::has(s, t, player, slot, Granted::Escape);
                 // CR 702.81a: "Retrace is a static ability that functions while the card with
                 // retrace is in a player's graveyard."
                 let granted_retrace = s.reaches_elsewhere()
                     && s.holds(player, slot)
-                    && has_granted_retrace(s, t, slot);
+                    && granted::has(s, t, player, slot, Granted::Retrace);
+                let granted_mayhem = s.reaches_elsewhere()
+                    && s.holds(player, slot)
+                    && granted::has(s, t, player, slot, Granted::Mayhem);
                 let library_top = permission.is_none()
                     && t.can(Capability::LibraryTop)
                     && s.object(slot).zone() == Zone::Library;
@@ -137,7 +146,10 @@ impl Ways {
                 }
                 Ways {
                     plain: !foretold
-                        && (!(granted_escape || granted_retrace || printed_graveyard)
+                        && (!(granted_escape
+                            || granted_retrace
+                            || granted_mayhem
+                            || printed_graveyard)
                             || graveyard
                             || permission.is_some()
                             || s.object(slot).zone() == Zone::Hand),
@@ -147,6 +159,7 @@ impl Ways {
                     free: permission.is_some_and(|p| p.terms.waives_mana_cost()),
                     granted_escape,
                     granted_retrace,
+                    granted_mayhem,
                     printed_graveyard,
                     graveyard: graveyard || library_top,
                     on_adventure: permission.is_some_and(|p| p.terms.on_adventure),
@@ -172,18 +185,18 @@ impl Ways {
         }
     }
 
-    /// Whether any non-plain casting way (granted escape or retrace, printed graveyard, or
+    /// Whether any non-plain casting way (granted escape, retrace or mayhem, printed graveyard, or
     /// only one alternative cost) applies.
     #[inline]
     pub(super) fn has_extra(self) -> bool {
-        self.granted_escape | self.granted_retrace | self.printed_graveyard | self.only.is_some()
+        self.casts_from_graveyard() | self.only.is_some()
     }
 
     /// Whether a way to cast the card from a graveyard that the face or an effect gives
-    /// applies: escape, flashback, retrace or disturb.
+    /// applies: escape, flashback, retrace, mayhem or disturb.
     #[inline]
     pub(super) fn casts_from_graveyard(self) -> bool {
-        self.granted_escape | self.granted_retrace | self.printed_graveyard
+        self.granted_escape | self.granted_retrace | self.granted_mayhem | self.printed_graveyard
     }
 
     /// Whether the card may be cast only for its foretell cost
@@ -255,7 +268,9 @@ impl Ways {
 
     /// Graveyard ways for this face. A printed escape, flashback, retrace or disturb cost is a
     /// face option; the granted escape cost uses [`Castings::ESCAPE`], and the granted retrace
-    /// [`Castings::GRANTED_RETRACE`]. Each can be combined with the face's additional costs.
+    /// [`Castings::GRANTED_RETRACE`]. Granted mayhem, whose cost is the face's mana cost, uses
+    /// [`Castings::GRANTED_MAYHEM`], and a face with no mana cost is not cast for it (see
+    /// CR 118.6). Each can be combined with the face's additional costs.
     ///
     /// Granted retrace pays the face's mana cost, or an alternative cost the face lists, as
     /// the retrace a face prints does (see CR 702.81a): "Casting a spell using its retrace
@@ -274,6 +289,9 @@ impl Ways {
         let retrace = self.granted_retrace.then(|| {
             option_sets::<false>(face, false, || false, |_| false).map(Castings::with_retrace)
         });
+        let mayhem = (self.granted_mayhem && face.has_mana_cost).then(|| {
+            option_sets::<false>(face, true, || false, |_| false).map(Castings::with_mayhem)
+        });
         let printed = self
             .printed_graveyard
             .then(|| option_sets::<true>(face, false, || false, meets_condition));
@@ -281,6 +299,7 @@ impl Ways {
             .into_iter()
             .flatten()
             .chain(retrace.into_iter().flatten())
+            .chain(mayhem.into_iter().flatten())
             .chain(printed.into_iter().flatten())
     }
 }
@@ -298,6 +317,7 @@ pub(super) fn disturbed(ways: Ways) -> Ways {
         plain: false,
         granted_escape: false,
         granted_retrace: false,
+        granted_mayhem: false,
         only: None,
         on_adventure: false,
         ..ways
@@ -358,37 +378,6 @@ fn free_by_rule_mode<L: Layout, const AS_INSTANT: bool>(
     })
 }
 
-/// Whether the card in `slot` is a card in a graveyard that an effect gives escape.
-fn has_granted_escape<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    s.card_in(s.object_ref(slot), Graveyard)
-        .is_some_and(|card| s.escape_from(t, card).is_some())
-}
-
-/// Whether the card in `slot` is a card in a graveyard that an effect gives retrace now.
-fn has_granted_retrace<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    s.card_in(s.object_ref(slot), Graveyard)
-        .is_some_and(|card| s.retrace_from(t, card).is_some())
-}
-
-/// Notes that the static ability that gives the card in `slot` escape did what it says, as the
-/// card is cast for it ([`crate::coverage`]).
-#[allow(
-    clippy::disallowed_methods,
-    reason = "marks the escape ability covered, by its place on the granting permanent's face"
-)]
-pub(in crate::casting) fn hit_granted_escape<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-) {
-    if let Some(card) = s.card_in(s.object_ref(slot), Graveyard)
-        && let Some(reach) = s.escape_from(t, card)
-    {
-        let face = s.definition(reach.source).face(t);
-        crate::coverage::hit(&face.abilities[usize::from(reach.ability)]);
-    }
-}
-
 /// Whether the face's own permission to cast it from its graveyard using the casting option of
 /// kind `kind` ("You may cast this card from your graveyard using its blitz ability.") is what
 /// a cast for that option relies on; notes the permission as done ([`crate::coverage`]).
@@ -403,25 +392,6 @@ pub(in crate::casting) fn uses_self_cast_permission(face: &Face, kind: OptionKin
         crate::coverage::hit(ability);
     }
     permission.is_some()
-}
-
-/// Notes that the static ability that gives the card in `slot` retrace did what it says, as the
-/// card is cast for it ([`crate::coverage`]).
-#[allow(
-    clippy::disallowed_methods,
-    reason = "marks the retrace ability covered, by its place on the granting permanent's face"
-)]
-pub(in crate::casting) fn hit_granted_retrace<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-) {
-    if let Some(card) = s.card_in(s.object_ref(slot), Graveyard)
-        && let Some(reach) = s.retrace_from(t, card)
-    {
-        let face = s.definition(reach.source).face(t);
-        crate::coverage::hit(&face.abilities[usize::from(reach.ability)]);
-    }
 }
 
 /// Which graveyard permissions this card may use: a permanent's permission, a printed
@@ -518,7 +488,7 @@ pub(super) fn cast_sources<L: Layout>(
         }
     }
     if s.reaches_elsewhere() {
-        cards |= granted_escape_sources(s, t, player);
+        cards |= granted::sources(s, t, player);
     }
     if t.can_any(ELSEWHERE) {
         cards |= graveyard_sources(s, t, player);
@@ -582,18 +552,6 @@ fn library_top_permits<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, fac
         })
 }
 
-/// The cards in `player`'s graveyard that an effect gives escape or retrace.
-#[cold]
-#[inline(never)]
-fn granted_escape_sources<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-) -> Bitboard<L::Slot> {
-    s.zone(ZoneKey::Of(player, Zone::Graveyard))
-        .filter(|slot| has_granted_escape(s, t, slot) || has_granted_retrace(s, t, slot))
-}
-
 /// The cards in `player`'s graveyard that could be cast for their printed escape or
 /// flashback cost, their own static ability, or a permanent's permission, and the top card of
 /// their library if a rule change lets them cast it.
@@ -649,7 +607,7 @@ pub fn castable_from_graveyard<L: Layout>(
         }
     }
     if s.reaches_elsewhere() {
-        cards |= granted_escape_sources(s, t, player);
+        cards |= granted::sources(s, t, player);
     }
     if t.can(Capability::GraveyardCasts) {
         cards |= printed_graveyard_sources(s, t, player);
@@ -677,6 +635,9 @@ pub fn castable_from_graveyard<L: Layout>(
     }
     if !t.rules_of(RuleKind::PlayLandsFrom).is_empty() {
         cards |= land::rule_lands(s, t, player) & graveyard;
+    }
+    if t.changes_land_plays() {
+        cards |= land::self_permitted_lands(s, t, player);
     }
     cards
 }

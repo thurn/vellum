@@ -525,9 +525,11 @@ impl Ability {
                     | AbilityKind::Mana
                     | AbilityKind::Activated
             ) || matches!(self.kind, AbilityKind::Static) && self.rule.is_some()
-                || self.acts_from_opening_hand(),
-            "only a triggered, activated or mana ability, a rule change or a replacement has a \
-             condition"
+                || self.acts_from_opening_hand()
+                || self.self_cast_zone().is_some()
+                || self.self_play_zone().is_some(),
+            "only a triggered, activated or mana ability, a rule change, a replacement or a \
+             permission to play its own card has a condition"
         );
         Ability {
             condition: Some(condition),

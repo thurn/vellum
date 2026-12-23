@@ -19,6 +19,7 @@ from .cards import listed
 from .casting_facts import (
     FACE_DOWN_KEYWORDS,
     FACE_DOWN_WARD,
+    GRANTED_MAYHEM,
     GRANTED_RETRACE,
     face_down_keyword,
 )
@@ -687,6 +688,8 @@ def spell_cast(cards: Cards, card: str, face: int, costs: int) -> SpellCast:
     if costs == FREE:
         # The regular spell ability opens XMage's alternative-cost menu.
         return SpellCast(name, name, face, costs)
+    if costs == GRANTED_MAYHEM:
+        return SpellCast(name + SPELL_SUFFIX["Mayhem"], name, face, 0)
     if costs & GRANTED_RETRACE == GRANTED_RETRACE or any(
         costs & (1 << cast(int, o["bit"])) and o["keyword"] in ("Retrace", "Disturb")
         for o in cards.casting(card, face)

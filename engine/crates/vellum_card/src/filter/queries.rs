@@ -611,6 +611,25 @@ impl Filter {
         }
     }
 
+    /// The zone a spell is cast from, as "spells you cast from your graveyard" asks, itself or
+    /// in a conjunction: [`Filter::InZone`] in the `spells` of a [`crate::Governed::SpellCosts`],
+    /// which means the caster's own zone.
+    pub const fn cast_zone(&self) -> Option<crate::Zone> {
+        if let Filter::InZone(zone) = self {
+            return Some(*zone);
+        }
+        if let Filter::All(filters) = self {
+            let mut i = 0;
+            while i < filters.len() {
+                if let Some(zone) = filters[i].cast_zone() {
+                    return Some(zone);
+                }
+                i += 1;
+            }
+        }
+        None
+    }
+
     /// Whether this asks what a spell or ability targets ([`Filter::Targets`]), itself or
     /// through a filter it is made of. The caller passes the slot of the filter's source as
     /// X, for "this creature".

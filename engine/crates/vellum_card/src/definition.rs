@@ -15,6 +15,14 @@ pub enum Shape {
     #[default]
     Single,
     Transforming,
+    /// A modal double-faced card: either face can be cast or, as a land, played
+    /// ([CR 712.8b]): "A player casting a modal double-faced card or a copy of a modal
+    /// double-faced card as a spell chooses which face they are casting before putting it onto
+    /// the stack." Only that face says whether it may be cast ([`Shape::can_cast_back`]). Each
+    /// face has its own mana cost and mana value, and off the stack and the battlefield the
+    /// card has only its front face's characteristics. An effect can transform the permanent.
+    ///
+    /// [CR 712.8b]: https://yawgatog.com/resources/magic-rules/#R7128b
     Modal,
     Split {
         fuse: bool,

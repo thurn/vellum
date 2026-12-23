@@ -4,7 +4,7 @@
 use vellum_card::{Amount, CastingOption, CostAction, CostPart, Measure};
 use vellum_engine::card::{
     Ability, AbilityKind, Behavior, CardDef, Cost, Effect, Face, FaceIx, Keywords, ManaColor,
-    ManaCost, Players, Rewrite, Supertypes, TriggerEvent, Types,
+    ManaCost, Objects, Players, Rewrite, Supertypes, TriggerEvent, Types,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{TurnStep, Zone};
@@ -136,10 +136,18 @@ impl Place {
     /// The places a scenario of `def` starts from.
     pub(super) fn of(def: &'static CardDef) -> Vec<Place> {
         let mut places = vec![Place::Hand, Place::Battlefield(FaceIx::FRONT)];
+        // A modal double-faced card has its back face up when its own ability transforms it.
+        let transforms = || {
+            let turns = |e: &Effect| matches!(*e, Effect::Transform(Objects::This));
+            (def.front().abilities.iter())
+                .flat_map(super::instructions)
+                .any(|(effect, _)| effect.any(&turns))
+        };
         if matches!(
             def.shape,
             vellum_card::definition::Shape::Transforming | vellum_card::definition::Shape::Flip
-        ) {
+        ) || def.shape == vellum_card::definition::Shape::Modal && transforms()
+        {
             places.push(Place::Battlefield(FaceIx::BACK));
         }
         places.push(Place::Graveyard);

@@ -100,6 +100,37 @@ impl Ability {
         }
     }
 
+    /// "You may play this card from your graveyard" (or the other named zone), of a land card:
+    /// permission to play it from `zone` as a land play ([CR 116.2a]): "To play a land, a
+    /// player puts that land onto the battlefield from the zone it was in (usually that
+    /// player’s hand)." It changes no timing and no number of land plays.
+    /// [`Ability::only_if`] restricts it to positions where a condition holds.
+    ///
+    /// [CR 116.2a]: https://yawgatog.com/resources/magic-rules/#R1162a
+    pub const fn play_self_from(zone: Zone) -> Ability {
+        Ability {
+            of_kind: OfKind::PlaySelfFrom(zone),
+            zones: ZoneSet::of(zone),
+            ..Ability::of(AbilityKind::Static)
+        }
+    }
+
+    /// Mayhem without a cost ([CR 702.187c]): "“Mayhem” without a cost means “You may play this
+    /// card from your graveyard if you discarded it this turn.”"
+    ///
+    /// [CR 702.187c]: https://yawgatog.com/resources/magic-rules/#R702187c
+    pub const MAYHEM_LAND: Ability =
+        Ability::play_self_from(Zone::Graveyard).only_if(&Condition::DISCARDED_THIS_TURN);
+
+    /// The zone from which this ability lets its own land card be played.
+    pub const fn self_play_zone(&self) -> Option<Zone> {
+        if let OfKind::PlaySelfFrom(zone) = self.of_kind {
+            Some(zone)
+        } else {
+            None
+        }
+    }
+
     /// The zone and the casting option of [`Ability::cast_self_using`].
     pub const fn self_cast_using(&self) -> Option<(Zone, OptionKind)> {
         if let OfKind::CastSelfUsing(zone, option) = self.of_kind {

@@ -626,6 +626,7 @@ pub(in crate::derive) fn open_recipe(
         }
         Recipe::Escape => new("cast a spell with granted escape").granted_escape(),
         Recipe::Retrace => new("cast a permanent card with granted retrace").granted_retrace(),
+        Recipe::Mayhem => new("discard a card and cast it with granted mayhem").granted_mayhem(),
         Recipe::PermitFromGraveyard(ability) => super::permits::from_graveyard(def, place, ability),
         Recipe::PermitFromExile => super::permits::from_exile(def, place, false),
         Recipe::PermitFromExileNextTurn => super::permits::from_exile(def, place, true),

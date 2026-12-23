@@ -227,43 +227,17 @@ impl Scope<'_> {
             {
                 return Err(Malformed::OffBattlefieldSelfStatic);
             }
-            let checked = match modification {
-                Modification::LoseAbility(ability) => {
-                    if matches!(layer.affected, Objects::This)
-                        && ability.index() < self.face.abilities.len()
-                    {
-                        Ok(())
-                    } else {
-                        Err(Malformed::Lost)
-                    }
+            // An ability lost by its place on the face is checked against the face.
+            let checked = if let Modification::LoseAbility(ability) = modification {
+                if matches!(layer.affected, Objects::This)
+                    && ability.index() < self.face.abilities.len()
+                {
+                    Ok(())
+                } else {
+                    Err(Malformed::Lost)
                 }
-                modification @ (Modification::Control
-                | Modification::AddTypes(_)
-                | Modification::AddSupertypes(_)
-                | Modification::RemoveTypes(_)
-                | Modification::SetTypes(_)
-                | Modification::AddSubtypeWord(_)
-                | Modification::SetSubtypeWord(_)
-                | Modification::SetLandTypeWords(_)
-                | Modification::AddKeywords(_)
-                | Modification::Grant(_)
-                | Modification::DefinePt { .. }
-                | Modification::ModifyPt(..)
-                | Modification::ModifyPtBy { .. }
-                | Modification::LoseAllAbilities
-                | Modification::LoseKeywords(_)
-                | Modification::CantHaveKeywords(_)
-                | Modification::SetColorWords(_)
-                | Modification::AddColorWords(_)
-                | Modification::Chosen { .. }
-                | Modification::SetBasePt(..)
-                | Modification::SwitchPt
-                | Modification::AddProtection(_)
-                | Modification::GrantEscape
-                | Modification::GrantRetrace
-                | Modification::AddEveryBasicLandType
-                | Modification::AddEveryCreatureType
-                | Modification::Lend(_)) => self.modification(modification),
+            } else {
+                self.modification(modification)
             };
             modifications = both(modifications, checked);
             i += 1;

@@ -488,8 +488,21 @@ impl Ctx {
         } else {
             self.noun(spells, Kind::Spell)
         };
+        // "Spells you cast from your graveyard": the zone follows the caster.
+        let from = match spells.cast_zone() {
+            None => String::new(),
+            Some(crate::Zone::Exile) => "from exile".to_owned(),
+            Some(zone) => {
+                let whose = self.possessive(players);
+                format!("from {whose} {}", super::filters::zone_name(zone))
+            }
+        };
+        let cast = [cast, from];
+        let cast: Vec<&str> = (cast.iter().map(String::as_str))
+            .filter(|part| !part.is_empty())
+            .collect();
         if !cast.is_empty() {
-            noun.prepend_suffix(cast);
+            noun.prepend_suffix(cast.join(" "));
         }
         match change {
             SpellCost::More(n) => {

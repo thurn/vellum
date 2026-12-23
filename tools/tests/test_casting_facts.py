@@ -6,6 +6,7 @@ from vellum_tools.casting_facts import (
     ESCAPE,
     FACE_DOWN,
     FREE,
+    GRANTED_MAYHEM,
     GRANTED_RETRACE,
     GRAVEYARD_KEYWORDS,
     OPTION_KEYWORDS,
@@ -52,6 +53,11 @@ def test_cards_read_the_casting_facts_of_a_face() -> None:
 def test_granted_retrace_sets_both_rule_bits() -> None:
     assert GRANTED_RETRACE == FREE | ESCAPE
     assert GRANTED_RETRACE not in (FREE, ESCAPE)
+
+
+def test_granted_mayhem_has_a_bit_of_its_own() -> None:
+    assert GRANTED_MAYHEM & GRANTED_RETRACE == 0
+    assert GRANTED_MAYHEM == 1 << 5
 
 
 def test_every_keyword_fact_names_a_keyword_the_dump_writes() -> None:

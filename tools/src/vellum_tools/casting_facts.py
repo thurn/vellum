@@ -16,6 +16,8 @@ Json = dict[str, object]
 FREE = 1 << 6
 ESCAPE = 1 << 7
 GRANTED_RETRACE: int = FREE | ESCAPE
+# The mayhem an effect grants, whose cost is the card's mana cost.
+GRANTED_MAYHEM = 1 << 5
 
 # The scenario wire value of Vellum's FaceIx::DOWN.
 FACE_DOWN = 255

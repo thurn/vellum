@@ -249,6 +249,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::AddProtection(_)
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
         | LayerChange::AddEveryCreatureType
         | LayerChange::Lend { .. }) => Ok(change),
@@ -352,6 +353,7 @@ fn read<L: Layout>(
         | Modification::AddProtection(_)
         | Modification::GrantEscape
         | Modification::GrantRetrace
+        | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
         | Modification::AddEveryCreatureType
         | Modification::Lend(_) => {
@@ -409,6 +411,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::AddProtection(_)
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
         | LayerChange::AddEveryCreatureType
         | LayerChange::Lend { .. } => {}
@@ -496,11 +499,8 @@ fn modify<L: Layout>(
         // effects, and effects that say an object can't have an ability are applied."
         LayerChange::AddKeywords(k) => d.keywords = d.keywords.union(k),
         LayerChange::AddProtection(colors) => d.protection = d.protection.union(colors),
-        // see CR 702.138a: escape "functions while the card with escape is in a player's
-        // graveyard", so a permanent that has it gets nothing a rule reads.
-        // Retrace, like escape, functions only while the card is in a graveyard (see
-        // CR 702.81a).
-        LayerChange::GrantEscape | LayerChange::GrantRetrace => {}
+        // Escape (see CR 702.138a), retrace and mayhem work only from a graveyard.
+        LayerChange::GrantEscape | LayerChange::GrantRetrace | LayerChange::GrantMayhem => {}
         LayerChange::Grant(..) | LayerChange::Lend { .. } => {
             unreachable!("applied by `apply_to_members`")
         }

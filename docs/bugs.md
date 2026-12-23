@@ -23,6 +23,7 @@ fixed in the same session. Newest first.
   and no entry can allow a card to name every opponent where Oracle names one.
   The `rulings` check refuses a ruling skipped as untestable because games have
   two players or no commander.
+
 - **A shortcut proposal ran without asking a player who could only pass.** The
   session answered "Accept" for them, as if answering a proposal were a
   priority, so a loop could end the game with nothing shown to the player it

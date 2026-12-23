@@ -100,6 +100,7 @@ pub(in crate::derive) enum Recipe {
     ExileCreature,
     Escape,
     Retrace,
+    Mayhem,
     PermitFromGraveyard(Option<u8>),
     PermitFromExile,
     /// The card's controller uses a permission for a card it exiled in their next turn.

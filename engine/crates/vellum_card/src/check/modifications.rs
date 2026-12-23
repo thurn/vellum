@@ -191,6 +191,7 @@ impl Scope<'_> {
                 | Modification::AddProtection(_)
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
+                | Modification::GrantMayhem
                 | Modification::AddEveryBasicLandType
                 | Modification::AddEveryCreatureType
                 | Modification::Lend(_) => self.modification(&modifications[i]),
@@ -268,6 +269,7 @@ impl Scope<'_> {
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType => Ok(()),
             Modification::Chosen { .. } => Err(Malformed::ChosenColor),

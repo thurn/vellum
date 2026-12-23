@@ -108,6 +108,7 @@ fn numbers() {
         (Capability::ExcessDamage, 135),
         (Capability::ReadsUnspentMana, 136),
         (Capability::Mayhem, 137),
+        (Capability::AbilityTriggers, 138),
         (Capability::PlayedFromElsewhere, 139),
         (Capability::TurnsBegun, 140),
     ];
@@ -448,6 +449,19 @@ fn casting_values() {
     assert_eq!(
         retrace.bits(),
         Castings::FREE.bits() | Castings::ESCAPE.bits()
+    );
+
+    // The granted mayhem has a bit of its own, below the two that saved scenarios hold.
+    let mayhem = Castings::GRANTED_MAYHEM;
+    assert!(mayhem.has_granted_mayhem() && !mayhem.is_free() && !mayhem.escapes());
+    assert!(!mayhem.retraces() && !retrace.has_granted_mayhem());
+    assert_eq!(
+        (
+            mayhem.bits(),
+            Castings::FREE.bits(),
+            Castings::ESCAPE.bits()
+        ),
+        (1 << 5, 1 << 6, 1 << 7)
     );
 
     let plain = Permission::new(Seat::P1);

@@ -48,6 +48,9 @@ pub(super) enum OfKind {
     CantSpendMana,
     /// Static abilities: permission to cast this card from the named zone.
     CastSelfFrom(Zone),
+    /// Static abilities of a land card: "you may play this card from [zone]"
+    /// ([`Ability::play_self_from`]).
+    PlaySelfFrom(Zone),
     /// Static abilities: the affinity keyword, whose rule change is the ability's own
     /// ([`Ability::affinity`]).
     Affinity,
@@ -145,6 +148,7 @@ impl OfKind {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::CastSelfFrom(_)
+            | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
@@ -202,6 +206,7 @@ impl Ability {
         match self.of_kind {
             OfKind::CastSelfFrom(zone) => Some(zone),
             OfKind::None
+            | OfKind::PlaySelfFrom(_)
             | OfKind::CostLessBy(_)
             | OfKind::Channel(_)
             | OfKind::Cycling
@@ -281,6 +286,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::CastSelfFrom(_)
+            | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
@@ -383,6 +389,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::CastSelfFrom(_)
+            | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
@@ -440,6 +447,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::CastSelfFrom(_)
+            | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
@@ -504,6 +512,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::CastSelfFrom(_)
+            | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
@@ -606,6 +615,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::CastSelfFrom(_)
+            | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
@@ -644,6 +654,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::CastSelfFrom(_)
+            | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
@@ -686,6 +697,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::CastSelfFrom(_)
+            | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Toxic(_)
             | OfKind::SplitSecond
@@ -728,6 +740,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::CastSelfFrom(_)
+            | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Toxic(_)
             | OfKind::SplitSecond

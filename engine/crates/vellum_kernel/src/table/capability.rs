@@ -247,8 +247,6 @@ pub enum Capability {
     /// permanent, the rows of the table of grants it has (`vellum_rules`' `trigger`), for the
     /// kinds those abilities listen to ([`super::GameTable::listens_granted`]).
     GrantsTriggers,
-    /// A trigger listens for another ability triggering (see CR 603.3b).
-    AbilityTriggers,
     /// A card has a dies, leaves-the-battlefield or leaves-a-graveyard trigger, which is
     /// matched before the objects move (see CR 603.10a).
     LooksBackOnLeaving,
@@ -546,6 +544,8 @@ pub enum Capability {
     /// A card asks whether a player discarded it this turn ([`Condition::YouDiscarded`]), as
     /// mayhem does, so each discarded card remembers its discarder ([`crate::Memo::DiscardedOn`]).
     Mayhem,
+    /// A trigger listens for another ability triggering (see CR 603.3b).
+    AbilityTriggers,
     /// A card asks whether a player played a land or cast a spell from anywhere other than
     /// their hand this turn, so the Trackers store keeps a flag of each player's for the turn
     /// ([`crate::trackers::TurnFlag::PlayedFromElsewhere`]).

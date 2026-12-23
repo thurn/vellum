@@ -65,8 +65,7 @@ pub fn start<L: Layout>(
     crate::game::designations::check_permanents(game.state, game.table, game.sink)
 }
 
-/// Starts one continuous effect of what is resolving that changes each of `permanents` in
-/// the layers of its parts `changes`
+/// Starts one continuous effect that changes `permanents` in the layers of its parts `changes`
 /// (see [CR 611.2c](https://yawgatog.com/resources/magic-rules/#R6112c)): "the set of objects it
 /// affects is determined when that continuous effect begins. After that point, the set won't
 /// change." Each group that can gain the same keywords shares one timestamp across layers
@@ -284,6 +283,7 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::AddProtection(_)
             | Modification::GrantEscape
             | Modification::GrantRetrace
+            | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
             | Modification::AddEveryCreatureType
             | Modification::Lend(_)) => {

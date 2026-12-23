@@ -51,6 +51,7 @@ impl Ability {
             | OfKind::Escape
             | OfKind::CantSpendMana
             | OfKind::CastSelfFrom(_)
+            | OfKind::PlaySelfFrom(_)
             | OfKind::Affinity
             | OfKind::Toxic(_)
             | OfKind::SplitSecond

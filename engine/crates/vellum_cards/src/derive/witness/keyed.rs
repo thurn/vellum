@@ -204,6 +204,13 @@ pub(super) fn keyed_witnesses(def: &CardDef) -> Vec<&'static Witness> {
     if harmonizes {
         found.push(&CREATURE_TO_TAP);
     }
+    // Mayhem without a cost: the discarded land is played from the graveyard (CR 702.187c).
+    if (def.faces.iter())
+        .flat_map(|face| face.abilities)
+        .any(|ability| ability.self_play_zone().is_some())
+    {
+        found.push(&HAND_DISCARDED);
+    }
     let keywords =
         def.faces
             .iter()

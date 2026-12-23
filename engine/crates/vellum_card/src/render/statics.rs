@@ -76,6 +76,10 @@ impl Ctx {
             (None, format!("bands with other {noun}"))
         } else if ability.forbids_spending_mana() {
             (None, "you can't spend mana to cast this spell".to_owned())
+        } else if ability.self_play_zone() == Some(Zone::Graveyard)
+            && ability.condition() == Some(&Condition::DISCARDED_THIS_TURN)
+        {
+            (None, super::card::MAYHEM_LAND.to_owned())
         } else if let Some(text) = super::card::self_cast_line(ability) {
             (ability.condition().copied(), text)
         } else if ability.permits_cast_while_searching() {

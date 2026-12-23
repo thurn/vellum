@@ -9,6 +9,7 @@ import pytest
 
 from vellum_tools import card_store, forge, xmage_export, xmage_java
 from vellum_tools.card_facts import ESCAPE, FACE_DOWN, FREE, Json
+from vellum_tools.casting_facts import GRANTED_MAYHEM
 
 
 @dataclass(frozen=True)
@@ -317,6 +318,32 @@ def test_an_alternate_face_uses_its_own_casting_cost_bits() -> None:
     exported, skipped = forge.export([entry], card_store.STORE)
     assert not skipped
     assert cast(list[Json], exported[0]["steps"])[0]["cost"] == "Kicker"
+
+
+def test_granted_mayhem_selects_the_graveyard_spell_ability() -> None:
+    name = "Grizzly Bears"
+    case = CastingCase(
+        name,
+        name,
+        (name,),
+        "Single",
+        0,
+        ("Forest",) * 2,
+        name + " with Mayhem",
+        cost="Mayhem",
+    )
+    entry = scenario(case)
+    player = cast(list[Json], cast(Json, entry["setup"])["players"])[0]
+    player["hand"] = []
+    player["graveyard"] = [name]
+    cast(list[Json], entry["actions"])[0]["costs"] = GRANTED_MAYHEM
+    faces = xmage_java.Faces.load(card_store.STORE, [name])
+    java = xmage_export.export_one(entry, 1, faces, {name, "Forest"})
+    assert java.unsupported is None
+    assert any(f'"{name} with Mayhem"' in line for line in java.body)
+    exported, skipped = forge.export([entry], card_store.STORE)
+    assert not skipped
+    assert cast(list[Json], exported[0]["steps"])[0]["cost"] == "Mayhem"
 
 
 @pytest.mark.parametrize("costs", [1, ESCAPE], ids=["printed", "granted"])

@@ -6,8 +6,8 @@ use crate::state::{State, Zone};
 use crate::table::GameTable;
 
 /// Marks the abilities that let a card be cast from a graveyard as exercised, for the
-/// generated-scenario coverage check: the escape it has or was granted, and the retrace it was
-/// granted.
+/// generated-scenario coverage check: the escape it has or was granted, and the retrace or
+/// mayhem it was granted.
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face being cast (see CR 709.3b)"
@@ -23,7 +23,7 @@ pub(super) fn hit_graveyard_cast_coverage<L: Layout>(
 ) {
     if escaped {
         if costs.escapes() {
-            super::super::legal::hit_granted_escape(s, t, slot);
+            super::super::legal::hit_granted(s, t, slot, costs);
         } else {
             let face = s.copiable(slot).turned(t, face).face(t);
             if let Some(ability) = face.abilities.iter().find(|ability| ability.is_escape()) {
@@ -31,7 +31,7 @@ pub(super) fn hit_graveyard_cast_coverage<L: Layout>(
             }
         }
     }
-    if costs.retraces() && from == Zone::Graveyard {
-        super::super::legal::hit_granted_retrace(s, t, slot);
+    if (costs.retraces() || costs.has_granted_mayhem()) && from == Zone::Graveyard {
+        super::super::legal::hit_granted(s, t, slot, costs);
     }
 }

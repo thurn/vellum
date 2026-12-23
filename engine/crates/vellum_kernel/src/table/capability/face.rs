@@ -495,6 +495,8 @@ pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
                 modification
             {
                 found | Capability::ClassProtection.bit()
+            } else if let Modification::GrantMayhem = modification {
+                found | Capability::Mayhem.bit()
             } else {
                 found
             }

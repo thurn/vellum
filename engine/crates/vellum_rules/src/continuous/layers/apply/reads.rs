@@ -165,6 +165,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::AddProtection(_)
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
+        | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
         | LayerChange::AddEveryCreatureType
         | LayerChange::Lend { .. } => return Characteristics::NONE,
