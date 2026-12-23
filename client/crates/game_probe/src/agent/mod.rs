@@ -4,6 +4,7 @@ mod asking;
 mod cards;
 pub mod controls;
 pub mod face_check;
+mod hand;
 mod heading;
 mod report;
 mod rows;
@@ -14,6 +15,7 @@ pub mod steps;
 
 pub use asking::{asking_card, asking_control, bare_words};
 pub use cards::{FaceRetention, bare_copies, blank_cards};
+pub use hand::hand_covered;
 pub use heading::heading_sizes;
 pub use report::print_fault;
 pub use rows::row_overlaps;
@@ -58,6 +60,7 @@ pub fn check_with(
     }
     faults.extend(row_overlaps(frame, context));
     faults.extend(stack_covered(frame, context));
+    faults.extend(hand_covered(frame, context));
     faults.extend(asking_card(frame, context));
     faults.extend(asking_control(frame, context));
     faults.extend(bare_words(frame, context));

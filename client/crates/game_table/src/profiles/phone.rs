@@ -48,7 +48,7 @@ use crate::table::{
 };
 use kit_base::data::Card;
 use kit_base::data::profiles::{
-    Banded, BandedRows as Rows, Bands, ProfileData, Row, SlotName, TrayTuning,
+    Banded, BandedRows as Rows, Bands, ProfileData, Region, Row, SlotName, TrayTuning,
 };
 use kit_base::geometry::Band;
 use kit_scene::hit::CELL;
@@ -354,7 +354,14 @@ pub(super) fn tray_in(
     let phase = phase_slot.map_or(0.0, |spec| {
         spec.max_width.unwrap_or(0.0) + spec.inset[1] + shape.gap
     });
-    let top = bands.opponent_back.top + shape.inset;
+    // Held upright, the phone stands the prompt's "View Battlefield" button under the opponent's
+    // hand (`prompt.browser`, placed in the safe area), so the cards start under the button.
+    let toggle = (profile.slots.get(&SlotName::PromptBrowser))
+        .filter(|spec| spec.region == Region::SafeArea)
+        .map_or(0.0, |spec| {
+            window.safe_area.top + spec.inset[0] + spec.max_height.unwrap_or(0.0)
+        });
+    let top = bands.opponent_back.top.max(toggle) + shape.inset;
     let foot = bands.middle.bottom() + shape.inset;
     // The prompt's buttons stand on the dock's line while it holds cards up (`prompts::bar`):
     // the strip's middle, or over the top of the hand where it reaches higher. A hand with more

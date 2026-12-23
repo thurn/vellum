@@ -8,6 +8,7 @@ use kit_ui::input::Rect;
 use kit_ui::widgets::{button, primary};
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{PromptView, Purpose};
+use vellum_protocol::protocol::Side;
 
 use super::Message;
 use crate::hud::HudIn;
@@ -34,7 +35,8 @@ pub(super) fn toggle(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> 
 
 /// The slot of the chooser's toggle, the top of the toggle in it and the toggle's height: at
 /// least the touch target tall, above the desktop's card tray where the tray reaches into the
-/// slot, and under the phone pager's strip of opponent badges.
+/// slot, and under the phone pager's strip of opponent badges. The phone's slot stands under the
+/// backs of the opponent's hand, so that they can be counted while the toggle is up.
 pub(super) fn place(input: &HudIn<'_>) -> Option<(Rect, f32, f32)> {
     let slot = input.profile.slot(SlotName::PromptBrowser)?.rect;
     let height = slot.height.max(input.profile.data().checks.target_points);
@@ -48,12 +50,23 @@ pub(super) fn place(input: &HudIn<'_>) -> Option<(Rect, f32, f32)> {
             y = (tray.y - height - space::S).max(input.window.safe_area.top + space::S);
         }
     }
+    // The phone's line for the opponent's companion stands where the toggle would, and is pressed
+    // too, so the toggle stands over it instead, on the opponent's hand.
+    if input.profile.data().hud.floating_prompt.is_some()
+        && input
+            .view
+            .is_some_and(|view| view.players.at(Side::OPPONENT).companion.is_some())
+        && let Some(line) = input.profile.companion(Side::OPPONENT)
+        && kit_scene::hit::intersection(line, Rect { y, height, ..slot }).is_some()
+    {
+        y = line.y - height;
+    }
     // The phone pager's strip of opponent badges fills the slot's row from the first badge
     // to the menu, so the toggle stands under the strip, at the slot's right. A badge grows
     // down with a larger text size, about as much as the text does.
     let pager_foot = input.pager.and_then(|pager| {
         (pager.badges.iter())
-            .filter(|(side, _)| *side != vellum_protocol::protocol::Side::YOU)
+            .filter(|(side, _)| *side != Side::YOU)
             .map(|(_, badge)| badge.y + badge.height * input.font_scale.max(1.0))
             .reduce(f32::max)
     });

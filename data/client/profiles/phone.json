@@ -297,7 +297,8 @@
       "region": "above_viewer_rows"
     },
     "prompt.catalog": {
-      "region": "catalog"
+      "region": "catalog",
+      "inset": [29, 0, 0, 0]
     },
     "divide.edge": {
       "region": "safe_area"
@@ -313,12 +314,12 @@
       "max_width": 52
     },
     "prompt.browser": {
-      "region": "opponent_strip",
-      "inset": [0, 52, 0, 0],
+      "region": "safe_area",
+      "inset": [33, 60, 0, 0],
       "max_width": 110,
       "max_height": 40,
       "align_x": "end",
-      "align_y": "center"
+      "align_y": "start"
     },
     "prompt.graveyards": {
       "region": "middle",
