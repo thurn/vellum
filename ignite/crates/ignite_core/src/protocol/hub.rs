@@ -391,6 +391,10 @@ pub struct LandedCommit {
     /// a newer tip than that (see [`LandedWork::gated_base`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub gated_base: Option<Commit>,
+    /// When the landing that recorded the commit happened, which tells apart two landings of
+    /// one ticket. A hub that does not report it leaves it out.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub landed_at: Option<Timestamp>,
 }
 
 /// The requested commits that a ticket's landing recorded; a commit no landing recorded, such

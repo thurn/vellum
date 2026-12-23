@@ -85,6 +85,7 @@ pub(crate) fn landings(
                             .as_deref()
                             .map(|base| parse("gated_base", base))
                             .transpose()?,
+                        landed_at: Some(parse("landed_at", at)?),
                     },
                     at.clone(),
                 ))

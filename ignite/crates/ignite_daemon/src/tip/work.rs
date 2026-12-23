@@ -5,8 +5,8 @@ use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
-use ignite_core::ids::{CheckName, Commit, TicketId, TreeId};
-use ignite_core::protocol::hub::IncompleteReason;
+use ignite_core::ids::{CheckName, Commit, TreeId};
+use ignite_core::protocol::hub::{IncompleteReason, LandedCommit};
 use ignite_core::protocol::{Class, Outcome};
 use ignite_core::traits::{Clock, Error, Reserve, Result};
 
@@ -564,7 +564,11 @@ pub(super) fn check_cut(
     Ok(())
 }
 
-/// Groups `commits`, oldest first, into landings by the ticket the hub says landed each one.
+/// Groups `commits`, oldest first, into landings by the ticket the hub says landed each one, and
+/// by when it landed. A ticket that was reopened can land twice in a row, and each landing has
+/// a receipt of its own: joining the two would make one landing that spans two of a train's
+/// groups, which `cut_landings` refuses.
+///
 /// Each commit no landing recorded, such as a push by hand, is a landing of its own with no
 /// ticket.
 ///
@@ -574,13 +578,13 @@ pub(super) fn check_cut(
 /// bad commit.
 pub fn ticketed_landings(ctx: &Context, commits: Vec<CommitPaths>) -> Result<Vec<TipLanding>> {
     let shas: Vec<Commit> = commits.iter().map(|c| c.commit.clone()).collect();
-    let owners: HashMap<Commit, (TicketId, Option<Commit>)> = ctx
+    let owners: HashMap<Commit, LandedCommit> = ctx
         .hub
         .landed_commits(&shas)?
         .into_iter()
-        .map(|landed| (landed.commit, (landed.ticket, landed.gated_base)))
+        .map(|landed| (landed.commit.clone(), landed))
         .collect();
-    let owner = |i: usize| owners.get(&shas[i]).map(|(ticket, _)| ticket);
+    let owner = |i: usize| owners.get(&shas[i]).map(|l| (&l.ticket, l.landed_at));
     let ends: Vec<Commit> = (0..shas.len())
         .filter(|&i| i + 1 == shas.len() || owner(i).is_none() || owner(i) != owner(i + 1))
         .map(|i| shas[i].clone())
@@ -590,8 +594,8 @@ pub fn ticketed_landings(ctx: &Context, commits: Vec<CommitPaths>) -> Result<Vec
         .map(|landing| {
             let owner = landing.commits.last().and_then(|c| owners.get(c));
             TipLanding {
-                ticket: owner.map(|(ticket, _)| ticket.clone()),
-                gated_base: owner.and_then(|(_, base)| base.clone()),
+                ticket: owner.map(|landed| landed.ticket.clone()),
+                gated_base: owner.and_then(|landed| landed.gated_base.clone()),
                 commits: landing.commits,
                 paths: landing.paths,
             }

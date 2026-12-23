@@ -924,12 +924,14 @@ impl Hub for FakeHub {
             .filter_map(|commit| {
                 landings
                     .iter()
-                    .rev()
-                    .find(|landed| landed.work.commits.contains(commit))
-                    .map(|landed| LandedCommit {
+                    .zip(0_i64..)
+                    .filter(|(landed, _)| landed.work.commits.contains(commit))
+                    .last()
+                    .map(|(landed, order)| LandedCommit {
                         commit: commit.clone(),
                         ticket: landed.ticket.clone(),
                         gated_base: landed.work.gated_base.clone(),
+                        landed_at: Some(Timestamp::from_millis(order)),
                     })
             })
             .collect())

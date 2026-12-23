@@ -489,7 +489,8 @@ fn landed_commits_are_read_without_a_token_and_a_waiting_tip_files_a_ticket() {
         .execute(
             "INSERT INTO tickets (id, title, status, created_at, created_by, updated_at, version,
                                   landed_at, landed)
-             VALUES ('tk.1', 't', 'closed', 'x', 't', 'x', 0, 'x',
+             VALUES ('tk.1', 't', 'closed', 'x', 't', 'x', 0,
+                     '2026-11-17T08:00:00.000Z',
                      '{\"commits\":[\"abcd\"],\"files\":[],\"note\":\"\"}')",
             [],
         )
@@ -503,7 +504,8 @@ fn landed_commits_are_read_without_a_token_and_a_waiting_tip_files_a_ticket() {
     assert_eq!(status, 200);
     assert_eq!(
         reply,
-        json!({"commits": [{"commit": "abcd", "ticket": "tk.1"}]})
+        json!({"commits": [{"commit": "abcd", "ticket": "tk.1",
+                            "landed_at": "2026-11-17T08:00:00.000Z"}]})
     );
 
     let waiting = json!({"commit": "abcd", "machine": "m-1", "platform": "windows",
