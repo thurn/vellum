@@ -99,10 +99,7 @@ impl<M: UnsignedNumber> RichActivation<M> {
 
     /// Calls `f` with each concrete color assignment this activation can produce. A false
     /// result stops enumeration, while an assignment that exceeds the layout returns `Full`.
-    fn each_made(
-        &self,
-        f: &mut dyn FnMut([M; KINDS]) -> Result<bool, Full>,
-    ) -> Result<bool, Full> {
+    fn each_made(&self, f: &mut dyn FnMut([M; KINDS]) -> Result<bool, Full>) -> Result<bool, Full> {
         let mut made = [M::ZERO; KINDS];
         if self.type_produced.is_zero() {
             return assign_terms(self.terms(), 0, &mut made, f);
