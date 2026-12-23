@@ -659,6 +659,21 @@ mod tests {
                         Threshold — This creature gets +2/+2.";
         assert_eq!(paragraphs(landfall, at(AbilityClass::Triggered)), 1);
         assert_eq!(paragraphs(landfall, at(AbilityClass::Static)), 1);
+        // Ward is a triggered ability where its reminder text is not printed, too, alone or
+        // in a line of keywords. A paragraph that gives ward to something is a static one.
+        let saboteur = "Menace\nWard—Discard a card.\nWhenever this creature attacks, put a \
+                        +1/+1 counter on target creature an opponent controls.";
+        assert_eq!(paragraphs(saboteur, at(AbilityClass::Triggered)), 2);
+        assert_eq!(paragraphs(saboteur, at(AbilityClass::Static)), 0);
+        for ward in ["Ward {2}", "Flying, ward {2}", "Ward—{2}, Pay 2 life."] {
+            assert_eq!(paragraphs(ward, at(AbilityClass::Triggered)), 1, "{ward}");
+        }
+        let equipment = "Equipped creature gets +2/+1, has ward {1}, and is a Knight in addition \
+                         to its other types.";
+        assert_eq!(paragraphs(equipment, at(AbilityClass::Triggered)), 0);
+        assert_eq!(paragraphs(equipment, at(AbilityClass::Static)), 1);
+        let quoted = "Other creatures you control have \"Ward—Pay 2 life.\"";
+        assert_eq!(paragraphs(quoted, at(AbilityClass::Triggered)), 0);
         // "Atop" does not start with the word "At".
         assert_eq!(
             paragraphs("Atop the library.", at(AbilityClass::Triggered)),

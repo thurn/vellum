@@ -6,6 +6,17 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A ward trigger on the stack showed the text of another ability.** Targeting
+  Sunset Saboteur put its ward trigger on the stack with the words of its attack
+  trigger. The session and the client find an ability's printed words by counting
+  the paragraphs that say a triggered ability, and
+  `is_triggered_ability_paragraph` in `vellum_protocol/src/protocol/outcome.rs`
+  knew a keyword only by the "whenever" in its reminder text. "Ward—Discard a
+  card." prints none, so it was not counted. A keyword line that lists ward now
+  counts, while a paragraph that gives ward to something does not. Guard:
+  `counts_paragraphs_as_the_ui_does` in
+  `vellum_view/src/protocol/rules_text.rs`.
+
 - **A spell was called payable when its payment had no option.** A land with
   "{1}, {T}: Add {G} for each creature you control." beside one creature that
   sacrifices itself for mana could not pay {1}{G}, but casting legality and the

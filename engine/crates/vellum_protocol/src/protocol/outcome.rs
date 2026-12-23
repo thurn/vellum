@@ -117,7 +117,8 @@ pub fn is_activated_ability_paragraph(paragraph: &str) -> bool {
 /// says one, as offspring's does, counts too, and so does one that begins with an ability word
 /// or a flavor word, as "Landfall — Whenever a land you control enters, ..." does
 /// ([CR 207.2c](https://yawgatog.com/resources/magic-rules/#R2072c)): "An ability word appears
-/// in italics at the beginning of some abilities."
+/// in italics at the beginning of some abilities." Ward counts with or without its reminder text
+/// (`lists_ward`).
 #[must_use]
 pub fn is_triggered_ability_paragraph(paragraph: &str) -> bool {
     let condition = after_label(paragraph);
@@ -129,7 +130,24 @@ pub fn is_triggered_ability_paragraph(paragraph: &str) -> bool {
             .iter()
             .any(|word| has_word(inside, word))
     });
-    lead || reminder
+    lead || reminder || lists_ward(paragraph)
+}
+
+/// Whether a printed paragraph is a keyword line that lists ward: "Ward—Discard a card.", or
+/// "Flying, ward {2}". [CR 702.21a](https://yawgatog.com/resources/magic-rules/#R70221a):
+/// "Ward is a triggered ability. Ward [cost] means “Whenever this permanent becomes the target
+/// of a spell or ability an opponent controls, counter that spell or ability unless that player
+/// pays [cost].”" A paragraph that gives ward to something, as "Equipped creature has ward {1}."
+/// does, says a static ability.
+fn lists_ward(paragraph: &str) -> bool {
+    let keywords = paragraph.split_once('(').map_or(paragraph, |(k, _)| k);
+    keywords.split(", ").any(|keyword| {
+        ["Ward", "ward"].iter().any(|word| {
+            keyword
+                .strip_prefix(word)
+                .is_some_and(|cost| cost.starts_with('—') || cost.starts_with(" {"))
+        })
+    })
 }
 
 /// The paragraph after the ability word, flavor word or anchor word it begins with ("• Khans —
