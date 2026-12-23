@@ -2763,7 +2763,11 @@ def test_an_assertion_of_the_other_player_waits_for_the_object_to_resolve() -> N
     # opponent is the next to decide. XMage ran the opponent's life assertion at the priority
     # they had with the trigger still on the stack, before the life was gained.
     priest: card_facts.Json = {"name": "Icatian Priest", "spell": True, "controller": 0}
-    trigger: card_facts.Json = {"name": "Ancient Cornucopia", "spell": False, "controller": 0}
+    trigger: card_facts.Json = {
+        "name": "Ancient Cornucopia",
+        "spell": False,
+        "controller": 0,
+    }
     position: card_facts.Json = {
         "turn": 3,
         "step": "PrecombatMain",

@@ -36,6 +36,7 @@ from typing import cast
 
 from . import (
     xmage_answer,
+    xmage_assert,
     xmage_commander,
     xmage_costs,
     xmage_devour,
@@ -81,11 +82,9 @@ from .xmage_java import (
     Export,
     Faces,
     activate_on_stack,
-    assertion_code,
     java_string,
     mode_choice,
     spell_cast,
-    outcome_lines,
     sideboard_setup_cards,
     turn_face_up_rule,
 )
@@ -478,7 +477,7 @@ class Exporter:
     def act(self, action: Json, p: Position) -> None:
         kind = cast(str, action["action"])
         if kind == "Assert":
-            self.check(cast(Json, action["assertion"]), p)
+            xmage_assert.check(self, cast(Json, action["assertion"]), p)
         elif kind == "AdvanceTo":
             self.reach(cast(int, action["turn"]), cast(str, action["step"]))
         elif kind == "Resolve":
@@ -744,39 +743,6 @@ class Exporter:
         """Queues one answer's commands. `of` names what it answers where the stack at `p` no
         longer holds it, as for a forced answer of a spell that has since resolved."""
         xmage_answer.queue_answer(self, action, p, of, enter_as_copy=enter_as_copy)
-
-    def check(self, assertion: Json, p: Position) -> None:
-        what = cast(str, assertion["assert"])
-        if what == "Decision":
-            self.export.skipped.append("Decision: Vellum's decision surface")
-            return
-        if what == "Outcome":
-            self.ending = outcome_lines(assertion, self.player)
-            return
-        if p.decider is None:
-            raise Unsupported(f"a {what} assertion after the game is over")
-        if p.kind != "Priority":
-            self.export.skipped.append(f"{what}: in the middle of a {p.kind} decision")
-            return
-        if what in ("Tapped", "ManaPool") and self.payments.left_to_xmage:
-            # XMage paid an earlier cost from sources of its own choosing, which may not be
-            # the ones Vellum tapped (Urborg and a Plains where XMage taps a Swamp and a Plains),
-            # so which permanents are tapped and how much they floated can differ.
-            self.export.skipped.append(f"{what}: after XMage chose a payment's sources")
-            return
-        if what == "PermanentState":
-            xmage_guards.refuse_copied_changeling(self, assertion)
-        code = assertion_code(assertion, self.player, self.cards)
-        who = self.retargeted or self.player(p.decider)
-        self.prepare(who, p)
-        if p.stack and self.resolver not in (None, who):
-            # XMage would run this at the priority `who` had before the object resolved.
-            self.emit(p.stack_wait(self.at(p), who))
-        self.resolver = None
-        self.emit(
-            f"runCode({java_string(what)}, {self.at(p)}, {who}, "
-            f"(info, player, game) -> {code});"
-        )
 
     def stop(self) -> None:
         """Stops at the first step after the last position that every turn has."""
