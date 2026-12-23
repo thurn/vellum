@@ -243,7 +243,12 @@ impl Checks {
         tree.select_gate_paths(ctx, &mut among, &changes, &required);
         run.out_of_scope = left_out;
         let scoped: Vec<String> = among.iter().map(|(name, _)| (*name).to_owned()).collect();
-        let (among, carried) = match carried.filter(|_| !ctx.config.gate.zero_extra_builds) {
+        // `[gate] zero_extra_builds` limits what the gate may build, not what it may carry over.
+        // From 2026-12-13 to 2026-12-22 it also turned carrying off, so every pass after a lost
+        // race judged the whole scope again: a cloud landing of an `ignite_hub` change ran the
+        // `source` family (over 400 s), a clippy build and the release family's tests in each
+        // of its eight passes, though one commit landed meanwhile touched nothing of Ignite.
+        let (among, carried) = match carried {
             Some(carried) => self.carry(ctx, tree, among, carried),
             None => (among, Vec::new()),
         };

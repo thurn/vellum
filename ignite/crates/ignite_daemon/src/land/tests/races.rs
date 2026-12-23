@@ -260,6 +260,88 @@ fn an_ignite_change_in_strict_mode_judges_again_every_family_the_tip_move_touche
     assert_eq!(judged[1].1, ["fs"]);
 }
 
+/// A cloud container's landing of an Ignite change, with the fleet's settings: verdict mode,
+/// `[gate] zero_extra_builds` and `[land] recheck_builds`. The release family `rel` and the
+/// build family `bld` read Ignite's source, as the release family and Ignite's clippy do; `src`
+/// reads every file, as the `source` family's kept listing does. The ticket edits Ignite.
+fn cloud_ignite_change() -> Arc<World> {
+    let mut world = super::release::release_world(
+        vec![
+            ("rel:smoke", vec![CORE, IGNITE_B]),
+            ("bld:core", vec![CORE, IGNITE_B]),
+            ("src:all", vec![CORE, IGNITE_B, "engine/e.rs"]),
+        ],
+        Vec::new(),
+        Vec::new(),
+    );
+    world.ctx.config.land.mode = ignite_core::config::LandMode::Verdict;
+    world.ctx.config.land.recheck_builds = true;
+    world.ctx.config.gate.zero_extra_builds = true;
+    world.ctx.machine = "cloud-cse_test".parse().unwrap();
+    world.gate.builds.lock().unwrap().push("bld");
+    world
+        .hub
+        .hub
+        .insert_ticket(super::ticket_titled("t.1", "Change Ignite"));
+    world.hold("tree-01", "t.1", "local_a", &[(CORE, "mine")]);
+    Arc::new(world)
+}
+
+const IGNITE_B: &str = "ignite/crates/ignite_core/src/b.rs";
+
+/// The comments a cloud landing posted on its ticket.
+fn comments(world: &World) -> Vec<String> {
+    use ignite_core::protocol::tickets::Operation;
+    let batches = world.hub.hub.batches();
+    batches
+        .into_iter()
+        .flat_map(|batch| batch.ops)
+        .filter_map(|op| match op {
+            Operation::Comment { text, .. } => Some(text),
+            _ => None,
+        })
+        .collect()
+}
+
+/// A cloud landing of an Ignite change once gated again in full each time the tip moved, the
+/// `source` family included: `[gate] zero_extra_builds` turned carrying off. A commit outside
+/// every family judged again on the exact tip now sends nothing back to be judged, and one
+/// under `ignite/` sends back only the release family and the build family.
+#[test]
+fn a_cloud_ignite_landing_judges_again_only_the_exact_tip_families_their_inputs_moved() {
+    let world = cloud_ignite_change();
+    lands_during_first_gate(&world, &[("engine/e.rs", "theirs")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(reply.text.contains("in pass 2 ("), "{}", reply.text);
+    assert!(reply.text.contains("carried  3 families"), "{}", reply.text);
+    let all = vec!["rel".to_owned(), "bld".to_owned(), "src".to_owned()];
+    assert_eq!(judged(&world), [(tree_path(), all.clone())]);
+    assert!(world.gate.family_runs.lock().unwrap().is_empty());
+    assert_eq!(world.git.pushes().len(), 1);
+    let posted = comments(&world);
+    assert_eq!(posted.len(), 1, "{posted:?}");
+    assert!(
+        posted[0].starts_with("Landing pass 1 (gated on the exact tip) took "),
+        "{posted:?}"
+    );
+
+    let world = cloud_ignite_change();
+    lands_during_first_gate(&world, &[(IGNITE_B, "theirs"), ("engine/e.rs", "theirs")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let judged = judged(&world);
+    assert_eq!(judged.len(), 2, "{judged:?}");
+    assert_eq!(judged[0].1, all);
+    assert_eq!(judged[1].1, ["rel", "bld"]);
+    assert!(reply.text.contains("carried  1 family"), "{}", reply.text);
+    assert_eq!(world.git.pushes().len(), 1);
+}
+
 fn tree_path() -> PathBuf {
     PathBuf::from("/ignite-test-trees/tree-01")
 }

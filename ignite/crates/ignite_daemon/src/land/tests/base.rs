@@ -670,7 +670,7 @@ fn a_cloud_landing_comments_why_each_pass_ended() {
     assert!(
         comments[0]
             .1
-            .starts_with("Landing pass 1 took 0 s and ended without landing: ")
+            .starts_with("Landing pass 1 (by verdict) took 0 s and ended without landing: ")
             && comments[0].1.contains("rebasing onto staging")
             && comments[0].1.ends_with("Pass 2 starts now."),
         "{}",

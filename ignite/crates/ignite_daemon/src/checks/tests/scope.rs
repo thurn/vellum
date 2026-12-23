@@ -239,7 +239,20 @@ fn a_change_to_one_crate_lists_only_the_families_that_read_it() {
 /// others over from the pass that passed.
 #[test]
 fn a_later_pass_judges_only_the_families_the_landed_commits_touch() {
-    let world = repository();
+    later_pass_carries(false);
+}
+
+/// `[gate] zero_extra_builds` once turned carrying off, so every pass after a lost race judged
+/// the whole scope again: in the 24 hours to 2026-12-22 8:30 PM Pacific, 20 cloud passes that
+/// the tip overtook took 5.3 hours and found nothing.
+#[test]
+fn a_later_pass_carries_families_over_with_zero_extra_builds() {
+    later_pass_carries(true);
+}
+
+fn later_pass_carries(zero_extra_builds: bool) {
+    let mut world = repository();
+    world.ctx.config.gate.zero_extra_builds = zero_extra_builds;
     listed_at_the_tip(&world);
     world
         .git

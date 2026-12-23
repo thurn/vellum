@@ -111,7 +111,7 @@ use lease::HeldLease;
 use passes::{GateHome, Passed};
 use records::{LandingRecord, RecordState, Records};
 use replies::{conflict, failed_gate, nothing_to_land, stopped};
-use timeline::Timeline;
+use timeline::{Mode, Timeline};
 
 /// The passes after which a landing gives up, so a branch that never gets a push through
 /// (the tip keeps moving, or the remote keeps answering that it moved) ends with a message.
@@ -281,7 +281,7 @@ impl Landing {
         let mut formatted: Option<Formatted> = None;
         // Checks found failing at the tip as well, left out of every later gate (see `base`).
         let mut excused = crate::checks::Excused::new();
-        let mut timeline = Timeline::start(ctx, self.gate.as_ref(), &ticket);
+        let mut timeline = Timeline::start(ctx, self.gate.as_ref(), &ticket, Mode::ExactTip);
         loop {
             timeline.next_pass(ctx, &last_cause);
             if passes >= MAX_PASSES {

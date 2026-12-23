@@ -3217,8 +3217,15 @@ families, each only when the files changed since touch its inputs. Every other
 family the change can affect is carried over from the pass that passed, as a
 verdict would be. Those families answer the question a verdict answers for any
 other change, and each commit that landed meanwhile passed its own gate; tip
-verification checks the combination. Strict mode still judges again every family
-whose inputs the files changed since touch.
+verification checks the combination. When the files changed since touch none of
+the inputs of the families to judge again, the pass runs nothing and the landing
+pushes. A build family judged again is scoped to the change's own packages, as
+in any gate, and each of its checks whose inputs the files changed since did not
+touch is answered from the result cache, so it runs only the checks that both
+the change and those files reach. Strict mode still judges again every family
+whose inputs the files
+changed since touch. `[gate] zero_extra_builds` limits what a pass may build,
+not what it carries over.
 
 On 2026-12-12 a cloud landing of an Ignite change that also edited the `script`
 check manifest started 14 gate passes in 4 hours without landing. Each pass
@@ -3227,7 +3234,18 @@ engine and client commits landed at about 30 an hour, so a pass rarely survived
 to its push. In the 7 days to 2026-12-12, 6 of the 84 tickets that landed
 Ignite's own source went through the gate, all of them in cloud containers, and
 all 6 needed more than one pass: 26 extra passes, about 11 CPU-hours and 5 hours
-of waiting.
+of waiting. From 2026-12-13 to 2026-12-22, `[gate] zero_extra_builds` also
+turned carrying off, so each later pass judged the whole scope again: in the 24
+hours to 8:30 PM Pacific on December 22, 20 cloud passes that the tip overtook
+took 5.3 hours, and one landing of an `ignite_hub` change ran the `source`
+family for over 400 seconds in each of its eight passes.
+
+A cloud session's landing posts each pass that ended without landing as a
+comment on its ticket, and the comment says whether the landing was gated on the
+exact tip or is by verdict. A pass of a landing by verdict begins with its gate
+on the branch's own base and goes on to the replay onto the tip, so its first
+pass is as long as the gate; a later pass only replays and rechecks the replay
+(see [Landing by verdict](#landing-by-verdict)).
 
 ### The gate
 

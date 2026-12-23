@@ -234,7 +234,9 @@ impl Passed {
     /// `gated`, which carried families over from this gate, with this gate's verdicts on those
     /// families added as answered from the cache, so the landing's output and the release
     /// branch's decision see every family the change can affect. A carried family whose checks
-    /// this gate left to tip verification is left there again.
+    /// this gate left to tip verification is left there again, as are its displaced catches
+    /// (the witness checks of recent fixes the gate's limits kept out) and, for a build family,
+    /// its deferred build.
     pub(super) fn merge(&self, mut gated: GateRun) -> GateRun {
         let carried: Vec<_> = self
             .gated
@@ -261,7 +263,17 @@ impl Passed {
                 gated.known_failing.push(known.clone());
             }
         }
+        for check in &self.gated.displaced_catches {
+            let carried = gated.carried.iter().any(|f| f == check.family());
+            if carried && !gated.displaced_catches.contains(check) {
+                gated.displaced_catches.push(check.clone());
+            }
+        }
         for family in &gated.carried {
+            if self.gated.deferred_builds.contains(family) && !gated.deferred_builds.contains(family)
+            {
+                gated.deferred_builds.push(family.clone());
+            }
             if let Some(left) = self.gated.left_by_family.get(family) {
                 gated.left_by_family.insert(family.clone(), *left);
             }

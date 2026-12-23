@@ -38,11 +38,41 @@ pub(super) struct Timeline {
     ended: Vec<(f64, String)>,
     /// The ticket that a cloud session's landing comments on as each pass ends.
     ticket: Option<TicketId>,
+    /// How the landing judges the change, which each comment names: [`Mode::ExactTip`] or
+    /// [`Mode::ByVerdict`].
+    mode: Mode,
+}
+
+/// How a landing judges its change, as its pass comments say. On 2026-12-22 the comments of
+/// three card tickets' landings by verdict were read as gates on the exact tip: a pass of a
+/// landing by verdict begins with its gate on the branch's own base and goes on to the replay
+/// onto the tip, and a later pass rechecks only the replay, which the comments did not say.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Mode {
+    /// Every pass gates the change rebased onto the tip (`Landing::land_at`).
+    ExactTip,
+    /// The change is judged once on its base, and each pass replays it onto the tip and
+    /// rechecks only the replay (`Landing::land_by_verdict`).
+    ByVerdict,
+}
+
+impl Mode {
+    fn words(self) -> &'static str {
+        match self {
+            Mode::ExactTip => "gated on the exact tip",
+            Mode::ByVerdict => "by verdict",
+        }
+    }
 }
 
 impl Timeline {
     /// The timeline of a landing of `ticket` whose run begins now.
-    pub(super) fn start(ctx: &Context, gate: &dyn LandGate, ticket: &TicketId) -> Timeline {
+    pub(super) fn start(
+        ctx: &Context,
+        gate: &dyn LandGate,
+        ticket: &TicketId,
+        mode: Mode,
+    ) -> Timeline {
         let now = ctx.clock.now();
         let began = steps::current()
             .and_then(|activity| activity.handle())
@@ -55,6 +85,7 @@ impl Timeline {
             pass_began: None,
             ended: Vec::new(),
             ticket: Some(ticket.clone()),
+            mode,
         }
     }
 
@@ -89,8 +120,9 @@ impl Timeline {
             .map_or_else(String::new, |handle| format!(" ({handle})"));
         let pass = self.ended.len();
         let text = format!(
-            "Landing{handle} pass {pass} took {seconds:.0} s and ended without landing: {cause}. \
-             Pass {} starts now.",
+            "Landing{handle} pass {pass} ({}) took {seconds:.0} s and ended without landing: \
+             {cause}. Pass {} starts now.",
+            self.mode.words(),
             pass + 1
         );
         let request = BatchRequest {
@@ -208,6 +240,7 @@ mod tests {
             pass_began: Some(at(776.0)),
             ended: vec![(70.0, "the tip moved from 5955ef1 to 7520466".to_owned())],
             ticket: None,
+            mode: Mode::ExactTip,
         };
         let refused = Reply {
             exit: Exit::CheckFailed,
@@ -243,6 +276,7 @@ mod tests {
             pass_began: Some(at(0.0)),
             ended: Vec::new(),
             ticket: None,
+            mode: Mode::ByVerdict,
         };
         assert_eq!(
             timeline.lines(at(40.0), 31.0),

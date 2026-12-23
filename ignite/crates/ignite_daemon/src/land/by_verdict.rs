@@ -61,7 +61,7 @@ use super::lease::HeldLease;
 use super::passes::Passed;
 use super::records::{LandingRecord, RecordState};
 use super::replies::{conflict, failed_gate, nothing_to_land, stopped};
-use super::timeline::Timeline;
+use super::timeline::{Mode, Timeline};
 use super::{Landing, Rebased, Stop, line, short, stop};
 use crate::checks::verbs::{built_lines, gate_lines, render};
 use crate::checks::{Excused, GateRun, RunOptions};
@@ -171,7 +171,7 @@ impl Landing {
         let io = |e: Error| Box::new(error_reply(&e));
         steps::set_class(Class::Land);
         steps::set_ticket(&ticket, Some(&session));
-        let mut timeline = Timeline::start(ctx, self.gate.as_ref(), &ticket);
+        let mut timeline = Timeline::start(ctx, self.gate.as_ref(), &ticket, Mode::ByVerdict);
 
         // A landing already pushed but not yet told to the hub is never pushed again, and one
         // whose push was cut short landed only if its commit is in the tip's history.
