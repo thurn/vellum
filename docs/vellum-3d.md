@@ -365,10 +365,10 @@ installers carry the host executable and `host-version.json`. The Linux package
 carries a launcher that downloads both the host and the game on first launch.
 When no usable local version or bundled seed exists, the desktop host fetches
 the latest signed game release from the channel via `vellum_update::bootstrap`
-with a progress window before loading the library. If a packaged seed is
-present (such as in older installs or test builds), the host can still fall back
-to it. When the `accepted` version is newer, complete on disk and not bad, but
-an earlier run never swapped to it (the player was in a game or quit first), the
+with a progress window before loading the library. If a packaged seed is present
+(such as in older installs or test builds), the host can still fall back to it.
+When the `accepted` version is newer, complete on disk and not bad, but an
+earlier run never swapped to it (the player was in a game or quit first), the
 launch runs it on trial as `pending` in place of `current`, exactly as a swap
 would. If it cannot be loaded it is marked bad and the launch runs `current`.
 
