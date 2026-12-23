@@ -214,7 +214,7 @@ pub(in crate::casting) fn some_payable<L: Layout>(
     you: Seat,
     itself: Itself<L>,
     x: u64,
-    mut payable: impl FnMut(i64) -> Result<bool, Full>,
+    payable: &mut dyn FnMut(i64) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     let Some(specs) = ability.map(Ability::targets) else {
         return Ok(true);
@@ -257,7 +257,7 @@ pub(in crate::casting) fn some_payable<L: Layout>(
         only_raise,
         &mut chosen,
         &needs[..need_count],
-        &mut payable,
+        payable,
     )
 }
 
@@ -331,7 +331,7 @@ fn has_payable_completion<L: Layout>(
     only_raise: bool,
     chosen: &mut L::Queue<Target<L>, TARGETS>,
     needs: &[Option<SpecNeed>],
-    payable: &mut impl FnMut(i64) -> Result<bool, Full>,
+    payable: &mut dyn FnMut(i64) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     if only_raise && !Queue::as_slice(chosen).is_empty() {
         let raise = target_raise(s, t, you, itself.spell, face, x, Queue::as_slice(chosen))?;

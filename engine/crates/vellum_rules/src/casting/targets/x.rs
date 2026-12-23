@@ -143,7 +143,7 @@ impl<'a, L: Layout> XTargets<'a, L> {
             return Ok(false);
         }
         if self.priced {
-            costs::some_payable(s, t, Some(ability), face, player, itself, x, pays)
+            costs::some_payable(s, t, Some(ability), face, player, itself, x, &mut pays)
         } else {
             pays(0)
         }

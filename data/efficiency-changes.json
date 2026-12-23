@@ -3420,5 +3420,10 @@
     "label": "A landing by verdict no longer runs in its gate the checks it leaves to the replayed commit because they fail at its older base too. The gate took them for checks the landing fixes, ran them, and the landing threw the pass away. On December 23, five passes of two cloud landings, 59 minutes in all, ended that way.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The recursive mana-assignment and target-payability searches in `vellum_rules` take `&mut dyn FnMut` callbacks, so each compiles once per state layout instead of once per caller. A non-incremental compile of `vellum_engine` alone, on a Linux cloud container, went from 176.5 to 170.7 CPU-seconds, and its instantiations from 104,576 to 102,631.",
+    "metric": "slow-crate core-hours a week for vellum_engine",
+    "expect": "down"
   }
 ]

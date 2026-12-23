@@ -101,7 +101,7 @@ impl<M: UnsignedNumber> RichActivation<M> {
     /// result stops enumeration, while an assignment that exceeds the layout returns `Full`.
     fn each_made(
         &self,
-        f: &mut impl FnMut([M; KINDS]) -> Result<bool, Full>,
+        f: &mut dyn FnMut([M; KINDS]) -> Result<bool, Full>,
     ) -> Result<bool, Full> {
         let mut made = [M::ZERO; KINDS];
         if self.type_produced.is_zero() {
@@ -116,7 +116,7 @@ impl<M: UnsignedNumber> RichActivation<M> {
     /// own terms are restricted when `self.restricted`; triggered mana is unrestricted.
     pub(super) fn each_made_split(
         &self,
-        f: &mut impl FnMut([M; KINDS], [M; KINDS]) -> Result<bool, Full>,
+        f: &mut dyn FnMut([M; KINDS], [M; KINDS]) -> Result<bool, Full>,
     ) -> Result<bool, Full> {
         if !self.restricted {
             return self.each_made(&mut |made| f(made, [M::ZERO; KINDS]));
@@ -133,7 +133,7 @@ impl<M: UnsignedNumber> RichActivation<M> {
         &self,
         own: [M; KINDS],
         mut made: [M; KINDS],
-        f: &mut impl FnMut([M; KINDS]) -> Result<bool, Full>,
+        f: &mut dyn FnMut([M; KINDS]) -> Result<bool, Full>,
     ) -> Result<bool, Full> {
         let mut produced = 0;
         for (k, n) in own.into_iter().enumerate() {
@@ -155,7 +155,7 @@ impl<M: UnsignedNumber> RichActivation<M> {
         &self,
         base: &RichSupply,
         restricted: &RichSupply,
-        f: &mut impl FnMut(RichSupply, RichSupply) -> Result<bool, Full>,
+        f: &mut dyn FnMut(RichSupply, RichSupply) -> Result<bool, Full>,
     ) -> Result<bool, Full> {
         if !self.restricted && self.type_produced.is_zero() {
             // Assigning every term that can make a kind to that kind gives its maximum.
@@ -676,7 +676,7 @@ fn assign_terms<M: UnsignedNumber>(
     terms: &[EvaluatedTerm<M>],
     ix: usize,
     made: &mut [M; KINDS],
-    f: &mut impl FnMut([M; KINDS]) -> Result<bool, Full>,
+    f: &mut dyn FnMut([M; KINDS]) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     let Some(&term) = terms.get(ix) else {
         return f(*made);
@@ -711,7 +711,7 @@ fn assign_each_of<M: UnsignedNumber>(
     from: usize,
     left: M,
     made: &mut [M; KINDS],
-    f: &mut impl FnMut(&mut [M; KINDS]) -> Result<bool, Full>,
+    f: &mut dyn FnMut(&mut [M; KINDS]) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     if left.is_zero() {
         return f(made);
@@ -740,7 +740,7 @@ fn assign_term_units<M: UnsignedNumber>(
     terms: &[EvaluatedTerm<M>],
     ix: usize,
     mut units: RichSupply,
-    f: &mut impl FnMut(RichSupply) -> Result<bool, Full>,
+    f: &mut dyn FnMut(RichSupply) -> Result<bool, Full>,
 ) -> Result<bool, Full> {
     let Some(&term) = terms.get(ix) else {
         return f(units);
