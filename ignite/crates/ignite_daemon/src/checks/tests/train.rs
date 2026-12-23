@@ -516,3 +516,58 @@ fn an_optional_build_can_outlast_the_listing_deadline() {
     assert!(world.launcher.commands("lister").is_empty());
     assert!(optional.unlisted.is_empty());
 }
+
+/// With family shares on, a tip round ranks a family by its checks' costs and product catches
+/// and never reads their runs in each area. The record is then read without those counts, which
+/// were most of the 525 MB record of a family with 327,000 checks.
+#[test]
+fn shares_are_scored_from_records_without_area_counts() {
+    use ignite_core::protocol::hub::AreaStats;
+    let scoring = |shares: bool| {
+        let mut history = FakeHistory::default();
+        history.replies.insert(
+            "sweep".into(),
+            CheckStatsReply {
+                startup_billions: None,
+                startup_cpu_s: None,
+                family: "sweep".into(),
+                family_rate: 0.5,
+                runs: Some(10),
+                checks: vec![CheckStats {
+                    check: name("sweep:a"),
+                    family: "sweep".into(),
+                    state: CheckState::On,
+                    last_result: None,
+                    areas: vec![AreaStats {
+                        area: "src/".into(),
+                        runs: 10,
+                        failures: 5,
+                    }],
+                    median_cost: Some(34.0),
+                    unit: "instructions".into(),
+                }],
+            },
+        );
+        let mut world = world(MANIFEST, &["src/a.py"], history);
+        world.ctx.config.candidate.enabled = true;
+        world.ctx.config.gate.zero_extra_builds = true;
+        world.ctx.config.gate.family_shares = shares;
+        let scoring = world
+            .checks
+            .scoring(
+                &world.ctx,
+                &TreeId::new("tree-01").unwrap(),
+                &["src/a.py".into()],
+                &[(name("sweep:a"), "sweep".into(), None)],
+            )
+            .unwrap();
+        let [record] = &scoring.checks[..] else {
+            panic!("{scoring:?}");
+        };
+        let areas = record.history.as_ref().unwrap().areas.len();
+        (areas, record.share.map(|share| share.seconds))
+    };
+    // 34 billion instructions are two CPU seconds, and an unmeasured listing costs the same.
+    assert_eq!(scoring(true), (0, Some(4.0)));
+    assert_eq!(scoring(false), (1, None));
+}

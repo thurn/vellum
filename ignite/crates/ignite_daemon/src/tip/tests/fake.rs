@@ -82,6 +82,9 @@ pub(super) struct FakeWork {
     /// What the round scores its checks by, for the tip budget; `None` runs every check before
     /// `master` moves.
     pub(super) scoring: Mutex<Option<crate::checks::Scoring>>,
+    /// The families of the checks each scoring was asked for, whose records the real work reads
+    /// from the hub.
+    pub(super) scored_families: Mutex<Vec<BTreeSet<String>>>,
     /// Where `master` was when each run started, with the checks it ran.
     pub(super) masters: Mutex<Vec<(Vec<CheckName>, Commit)>>,
     /// The checks each commit's listing finds switched off.
@@ -381,6 +384,32 @@ impl TipWork for FakeWork {
             .unwrap_or_default()
     }
 
+    fn edited_checks(
+        &self,
+        _ctx: &Context,
+        _from: &Commit,
+        _to: &Commit,
+        _checks: &[TipCheck],
+    ) -> Option<HashSet<CheckName>> {
+        let scoring = self.scoring.lock().unwrap();
+        let records = scoring.iter().flat_map(|scoring| &scoring.checks);
+        Some(
+            records
+                .filter(|record| record.edited)
+                .map(|record| record.check.clone())
+                .collect(),
+        )
+    }
+
+    fn after_master_families(&self) -> BTreeSet<String> {
+        let scoring = self.scoring.lock().unwrap();
+        let records = scoring.iter().flat_map(|scoring| &scoring.checks);
+        records
+            .filter(|record| record.held)
+            .map(|record| record.check.family().to_owned())
+            .collect()
+    }
+
     /// Every check switched off at any commit is `Off` at the hub, as the hub's switch is not
     /// kept per commit; the hub reports no state for the others.
     fn check_states(
@@ -427,8 +456,10 @@ impl TipWork for FakeWork {
         _ctx: &Context,
         _from: &Commit,
         _to: &Commit,
-        _checks: &[&TipCheck],
+        checks: &[&TipCheck],
     ) -> Option<crate::checks::Scoring> {
+        let families = checks.iter().map(|check| check.family.clone()).collect();
+        self.scored_families.lock().unwrap().push(families);
         self.scoring.lock().unwrap().clone()
     }
 

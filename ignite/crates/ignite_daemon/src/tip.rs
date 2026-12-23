@@ -283,6 +283,21 @@ pub trait TipWork: Send + Sync {
     fn edited_families(&self, _ctx: &Context, _from: &Commit, _to: &Commit) -> BTreeSet<String> {
         BTreeSet::new()
     }
+    /// Which of `checks` a commit after `from`, up to `to`, edits the own file of, or `None` when
+    /// the changed paths cannot be read.
+    fn edited_checks(
+        &self,
+        _ctx: &Context,
+        _from: &Commit,
+        _to: &Commit,
+        _checks: &[TipCheck],
+    ) -> Option<HashSet<CheckName>> {
+        Some(HashSet::new())
+    }
+    /// The families whose `stage` leaves their checks to the sweep after `master` moves.
+    fn after_master_families(&self) -> BTreeSet<String> {
+        BTreeSet::new()
+    }
     /// Keys the checks at `commit` using only listings already in the cache.
     fn cached_checks(&self, _ctx: &Context, _commit: &Commit) -> Result<Option<CachedTipSet>> {
         Ok(None)

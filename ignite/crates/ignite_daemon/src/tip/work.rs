@@ -6,6 +6,8 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use ignite_core::ids::{CheckName, Commit, TreeId};
+use ignite_core::inputs::ChangedPaths;
+use ignite_core::manifest::Stage;
 use ignite_core::protocol::hub::{IncompleteReason, LandedCommit};
 use ignite_core::protocol::{Class, Outcome};
 use ignite_core::traits::{Clock, Error, Reserve, Result};
@@ -16,6 +18,7 @@ use super::{
     BatchTarget, CachedTipSet, FamilyFilter, ListingPhase, TipCheck, TipLanding, TipRun, TipSet,
     TipWork,
 };
+use crate::checks::plan::edited;
 use crate::checks::{BUILD_FAILED, CheckRun, Checks, RunOptions, Scoring};
 use crate::land::env::{GateTree, LandTrees};
 use crate::server::Context;
@@ -492,6 +495,29 @@ impl TipWork for CheckTipWork {
         self.landing_trees.saturating_sub(self.keep_free()).max(1)
     }
 
+    fn edited_checks(
+        &self,
+        ctx: &Context,
+        from: &Commit,
+        to: &Commit,
+        checks: &[TipCheck],
+    ) -> Option<HashSet<CheckName>> {
+        let changed = changed_paths(ctx, from, to)
+            .inspect_err(|error| eprintln!("ignite: tip {to}: no changed paths: {error}"))
+            .ok()?;
+        let index = ChangedPaths::new(&changed);
+        let names = checks.iter().map(|check| &check.check);
+        Some(names.filter(|name| edited(name, &index)).cloned().collect())
+    }
+
+    fn after_master_families(&self) -> std::collections::BTreeSet<String> {
+        self.checks
+            .families()
+            .filter(|(_, family)| family.stage == Stage::AfterMaster)
+            .map(|(name, _)| name.to_owned())
+            .collect()
+    }
+
     /// The paths the commits after `from` changed, read with git, and the hub's record of each
     /// check, in a landing tree at `to`. A failure is logged and leaves the round unbudgeted.
     fn scoring(
@@ -501,10 +527,7 @@ impl TipWork for CheckTipWork {
         to: &Commit,
         checks: &[&TipCheck],
     ) -> Option<Scoring> {
-        let scored = ignite_git::changed::commits(&ctx.repo, from, to).and_then(|commits| {
-            let mut changed: Vec<String> = commits.into_iter().flat_map(|c| c.paths).collect();
-            changed.sort();
-            changed.dedup();
+        let scored = changed_paths(ctx, from, to).and_then(|changed| {
             let named: Vec<_> = checks
                 .iter()
                 .map(|c| (c.check.clone(), c.family.clone(), c.key.platform))
@@ -532,6 +555,14 @@ impl TipWork for CheckTipWork {
     ) -> std::collections::BTreeSet<CheckName> {
         self.checks.proven_checks(rules)
     }
+}
+
+/// The paths that the first-parent commits after `from`, up to `to`, changed, sorted.
+fn changed_paths(ctx: &Context, from: &Commit, to: &Commit) -> Result<Vec<String>> {
+    let commits = ignite_git::changed::commits(&ctx.repo, from, to)?;
+    let changed: std::collections::BTreeSet<String> =
+        commits.into_iter().flat_map(|c| c.paths).collect();
+    Ok(changed.into_iter().collect())
 }
 
 /// Compare the immutable cut with the hub's original receipt groups. Later

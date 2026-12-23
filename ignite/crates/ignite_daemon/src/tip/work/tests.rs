@@ -511,3 +511,55 @@ fn a_restarted_train_search_reuses_its_midpoint_and_runs_fresh_boundaries() {
         "the retry should launch only the two fresh boundary checks"
     );
 }
+
+/// A train requires each check whose own file one of its commits edits. Its changed paths say
+/// which those are, so no check record is read.
+#[test]
+fn a_check_whose_own_file_a_commit_edits_is_named_from_the_changed_paths() {
+    let (mut ctx, work) = tip_work(1);
+    let repo = ignite_core::test_files::temp_dir().join("tip-edited-checks");
+    let _ = std::fs::remove_dir_all(&repo);
+    std::fs::create_dir_all(repo.join("tests")).unwrap();
+    let git = |args: &[&str]| {
+        let out = std::process::Command::new("git")
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(args)
+            .current_dir(&repo)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    };
+    git(&["init", "--quiet"]);
+    let commit = |file: &str| -> Commit {
+        std::fs::write(repo.join(file), "x").unwrap();
+        git(&["add", "."]);
+        git(&["commit", "--quiet", "-m", file]);
+        git(&["rev-parse", "HEAD"]).parse().unwrap()
+    };
+    let from = commit("tests/before.py");
+    commit("tests/edited.py");
+    let to = commit("src.py");
+    ctx.repo.clone_from(&repo);
+    let listed = work
+        .checks(&ctx, &ctx.git.tip("staging").unwrap(), ListingPhase::All)
+        .unwrap();
+    let check = |name: &str| TipCheck {
+        check: name.parse().unwrap(),
+        ..listed.checks[0].clone()
+    };
+    let edited = work.edited_checks(
+        &ctx,
+        &from,
+        &to,
+        &[
+            check("unit:tests/edited.py::test_a"),
+            check("unit:tests/before.py::test_a"),
+        ],
+    );
+    assert_eq!(
+        edited,
+        Some(["unit:tests/edited.py::test_a".parse().unwrap()].into())
+    );
+    let _ = std::fs::remove_dir_all(&repo);
+}

@@ -36,8 +36,14 @@ fn history_pages_keep_all_checks_requested_areas_and_family_totals() {
         assert!(value.to_string().len() <= CHECK_PAGE_BYTES);
         let page: CheckStatsPage = serde_json::from_value(value).unwrap();
         assert_eq!(page.reply.family, "rust");
-        assert_eq!(page.reply.runs, full.runs);
-        assert_eq!(page.reply.family_rate.to_bits(), 0.5_f64.to_bits());
+        // Only the first page sums the family's runs, which reads every row the family has.
+        let (runs, rate) = if after.is_empty() {
+            (full.runs, 0.5_f64)
+        } else {
+            (None, 0.0)
+        };
+        assert_eq!(page.reply.runs, runs);
+        assert_eq!(page.reply.family_rate.to_bits(), rate.to_bits());
         assert_eq!(page.reply.startup_cpu_s, full.startup_cpu_s);
         assert_eq!(page.next_after.as_ref().map(CheckName::as_str), expected);
         checks.extend(page.reply.checks);

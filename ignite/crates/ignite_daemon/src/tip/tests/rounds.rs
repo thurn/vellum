@@ -1184,6 +1184,16 @@ impl TipWork for ScheduledTrainWork {
         self.inner.scoring(ctx, from, to, checks)
     }
 
+    fn edited_checks(
+        &self,
+        ctx: &Context,
+        from: &Commit,
+        to: &Commit,
+        checks: &[TipCheck],
+    ) -> Option<HashSet<CheckName>> {
+        self.inner.edited_checks(ctx, from, to, checks)
+    }
+
     fn tip_claim_seconds(&self) -> BTreeMap<String, f64> {
         self.inner.tip_claim_seconds()
     }

@@ -93,6 +93,10 @@ impl TipVerifier {
                     .chain(&plan.queued)
                     .map(|c| c.check.clone()),
             );
+            if selected_past {
+                let asked = plan.recheck.iter().chain(&plan.queued).copied();
+                self.estimate_unscored(ctx, base, tip, asked);
+            }
             let rate = crate::checks::plan::class_rates(ctx).tip();
             if let Some(attempt) = self.train.as_mut() {
                 attempt.estimate_run(rate, estimated.iter());

@@ -4947,9 +4947,9 @@ Before the deadline, each round's selection spends no more than the minutes left
 before it (see [What can ship](#what-can-ship)). Past it, the train ships what
 it has proved:
 
-- Selection forces only build checks, protected checks, checks whose own file
-  the train edits and checks that failed in any generation of the train, unless
-  they are switched off for it. Checks kept from earlier rounds that have no
+- Selection reads no check record and forces only build checks, protected
+  checks, checks whose own file the train edits and checks that failed in any
+  generation of the train, unless they are switched off for it. Checks kept from earlier rounds that have no
   verdict yet, displaced witnesses and checks whose regression a landing in the
   train fixes are deferred, and no check is selected by value. Earlier
   generations' failures used to be deferred as well, so a repair of one failure,
@@ -5096,7 +5096,12 @@ family's check records from the hub, which takes minutes for a family of
 hundreds of thousands of checks. Each round runs in a process of its own, so the
 daemon keeps the records it read in `tip-records/` in its home, and the next
 round within an hour, including the first round after a recut on the same head,
-reads them from there. A failure does not stop independent checks. A train
+reads them from there. With `[gate] family_shares` on, it asks for them without
+the runs in each area, which its ranking does not use, and a record that takes
+over 10 seconds to read is logged with its family. A round past the train's
+deadline selects nothing by value, so it reads only the records of the families
+whose checks it runs: on December 23 the second generation of train 31 had read
+18 families' records for 19.4 minutes to defer 384,756 checks. A failure does not stop independent checks. A train
 promotes only when, for every platform in the roster, the listing is complete
 and every obligation has a passing result for its exact name, input and platform
 under the current policy. The hub reuses only matching evidence and never

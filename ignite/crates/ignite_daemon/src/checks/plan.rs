@@ -19,8 +19,9 @@ use super::{Checks, OpenTree, Prepared};
 use crate::server::Context;
 #[path = "plan_history.rs"]
 mod plan_history;
-pub(super) use plan_history::{edited, own_inputs_changed, rank};
+pub(crate) use plan_history::edited;
 use plan_history::{family_median_cost, history};
+pub(super) use plan_history::{own_inputs_changed, rank};
 
 /// How many entries `ignite check --plan` lists under `top`.
 const TOP: usize = 2;
@@ -423,6 +424,8 @@ impl super::Checks {
         let tip = TipView {
             day: now.days(),
             now,
+            clock: ctx.clock.as_ref(),
+            shares: ctx.config.family_shares(),
             platforms: &platforms,
         };
         let stats = scoring_stats(self, families, &areas, &catches, Some(tip));
