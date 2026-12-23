@@ -3220,5 +3220,10 @@
     "label": "Ignite's daemon keeps the request ID of every run folder in memory, and a supervisor on Linux samples its command every 2 seconds instead of 4 times a second. Each running verb had made the daemon read every spec.json again once a second, 10,000 to 17,000 files, and each Linux sample read the record of every process on the machine, so Ignite itself used about two cores of cygnus all day.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The random scenario audit (`oracle-generated`) plays a batch in chunks on as many engines at once as it holds cores, and loads XMage's test classes from a jar so that the JVM can write its class archive. A batch used about 1.2 of a cloud container's 4 cores, and about 2.8 in a measured batch of 4,933 checks with this change.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

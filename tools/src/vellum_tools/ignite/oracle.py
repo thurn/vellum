@@ -73,28 +73,20 @@ from urllib.parse import quote_plus, unquote_plus
 
 from .. import (
     card_files,
-    oracle_batch,
     oracle_exports,
     oracle_runner,
     oracles,
     paths,
     system,
 )
-from . import oracle_listing
+from . import oracle_listing, oracle_seeds
 
 RESULTS_ENV = "IGNITE_RESULTS"
 FAMILIES = ("oracle", "oracle-nightly", "oracle-generated")
 ENGINES = ("xmage", "forge")
 
-# The card the dump files random scenarios under (`vellum_cards::generate::CARD`), and what
-# each one's name starts with before its seed.
-GENERATED = "Generated"
-GENERATED_PREFIX = f"{GENERATED} "
-
-# The seeds `next` tries in one batch. A seed whose script the runner refuses gives no
-# scenario, so a batch yields a few fewer. Each seed can yield two checks, and Ignite
-# runs at most 128 exploration checks in one command.
-BATCH = 64
+GENERATED: str = oracle_seeds.GENERATED
+GENERATED_PREFIX: str = oracle_seeds.GENERATED_PREFIX
 
 # The first seed a machine explores is a random multiple of this, so two machines explore
 # different seeds, all far above the regression set's 1 to 100.
@@ -567,7 +559,7 @@ def take_seeds(state: Path, count: int) -> int:
 
 
 def next_checks(
-    family: str, repo: Path, state: Path, count: int = BATCH
+    family: str, repo: Path, state: Path, count: int = oracle_seeds.BATCH
 ) -> list[dict[str, object]]:
     if family != "oracle-generated":
         raise ValueError(
@@ -575,10 +567,15 @@ def next_checks(
         )
     oracles.require_built()
     start = take_seeds(state, count)
-    seeds = range(start, start + count)
-    names = [f"{GENERATED} / {GENERATED_PREFIX}{s}" for s in seeds]
-    entries = [e for e in dump(repo, count, start, names) if e["card"] == GENERATED]
-    return lines(family, entries, exported(entries), repo)
+    entries, panics = oracle_seeds.dump_seeds(
+        functools.partial(dump, repo), list(range(start, start + count))
+    )
+    # A seed that panics the engine is a finding, so its check is listed too, for one oracle.
+    # `run` meets the same panic and reports it.
+    listed = lines(family, entries, exported(entries), repo)
+    for seed, _ in panics:
+        listed.append({"check": f"{family}:{seed}/{ENGINES[0]}"})
+    return listed
 
 
 # --- run ---
@@ -599,19 +596,12 @@ def selected(
         wanted.setdefault(f"{card} / {scenario}", set()).add(engine)
     if not wanted:
         return [], wanted
-    if family == "oracle-generated":
-        seeds = [
-            int(label.removeprefix(f"{GENERATED} / {GENERATED_PREFIX}"))
-            for label in wanted
-        ]
-        entries = dump(repo, max(seeds) - min(seeds) + 1, min(seeds), sorted(wanted))
-    else:
-        generated = (
-            oracles.GENERATED
-            if any(label.startswith(f"{GENERATED} / ") for label in wanted)
-            else 0
-        )
-        entries = dump(repo, generated, None, sorted(wanted))
+    generated = (
+        oracles.GENERATED
+        if any(label.startswith(f"{GENERATED} / ") for label in wanted)
+        else 0
+    )
+    entries = dump(repo, generated, None, sorted(wanted))
     return [e for e in entries if oracle_exports.label(e) in wanted], wanted
 
 
@@ -693,36 +683,47 @@ def failed_to_compile(
 
 
 def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> None:
-    """Plays the named checks under the shared oracle lock, overlapping the engines when
-    both fit in the core grant. A failed run reports no results unless the harness fails
-    to compile, in which case each requested check for that engine fails.
+    """Plays the named checks under the shared oracle lock, with as many engines at once as fit
+    in the core grant. The random scenarios are played in chunks, and each engine's results of
+    a chunk are written as it finishes, so a command stopped at its time limit keeps them. A
+    regression family is one chunk, because one compiled test class holds a card's scenarios.
+    A failed run reports no results unless the harness fails to compile, in which case each
+    requested check for that engine fails.
     """
     oracles.require_built()
     entries: list[dict[str, object]]
     wanted: dict[str, set[str]]
-    entries, wanted = selected(family, names, repo)
+    if family == "oracle-generated":
+        entries, wanted, failed = oracle_seeds.selected(
+            family, names, functools.partial(dump, repo)
+        )
+        append(results, failed)
+    else:
+        entries, wanted = selected(family, names, repo)
     if not entries:
         return
     exports: oracle_exports.Exports = oracle_exports.Exports.prepare(
         entries, oracles.checkout(oracles.XMAGE)
     )
-    engines = {engine for want in wanted.values() for engine in want}
-    active = [engine for engine in ENGINES if engine in engines]
-    work: Path = oracles.root() / "ignite"
-    work.mkdir(exist_ok=True)
     results_lock: threading.Lock = threading.Lock()
 
-    def run_engine(engine: str) -> None:
+    def run_engine(engine: str, part: list[dict[str, object]], number: int) -> None:
+        # The first chunk uses the names a run of one chunk always has.
+        suffix = f"-{number}" if number else ""
+        mine = exports.only(part) if len(part) < len(entries) else exports
         try:
             if engine == "xmage":
-                log = oracles.log_dir() / "ignite-xmage.log"
+                log = oracles.log_dir() / f"ignite-xmage{suffix}.log"
                 log.write_text("")
-                result = oracles.check_xmage(exports, log)
+                result = oracles.check_xmage(mine, log)
             else:
-                result = oracles.check_forge(exports, work)
+                work: Path = oracles.root() / f"ignite{suffix}"
+                work.mkdir(exist_ok=True)
+                log = oracles.log_dir() / f"forge-oracle{suffix}.log"
+                result = oracles.check_forge(mine, work, log)
         except oracle_runner.HarnessCompileError as e:
             print(f"oracle: {engine}: {e}", file=sys.stderr)
-            found = failed_to_compile(family, engine, entries, wanted, e)
+            found = failed_to_compile(family, engine, part, wanted, e)
         except (
             oracles.StepFailed,
             RuntimeError,
@@ -735,17 +736,25 @@ def run_checks(family: str, names: Sequence[str], repo: Path, results: Path) -> 
         with results_lock:
             append(results, found)
 
+    width = oracle_seeds.lanes()
+    # One compiled test class holds a card's scenarios, so a regression family is not cut.
+    generated = family == "oracle-generated"
+    parts = oracle_seeds.chunks(entries, width) if generated else [entries]
+    # XMage takes longer than Forge, so its chunks start first and none is left alone at the end.
+    runs = [
+        (engine, part, number)
+        for engine in ENGINES
+        if any(engine in want for want in wanted.values())
+        for number, part in enumerate(parts)
+    ]
     with oracles.locked():
-        if len(active) == len(ENGINES) and oracle_batch.can_overlap(
-            oracle_batch.core_grant(), oracle_runner.ENGINE_CORE_BUDGET
-        ):
-            with ThreadPoolExecutor(max_workers=len(active)) as pool:
-                futures = [pool.submit(run_engine, engine) for engine in active]
-                for future in futures:
-                    future.result()
+        if width == 1 or len(runs) == 1:
+            for run in runs:
+                run_engine(*run)
         else:
-            for engine in active:
-                run_engine(engine)
+            with ThreadPoolExecutor(max_workers=width) as pool:
+                for future in [pool.submit(run_engine, *run) for run in runs]:
+                    future.result()
 
 
 def main(argv: Sequence[str]) -> int:
@@ -765,7 +774,9 @@ def main(argv: Sequence[str]) -> int:
             found = (
                 list_checks(family, repo, stage)
                 if verb == "list"
-                else next_checks(family, repo, state_path())
+                else next_checks(
+                    family, repo, state_path(), oracle_seeds.batch_seeds(os.environ)
+                )
             )
             for line in found:
                 print(json.dumps(line))

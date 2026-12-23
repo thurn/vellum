@@ -19,6 +19,7 @@ import shlex
 import shutil
 import subprocess
 import tempfile
+import threading
 import xml.etree.ElementTree as ET
 import zipfile
 from collections.abc import Callable, Iterator, Sequence
@@ -70,6 +71,9 @@ def write_xmage_tests(
 # when XMage and Forge overlap. Bounding each JVM to one active processor with the serial
 # collector and first-tier compiler keeps each engine within a one-core process budget.
 ENGINE_CORE_BUDGET: dict[str, int] = {"xmage": 1, "forge": 1}
+# Held while a run brings the shared harness classes, jars and class path up to date, so that the
+# chunks an adapter plays at once in threads (`vellum_tools/ignite/oracle.py`) build them once.
+_SETUP = threading.Lock()
 JVM_FLAGS = (
     "-XX:+UseSerialGC",
     "-XX:TieredStopAtLevel=1",
@@ -122,6 +126,27 @@ def _jar_directory(directory: Path, jar: Path) -> None:
             entry.compress_type = zipfile.ZIP_STORED
             archive.writestr(entry, path.read_bytes())
     temporary.replace(jar)
+
+
+def _jars(classpath: str, root: Path, stamp: str) -> list[str]:
+    """`classpath` with each directory that holds files replaced by a jar of them, kept in
+    `root` for the XMage build `stamp`, and every other directory left out. XMage's own build
+    leaves its test classes in `Mage.Tests/target`, which the oracles a cloud container unpacks
+    still hold. The JVM refuses to write its archive (`cds_flags`) with such a directory on the
+    class path, but only after replaying the run to prepare it: every batch paid for that.
+    """
+    parts: list[str] = []
+    for part in classpath.split(os.pathsep):
+        directory = Path(part)
+        if not directory.is_dir():
+            parts.append(part)
+        elif any(p.is_file() for p in directory.rglob("*")):
+            name = hashlib.sha256(f"{stamp} {part}".encode()).hexdigest()[:16]
+            jar = root / f"xmage-{directory.name}-{name}.jar"
+            if not jar.is_file():
+                _jar_directory(directory, jar)
+            parts.append(str(jar))
+    return parts
 
 
 def _argfile_quote(value: str) -> str:
@@ -210,7 +235,8 @@ def run_forge_harness(
 ) -> list[dict[str, object]]:
     """Play exported scenarios in Forge and return one result per scenario. `archive` is the
     class-data sharing archive of this Forge side (`cds_archive`)."""
-    compile_forge_harness(java_home, jar, _FORGE_HARNESS_SRC, classes)
+    with _SETUP:
+        compile_forge_harness(java_home, jar, _FORGE_HARNESS_SRC, classes)
     with log.open("w") as f:
         code = subprocess.run(
             [
@@ -638,9 +664,11 @@ def run_xmage_tests(
     """
     if not classes:
         return {}
-    cp = xmage_classpath(xmage, xmage_stamp, root, mvn_argv, java_home, log)
     base_dir = root / "xmage-base"
-    compile_xmage_base(java_home, cp, xmage_stamp, base_dir, log)
+    with _SETUP:
+        cp = xmage_classpath(xmage, xmage_stamp, root, mvn_argv, java_home, log)
+        compile_xmage_base(java_home, cp, xmage_stamp, base_dir, log)
+        jars = _jars(cp, root, xmage_stamp)
 
     test_sources = sorted(
         p for p in src_dir.glob("*.java") if p.name != xmage_java.BASE.name
@@ -666,7 +694,7 @@ def run_xmage_tests(
         )
         results_file = tmp_path / "results.json"
         class_roots = [cache / keys[p] for p in test_sources]
-        run_cp = os.pathsep.join([str(base_dir.with_suffix(".jar")), cp])
+        run_cp = os.pathsep.join([str(base_dir.with_suffix(".jar")), *jars])
         java_args = tmp_path / "java.args"
         _write_argfile(
             java_args,

@@ -4,16 +4,19 @@ yields and how the oracles' reports become results. None of these tests needs th
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import subprocess
 import sys
+import zipfile
 from pathlib import Path
 from typing import IO, cast
 
 import pytest
 
 from vellum_tools.ignite import oracle as adapter
+from vellum_tools.ignite import oracle_seeds
 
 
 def repo_with_lists(root: Path, divergences: list[dict[str, str]]) -> Path:
@@ -155,12 +158,13 @@ def test_run_plays_the_seeds_its_checks_name(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
     dumps = fake_oracles(monkeypatch)
-    entries, wanted = adapter.selected(
+    entries, wanted, failed = oracle_seeds.selected(
         "oracle-generated",
         ["oracle-generated:41/xmage", "oracle-generated:44/forge"],
-        tmp_path,
+        functools.partial(adapter.dump, tmp_path),
     )
     assert dumps == [(4, 41)]
+    assert failed == []
     assert [e["name"] for e in entries] == ["Generated 41", "Generated 44"]
     assert wanted == {
         "Generated / Generated 41": {"xmage"},
@@ -388,6 +392,25 @@ def test_run_xmage_tests_reuses_cached_classpath_and_parses_results(
     )
     assert outcomes2 == outcomes
     assert len(calls) == 4
+
+
+def test_a_run_loads_a_directory_of_classes_from_a_jar(tmp_path: Path) -> None:
+    from vellum_tools import oracle_runner
+
+    classes = tmp_path / "test-classes"
+    (classes / "org").mkdir(parents=True)
+    (classes / "org" / "A.class").write_bytes(b"1")
+    empty = tmp_path / "classes"
+    empty.mkdir()
+    jar = tmp_path / "junit.jar"
+    jar.write_bytes(b"")
+    parts = oracle_runner._jars(
+        os.pathsep.join(map(str, [classes, empty, jar])), tmp_path, "pin-1"
+    )
+    # The JVM writes no class archive while a directory with files is on the class path.
+    assert not any(Path(part).is_dir() for part in parts)
+    assert parts[1:] == [str(jar)]
+    assert zipfile.ZipFile(parts[0]).namelist() == ["org/A.class"]
 
 
 def test_xmage_classpath_naming_a_moved_cache_is_resolved_again(
