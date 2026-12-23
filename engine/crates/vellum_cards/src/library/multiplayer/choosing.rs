@@ -38,8 +38,6 @@ pub const CARPET_TARGETS: &[Scenario] = &[STOCKED
         Player(P0).mana(ManaColor::Red, 1),
         advance_to(4, TurnStep::Draw),
         Player(P0).passes(),
-        Player(P1).passes(),
-        Player(P2).passes(),
         Player(P0).targets_player(Player(P2)),
         Resolve,
         chooses_red(),
@@ -107,6 +105,8 @@ pub const TWO_THIEVES: &[Scenario] = &[STOCKED
     .battlefield(P2, &[JACE])
     .hand(P2, &[names::MOUNTAIN])
     .actions(&[
+        Player(P0).has_cards(Zone::Hand, 0),
+        Player(P1).has_cards(Zone::Hand, 0),
         Player(P2).activates(JACE, 0),
         Resolve,
         Player(P2).chooses(DecisionKind::ChooseObject, THIEF),
