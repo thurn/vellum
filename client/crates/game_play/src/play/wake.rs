@@ -118,14 +118,20 @@ impl Show {
                 Wake::Now
             };
         };
-        // A script still compiling over frames has no end yet, and `prepare` compiles more of
-        // it each frame.
-        if self.recompiled.is_some() || playing.part.is_some() {
+        if self.recompiled.is_some() {
             return Wake::Now;
         }
+        // A private look holds the clock until the player is done with it. This comes before
+        // the check for a script still compiling, whose steps past the held clock no frame
+        // compiles.
         let pause = playing.seen_time();
         if pause.is_some_and(|pause| pause <= now) {
             return Wake::Never;
+        }
+        // A script still compiling over frames has no end yet, and `prepare` compiles more of
+        // it each frame.
+        if playing.part.is_some() {
+            return Wake::Now;
         }
         let t = playing.clock(now);
         let compiled = &playing.compiled;

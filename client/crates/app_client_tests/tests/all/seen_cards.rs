@@ -1,11 +1,12 @@
 //! Seen Cards holds the script in place until its own button is pressed.
 
 use app_client::Input;
+use game_play::play::parts::STEPS_PER_ADVANCE;
 use kit_base::atlas::Tier;
-use kit_frame::frame::Role;
+use kit_frame::frame::{Role, Wake};
 use kit_ui::input::{Input as DeviceInput, Insets, Size};
 use vellum_messages::Msg;
-use vellum_protocol::protocol::{SeenCard, Side, Why, ZoneName};
+use vellum_protocol::protocol::{ObjectId, ObjectView, SeenCard, Side, Why, ZoneName};
 use vellum_protocol::script::{Act, Fact, SeenCards, Table};
 use vellum_protocol::testing::{ScriptBuilder, ViewBuilder};
 
@@ -14,6 +15,32 @@ use super::hud::has;
 use super::touch::{client_in, tap};
 
 const MS: u64 = 1_000_000;
+
+fn look_at(slot: ObjectId) -> Act {
+    Act::Set {
+        fact: Fact::SeenCards {
+            look: SeenCards {
+                title: Msg::literal("Seen Cards"),
+                done: Msg::literal("Done"),
+                cards: vec![SeenCard {
+                    slot,
+                    name: "Island".to_owned(),
+                    other_face: None,
+                }],
+            },
+        },
+    }
+}
+
+fn appear(object: ObjectView) -> Act {
+    Act::Appear {
+        from: ZoneName::Nowhere,
+        why: Why::Effect,
+        object,
+        at: None,
+        item: None,
+    }
+}
 
 #[test]
 fn done_resumes_a_private_look_in_each_layout_and_tier() {
@@ -42,26 +69,8 @@ fn done_resumes_a_private_look_in_each_layout_and_tier() {
                 .card(ZoneName::Graveyard, Side::OPPONENT, "Island")
                 .clone();
             let mut script = ScriptBuilder::default();
-            script.beat([Act::Set {
-                fact: Fact::SeenCards {
-                    look: SeenCards {
-                        title: Msg::literal("Seen Cards"),
-                        done: Msg::literal("Done"),
-                        cards: vec![SeenCard {
-                            slot: seen,
-                            name: "Island".to_owned(),
-                            other_face: None,
-                        }],
-                    },
-                },
-            }]);
-            script.beat([Act::Appear {
-                from: ZoneName::Nowhere,
-                why: Why::Effect,
-                object: later.clone(),
-                at: None,
-                item: None,
-            }]);
+            script.beat([look_at(seen)]);
+            script.beat([appear(later.clone())]);
             builder.script(script.build().timed(&Table::of(&start.view)));
             let mut client = client_in(start, size, Insets::default());
             client.record();
@@ -104,4 +113,50 @@ fn done_resumes_a_private_look_in_each_layout_and_tier() {
             );
         }
     }
+}
+
+/// A script with more steps than are compiled as it arrives is still compiling while the look
+/// pauses it, and its clock cannot reach the steps left. The client once asked for a frame at
+/// once for as long as the look stayed open, so a replay never found the table at rest and
+/// never pressed Done. The test is here because no card in the tree writes this script.
+#[test]
+fn a_long_script_rests_at_a_private_look() {
+    let mut builder = ViewBuilder::sample();
+    builder.script(ScriptBuilder::reset().build());
+    let start = builder.update();
+    let seen = *start
+        .view
+        .players
+        .at(Side::OPPONENT)
+        .library
+        .last()
+        .unwrap();
+    let mut script = ScriptBuilder::default();
+    script.beat([look_at(seen)]);
+    let mut last = None;
+    for _ in 0..4 * STEPS_PER_ADVANCE {
+        let card = builder
+            .card(ZoneName::Graveyard, Side::OPPONENT, "Island")
+            .clone();
+        last = Some(usize::from(card.slot.0));
+        script.beat([appear(card)]);
+    }
+    builder.script(script.build().timed(&Table::of(&start.view)));
+    let size = Size {
+        width: 1600.0,
+        height: 900.0,
+    };
+    let mut client = client_in(start, size, Insets::default());
+    client.handle(Input::Update(Box::new(builder.update())));
+    client.frame(MS);
+    client.frame(2 * MS);
+    let frame = client.frame(2_000 * MS);
+    let at = centre(frame, find(frame, Role::Button, "Done"));
+    client.frame(3_000 * MS);
+    assert_ne!(client.wake(), Wake::Now, "the look waits for the player");
+
+    tap(&mut client, 0, at);
+    client.frame(3_001 * MS);
+    client.frame(60_000 * MS);
+    assert!(client.table().rest(last.unwrap()).is_some());
 }
