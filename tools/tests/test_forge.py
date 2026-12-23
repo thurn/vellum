@@ -2029,7 +2029,7 @@ def test_a_crewing_creature_is_not_also_tapped_for_mana() -> None:
 
 
 def test_a_waterbend_cost_left_to_mana_is_paid_after_the_answer() -> None:
-    actions = [
+    actions: list[Json] = [
         {"action": "Activate"},
         {"action": "Answer", "kind": "ManaPayment", "pick": {"pick": "Done"}},
         {"action": "Resolve"},
