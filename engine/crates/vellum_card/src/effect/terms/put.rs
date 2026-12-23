@@ -1,6 +1,7 @@
 //! Where the cards an instruction looked at, revealed or found go: [`PutTo`], and the terms
 //! that name it ([`Choose`] for a look, [`Revealed`] for a reveal-until).
 
+use crate::characteristics::Types;
 use crate::effect::LibraryRest;
 use crate::filter::Filter;
 
@@ -24,6 +25,18 @@ pub enum PutTo {
     Graveyard,
     /// "Exile [them]", face up.
     Exile,
+    /// "You may put it onto the battlefield [if it's your turn]. If you don't put it onto
+    /// the battlefield, put it into your hand." The card is offered for the battlefield only
+    /// if it has one of the types in `only` (any card where `only` is none) and, with
+    /// `your_turn`, only if it is its controller's turn as the instruction applies (see CR
+    /// 608.2h); otherwise, or if it is declined or can't enter, it goes to its owner's hand.
+    /// With `tapped` it enters tapped. Only a look's [`Choose`] of one card names it. The
+    /// fields are small because every destination is held inside [`crate::Effect`].
+    BattlefieldOrHand {
+        tapped: bool,
+        only: Types,
+        your_turn: bool,
+    },
 }
 
 /// "Put [up to] [count] [filter] cards from among them [to]", of the cards an

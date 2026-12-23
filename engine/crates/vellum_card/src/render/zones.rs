@@ -15,6 +15,7 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 mod put;
+mod taking;
 
 impl Ctx {
     /// A default draw followed by the alternative the city's blessing enables.
@@ -125,7 +126,10 @@ impl Ctx {
         if matches!(take, Taken::Alternate { .. }) {
             return self.dig_alternate(player, look);
         }
-        let reveals = matches!(take, Taken::OneOfEachType | Taken::MayTakeRevealed(_));
+        let reveals = matches!(
+            take,
+            Taken::OneOfEachType | Taken::ExiledOneOfEachType | Taken::MayTakeRevealed(_)
+        );
         let looks = if reveals {
             self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look))
         } else {
@@ -158,6 +162,11 @@ impl Ctx {
                 );
                 return vec![looks, base, format!("if {condition}, {instead}")];
             }
+            Taken::IntoHand(&amount) => {
+                let both = self.dig_amount_into_hand(player, amount, rest);
+                return vec![looks, both];
+            }
+            Taken::ExiledOneOfEachType => self.exile_one_of_each_type(player),
             Taken::OneOfEachType => {
                 self.may = true;
                 let pick = self.clause(player, ("put", "puts"), |c| {
@@ -194,6 +203,9 @@ impl Ctx {
                         c.possessive(player)
                     )
                 })
+            }
+            Taken::Choose(&choose) if matches!(choose.to, PutTo::BattlefieldOrHand { .. }) => {
+                return self.dig_battlefield_or_hand(player, looks, choose, rest);
             }
             Taken::Choose(&choose) => self.dig_choose(player, choose),
             Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),

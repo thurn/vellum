@@ -2,7 +2,9 @@
 
 use crate::PutOnto;
 use crate::continuous::Duration;
-use crate::effect::{Choose, Effect, LibraryOrder, LibraryRest, Objects, Taken};
+use crate::effect::{
+    Amount, Choose, Effect, Found, LibraryOrder, LibraryRest, Objects, PutTo, Revealed, Taken,
+};
 use crate::filter::Filter;
 
 use super::{Checked, Malformed};
@@ -125,6 +127,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddProduct { .. }
         | Effect::Modify { .. }
+        | Effect::ModifyByChoice(_)
         | Effect::ChangeText { .. }
         | Effect::ExchangeLife { .. }
         | Effect::ExchangeControl(..)
@@ -344,8 +347,53 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         (Taken::ChooseThen(..), _) => Err(Malformed::NotYet(
             "a look with two picks whose first names a kind of card, or that puts cards on top",
         )),
+        // The cards are exiled from among those looked at, none kept back for the top.
+        (Taken::ExiledOneOfEachType, _) if *top > 0 => Err(Malformed::Dig),
+        (Taken::IntoHand(Amount::Divided { .. }), _) => Err(Malformed::Dig),
+        // "You may put it onto the battlefield" offers one card.
+        (
+            Taken::Choose(Choose {
+                count,
+                to: PutTo::BattlefieldOrHand { .. },
+                ..
+            }),
+            _,
+        ) if *count != 1 => Err(Malformed::Dig),
         _ => Ok(()),
     }
+}
+
+/// Whether `effect` names [`PutTo::BattlefieldOrHand`] outside a look, which alone asks about
+/// the battlefield.
+pub(super) const fn misplaced_battlefield_or_hand(effect: &Effect) -> bool {
+    matches!(
+        effect,
+        Effect::Search {
+            found: Found::Split {
+                first: PutTo::BattlefieldOrHand { .. },
+                ..
+            } | Found::Split {
+                rest: PutTo::BattlefieldOrHand { .. },
+                ..
+            },
+            ..
+        } | Effect::SearchZones {
+            found: Found::Split {
+                first: PutTo::BattlefieldOrHand { .. },
+                ..
+            } | Found::Split {
+                rest: PutTo::BattlefieldOrHand { .. },
+                ..
+            },
+            ..
+        } | Effect::RevealUntil {
+            then: Some(Revealed {
+                found: PutTo::BattlefieldOrHand { .. },
+                ..
+            }),
+            ..
+        }
+    )
 }
 
 /// Whether `effect` lasts until its source exiles another card but is no permission to play one:
@@ -356,7 +404,10 @@ pub(super) const fn outlasts_no_exile(effect: &Effect) -> bool {
         Effect::Modify {
             duration: Duration::UntilAnotherExiledWithThis,
             ..
-        } | Effect::ChangeText {
+        } | Effect::ModifyByChoice(crate::effect::ByChoice {
+            duration: Duration::UntilAnotherExiledWithThis,
+            ..
+        }) | Effect::ChangeText {
             duration: Duration::UntilAnotherExiledWithThis,
             ..
         } | Effect::ChangeRule {

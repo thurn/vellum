@@ -47,9 +47,10 @@ impl Ctx {
         let verb = match choose.to {
             PutTo::Hand { reveal: true } => ("reveal", "reveals"),
             PutTo::Exile => ("exile", "exiles"),
-            PutTo::Hand { reveal: false } | PutTo::Battlefield { .. } | PutTo::Graveyard => {
-                ("put", "puts")
-            }
+            PutTo::Hand { reveal: false }
+            | PutTo::Battlefield { .. }
+            | PutTo::BattlefieldOrHand { .. }
+            | PutTo::Graveyard => ("put", "puts"),
         };
         self.clause(player, verb, |c| {
             let cards = if choose.filter == Filter::Any {
@@ -81,6 +82,7 @@ impl Ctx {
                 PutTo::Exile => cards,
                 to @ (PutTo::Hand { reveal: false }
                 | PutTo::Battlefield { .. }
+                | PutTo::BattlefieldOrHand { .. }
                 | PutTo::Graveyard) => format!("{cards} {}", c.put_to(player, to)),
             }
         })
@@ -126,6 +128,11 @@ impl Ctx {
             PutTo::Battlefield { tapped: true } => "onto the battlefield tapped".to_owned(),
             PutTo::Graveyard => format!("into {} graveyard", self.possessive(player)),
             PutTo::Exile => "into exile".to_owned(),
+            // A look words both places itself (`dig_battlefield_or_hand`).
+            PutTo::BattlefieldOrHand { .. } => format!(
+                "onto the battlefield or into {} hand",
+                self.possessive(player)
+            ),
         }
     }
 
