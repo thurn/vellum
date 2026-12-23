@@ -20,7 +20,6 @@
 
 use std::collections::BTreeSet;
 use vellum_card::mana::SymbolCount;
-use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
 use crate::card::{Ability, CostAction, ManaCost, ManaSet, ObjectAbility};
@@ -563,6 +562,8 @@ impl<L: Layout> Search<'_, L> {
                     sources.extras.push(extra.clone());
                 }
             }
+            // The clones keep the bound the whole board's sources found.
+            sources.life = sources.life.or(self.sources.life);
         }
         pays_from_units(pool, &sources, restricted, self.cost)
     }
@@ -652,124 +653,6 @@ impl<L: Layout> Search<'_, L> {
             }
         }
         Ok(false)
-    }
-
-    /// Adds to `out` each way the permanent in `slot` could add its own mana before it is
-    /// sacrificed: a source's one tap, unless tapping it sacrifices it or its mana pays only a
-    /// spell, or one activation of a mana ability the classes cannot say, its price paid from
-    /// `pool`.
-    fn own_mana(
-        &self,
-        slot: L::Slot,
-        pool: &RichSupply,
-        restricted: &RichSupply,
-        out: &mut Vec<(RichSupply, RichSupply)>,
-    ) -> Result<(), Full> {
-        if let Some(c) =
-            (self.sources.classes().iter()).find(|c| !c.is_twin() && c.members.contains(slot))
-        {
-            if !c.is_consumed() && !c.is_restricted() {
-                let mut p = *pool;
-                p.add(c.kinds, c.amount.into());
-                out.push((p, *restricted));
-            }
-            return Ok(());
-        }
-        let Some(extra) =
-            (self.sources.extras.iter()).find(|e| !e.repeats && e.members.contains(slot))
-        else {
-            return Ok(());
-        };
-        for act in extra.activations.iter().filter(|a| !a.consumed) {
-            each_units_payment(pool, act.price, &mut |left| {
-                act.each_units_split(&left, restricted, &mut |p, r| {
-                    out.push((p, r));
-                    Ok(true)
-                })
-            })?;
-        }
-        Ok(())
-    }
-
-    /// Applies any counter-removing mana ability without {T} on `slot` up to its counter count
-    /// before `slot` is sacrificed. One with a mana price may also be left out, as its price
-    /// may be needed elsewhere.
-    fn own_repeated_mana(
-        &self,
-        slot: L::Slot,
-        starts: &mut Vec<(RichSupply, RichSupply)>,
-    ) -> Result<(), Full> {
-        for extra in self
-            .sources
-            .extras
-            .iter()
-            .filter(|e| e.repeats && e.members.contains(slot))
-        {
-            if extra.count == 0 {
-                continue;
-            }
-            let mut next = Vec::new();
-            for &(p, r) in starts.iter() {
-                for act in extra.activations.iter().filter(|a| !a.consumed) {
-                    if !act.price.is_zero() {
-                        if !next.contains(&(p, r)) {
-                            next.push((p, r));
-                        }
-                        each_units_payment(&p, act.price, &mut |left| {
-                            act.each_units_split(&left, &r, &mut |np, nr| {
-                                if !next.contains(&(np, nr)) {
-                                    next.push((np, nr));
-                                }
-                                Ok(true)
-                            })
-                        })?;
-                        continue;
-                    }
-                    if act
-                        .terms()
-                        .iter()
-                        .all(|t| t.kinds.is_power_of_two() || !t.uniform || t.amount.to_u64() <= 1)
-                        && act.type_produced.is_zero()
-                    {
-                        let mut p2 = p;
-                        let mut r2 = r;
-                        let dst = if act.restricted { &mut r2 } else { &mut p2 };
-                        for t in act.terms() {
-                            let n = i64::from(extra.count)
-                                .checked_mul(t.amount.to_i64())
-                                .ok_or(Full::here())?;
-                            dst.add(t.kinds, n);
-                        }
-                        if !next.contains(&(p2, r2)) {
-                            next.push((p2, r2));
-                        }
-                    } else {
-                        let mut cur = vec![(p, r)];
-                        for _ in 0..extra.count {
-                            let mut step = Vec::new();
-                            for (cp, cr) in &cur {
-                                act.each_units_split(cp, cr, &mut |np, nr| {
-                                    if !step.contains(&(np, nr)) {
-                                        step.push((np, nr));
-                                    }
-                                    Ok(true)
-                                })?;
-                            }
-                            cur = step;
-                        }
-                        for pair in cur {
-                            if !next.contains(&pair) {
-                                next.push(pair);
-                            }
-                        }
-                    }
-                }
-            }
-            if !next.is_empty() {
-                *starts = next;
-            }
-        }
-        Ok(())
     }
 
     /// The pools after `product` is added to `pool`: one for each kind it could add, where its

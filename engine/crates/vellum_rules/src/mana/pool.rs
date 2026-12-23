@@ -448,16 +448,21 @@ impl<L: Layout> Funds<L> {
         cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
         slot: L::Slot,
         face: crate::card::FaceIx,
+        owes: u16,
         cached: &CastingSources<L>,
     ) -> bool {
         if !self.may_have_rich {
             return false;
         }
         if t.can(Capability::RemembersMana) {
-            let paying = Paying::casting(s, t, slot, face);
+            let paying = Paying::casting(s, t, slot, face).owing(owes);
             return self.pays_for(s, t, cost, Bitboard::EMPTY, paying);
         }
         let none = Bitboard::EMPTY;
+        // The sources every spell shares may take life that this one still costs.
+        if owes != 0 {
+            return self.pays_for(s, t, cost, none, Paying::NOTHING.owing(owes));
+        }
         if !super::rich::out_of_reach(self, s, t, cost, none, Paying::NOTHING) {
             let sources = cached.get_or_init(|| {
                 Sources::of(s, t, self.player, none, Paying::NOTHING)

@@ -83,9 +83,11 @@ pub fn is_tap_for_mana(a: &Ability) -> bool {
 
 /// Whether an ability is a priced mana ability: one whose cost has a mana part, as "{1}, {T}:
 /// Add {W}{U}." does, a part that chooses what pays it ([`CostPart::Chosen`]), as
-/// "Sacrifice an artifact: Add {C}{C}." does, or a part that removes a counter from its source
-/// ([`removed_counter`]). Paying such a cost may take the mana or the permanents of other
-/// sources, or may be possible only as many times as the source has counters, so the plain
+/// "Sacrifice an artifact: Add {C}{C}." does, a part that removes a counter from its source
+/// ([`removed_counter`]), or a part that pays life ([`mana_life`]), as "{T}, Pay 1 life: Add one
+/// mana of any color." does. Paying such a cost may take the mana or the permanents of other
+/// sources, or may be possible only as many times as the source has counters or its controller
+/// has life, so the plain
 /// solver, which taps each source once for nothing more, plans none: they are planned in
 /// sequence (see [CR 605.3a]): "A player may activate an activated mana ability whenever they
 /// have priority, whenever they are casting a spell or activating an ability that requires a
@@ -100,7 +102,59 @@ pub fn is_priced(a: &Ability) -> bool {
                 .parts()
                 .iter()
                 .any(|part| matches!(part, CostPart::Chosen(..)))
-            || removed_counter(a).is_some())
+            || removed_counter(a).is_some()
+            || mana_life(a) != 0)
+}
+
+/// The life a mana ability's cost takes as it is paid, 0 for none: 1 for "{T}, Pay 1 life: Add
+/// one mana of any color." Its controller can activate it only with that much life (see
+/// [CR 119.4]): "If a cost or effect allows a player to pay an amount of life greater than 0, the
+/// player may do so only if their life total is greater than or equal to the amount of the
+/// payment."
+///
+/// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+#[inline]
+pub fn mana_life(a: &Ability) -> u8 {
+    if a.kind() != AbilityKind::Mana || !a.cost().pays_player_resources_or_chooses() {
+        return 0;
+    }
+    a.cost()
+        .parts()
+        .iter()
+        .find_map(|part| {
+            if let CostPart::Life(n) = *part {
+                Some(n)
+            } else {
+                None
+            }
+        })
+        .unwrap_or(0)
+}
+
+/// Whether `a`'s cost has one part that pays life, beside `parts` alone.
+#[cold]
+#[inline(never)]
+fn life_beside(a: &Ability, parts: &[CostPart]) -> bool {
+    let is_life = |part: &&CostPart| matches!(part, CostPart::Life(_));
+    let all = a.cost().parts();
+    all.iter().filter(is_life).count() == 1 && all.iter().filter(|p| !is_life(p)).eq(parts)
+}
+
+/// Whether a mana ability's whole cost is paying life ([`mana_life`]), with an optional {T}, as
+/// "{T}, Pay 1 life: Add {G}." and "Pay 3 life: Add {R}." say.
+pub fn is_life_price(a: &Ability) -> bool {
+    mana_life(a) != 0
+        && a.cost().mana.is_zero()
+        && (life_beside(a, &[CostPart::TAP]) || life_beside(a, &[]))
+}
+
+/// Whether a mana ability may be activated any number of times, as often as its price can be
+/// paid: its cost is mana, life or both, with no part that uses up its source, and it has no
+/// activation limit. "{1}: Add one mana of any color." is one, and so is "Pay 3 life: Add {R}."
+pub fn is_unlimited(a: &Ability) -> bool {
+    (is_bare_mana_price(a) || is_life_price(a))
+        && !a.cost().does(CostAction::Tap)
+        && a.limit() == Limit::None
 }
 
 /// The kind of counter a mana ability removes from its source, for one with no mana in its cost
@@ -166,12 +220,14 @@ fn plans_mana(a: &Ability) -> bool {
 }
 
 /// Whether a mana ability costs a fixed mana price and {T}, with an optional sacrifice of
-/// its source. The rich solver pays the price before tapping or sacrificing the source.
+/// its source or payment of life ([`mana_life`]). The rich solver pays the price before tapping
+/// or sacrificing the source.
 pub fn is_tap_with_mana_price(a: &Ability) -> bool {
     a.kind() == AbilityKind::Mana
         && !a.cost().mana.is_zero()
         && a.cost().mana.x == 0
         && (matches!(a.cost().parts(), [CostPart::TAP])
+            || (mana_life(a) != 0 && life_beside(a, &[CostPart::TAP]))
             || (a.cost().does(CostAction::Tap) && has_self_sacrifice_parts(a)))
 }
 
@@ -184,21 +240,20 @@ pub fn is_granted_with_mana_price(a: &Ability) -> bool {
     is_tap_with_mana_price(a) && a.spend().is_none() && a.after_mana().is_empty()
 }
 
-/// Whether a mana ability's whole cost is a fixed mana price, with a limit on how often it is
-/// activated, as "{1}: Add one mana of any color. Activate only once each turn." says. Its
-/// source need not be untapped, nor free of summoning sickness, which only {T} and {Q} ask
-/// (see [CR 302.6]): "A creature's activated ability with the tap symbol or the untap symbol in
-/// its activation cost can't be activated unless the creature has been under its controller's
-/// control continuously since their most recent turn began." The limit bounds how many times a
-/// payment may activate it, so one with no limit is not among these.
+/// Whether a mana ability's whole cost is a fixed mana price, with an optional payment of life
+/// ([`mana_life`]), as "{1}: Add one mana of any color." says. Its source need not be untapped,
+/// nor free of summoning sickness, which only {T} and {Q} ask (see [CR 302.6]): "A creature's
+/// activated ability with the tap symbol or the untap symbol in its activation cost can't be
+/// activated unless the creature has been under its controller's control continuously since
+/// their most recent turn began." One with no activation limit may be activated as often as its
+/// price can be paid ([`is_unlimited`]).
 ///
 /// [CR 302.6]: https://yawgatog.com/resources/magic-rules/#R3026
-pub fn is_limited_mana_price(a: &Ability) -> bool {
+pub fn is_bare_mana_price(a: &Ability) -> bool {
     a.kind() == AbilityKind::Mana
         && !a.cost().mana.is_zero()
         && a.cost().mana.x == 0
-        && a.cost().parts().is_empty()
-        && a.limit() != Limit::None
+        && (a.cost().parts().is_empty() || (mana_life(a) != 0 && life_beside(a, &[])))
 }
 
 /// Whether a mana ability costs a fixed mana price and {Q}, as Pili-Pala's "{2}, {Q}: Add one

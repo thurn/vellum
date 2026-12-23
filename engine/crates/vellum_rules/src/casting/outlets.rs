@@ -39,7 +39,7 @@ use super::activation_payment::{self, ActivationPayment};
 use super::costs::{spent_by_entry, total_cost};
 use super::mana_payment::{self, PermanentCost};
 use super::steps::{after_mana, ask_plan, pay_mana as pay_again, top};
-use super::{parts, spent};
+use super::{owed, parts, spent};
 
 /// Whether the rest of a cost, `ManaCost`, is still payable in a state a step of the payment
 /// leaves.
@@ -77,12 +77,12 @@ fn casting_keeps<L: Layout>(
     t: &GameTable,
     c: &Casting<L>,
 ) -> impl Fn(&State<L>, PaymentCost<L>) -> Result<bool, Full> {
-    let choice = c.cost_choice();
+    let c = *c;
     move |after, cost| {
         let entry = top(after);
-        let paying = Paying::entry(after, t, entry);
+        let paying = owed::paying(after, t, &c);
         let spent = spent_by_entry(after, t, entry);
-        if let Some(other) = PermanentCost::of_entry(t, entry, choice) {
+        if let Some(other) = PermanentCost::of_entry(t, entry, c.cost_choice()) {
             return other.payable(after, t, cost, spent, paying);
         }
         if let Some(payment) = ActivationPayment::of_entry(after, t, entry, cost) {
@@ -342,9 +342,9 @@ pub(super) fn pay_mana<L: Layout>(
 ) -> Result<(), Full> {
     let greedy = payment == Payment::Greedy;
     let mut matched = cost;
-    let plans = mana_payment::plans(s, t, sink, top(s), c.cost_choice(), &mut matched, greedy)?;
+    let plans = mana_payment::plans(s, t, sink, &c, &mut matched, greedy)?;
     if greedy && let Some(plan) = plans.get(0) {
-        let paying = Paying::entry(s, t, top(s));
+        let paying = owed::paying(s, t, &c);
         let exclude = paid_with_itself(s, t);
         let spent = mana::pay(s, t, sink, c.player, matched, exclude, plan, paying)?;
         spent::record(s, t, sink, &c, spent)?;
@@ -370,14 +370,13 @@ fn plan_options<L: Layout>(
     c: &Casting<L>,
     cost: PaymentCost<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
-    let entry = top(s);
     let mut matched = cost;
-    let plans = mana_payment::plans(s, t, sink, entry, c.cost_choice(), &mut matched, false)?;
+    let plans = mana_payment::plans(s, t, sink, c, &mut matched, false)?;
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for i in 0..plans.len() {
         out.push(Opt::Plan(index::<L>(i)))?;
     }
-    let paying = Paying::entry(s, t, entry);
+    let paying = owed::paying(s, t, c);
     let exclude = paid_with_itself(s, t);
     step_options(
         s,
@@ -423,10 +422,10 @@ pub(super) fn take<L: Layout>(
 ) -> Result<(), Full> {
     let entry = top(s);
     let cost = total_cost(s, t, entry, &c)?;
-    let paying = Paying::entry(s, t, entry);
+    let paying = owed::paying(s, t, &c);
     if let Opt::Plan(i) = option {
         let mut matched = cost;
-        let plans = mana_payment::plans(s, t, sink, entry, c.cost_choice(), &mut matched, false)?;
+        let plans = mana_payment::plans(s, t, sink, &c, &mut matched, false)?;
         let plan = plans.get(i.into()).expect("an offered plan");
         let exclude = paid_with_itself(s, t);
         let spent = mana::pay(s, t, sink, c.player, matched, exclude, plan, paying)?;

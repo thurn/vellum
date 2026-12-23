@@ -13,6 +13,7 @@ use vellum_kernel::layout::PaymentCost;
 use super::super::activation_payment::ActivationPayment;
 use super::super::convoke;
 use super::super::mana_payment::PermanentCost;
+use super::super::owed;
 use super::spent_by_entry;
 
 /// What the payability of a cost for the entry being cast reads, found once for the many
@@ -59,15 +60,16 @@ impl<L: Layout> Payability<L> {
         if super::super::parts::forbids_mana(t, entry) {
             return convoke::entry_pays(s, t, c, entry, cost);
         }
+        let paying = owed::before(t, entry, c, self.paying);
         // A choice of costs made for `c` is read here: `self` was found before it was.
         let chosen = c
             .cost_choice()
             .and_then(|choice| PermanentCost::of_entry(t, entry, Some(choice)));
         let available = match chosen.as_ref().or(self.other.as_ref()) {
-            Some(other) => other.payable(s, t, cost, self.exclude, self.paying)?,
+            Some(other) => other.payable(s, t, cost, self.exclude, paying)?,
             None => match ActivationPayment::of_entry(s, t, entry, cost) {
-                Some(payment) => payment.payable(s, t, cost)?,
-                None => mana::payable(s, t, c.player, cost, self.exclude, self.paying)?,
+                Some(payment) => payment.owing(paying).payable(s, t, cost)?,
+                None => mana::payable(s, t, c.player, cost, self.exclude, paying)?,
             },
         };
         Ok(available

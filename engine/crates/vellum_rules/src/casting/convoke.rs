@@ -297,7 +297,7 @@ pub(super) fn options<L: Layout>(
     } else {
         Some(Funds::of(s, t, c.player)?)
     };
-    let paying = mana::Paying::entry(s, t, entry);
+    let paying = super::owed::paying(s, t, c);
     let kinds = |o: L::Slot| kinds(s, CONVOKE_PART, o);
     let supply = match &funds {
         Some(funds) => funds.with_free_substitutes(t, able, kinds),

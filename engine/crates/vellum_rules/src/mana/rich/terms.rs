@@ -6,15 +6,18 @@ use vellum_card::CounterKind;
 use vellum_kernel::{Number, UnsignedNumber};
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, AbilityKind, Amount, CostAction, ManaCost, ObjectAbility, Timing};
+use crate::card::{
+    Ability, AbilityKind, Amount, CostAction, Limit, ManaCost, ObjectAbility, Timing,
+};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::objects::linked::exiled_colors;
 use crate::state::{Derived, State};
 use crate::table::{
-    Capability, FaceFacts, GameTable, is_limited_mana_price, is_sacrificed, is_tap_for_mana,
-    is_tap_with_mana_price, is_untap_with_mana_price, removed_counter,
+    Capability, FaceFacts, GameTable, is_bare_mana_price, is_life_price, is_sacrificed,
+    is_tap_for_mana, is_tap_with_mana_price, is_unlimited, is_untap_with_mana_price, mana_life,
+    removed_counter,
 };
 
 use super::super::changes::{self, MatchingChanges, Product};
@@ -41,7 +44,7 @@ pub(in crate::mana) struct RichActivation<M> {
     pub(super) intrinsic: u8,
     /// The original amount and the selected result when threshold replacements are live.
     pub(super) replacement: Option<(u64, Product)>,
-    pub(super) price: ManaCost,
+    pub(in crate::mana) price: ManaCost,
     pub(super) terms: [EvaluatedTerm<M>; 8],
     /// Leading terms produced by the tapped ability itself (`terms[..own_term_count]`);
     /// fixed additions from [`vellum_card::Added::Of`] follow in `terms[own_term_count..term_count]`.
@@ -69,6 +72,8 @@ pub(in crate::mana) struct RichActivation<M> {
     /// Whether an amount it makes is counted from the game, as "for each creature you control"
     /// is, so sacrificing a permanent before it can change it ([`super::recount`]).
     pub(super) counted: bool,
+    /// The life its cost takes ([`mana_life`]).
+    pub(in crate::mana) life: u8,
 }
 
 impl<M: UnsignedNumber> RichActivation<M> {
@@ -187,42 +192,6 @@ pub(super) struct Outcome<M> {
     pub(super) restricted: [M; KINDS],
 }
 
-impl<L: Layout> Extra<L> {
-    /// Enumerates the products for a plan, reusing the outcomes if a payability check kept them.
-    pub(super) fn each_outcome(&self, mut f: impl FnMut(Outcome<L::Mana>)) -> Result<(), Full> {
-        if let Some(cached) = self.outcomes.get() {
-            let cached = cached.as_ref().map_err(|&err| err)?;
-            for &outcome in cached {
-                f(outcome);
-            }
-            return Ok(());
-        }
-        for (activation, act) in self.activations.iter().enumerate() {
-            act.each_made_split(&mut |unrestricted, restricted| {
-                f(Outcome {
-                    activation,
-                    unrestricted,
-                    restricted,
-                });
-                Ok(true)
-            })?;
-        }
-        Ok(())
-    }
-
-    /// Keeps the concrete outcomes for repeated two-kind payability queries.
-    pub(super) fn outcomes(&self) -> Result<&[Outcome<L::Mana>], Full> {
-        self.outcomes
-            .get_or_init(|| {
-                let mut outcomes = Vec::new();
-                self.each_outcome(|outcome| outcomes.push(outcome))?;
-                Ok(outcomes)
-            })
-            .as_deref()
-            .map_err(|&err| err)
-    }
-}
-
 /// Collects the rich activations of a permanent the plain source scan could not represent.
 /// Reuses the activation buffer when another source in its class already owns the same list.
 /// Returns whether any activation makes restricted mana.
@@ -288,6 +257,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             limited: false,
             removes: None,
             counted: false,
+            life: 0,
         };
         if changes.can_replace() {
             for &product in &intrinsic_products {
@@ -311,6 +281,7 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             )?;
         }
     }
+    let special = t.can(Capability::LifeOrUnlimitedMana);
     let reads_restrictions = paying.reads_restrictions(t);
     let mut has_restricted = false;
     // A tapped permanent activates only a mana ability without {T}, which few faces have.
@@ -352,8 +323,15 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         }
         // One whose whole cost is mana is an extra of its own too, once for each permanent of
         // the slot: tapping the permanent for another ability leaves it (see CR 602.5b for its
-        // limit).
-        let repeats = if is_limited_mana_price(a) {
+        // limit). One that takes life, or has no limit, is only in a game that says so.
+        let mut unlimited = false;
+        let repeats = if special && let Some(n) = life_or_unlimited(s, t, player, paying, a) {
+            if n == 0 {
+                continue;
+            }
+            unlimited = true;
+            Some(n)
+        } else if a.limit() != Limit::None && is_bare_mana_price(a) {
             Some(s.multiplicity(slot))
         } else {
             counters.filter(|_| !a.cost().does(CostAction::Tap))
@@ -373,7 +351,8 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             )?;
             if !own.is_empty() {
                 has_restricted |= restricted;
-                push_repeated(s, slot, u8::try_from(n).unwrap_or(u8::MAX), own, extras)?;
+                let count = u8::try_from(n).unwrap_or(u8::MAX);
+                push_repeated(s, slot, count, unlimited, own, extras)?;
             }
             continue;
         }
@@ -393,6 +372,11 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
     }
     if activations.is_empty() {
         return Ok(has_restricted);
+    }
+    // Of two abilities that make the same mana, a plan takes the first, so the one that takes
+    // less life goes first.
+    if special && activations.iter().any(|a| a.life != 0) {
+        activations.sort_by_key(|a| a.life);
     }
     let key = s.definition(slot).key();
     // Permanents of one card with the same activations are one extra, though an effect such as
@@ -432,20 +416,57 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
         least: key,
         activations: std::mem::take(activations),
         repeats: false,
+        unlimited: false,
+        life_bound: false,
     });
     Ok(has_restricted)
 }
 
+/// Of a mana ability that takes life or has no limit ([`is_unlimited`]), how many times the life
+/// `player` may pay for mana covers what it takes (see CR 119.4), `u64::MAX` where it takes none.
+/// How often a payment has a use for one without a limit is bounded by its cost
+/// (`super::unlimited`). `None` for any other ability, and for one with a limit whose life the
+/// player has, which is an extra as any other ability of its cost is.
+#[cold]
+#[inline(never)]
+fn life_or_unlimited<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    paying: Paying<L>,
+    a: &Ability,
+) -> Option<u64> {
+    let times = match mana_life(a) {
+        0 => u64::MAX,
+        life => paying.life_for_mana(s, t, player) / u64::from(life),
+    };
+    (times == 0 || is_unlimited(a)).then_some(times)
+}
+
 /// Adds an extra of the one permanent in `slot` whose `activations` it may make `count` times:
 /// a mana ability without {T} whose cost removes a counter from the permanent, once for each
-/// counter, or one whose whole cost is mana, once ([`is_limited_mana_price`]). It is never merged with another permanent's, whose counters differ.
+/// counter, or one whose whole cost is mana, life or both, as often as its limit and the life
+/// allow. `unlimited` says that it has no limit ([`is_unlimited`]). One with a limit is never merged
+/// with another permanent's, whose counters differ.
 fn push_repeated<L: Layout>(
     s: &State<L>,
     slot: L::Slot,
     count: u8,
+    unlimited: bool,
     activations: Vec<RichActivation<L::Mana>>,
     extras: &mut Vec<Extra<L>>,
 ) -> Result<(), Full> {
+    // One of an ability that works without limit is as good as many: the same ability of another
+    // permanent pays for nothing more.
+    if unlimited
+        && let Some(existing) = extras
+            .iter_mut()
+            .find(|e| e.unlimited && e.count == count && e.activations == activations)
+    {
+        existing.members.insert(slot);
+        existing.least = existing.least.min(s.definition(slot).key());
+        return Ok(());
+    }
     if extras.len() >= max_extras::<L>() {
         return Err(Full::here());
     }
@@ -463,6 +484,8 @@ fn push_repeated<L: Layout>(
         least: s.definition(slot).key(),
         activations,
         repeats: true,
+        unlimited,
+        life_bound: false,
     });
     Ok(())
 }
@@ -483,8 +506,9 @@ fn eval_activation<L: Layout>(
         && !is_tap_for_mana(a)
         && !is_tap_with_mana_price(a)
         && !is_untap_with_mana_price(a)
-        && !is_limited_mana_price(a)
+        && !is_bare_mana_price(a)
         && removed_counter(a).is_none()
+        && !is_life_price(a)
     {
         return Ok(());
     }
@@ -542,6 +566,7 @@ fn eval_activation<L: Layout>(
         limited: a.limit().is_once(),
         removes: removed_counter(a),
         counted: (a.product().iter()).any(|term| !matches!(term.amount, Amount::Fixed(_))),
+        life: mana_life(a),
     };
     let no_changes = MatchingChanges::default();
     let changes = if a.cost().does(CostAction::Tap) {

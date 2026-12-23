@@ -237,12 +237,17 @@ fn counted_mana_includes_each_copy_and_excludes_other_artifacts() {
 }
 
 /// The `{T}` of "{1}, {T}, Sacrifice this artifact: Add one mana of any color" can be neither
-/// left out nor replaced alone, since no such mana ability can be paid. Its neighbour untaps.
+/// left out nor replaced alone, since no such mana ability can be paid, so its neighbour untaps.
+/// Captivating Cave's "{1}, {T}: Add one mana of any color" can be paid without its `{T}`.
 #[test]
 fn a_tap_beside_a_mana_price_has_a_playable_neighbour() {
     use super::super::neighbours::{self, unmutated};
 
-    for card in ["Golden Egg", "Chromatic Star", "Captivating Cave"] {
+    for (card, neighbour) in [
+        ("Golden Egg", " untap"),
+        ("Chromatic Star", " untap"),
+        ("Captivating Cave", "drop part 0"),
+    ] {
         let def = CARDS.get(card).expect("the card has a definition");
         assert!(
             !unmutated(def)
@@ -254,8 +259,8 @@ fn a_tap_beside_a_mana_price_has_a_playable_neighbour() {
         assert!(
             neighbours::mutants(def)
                 .iter()
-                .any(|m| m.kind == Kind::CostPart && m.neighbour.ends_with(" untap")),
-            "{card}: no untap neighbour"
+                .any(|m| m.kind == Kind::CostPart && m.neighbour.ends_with(neighbour)),
+            "{card}: no neighbour{neighbour}"
         );
         super::assert_no_generated_survivors(&[(card, Kind::CostPart)]);
     }

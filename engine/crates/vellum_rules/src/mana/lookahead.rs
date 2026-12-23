@@ -449,8 +449,11 @@ pub(super) fn fixed_plan(
 /// sacrificing as many sources whose [`Outlook`] over the rest of the turn is best. Which
 /// plans a payment offers stays the same under either profile, so a decision offered to the
 /// human reads the same to a search that clears it; only which sources each taps changes.
+/// `by_outcome` says that `accepted` takes or refuses a plan whatever order of mana abilities it
+/// makes, as an outlook ranks one.
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_arguments)]
 pub(super) fn looking_ahead<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -458,6 +461,7 @@ pub(super) fn looking_ahead<L: Layout>(
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     sources: &Sources<L>,
     kept: &mut Plans<L>,
+    by_outcome: bool,
     mut accepted: impl FnMut(PlanRef<'_, L>) -> bool,
 ) -> Result<(), Full> {
     let ahead = ahead(s, t, player);
@@ -513,10 +517,19 @@ pub(super) fn looking_ahead<L: Layout>(
         true
     })?;
     if !sources.extras.is_empty() {
-        super::rich::each_plan(s, t, player, cost, sources, true, &mut |plan, sequence| {
-            consider(&plan, Some(sequence));
-            true
-        })?;
+        let judging = (by_outcome, true);
+        super::rich::each_plan(
+            s,
+            t,
+            player,
+            cost,
+            sources,
+            judging,
+            &mut |plan, sequence| {
+                consider(&plan, Some(sequence));
+                true
+            },
+        )?;
     }
     Ok(())
 }

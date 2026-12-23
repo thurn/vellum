@@ -76,6 +76,7 @@ static RITE: CardDef = CardDef {
     }],
     tokens: &[],
 };
+/// "Exile this artifact: ...", which the casting steps pay once the mana is.
 static BLOODLETTER: CardDef = CardDef {
     name: "Bloodletter",
     shape: vellum_card::definition::Shape::Single,
@@ -83,6 +84,64 @@ static BLOODLETTER: CardDef = CardDef {
         abilities: &[activated(Cost::of_parts(&[CostPart::This(
             CostAction::Exile,
         )]))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+/// "Exile this card from your hand: ..." of an ability that is no mana ability, which no code
+/// pays.
+static HAND_EXILER: CardDef = CardDef {
+    name: "Hand Exiler",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        abilities: &[activated(EXILE_THIS).in_hand()],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+/// "Discard a card, Sacrifice a creature: ..."
+static DISCARDING_ALTAR: CardDef = CardDef {
+    name: "Discarding Altar",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        abilities: &[activated(Cost::of_parts(&[
+            CostPart::discard(Filter::Any),
+            SACRIFICE_A_CREATURE,
+        ]))],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+/// "{T}, Pay 1 life: Add one mana of any color.", "{1}: Add one mana of any color." and "Pay 3
+/// life: Add {R}."
+static LIFE_MANA: CardDef = CardDef {
+    name: "Life Mana",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        abilities: &[
+            Ability::mana(
+                Cost::of_parts(&[CostPart::TAP, CostPart::Life(1)]),
+                ManaSet::any_color(1),
+            ),
+            Ability::mana(Cost::mana(ManaCost::generic(1)), ManaSet::any_color(1)),
+            Ability::mana(
+                Cost::of_parts(&[CostPart::Life(3)]),
+                ManaSet::one(ManaColor::Red),
+            ),
+        ],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+/// "Pay 1 life, Sacrifice this artifact: Add {R}.", which no payment pays yet.
+static LIFE_PETAL: CardDef = CardDef {
+    name: "Life Petal",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::Life(1), CostPart::SACRIFICE]),
+            ManaSet::one(ManaColor::Red),
+        )],
         ..Face::EMPTY
     }],
     tokens: &[],
@@ -336,6 +395,10 @@ static CARDS: CardTable = CardTable::new(&[
     &MAKER,
     &RITE,
     &BLOODLETTER,
+    &HAND_EXILER,
+    &DISCARDING_ALTAR,
+    &LIFE_MANA,
+    &LIFE_PETAL,
     &FORAGER,
     &TWICE_BENT,
     &FILTER_LAND,
@@ -372,6 +435,9 @@ fn a_table_holds_every_cost_the_engine_pays() {
     assert!(table("Hand Mana").is_ok());
     assert!(table("Prism").is_ok());
     assert!(table("Mine").is_ok());
+    assert!(table("Life Mana").is_ok());
+    assert!(table("Bloodletter").is_ok());
+    assert!(table("Discarding Altar").is_ok());
 }
 
 #[test]
@@ -388,9 +454,9 @@ fn a_table_accepts_hybrid_convoke_and_convoke_with_delve() {
 fn a_table_refuses_a_cost_the_engine_cannot_pay() {
     let refused = |card, unpayable| Some(TableError::Cost { card, unpayable });
     assert_eq!(
-        table("Bloodletter").err(),
+        table("Hand Exiler").err(),
         refused(
-            "Bloodletter",
+            "Hand Exiler",
             Unpayable::Part(CostPart::This(CostAction::Exile))
         )
     );
@@ -411,6 +477,10 @@ fn a_table_refuses_a_cost_the_engine_cannot_pay() {
     assert_eq!(
         table("Priced Prism").err(),
         refused("Priced Prism", Unpayable::ManaAbility)
+    );
+    assert_eq!(
+        table("Life Petal").err(),
+        refused("Life Petal", Unpayable::ManaAbility)
     );
 }
 

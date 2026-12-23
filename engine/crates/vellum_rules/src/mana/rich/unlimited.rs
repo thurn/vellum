@@ -1,0 +1,258 @@
+//! Mana abilities a payment may activate any number of times, as "{1}: Add one mana of any
+//! color." ([`crate::table::is_unlimited`]), and how often a payment has a use for one.
+//!
+//! Implements: none. Bounds the activations `mana::rich` searches.
+
+use vellum_card::mana::{HybridCounts as _, SymbolCount};
+use vellum_kernel::UnsignedNumber;
+
+use crate::card::ManaCost;
+use crate::fixed::Full;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::State;
+
+use super::super::sources::Sources;
+use super::super::units::symbol_kinds;
+use super::super::{KINDS, Taps};
+use super::Extra;
+use super::extra::Priced;
+
+/// Whether `extra` is an unlimited ability that makes no more mana than its price: it
+/// exchanges mana for other kinds, and never adds to how much there is.
+pub(in crate::mana) fn exchanges<L: Layout>(extra: &Extra<L>) -> bool {
+    extra.unlimited
+        && extra
+            .activations
+            .iter()
+            .all(|a| a.total_mana() <= a.price.total(0))
+}
+
+/// How many symbols of `cost` ask for a kind of mana, rather than for any.
+fn symbols(cost: ManaCost<impl UnsignedNumber, impl SymbolCount>) -> u64 {
+    cost.symbols
+        .iter()
+        .map(|&n| Into::<u64>::into(n))
+        .chain(cost.hybrid.pairs().map(|(_, n)| Into::<u64>::into(n)))
+        .fold(0, u64::saturating_add)
+}
+
+/// The most activations of each of `extras` that a payment of `cost` has a use for, `None` where
+/// none is unlimited.
+///
+/// - An ability that exchanges mana ([`exchanges`]) is useful only for a unit that then pays a
+///   symbol of one kind: a unit that pays generic mana, or is left over, could be the mana that
+///   paid the price instead. That symbol is one of the cost's, one of the price of an ability
+///   with a limit, or one of the price of another exchange, whose own mana pays such a symbol
+///   in turn. An ability that comes twice in one such chain is useless the second time, so there
+///   are as many uses as symbols that end a chain, times the symbols of the widest exchange's
+///   price for each exchange a chain can pass.
+/// - One that takes only life, as "Pay 3 life: Add {R}.", adds mana each time, so all there is to
+///   pay, the cost and the prices, bounds it.
+#[inline]
+fn most<L: Layout>(
+    extras: &[Extra<L>],
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+) -> Option<(u64, u64)> {
+    if !extras.iter().any(|e| e.unlimited) {
+        return None;
+    }
+    let price = |e: &Extra<L>, of: &dyn Fn(ManaCost) -> u64| {
+        e.activations.iter().map(|a| of(a.price)).max().unwrap_or(0)
+    };
+    let (mut ends, mut total) = (symbols(cost), cost.total(0));
+    let (mut widest, mut dearest, mut passed) = (1u64, 0u64, 0u32);
+    for e in extras {
+        if exchanges(e) {
+            widest = widest.max(price(e, &|p| symbols(p)));
+            dearest = dearest.max(price(e, &|p| p.total(0)));
+            passed += 1;
+        }
+        if !e.unlimited {
+            let count = u64::from(e.count);
+            ends = ends.saturating_add(count.saturating_mul(price(e, &|p| symbols(p))));
+            total = total.saturating_add(count.saturating_mul(price(e, &|p| p.total(0))));
+        }
+    }
+    let ends = ends.saturating_mul(widest.saturating_pow(passed.saturating_sub(1)));
+    // Mana made for life may pay the prices of the exchanges, each as often as it has a use.
+    let prices = ends.saturating_mul(dearest).saturating_mul(passed.into());
+    Some((ends, total.saturating_add(prices)))
+}
+
+/// The members of each of `extras` a payment of `cost` may activate, at most: all of them, or
+/// for an unlimited ability as many as [`most`] says.
+pub(super) fn counts<L: Layout>(
+    extras: &[Extra<L>],
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+) -> Taps<L> {
+    let mut counts: Taps<L> = crate::layout::Table::filled(0);
+    let most = most(extras, cost);
+    for (i, e) in extras.iter().enumerate() {
+        counts[i] = match most {
+            Some((exchanged, _)) if exchanges(e) => at_most(e.count, exchanged),
+            Some((_, added)) if e.unlimited => at_most(e.count, added),
+            _ => e.count,
+        };
+    }
+    counts
+}
+
+/// `used` with the activations of each unlimited ability that no payment of `cost` has a use for
+/// counted as used too ([`counts`]), `None` where no ability is unlimited.
+#[inline]
+pub(super) fn cap<L: Layout>(
+    extras: &[Extra<L>],
+    used: &Taps<L>,
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+) -> Option<Taps<L>> {
+    if !extras.iter().any(|e| e.unlimited) {
+        return None;
+    }
+    let counts = counts(extras, cost);
+    let mut capped = used.clone();
+    for (i, e) in extras.iter().enumerate() {
+        capped[i] = capped[i].max(e.count - counts[i]);
+    }
+    Some(capped)
+}
+
+fn at_most(count: u8, most: u64) -> u8 {
+    u8::try_from(most).map_or(count, |most| count.min(most))
+}
+
+/// How many symbols a payment's exchanges ([`exchanges`]) may make mana of each kind for: those
+/// of its cost and of the prices of its mana abilities.
+pub(super) struct Needs([u64; KINDS]);
+
+impl Needs {
+    pub(super) const NONE: Needs = Needs([0; KINDS]);
+
+    pub(super) fn of<L: Layout>(
+        extras: &[Extra<L>],
+        cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    ) -> Self {
+        let mut needs = [0u64; KINDS];
+        add_symbols(&mut needs, cost, 1);
+        let counts = counts(extras, cost);
+        for (i, e) in extras.iter().enumerate() {
+            let count = counts[i].into();
+            let mut widest = [0u64; KINDS];
+            for a in &e.activations {
+                let mut price = [0u64; KINDS];
+                add_symbols(&mut price, a.price, count);
+                for (w, p) in widest.iter_mut().zip(price) {
+                    *w = (*w).max(p);
+                }
+            }
+            for (n, w) in needs.iter_mut().zip(widest) {
+                *n = n.saturating_add(w);
+            }
+        }
+        Needs(needs)
+    }
+
+    /// Whether some mana of the exchange `option` could still pay a symbol, beside exchanges that
+    /// make `exchanged` of each kind. If not, its mana, or as much from another of them, pays
+    /// generic mana or is left over, as the mana that paid its price could be, so a plan making
+    /// it is wasteful.
+    pub(super) fn has_use<M: UnsignedNumber>(
+        &self,
+        option: &Priced<M>,
+        exchanged: [u64; KINDS],
+    ) -> bool {
+        (option.makes().iter().zip(exchanged).zip(self.0))
+            .any(|((&makes, have), need)| makes > 0 && have < need)
+    }
+}
+
+/// Adds to `needs` the symbols of `cost`, `times` over, a hybrid one to each of its kinds.
+fn add_symbols(
+    needs: &mut [u64; KINDS],
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    times: u64,
+) {
+    let mut add = |kinds: u8, n: u64| {
+        for (k, need) in needs.iter_mut().enumerate() {
+            if kinds & (1 << k) != 0 {
+                *need = need.saturating_add(n.saturating_mul(times));
+            }
+        }
+    };
+    for (k, &n) in cost.symbols.iter().enumerate() {
+        add(1 << k, n.into());
+    }
+    for (kinds, n) in cost.hybrid.pairs() {
+        add(kinds, n);
+    }
+}
+
+/// Whether the order of the activations `chosen` of `options` can change what they pay: not
+/// where each is an exchange whose price asks for no kind that another makes, since every price
+/// is then as well paid with the mana there was before any of them.
+pub(super) fn order_matters<M: UnsignedNumber>(options: &[Priced<M>], chosen: &[usize]) -> bool {
+    let makes = chosen.iter().fold(0u8, |kinds, &i| {
+        (0..KINDS)
+            .filter(|&k| options[i].makes()[k] > 0)
+            .fold(kinds, |kinds, k| kinds | 1 << k)
+    });
+    chosen.iter().any(|&i| {
+        let price = options[i].price;
+        !options[i].exchanges || (symbol_kinds(price) | price.hybrid.colors()) & makes != 0
+    })
+}
+
+/// What the activations a search makes may take together: life, and for a search that asks how
+/// few exchanges pay ([`fewest_exchanges`]), exchanges. `u64::MAX` bounds nothing.
+#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(super) struct Budget {
+    pub(super) life: u64,
+    exchanges: u64,
+}
+
+impl Budget {
+    pub(super) fn of<L: Layout>(sources: &Sources<L>) -> Self {
+        Budget {
+            life: sources.life.unwrap_or(u64::MAX),
+            exchanges: sources.exchanges.unwrap_or(u64::MAX),
+        }
+    }
+
+    /// What is left after an activation that takes `life` life and may be an exchange, `None`
+    /// where it takes more than there is (see CR 119.4).
+    pub(super) fn less(self, life: u8, exchange: bool) -> Option<Self> {
+        Some(Budget {
+            life: self.life.checked_sub(life.into())?,
+            exchanges: self.exchanges.checked_sub(exchange.into())?,
+        })
+    }
+}
+
+/// How `sources` may pay `cost`, which they can pay, with the fewest exchanges: a payment makes
+/// no more, as each spends mana another source must make. Beside several abilities such as "{2}:
+/// Add one mana of any color.", a cost of hybrid symbols could otherwise be paid through them in
+/// more ways than can be tried.
+pub(super) fn fewest_exchanges<L: Layout>(
+    s: &State<L>,
+    player: Seat,
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    sources: &Sources<L>,
+) -> Result<Budget, Full> {
+    let budget = Budget::of(sources);
+    // Where a payment changes an amount another source counts, whether so few pay is known only
+    // once a plan has been tried.
+    if !sources.extras.iter().any(exchanges) || super::recount::applies(sources) {
+        return Ok(budget);
+    }
+    let mut limited = sources.clone();
+    for few in 0..=u64::from(u8::MAX) {
+        limited.exchanges = Some(few);
+        if super::pays_as_counted(s, player, cost, &limited)? {
+            return Ok(Budget {
+                exchanges: few,
+                ..budget
+            });
+        }
+    }
+    Ok(budget)
+}

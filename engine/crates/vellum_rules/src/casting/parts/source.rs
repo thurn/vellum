@@ -30,12 +30,23 @@ pub(in crate::casting) fn reveal_activation_source<L: Layout>(
 }
 
 /// Whether doing `action` to an ability's source takes it off the battlefield, so that the
-/// ability pays it after its mana ([`super::pay`] says why). The card table accepts an
-/// activated ability's cost that exiles its own source only of an ability that works in a
-/// graveyard, whose card is no mana source, and of a mana ability that exiles its card from a
-/// hand, which the mana solver pays (`mana::hand`) and these steps never see.
-pub(super) fn removes(action: CostAction) -> bool {
-    action == CostAction::Sacrifice
+/// ability pays it after its mana ([`super::pay`] says why): sacrificing it, or exiling a
+/// permanent. An ability that works in a graveyard exiles its card there, which is no mana
+/// source, before its mana. A mana ability that exiles its card from a hand is paid by the mana
+/// solver (`mana::hand`), and these steps never see it.
+pub(super) fn removes<L: Layout>(s: &State<L>, action: CostAction) -> bool {
+    match action {
+        CostAction::Sacrifice => true,
+        CostAction::Exile => top(s).object().is_some_and(|o| s.permanent(o).is_some()),
+        CostAction::Tap
+        | CostAction::Untap
+        | CostAction::Discard
+        | CostAction::Reveal
+        | CostAction::RemoveCounter(_)
+        | CostAction::RemoveCounters(..)
+        | CostAction::PutCounters(..)
+        | CostAction::ReturnToHand => false,
+    }
 }
 
 /// Pays the parts of the cost of the ability on top of the stack that take its source off the
@@ -53,7 +64,7 @@ pub(in crate::casting) fn pay_removing_source<L: Layout>(
         .parts();
     for part in parts {
         if let CostPart::This(action) = *part
-            && removes(action)
+            && removes(s, action)
         {
             pay_with_source(s, t, sink, action)?;
         }
@@ -127,9 +138,8 @@ pub(super) fn pay_with_source<L: Layout>(
             }
             Ok(())
         }
-        // "Exile this card from your graveyard": the card table accepts it only of an ability
-        // that works in a graveyard, as encore's (see CR 702.141a), and of craft's "Exile this
-        // permanent", whose card is linked to the permanent it was, as its materials are
+        // "Exile this card from your graveyard", as encore says (see CR 702.141a), and "Exile this
+        // artifact", with craft's "Exile this permanent" among them, whose card is linked to the permanent it was as its materials are
         // (see CR 702.167a).
         CostAction::Exile => {
             let Some(owner) = s.object(source.slot).owner() else {

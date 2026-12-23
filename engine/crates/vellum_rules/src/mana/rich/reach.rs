@@ -3,12 +3,13 @@
 //! Implements: none. Answers the rich path's payability check early in `mana::rich`.
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
+use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, Amount, CostAction, ManaCost};
 use crate::layout::Layout;
 use crate::state::State;
-use crate::table::{Capability, GameTable, removed_counter};
+use crate::table::{Capability, GameTable, is_unlimited, mana_life, removed_counter};
 
 use super::super::pool::Funds;
 use super::super::remembered::Paying;
@@ -84,11 +85,14 @@ pub(in crate::mana) fn out_of_reach<L: Layout>(
 /// the rich path counts it (`RichActivation::total_mana`) in a game with no mana-changing
 /// effect. A mana ability without {T} whose cost removes a counter from the permanent
 /// ([`removed_counter`]) adds what it makes once for each such counter, as the rich path may
-/// activate it that many times beside the permanent's other abilities. `None` if an ability
+/// activate it that many times beside the permanent's other abilities, and one that takes only
+/// life as often as the player has that life. One whose whole cost is mana, however often it is
+/// activated, makes no more than it takes, or its amount is unknown. `None` if an ability
 /// makes a counted amount.
 fn most_made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u64> {
     let mut most = u64::from(s.intrinsic_mana(t, slot) != 0);
     let mut repeated = 0u64;
+    let special = t.can(Capability::LifeOrUnlimitedMana);
     for (_, a) in s.abilities(t, slot) {
         if a.kind() != AbilityKind::Mana {
             continue;
@@ -100,6 +104,10 @@ fn most_made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u6
             };
             made = made.saturating_add(u64::from(n));
         }
+        if special && is_unlimited(a) {
+            repeated = repeated.saturating_add(most_unlimited(s, t, slot, a, made)?);
+            continue;
+        }
         match removed_counter(a) {
             Some(kind) if !a.cost().does(CostAction::Tap) => {
                 let n = vellum_kernel::UnsignedNumber::to_u64(s.counters_of(slot, kind));
@@ -109,4 +117,26 @@ fn most_made<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> Option<u6
         }
     }
     Some(most.saturating_add(repeated))
+}
+
+/// The most mana the unlimited ability `a` of the permanent in `slot`, which makes `made` each
+/// time, adds beyond the mana it takes: none where it exchanges mana, and for one that takes only
+/// life, what it makes as often as its controller has the life. `None` where another effect has
+/// lowered its price below what it makes.
+#[cold]
+#[inline(never)]
+fn most_unlimited<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    a: &crate::card::Ability,
+    made: u64,
+) -> Option<u64> {
+    let player = s.controller(slot);
+    if !a.cost().mana.is_zero() {
+        let price = crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a);
+        return (made <= price.total(0)).then_some(0);
+    }
+    let life = s.player(player).life().to_i64().max(0).unsigned_abs();
+    Some(made.saturating_mul(life / u64::from(mana_life(a)).max(1)))
 }

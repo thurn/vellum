@@ -471,3 +471,95 @@ fn spent_kind_openings_keep_a_stable_name_across_witnesses() {
     wrong_mana.setup.players[0].permanents = ISLAND_ONLY;
     assert!(vellum_scenario::run(cards_alpha, &wrong_mana).is_err());
 }
+
+/// Five kinds of cost that once left a card with a generated scenario nobody could play: the
+/// engine paid none of the first four, and an opening activated the last one's ability after the
+/// answer that sacrificed it. Each runs its scenarios, one of which activates the ability.
+#[test]
+fn generated_scenarios_pay_life_mana_exile_and_upkeep_costs() {
+    use vellum_card::prelude::*;
+    use vellum_engine::CardTable;
+    use vellum_scenario::Action;
+
+    const TAP_AND_LIFE: Cost = Cost::of_parts(&[CostPart::TAP, CostPart::Life(1)]);
+    const LAND: Face = Face::EMPTY.types(Types::LAND);
+    /// "{1}{G}: Add one mana of any color.", as Llanowar Envoy has.
+    static ENVOY: CardDef = Face::EMPTY
+        .named("Test Envoy")
+        .types(Types::CREATURE)
+        .cost(mana("{2}{G}"))
+        .power_toughness(3, 2)
+        .abilities(&[Ability::mana(
+            Cost::mana(mana("{1}{G}")),
+            ManaSet::any_color(1),
+        )])
+        .card();
+    /// "{T}, Pay 1 life: Add one mana of any color.", as Mana Confluence has.
+    static CONFLUENCE: CardDef = LAND
+        .named("Test Confluence")
+        .abilities(&[Ability::mana(TAP_AND_LIFE, ManaSet::any_color(1))])
+        .card();
+    /// "{T}: Add {C}." beside "{T}, Pay 1 life: Add {G}.", as Hashep Oasis has.
+    static OASIS: CardDef = LAND
+        .named("Test Oasis")
+        .abilities(&[
+            Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
+            Ability::mana(TAP_AND_LIFE, ManaSet::one(ManaColor::Green)),
+        ])
+        .card();
+    /// "{4}, {T}, Exile this artifact: Exile target creature.", as Brittle Effigy has.
+    static EFFIGY: CardDef = Face::EMPTY
+        .named("Test Effigy")
+        .types(Types::ARTIFACT)
+        .cost(mana("{1}"))
+        .abilities(&[Ability::activated(Cost::of(
+            mana("{4}"),
+            &[CostPart::TAP, CostPart::This(CostAction::Exile)],
+        ))
+        .target(&TargetSpec::creature())
+        .effect(&exile(target()))])
+        .card();
+    /// "Cumulative upkeep {1}" beside "{1}{G}: Draw a card.": its shape is Fyndhorn Pollen's.
+    static POLLEN: CardDef = Face::EMPTY
+        .named("Test Pollen")
+        .types(Types::ENCHANTMENT)
+        .cost(mana("{2}{G}"))
+        .abilities(&[
+            Ability::cumulative_upkeep(Cost::mana(mana("{1}"))),
+            Ability::activated(Cost::mana(mana("{1}{G}"))).effect(&draw(you(), 1)),
+        ])
+        .card();
+    static TEST_CARDS: &[&CardDef] = &[&ENVOY, &CONFLUENCE, &OASIS, &EFFIGY, &POLLEN];
+    let cards = Box::leak(Box::new(CardTable::overriding(&CARDS, TEST_CARDS)));
+    for (def, index) in [
+        (&ENVOY, 0),
+        (&CONFLUENCE, 0),
+        (&OASIS, 1),
+        (&EFFIGY, 0),
+        (&POLLEN, 1),
+    ] {
+        let generated = derive::for_card_with(cards, def);
+        assert_eq!(generated.failures, Vec::<String>::new(), "{}", def.name);
+        let used = generated.scenarios.iter().any(|scenario| {
+            coverage::start();
+            let played = vellum_scenario::run(cards, scenario);
+            let hits = coverage::take();
+            assert!(played.is_ok(), "{}: {played:?}", scenario.name);
+            hits.contains(&address(&def.front().abilities[index]))
+        });
+        assert!(used, "{}: no scenario pays the cost", def.name);
+        assert!(!generated.scenarios.is_empty(), "{}", def.name);
+    }
+    // The branch that pays the upkeep still activates the ability.
+    let activated = derive::for_card_with(cards, &POLLEN)
+        .scenarios
+        .iter()
+        .any(|scenario| {
+            let turn = scenario.setup.turn;
+            turn < 3
+                && scenario.actions.iter().any(
+                    |action| matches!(action, Action::Activate { card, .. } if *card == POLLEN.name),
+                )
+        });
+    assert!(activated, "no scenario pays the upkeep, then activates");
+}

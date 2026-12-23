@@ -447,15 +447,8 @@ pub(super) fn pay_mana<L: Layout>(
                 return super::outlets::pay_mana(s, t, sink, c, cost, payment);
             }
             let mut matched = cost;
-            let plans = mana_payment::plans(
-                s,
-                t,
-                sink,
-                entry,
-                c.cost_choice(),
-                &mut matched,
-                payment == Payment::Greedy,
-            )?;
+            let plans =
+                mana_payment::plans(s, t, sink, &c, &mut matched, payment == Payment::Greedy)?;
             // An offered spell is payable: with no plan it would be cast for nothing, so stop.
             assert!(!plans.is_empty(), "a spell offered is payable");
             if plans.len() > 1 || crate::turn::stops::asks_payment(s, c.player) {
@@ -463,7 +456,7 @@ pub(super) fn pay_mana<L: Layout>(
                 return Ok(());
             }
             if let Some(plan) = plans.get(0) {
-                let paying = mana::Paying::entry(s, t, entry);
+                let paying = super::owed::paying(s, t, &c);
                 let exclude = spent_by_entry(s, t, entry);
                 let spent = mana::pay(s, t, sink, c.player, matched, exclude, plan, paying)?;
                 spent::record(s, t, sink, &c, spent)?;

@@ -24,7 +24,7 @@ use super::changes::{self, MatchingChanges};
 use super::remembered;
 use super::solver::lowest_kind;
 
-/// Pays the tap, any self-sacrifice and any counter removal costs, then adds the product,
+/// Pays the tap, any self-sacrifice, counter removal and life costs, then adds the product,
 /// asking for its kinds (see [CR 605.3b]): "Rather, it resolves immediately after it is
 /// activated." A cost that removes a counter from the source may have no {T}
 /// ([`crate::table::removed_counter`]).
@@ -61,6 +61,7 @@ pub(super) fn activate_product<L: Layout>(
         event::untap(s, t, sink, permanent)?;
     }
     remove_cost_counter(s, t, sink, source, crate::table::removed_counter(printed))?;
+    pay_cost_life(s, t, sink, player, crate::table::mana_life(printed))?;
     let words = s.ability_words(slot, ability);
     // Read before a sacrifice moves the source. Replacing or multiplying the ability's mana
     // leaves the restriction on it (see CR 106.6).
@@ -182,6 +183,30 @@ pub(super) fn remove_cost_counter<L: Layout>(
         source,
         kind,
         L::Count::ONE,
+    )
+}
+
+/// Pays `life` life, if any, as a mana ability's cost ([`crate::table::mana_life`]), before the
+/// ability adds its mana. It was offered or planned only while `player` had that much (see
+/// CR 119.4).
+pub(super) fn pay_cost_life<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+    life: u8,
+) -> Result<(), Full> {
+    if life == 0 {
+        return Ok(());
+    }
+    debug_assert!(
+        crate::game::life::can_pay(s, t, player, life),
+        "life to pay for a mana ability"
+    );
+    crate::game::life::lose(
+        &mut crate::game::Game::new(s, t, sink),
+        player,
+        L::Life::from(life),
     )
 }
 

@@ -177,21 +177,23 @@ pub(in crate::reference) fn activation_on<L: Layout>(
 ) -> Option<Activation> {
     let tapped = a.cost().does(CostAction::Tap);
     // A mana price with {Q} (see CR 107.6): the caller reads it only of a tapped source.
-    let mana_alone = a.cost().parts().is_empty()
-        && !a.cost().mana.is_zero()
-        && a.limit() != crate::card::Limit::None;
-    let payable = mana_alone
+    let parts = a.cost().parts();
+    // Mana, life or both, which leave the source as it is.
+    let bare = parts.iter().all(|part| matches!(part, CostPart::Life(_)))
+        && !(parts.is_empty() && a.cost().mana.is_zero());
+    let payable = bare
         || (tapped || a.cost().mana.is_zero() || a.cost().untaps())
             && !a.cost().parts().is_empty()
             && a.cost().parts().iter().all(|part| {
                 matches!(
                     part,
-                    CostPart::This(
-                        CostAction::Tap
-                            | CostAction::Untap
-                            | CostAction::Sacrifice
-                            | CostAction::RemoveCounter(_)
-                    )
+                    CostPart::Life(_)
+                        | CostPart::This(
+                            CostAction::Tap
+                                | CostAction::Untap
+                                | CostAction::Sacrifice
+                                | CostAction::RemoveCounter(_)
+                        )
                 )
             });
     if !payable {

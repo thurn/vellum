@@ -17,6 +17,7 @@
 //! [CR 605.3a]: https://yawgatog.com/resources/magic-rules/#R6053a
 
 mod carry;
+mod extra;
 mod manual;
 mod objects;
 mod outlets;
@@ -26,6 +27,7 @@ mod prune;
 mod reach;
 mod recount;
 mod terms;
+mod unlimited;
 mod walk;
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
@@ -36,8 +38,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use crate::bitboard::Bitboard;
 use crate::card::ManaCost;
 use crate::fixed::Full;
-use crate::ids::Seat;
-use crate::layout::{Layout, Small, Table};
+use crate::layout::{Layout, Table};
 use crate::state::State;
 use crate::table::{Capability, GameTable};
 
@@ -49,6 +50,7 @@ use super::{KINDS, Taps};
 
 pub(super) use super::units::RichSupply;
 pub(super) use carry::{activate_extra_step, pay};
+pub(crate) use extra::Extra;
 pub(super) use manual::{manual_can_spend_after, manual_extra_options, manual_pay_extra};
 pub(super) use objects::pays_with_objects;
 pub(super) use outlets::pays_through_outlets;
@@ -56,25 +58,10 @@ pub(crate) use outlets::{Outlet, outlets};
 use payability::each_pool_payment;
 pub(super) use plans::{each_plan, plans};
 pub(super) use reach::out_of_reach;
+use recount::pays_as_counted;
+pub(super) use recount::pays_with_sources;
 pub(super) use terms::{EvaluatedTerm, RichActivation, collect_extra};
-
-/// A class of interchangeable sources the plain classes cannot say: permanents with a priced mana
-/// ability ([`crate::table::is_priced`]) or a mana ability whose product one [`crate::card::ManaSet`] cannot say.
-#[derive(Clone, Debug)]
-pub(crate) struct Extra<L: Layout = Small> {
-    pub(super) members: Bitboard<L::Slot>,
-    pub(super) count: u8,
-    /// Maximum output of one activation, before paying its price.
-    pub(super) most: u64,
-    free: std::cell::OnceCell<Option<payability::FreeCapacity>>,
-    outcomes: std::cell::OnceCell<Result<Vec<terms::Outcome<L::Mana>>, Full>>,
-    pub(super) least: crate::query::DefinitionKey<L::Card>,
-    pub(super) activations: Vec<RichActivation<L::Mana>>,
-    /// Whether its one member may be activated `count` times without {T}, once for each counter
-    /// its cost removes or as often as its limit allows, rather than each of `count` permanents
-    /// once.
-    pub(super) repeats: bool,
-}
+pub(super) use unlimited::exchanges;
 
 /// One activation in a rich plan's sequence.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -107,6 +94,16 @@ impl<M> Sequence<M> {
         self.steps.iter().fold(0, |count, step| {
             let activation = &extras[usize::from(step.extra)].activations[step.activation];
             count + u16::from(activation.consumed)
+        })
+    }
+
+    /// How many of its activations take life, and the life they take together.
+    #[cold]
+    #[inline(never)]
+    pub(super) fn life<L: Layout>(&self, extras: &[Extra<L>]) -> (u16, i64) {
+        self.steps.iter().fold((0, 0), |(count, life), step| {
+            let n = extras[usize::from(step.extra)].activations[step.activation].life;
+            (count + u16::from(n != 0), life + i64::from(n))
         })
     }
 
@@ -194,46 +191,6 @@ pub(super) fn pays<L: Layout>(
             // Too many classes for Small, as above.
             && pays_through_outlets(s, t, funds.player(), cost, exclude, paying)
                 .unwrap_or_else(|_| super::approximate::assumed_payable()))
-}
-
-/// [`pays`] with `sources` already built.
-#[cold]
-#[inline(never)]
-pub(super) fn pays_with_sources<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
-    sources: &Sources<L>,
-) -> Result<bool, Full> {
-    if !pays_as_counted(s, player, cost, sources)? {
-        return Ok(false);
-    }
-    if !recount::applies(sources) {
-        return Ok(true);
-    }
-    let mut pays = false;
-    each_plan(s, t, player, cost, sources, false, &mut |_, _| {
-        pays = true;
-        false
-    })?;
-    Ok(pays)
-}
-
-/// [`pays_with_sources`] with every counted amount as the board is before the payment, which
-/// says yes to every payable cost, and also to one that only a sacrifice pays which lowers
-/// what a counted source then makes.
-fn pays_as_counted<L: Layout>(
-    s: &State<L>,
-    player: Seat,
-    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
-    sources: &Sources<L>,
-) -> Result<bool, Full> {
-    if sources.extras.is_empty() {
-        return Ok(false);
-    }
-    let pool = s.player(player).mana().amounts();
-    pays_from_state(pool, sources, &Table::filled(0), 0, &Table::filled(0), cost)
 }
 
 /// Whether `cost` is payable starting from `pool`, the untapped plain sources not in `taps`, the
@@ -416,6 +373,8 @@ fn pays_from_units_with<L: Layout>(
             base.add(c.kinds, (u16::from(c.amount) * u16::from(avail)).into());
         }
     }
+    let capped = unlimited::cap(&sources.extras, extra_used, cost);
+    let extra_used = capped.as_ref().unwrap_or(extra_used);
     if beyond_reach(
         &base,
         &restricted,
@@ -480,7 +439,7 @@ fn search_pays<L: Layout>(
     for (i, extra) in sources.extras.iter().enumerate() {
         // Remaining unused activations in this extra class; saturating at 0 means none left.
         let left = extra.count.saturating_sub(used[i]);
-        if left == 0 || extra.activations.iter().any(|a| !a.price.is_zero()) {
+        if left == 0 || !extra.is_free() {
             continue;
         }
         let mut outcomes = BTreeSet::new();
@@ -509,6 +468,7 @@ fn search_pays<L: Layout>(
             splits,
             used.clone(),
             &sources.extras,
+            unlimited::Budget::of(sources),
             cost,
         )? {
             return Ok(true);
@@ -535,6 +495,7 @@ fn beyond_reach<L: Layout>(
     if cost.hybrid.phyrexian() > 0 {
         return false;
     }
+    let mut exchanged = 0u8;
     let mut total = 0u64;
     let mut by_kind = [0u64; KINDS];
     let mut add = |kinds: u8, n: u64| {
@@ -563,9 +524,16 @@ fn beyond_reach<L: Layout>(
                 .iter()
                 .fold(kinds, |kinds, term| kinds | term.kinds)
         });
+        // What an unlimited ability exchanges its price for adds no mana, only kinds.
+        if left > 0 && unlimited::exchanges(extra) {
+            exchanged |= kinds;
+            continue;
+        }
         add(kinds, u64::from(left).saturating_mul(extra.most));
     }
-    total < cost.total(0) || (0..KINDS).any(|k| by_kind[k] < Into::<u64>::into(cost.symbols[k]))
+    total < cost.total(0)
+        || (0..KINDS)
+            .any(|k| exchanged & (1 << k) == 0 && by_kind[k] < Into::<u64>::into(cost.symbols[k]))
 }
 
 /// The members of a class with a restricted twin class ([`super::sources::Class::twin`]): how
@@ -584,17 +552,19 @@ struct Split {
 /// [`pays_dfs`] for each way of dividing the members of each of `splits` between mana that may
 /// pay a price, added to `base`, and mana that pays the cost, added to `restricted` unless it
 /// may pay a price too ([`Split::either_pays_price`]).
+#[allow(clippy::too_many_arguments)]
 fn split_pays<L: Layout>(
     base: &RichSupply,
     restricted: &RichSupply,
     splits: &[Split],
     used: Taps<L>,
     extras: &[Extra<L>],
+    budget: unlimited::Budget,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> Result<bool, Full> {
     let Some((split, rest)) = splits.split_first() else {
         let mut seen = Searched::new();
-        return pays_dfs(base, restricted, used, extras, cost, &mut seen);
+        return pays_dfs(base, restricted, used, extras, budget, cost, &mut seen);
     };
     for n in 0..=split.avail {
         let mut base = *base;
@@ -612,17 +582,17 @@ fn split_pays<L: Layout>(
             split.either.0,
             (u16::from(split.either.1) * u16::from(split.avail - n)).into(),
         );
-        if split_pays(&base, &restricted, rest, used.clone(), extras, cost)? {
+        if split_pays(&base, &restricted, rest, used.clone(), extras, budget, cost)? {
             return Ok(true);
         }
     }
     Ok(false)
 }
 
-/// The positions [`pays_dfs`] has searched: the activations used of each extra, with the pool
-/// and restricted mana as [`searched_units`] keys them. It is ordered, not hashed, because the
+/// The positions [`pays_dfs`] has searched: the activations used of each extra and the
+/// budget left for more, with the pool and restricted mana as [`searched_units`] keys them. It is ordered, not hashed, because the
 /// engine crates use no randomly seeded hashing.
-type Searched = BTreeSet<(Vec<u8>, Vec<(u8, i64)>)>;
+type Searched = BTreeSet<(Vec<u8>, unlimited::Budget, Vec<(u8, i64)>)>;
 
 /// The key [`pays_dfs`] remembers a searched pool and restricted mana by: the nonempty sets of
 /// kinds of each with their counts, in order, the two lists apart by a set of kinds no unit
@@ -645,18 +615,25 @@ fn add_units(a: &RichSupply, b: &RichSupply) -> RichSupply {
     sum
 }
 
+/// Whether some order of activations of `extras` beyond those `used` pays `cost` from `pool` and
+/// `restricted`, within `budget`.
 fn pays_dfs<L: Layout>(
     pool: &RichSupply,
     restricted: &RichSupply,
     used: Taps<L>,
     extras: &[Extra<L>],
+    budget: unlimited::Budget,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     seen: &mut Searched,
 ) -> Result<bool, Full> {
     if add_units(pool, restricted).pays(cost) {
         return Ok(true);
     }
-    if !seen.insert((used.as_slice().to_vec(), searched_units(pool, restricted))) {
+    if !seen.insert((
+        used.as_slice().to_vec(),
+        budget,
+        searched_units(pool, restricted),
+    )) {
         return Ok(false);
     }
     for (i, extra) in extras.iter().enumerate() {
@@ -665,10 +642,14 @@ fn pays_dfs<L: Layout>(
         }
         let mut next_used = used.clone();
         next_used[i] += 1;
+        let exchanges = exchanges(extra);
         for act in &extra.activations {
             if !act.price.is_zero() && !pool.pays(act.price) {
                 continue;
             }
+            let Some(budget) = budget.less(act.life, exchanges) else {
+                continue;
+            };
             let exhausted = each_least_units_payment(pool, act.price, &mut |left| {
                 act.each_units_split(&left, restricted, &mut |next_pool, next_restricted| {
                     Ok(!pays_dfs(
@@ -676,6 +657,7 @@ fn pays_dfs<L: Layout>(
                         &next_restricted,
                         next_used.clone(),
                         extras,
+                        budget,
                         cost,
                         seen,
                     )?)

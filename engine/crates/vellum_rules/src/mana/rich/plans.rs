@@ -14,7 +14,10 @@ use std::collections::BTreeSet;
 
 use super::super::colors::pay_hybrids;
 use super::super::units::symbol_kinds;
-use super::prune::{Spare, generic_only, offers_nothing, only_wasteful, recolored_kinds};
+use super::extra::Priced;
+use super::prune::{
+    Spare, generic_only, is_wasteful, offers_nothing, only_wasteful, recolored_kinds,
+};
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
@@ -34,7 +37,7 @@ use super::super::{KINDS, Taps};
 use super::walk::{
     Chosen, Free, Walk, WalkCost, after_restricted, is_free, restricted_units, unrestricted,
 };
-use super::{Sequence, Step, each_pool_payment, pays_as_counted, pays_from_state, recount};
+use super::{Sequence, Step, each_pool_payment, pays_as_counted, recount, unlimited};
 
 /// Adds to `out` the plans of a payment of `cost` by `player` with none of `exclude`, for what
 /// `paying` is for, that activate the sources the classes of `sources` cannot say
@@ -152,7 +155,8 @@ pub(in crate::mana) fn plans<L: Layout>(
 }
 
 /// Calls `on_plan` with each non-wasteful rich plan paying `cost` from `player`'s pool and
-/// `sources`. Stops early if `on_plan` returns `false`. `has_plan` says
+/// `sources`. Stops early if `on_plan` returns `false`. `by_outcome` says that `on_plan` judges a
+/// plan by its sources and what it leaves, whatever order of activations it makes. `has_plan` says
 /// the caller already has a plan to offer, so the search weighs a bounded number of others
 /// ([`PlanSearch::enough`]). A caller asking whether any plan pays has none.
 #[cold]
@@ -163,7 +167,7 @@ pub(in crate::mana) fn each_plan<L: Layout>(
     player: Seat,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     sources: &Sources<L>,
-    has_plan: bool,
+    (by_outcome, has_plan): (bool, bool),
     on_plan: &mut impl FnMut(Plan<L>, Sequence<L::Mana>) -> bool,
 ) -> Result<(), Full> {
     let init_pool = s.player(player).mana().amounts();
@@ -173,7 +177,7 @@ pub(in crate::mana) fn each_plan<L: Layout>(
         player,
         cost,
         sources,
-        (false, true, has_plan),
+        (by_outcome, true, has_plan),
         &mut |entry, sequence, extra_used, full, stop| {
             let Ok(wasteful) = is_wasteful(
                 init_pool,
@@ -226,6 +230,8 @@ fn run_search<L: Layout>(
                     extra: u16::try_from(ei).expect("fits u16"),
                     activation: ai,
                     price: act.price,
+                    life: act.life,
+                    exchanges: unlimited::exchanges(extra),
                     made,
                     restricted_made,
                 });
@@ -243,6 +249,13 @@ fn run_search<L: Layout>(
     };
     options.retain(|o| !only_wasteful(o, sources, &spare));
     let recounts = recount::applies(sources);
+    let needs = if options.iter().any(|o| o.exchanges) {
+        let needs = unlimited::Needs::of(&sources.extras, cost);
+        options.retain(|o| !o.exchanges || needs.has_use(o, [0; KINDS]));
+        needs
+    } else {
+        unlimited::Needs::NONE
+    };
     let mut ctx = PlanSearch {
         board: (s, t, player),
         recounts,
@@ -260,22 +273,15 @@ fn run_search<L: Layout>(
         stop: false,
         has_plan,
         weighed: 0,
+        counts: unlimited::counts(&sources.extras, cost),
+        needs,
+        exchanged: [0; KINDS],
         judged: (by_outcome && !sources.has_memory() && !recounts).then(BTreeSet::new),
         key: Vec::new(),
     };
-    ctx.search(&free, 0, &mut Table::filled(0), &mut Vec::new());
+    let budget = unlimited::fewest_exchanges(s, player, cost, sources)?;
+    ctx.search(&free, 0, &mut Table::filled(0), budget, &mut Vec::new());
     if ctx.full { Err(Full::here()) } else { Ok(()) }
-}
-
-/// An activation of a priced extra a plan may make, with what it makes; the payment of its
-/// price is chosen once the order of the activations is.
-#[derive(Clone, Copy)]
-pub(super) struct Priced<M> {
-    pub(super) extra: u16,
-    activation: usize,
-    pub(super) price: ManaCost,
-    pub(super) made: [M; KINDS],
-    pub(super) restricted_made: [M; KINDS],
 }
 
 #[allow(clippy::struct_excessive_bools)] // Each is one independent fact about the search.
@@ -298,6 +304,12 @@ struct PlanSearch<
     on_plan: &'a mut F,
     /// Whether the walk may tap a class of a source's larger amount ([`Walk::new`]).
     tap_alternatives: bool,
+    /// The most activations of each extra the payment has a use for ([`unlimited::counts`]).
+    counts: Taps<L>,
+    /// The symbols the mana of an exchange may pay, and how much mana of each kind the chosen
+    /// exchanges make.
+    needs: unlimited::Needs,
+    exchanged: [u64; KINDS],
     full: bool,
     stop: bool,
     /// Whether there is a plan to offer, the caller's or one of this search.
@@ -363,12 +375,13 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
 
     /// Plans for the priced activations `chosen`, indices into `options` in order, and for
     /// each way of adding more of `options` from `from` onward. `used` counts the members of
-    /// each extra `chosen` activates.
+    /// each extra `chosen` activates, and `budget` is what is left for more.
     fn search(
         &mut self,
         free: &[Free<L::Mana>],
         from: usize,
         used: &mut Taps<L>,
+        budget: unlimited::Budget,
         chosen: &mut Vec<usize>,
     ) {
         self.finish(free, used, chosen);
@@ -377,8 +390,19 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
                 return;
             }
             let ei = usize::from(self.options[i].extra);
-            if used[ei] >= self.sources.extras[ei].count {
+            if used[ei] >= self.counts[ei] {
                 continue;
+            }
+            let option = &self.options[i];
+            let Some(budget) = budget.less(option.life, option.exchanges) else {
+                continue;
+            };
+            let exchanged = self.exchanged;
+            if self.options[i].exchanges {
+                if !self.needs.has_use(&self.options[i], exchanged) {
+                    continue;
+                }
+                self.options[i].add_made(&mut self.exchanged);
             }
             used[ei] += 1;
             chosen.push(i);
@@ -388,13 +412,14 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
             let wasteful = is_wasteful(self.init_pool, self.sources, &taps, used, 0, self.cost);
             match wasteful {
                 Ok(wasteful) if !wasteful || self.recounts => {
-                    self.search(free, i, used, chosen);
+                    self.search(free, i, used, budget, chosen);
                 }
                 Ok(_) => {}
                 Err(_) => self.full = true,
             }
             chosen.pop();
             used[ei] -= 1;
+            self.exchanged = exchanged;
         }
     }
 
@@ -455,7 +480,11 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
                 let mut paid = false;
                 loop {
                     paid |= self.order(ch, &order);
-                    if self.done() || self.enough() || !next_permutation(&mut order) {
+                    if self.done()
+                        || self.enough()
+                        || !unlimited::order_matters(&self.options, chosen)
+                        || !next_permutation(&mut order)
+                    {
                         break;
                     }
                 }
@@ -495,7 +524,10 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
         };
         let mut steps = ch.steps.clone();
         let mut paid = false;
-        self.pay_prices(ch, order, pool, [0; KINDS], &mut steps, &mut paid);
+        let mut seen = BTreeSet::new();
+        self.pay_prices(
+            ch, order, pool, [0; KINDS], &mut steps, &mut paid, &mut seen,
+        );
         paid
     }
 
@@ -508,11 +540,18 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
         extra_restricted: [u32; KINDS],
         steps: &mut Vec<Step<L::Mana>>,
         paid: &mut bool,
+        seen: &mut BTreeSet<(usize, [L::Mana; KINDS])>,
     ) {
         let Some((&first, rest)) = order.split_first() else {
             *paid |= self.pay_cost(ch, pool, extra_restricted, steps);
             return;
         };
+        // Two ways of paying the earlier prices that leave the same mana go on alike. One
+        // activation is paid from one pool alone. What the activations make for the cost alone is
+        // the same however their prices are paid.
+        if steps.len() > ch.steps.len() && !seen.insert((order.len(), pool)) {
+            return;
+        }
         let option = self.options[first];
         let payments = each_pool_payment(pool, option.price, &mut |price_spend, left| {
             let mut after = left;
@@ -530,7 +569,7 @@ impl<L: Layout, F: FnMut(Plan<L>, &mut Sequence<L::Mana>, &Taps<L>, &mut bool, &
                 made: option.made,
                 restricted_made: option.restricted_made,
             });
-            self.pay_prices(ch, rest, after, next_res, steps, paid);
+            self.pay_prices(ch, rest, after, next_res, steps, paid, seen);
             steps.pop();
             Ok(!self.done() && !self.enough())
         });
@@ -636,99 +675,6 @@ pub(super) fn plan_taps<L: Layout>(plan: PlanRef<'_, L>) -> usize {
     let base: usize = plan.taps.as_slice().iter().map(|&n| usize::from(n)).sum();
     let extra = plan.sequence.map_or(0, |seq| seq.steps.len());
     base + extra
-}
-
-/// Whether `cost` could still be paid from `init_pool` with one fewer extra activation or one
-/// fewer plain tap than this plan used.
-fn is_wasteful<L: Layout>(
-    init_pool: [L::Mana; KINDS],
-    sources: &Sources<L>,
-    plan_taps: &Taps<L>,
-    extra_used: &Taps<L>,
-    rem_used: u8,
-    cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
-) -> Result<bool, Full> {
-    if !sources.has_memory() {
-        if let Some(wasteful) = super::payability::wasteful_with_free_sources(
-            init_pool, sources, plan_taps, extra_used, cost,
-        ) {
-            return Ok(wasteful);
-        }
-        if removing_any_falls_short(init_pool, sources, plan_taps, extra_used, cost.total(0)) {
-            return Ok(false);
-        }
-    }
-    let mut base_taps: Taps<L> = Table::filled(0);
-    for (i, c) in sources.classes().iter().enumerate() {
-        if !c.is_twin() {
-            let used_here = plan_taps[i] + c.twin().map_or(0, |tw| plan_taps[usize::from(tw)]);
-            // Remaining untapped sources in this class; saturating at 0 means none left.
-            base_taps[i] = c.count().saturating_sub(used_here);
-        }
-    }
-    let mut base_extra: Taps<L> = Table::filled(0);
-    for (i, e) in sources.extras.iter().enumerate() {
-        // Remaining unused activations in this extra class; saturating at 0 means none left.
-        base_extra[i] = e.count.saturating_sub(extra_used[i]);
-    }
-    let all_rem = if sources.remembered().is_empty() {
-        0
-    } else {
-        u8::try_from((1u16 << sources.remembered().len()) - 1).expect("at most 4 remembered")
-    };
-    let rem_unused = all_rem & !rem_used;
-    for (i, &n) in extra_used.as_slice().iter().enumerate() {
-        if n == 0 {
-            continue;
-        }
-        let mut fewer = base_extra.clone();
-        fewer[i] += 1;
-        if pays_from_state(init_pool, sources, &base_taps, rem_unused, &fewer, cost)? {
-            return Ok(true);
-        }
-    }
-    for (i, c) in sources.classes().iter().enumerate() {
-        if plan_taps[i] == 0 || c.is_twin() {
-            continue;
-        }
-        let mut fewer = base_taps.clone();
-        fewer[i] += 1;
-        if pays_from_state(init_pool, sources, &fewer, rem_unused, &base_extra, cost)? {
-            return Ok(true);
-        }
-    }
-    Ok(false)
-}
-
-/// Upper bounds the mana a plan with one fewer activation could make when every source
-/// belongs to just one class and there is no restricted or remembered mana. For a priced
-/// activation the gross output is still an upper bound.
-fn removing_any_falls_short<L: Layout>(
-    pool: [L::Mana; KINDS],
-    sources: &Sources<L>,
-    taps: &Taps<L>,
-    extra_used: &Taps<L>,
-    cost: u64,
-) -> bool {
-    let mut total: u64 = pool.iter().fold(0u64, |a, n| a.saturating_add(n.to_u64()));
-    let mut least = None::<u64>;
-    let classes = sources
-        .classes()
-        .iter()
-        .zip(taps.as_slice())
-        .map(|(class, &count)| (u64::from(class.amount), count));
-    let extras = sources
-        .extras
-        .iter()
-        .zip(extra_used.as_slice())
-        .map(|(extra, &count)| (extra.most, count));
-    for (amount, count) in classes.chain(extras) {
-        if count != 0 {
-            total += amount * u64::from(count);
-            least = Some(least.map_or(amount, |small| small.min(amount)));
-        }
-    }
-    least.is_none_or(|least| total - least < cost)
 }
 
 pub(super) fn exact_concrete_spend<M: vellum_kernel::UnsignedNumber>(

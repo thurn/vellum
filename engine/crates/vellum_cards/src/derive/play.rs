@@ -169,6 +169,18 @@ fn wait_for_step_trigger(def: &CardDef, place: Place) -> Option<Stimulus> {
         .map(|(turn, step)| Stimulus::PassUntil(turn, step))
 }
 
+/// `action`, offered at the first priority in the main phase, as an opening's stimulus. After a
+/// `preamble` that plays the upkeep, an opening goes on from every answer to what the upkeep asks,
+/// and where the player declined to pay for the card it is gone, so no activation follows.
+fn main_phase(def: &CardDef, action: Action, preamble: &[Stimulus]) -> Stimulus {
+    match action {
+        Action::Activate { card, .. } if !preamble.is_empty() && is(def, card) => {
+            Stimulus::Try(action)
+        }
+        _ => Stimulus::Act(action),
+    }
+}
+
 /// Every opening of a scenario of `def` starting in `place`, labelled: each action naming the
 /// card its owner can take at the first priority in their main phase, each they can take in
 /// response to a spell of theirs that they could not take there, and each event a triggered
@@ -182,6 +194,7 @@ pub(super) fn openings(
     prelude: &[Action],
     preamble: &[Stimulus],
 ) -> Vec<(String, Vec<Stimulus>)> {
+    let main_phase = |def, action| main_phase(def, action, preamble);
     let with = |more: &[Stimulus]| preamble.iter().chain(more).copied().collect::<Vec<_>>();
     let wait = wait_for_step_trigger(def, place);
     let then = wait.as_slice();
@@ -255,7 +268,7 @@ pub(super) fn openings(
                 );
             }
             match cast {
-                None => out.push((label, with(&[&[Stimulus::Act(action)], then].concat()))),
+                None => out.push((label, with(&[&[main_phase(def, action)], then].concat()))),
                 Some(cast)
                     if targets_spells
                         || targets_abilities

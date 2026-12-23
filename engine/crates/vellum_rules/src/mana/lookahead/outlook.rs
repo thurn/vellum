@@ -323,7 +323,11 @@ pub(super) fn outlook<L: Layout>(
                 .map(crate::mana::rich::RichActivation::total_mana)
                 .max()
                 .unwrap_or(0);
-            avail * per
+            if crate::mana::rich::exchanges(e) {
+                0
+            } else {
+                avail * per
+            }
         })
         .sum();
     let mut look = Lookahead {

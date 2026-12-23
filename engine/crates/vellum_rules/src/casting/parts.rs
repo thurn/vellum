@@ -420,7 +420,7 @@ pub(super) fn pay<L: Layout>(
             continue;
         };
         match *part {
-            CostPart::This(action) if !mana_paid && removes(action) => {}
+            CostPart::This(action) if !mana_paid && removes(s, action) => {}
             // Counters of any kind ask which kind where the source has more than one.
             CostPart::This(
                 CostAction::RemoveCounter(None) | CostAction::RemoveCounters(None, _),

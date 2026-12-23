@@ -3,7 +3,7 @@
 //! Implements: none. Checks whether a spell's total cost can be paid.
 
 use super::super::costs::{self, From};
-use super::super::start;
+use super::super::{owed, start};
 use super::{
     Bitboard, Capability, Castings, Face, FaceIx, Funds, GameTable, Layout,
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
@@ -31,6 +31,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     costs: Castings,
     increase: u8,
     x: u64,
+    phyrexian_life: u8,
 ) -> bool {
     if t.can(Capability::RemembersMana)
         && t.restrictions()
@@ -77,8 +78,14 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     {
         return true;
     }
-    t.can_either(Capability::PricedMana, Capability::ManaChanges)
-        && funds.pays_casting(s, t, cost, slot, face, &now.rich_sources)
+    t.can_either(Capability::PricedMana, Capability::ManaChanges) && {
+        let owes = if t.can(Capability::LifeOrUnlimitedMana) {
+            (owed::of_face(t, face_ref, costs)).saturating_add(2 * u16::from(phyrexian_life))
+        } else {
+            0
+        };
+        funds.pays_casting(s, t, cost, slot, face, owes, &now.rich_sources)
+    }
 }
 
 /// Out of line: checks the non-plain payment paths (rich/remembered/priced/changed mana,
@@ -108,7 +115,7 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
                 || face.keywords.intersects(OBJECT_PAYMENT_KEYWORDS)
                 || face.waterbends())))
         && pays_otherwise(
-            s, t, now, funds, cost, player, slot, face_index, face, costs, increase, x,
+            s, t, now, funds, cost, player, slot, face_index, face, costs, increase, x, 0,
         ))
         || (t.can(Capability::Phyrexian)
             && phyrexian_cast_symbols(
@@ -149,7 +156,7 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
     cost != printed
         && (funds.pays(s, t, cost, Bitboard::EMPTY)
             || pays_otherwise(
-                s, t, now, funds, cost, now.player, slot, face_index, face, costs, increase, x,
+                s, t, now, funds, cost, now.player, slot, face_index, face, costs, increase, x, 0,
             ))
 }
 
@@ -300,6 +307,7 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
                 funds.pays(s, t, cost, Bitboard::EMPTY)
                     || pays_otherwise(
                         s, t, now, funds, cost, player, slot, face_index, face, costs, increase, x,
+                        life,
                     )
             } else {
                 delve::pays_without_mana(s, t, player, slot, face, costs, cost)

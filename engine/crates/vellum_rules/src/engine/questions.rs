@@ -206,8 +206,10 @@ fn decision_of<L: Layout>(
             }
         }
         Pending::ManaPrice {
-            slot, remaining, ..
-        } => mana::mana_price_decision(s, t, sink, slot, remaining),
+            slot,
+            ability,
+            remaining,
+        } => mana::mana_price_decision(s, t, sink, slot, ability, remaining),
         // The question is about the land entering.
         Pending::EnterChoosing { slot, page, .. } => Ok(choosing_page(s, t, slot, page)?.0),
         Pending::DeclareAttackers { attacker } => combat::attack_decision(s, t, attacker),

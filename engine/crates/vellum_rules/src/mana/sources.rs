@@ -21,6 +21,7 @@ pub(super) use production::{
     amount_alternatives, may_have_rich_mana, needs_change_scan, sacrifice_without_tap, source,
     source_unless_changed,
 };
+pub(crate) use supply::colors_available;
 pub(super) use untap::{can_untap, has_untap_ability};
 
 use crate::bitboard::Bitboard;
@@ -192,6 +193,12 @@ pub(crate) struct Sources<L: Layout = Small> {
     rider_classes: u32,
     /// What the rich path plans with beside the classes (`mana::rich`): empty otherwise.
     pub(super) extras: Vec<Extra<L>>,
+    /// The life `extras` may take together, where the player has too little for all their
+    /// activations that take life ([`Extra::life_bound`]). `None` where life bounds nothing.
+    pub(super) life: Option<u64>,
+    /// The most exchanges of mana (`mana::rich`'s unlimited abilities) a payment may make, where
+    /// a search bounds them.
+    pub(super) exchanges: Option<u64>,
 }
 
 pub(super) use super::limits::allowed;
@@ -570,6 +577,9 @@ impl<L: Layout> Sources<L> {
                 out.has_consumed |= a.consumed;
                 out.has_untap |= a.untaps;
             }
+            if out.extras.iter().any(|e| e.life() != 0) {
+                out.price_life(s, t, player, paying);
+            }
         }
         Ok(out)
     }
@@ -777,22 +787,4 @@ impl<L: Layout> ByChanges<L> {
         self.known.push((key, answer));
         Ok(answer)
     }
-}
-
-/// The colors of mana `player` could add now from their pool and untapped sources, a bit per
-/// color: what converge could count of a spell they are about to pay for.
-pub(crate) fn colors_available<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-) -> Result<u8, Full> {
-    let sources = Sources::of(s, t, player, Bitboard::EMPTY, Paying::NOTHING)?;
-    let pool = s.player(player).mana().amounts();
-    let floating = (0..KINDS).filter(|&k| pool[k] != L::Mana::default());
-    let kinds = floating.fold(0, |kinds, k| kinds | 1 << k);
-    let kinds = sources
-        .classes()
-        .iter()
-        .fold(kinds, |kinds, c| kinds | c.kinds);
-    Ok(kinds & super::colors::COLORS)
 }
