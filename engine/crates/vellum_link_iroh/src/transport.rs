@@ -18,6 +18,7 @@ use vellum_net::Limits;
 use crate::{
     ALPN, Endpoints, Identity, Network, OwnedRuntime, endpoints::Node, io_error, relay_urls, wait,
 };
+use crate::{Cancel, Search};
 
 // QUIC only makes a newly opened stream visible when its first bytes are sent.
 const STREAM_MARKER: [u8; 1] = [1];
@@ -130,7 +131,7 @@ fn connect_error(error: &ConnectError) -> LinkError {
     }
 }
 
-/// [`Endpoints::probe`] from an endpoint on `network` that nothing else shares.
+/// [`Endpoints::probe`] of every relay, from an endpoint on `network` that nothing else shares.
 pub fn probe_peer(
     identity: Identity,
     key: [u8; 32],
@@ -138,7 +139,12 @@ pub fn probe_peer(
     network: Network,
     limits: Limits,
 ) -> Result<(IrohLink, u8), LinkError> {
-    Endpoints::new(network).probe(identity, key, preferred_relay, limits)
+    let search = Search {
+        preferred_relay,
+        other_relays: true,
+        cancel: Cancel::default(),
+    };
+    Endpoints::new(network).probe(identity, key, &search, limits)
 }
 
 /// A connection and its one stream, after the stream marker.

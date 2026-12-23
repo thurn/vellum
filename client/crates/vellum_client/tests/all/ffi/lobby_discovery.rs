@@ -19,6 +19,7 @@ use vellum_client::multiplayer::connect::{Connector, connect_this_thread_with};
 use vellum_client::multiplayer::{Endpoint, Guest, Peers, connect, host};
 use vellum_client::session::Live;
 use vellum_link::{Invite, Link, LinkError, memory};
+use vellum_link_iroh::Search;
 
 const WAIT: Duration = Duration::from_secs(30);
 const KEY_A: [u8; 32] = [1; 32];
@@ -97,9 +98,8 @@ impl Mesh {
                     Box::new(move |invite| mesh.dial_peer(key, invite.key).map(|(link, _)| link)),
                 )
             };
-            let probe = move |peer_key: [u8; 32], _preferred: Option<u8>| {
-                mesh_for_probe.dial_peer(key, peer_key)
-            };
+            let probe =
+                move |peer_key: [u8; 32], _search: &Search| mesh_for_probe.dial_peer(key, peer_key);
             connect(live, data, open, make, probe).hosting_timing(
                 host::Timing {
                     ping: Duration::from_secs(60),

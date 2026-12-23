@@ -7,10 +7,13 @@
 
 use std::{
     collections::HashMap,
+    future::poll_fn,
+    pin::pin,
     sync::{
         Arc, Mutex, MutexGuard, PoisonError,
         atomic::{AtomicBool, AtomicU64, Ordering},
     },
+    task::Poll,
 };
 
 use iroh::{Endpoint, EndpointAddr, EndpointId, RelayUrl, TransportAddr, Watcher};
@@ -22,7 +25,7 @@ use vellum_link::{Invite, LinkError};
 use vellum_net::Limits;
 
 use crate::{
-    Identity, IrohHost, IrohLink, Network, OwnedRuntime, RUNTIME_SHUTDOWN_TIMEOUT, bind,
+    Identity, IrohHost, IrohLink, Network, OwnedRuntime, RUNTIME_SHUTDOWN_TIMEOUT, Search, bind,
     host::{CurrentHost, accept_loop},
     relay_urls,
     transport::{Opened, dial, host_address},
@@ -117,15 +120,16 @@ impl Endpoints {
 
     /// Dial the peer whose public key is `key` to ask for its open lobby.
     ///
-    /// On a network with relays, tries `preferred_relay` first if it names one of them, then the
-    /// others in parallel, and returns the first connection that succeeds with the index of the
-    /// relay it uses. A peer that refuses the connection has answered, so no other relay is
-    /// tried. On [`Network::Loopback`], dials that port and returns index 0.
+    /// On a network with relays, tries `search.preferred_relay` first if it names one of them,
+    /// then, if `search.other_relays`, the others in parallel, and returns the first connection
+    /// that succeeds with the index of the relay it uses. A peer that refuses the connection has
+    /// answered, so no other relay is tried. On [`Network::Loopback`], dials that port and
+    /// returns index 0. Fails with [`LinkError::Closed`] as soon as `search.cancel` is made.
     pub fn probe(
         &self,
         identity: Identity,
         key: [u8; 32],
-        preferred_relay: Option<u8>,
+        search: &Search,
         limits: Limits,
     ) -> Result<(IrohLink, u8), LinkError> {
         let peer = EndpointId::from_bytes(&key)
@@ -137,15 +141,30 @@ impl Endpoints {
         let runtime = OwnedRuntime::acquire()?;
         self.run(&runtime, identity.public_key(), limits, async {
             let node = self.node(identity, 0, &runtime).await?;
-            let (opened, relay) = match loopback {
-                Some(address) => {
-                    let opened = timeout(limits.connect, dial(&node.endpoint, address))
-                        .await
-                        .unwrap_or_else(|_| Err(node.unanswered()))?;
-                    (opened, 0)
-                }
-                None => node.dial_relays(peer, preferred_relay, limits).await?,
-            };
+            // In a block of its own, which ends the dial's borrow of `node`.
+            let (opened, relay) = {
+                let dialing = async {
+                    match loopback {
+                        Some(address) => {
+                            let opened = timeout(limits.connect, dial(&node.endpoint, address))
+                                .await
+                                .unwrap_or_else(|_| Err(node.unanswered()))?;
+                            Ok((opened, 0))
+                        }
+                        None => node.dial_relays(peer, search, limits).await,
+                    }
+                };
+                let mut dialing = pin!(dialing);
+                let mut cancelled = pin!(search.cancel.cancelled());
+                // The cancellation is asked first, so a search cancelled already dials nothing.
+                poll_fn(|context| {
+                    if cancelled.as_mut().poll(context).is_ready() {
+                        return Poll::Ready(Err(LinkError::Closed));
+                    }
+                    dialing.as_mut().poll(context)
+                })
+                .await
+            }?;
             Ok((IrohLink::new(node, opened), relay))
         })
     }
@@ -290,17 +309,23 @@ impl Node {
         }
     }
 
-    /// Dial `peer` through `preferred`, then through the other relays in parallel. Returns the
-    /// first connection to succeed and the index of the relay it uses.
+    /// Dial `peer` through the preferred relay of `search`, then, if it asks for them, through
+    /// the other relays in parallel. Returns the first connection to succeed and the index of the
+    /// relay it uses.
     async fn dial_relays(
         &self,
         peer: EndpointId,
-        preferred: Option<u8>,
+        search: &Search,
         limits: Limits,
     ) -> Result<(Opened, u8), LinkError> {
         let (first, rest): (Vec<_>, Vec<_>) = (0_u8..)
             .zip(&self.relays)
-            .partition(|(index, _)| Some(*index) == preferred);
+            .partition(|(index, _)| Some(*index) == search.preferred_relay);
+        let rest = if search.other_relays {
+            rest
+        } else {
+            Vec::new()
+        };
         for relays in [first, rest] {
             // The tasks hold no `Node`, so an aborted one can't be the last to drop it.
             let mut dials = JoinSet::new();

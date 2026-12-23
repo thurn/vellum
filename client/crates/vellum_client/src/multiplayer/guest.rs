@@ -96,6 +96,8 @@ pub struct Guest {
     /// Shared so a dial in progress on its own thread never holds the guest's lock.
     pub dial: Arc<Mutex<Dial>>,
     pub timing: Timing,
+    /// The index of this app's home relay, which its `Hello` tells the host.
+    home_relay: Box<dyn Fn() -> Option<u8> + Send>,
 }
 
 impl Guest {
@@ -109,7 +111,21 @@ impl Guest {
             data,
             dial: Arc::new(Mutex::new(dial)),
             timing: Timing::default(),
+            home_relay: Box::new(|| None),
         }
+    }
+
+    /// The same guest, whose `Hello` names the home relay that `home_relay` returns, so that the
+    /// host can search for this app there later.
+    #[must_use]
+    pub fn with_home_relay(mut self, home_relay: impl Fn() -> Option<u8> + Send + 'static) -> Self {
+        self.home_relay = Box::new(home_relay);
+        self
+    }
+
+    /// The index of this app's home relay, if it has one now.
+    fn home_relay(&self) -> Option<u8> {
+        (self.home_relay)()
     }
 }
 
@@ -239,6 +255,13 @@ impl JoinedWatch {
         lock(&self.0)
             .as_ref()
             .is_some_and(|phase| phase.is(Stage::Joined))
+    }
+
+    /// Whether a join is in progress, or the session is joined.
+    pub(crate) fn is_busy(&self) -> bool {
+        lock(&self.0)
+            .as_ref()
+            .is_some_and(|phase| !phase.is(Stage::Over))
     }
 
     /// Records the join whose stage `phase` holds, or with `None` that there is none.

@@ -14,7 +14,7 @@ use std::{
 };
 
 use vellum_link::{Invite, Link, LinkError, Route};
-use vellum_link_iroh::{Endpoints, Identity, IrohHost, IrohLink, Network};
+use vellum_link_iroh::{Cancel, Endpoints, Identity, IrohHost, IrohLink, Network, Search};
 use vellum_net::Limits;
 use vellum_test_relay::TestRelay;
 
@@ -99,7 +99,7 @@ impl App {
 
     fn probe(&self, key: [u8; 32], limits: Limits) -> Result<(IrohLink, u8), LinkError> {
         self.endpoints
-            .probe(self.identity.clone(), key, Some(0), limits)
+            .probe(self.identity.clone(), key, &every_relay(Some(0)), limits)
     }
 
     /// Join `host`'s room at `invite`, and check that a frame crosses each way.
@@ -111,6 +111,15 @@ impl App {
         assert_eq!(link.receive().unwrap(), b"hello");
         link.send(b"welcome").unwrap();
         assert_eq!(guest.receive().unwrap(), b"welcome");
+    }
+}
+
+/// A search that tries `preferred_relay`, then every other relay.
+fn every_relay(preferred_relay: Option<u8>) -> Search {
+    Search {
+        preferred_relay,
+        other_relays: true,
+        cancel: Cancel::default(),
     }
 }
 
@@ -189,7 +198,12 @@ fn a_search_reports_the_relay_that_reached_the_peer() {
     // connect limit.
     let (_search, index) = joining
         .endpoints
-        .probe(joining.identity.clone(), invite.key, None, PATIENT)
+        .probe(
+            joining.identity.clone(),
+            invite.key,
+            &every_relay(None),
+            PATIENT,
+        )
         .unwrap();
     assert_eq!(index, 1);
     host.close().unwrap();

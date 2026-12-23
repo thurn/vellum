@@ -374,7 +374,7 @@ impl Reader {
             version: guest.version.clone(),
             name: guest.name.clone(),
             attempt: self.attempt.clone(),
-            relay: None,
+            relay: guest.home_relay(),
         }
     }
 

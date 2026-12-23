@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use vellum_link::{Link, LinkError};
-use vellum_link_iroh::{Endpoints, Identity, Network};
+use vellum_link_iroh::{Endpoints, Identity, Network, Search};
 use vellum_net::Limits;
 
 use super::discover::ProbeResult;
@@ -24,7 +24,7 @@ pub fn connect(
     data: Option<PathBuf>,
     open: impl Fn(&Path) -> Result<Endpoint, LinkError> + Send + Sync + 'static,
     mut make: impl FnMut(Option<PathBuf>) -> Guest + 'static,
-    probe: impl Fn([u8; 32], Option<u8>) -> ProbeResult + Send + Sync + 'static,
+    probe: impl Fn([u8; 32], &Search) -> ProbeResult + Send + Sync + 'static,
 ) -> Live {
     live.hosting_with(open)
         .joining_as(move || make(data.clone()))
@@ -128,6 +128,12 @@ pub fn identity_key_path(data: &Path) -> PathBuf {
 /// it has no key file and cannot dial. `Joining` sets its name from the command.
 pub fn guest(endpoints: Arc<Endpoints>, data: Option<PathBuf>) -> Guest {
     let data_for_dial = data.clone();
+    let data_for_relay = data.clone();
+    let relaying = Arc::clone(&endpoints);
+    let home_relay = move || {
+        let identity = Identity::open(identity_key_path(data_for_relay.as_ref()?)).ok()?;
+        relaying.home_relay(&identity)
+    };
     let dial: Dial = Box::new(move |invite| {
         let data = data_for_dial.as_ref().ok_or(LinkError::Closed)?;
         let key = identity_key_path(data);
@@ -137,27 +143,23 @@ pub fn guest(endpoints: Arc<Endpoints>, data: Option<PathBuf>) -> Guest {
         let link = endpoints.connect(Identity::open(&key)?, invite, Limits::MULTIPLAYER)?;
         Ok(Box::new(link) as Box<dyn Link>)
     });
-    Guest::new(String::new(), data, dial)
+    Guest::new(String::new(), data, dial).with_home_relay(home_relay)
 }
 
 /// A peer prober that dials from `endpoints` with `<data>/multiplayer/identity.key` and
-/// [`Limits::PROBE`], trying the peer's remembered relay first before falling back across relays.
+/// [`Limits::PROBE`], on the relays that the [`Search`] names.
 pub fn probe_iroh(
     endpoints: Arc<Endpoints>,
     data: Option<PathBuf>,
-) -> impl Fn([u8; 32], Option<u8>) -> ProbeResult + Send + Sync + 'static {
-    move |peer_key, preferred_relay| {
+) -> impl Fn([u8; 32], &Search) -> ProbeResult + Send + Sync + 'static {
+    move |peer_key, search| {
         let data = data.as_ref().ok_or(LinkError::Closed)?;
         let key = identity_key_path(data);
         if let Some(folder) = key.parent() {
             std::fs::create_dir_all(folder).map_err(|e| LinkError::Io(e.to_string()))?;
         }
-        let (link, relay) = endpoints.probe(
-            Identity::open(&key)?,
-            peer_key,
-            preferred_relay,
-            Limits::PROBE,
-        )?;
+        let (link, relay) =
+            endpoints.probe(Identity::open(&key)?, peer_key, search, Limits::PROBE)?;
         Ok((Box::new(link) as Box<dyn Link>, relay))
     }
 }

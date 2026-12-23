@@ -608,7 +608,7 @@ fn serve_link(
     if shared.closing.load(Ordering::Acquire) {
         return;
     }
-    let name = match connection.receive_timeout(shared.timing.hello) {
+    let (name, relay) = match connection.receive_timeout(shared.timing.hello) {
         Ok(Some(Message::Probe { wire })) => {
             drop(pending);
             let _ = outbox.finish(&Message::Lobby(probe_summary(shared, &wire, key)));
@@ -618,13 +618,14 @@ fn serve_link(
             wire,
             version,
             name,
+            relay,
             ..
         })) => {
             if let Some(refusal) = mismatch(shared, &wire, version.as_deref()) {
                 let _ = outbox.finish(&Message::Refused(refusal));
                 return;
             }
-            name
+            (name, relay)
         }
         Ok(Some(_)) => return close(outbox, "a guest's first message was not Hello"),
         Ok(None) => return close(outbox, "a guest did not say Hello in time"),
@@ -634,7 +635,7 @@ fn serve_link(
     let Some(key) = key else {
         return close(outbox, "a guest's link has no authenticated key");
     };
-    let (seat, take_back) = match admit(shared, Key(key), &name, outbox, generation) {
+    let (seat, take_back) = match admit(shared, Key(key), (&name, relay), outbox, generation) {
         Ok(admitted) => admitted,
         Err(refusal) => {
             let _ = outbox.finish(&Message::Refused(refusal));
@@ -728,7 +729,7 @@ fn mismatch(shared: &Shared, wire: &str, version: Option<&str>) -> Option<Refusa
 fn admit(
     shared: &Shared,
     key: Key,
-    name: &str,
+    (name, relay): (&str, Option<u8>),
     outbox: &Outbox<Message>,
     generation: u64,
 ) -> Result<(u8, Option<SessionId>), Refusal> {
@@ -748,7 +749,7 @@ fn admit(
         }
         if let Some(data) = &shared.data
             && let Player::Guest { name, .. } = &state.room.seats[at].player
-            && let Err(error) = super::peers::Peers::record(data, key.0, name, None)
+            && let Err(error) = super::peers::Peers::record(data, key.0, name, relay)
         {
             warn("the peer history could not be saved", &error);
         }

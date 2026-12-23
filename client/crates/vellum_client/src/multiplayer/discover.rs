@@ -1,26 +1,58 @@
 //! Background lobby discovery over past multiplayer peers (`peers.json`).
 //!
 //! While the player watches for open lobbies (`SessionCommand::WatchLobbies(true)`), a
-//! background thread probes every peer in `<data>/multiplayer/peers.json` with bounded
+//! background thread probes the peers in `<data>/multiplayer/peers.json` with bounded
 //! concurrency, emits [`Input::Lobbies`] after the initial sweep and whenever the list of open
-//! lobbies changes, updates any newly discovered relay index in `peers.json`, and re-polls
-//! every [`POLL_INTERVAL`] until stopped or dropped.
+//! lobbies changes, and updates any newly discovered relay index in `peers.json`.
+//!
+//! The search never runs while this app hosts a room, is joining or has joined a game, and doing
+//! either cancels the probes in flight. A peer that answers is probed every [`Intervals::poll`].
+//! After each probe it does not answer, the wait for that peer doubles, up to
+//! [`Intervals::longest`]. The relay saved for a peer is tried on every probe, and the other
+//! relays at most once every [`Intervals::other_relays`]. Another `WatchLobbies(true)` is the
+//! page opening again, which forgets all of that and probes every peer now.
 
-use std::path::Path;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
-use std::sync::{Arc, Condvar, Mutex, PoisonError};
+use std::sync::{Arc, Condvar, Mutex, MutexGuard, PoisonError};
 use std::time::{Duration, Instant};
 
 use app_client::Input;
 use vellum_host::{Handle, Inbox, spawn_named};
-use vellum_link::{Connection, Invite, Link, LinkError, PING_INTERVAL};
+use vellum_link::{Connection, Invite, Link, LinkError, Outbox, PING_INTERVAL};
+use vellum_link_iroh::{Cancel, Search};
 use vellum_protocol::multiplayer::{LobbyOffer, Message};
 
 use super::guest::PINGS;
 use super::peers::{Peer, Peers};
 
-/// How often the watcher re-probes peers while active.
+/// How often the watcher re-probes a peer that answers.
 pub const POLL_INTERVAL: Duration = Duration::from_secs(8);
+
+/// The longest wait between probes of a peer that does not answer.
+pub const LONGEST_INTERVAL: Duration = Duration::from_secs(60);
+
+/// The least time between two probes of a peer that try relays other than its saved one.
+pub const OTHER_RELAYS_INTERVAL: Duration = Duration::from_secs(60);
+
+/// How the watcher paces its probes.
+#[derive(Clone, Copy, Debug)]
+pub struct Intervals {
+    pub poll: Duration,
+    pub longest: Duration,
+    pub other_relays: Duration,
+}
+
+impl Default for Intervals {
+    fn default() -> Self {
+        Self {
+            poll: POLL_INTERVAL,
+            longest: LONGEST_INTERVAL,
+            other_relays: OTHER_RELAYS_INTERVAL,
+        }
+    }
+}
 
 /// How long a single probe waits for the host's `Message::Lobby` reply (`Limits::PROBE.read`).
 pub const PROBE_READ_TIMEOUT: Duration = Duration::from_secs(3);
@@ -32,9 +64,12 @@ pub const MAX_CONCURRENCY: usize = 8;
 /// index that reached it.
 pub type ProbeResult = Result<(Box<dyn Link>, u8), LinkError>;
 
-/// Dials the peer whose public key is `key`, preferring `preferred_relay` when given, and
-/// returns the opened link together with the relay index that reached it.
-pub type Probe = Arc<dyn Fn([u8; 32], Option<u8>) -> ProbeResult + Send + Sync>;
+/// Dials the peer with a public key on the relays that the [`Search`] names, and returns the
+/// opened link together with the relay index that reached it.
+pub type Probe = Arc<dyn Fn([u8; 32], &Search) -> ProbeResult + Send + Sync>;
+
+/// Whether this app hosts a room, is joining or has joined a game.
+pub(crate) type Busy = Arc<dyn Fn() -> bool + Send + Sync>;
 
 /// Manages the background lobby watcher for a `Live` session.
 pub(crate) struct Discovery {
@@ -43,7 +78,7 @@ pub(crate) struct Discovery {
     /// Stopped watchers whose background thread may still be finishing an in-flight probe,
     /// joined on [`Self::end`] so no threads leak when the session shuts down.
     stopping: Vec<Handle<()>>,
-    poll_interval: Duration,
+    intervals: Intervals,
     read_timeout: Duration,
 }
 
@@ -53,7 +88,7 @@ impl Default for Discovery {
             probe: None,
             active: None,
             stopping: Vec::new(),
-            poll_interval: POLL_INTERVAL,
+            intervals: Intervals::default(),
             read_timeout: PROBE_READ_TIMEOUT,
         }
     }
@@ -64,36 +99,46 @@ struct Watcher {
     thread: Option<Handle<()>>,
 }
 
+#[derive(Default)]
 struct Signal {
     stopped: AtomicBool,
-    wake_count: Mutex<u64>,
+    state: Mutex<Wake>,
     wake: Condvar,
 }
 
+#[derive(Default)]
+struct Wake {
+    /// How many times the page has opened again since the watcher started.
+    reopened: u64,
+    /// Cancels the dials of the sweep in progress.
+    cancel: Cancel,
+    /// The links of that sweep that wait for a reply.
+    waiting: Vec<Outbox<Message>>,
+}
+
 impl Signal {
-    fn new() -> Self {
-        Self {
-            stopped: AtomicBool::new(false),
-            wake_count: Mutex::new(0),
-            wake: Condvar::new(),
+    fn lock(&self) -> MutexGuard<'_, Wake> {
+        self.state.lock().unwrap_or_else(PoisonError::into_inner)
+    }
+
+    /// Cancels the probes in flight.
+    fn interrupt(&self) {
+        let mut state = self.lock();
+        state.cancel.cancel();
+        for outbox in state.waiting.drain(..) {
+            outbox.close();
         }
     }
 
     fn stop(&self) {
         self.stopped.store(true, Ordering::Release);
-        let _guard = self
-            .wake_count
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
+        self.interrupt();
         self.wake.notify_all();
     }
 
-    fn poke(&self) {
-        let mut count = self
-            .wake_count
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        *count = count.wrapping_add(1);
+    fn reopen(&self) {
+        let mut state = self.lock();
+        state.reopened = state.reopened.wrapping_add(1);
         self.wake.notify_all();
     }
 }
@@ -102,19 +147,30 @@ impl Discovery {
     /// Installs the probe connector used to dial past peers.
     pub(crate) fn set_probe(
         &mut self,
-        probe: impl Fn([u8; 32], Option<u8>) -> Result<(Box<dyn Link>, u8), LinkError>
-        + Send
-        + Sync
-        + 'static,
+        probe: impl Fn([u8; 32], &Search) -> ProbeResult + Send + Sync + 'static,
     ) {
         self.probe = Some(Arc::new(probe));
     }
 
-    /// Starts watching for open lobbies, or wakes the active watcher to run a sweep now.
-    pub(crate) fn start(&mut self, data: Option<&Path>, inbox: &Inbox) {
+    /// Paces the probes as `intervals` says, from the next start.
+    pub(crate) fn set_intervals(&mut self, intervals: Intervals) {
+        self.intervals = intervals;
+    }
+
+    /// Cancels the probes in flight, because the app now hosts or joins. The watcher stays, and
+    /// searches again once `busy` allows it.
+    pub(crate) fn interrupt(&self) {
+        if let Some(watcher) = &self.active {
+            watcher.signal.interrupt();
+        }
+    }
+
+    /// Starts watching for open lobbies, or tells the active watcher that the page opened again.
+    /// The watcher probes only while `busy` says no.
+    pub(crate) fn start(&mut self, data: Option<&Path>, inbox: &Inbox, busy: Busy) {
         self.reap_stopping();
         if let Some(watcher) = &self.active {
-            watcher.signal.poke();
+            watcher.signal.reopen();
             return;
         }
         let Some(probe) = self.probe.clone() else {
@@ -124,20 +180,19 @@ impl Discovery {
             inbox.send(Input::Lobbies(Vec::new()));
             return;
         };
-        let signal = Arc::new(Signal::new());
+        let signal = Arc::new(Signal::default());
         let run_signal = Arc::clone(&signal);
         let inbox = inbox.clone();
-        let poll_interval = self.poll_interval;
-        let read_timeout = self.read_timeout;
+        let watched = Watched {
+            probe,
+            data,
+            signal: run_signal,
+            busy,
+            read_timeout: self.read_timeout,
+        };
+        let intervals = self.intervals;
         let thread = spawn_named("lobby-discovery", move || {
-            watch_loop(
-                &probe,
-                &data,
-                &inbox,
-                &run_signal,
-                poll_interval,
-                read_timeout,
-            );
+            watched.run(&inbox, intervals);
         });
         self.active = Some(Watcher {
             signal,
@@ -183,125 +238,236 @@ impl Drop for Discovery {
     }
 }
 
-fn watch_loop(
-    probe: &Probe,
-    data: &Path,
-    inbox: &Inbox,
-    signal: &Signal,
-    poll_interval: Duration,
+/// What the watcher remembers of one peer between sweeps.
+struct Known {
+    /// When to probe the peer next.
+    due: Instant,
+    /// How long to wait after the next probe it does not answer.
+    wait: Duration,
+    /// When a probe last tried relays other than the saved one.
+    others_tried: Option<Instant>,
+    /// The open room the peer last answered with.
+    offer: Option<LobbyOffer>,
+}
+
+impl Known {
+    fn new(now: Instant, intervals: Intervals) -> Self {
+        Self {
+            due: now,
+            wait: intervals.poll,
+            others_tried: None,
+            offer: None,
+        }
+    }
+
+    /// Records the outcome of a probe that ended at `now`.
+    fn heard(&mut self, outcome: Outcome, now: Instant, intervals: Intervals) {
+        match outcome {
+            Outcome::Answered(offer) => {
+                self.offer = offer;
+                self.wait = intervals.poll;
+                self.due = now + intervals.poll;
+            }
+            Outcome::Silent => {
+                self.offer = None;
+                self.due = now + self.wait;
+                self.wait = (self.wait * 2).min(intervals.longest);
+            }
+        }
+    }
+}
+
+/// How a probe ended.
+enum Outcome {
+    /// The peer's app answered, with its open room if it has one. Refusing the link is an answer.
+    Answered(Option<LobbyOffer>),
+    Silent,
+}
+
+/// What the watcher thread works with.
+struct Watched {
+    probe: Probe,
+    data: PathBuf,
+    signal: Arc<Signal>,
+    busy: Busy,
     read_timeout: Duration,
-) {
-    let mut last_emitted: Option<Vec<LobbyOffer>> = None;
-    loop {
-        if signal.stopped.load(Ordering::Acquire) {
-            break;
+}
+
+impl Watched {
+    fn run(&self, inbox: &Inbox, intervals: Intervals) {
+        let mut known: HashMap<[u8; 32], Known> = HashMap::new();
+        let mut reopened = 0;
+        let mut last_emitted: Option<Vec<LobbyOffer>> = None;
+        while !self.signal.stopped.load(Ordering::Acquire) {
+            let cancel = {
+                let mut state = self.signal.lock();
+                if state.reopened != reopened {
+                    reopened = state.reopened;
+                    known.clear();
+                }
+                state.cancel = Cancel::default();
+                state.waiting.clear();
+                state.cancel.clone()
+            };
+            // Read after the sweep's `Cancel` is in place: whoever makes the app busy from here
+            // on cancels it.
+            let mut wake = Instant::now() + intervals.poll;
+            if (self.busy)() {
+                last_emitted = None;
+            } else {
+                let peers = Peers::load(&self.data).peers;
+                let now = Instant::now();
+                let mut due = Vec::new();
+                for peer in &peers {
+                    let entry = known
+                        .entry(peer.key)
+                        .or_insert_with(|| Known::new(now, intervals));
+                    if entry.due > now {
+                        continue;
+                    }
+                    let others = entry
+                        .others_tried
+                        .is_none_or(|at| now >= at + intervals.other_relays);
+                    if let Some(at) = entry.others_tried
+                        && !others
+                        && peer.relay.is_none()
+                    {
+                        // There is no relay to try until the others may be tried again.
+                        entry.due = at + intervals.other_relays;
+                        continue;
+                    }
+                    if others {
+                        entry.others_tried = Some(now);
+                    }
+                    let search = Search {
+                        preferred_relay: peer.relay,
+                        other_relays: others,
+                        cancel: cancel.clone(),
+                    };
+                    due.push((peer, search));
+                }
+                let outcomes = self.sweep(&due);
+                if cancel.is_cancelled() {
+                    // A cancelled probe says nothing about its peer, which stays due.
+                    last_emitted = None;
+                } else {
+                    let ended = Instant::now();
+                    for ((peer, _), outcome) in due.iter().zip(outcomes) {
+                        if let (Some(entry), Some(outcome)) = (known.get_mut(&peer.key), outcome) {
+                            entry.heard(outcome, ended, intervals);
+                        }
+                    }
+                    let offers: Vec<LobbyOffer> = peers
+                        .iter()
+                        .filter_map(|peer| known.get(&peer.key)?.offer.clone())
+                        .collect();
+                    if last_emitted.as_ref() != Some(&offers) {
+                        inbox.send(Input::Lobbies(offers.clone()));
+                        last_emitted = Some(offers);
+                    }
+                    let next = peers
+                        .iter()
+                        .filter_map(|peer| known.get(&peer.key).map(|entry| entry.due))
+                        .min();
+                    wake = next.map_or(wake, |next| next.min(ended + intervals.poll));
+                }
+            }
+            self.sleep(wake, reopened);
         }
-        let wake_before = *signal
-            .wake_count
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        let offers = sweep(probe, data, signal, read_timeout);
-        if signal.stopped.load(Ordering::Acquire) {
-            break;
-        }
-        if last_emitted.as_ref() != Some(&offers) {
-            inbox.send(Input::Lobbies(offers.clone()));
-            last_emitted = Some(offers);
-        }
-        let mut guard = signal
-            .wake_count
-            .lock()
-            .unwrap_or_else(PoisonError::into_inner);
-        let deadline = Instant::now() + poll_interval;
-        while !signal.stopped.load(Ordering::Acquire) && *guard == wake_before {
-            let remaining = deadline.saturating_duration_since(Instant::now());
+    }
+
+    /// Waits until `wake`, or until the watcher stops or the page opens again.
+    fn sleep(&self, wake: Instant, reopened: u64) {
+        let mut state = self.signal.lock();
+        while !self.signal.stopped.load(Ordering::Acquire) && state.reopened == reopened {
+            let remaining = wake.saturating_duration_since(Instant::now());
             if remaining.is_zero() {
                 break;
             }
-            let (next_guard, wait) = signal
+            state = self
+                .signal
                 .wake
-                .wait_timeout(guard, remaining)
-                .unwrap_or_else(PoisonError::into_inner);
-            guard = next_guard;
-            if wait.timed_out() {
-                break;
+                .wait_timeout(state, remaining)
+                .unwrap_or_else(PoisonError::into_inner)
+                .0;
+        }
+    }
+
+    /// Probes the peers of `due` with at most [`MAX_CONCURRENCY`] workers, and returns each
+    /// outcome, `None` for a probe that did not start.
+    fn sweep(&self, due: &[(&Peer, Search)]) -> Vec<Option<Outcome>> {
+        let next = AtomicUsize::new(0);
+        let results: Vec<Mutex<Option<Outcome>>> = due.iter().map(|_| Mutex::new(None)).collect();
+        std::thread::scope(|scope| {
+            for _ in 0..due.len().min(MAX_CONCURRENCY) {
+                scope.spawn(|| {
+                    loop {
+                        let index = next.fetch_add(1, Ordering::AcqRel);
+                        let Some(((peer, search), result)) = due.get(index).zip(results.get(index))
+                        else {
+                            break;
+                        };
+                        if search.cancel.is_cancelled() || (self.busy)() {
+                            break;
+                        }
+                        let outcome = self.probe_one(peer, search);
+                        *result.lock().unwrap_or_else(PoisonError::into_inner) = Some(outcome);
+                    }
+                });
             }
-        }
+        });
+        results
+            .into_iter()
+            .map(|result| result.into_inner().unwrap_or_else(PoisonError::into_inner))
+            .collect()
     }
-}
 
-/// Probes every peer in `peers.json` concurrently with at most [`MAX_CONCURRENCY`] workers and
-/// returns open lobbies in `peers.json` order.
-fn sweep(probe: &Probe, data: &Path, signal: &Signal, read_timeout: Duration) -> Vec<LobbyOffer> {
-    let peers = Peers::load(data).peers;
-    if peers.is_empty() {
-        return Vec::new();
-    }
-    let next = AtomicUsize::new(0);
-    let results: Mutex<Vec<(usize, LobbyOffer)>> = Mutex::new(Vec::new());
-    let workers = peers.len().min(MAX_CONCURRENCY);
-    std::thread::scope(|scope| {
-        for _ in 0..workers {
-            scope.spawn(|| {
-                loop {
-                    if signal.stopped.load(Ordering::Acquire) {
-                        break;
-                    }
-                    let idx = next.fetch_add(1, Ordering::AcqRel);
-                    let Some(peer) = peers.get(idx) else {
-                        break;
-                    };
-                    if let Some(offer) = probe_one(probe, peer, data, read_timeout) {
-                        results
-                            .lock()
-                            .unwrap_or_else(PoisonError::into_inner)
-                            .push((idx, offer));
-                    }
-                }
-            });
+    /// Probes a single peer.
+    fn probe_one(&self, peer: &Peer, search: &Search) -> Outcome {
+        let (link, relay) = match (self.probe)(peer.key, search) {
+            Ok(reached) => reached,
+            Err(LinkError::Refused(_)) => return Outcome::Answered(None),
+            Err(_) => return Outcome::Silent,
+        };
+        if peer.relay != Some(relay) {
+            let _ = Peers::set_relay(&self.data, &peer.key, relay);
         }
-    });
-    let mut found = results.into_inner().unwrap_or_else(PoisonError::into_inner);
-    found.sort_by_key(|(idx, _)| *idx);
-    found.into_iter().map(|(_, offer)| offer).collect()
-}
-
-/// Probes a single peer and returns its [`LobbyOffer`] if it answers with an open room.
-fn probe_one(
-    probe: &Probe,
-    peer: &Peer,
-    data: &Path,
-    read_timeout: Duration,
-) -> Option<LobbyOffer> {
-    let (link, relay) = probe(peer.key, peer.relay).ok()?;
-    if peer.relay != Some(relay) {
-        let _ = Peers::set_relay(data, &peer.key, relay);
-    }
-    let connection = Connection::<Message>::new(link, PINGS, PING_INTERVAL).ok()?;
-    let outbox = connection.outbox();
-    if outbox
-        .send(&Message::Probe {
+        let Ok(connection) = Connection::<Message>::new(link, PINGS, PING_INTERVAL) else {
+            return Outcome::Silent;
+        };
+        let outbox = connection.outbox();
+        {
+            let mut state = self.signal.lock();
+            if search.cancel.is_cancelled() {
+                outbox.close();
+                return Outcome::Silent;
+            }
+            state.waiting.push(outbox.clone());
+        }
+        let probe = Message::Probe {
             wire: vellum_protocol::WIRE_HASH.to_owned(),
-        })
-        .is_err()
-    {
+        };
+        if outbox.send(&probe).is_err() {
+            outbox.close();
+            return Outcome::Silent;
+        }
+        let reply = connection.receive_timeout(self.read_timeout).ok().flatten();
         outbox.close();
-        return None;
-    }
-    let reply = connection.receive_timeout(read_timeout).ok().flatten();
-    outbox.close();
-    match reply {
-        Some(Message::Lobby(Some(summary))) => Some(LobbyOffer {
-            invite: Invite {
-                relay,
-                key: peer.key,
-            }
-            .link(),
-            host: summary.host,
-            format: summary.format,
-            open_seats: summary.open_seats,
-            seats: summary.seats,
-        }),
-        _ => None,
+        match reply {
+            Some(Message::Lobby(summary)) => Outcome::Answered(summary.map(|summary| {
+                LobbyOffer {
+                    invite: Invite {
+                        relay,
+                        key: peer.key,
+                    }
+                    .link(),
+                    host: summary.host,
+                    format: summary.format,
+                    open_seats: summary.open_seats,
+                    seats: summary.seats,
+                }
+            })),
+            _ => Outcome::Silent,
+        }
     }
 }

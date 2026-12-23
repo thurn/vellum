@@ -18,7 +18,7 @@ use vellum_protocol::{GameUpdate, SessionId};
 use vellum_session::{Seat, Sessions};
 
 pub use connect::{IDENTITY_KEY_FILE, connect, connect_iroh, identity_key_path, probe_iroh};
-pub use discover::Probe;
+pub use discover::{Intervals, Probe};
 pub use guest::{Dial, Guest, JoinedWatch, Last, Remote, Timing};
 pub use host::{Accept, Endpoint, Hosting, Open};
 pub use peers::{MAX_PEERS, Peer, Peers};
@@ -345,10 +345,7 @@ impl Live {
     #[must_use]
     pub fn probing_with(
         mut self,
-        probe: impl Fn(
-            [u8; 32],
-            Option<u8>,
-        ) -> Result<(Box<dyn vellum_link::Link>, u8), vellum_link::LinkError>
+        probe: impl Fn([u8; 32], &vellum_link_iroh::Search) -> discover::ProbeResult
         + Send
         + Sync
         + 'static,
@@ -357,12 +354,24 @@ impl Live {
         self
     }
 
-    /// Starts or stops background probing of past peers for open lobbies.
+    /// The same session, which paces its search for open lobbies as `intervals` says.
+    #[must_use]
+    pub fn probing_every(mut self, intervals: Intervals) -> Self {
+        self.discovery.set_intervals(intervals);
+        self
+    }
+
+    /// Starts or stops background probing of past peers for open lobbies. No probe starts while
+    /// this app hosts a room, is joining or has joined a game, and the probing resumes when that
+    /// ends.
     pub(crate) fn watch_lobbies(&mut self, watch: bool) -> Reply {
         if watch {
             let data = self.recovery_data_dir().map(Path::to_owned);
             let inbox = self.inbox();
-            self.discovery.start(data.as_deref(), &inbox);
+            let (room, joined) = (self.hosting.watch(), self.joining.watch());
+            let busy = move || room.room().is_some() || joined.is_busy();
+            self.discovery
+                .start(data.as_deref(), &inbox, Arc::new(busy));
         } else {
             self.discovery.stop();
         }
@@ -382,19 +391,19 @@ impl Live {
             && let Some(hosting) = self.hosting.current()
             && hosting.owns(&invite)
         {
-            self.discovery.stop();
+            self.discovery.interrupt();
             self.joining.end();
             hosting.show();
             return Some(Reply::Done(Ok(())));
         }
-        if matches!(
-            command,
-            SessionCommand::Join { .. } | SessionCommand::Rejoin { .. }
-        ) {
-            self.discovery.stop();
-        }
         let inbox = self.inbox();
         if let Some(reply) = self.joining.run(&inbox, &self.cards, command) {
+            if matches!(
+                command,
+                SessionCommand::Join { .. } | SessionCommand::Rejoin { .. }
+            ) {
+                self.discovery.interrupt();
+            }
             return Some(reply);
         }
         self.host(command)
@@ -510,7 +519,6 @@ impl Live {
     /// the room is shown at once, and its thread opens the endpoint, which waits for a relay,
     /// while the previous room's endpoint closes on another thread.
     fn host_room(&mut self, room: Room, data: &Path) -> Result<(), SessionError> {
-        self.discovery.stop();
         self.hosting.end_later();
         let folder = data.join("multiplayer");
         std::fs::create_dir_all(&folder).map_err(|_| SessionError::Disconnected)?;
@@ -537,6 +545,8 @@ impl Live {
             .lock()
             .unwrap_or_else(PoisonError::into_inner) = Some(hosting.shared());
         self.hosting.current = Some(hosting);
+        // After the room is recorded, so that a sweep that starts now sees it.
+        self.discovery.interrupt();
         Ok(())
     }
 

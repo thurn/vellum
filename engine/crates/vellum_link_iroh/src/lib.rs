@@ -13,11 +13,13 @@
 mod endpoints;
 mod host;
 mod identity;
+mod search;
 mod transport;
 
 pub use endpoints::Endpoints;
 pub use host::IrohHost;
 pub use identity::Identity;
+pub use search::{Cancel, Search};
 pub use transport::{IrohLink, probe_peer};
 
 use std::{
