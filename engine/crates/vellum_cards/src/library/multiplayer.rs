@@ -9,7 +9,7 @@
 //! [CR 903]: https://yawgatog.com/resources/magic-rules/#R903
 
 use vellum_engine::{DecisionKind, TurnStep, Zone};
-use vellum_scenario::{Action, Assertion, GameFormat, P0, P1, P2, Pick, Scenario};
+use vellum_scenario::{Action, Assertion, GameFormat, P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{Player, Resolve, advance_to};
 
 use crate::names;
@@ -441,10 +441,71 @@ pub const KARN_TWO_LEFT: &[Scenario] = &[POD
         Player(P0).has_cards(Zone::Hand, 7),
     ])];
 
+/// "Target opponent loses life equal to the number of creatures they control" counts the
+/// creatures of the targeted opponent alone. P1 has two creatures and P2 has one, so P1 loses 2
+/// life and not 3, P2 loses none, and every creature is destroyed.
+pub const TARGETED_OPPONENTS_CREATURES: &[Scenario] = &[POD
+    .titled("only the targeted opponent's creatures count for the life they lose")
+    .interaction(&[ADELINE, URZA, REKI])
+    .hand(P0, &[names::VILLAINOUS_WRATH])
+    .battlefield(
+        P0,
+        &[
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+            names::SWAMP,
+        ],
+    )
+    .battlefield(P1, &[names::GRIZZLY_BEARS, names::GRIZZLY_BEARS])
+    .battlefield(P2, &[names::WETLAND_SAMBAR])
+    .actions(&[
+        Player(P0).casts(names::VILLAINOUS_WRATH),
+        Player(P0).targets_player(Player(P1)),
+        Resolve,
+        Player(P1).life(38),
+        Player(P2).life(40),
+        Player(P1).has(Zone::Graveyard, names::GRIZZLY_BEARS, 2),
+        Player(P2).has(Zone::Graveyard, names::WETLAND_SAMBAR, 1),
+    ])];
+
+/// "As long as an opponent has 10 or less life" asks about each opponent alone. Bloodghast came
+/// under its controller's control this turn, so only haste lets it attack. P2 at 10 is enough
+/// while P1 has 40, though the two have 50 between them. With P2 at 11, only the bears may
+/// attack.
+pub const ONE_LOW_OPPONENT: &[Scenario] = &[
+    POD.titled("one opponent at 10 life gives haste while another has 40")
+        .interaction(&[ADELINE, URZA, REKI])
+        .life(P2, 10)
+        .permanents(P0, &[Permanent::new(names::BLOODGHAST).sick()])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            Player(P0).passes(),
+            Player(P0).attacks_with(names::BLOODGHAST),
+            attacks(Player(P0), Player(P1)),
+            advance_to(1, TurnStep::PostcombatMain),
+            Player(P1).life(38),
+        ]),
+    POD.titled("no haste while every opponent has more than 10 life")
+        .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+        .life(P2, 11)
+        .permanents(P0, &[Permanent::new(names::BLOODGHAST).sick()])
+        .battlefield(P0, &[names::GRIZZLY_BEARS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            Player(P0).passes(),
+            // The bears, or no more attackers.
+            Player(P0).deciding(DecisionKind::Attacker, 2),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::ACERERAK_THE_ARCHLICH, OPPONENT_CHOICES),
+    (names::VILLAINOUS_WRATH, TARGETED_OPPONENTS_CREATURES),
+    (names::BLOODGHAST, ONE_LOW_OPPONENT),
     (names::CONTROL_MAGIC, LEAVE),
     (names::GRIZZLY_BEARS, ATTACK_TWO_PLAYERS),
     (names::COMMAND_TOWER, COMMANDER_TAX),

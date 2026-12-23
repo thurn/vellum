@@ -173,7 +173,10 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
             compared(|n| matches!(n, Counted::Counters(_))),
             Inputs::COUNTERS,
         ),
-        (compared(|n| matches!(n, Counted::Life(_))), Inputs::LIFE),
+        (
+            compared(|n| matches!(n, Counted::Life | Counted::LowestOpposingLife)),
+            Inputs::LIFE,
+        ),
         (
             compared(|n| matches!(n, Counted::UnspentMana(_))),
             Inputs::UNSPENT_MANA,
@@ -363,6 +366,7 @@ pub fn reads_results(condition: &Condition) -> bool {
                 Amount::Count(_)
                     | Amount::Distinct(vellum_card::Quality::CardType, _)
                     | Amount::Life(_)
+                    | Amount::Fewest(..)
                     | Amount::UnspentMana(_)
                     | Amount::Devotion { .. }
             ) && matches!(
@@ -373,7 +377,8 @@ pub fn reads_results(condition: &Condition) -> bool {
                         | Counted::Hand
                         | Counted::GraveyardCards(_)
                         | Counted::GraveyardTypes(_)
-                        | Counted::Life(_)
+                        | Counted::Life
+                        | Counted::LowestOpposingLife
                         | Counted::UnspentMana(_)
                         | Counted::Devotion(_)
                 )
@@ -448,12 +453,14 @@ enum Counted {
     /// The number of permanents the filter accepts but the one with the ability
     /// ([`Objects::Other`]): "as long as you control another Villain".
     Others(Filter),
-    /// The life total of the controller of the permanent with the ability ("you"), or the
-    /// total of their opponents' ("each opponent", which in a two-player game is the one
-    /// opponent's).
-    Life(Players),
+    /// The life total of the controller of the permanent with the ability ("you").
+    Life,
+    /// The lowest life total among that player's opponents: "as long as an opponent has 10 or
+    /// less life". The opponents' life totals are never added together, because no card asks
+    /// for their sum.
+    LowestOpposingLife,
     /// The unspent mana of the controller of the permanent with the ability, or of their
-    /// opponents in all, as [`Counted::Life`] reads them.
+    /// opponents in all.
     UnspentMana(Players),
     Hand,
     GraveyardCards(Filter),
@@ -490,8 +497,9 @@ fn counted(amount: &Amount) -> Option<Counted> {
             players: Players::You,
             filter,
         }) if reads_printed(*filter) => Some(Counted::GraveyardCards(*filter)),
-        Amount::Life(players @ (Players::You | Players::EachOpponent)) => {
-            Some(Counted::Life(*players))
+        Amount::Life(Players::You) => Some(Counted::Life),
+        Amount::Fewest(Players::EachOpponent, Amount::Life(Players::You)) => {
+            Some(Counted::LowestOpposingLife)
         }
         Amount::UnspentMana(players @ (Players::You | Players::EachOpponent)) => {
             Some(Counted::UnspentMana(*players))
@@ -624,9 +632,16 @@ pub fn holds<L: Layout>(
         }
         Some(Counted::Permanents(filter)) => wide(results.count(filter)),
         Some(Counted::Others(filter)) => wide(results.count_others(filter)),
-        Some(Counted::Life(players)) => {
+        Some(Counted::Life) => {
             use crate::layout::Number as _;
-            each_total(s, players, results, |p| p.life().to_i64())
+            s.player(results.you()).life().to_i64()
+        }
+        Some(Counted::LowestOpposingLife) => {
+            use crate::layout::Number as _;
+            (s.opponents_of(results.you()).in_seat_order())
+                .map(|p| s.player(p).life().to_i64())
+                .min()
+                .unwrap_or(0)
         }
         // See CR 106.4: "it can stay in the player's mana pool as unspent mana."
         Some(Counted::UnspentMana(players)) => {
@@ -724,8 +739,8 @@ pub fn holds<L: Layout>(
     }
 }
 
-/// The total of `read` over `players`, as a static ability's amount reads a life total (see CR
-/// 119.1) or unspent mana, from the state as the layers apply.
+/// The total of `read` over `players`, as a static ability's amount reads unspent mana (see
+/// CR 106.4), from the state as the layers apply.
 fn each_total<L: Layout>(
     s: &State<L>,
     players: Players,
@@ -733,7 +748,7 @@ fn each_total<L: Layout>(
     read: impl Fn(&Player<L>) -> i64,
 ) -> i64 {
     // Read as the layer applies ([`reads_results`]), so this is the controller after
-    // layer 2: a permanent another player gained control of reads that player's life.
+    // layer 2: a permanent another player gained control of reads that player's mana.
     let controller = results.you();
     let who = match players {
         Players::You => PlayerSet::only(controller),

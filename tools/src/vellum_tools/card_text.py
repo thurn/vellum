@@ -32,6 +32,7 @@ so the list always says exactly what is pinned.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from collections.abc import Container, Iterable
 from pathlib import Path
@@ -43,6 +44,11 @@ from .card_ingest import marker
 ALLOWLIST: Path = paths.REPO / "data" / "card-text-allowlist.json"
 ESCALATIONS: Path = paths.REPO / "data" / "card-escalations.json"
 REASONS = ("wording", "escalated")
+# A note that excuses a difference by the number of players. Games have up to six, so two texts
+# that agree only when there is one opponent are a bug in the card, not a matter of wording.
+TWO_PLAYERS = re.compile(
+    r"\b(two|2)[- ]players?\b|\b(only )?one opponent\b|\bonly opponent\b", re.IGNORECASE
+)
 # The package whose `vellum_scenario` binary renders the cards, and the check's inputs outside
 # the Rust packages: its two lists and its own code.
 PACKAGE = "vellum_cards"
@@ -131,6 +137,11 @@ def problems(
             found.append(f"{name}: reason must be one of {', '.join(REASONS)}")
         if not str(entry.get("note", "")).strip():
             found.append(f"{name}: say in `note` why the texts differ")
+        if TWO_PLAYERS.search(str(entry.get("note", ""))):
+            found.append(
+                f"{name}: `note` relies on a game of two players, and games have up to six: "
+                "make the card do what its Oracle text says with several opponents"
+            )
         escalation = cast(Json | None, escalations.get(name))
         partial = escalation is not None and escalation.get("partial") is True
         if reason == "escalated" and not partial:

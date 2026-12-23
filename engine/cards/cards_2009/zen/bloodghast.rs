@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::Bloodghast
         Ability::static_ability(&LayerSpec {
             affected: Objects::This,
             condition: Some(Condition::Compare(
-                Amount::Life(Players::EachOpponent),
+                Amount::Fewest(Players::EachOpponent, &Amount::Life(Players::You)),
                 Comparison::AtMost,
                 Amount::Fixed(10),
             )),

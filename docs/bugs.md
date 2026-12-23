@@ -6,6 +6,18 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Two cards misplayed with more than one opponent.** In a Commander game,
+  Villainous Wrath made the targeted opponent lose life for the creatures of
+  every opponent, and Bloodghast had haste only while the life totals of all
+  opponents together were 10 or less. Each card was written as though a game had
+  two players, which `AGENTS.md` then said, and its entry in
+  `data/card-text-allowlist.json` excused the difference from Oracle with that
+  claim. The two-player scenarios could not show it. Now the check of rendered
+  card text refuses an entry whose note relies on two players, a static
+  ability's condition refuses the summed life of several opponents and reads the
+  lowest instead (`Amount::Fewest`), and three-seat scenarios in
+  `engine/crates/vellum_cards/src/library/multiplayer.rs` play both cards.
+
 - **A modal double-faced permanent ignored an instruction to transform it.** The
   engine turned over only cards with one mana cost, whose back face is always
   reached by transforming. The rule excludes only a permanent that no

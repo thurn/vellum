@@ -15,10 +15,10 @@ pub static CARD: CardDef = Printed::VillainousWrath
         .effect(&sequence(&[
             Effect::LoseLife {
                 player: target_player(),
-                amount: Amount::Count(&permanents(Filter::All(&[
+                amount: Amount::Count(&permanents_controlled_by(
+                    &target_player(),
                     Filter::Types(Types::CREATURE),
-                    Filter::Whose(&Players::EachOpponent),
-                ]))),
+                )),
             },
             destroy(permanents(Filter::Types(Types::CREATURE))),
         ]))])

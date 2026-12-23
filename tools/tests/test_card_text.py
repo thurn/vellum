@@ -156,6 +156,19 @@ def test_an_entry_for_a_card_that_now_has_the_same_words_fails() -> None:
     assert problem == "Bear now has the words of its Oracle text: drop its entry"
 
 
+def test_an_entry_may_not_rely_on_a_game_of_two_players() -> None:
+    diff = compared("They lose 1 life.", "Your opponents lose 1 life.")
+    entry = {"reason": "wording", "diff": diff.lines}
+    for note in (
+        "The game has two players, so these are the same.",
+        "The same in a two-player game.",
+        "There is only one opponent.",
+    ):
+        pinned: Json = {"Bear": {**entry, "note": note}}
+        (problem,) = card_text.problems({"Bear": diff}, pinned, {}, ())
+        assert "games have up to six" in problem
+
+
 def test_drafts_and_cards_no_oracle_confirmed_need_their_exact_text(
     tmp_path: Path,
 ) -> None:

@@ -22,14 +22,6 @@
     ],
     "extra": []
   },
-  "Bloodghast": {
-    "reason": "wording",
-    "note": "\"Each opponent's life total is at most 10\" is \"an opponent has 10 or less life\" in a two-player game, where there is one opponent.",
-    "missing": [],
-    "extra": [
-      "total"
-    ]
-  },
   "Cerebral Vortex": {
     "reason": "wording",
     "note": "\"That player drew\" and \"they've drawn\" count the same cards.",
@@ -637,7 +629,7 @@
   },
   "Iroh's Demonstration": {
     "reason": "wording",
-    "note": "The renderer says \"an opponent controls\" after \"each creature\" where Oracle says \"your opponents control\". In a two-player game these name the same creatures.",
+    "note": "The renderer says \"an opponent controls\" after \"each creature\" where Oracle says \"your opponents control\". Both name the creatures of every opponent, however many there are.",
     "diff": [
       "Iroh's Demonstration: choose one — • ~ deals 1 damage to each creature [-your opponents control-] {+an opponent controls+} . • ~ deals 4 damage to target creature ."
     ]
@@ -724,9 +716,10 @@
   },
   "Villainous Wrath": {
     "reason": "wording",
-    "note": "The game has two players, so the creatures your opponents control are the creatures the targeted opponent controls, and \"then\" only marks the order that the sequence already has.",
-    "diff": [
-      "Villainous Wrath: target opponent loses life equal to the number of creatures [-they-] {+your opponents+} control . [-then-] destroy all creatures ."
+    "note": "\"That player\" is the targeted opponent, whom Oracle calls \"they\", and \"then\" only marks the order that the sequence already has.",
+    "missing": [],
+    "extra": [
+      "player"
     ]
   },
   "Hei Bai, Spirit of Balance": {
