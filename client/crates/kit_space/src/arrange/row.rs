@@ -358,17 +358,30 @@ fn pile_steps(copies: usize) -> f32 {
     gaps(copies).min(MOST_PILE_STEPS)
 }
 
+/// What a finger needs of an arranged item, in logical points.
+#[derive(Clone, Copy, Debug)]
+pub struct Press {
+    /// The side of the square that stays uncovered on an item another one overlaps.
+    pub square: f32,
+    /// The least width and height an item is pressed over, with its margin.
+    pub target: f32,
+    /// How far outside an item a press still reaches it where nothing else takes the press.
+    pub margin: f32,
+}
+
 /// The projected card corners, in perimeter order, and whether a press must reach the card.
 pub type Projection = ([Vec2; 4], bool);
 
-/// Arrange the row, starting the scroll window at `offset` fitting groups if it does not fit.
+/// Arrange the row so that each item a press must reach keeps an uncovered square of
+/// `press.square`, and one smaller than the touch target keeps margin enough to press it,
+/// starting the scroll window at `offset` fitting groups if it does not fit.
 /// The caller projects placements with the same card poses it draws. All items get rests,
 /// including those off either end.
 pub fn arrange(
     row: Row,
     groups: &[Group],
     offset: usize,
-    (camera, press_points): (&Camera, f32),
+    (camera, press): (&Camera, Press),
     project: impl Fn(&Placed) -> Projection,
     mut placed: impl FnMut(Placed),
 ) -> Window {
@@ -376,7 +389,7 @@ pub fn arrange(
         row,
         groups,
         offset,
-        (camera, press_points),
+        (camera, press),
         project,
         &mut placed,
         None,
@@ -388,20 +401,20 @@ pub fn arrange_inspected(
     row: Row,
     groups: &[Group],
     offset: usize,
-    (camera, press_points): (&Camera, f32),
+    (camera, press): (&Camera, Press),
     project: impl Fn(&Placed) -> Projection,
     mut placed: impl FnMut(Placed),
     decision: Option<&mut Decision>,
 ) -> Window {
     let packs: Vec<Pack> = groups.iter().map(|group| Pack::new(group, row)).collect();
     let full = row.full_width(groups, packs.iter().map(|pack| pack.width));
-    let layout = viewport::Layout::new(row, groups, &packs, (camera, press_points), &project);
+    let layout = viewport::Layout::new(row, groups, &packs, (camera, press), &project);
     let fits = (full <= row.room() || groups.is_empty()) && layout.full(full, &mut placed);
     if let Some(decision) = decision {
         *decision = Decision {
             full_width: full,
             available_width: row.room(),
-            press_points,
+            press_points: press.square,
             overflow: !fits,
             pile_groups: groups.iter().filter(|group| group.copies > 1).count(),
         };

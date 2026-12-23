@@ -510,10 +510,11 @@ impl Page {
         })
     }
 
-    /// Reports each battlefield row that hides cards it has room for.
+    /// Reports each of a phone's battlefield rows that hides cards it has room for.
     fn check_hidden(&self, context: &Context, faults: &mut Vec<Fault>) {
-        let (frame, table) = (self.client.last_frame(), self.client.table());
-        faults.extend(game_probe::agent::hidden_with_room(frame, table, context));
+        let shown = (self.client.table(), self.client.table_view());
+        let frame = self.client.last_frame();
+        faults.extend(game_probe::agent::hidden_with_room(frame, shown, context));
     }
 
     fn check_highlight(&self, context: &Context, faults: &mut Vec<Fault>) {

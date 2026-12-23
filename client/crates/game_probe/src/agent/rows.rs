@@ -3,18 +3,24 @@
 
 use game_hud::hud::players::orb_name;
 use game_table::table::labels::OVERLAPPED;
-use game_table::table::{Place, ROWS, Scroller, Table};
+use game_table::table::{Place, ROWS, Scroller, Table, row_slots, tucked_cards};
 use glam::Vec2;
 use kit_base::data::profiles::SizeClass;
 use kit_frame::frame::{Frame, Role, StateBits};
 use kit_probe::agent::{Context, Fault, Rule, Subject, tree::locator_of};
 use kit_scene::hit::bounds;
 use kit_ui::input::Rect;
+use vellum_protocol::PlayerView;
 use vellum_protocol::protocol::{Side, ZoneName};
 
 /// How far, in logical points, two cards' outlines may run into each other before they count
 /// as overlapping. It allows for rounding where two cards meet edge to edge.
 const SLACK: f32 = 1.0;
+
+/// About how far, in logical points, a phone's rows stay from the screen's edges, and two cards
+/// of a row from each other.
+const MARGIN: f32 = 8.0;
+const GAP: f32 = 4.0;
 
 /// The cards of battlefield rows that the row lays out side by side: visible, at rest, not
 /// shown in a box or raised to be read away from the row, and not marked as overlapped on
@@ -105,25 +111,41 @@ pub fn row_overlaps(frame: &Frame, context: &Context) -> Vec<Fault> {
     faults
 }
 
-/// Hidden with room: a battlefield row that leaves cards out of view, by scrolling them past an
-/// end or by collapsing into one pile, has no room beside its shown cards for them. A row that
-/// scrolls must have less room than one more card as large as those it shows takes. A
+/// Hidden with room: a phone's battlefield row that leaves cards out of view, by scrolling them
+/// past an end or by collapsing into one pile, has no room beside its shown cards for them. A
+/// row that scrolls must have less room than one more card as large as those it shows takes. A
 /// collapsed row must have less than all its cards take side by side at the least size a finger
-/// can press. A phone's rows may use the whole width of the screen that nothing else stands on,
-/// so there the check does not trust the row's own limits, which can be the fault. The desktop
-/// reserves columns for the stack and the prompt, so there the row's limits are its room.
+/// can press. An upright phone's rows may use the whole width of the screen that nothing else
+/// stands on, so there the check does not trust the row's own limits, which can be the fault.
+/// The landscape layout reserves columns for the piles and the prompt's buttons, so there the
+/// row's limits are its room.
+///
+/// A pile that holds a card tucked under another is not judged: such a row also collapses when
+/// its cards would leave one of them too little uncovered to press, however wide the room.
 ///
 /// The hidden cards of a row that scrolls are not in the frame, so this reads the row's window
-/// from `table`, the table that drew `frame`. Judged only on a frame where nothing moves.
+/// from the table that drew `frame`, and what lies under what from the view it shows. Judged
+/// only on a frame where nothing moves.
 #[must_use]
-pub fn hidden_with_room(frame: &Frame, table: &Table, context: &Context) -> Vec<Fault> {
+pub fn hidden_with_room(
+    frame: &Frame,
+    (table, view): (&Table, Option<&PlayerView>),
+    context: &Context,
+) -> Vec<Fault> {
+    let Some(view) = view.filter(|_| context.size_class == SizeClass::Compact) else {
+        return Vec::new();
+    };
+    let holds_tucked = |side, row| {
+        (row_slots(view, side, row).into_iter())
+            .any(|slot| tucked_cards(view, slot).next().is_some())
+    };
     let sides = (0..table.seats()).filter_map(|seat| u8::try_from(seat).ok().map(Side::new));
     let hiding: Vec<_> = sides
         .flat_map(|side| ROWS.map(|row| (side, row)))
         .filter_map(|(side, row)| {
             let window = table.row_window(Scroller::Row(side, row));
             let hidden = window.before() + window.after();
-            let collapsed = table.rows().collapsed(side, row).is_some();
+            let collapsed = table.rows().collapsed(side, row).is_some() && !holds_tucked(side, row);
             (hidden > 0 || collapsed).then_some((side, row, hidden))
         })
         .collect();
@@ -148,6 +170,12 @@ pub fn hidden_with_room(frame: &Frame, table: &Table, context: &Context) -> Vec<
         let Some((&first, rest)) = cards.split_first() else {
             continue;
         };
+        // While a script plays, the table can hold a row at rest as a pile that the frame still
+        // shows card by card.
+        let apart = |&&index: &&u32| !frame.resolved[index as usize].state.has(OVERLAPPED);
+        if hidden == 0 && cards.iter().filter(apart).count() > 1 {
+            continue;
+        }
         let outline = |index: u32| bounds(&frame.resolved[index as usize]);
         let shown = rest.iter().fold(outline(first), |all, &index| {
             let next = outline(index);
@@ -159,7 +187,8 @@ pub fn hidden_with_room(frame: &Frame, table: &Table, context: &Context) -> Vec<
                 height: all.bottom().max(next.bottom()) - y,
             }
         });
-        let limits = if context.size_class == SizeClass::Compact {
+        let upright = context.size.width <= context.size.height;
+        let limits = if upright {
             open_edges(frame, shown, context, &cards)
         } else {
             table.row_edges(side, row)
@@ -173,8 +202,11 @@ pub fn hidden_with_room(frame: &Frame, table: &Table, context: &Context) -> Vec<
                 .map(|&card| longest(outline(card)))
                 .fold(0.0, f32::max)
         } else {
+            // Cards that leave during a script are gone from the frame before the row at rest,
+            // which is still laid out for them.
+            let piled = cards.len().max(row_slots(view, side, row).len());
             let ratio = longest(outline(first)) / outline(first).width.min(outline(first).height);
-            context.checks.target_points * ratio * (cards.len() - 1) as f32
+            (context.checks.target_points * ratio + GAP) * (piled - 1) as f32
         };
         if needed <= 0.0 || free < needed {
             continue;
@@ -200,8 +232,8 @@ pub fn hidden_with_room(frame: &Frame, table: &Table, context: &Context) -> Vec<
 /// another card, a pile, a control or a region of the HUD level with it, or of the safe area.
 fn open_edges(frame: &Frame, shown: Rect, context: &Context, cards: &[u32]) -> [f32; 2] {
     let mut edges = [
-        context.safe_area.left,
-        context.size.width - context.safe_area.right,
+        context.safe_area.left + MARGIN,
+        context.size.width - context.safe_area.right - MARGIN,
     ];
     for (index, element) in frame.resolved.iter().enumerate() {
         let stands =

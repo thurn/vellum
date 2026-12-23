@@ -2,18 +2,24 @@
 
 use kit_base::geometry::{GroupWindow, ScrollAxis};
 
+use glam::Vec2;
+
 use super::super::press::{self, PressArea, Quad};
-use super::{Camera, Group, Pack, Placed, Projection, Row, Window, anchor};
+use super::{Camera, Group, Pack, Placed, Press, Projection, Row, Window, anchor};
 
 /// Allow for rounding when widths and advances are accumulated in row coordinates.
 const EDGE_EPSILON: f32 = 0.0001;
+
+/// How far, in logical points, two items' sizes may differ and still count as the same, since
+/// perspective draws the farther a little smaller.
+const SAME_SIZE: f32 = 1.0;
 
 pub(super) struct Layout<'a> {
     row: Row,
     groups: &'a [Group],
     packs: &'a [Pack],
     camera: &'a Camera,
-    press_points: f32,
+    press: Press,
     project: &'a dyn Fn(&Placed) -> Projection,
 }
 
@@ -22,7 +28,7 @@ impl<'a> Layout<'a> {
         row: Row,
         groups: &'a [Group],
         packs: &'a [Pack],
-        (camera, press_points): (&'a Camera, f32),
+        (camera, press): (&'a Camera, Press),
         project: &'a dyn Fn(&Placed) -> Projection,
     ) -> Self {
         Self {
@@ -30,7 +36,7 @@ impl<'a> Layout<'a> {
             groups,
             packs,
             camera,
-            press_points,
+            press,
             project,
         }
     }
@@ -192,7 +198,7 @@ impl<'a> Layout<'a> {
         }
         // The precomputed strip covers plain faces. Check projected faces when tucks introduce
         // additional occlusion, using the same square witness as the generic layout solver.
-        if self.press_points <= 0.0
+        if self.press.square <= 0.0
             || !positions
                 .clone()
                 .any(|(index, _)| !self.groups[index].tucks.is_empty())
@@ -208,20 +214,55 @@ impl<'a> Layout<'a> {
                 surfaces.push((Quad::new(corners), pressable));
             });
         }
+        // An item with nothing over it is as easy to press as its size allows, which is for the
+        // row's scale to decide. Asking an item smaller than the square for the whole square
+        // dropped each such item with another tucked under it. An item smaller than the touch
+        // target is pressed by the margin around it too, so it needs that margin on one side.
         surfaces
             .iter()
             .enumerate()
             .all(|(index, (quad, pressable))| {
+                let mut over = (surfaces[index + 1..].iter())
+                    .map(|(other, _)| other)
+                    .filter(|other| other.bounds.overlaps(quad.bounds))
+                    .peekable();
                 !pressable
                     || (quad.has_area()
-                        && PressArea::new(quad, &screen, self.press_points)
-                            .witness(
-                                surfaces[index + 1..]
-                                    .iter()
-                                    .map(|(other, _)| other)
-                                    .filter(|other| other.bounds.overlaps(quad.bounds)),
-                            )
-                            .is_some())
+                        && !self.hemmed_in(quad, surfaces[..index].iter().map(|(under, _)| under))
+                        && (over.peek().is_none()
+                            || PressArea::new(quad, &screen, self.press.square)
+                                .witness(over)
+                                .is_some()))
             })
+    }
+
+    /// Whether an item with the outline `quad`, smaller than the touch target, has too little
+    /// margin left to make up the difference: one of the items `under` it shows past its edges
+    /// there and takes the press. An item of the same size, such as a pile's copy, does not count.
+    fn hemmed_in<'b>(&self, quad: &Quad, under: impl Iterator<Item = &'b Quad>) -> bool {
+        let (item, size) = (quad.bounds, quad.bounds.max - quad.bounds.min);
+        if size.min_element() >= self.press.target {
+            return false;
+        }
+        let (mut before, mut after) = (
+            Vec2::splat(self.press.margin),
+            Vec2::splat(self.press.margin),
+        );
+        for under in under.filter(|under| under.bounds.overlaps(item)) {
+            let under = under.bounds;
+            if (under.max - under.min - size).abs().max_element() < SAME_SIZE {
+                continue;
+            }
+            for axis in 0..2 {
+                if under.min[axis] < item.min[axis] - EDGE_EPSILON {
+                    before[axis] = 0.0;
+                }
+                if under.max[axis] > item.max[axis] + EDGE_EPSILON {
+                    after[axis] = 0.0;
+                }
+            }
+        }
+        let whole = before.min_element().min(after.min_element()) > 0.0;
+        !whole && (size + before + after).min_element() < self.press.target
     }
 }

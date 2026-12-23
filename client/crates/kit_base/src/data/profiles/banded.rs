@@ -72,6 +72,10 @@ pub struct Rows {
     /// The minimum item width in the main rows, in logical points.
     #[serde(deserialize_with = "positive")]
     pub least_width: f32,
+    /// The width, in logical points, the camera keeps for an item of an uncrowded main row by
+    /// giving the outer rows less room in a short window. Without it, `least_width`.
+    #[serde(default)]
+    pub uncrowded_width: Option<f32>,
     /// Minimum scale of the outer rows, as a fraction of full size.
     #[serde(deserialize_with = "positive_fraction")]
     pub outer_least: f32,
