@@ -3,7 +3,9 @@
 //!
 //! Implements: CR 115.9b, CR 115.9c, CR 700.9
 
-use vellum_card::{CastingOption, Face, Objects, Recipients, Stat, StatValue, Subtype, Words, Zone};
+use vellum_card::{
+    CastingOption, Face, Objects, Recipients, Stat, StatValue, Subtype, Words, Zone,
+};
 
 use super::{Evaluate, Filter, is_for};
 use crate::ids::{Seat, SlotId as _};
