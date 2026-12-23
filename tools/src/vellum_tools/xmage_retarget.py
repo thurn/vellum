@@ -22,6 +22,27 @@ def target_command(who: str, pick: Json, p: Position, exporter: Exporter) -> str
     return f"addTarget({who}, {java_string(p.object_name(cast(str, pick['card'])))});"
 
 
+def ability_target(exporter: Exporter, p: Position, source: str, card: str) -> str:
+    """How XMage's test player names `card`, the target of the ability of `source` on the stack.
+    Where that ability targets an ability ("copy target activated or triggered ability you
+    control"), it names the ability of `card` by its source and its name's prefix, which
+    `VellumTestPlayer` matches; otherwise it names the object."""
+    aims_at_abilities = any(
+        cast(str, target["kind"]).endswith("Ability")
+        for ability in exporter.cards.abilities(source)
+        if ability["kind"] != "Spell"
+        for target in cast(list[Json], ability.get("targets", []))
+    )
+    if not aims_at_abilities or any(i["spell"] and i["name"] == card for i in p.stack):
+        return p.object_name(card)
+    abilities = sum(1 for i in p.stack if not i["spell"] and i["name"] == card)
+    if card == source or abilities > 1:
+        raise Unsupported(
+            "a target among several abilities on the stack from one source"
+        )
+    return f"{card}\tstack ability ("
+
+
 def retargets(
     exporter: Exporter, action: Json, p: Position, source: str, who: str
 ) -> bool:

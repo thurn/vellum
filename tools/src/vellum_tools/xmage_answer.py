@@ -21,7 +21,7 @@ from .trigger_facts import (
     xmage_trigger_text,
 )
 from . import xmage_commander, xmage_counters, xmage_evidence, xmage_exile, xmage_guards
-from .xmage_retarget import retargets, unchanged_targets
+from .xmage_retarget import ability_target, retargets, unchanged_targets
 from .xmage_untap import KEEP_TAPPED, keep_tapped_answer
 from .xmage_costs import (
     puts_hand_card_by_choice,
@@ -498,7 +498,12 @@ def queue_answer(
             exporter.payments.resolve_at = (p.turn, p.step, len(exporter.lines))
             exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
     elif kind == "Target" and card is not None:
-        exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+        name = (
+            p.object_name(card)
+            if source is None
+            else ability_target(exporter, p, source, card)
+        )
+        exporter.emit(f"addTarget({who}, {java_string(name)});")
         # XMage asks for "up to N" targets until N are chosen or it is told to stop.
         if exporter.targets_short is not None:
             exporter.targets_short -= 1

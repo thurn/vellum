@@ -273,7 +273,6 @@ pub const COPY_FROM_GRAVEYARD: &[Scenario] = &[
             Resolve,
             ME.picks_up_to(names::GRAVEDIGGER),
             ME.chooses(DecisionKind::TriggerOrder, names::SUPERIOR_SPIDER_MAN),
-            ME.targets(names::GRAVEDIGGER),
             Resolve,
             ME.yes(),
             Resolve,

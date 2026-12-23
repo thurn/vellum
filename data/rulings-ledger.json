@@ -3761,6 +3761,18 @@
       ]
     }
   ],
+  "Chameleon, Master of Disguise": [
+    {
+      "published_at": "2025-09-19",
+      "hash": "09b8a976acb2",
+      "covered": "CostKeyword::Mayhem"
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "51fdea500453",
+      "covered": "CostKeyword::Mayhem"
+    }
+  ],
   "Channeled Dragonfire": [
     {
       "published_at": "2025-04-04",
@@ -14804,6 +14816,23 @@
       "hash": "b65357f2f2ff",
       "scenario": [
         "Sunfall with no creatures makes an Incubator with no counters"
+      ]
+    }
+  ],
+  "Superior Spider-Man": [
+    {
+      "published_at": "2025-09-19",
+      "hash": "72a36904ea89",
+      "scenario": [
+        "Superior Spider-Man enters with the counters the copied card enters with",
+        "Superior Spider-Man exiles nothing once the copied card has left"
+      ]
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "b6f5c05f464f",
+      "scenario": [
+        "Superior Spider-Man copies a card with X as though X were 0"
       ]
     }
   ],
