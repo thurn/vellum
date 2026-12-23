@@ -23,7 +23,10 @@ pub static CARD: CardDef = Printed::MechanicalMobster
             TargetSpec::up_to_one(TargetKind::GraveyardCard, Filter::Any),
             TargetSpec::permanent(creature_you_control()),
         ])
-        .effect(&sequence(&[exile(nth_target(0)), Effect::Keyword(&CONNIVE_TARGET)]))])
+        .effect(&sequence(&[
+            exile(nth_target(0)),
+            Effect::Keyword(&CONNIVE_TARGET),
+        ]))])
     .card();
 
 #[cfg(feature = "scenarios")]
