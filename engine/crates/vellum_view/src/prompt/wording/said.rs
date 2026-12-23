@@ -596,6 +596,14 @@ impl Holes<'_> {
                 ),
                 ..Said::may(Msg::prompt_may_exchange_life_title())
             },
+            // Composed, as the fight's question is: the asker and the permanent it would damage.
+            Purpose::MayDamage => {
+                let count = i64::from(self.count);
+                Said::may(match (self.source, what) {
+                    (Some(source), Some(card)) => Msg::prompt_may_damage_title(card, count, source),
+                    _ => Msg::prompt_may_damage_unnamed(count),
+                })
+            }
             Purpose::Fight => Said::may(named(
                 self.source,
                 |card| Msg::prompt_may_fight_title(card),

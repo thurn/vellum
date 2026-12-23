@@ -2944,6 +2944,12 @@ recordings do not show them.
   untaps all of them. No player gets priority in the untap step. Arena picks
   permanents to untap from the battlefield under "Untap up to two lands.", with
   Submit and the number picked (gIhJjyoJ0_M 20:07.0, iRr-GeSF0lI 25:17.5).
+- **Words: optional damage to a permanent.** A player who may have a card deal
+  damage to a permanent is asked "Have {source} deal {count} damage to {card}?"
+  with "Take Action" and "Decline", as Requiem Monolith asks the controller of
+  its target. Where the player may not see a name: "Deal {count} damage to that
+  permanent?" Arena asks "Have Kraul Harpooner fight that creature?" with "Take
+  Action" and "Decline" (kvVLJ_cS_KE 1:56.0).
 - **Words: prompts the recordings lack.** Each is composed from the nearest
   prompt Arena shows. One other card to exile as a cost: "Exile another card."
   For a return-to-hand cost, "Return a permanent you control to its owner's

@@ -553,6 +553,10 @@ fn decision_what<L: Layout>(
     if d.prompt.purpose == Purpose::EnterAsCopy {
         return entering_copy_what(t, obs, d.about.sole()?);
     }
+    // The permanent an optional effect would damage, by name.
+    if d.prompt.purpose == Purpose::MayDamage {
+        return name(t, obs, d.about.sole()?).map(str::to_owned);
+    }
     if d.prompt.purpose == Purpose::May {
         return optional_token_words(t, obs, resolving?);
     }

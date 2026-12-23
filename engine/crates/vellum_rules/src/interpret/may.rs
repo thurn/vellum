@@ -29,7 +29,8 @@ const MAY_SEARCH: Prompt = Prompt::new(Purpose::MaySearch);
 /// "the player announces these while applying the effect." An exile question names the
 /// cards to exile ([`Purpose::Move`]), and a search question names what it may find
 /// ([`Purpose::MaySearch`]). A draw question says how many cards the player would draw
-/// ([`Purpose::MayDraw`]), and is skipped when that is none. The result is the chosen effect's outcome, or nothing when
+/// ([`Purpose::MayDraw`]), and is skipped when that is none. A question about damage to one
+/// permanent says how much and to which ([`Purpose::MayDamage`]). The result is the chosen effect's outcome, or nothing when
 /// no player was named, the question was skipped, or the player declined. An optional choice
 /// of a permanent to sacrifice skips its question when no permanent qualifies
 /// (see [CR 608.2d]): "The player can’t choose an option that’s illegal or impossible".
@@ -91,6 +92,21 @@ pub(super) fn instruction<L: Layout>(
             if run.one(drawers) == Some(player) {
                 let cards = u16::try_from(cards).unwrap_or(u16::MAX);
                 (Prompt::new(Purpose::MayDraw).count(cards), Bitboard::EMPTY)
+            } else {
+                (MAY, Bitboard::EMPTY)
+            }
+        }
+        // "That creature's controller may have this artifact deal 1 damage to it": the
+        // question says how much damage and to which permanent.
+        Effect::DealDamage {
+            to: vellum_card::Recipients::Permanents(objects),
+            amount,
+        } => {
+            let onto = run.scene().objects(objects);
+            if onto.sole().is_some() {
+                let damage = run.scene().count_amount(amount)?;
+                let damage = u16::try_from(damage.max(0)).unwrap_or(u16::MAX);
+                (Prompt::new(Purpose::MayDamage).count(damage), onto)
             } else {
                 (MAY, Bitboard::EMPTY)
             }
