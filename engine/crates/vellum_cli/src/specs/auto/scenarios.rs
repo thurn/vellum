@@ -4,8 +4,8 @@ use vellum_card_names::names::{
     FRACTURED_IDENTITY, ISLAND, MANA_DRAIN, OUST, PLAINS, REPRIEVE, SINK_INTO_STUPOR, STOCK_UP,
     TIME_SPIRAL,
 };
-use vellum_engine::DecisionKind;
 use vellum_engine::card::{AbilityKind, CardDef, ObjectAbility, Types};
+use vellum_engine::{DecisionKind, Seat};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 
 use super::super::slug;
@@ -138,7 +138,7 @@ const FILLER: &[&str] = &[
 /// library needs its original size in both the spec and the playable example.
 pub(in crate::specs) fn with_libraries(scenario: &Scenario) -> Scenario {
     let mut d = *scenario;
-    let empty_library_asserted = |seat: Option<vellum_engine::Seat>| {
+    let empty_library_asserted = |seat: Option<Seat>| {
         scenario.actions.iter().any(|action| {
             matches!(
                 action,
@@ -306,8 +306,9 @@ pub(super) fn from_scenario(
                 )
             });
         }
-        if let Action::Answer { kind, .. } = *action
+        if let Action::Answer { kind, player, .. } = *action
             && kind != DecisionKind::Priority
+            && !(kind == DecisionKind::Target && targets_left(setup, player) > 0)
         {
             let ask = out.len();
             out.push(at(
@@ -330,6 +331,32 @@ pub(super) fn from_scenario(
             }
         }
     }
+}
+
+/// How many targets `player` still has to pick after `actions`, of those a count they announced
+/// at the end of `actions` asks for (see CR 601.2c). The engine asks the count and then each
+/// target, but the prompt a player sees takes them all at once, so no player is ever stopped
+/// between them.
+pub(in crate::specs) fn targets_left(actions: &[Action], player: Seat) -> usize {
+    let picked = (actions.iter().rev())
+        .take_while(|&action| picks_target(action, player))
+        .count();
+    match actions[..actions.len() - picked].last() {
+        Some(&Action::Answer {
+            player: chooser,
+            kind: DecisionKind::TargetCount,
+            pick: Pick::Number { n },
+        }) if chooser == player => usize::try_from(n).map_or(0, |n| n.saturating_sub(picked)),
+        _ => 0,
+    }
+}
+
+fn picks_target(action: &Action, by: Seat) -> bool {
+    matches!(*action, Action::Answer {
+        player,
+        kind: DecisionKind::Target,
+        ..
+    } if player == by)
 }
 
 /// The number in the names of the moments cut after `setup`: its decisions and turns, not its

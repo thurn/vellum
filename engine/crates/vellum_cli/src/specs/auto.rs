@@ -39,7 +39,7 @@ mod snapshot;
 
 pub use definition::ability_labels;
 pub use review::{Checkpoint, ReviewSet, checkpoints};
-pub(super) use scenarios::{heading, label_of, playground_action, with_libraries};
+pub(super) use scenarios::{heading, label_of, playground_action, targets_left, with_libraries};
 pub use snapshot::snapshot;
 
 /// One card's generated moments, and the candidates dropped because their scripts could not

@@ -12,6 +12,7 @@ use vellum_session::protocol::{
 };
 use vellum_session::{GameUpdate, Prepared, Seat, Sessions, Status, StopsSetting};
 
+use super::auto::targets_left;
 use super::{Moment, View};
 use crate::Catalog;
 use crate::boards::{self, Scripted, Shared};
@@ -77,22 +78,44 @@ pub(super) fn start_guarded_from(
     Ok((sessions, progress))
 }
 
-/// A cast can stop the human at a sole player target that the scenario takes
-/// silently. Replay that avatar click when setup goes straight from the cast to
-/// resolution. A trigger's sole target is automatic even for the human, so
-/// replaying it would leave the script waiting through the trigger's question.
+/// The targets that `moment`'s actions leave out at their end because the scenario takes them
+/// silently, each the only one there was, where the human would be asked for them:
+///
+/// - The sole player a spell just cast can target. Setup that goes straight from the cast to
+///   resolution replays that avatar click.
+/// - What is left of the targets a count announced. The human picks them all in one prompt with
+///   the count, so stopping between them would show a prompt no player sees.
+///
+/// A trigger's sole target is automatic even for the human, so replaying it would leave the
+/// script waiting through the trigger's question.
 fn setup_targets(catalog: &'static Catalog, moment: &Moment, viewer: Seat) -> Vec<Action> {
-    let [.., Action::Cast { player, .. }, Action::Resolve] = moment.board.actions else {
-        return Vec::new();
-    };
-    if !moment.play.is_empty() || *player != viewer {
+    let mut actions = [moment.board.actions, moment.play].concat();
+    let sole_player = moment.play.is_empty()
+        && matches!(actions[..], [.., Action::Cast { player, .. }, Action::Resolve]
+            if player == viewer);
+    while let Some(Action::Resolve) = actions.last() {
+        actions.pop();
+    }
+    let left = targets_left(&actions, viewer);
+    let cause = (actions.iter().rev()).find(|action| !matches!(action, Action::Answer { .. }));
+    let casts = matches!(cause, Some(Action::Cast { .. }));
+    let counted = left > 0 && (casts || matches!(cause, Some(Action::Activate { .. })));
+    if !sole_player && !counted {
         return Vec::new();
     }
-    let Ok(positions) = vellum_scenario::trace(catalog.cards, &moment.board) else {
+    // The position a `Resolve` begins from holds the answers taken silently before it.
+    actions.push(Action::Resolve);
+    let board = moment.board.actions(actions.leak());
+    let Ok(positions) = vellum_scenario::trace(catalog.cards, &board) else {
         return Vec::new();
+    };
+    // A count after a cast is a trigger's where an ability is on top of the spell.
+    let of_trigger = |p: &vellum_scenario::Position| {
+        counted && casts && !p.stack.last().is_some_and(|top| top.spell)
     };
     positions
         .last()
+        .filter(|p| !of_trigger(p))
         .into_iter()
         .flat_map(|p| &p.forced)
         .map(|forced| forced.answer)
@@ -101,11 +124,12 @@ fn setup_targets(catalog: &'static Catalog, moment: &Moment, viewer: Seat) -> Ve
                 a,
                 Action::Answer {
                     kind: DecisionKind::Target,
-                    pick: Pick::Player { .. },
+                    pick,
                     player,
-                } if *player == viewer
+                } if *player == viewer && (counted || matches!(pick, Pick::Player { .. }))
             )
         })
+        .take(if counted { left } else { usize::MAX })
         .collect()
 }
 
@@ -138,7 +162,12 @@ fn prepare_from(
     let progress = Shared::default();
     // An `AdvanceTo` or a `Resolve` holds the scripts rather than being taken.
     let targets = setup_targets(catalog, moment, view.seat());
-    let setup = targets.len()
+    let replayed = if moment.play.is_empty() {
+        targets.len()
+    } else {
+        0
+    };
+    let setup = replayed
         + moment
             .board
             .actions
@@ -162,8 +191,8 @@ fn prepare_from(
             .board
             .actions
             .iter()
-            .chain(&targets)
             .chain(moment.play)
+            .chain(&targets)
     };
     let agent = |seat: Seat, guard: Option<crate::panics::Guard>| {
         let agent = Scripted::with_actions(actions(), seat, &table, Arc::clone(&progress))?;
@@ -268,8 +297,8 @@ pub fn start_review(
             .board
             .actions
             .iter()
-            .chain(&targets)
             .chain(moment.play)
+            .chain(&targets)
     };
     if let Some(Action::AdvanceTo { turn, .. }) = actions().last() {
         boards::lock(&progress).until = Some(*turn);

@@ -40,6 +40,37 @@ fn a_trigger_with_one_target_still_asks_whether_to_move_the_counters() {
     reach(&TEST, moment, View::Theirs).unwrap();
 }
 
+/// The engine asks for the number of targets and then for each one. The prompt takes them all
+/// in one pick, so no moment opens between the count and the last target, whether the scenario
+/// names that target or the engine takes it as the only one left.
+#[test]
+fn no_moment_stops_between_a_target_count_and_its_targets() {
+    use vellum_card_names::names::{BEHOLD_THE_SINISTER_SIX, HEROES_HANGOUT};
+    use vellum_session::prompt::{PartName, Purpose};
+
+    for card in [BEHOLD_THE_SINISTER_SIX, HEROES_HANGOUT] {
+        let spec = spec(&TEST, card).unwrap();
+        let mut asked = 0;
+        for moment in spec.moments() {
+            let view = reach(&TEST, moment, View::Yours).unwrap();
+            let Status::Deciding { decision } = view.status else {
+                continue;
+            };
+            if !decision.prompt.is(Purpose::Target) {
+                continue;
+            }
+            assert_eq!(
+                decision.prompt.part,
+                PartName::Count,
+                "{card}, {}: the prompt takes the count with the targets",
+                moment.name
+            );
+            asked += 1;
+        }
+        assert!(asked > 0, "{card}: a moment asks for the targets");
+    }
+}
+
 #[test]
 fn a_card_without_hand_written_scenarios_gets_playable_moments() {
     let spec = spec(&TEST, vellum_card_names::names::HOLY_STRENGTH).unwrap();
