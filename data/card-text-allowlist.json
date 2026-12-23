@@ -822,5 +822,12 @@
     "diff": [
       "United Front: create X 1/1 white Ally creature tokens [-, then-] {+.+} put a +1/+1 counter on each creature you control ."
     ]
+  },
+  "Sozin's Comet": {
+    "reason": "wording",
+    "note": "\"Creatures you control gain\" and \"each creature you control gains\" name the same creatures, fixed as the spell resolves.",
+    "diff": [
+      "Sozin's Comet: [-each creature-] {+creatures+} you control [-gains-] {+gain+} firebending 5 until end of turn ."
+    ]
   }
 }

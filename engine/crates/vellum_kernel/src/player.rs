@@ -190,7 +190,7 @@ impl<L: Layout> Player<L> {
             .fold(restricted, i64::saturating_add)
     }
 
-    /// One marker per mana of the pool's counts that the player doesn't lose as the steps of
+    /// The markers of the pool's mana that the player doesn't lose as the steps of
     /// combat end ([`State::add_kept_mana`]), as firebending adds.
     #[inline]
     pub fn kept_mana(&self) -> &[RememberedMana<L>] {
@@ -429,16 +429,15 @@ impl<L: Layout> State<L> {
             let mut after = ManaPool::<L>::default();
             // The markers of mana kept until end of combat last only that long, and say
             // nothing about mana another effect keeps.
+            for m in p.remembered.as_mut_slice() {
+                if keep_until_end_of_combat && m.restriction.until_end_of_combat() {
+                    let color = m.color;
+                    after[color] += m.take_marked(&mut held[color]);
+                }
+            }
             p.remembered.retain(|m| {
-                if !m.restriction.until_end_of_combat() {
-                    return true;
-                }
-                if !keep_until_end_of_combat || held[m.color].is_zero() {
-                    return false;
-                }
-                held[m.color] -= L::Mana::ONE;
-                after[m.color] += L::Mana::ONE;
-                true
+                !m.restriction.until_end_of_combat()
+                    || keep_until_end_of_combat && m.chosen_type > 0
             });
             for color in ManaColor::ALL {
                 if let Some(becomes) = rules.after(color) {
@@ -599,14 +598,14 @@ impl<L: Layout> State<L> {
 fn keep_combat_mana<L: Layout>(p: &mut Player<L>) {
     let mut held = p.mana;
     let mut kept = ManaPool::<L>::default();
-    p.remembered.retain(|m| {
-        if !m.restriction.until_end_of_combat() || held[m.color].is_zero() {
-            return false;
+    for m in p.remembered.as_mut_slice() {
+        if m.restriction.until_end_of_combat() {
+            let color = m.color;
+            kept[color] += m.take_marked(&mut held[color]);
         }
-        held[m.color] -= L::Mana::ONE;
-        kept[m.color] += L::Mana::ONE;
-        true
-    });
+    }
+    p.remembered
+        .retain(|m| m.restriction.until_end_of_combat() && m.chosen_type > 0);
     p.mana = kept;
 }
 
@@ -618,14 +617,11 @@ fn keep_combat_mana<L: Layout>(p: &mut Player<L>) {
 #[inline(never)]
 fn drop_spent_markers<L: Layout>(p: &mut Player<L>, color: ManaColor) {
     let mut room = p.mana[color];
-    p.remembered.retain(|m| {
-        if !m.restriction.until_end_of_combat() || m.color != color {
-            return true;
+    for m in p.remembered.as_mut_slice() {
+        if m.restriction.until_end_of_combat() && m.color == color {
+            let _ = m.take_marked(&mut room);
         }
-        if room.is_zero() {
-            return false;
-        }
-        room -= L::Mana::ONE;
-        true
-    });
+    }
+    p.remembered
+        .retain(|m| !m.restriction.until_end_of_combat() || m.chosen_type > 0);
 }

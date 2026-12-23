@@ -73,10 +73,27 @@ pub struct RememberedMana<L: Layout = Small> {
     /// The creature type its source had chosen as it made the mana, by the game's number of
     /// it ([`crate::chosen::ChosenValue::number`]), or [`ANOTHER`] for a type no card of the
     /// game names or a source that had chosen none: read only by a restriction to spells of
-    /// the chosen type.
+    /// the chosen type. A marker of kept mana has no restriction to read it, and holds here
+    /// how much mana of its color it marks ([`State::add_kept_mana`]).
     pub chosen_type: u8,
     /// The card of the permanent that made it: the source of the rider's effect.
     pub source: L::Card,
+}
+
+impl<L: Layout> RememberedMana<L> {
+    /// Takes from `held` as much as this marker of kept mana marks, or all `held` has, and
+    /// marks only that much after. Returns the mana taken.
+    pub(crate) fn take_marked(&mut self, held: &mut L::Mana) -> L::Mana {
+        let mut taken = L::Mana::default();
+        let mut marked = 0;
+        while marked < self.chosen_type && !held.is_zero() {
+            *held -= L::Mana::ONE;
+            taken += L::Mana::ONE;
+            marked += 1;
+        }
+        self.chosen_type = marked;
+        taken
+    }
 }
 
 /// The value a fixed-capacity queue fills its unused room with, never read.
@@ -188,9 +205,10 @@ impl<L: Layout> State<L> {
     /// Adds `amount` mana of `color` made by `source` to the player's pool, which they don't
     /// lose as the steps of combat end (see [CR 702.189a]): "Until end of combat, you don't lose
     /// this mana as steps and phases end." The mana is in the pool's counts, as any mana is,
-    /// and pays for anything. One marker entry per mana, flagged
-    /// [`RestrictionId::UNTIL_END_OF_COMBAT`] and kept after the pool's restricted entries,
-    /// says how much of it [`State::empty_mana_pools`] keeps.
+    /// and pays for anything. A marker entry for each color,
+    /// flagged [`RestrictionId::UNTIL_END_OF_COMBAT`] and kept after the pool's restricted
+    /// entries, says how much of it [`State::empty_mana_pools`] keeps: one marker marks up
+    /// to 255 mana, so any number of attackers with firebending fits beside the pool.
     ///
     /// [CR 702.189a]: https://yawgatog.com/resources/magic-rules/#R702189a
     ///
@@ -207,15 +225,26 @@ impl<L: Layout> State<L> {
         color: ManaColor,
         amount: u64,
     ) -> Result<Event<L>, Full> {
-        // A marker has no rider, so nothing reads its source.
-        let marker = RememberedMana {
-            color,
-            restriction: RestrictionId::KEPT_UNTIL_END_OF_COMBAT,
-            chosen_type: ANOTHER,
-            source: L::Card::default(),
-        };
-        for _ in 0..amount {
-            self.player_mut(player).remembered.push(marker)?;
+        let mut left = amount;
+        let pool = &mut self.player_mut(player).remembered;
+        for marker in pool.as_mut_slice() {
+            if marker.restriction.until_end_of_combat() && marker.color == color {
+                let more = u8::try_from(left).unwrap_or(u8::MAX);
+                let more = more.min(u8::MAX - marker.chosen_type);
+                marker.chosen_type += more;
+                left -= u64::from(more);
+            }
+        }
+        while left > 0 {
+            let marked = u8::try_from(left).unwrap_or(u8::MAX);
+            // A marker has no rider, so nothing reads its source.
+            pool.push(RememberedMana {
+                color,
+                restriction: RestrictionId::KEPT_UNTIL_END_OF_COMBAT,
+                chosen_type: marked,
+                source: L::Card::default(),
+            })?;
+            left -= u64::from(marked);
         }
         let amount = L::Mana::try_from_u64(amount).ok_or(Full::here())?;
         self.add_mana(player, source, color, amount)

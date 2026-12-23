@@ -22,7 +22,7 @@ use crate::facade::replacement::event::Sink;
 use crate::facade::state::{Zone, ZoneKey};
 use crate::facade::zone::Place;
 use crate::facade::{
-    CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Opt, Profile, Replay,
+    CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Opt, Profile, Replay,
     Scratch, State, Step, TurnStep, apply, next,
 };
 use vellum_kernel::format::Format;
@@ -380,30 +380,33 @@ fn firebending_mana_pays_in_the_declare_blockers_step() {
     assert_eq!(g.s.power(&g.t, zuko), 5);
 }
 
-/// One marker per mana kept: a fifth beside the pool's four in `Small` is `Full`, which moves
-/// the game to `Large`, where every one is kept.
+/// The kept mana of one color is one entry whatever its amount, so many firebending
+/// attackers fit in `Small`. An entry marks up to 255, and four entries are all `Small`
+/// holds: more is `Full`, which moves the game to `Large`.
 #[test]
-fn a_fifth_kept_mana_needs_the_large_layout() {
+fn kept_mana_of_one_color_fits_the_small_layout() {
     let t = GameTable::new(Format::CONSTRUCTED, &CARDS, [DECK, DECK]).unwrap();
     let mut s = State::new(&t, 3, Profile::EXACT).unwrap();
     let me = s.turn().active();
-    s.add_kept_mana(me, None, ManaColor::Red, 4).unwrap();
-    assert!(matches!(
-        s.add_kept_mana(me, None, ManaColor::Red, 1),
-        Err(Full { .. })
-    ));
-
-    let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
-    let me = s.turn().active();
-    s.add_kept_mana(me, None, ManaColor::Red, 3).unwrap();
-    s.add_kept_mana(me, None, ManaColor::Red, 2).unwrap();
+    let red = |s: &State| s.player(me).mana().amounts_u8()[ManaColor::Red.index()];
+    s.add_kept_mana(me, None, ManaColor::Red, 20).unwrap();
+    s.add_kept_mana(me, None, ManaColor::Red, 5).unwrap();
+    assert_eq!(s.player(me).kept_mana().len(), 1);
     s.empty_mana_pools(true);
-    assert_eq!(s.player(me).mana().amounts_u8()[ManaColor::Red.index()], 5);
-    assert_eq!(s.player(me).kept_mana().len(), 5);
+    assert_eq!(red(&s), 25);
     assert!(s.player(me).remembered_mana().is_empty());
     s.empty_mana_pools(false);
-    assert_eq!(s.player(me).mana().amounts_u8()[ManaColor::Red.index()], 0);
+    assert_eq!(red(&s), 0);
     assert!(s.player(me).kept_mana().is_empty());
+
+    for color in [ManaColor::White, ManaColor::Blue, ManaColor::Black] {
+        s.add_kept_mana(me, None, color, 1).unwrap();
+    }
+    s.add_kept_mana(me, None, ManaColor::Red, 1).unwrap();
+    assert!(matches!(
+        s.add_kept_mana(me, None, ManaColor::Green, 1),
+        Err(Full { .. })
+    ));
 }
 
 /// Absent cost: a game whose cards make no mana that remembers never reads the markers, and

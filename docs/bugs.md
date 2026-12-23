@@ -18,6 +18,13 @@ fixed in the same session. Newest first.
   `engine/crates/vellum_cards/src/library/multiplayer/` plays the rulings with
   three seats.
 
+- **A few firebending attackers stalled the small game layout.** Mana kept until
+  end of combat stored one entry per mana in a list of four in `Small`, so two
+  creatures with firebending 4 moved every such game to the slower `Large`
+  layout, and a lockstep run of the two layouts stopped. An entry now holds how
+  much mana of its color it marks, and
+  `kept_mana_of_one_color_fits_the_small_layout` holds it there.
+
 - **A modal ability offered a mode it had no target for.** A mode that targets
   "another" permanent was judged legal when the ability's own source was the only
   candidate, so choosing it left a target prompt with no answers. The check of
