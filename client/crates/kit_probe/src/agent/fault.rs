@@ -38,6 +38,7 @@ pub enum Rule {
     LayerDrawn,
     RelationsHold,
     MinimumSizes,
+    HeadingSizes,
     Jump,
     RestPlacement,
     StepTime,
@@ -48,7 +49,7 @@ pub enum Rule {
 
 impl Rule {
     /// Every rule, in the doc's order.
-    pub const ALL: [Self; 22] = [
+    pub const ALL: [Self; 23] = [
         Self::OnScreen,
         Self::Overlap,
         Self::Reachable,
@@ -63,6 +64,7 @@ impl Rule {
         Self::LayerDrawn,
         Self::RelationsHold,
         Self::MinimumSizes,
+        Self::HeadingSizes,
         Self::Jump,
         Self::RestPlacement,
         Self::StepTime,
@@ -102,6 +104,7 @@ impl Rule {
             Self::LayerDrawn => "layer-drawn",
             Self::RelationsHold => "relations-hold",
             Self::MinimumSizes => "phone-sizes",
+            Self::HeadingSizes => "heading-sizes",
             Self::Jump => "no-jumps",
             Self::RestPlacement => "rest-placement",
             Self::StepTime => "step-time",

@@ -273,7 +273,11 @@ fn panel(slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {
             landscape,
             gap: tray.gap * scale,
             title_size: type_style::TITLE.size,
-            subtitle_size: None,
+            subtitle_size: if landscape {
+                type_style::MENU.size
+            } else {
+                type_style::BODY.size
+            },
             font_scale: input.font_scale,
             button_height: size::BUTTON_HEIGHT,
         };
@@ -320,10 +324,6 @@ fn panel(slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {
     } else {
         (right - left).min(size::DOCK_MAX_WIDTH)
     };
-    let subtitle_size = enlarged.then(|| {
-        (type_style::BODY.size * slots.metrics.pill_text / type_style::TITLE.size)
-            .max(slots.text_points)
-    });
     Panel {
         area: Rect {
             x: f32::midpoint(left, right) - width / 2.0,
@@ -334,7 +334,7 @@ fn panel(slots: Option<&PromptSlots<'_>>, input: &HudIn<'_>) -> Panel {
         landscape,
         gap,
         title_size: slots.metrics.pill_text,
-        subtitle_size,
+        subtitle_size: slots.subtitle_size(),
         font_scale: input.font_scale,
         button_height: slots.dock.height,
     }

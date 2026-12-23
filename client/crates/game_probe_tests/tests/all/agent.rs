@@ -1,6 +1,6 @@
 //! The tree printout, locators, hit testing and the frame checks, on frames built by hand.
 
-use game_probe::agent::{FaceRetention, asking_card, blank_cards};
+use game_probe::agent::{FaceRetention, asking_card, blank_cards, heading_sizes};
 use game_table::table::Place;
 use game_table::table::labels::{LOADING, TAPPED};
 use glam::Vec2;
@@ -1150,4 +1150,48 @@ fn a_question_over_the_front_card_of_the_stack_is_a_fault() {
         )
     );
     assert_eq!(asking_card(&question_by_the_stack(140.0), &context), []);
+}
+
+/// A prompt with a title over a second text `gap` points below it, each one line of the given
+/// type size.
+fn headed(title: f32, subtitle: f32, gap: f32) -> Frame {
+    let mut frame = Frame::with_capacity(4, 4, 4096);
+    let mut builder = FrameBuilder::new(
+        &mut frame,
+        Tier::Baseline,
+        crate::test_data::data().card.size(),
+    );
+    let above = rect(40.0, 100.0, 200.0, 24.0);
+    let below = rect(40.0, 124.0 + gap, 200.0, 24.0);
+    for spec in [
+        layer(Role::Region, "prompt", 100, rect(40.0, 100.0, 200.0, 48.0)),
+        layer(Role::Text, "Choose One", 101, above).parent(0),
+        layer(Role::Text, "Choose options.", 102, below).parent(0),
+    ] {
+        builder.resolved(spec.name, spec.element);
+    }
+    builder.line(1, above, title, 0.0, false, "");
+    builder.line(2, below, subtitle, 0.0, false, "");
+    builder.finish();
+    frame
+}
+
+#[test]
+fn a_subtitle_as_large_as_its_title_is_a_fault() {
+    let context = context(SizeClass::Compact);
+    let faults = |title, subtitle, gap| {
+        let fault = heading_sizes(&headed(title, subtitle, gap), &context);
+        summary(fault.as_slice())
+    };
+    let fault = one(
+        Rule::HeadingSizes,
+        &["text \"Choose One\" #101", "text \"Choose options.\" #102"],
+    );
+    assert_eq!(faults(16.0, 16.0, 0.0), fault);
+    assert_eq!(faults(16.0, 20.0, 0.0), fault);
+    assert_eq!(faults(16.0, 11.0, 0.0), vec![]);
+    // A long title that shrank to the least text size leaves its subtitle no smaller size.
+    assert_eq!(faults(11.0, 11.0, 0.0), vec![]);
+    // A number on a target further down the screen, such as its share of damage, is no subtitle.
+    assert_eq!(faults(16.0, 16.0, 60.0), vec![]);
 }

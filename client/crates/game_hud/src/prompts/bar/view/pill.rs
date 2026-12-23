@@ -127,10 +127,7 @@ fn pill(
     };
     let padding = slots.metrics.pill_padding;
     let line = style.size * style.line_height + padding;
-    // The subtitle's body type is scaled down as far as the pill's title is from the dock's, but
-    // never under the least text size the phone allows.
-    let below_size =
-        (type_style::BODY.size * style.size / type_style::TITLE.size).max(slots.text_points);
+    let below_size = slots.subtitle_size();
     let below_text = (!prompt.subtitle.is_empty()).then(|| slots.words.format(&prompt.subtitle));
     let below = super::subtitle(prompt, slots.words, below_size);
     let (x, end) = pill_span(asks, place, slots);
