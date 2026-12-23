@@ -208,7 +208,20 @@ impl Ability {
         }
     }
 
-    /// Whether its effect names the permanent that granted it ([`Objects::Granter`]).
+    /// Whether it triggers as its own source enters the battlefield.
+    pub const fn triggers_as_this_enters(&self) -> bool {
+        matches!(
+            self.trigger(),
+            Some(crate::Trigger {
+                subject: crate::Subject::This,
+                event: crate::TriggerEvent::Enters,
+                ..
+            })
+        )
+    }
+
+    /// Whether its effect or its cost names the permanent that granted it
+    /// ([`Objects::Granter`], [`crate::CostPart::ExileGranter`]).
     pub fn names_granter(&self) -> bool {
         self.names(|objects| matches!(objects, Objects::Granter))
     }

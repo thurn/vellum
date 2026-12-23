@@ -90,6 +90,8 @@ impl ChosenKind {
             | Purpose::Fabricate
             | Purpose::Pair
             | Purpose::TapCost
+            | Purpose::TapX
+            | Purpose::UnlessDiscardsAtRandom
             | Purpose::Repeat
             | Purpose::Target
             | Purpose::Retarget

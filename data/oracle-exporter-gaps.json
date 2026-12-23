@@ -2111,5 +2111,11 @@
     "card": "Firion, Wild Rose Warrior",
     "scenario": "Firion's token copy equips for {2} less and is sacrificed at the next upkeep",
     "gap": "The exporter names an equip ability by its printed cost, {1}, and Forge offers the token's at the reduced cost, so the harness does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Steelswarm Operator",
+    "scenario": "generated 3: spend restricted Blue mana on the battlefield",
+    "gap": "The scenario stops with Silver Raven's scry on the stack. XMage resolves it anyway and asks which card to scry, and the exporter has no answer."
   }
 ]

@@ -221,6 +221,10 @@ fn compared_with<L: Layout>(
     }
     if t.can(Capability::ComparesSourcePower) && spec.filter.reads_source_power() {
         source_power(s, t, source.map(|r| r.slot)).map(u64::from)
+    } else if t.can(Capability::ManaSpentTargets) && spec.filter.reads_amount().is_some() {
+        // "Where X is the amount of mana spent to cast this creature": the trigger carries
+        // it as its X ([`crate::stack::trigger`]).
+        Some(x)
     } else if t.can(Capability::ManaValueAmount) && spec.filter.reads_spell_targets() {
         // A spell target "that targets this creature" reads the ability's source as its X
         // ([`vellum_card::Filter::Targets`]).

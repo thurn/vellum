@@ -13,6 +13,7 @@ use super::{mana_before_parts, tap_beside_mana};
 use crate::casting::costs::spent_by_entry;
 use crate::mana;
 use crate::state::CastKind;
+use vellum_kernel::UnsignedNumber as _;
 
 /// The objects the step may choose next, one of each set of interchangeable ones (§7.2).
 /// From a graveyard: the cards from position `graveyard_from` up that leave enough above
@@ -54,7 +55,7 @@ pub(super) fn choices<L: Layout>(
     let completable = moving::completable_choices(s, t, entry, c.player, &paying, able)?;
     let completable = if action == CostAction::Tap
         && c.kind == CastKind::Activation
-        && let Measure::Count(_) = chosen.measure
+        && let Measure::Count(_) | Measure::ExactlyX = chosen.measure
     {
         leaving_mana(s, t, entry, c, able, completable)?
     } else {
@@ -173,6 +174,14 @@ pub(in crate::casting) fn decision<L: Layout>(
             prompt.count(u16::from(n)).most(u16::from(left)),
         ),
         // Blight's prompt carries how many counters the creature gets.
+        // "Tap {X} untapped artifacts you control.", with a Submit that counts.
+        Measure::ExactlyX => (
+            DecisionKind::ChooseObject,
+            Candidates::Objects(choices(s, t, entry, c)?),
+            prompt
+                .count(u16::from(step_count(entry.x.to_u64())?))
+                .most(u16::from(left)),
+        ),
         Measure::Count(_) | Measure::AtLeast(_) | Measure::UpTo(_) => (
             DecisionKind::ChooseObject,
             Candidates::Objects(choices(s, t, entry, c)?),

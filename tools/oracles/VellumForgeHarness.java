@@ -2749,6 +2749,7 @@ public final class VellumForgeHarness {
                     sa.setPayCosts(payment);
                 }
                 nameRemovedCounters(sa);
+                exileGrantingCard(sa);
                 played = ComputerUtil.handlePlayingSpellAbility(player, sa,
                         run.scriptedModes(player, sa) ? spell -> run.chooseTargets(player, spell)
                                 : run.splicedCast ? spell -> run.chooseUnchosenTargets(player, spell) : null);
@@ -2964,6 +2965,28 @@ public final class VellumForgeHarness {
         }
 
         /**
+         * An ability a permanent grants may cost "Exile [that permanent]", as The Dominion
+         * Bracelet's. Forge's AI declines to exile its own Equipment, so decide it here.
+         */
+        private static void exileGrantingCard(SpellAbility sa) {
+            if (sa.getPayCosts() == null || sa.getPayCosts().getCostParts().stream().noneMatch(
+                    part -> part instanceof CostExile exile && "OriginalHost".equals(exile.getType()))) {
+                return;
+            }
+            Cost payment = sa.getPayCosts().copy();
+            payment.getCostParts().replaceAll(part -> part instanceof CostExile exile
+                    && "OriginalHost".equals(exile.getType())
+                    ? new CostExile(exile.getAmount(), exile.getType(), exile.getTypeDescription(), exile.getFrom().get(0)) {
+                        @Override
+                        @SuppressWarnings("unchecked")
+                        public <T> T accept(forge.game.cost.ICostVisitor<T> visitor) {
+                            return (T) PaymentDecision.card(sa.getOriginalHost());
+                        }
+                    } : part);
+            sa.setPayCosts(payment);
+        }
+
+        /**
          * The mana ability of `card` and the color, among `options`, that made the mana the
          * trace recorded in `made`: of the color it names, restricted ("Spend this mana only
          * ...") or not as it says. Mana of any color ("Any") is made as the color named.
@@ -2976,6 +2999,7 @@ public final class VellumForgeHarness {
             // Cryptolith Rite's makes any color too, but Forge gives it only to the permanents it
             // applies to. So where no other ability makes the mana, one that sacrifices does.
             for (boolean sacrificing : made.has("sacrifice") ? new boolean[] {true} : new boolean[] {false, true}) {
+                Map.Entry<SpellAbility, String> other = null;
                 for (Map.Entry<SpellAbility, String> option : options) {
                     SpellAbility ability = option.getKey();
                     forge.game.spellability.AbilityManaPart part = ability.getManaPart();
@@ -2990,9 +3014,22 @@ public final class VellumForgeHarness {
                         continue;
                     }
                     boolean kind = part.getManaRestrictions().isEmpty() != restricted;
-                    if (kind && (option.getValue().equals(color) || part.isAnyMana() && !color.equals("C"))) {
-                        return Map.entry(option.getKey(), color);
+                    // An ability that makes two of a color offers it as "U U".
+                    boolean ofColor = java.util.Arrays.stream(option.getValue().split(" "))
+                            .allMatch(color::equals);
+                    if (kind && (ofColor || part.isAnyMana() && !color.equals("C"))) {
+                        // Prefer the ability that makes as much mana as was recorded.
+                        if (!made.has("units")
+                                || part.getOrigProduced().split(" ").length == made.get("units").getAsInt()) {
+                            return Map.entry(option.getKey(), color);
+                        }
+                        if (other == null) {
+                            other = Map.entry(option.getKey(), color);
+                        }
                     }
+                }
+                if (other != null) {
+                    return other;
                 }
             }
             if (!made.has("sacrifice")) {

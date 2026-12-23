@@ -537,6 +537,12 @@ fn decision_what<L: Layout>(
                 .and_then(|(action, chosen, words)| paid_what(d.prompt, action, chosen, &words));
         }
     }
+    if d.prompt.purpose == Purpose::TapX {
+        let n = u8::try_from(d.prompt.count).unwrap_or(u8::MAX);
+        return vellum_engine::chosen_cost_being_paid(obs.shown(), t).map(|(_, chosen, words)| {
+            vellum_card::render::render_tapped_permanents(chosen.filter, n, &words)
+        });
+    }
     if matches!(
         d.prompt.purpose,
         Purpose::DivideDamage | Purpose::DistributeCounters

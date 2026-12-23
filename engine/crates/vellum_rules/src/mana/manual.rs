@@ -16,7 +16,7 @@ use crate::state::State;
 use crate::table::{Capability, GameTable, is_priced};
 
 use super::outlet::floats_first;
-use super::pay::{activate, activate_consuming, tapped_source};
+use super::pay::{activate_consuming, activate_for, tapped_source};
 use super::pool::{helps, pay_unit, payable};
 use super::remembered::{self, Paying};
 use super::solver::lowest_kind;
@@ -628,7 +628,7 @@ fn manual_step<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount, cons
         ManualOption::Mana { slot, color } => {
             sink.together();
             let activated = if s.object(slot).on_battlefield() {
-                activate(s, t, sink, tapped_source(s, slot), color)
+                activate_for(s, t, sink, tapped_source(s, slot), color, paying)
             } else {
                 // A card in the payer's hand whose mana ability exiles it (`mana::hand`).
                 super::hand::activate(s, t, sink, player, slot, color)

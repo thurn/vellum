@@ -177,8 +177,12 @@ pub(in crate::casting) fn payable_through<L: Layout>(
             candidates_through(s, t, player, itself, action, chosen, words),
             super::Total::ManaValue(n),
         ),
-        // Up to some number is paid with none, as harmonize's tap.
-        Measure::UpTo(_) | Measure::ForGeneric(_) | Measure::ForGenericX | Measure::ForMana => true,
+        // Up to some number is paid with none, as harmonize's tap, and X may be 0.
+        Measure::ExactlyX
+        | Measure::UpTo(_)
+        | Measure::ForGeneric(_)
+        | Measure::ForGenericX
+        | Measure::ForMana => true,
     }
 }
 
@@ -204,6 +208,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         ) => Purpose::ExileCost,
         (CostAction::ReturnToHand, Measure::Count(_)) => Purpose::ReturnToHandCost,
         (CostAction::Sacrifice, Measure::Count(_)) => Purpose::Sacrifice,
+        (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
         (CostAction::RemoveCounter(Some(_)), Measure::Count(_)) => Purpose::RemoveCountersAmong,
         (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,
         (CostAction::Tap | CostAction::PutCounters(..), Measure::Count(_)) => Purpose::Choose,

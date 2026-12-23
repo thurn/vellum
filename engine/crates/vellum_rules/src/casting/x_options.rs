@@ -7,17 +7,19 @@
 
 use vellum_kernel::Number as _;
 
-use crate::card::Face;
+use crate::card::{Cost, Face};
 use crate::continuous::rule_change;
 use crate::continuous::spell_cost::SpellCosts;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
+use crate::mana;
 use crate::state::{Casting, StackItem, State};
 use crate::table::{Capability, GameTable};
 
-use super::costs::{Payability, total_cost, x_range_start};
+use super::costs::{Payability, spent_by_entry, total_cost, x_range_start};
 use super::graveyard;
+use super::parts;
 use super::steps::top;
 use super::targets::{Itself, costs as target_costs, x::XTargets};
 
@@ -93,6 +95,12 @@ pub(super) fn x_options<L: Layout>(
     {
         return targeted_x_options(&targets, least, pay_at);
     }
+    if matches!(entry.item, StackItem::Activated { .. })
+        && let Some(ability) = entry.ability_in(t)
+        && ability.cost().exactly_x().is_some()
+    {
+        return exactly_x_options(s, t, c, *ability.cost(), least, |x| pay_at(x, 0));
+    }
     let can_pay = |x| pay_at(x, 0);
     if t.rules_can_change_x_options()
         && let StackItem::Spell { card, face, .. } = entry.item
@@ -105,6 +113,54 @@ pub(super) fn x_options<L: Layout>(
 /// Find the payable prefix of each interval with the same legal targets. Keep
 /// every choice that fits. When compacting, use the first and last legal X so
 /// even a single legal X far from zero survives.
+/// The X values of a cost paid with exactly X objects, as "Tap X untapped artifacts you
+/// control": no more than the objects that could pay once the source has paid its own part
+/// and the mana is paid, since a permanent tapped for mana can't be tapped again
+/// (see [CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183)).
+#[cold]
+#[inline(never)]
+fn exactly_x_options<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    cost: Cost,
+    least: u64,
+    can_pay: impl Fn(u64) -> Result<bool, Full>,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    let entry = top(s);
+    let (action, chosen) = cost
+        .exactly_x()
+        .expect("a part paid with exactly X objects");
+    let itself = entry.object().expect("an activated ability's source").slot;
+    let chosen = parts::beside_source(action, chosen, cost.parts());
+    let words = s.entry_words(entry);
+    let able = parts::candidates_through(s, t, c.player, itself, action, &chosen, words);
+    let mana = total_cost(s, t, entry, c)?;
+    let kept = spent_by_entry(s, t, entry);
+    let paying = mana::Paying::entry(s, t, entry);
+    let full = std::cell::Cell::new(None);
+    let pays = |exclude| {
+        mana::payable(s, t, c.player, mana, exclude, paying).unwrap_or_else(|error| {
+            full.set(Some(error));
+            false
+        })
+    };
+    let count = s.count_objects(able);
+    let out = affordable_x_options::<L>(least, |x| {
+        Ok(x <= count
+            && can_pay(x)?
+            && (mana.is_zero()
+                || parts::tap_beside_mana(
+                    s,
+                    able,
+                    u16::try_from(x).map_err(|_| Full::here())?,
+                    kept,
+                    &pays,
+                )))
+    })?;
+    full.get().map_or(Ok(out), Err)
+}
+
 #[cold]
 #[inline(never)]
 fn targeted_x_options<L: Layout>(

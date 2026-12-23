@@ -140,6 +140,10 @@ purposes! {
     /// something] unless [a player does something else]". Cumulative upkeep paid in life asks
     /// it with the total for every age counter.
     UnlessPaysLife = "unless-pays-life" => YesNo,
+    /// Whether to discard a card at random so that an effect does not happen
+    /// ([CR 118.12a](https://yawgatog.com/resources/magic-rules/#R11812a)): ward's "Discard a
+    /// card at random." Alpharael, Stonechosen asks it.
+    UnlessDiscardsAtRandom = "unless-discards-at-random" => YesNo,
     /// The value of X ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b)): "If
     /// the spell has a variable cost that will be paid as it's being cast (such as an {X} in
     /// its mana cost; see rule 107.3), the player announces the value of that variable."
@@ -458,6 +462,10 @@ purposes! {
     ///
     /// [CR 702.180b]: https://yawgatog.com/resources/magic-rules/#R702180b
     TapCost = "tap-cost" => Pick,
+    /// The permanents a "Tap X untapped ... you control" cost taps, X already announced
+    /// (see [CR 107.3a](https://yawgatog.com/resources/magic-rules/#R1073a)): exactly
+    /// [`Prompt::count`] of them, with no way to decline. Secluded Starforge asks it.
+    TapX = "tap-x" => Pick,
     /// Whether a blocked creature assigns its combat damage as though it weren't blocked
     /// ([`crate::Assigns::AsThoughUnblocked`]): yes assigns all of it to the player,
     /// planeswalker or battle it attacks (see CR 510.1b), no divides it among its blockers as

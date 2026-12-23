@@ -60,6 +60,16 @@ impl<L: Layout> Scene<'_, L> {
         })
     }
 
+    /// The mana spent to cast the object in `slot`, in a game with a card that reads it of
+    /// any spell, and otherwise 0.
+    pub(super) fn kept_mana_spent(&self, slot: L::Slot) -> u32 {
+        if self.t.can(crate::table::Capability::ManaSpentOnAnySpell) {
+            self.s.mana_spent(slot)
+        } else {
+            0
+        }
+    }
+
     /// The total of `of` over the objects `objects` names, the targets the effect has moved
     /// among them (CR 608.2h).
     fn total(
@@ -197,7 +207,7 @@ impl<L: Layout> Scene<'_, L> {
             Amount::ManaSpent(objects) => self.total(
                 objects,
                 |scene, slot| i64::from(scene.s.mana_spent(slot)),
-                |_| 0,
+                |known| i64::from(known.mana_spent),
             ),
             // Of those the instruction acted on, the ones each of the players controlled
             // as it set out to (CR 608.2h).

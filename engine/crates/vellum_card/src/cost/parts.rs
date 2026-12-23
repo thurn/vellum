@@ -44,7 +44,9 @@ impl CostPart {
             | Self::DiscardHand
             | Self::PayCounters(..)
             | Self::Mill(_)
-            | Self::Materials(_) => false,
+            | Self::Materials(_)
+            | Self::DiscardAtRandom(_)
+            | Self::ExileGranter => false,
         }
     }
 
@@ -93,7 +95,9 @@ impl CostPart {
             | Self::DiscardHand
             | Self::PayCounters(..)
             | Self::Mill(_)
-            | Self::Materials(_) => None,
+            | Self::Materials(_)
+            | Self::DiscardAtRandom(_)
+            | Self::ExileGranter => None,
         }
     }
 
@@ -202,6 +206,31 @@ impl CostPart {
                 measure: Measure::Count(n),
             },
         )
+    }
+
+    /// "Tap X untapped [objects] you control", X announced as the ability is activated
+    /// ([`Measure::ExactlyX`]).
+    pub const fn tap_x(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Tap,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::ExactlyX,
+            },
+        )
+    }
+
+    /// "Exile [the permanent that granted this ability]" ([`CostPart::ExileGranter`]).
+    pub const fn exile_granter() -> CostPart {
+        CostPart::ExileGranter
+    }
+
+    /// "Discard N cards at random" ([`CostPart::DiscardAtRandom`]).
+    pub const fn discard_at_random(n: u8) -> CostPart {
+        assert!(n > 0, "a cost of no cards is no part");
+        CostPart::DiscardAtRandom(n)
     }
 
     /// Crew's cost (CR 702.122a): "Tap any number of other untapped creatures you control
@@ -483,7 +512,9 @@ impl CostPart {
             | Self::DiscardHand
             | Self::PayCounters(..)
             | Self::Mill(_)
-            | Self::Materials(_) => &[],
+            | Self::Materials(_)
+            | Self::DiscardAtRandom(_)
+            | Self::ExileGranter => &[],
         }
     }
 

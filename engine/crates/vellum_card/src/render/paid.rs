@@ -220,6 +220,7 @@ impl Ctx {
             Amount::Power(Objects::Sacrificed)
                 | Amount::Toughness(Objects::Sacrificed)
                 | Amount::ManaValue(Objects::Sacrificed)
+                | Amount::ManaSpent(Objects::This)
         );
         if says {
             self.x_is = Some(self.amount(amount));

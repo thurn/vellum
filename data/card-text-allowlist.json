@@ -1163,5 +1163,13 @@
       "fire"
     ],
     "extra": []
+  },
+  "Unravel": {
+    "reason": "wording",
+    "note": "The renderer says \"draw a card\" for the spell's controller, which is who \"you draw a card\" names.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }

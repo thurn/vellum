@@ -105,6 +105,24 @@ pub enum CostPart {
     /// [CR 702.167a]: https://yawgatog.com/resources/magic-rules/#R702167a
     /// [CR 702.167c]: https://yawgatog.com/resources/magic-rules/#R702167c
     Materials(Chosen),
+    /// "Discard a card at random" as a cost: this many cards of the payer's hand, picked at
+    /// random ([CR 701.9b]): "Some effects, however, require a random discard or allow another
+    /// player to choose which card is discarded." A hand with fewer cards can't pay it
+    /// ([CR 118.3]): "A player can't pay a cost without having the necessary resources to pay
+    /// it fully." Only ward takes it ([`crate::Ability::ward`]): Alpharael, Stonechosen's
+    /// "Ward—Discard a card at random."
+    ///
+    /// [CR 701.9b]: https://yawgatog.com/resources/magic-rules/#R7019b
+    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+    DiscardAtRandom(u8),
+    /// Exile the permanent whose static ability grants this ability, as "Exile The Dominion
+    /// Bracelet" in an ability the Equipment gives the equipped creature. The name refers only
+    /// to that object ([CR 201.5a]): "the name refers only to the specific object which is that
+    /// first ability's source." It can't be paid once that permanent has left the battlefield,
+    /// or grants the ability to another object instead.
+    ///
+    /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
+    ExileGranter,
 }
 
 /// What paying a cost part does to an object.
@@ -220,6 +238,15 @@ pub enum Measure {
     /// Any number up to this, none included, as harmonize's "tapping up to one untapped
     /// creature you control" (Mammoth Bellow, Channeled Dragonfire).
     UpTo(u8),
+    /// Exactly the X announced for the ability, none included: "Tap X untapped artifacts you
+    /// control" ([CR 107.3a]): "If a spell or activated ability has a mana cost, alternative
+    /// cost, additional cost, and/or activation cost with an {X}, [-X], or X in it, and the
+    /// value of X isn't defined by the text of that spell or ability, the controller of that
+    /// spell or ability chooses and announces the value of X". X is at most the number of
+    /// objects that could pay ([`CostPart::tap_x`]). Secluded Starforge.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    ExactlyX,
     /// Any number with at least this much total mana value, as collecting evidence
     /// ([CR 701.59a]): "To “collect evidence N” means to exile any number of cards from your
     /// graveyard with total mana value N or greater." Forensic Researcher's "{T}, Collect
@@ -282,7 +309,9 @@ impl Cost {
                 CostPart::Life(_)
                 | CostPart::PayCounters(..)
                 | CostPart::OneOf(_)
-                | CostPart::Mill(_) => kinds::OTHER,
+                | CostPart::Mill(_)
+                | CostPart::DiscardAtRandom(_)
+                | CostPart::ExileGranter => kinds::OTHER,
                 CostPart::DiscardHand => kinds::HAND,
             };
             i += 1;
@@ -348,6 +377,43 @@ impl Cost {
     /// Station's cost (CR 702.184a), as Warmaker Gunship and Adagia, Windswept Bastion have.
     pub const fn station() -> Cost {
         Cost::of_parts(&STATION)
+    }
+
+    /// Whether an ability with this cost has its controller announce X: an {X} in its mana, or
+    /// a part paid with exactly X objects ([`Measure::ExactlyX`]).
+    #[inline]
+    pub fn announces_x(&self) -> bool {
+        self.mana.x > 0 || self.exactly_x().is_some()
+    }
+
+    /// The part paid with exactly X objects ([`Measure::ExactlyX`]), if it has one.
+    #[inline]
+    pub fn exactly_x(&self) -> Option<(CostAction, &'static Chosen)> {
+        if !self.chooses() {
+            return None;
+        }
+        self.parts.iter().find_map(|part| match part {
+            CostPart::Chosen(action, chosen) if chosen.measure == Measure::ExactlyX => {
+                Some((*action, chosen))
+            }
+            CostPart::This(_)
+            | CostPart::Chosen(..)
+            | CostPart::Loyalty(_)
+            | CostPart::Life(_)
+            | CostPart::OneOf(_)
+            | CostPart::DiscardHand
+            | CostPart::PayCounters(..)
+            | CostPart::Mill(_)
+            | CostPart::Materials(_)
+            | CostPart::DiscardAtRandom(_)
+            | CostPart::ExileGranter => None,
+        })
+    }
+
+    /// Whether a part exiles the permanent that granted the ability ([`CostPart::ExileGranter`]).
+    #[inline]
+    pub fn exiles_granter(&self) -> bool {
+        self.kinds & kinds::OTHER != 0 && self.parts.contains(&CostPart::ExileGranter)
     }
 
     /// Its parts that are not mana, in the order printed.
@@ -480,7 +546,9 @@ impl Cost {
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
-            | CostPart::Materials(_) => None,
+            | CostPart::Materials(_)
+            | CostPart::DiscardAtRandom(_)
+            | CostPart::ExileGranter => None,
         })
     }
 
@@ -502,7 +570,9 @@ impl Cost {
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
-            | CostPart::Materials(_) => None,
+            | CostPart::Materials(_)
+            | CostPart::DiscardAtRandom(_)
+            | CostPart::ExileGranter => None,
         })
     }
 
@@ -521,7 +591,9 @@ impl Cost {
             | CostPart::PayCounters(..)
             | CostPart::OneOf(_)
             | CostPart::Mill(_)
-            | CostPart::DiscardHand => None,
+            | CostPart::DiscardHand
+            | CostPart::DiscardAtRandom(_)
+            | CostPart::ExileGranter => None,
         })
     }
 }

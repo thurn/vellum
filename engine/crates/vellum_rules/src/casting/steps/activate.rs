@@ -72,7 +72,7 @@ pub(crate) fn begin_activate<L: Layout>(
         }),
         Some(captured),
     )?;
-    let step = if a.cost().mana.x > 0 {
+    let step = if a.cost().announces_x() {
         CastStep::X
     } else if t.can(Capability::Phyrexian) && a.cost().mana.phyrexian() > 0 {
         CastStep::Phyrexian

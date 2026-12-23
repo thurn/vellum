@@ -12,10 +12,14 @@ use crate::{names, props};
 mod convoke;
 mod cost_slots;
 mod evidence_strive;
+mod mana_spent;
 mod waterbend;
 pub use convoke::{CONVOKE, CONVOKED, DELVE_AND_CONVOKE};
 pub use cost_slots::{EQUIP_QUALITY, KICKER_SACRIFICE, TOP_X};
 pub use evidence_strive::{EVIDENCE, STRIVE};
+pub use mana_spent::{
+    ABILITY_MANA, EXILE_GRANTER, RANDOM_DISCARD, SPENT_ON_COUNTERED, SPENT_TARGET, TAP_X,
+};
 pub use waterbend::{
     FIXED, OPTIONAL, REPLACED, UNLESS_WATERBEND, WARD_WATERBEND, WATERBEND_INSTEAD, WATERBEND_X, X,
 };
@@ -636,5 +640,11 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::BENEVOLENT_RIVER_SPIRIT, FIXED),
     (names::FOGGY_SWAMP_VISIONS, X),
     (names::RUINOUS_WATERBENDING, OPTIONAL),
+    (names::SECLUDED_STARFORGE, TAP_X),
+    (names::THE_DOMINION_BRACELET, EXILE_GRANTER),
+    (names::ALPHARAEL_STONECHOSEN, RANDOM_DISCARD),
+    (names::STEELSWARM_OPERATOR, ABILITY_MANA),
+    (names::UNRAVEL, SPENT_ON_COUNTERED),
+    (names::ASTELLI_RECLAIMER, SPENT_TARGET),
     (names::SPIRIT_WATER_REVIVAL, REPLACED),
 ];

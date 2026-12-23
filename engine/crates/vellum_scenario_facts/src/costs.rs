@@ -48,6 +48,9 @@ pub struct PartFacts {
     /// {X}" has it.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub for_generic_x: bool,
+    /// "Tap X untapped artifacts you control": as many as the announced X.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub exactly_x: bool,
     /// Chosen objects, any number up to this many, none included, as harmonize's tap.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub up_to: Option<u8>,
@@ -66,6 +69,7 @@ pub(super) fn cost_facts(cost: &Cost) -> Option<CostFacts> {
     (mana.is_some() || !parts.is_empty()).then_some(CostFacts { mana, parts })
 }
 
+#[allow(clippy::too_many_lines, reason = "one arm per kind of cost part")]
 pub(super) fn part_facts(part: &CostPart) -> PartFacts {
     let action = |done: CostAction| match done {
         // A counter of any kind has no `counter`.
@@ -120,6 +124,7 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 Measure::ForGenericX => out.for_generic_x = true,
                 // No printed cost has it: convoke's part is the rules', not a face's.
                 Measure::ForMana => {}
+                Measure::ExactlyX => out.exactly_x = true,
             }
             out
         }
@@ -143,6 +148,16 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
         CostPart::Mill(n) => PartFacts {
             action: "Mill".to_owned(),
             count: Some(n),
+            ..PartFacts::default()
+        },
+        CostPart::DiscardAtRandom(n) => PartFacts {
+            action: "DiscardAtRandom".to_owned(),
+            count: Some(n),
+            ..PartFacts::default()
+        },
+        CostPart::ExileGranter => PartFacts {
+            action: "Exile".to_owned(),
+            of: Some("Granter"),
             ..PartFacts::default()
         },
         CostPart::DiscardHand => PartFacts {

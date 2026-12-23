@@ -17,7 +17,7 @@ use vellum_kernel::Number as _;
 
 use crate::actions::discard;
 use crate::bitboard::Bitboard;
-use crate::card::{Flow, ManaCost, Part, Players, Prompt, Purpose, Stop};
+use crate::card::{Amount, Flow, ManaCost, Part, Players, Prompt, Purpose, Stop};
 use crate::decision::{OPTIONS, Opt};
 use crate::filter::Evaluate;
 use crate::game::{Game, life};
@@ -269,6 +269,10 @@ pub(crate) fn unless_instruction<L: Layout>(
                 ),
             ],
         ) if cost.mana.is_zero() => unless_discards(run, effect, player, *filter)?,
+        // "Ward—Discard a card at random."
+        (Some(seat), [CostPart::DiscardAtRandom(n)]) if cost.mana.is_zero() => {
+            unless_discards_at_random(run, seat, player, *n)?
+        }
         (
             Some(player),
             [
@@ -374,6 +378,30 @@ fn unless_discards<L: Layout>(
     resolution.described_by(filter, |resolution| {
         may_discard(game, resolution, player, cards, prompt)
     })
+}
+
+/// The random discard of an [`Effect::Unless`]: whether `player` discarded `n` cards at random
+/// so that the effect does not happen. A player with fewer cards can't pay and isn't asked
+/// ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183)): "A player can't pay a cost
+/// without having the necessary resources to pay it fully."
+#[cold]
+#[inline(never)]
+fn unless_discards_at_random<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    players: Players,
+    n: u8,
+) -> Result<bool, Stop> {
+    let (game, resolution) = run.resolving();
+    let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
+    let prompt = Prompt::new(Purpose::UnlessDiscardsAtRandom).count(u16::from(n));
+    if hand.count() < u32::from(n)
+        || !choices::yes_no(game, resolution, player, prompt, Bitboard::EMPTY)?
+    {
+        return Ok(false);
+    }
+    discard::at_random_instruction(run, players, Amount::Fixed(n))?;
+    Ok(true)
 }
 
 /// Returns the filter and count when `cost` is a pure sacrifice cost of one or more

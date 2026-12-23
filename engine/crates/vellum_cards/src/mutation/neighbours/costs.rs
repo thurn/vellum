@@ -120,7 +120,11 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
                 CostPart::This(CostAction::PutCounters(kind, n))
             })
         }
-        CostPart::This(_) | CostPart::DiscardHand => Vec::new(),
+        CostPart::This(_) | CostPart::DiscardHand | CostPart::ExileGranter => Vec::new(),
+        CostPart::DiscardAtRandom(n) => unsigned(n)
+            .filter(|&n| n > 0)
+            .map(|n| (n.to_string(), CostPart::DiscardAtRandom(n)))
+            .collect(),
         CostPart::Life(n) => number(n, CostPart::Life),
         CostPart::PayCounters(kind, n) => unsigned(n)
             .map(|n| (n.to_string(), CostPart::PayCounters(kind, n)))
@@ -193,7 +197,7 @@ fn chosen_changes(action: CostAction, chosen: vellum_card::Chosen) -> Neighbours
         Measure::AtLeast(n) => Some((n, Measure::AtLeast)),
         // The X announced is no number of the card's. No printed cost has the others: convoke's
         // part is the rules', not a face's, and harmonize's "up to one" is its keyword's.
-        Measure::ForGenericX | Measure::ForMana | Measure::UpTo(_) => None,
+        Measure::ForGenericX | Measure::ForMana | Measure::UpTo(_) | Measure::ExactlyX => None,
     };
     if let Some((count, measure)) = measure_count {
         out.extend(unsigned(count).map(|n| {

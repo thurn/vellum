@@ -343,12 +343,14 @@ impl Ctx {
     ) -> Vec<String> {
         let named =
             matches!(player, Players::Target(n) if self.mentioned.get(n.index()) == Some(&true));
+        let who = self.player(player);
         let when = match span {
-            crate::ControlSpan::NextTurn if named => "their next turn",
+            // "You control target opponent during their next turn."
+            crate::ControlSpan::NextTurn if named || who == "target opponent" => "their next turn",
             crate::ControlSpan::NextTurn => "that player's next turn",
             crate::ControlSpan::NextCombatPhase => "their next combat phase",
         };
-        vec![format!("you control {} during {when}", self.player(player))]
+        vec![format!("you control {who} during {when}")]
     }
 }
 

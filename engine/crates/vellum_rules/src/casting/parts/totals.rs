@@ -57,7 +57,8 @@ impl Total {
             | Measure::ForGenericX
             | Measure::ForMana
             | Measure::AtLeast(_)
-            | Measure::UpTo(_) => None,
+            | Measure::UpTo(_)
+            | Measure::ExactlyX => None,
         }
     }
 

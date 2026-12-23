@@ -26,7 +26,10 @@ use super::sources::{Class, Sources};
 use super::units::fixed_units;
 
 pub(super) mod printed;
+mod restricted;
 use printed::{granted_mana, lent_mana, makes_now, merged_mana};
+use restricted::spend_restricted;
+pub(super) use restricted::{activate_for, activate_restricted};
 
 /// Pays `cost` by `plan`: activates the mana abilities of its sources and spends their mana.
 ///
@@ -195,7 +198,16 @@ fn pay_units<L: Layout, const MEMORY: bool>(
             }
             From::Amount(slot, amount) => {
                 let permanent = tapped_source(s, slot);
-                activate_as::<L, false>(s, t, sink, permanent, color, false, Some(amount))?;
+                activate_as::<L, false>(
+                    s,
+                    t,
+                    sink,
+                    permanent,
+                    color,
+                    false,
+                    Some(amount),
+                    Some(&paying),
+                )?;
                 s.spend_mana(player, color, unit.n);
             }
             From::Hand(slot) => super::hand::spend(s, t, sink, player, slot, color, unit.n)?,
@@ -204,28 +216,6 @@ fn pay_units<L: Layout, const MEMORY: bool>(
     }
     debug_assert_eq!(s.player(player).mana().amounts(), plan.left);
     Ok(spent)
-}
-
-/// Taps the source in `slot` for its restricted mana of the kind `color` and spends `n` of it
-/// on what `paying` is for. Its mana is the last in the pool: the rest floats with its
-/// restriction (see CR 106.6).
-#[allow(clippy::too_many_arguments)]
-fn spend_restricted<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    player: Seat,
-    slot: L::Slot,
-    color: ManaColor,
-    n: u64,
-    paying: Paying<L>,
-) -> Result<(), Full> {
-    activate_as::<L, true>(s, t, sink, tapped_source(s, slot), color, false, None)?;
-    for _ in 0..n {
-        let last = s.player(player).remembered_mana().len() - 1;
-        remembered::spend(s, t, player, last, paying)?;
-    }
-    Ok(())
 }
 
 /// Pushes onto `units` the units `plan` pays `cost` with, in the order [`assign`] reads them:
@@ -583,18 +573,7 @@ pub(crate) fn activate_consuming<L: Layout>(
     color: ManaColor,
     consume: bool,
 ) -> Result<(), Full> {
-    activate_as::<L, false>(s, t, sink, permanent, color, consume, None)
-}
-
-/// [`activate`] for a source's restricted mana ability (`mana::rich`).
-pub(super) fn activate_restricted<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    permanent: Permanent<L>,
-    color: ManaColor,
-) -> Result<(), Full> {
-    activate_as::<L, true>(s, t, sink, permanent, color, false, None)
+    activate_as::<L, false>(s, t, sink, permanent, color, consume, None, None)
 }
 
 /// How much mana one activation of the mana ability `a` makes: one for an ability whose kind
@@ -611,7 +590,7 @@ fn makes_amount(a: &crate::card::Ability) -> u8 {
 /// [`activate_consuming`], for the source's restricted mana ability if `RESTRICTED`, and with
 /// `amount`, for one of its mana abilities that makes that much mana: a source whose mana
 /// abilities make two amounts is planned as two classes, one per amount.
-#[allow(clippy::too_many_lines)]
+#[allow(clippy::too_many_lines, clippy::too_many_arguments)]
 fn activate_as<L: Layout, const RESTRICTED: bool>(
     s: &mut State<L>,
     t: &GameTable,
@@ -620,6 +599,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     color: ManaColor,
     consume: bool,
     amount: Option<u8>,
+    paying: Option<&Paying<L>>,
 ) -> Result<(), Full> {
     settle_unspent(s, t, sink)?;
     let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
@@ -679,7 +659,8 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     };
     if printed.is_none()
         && (restricted || s.intrinsic_mana(t, slot) & (1 << color.index()) == 0)
-        && let Some((_, ability)) = remembered::makes(s, t, permanent, color)
+        && let Some((_, ability)) =
+            remembered::makes(s, t, permanent, color, paying.unwrap_or(&Paying::NOTHING))
     {
         // Its only cost is {T} (see CR 602.2b, see CR 601.2h).
         let has_changes = printed::tap_has_changes(s, t, slot, ability);

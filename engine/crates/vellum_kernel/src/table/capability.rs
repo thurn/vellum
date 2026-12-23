@@ -648,6 +648,12 @@ vellum_card::bit_kinds! {
         /// A card reads [`vellum_card::Objects::WasAttachedToThis`], so what is attached to a
         /// permanent is remembered as it leaves the battlefield.
         ReadsFormerAttachments = 161,
+        /// A face has more than one restricted mana ability, as Steelswarm Operator does, so a
+        /// payment picks the one whose restriction accepts it.
+        SeveralRestrictedAbilities = 162,
+        /// An ability's target is bounded by the mana spent to cast its source, as Astelli
+        /// Reclaimer's, so the trigger carries that amount and its targets are compared with it.
+        ManaSpentTargets = 163,
     }
     numbers below Capabilities::BITS;
 }

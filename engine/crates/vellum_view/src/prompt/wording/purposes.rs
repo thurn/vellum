@@ -151,6 +151,12 @@ impl Holes<'_> {
                 },
                 ..Said::default()
             },
+            Purpose::UnlessDiscardsAtRandom => Said {
+                title: Msg::prompt_unless_discards_at_random_title(count),
+                yes: Msg::prompt_unless_discards_at_random_yes(),
+                no: Msg::prompt_decline(),
+                ..Said::default()
+            },
             Purpose::X => Said {
                 title: Msg::prompt_x_title(),
                 confirm: Msg::prompt_x_confirm(),

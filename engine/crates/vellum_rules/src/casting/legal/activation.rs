@@ -716,7 +716,10 @@ fn ability_payable<L: Layout>(
         | CostPart::PayCounters(..)
         | CostPart::OneOf(_)
         | CostPart::Mill(_)
-        | CostPart::DiscardHand => true,
+        | CostPart::DiscardHand
+        | CostPart::DiscardAtRandom(_)
+        // The ability is offered only while the permanent grants it, so it is there to exile.
+        | CostPart::ExileGranter => true,
     })
 }
 
@@ -741,7 +744,9 @@ fn player_resources_payable<L: Layout>(
         | CostPart::Loyalty(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
-        | CostPart::Materials(_) => true,
+        | CostPart::Materials(_)
+        | CostPart::DiscardAtRandom(_)
+        | CostPart::ExileGranter => true,
     })
 }
 

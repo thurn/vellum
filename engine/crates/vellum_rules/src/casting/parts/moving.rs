@@ -299,7 +299,9 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::Loyalty(_)
                 | CostPart::DiscardHand
                 | CostPart::Mill(_)
-                | CostPart::Materials(_) => {
+                | CostPart::Materials(_)
+                | CostPart::DiscardAtRandom(_)
+                | CostPart::ExileGranter => {
                     unreachable!("unsupported spell cost");
                 }
             }

@@ -439,6 +439,10 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             # graveyard", as the card's text goes on: the count and the filter's words
             # are left to the text.
             return ", ".join([*words, cast(str, part["action"])])
+        if part.get("of") == "Granter" and part["action"] == "Exile":
+            # "Exile The Dominion Bracelet", the permanent that granted the ability: its
+            # name is left to the card's text.
+            return ", ".join([*words, "Exile"])
         if part.get("of") != "This":
             return None
         action = part["action"]

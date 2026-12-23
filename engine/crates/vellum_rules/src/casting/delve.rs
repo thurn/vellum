@@ -263,7 +263,9 @@ pub(super) fn delve_most<S: SlotId>(
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
-            | CostPart::Materials(_) => 0,
+            | CostPart::Materials(_)
+            | CostPart::DiscardAtRandom(_)
+            | CostPart::ExileGranter => 0,
         })
         .sum();
     // Graveyard cards available for delve after reserving held cards; floors at 0.

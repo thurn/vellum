@@ -349,6 +349,15 @@ prompt-tap-two =
 prompt-tap-named =
     .title = Tap { $what }.
 
+# Composed: ward's "Discard a card at random." asked of the player who targeted, in the words of
+# the other costs they may decline.
+prompt-unless-discards-at-random =
+    .title = Discard { $count ->
+        [one] a card
+       *[other] { $count } cards
+    } at random?
+    .yes = Discard
+
 # Arena: 0VsYGs88NXA 20:46.0, SswBO8aOOgc 23:48.5 ("Auto Pay", under a cost being paid).
 prompt-auto-pay = Auto Pay
 

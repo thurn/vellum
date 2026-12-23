@@ -1,0 +1,58 @@
+//! The amount an enters ability carries from its creature's spell.
+//!
+//! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
+
+use vellum_kernel::Number as _;
+
+use crate::layout::Layout;
+use crate::state::{AbilityRef, ObjectRef, State, TriggeredAbility};
+use crate::table::{Capability, GameTable};
+
+/// The amount an enters ability carries: the X of its creature's spell (see CR 107.3m), or, for
+/// squad's ability ([`crate::card::Ability::SQUAD`]), the times its squad cost was paid, which
+/// the ability needs once the creature has left (Galadhrim Brigade's ruling: "If the spell
+/// resolves but the creature with squad leaves the battlefield before its squad ability
+/// resolves, you'll still create the token copies."). Squad's ability reads no X.
+#[inline]
+pub(super) fn entered_amount<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    object: ObjectRef<L>,
+) -> L::Count {
+    if t.can(Capability::ManaSpentTargets) && targets_mana_spent(t, of) {
+        // A copy and a permanent that was not cast have none (see CR 707.10).
+        L::Count::try_from_u64(s.mana_spent(object.slot).into()).expect("kept as a count")
+    } else if t.can(Capability::Replicate) {
+        squad_amount(s, t, of, object)
+    } else {
+        s.x_of(object.slot)
+    }
+}
+
+/// Whether the ability's targets are bounded by the mana spent to cast its source, as
+/// "return target ... card with mana value X or less, where X is the amount of mana spent to
+/// cast this creature". The amount is fixed once the spell is cast, so the value read as the
+/// permanent enters is its last known one should it leave before the ability resolves
+/// (see CR 608.2h).
+#[cold]
+#[inline(never)]
+fn targets_mana_spent<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>) -> bool {
+    (super::ability(t, of).targets().iter()).any(|spec| spec.filter.reads_amount().is_some())
+}
+
+/// [`entered_amount`] in a game whose cards have a cost paid any number of times.
+#[cold]
+#[inline(never)]
+fn squad_amount<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+    object: ObjectRef<L>,
+) -> L::Count {
+    if super::ability(t, of).is_squad() {
+        s.times_kicked(object.slot)
+    } else {
+        s.x_of(object.slot)
+    }
+}

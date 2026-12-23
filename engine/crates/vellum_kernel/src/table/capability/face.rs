@@ -118,6 +118,15 @@ impl Capability {
         if face.types.contains(vellum_card::Types::BATTLE) {
             found |= Capability::Battles.bit();
         }
+        if face
+            .abilities
+            .iter()
+            .filter(|a| a.spend().is_some())
+            .count()
+            > 1
+        {
+            found |= Capability::SeveralRestrictedAbilities.bit();
+        }
         if face.subtypes.read(&Words::NONE).contains(Subtype::Aura) {
             found |= Capability::ChoosesAsEnters.bit();
             if face.abilities.iter().chain(face.grants).any(|ability| {
@@ -157,6 +166,16 @@ impl Capability {
             found |= Capability::GrantsMana.bit();
         }
         for a in face.abilities.iter().chain(face.grants) {
+            // A copy of a permanent with a target bounded by the mana spent to cast it reads
+            // what was spent on the card that became the copy, which does not read it itself,
+            // so every spell records what it spent.
+            if a.triggers_as_this_enters()
+                && a.targets()
+                    .iter()
+                    .any(|spec| spec.filter.reads_amount().is_some())
+            {
+                found |= Capability::ManaSpentOnAnySpell.bit() | Capability::ManaSpentTargets.bit();
+            }
             if a.kind() == AbilityKind::Activated
                 && (a.cost().chosen_sacrifice().is_some()
                     || a.cost().chosen_return().is_some()

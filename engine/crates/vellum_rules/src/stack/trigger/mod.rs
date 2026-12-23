@@ -28,6 +28,7 @@ mod counters;
 pub(crate) mod damage;
 mod delayed;
 mod draw;
+mod entered;
 mod exploits;
 mod fires;
 mod graveyard;

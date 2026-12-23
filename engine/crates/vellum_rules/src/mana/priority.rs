@@ -654,7 +654,8 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
         let d = s.derived(slot);
         // Its restricted mana too: the mana remembers what it may be spent on.
         let more = if remembers && s.definition(slot).facts(t).has_restricted_mana() {
-            remembered::restricted_of_slot(s, t, player, slot, d).map_or(0, |r| r.kinds)
+            remembered::restricted_of_slot(s, t, player, slot, d, &remembered::Paying::NOTHING)
+                .map_or(0, |r| r.kinds)
         } else {
             0
         };

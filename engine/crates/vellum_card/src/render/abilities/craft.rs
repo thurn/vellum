@@ -19,6 +19,7 @@ impl Ctx {
             | Measure::ForMana
             | Measure::CardTypes(_)
             | Measure::UpTo(_)
+            | Measure::ExactlyX
             | Measure::TotalManaValue(_) => return None,
         };
         let cost = ability.cost();

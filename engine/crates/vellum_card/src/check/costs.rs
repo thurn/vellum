@@ -108,7 +108,9 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::DiscardHand
             | CostPart::PayCounters(..)
             | CostPart::Mill(_)
-            | CostPart::Materials(_) => {}
+            | CostPart::Materials(_)
+            | CostPart::DiscardAtRandom(_)
+            | CostPart::ExileGranter => {}
         }
         i += 1;
     }
@@ -206,7 +208,8 @@ pub(super) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
                         measure: Measure::Count(1),
                         ..
                     },
-                ),
+                )
+                | CostPart::DiscardAtRandom(1..),
             ] => no_mana,
             [
                 CostPart::Chosen(

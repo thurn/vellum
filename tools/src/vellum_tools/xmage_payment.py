@@ -366,6 +366,14 @@ class Payments:
         lines: list[str] = []
         for name, produced in _feeding_prices(taps, mana):
             made = made_by(name, list(produced))
+            # One tap of a restricted source records an entry for each mana, and the text of
+            # its ability names them all, which tells Steelswarm Operator's "{T}: Add
+            # {U}{U}" from its "{T}: Add {U}".
+            if made["restricted"] and all(
+                m["color"] == made["color"] and m["restricted"] for m in produced
+            ):
+                units = sum(cast(int, m.get("amount", 1)) for m in produced)
+                made = {**made, "amount": units}
             priced = self.cards.priced_made_text(
                 name, produced, paid=any("spent" in m for m in produced)
             )
@@ -435,7 +443,14 @@ class Payments:
                     f"{java_string(priced or '')});"
                 )
                 continue
-            lines.append(self.cards.tap_source(at, who, name, text))
+            # XMage finds an ability by the start of its text, and "{T}: Add {U}" also
+            # starts "{T}: Add {U}{U}", so it would ask which. The period ends the first.
+            several = sum(
+                a["kind"] == "Mana" and bool(a.get("restricted"))
+                for a in self.cards.abilities(name)
+            )
+            ends = "." if made["restricted"] and several > 1 else ""
+            lines.append(self.cards.tap_source(at, who, name, text + ends))
             if asks_which_color(text) or (
                 text.endswith("any type")
                 and _multiple_land_mana_types(
