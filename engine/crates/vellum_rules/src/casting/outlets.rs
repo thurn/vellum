@@ -347,7 +347,7 @@ pub(super) fn pay_mana<L: Layout>(
         let paying = Paying::entry(s, t, top(s));
         let exclude = paid_with_itself(s, t);
         let spent = mana::pay(s, t, sink, c.player, matched, exclude, plan, paying)?;
-        spent::record(s, t, &c, spent)?;
+        spent::record(s, t, sink, &c, spent)?;
         return after_mana(s, t, sink, c);
     }
     let options = plan_options(s, t, sink, &c, cost)?;
@@ -430,7 +430,7 @@ pub(super) fn take<L: Layout>(
         let plan = plans.get(i.into()).expect("an offered plan");
         let exclude = paid_with_itself(s, t);
         let spent = mana::pay(s, t, sink, c.player, matched, exclude, plan, paying)?;
-        spent::record(s, t, &c, spent)?;
+        spent::record(s, t, sink, &c, spent)?;
         return after_mana(s, t, sink, c);
     }
     if let Opt::Activate { slot, ability } = option

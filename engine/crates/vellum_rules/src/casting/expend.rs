@@ -15,6 +15,7 @@ use crate::layout::Layout;
 use crate::replacement::event::EventKind;
 use crate::state::{Count, State};
 use crate::table::GameTable;
+use crate::replacement::event::Sink;
 
 /// Records `spent`, mana actually spent paying a cost to cast a spell by `player`, into the
 /// player's `Count::ManaSpentOnSpells` tally and raises an expend event when the tally rises.
@@ -28,6 +29,7 @@ use crate::table::GameTable;
 pub(super) fn record<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     player: Seat,
     spent: &[L::Mana; 6],
 ) -> Result<(), Full> {
@@ -43,6 +45,9 @@ pub(super) fn record<L: Layout>(
     s.count_by(t, Count::ManaSpentOnSpells, player, by)?;
     let after = s.counted(t, Count::ManaSpentOnSpells, Span::ThisTurn, player);
     if t.listens_anywhere().hears(EventKind::Acted) {
+        // The payment may have changed what is in force, as a Treasure sacrificed for mana
+        // does, and the triggers are matched against what is in force now.
+        crate::continuous::layers::refresh(s, t, sink)?;
         crate::stack::trigger::expended(s, t, player, before, after)?;
     }
     Ok(())

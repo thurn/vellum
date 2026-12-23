@@ -416,6 +416,14 @@ fn own_changes<L: Layout>(
         let Governed::SpellCosts { spells, change } = rule.what else {
             continue;
         };
+        // Only an ability that functions on the stack changes its own spell's cost. A
+        // permanent's rule about other spells may have a filter that means nothing here, as
+        // "Spells with the chosen name cost {3} more to cast." has before a name is chosen
+        // (see CR 113.6: "Abilities of all other objects usually function only while that
+        // object is on the battlefield.").
+        if !ability.zones().contains(Zone::Stack) {
+            continue;
+        }
         // "If it targets a creature with flying" asks for the targets chosen so far, none
         // before the spell is cast ([`target_raise`] finds what choosing some would change).
         let applies = if spells.reads_spell_targets() {
@@ -424,8 +432,7 @@ fn own_changes<L: Layout>(
             accepts(spells, face, x)
         };
         let applies = applies && cast_from_its_zone(s, t, player, spell, spells);
-        if !ability.zones().contains(Zone::Stack)
-            || !filter::is_for(&rule.players, player, player)
+        if !filter::is_for(&rule.players, player, player)
             || !applies
             || !interpret::condition_holds_for(s, t, spell, player, ability)
         {

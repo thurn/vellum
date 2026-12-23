@@ -253,12 +253,13 @@ fn apply<L: Layout, const GAIN: bool>(
         // that a player can't lose life, that player can't make an exchange such that the
         // player's life total would become lower".
         Recipient::Player(p) => {
+            // Damage from a source with infect loses no life (see CR 120.3a). Read before the
+            // damage is noted, which may make the layer results stale.
+            let loses_life = !keywords.contains(Keywords::INFECT)
+                && rule_change::life_can_change(game.state, game.table, p);
             if game.table.can(Capability::DealtDamageThisTurn) {
                 note_dealt_damage(game, p);
             }
-            // Damage from a source with infect loses no life (see CR 120.3a).
-            let loses_life = !keywords.contains(Keywords::INFECT)
-                && rule_change::life_can_change(game.state, game.table, p);
             if loses_life
                 && game
                     .table

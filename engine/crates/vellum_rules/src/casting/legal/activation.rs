@@ -122,7 +122,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     if CHECK_LIMIT
         && (a.limit() != Limit::None || a.condition().is_some())
         && t.can(Capability::AbilityUsedThisTurn)
-        && !limit_allows(s, t, slot, ability, a)
+        && !limit_allows(s, t, player, slot, ability, a)
     {
         return Some(Failure::Limit);
     }
@@ -228,6 +228,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
 fn limit_allows<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    player: Seat,
     slot: L::Slot,
     ability: ObjectAbility,
     a: &Ability,
@@ -255,10 +256,11 @@ fn limit_allows<L: Layout>(
     // activated", as one whose "Activate only if" condition is false is.
     allowed
         && a.condition().is_none_or(|condition| {
-            crate::interpret::holds_for_source(
+            crate::interpret::holds_for_activator(
                 s,
                 t,
                 slot,
+                player,
                 condition,
                 s.ability_words(slot, ability),
             )
