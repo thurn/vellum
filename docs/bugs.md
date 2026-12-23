@@ -21,6 +21,17 @@ fixed in the same session. Newest first.
   collects the subtypes a game's cards can give read only continuous effects of
   a resolving instruction, not the changes a permanent enters with. Guard:
   Xu-Ifit's scenario, which checks the subtype.
+- **Manual payment reached a question with no option.** Paying by hand with
+  Gaea's Cradle beside creatures that sacrifice themselves for mana, the player
+  was offered the sacrifice while the rest of the cost still needed the Cradle
+  to count that creature. Where the counted source also had a price, mana spent
+  on the spell at once could be the mana that price needed. Each option's test
+  counted the other sources' amounts as they were before the option was taken.
+  With a counted amount, an option is now offered only if some sequence of steps
+  after it pays the rest, and mana stays in the pool where a later step needs it
+  (`engine/crates/vellum_rules/src/mana/manual.rs`). Guard: the generated boards
+  in `engine/crates/vellum_rules_tests/tests/all/payment/granted_sacrifice.rs`
+  now hold a land with "{1}, {T}: Add {G} for each creature you control."
 
 - **Conceding during a cast, a combat declaration or a resolution crashed the
   game.** In a game of three to six players, a player conceded while a question
