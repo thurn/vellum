@@ -633,6 +633,29 @@ pub static SHARK: CardDef = Token::SharkToken
     .abilities(&[Ability::sized_by_x()])
     .card();
 
+// Token printings as made by: Abzan Monument
+
+/// The X/X white Spirit creature token of Tarkir: Dragonstorm, which endure and Abzan Monument
+/// create: its power and toughness are each the X it was created with
+/// ([`Ability::sized_by_x`]).
+pub static ENDURING_SPIRIT: CardDef = Token::SpiritTokenW
+    .abilities(&[Ability::sized_by_x()])
+    .card();
+
+/// "[Objects] endures [count]" ([`KeywordEffect::Endure`]), as "it endures 1" (Fortress
+/// Kin-Guard) or "it endures X, where X is the number of counters on this creature" (Warden of
+/// the Grove) say. A const fn cannot make a static of its argument, so the card's definition
+/// takes a reference to what this returns: `Effect::Keyword(&endure(this(), Amount::Fixed(1)))`.
+/// It lives here, not in `vellum_card`'s `phrases`, because it names [`ENDURING_SPIRIT`], which
+/// `vellum_card` cannot see.
+pub const fn endure(objects: Objects, count: Amount) -> KeywordEffect {
+    KeywordEffect::Endure {
+        objects,
+        count,
+        token: &ENDURING_SPIRIT,
+    }
+}
+
 // Token printings as made by: Unyielding Gatekeeper
 
 /// The Detective token's name: its subtype plus the word "Token"
@@ -667,7 +690,7 @@ const SPIRITS: Filter = Filter::Subtype(Subtype::Spirit);
 
 /// The 1/1 colorless Spirit creature token of Avatar: The Last Airbender, with "This token can't
 /// block or be blocked by non-Spirit creatures."
-pub static SPIRIT_AMONG_SPIRITS: CardDef = Token::SpiritToken
+pub static SPIRIT_AMONG_SPIRITS: CardDef = Token::SpiritTokenC
     .abilities(&[
         Ability::rule_change(&blocked_by(
             Objects::This,

@@ -66,6 +66,25 @@ fn printed_defense_and_meld_links_are_read_from_the_store() {
     );
 }
 
+/// The card store gives an omen card the layout of an adventurer card.
+#[test]
+fn an_adventure_layout_whose_inset_face_is_an_omen_is_an_omen_card() {
+    for (subtype, shape) in [("Omen", "Omen"), ("Adventure", "Adventure")] {
+        let front = face("Test Wyrm", "Creature — Dragon", "");
+        let inset = face("Test Portent", &format!("Sorcery — {subtype}"), "");
+        let record: vellum_card_store::Record = serde_json::from_str(&format!(
+            r#"{{
+                "name":"Test Wyrm // Test Portent", "oracle_id":"o", "scryfall_id":"c",
+                "set":"s", "collector_number":"1", "layout":"adventure",
+                "faces":[{front},{inset}]
+            }}"#
+        ))
+        .unwrap();
+        let written = format!("vellum_card::definition::Shape::{shape}");
+        assert_eq!(shape_source(&record), Some(written));
+    }
+}
+
 #[test]
 fn a_prototype_line_becomes_the_faces_casting_option() {
     let text = ",\"mana_cost\":\"{7}\",\"power\":\"4\",\"toughness\":\"3\",\"oracle_text\":\

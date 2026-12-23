@@ -88,6 +88,13 @@ impl Holes<'_> {
                 no: Msg::prompt_fabricate_no(i64::from(most)),
                 ..Said::default()
             },
+            // Composed as fabricate's is; the token is said by its size.
+            Purpose::Endure => Said {
+                title: Msg::prompt_endure_title(i64::from(most)),
+                yes: Msg::prompt_endure_yes(i64::from(most)),
+                no: Msg::prompt_endure_no(i64::from(most)),
+                ..Said::default()
+            },
             // Riot's and unleash's counter, and graft's move, name the counter kind `most`
             // indexes; both are composed.
             Purpose::EntryCounter => Said::may(Msg::prompt_entry_counter_title(counter_name(most))),

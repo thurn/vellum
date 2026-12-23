@@ -644,8 +644,8 @@ pub(super) fn finish_spell<L: Layout>(
     shape: Shape,
 ) -> Result<(), Full> {
     if let Some(spell) = entry.spell().and_then(|spell| s.spell(spell)) {
-        if entry.face() == FaceIx::BACK && shape == Shape::Adventure {
-            return casting::finish_adventure(s, t, sink, entry, spell);
+        if entry.face() == FaceIx::BACK && matches!(shape, Shape::Adventure | Shape::Omen) {
+            return casting::finish_inset(s, t, sink, entry, spell, shape);
         }
         casting::finish_resolving(s, t, sink, entry)?;
     }

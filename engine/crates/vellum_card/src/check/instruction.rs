@@ -127,6 +127,7 @@ impl Scope<'_> {
                     | Found::OntoBattlefieldTappedWithoutShuffle,
                 ..
             } => Err(Malformed::SearchRestriction),
+            Effect::Keyword(crate::KeywordEffect::Endure { token, .. }) => sized_token(token),
             Effect::Keyword(keyword) => keyword.check(),
             Effect::CreateSizedTokens(sized) => sized_token(sized.token),
             Effect::OnStack(crate::StackEffect::Ward) => {
@@ -773,7 +774,7 @@ impl Scope<'_> {
     }
 }
 
-/// Whether [`Effect::CreateSizedTokens`] can make `token`: one face [`crate::Ability::sized_by_x`].
+/// Whether `token` can be created X/X, as endure does: one face [`crate::Ability::sized_by_x`].
 const fn sized_token(token: &crate::CardDef) -> Checked {
     let [face] = token.faces else {
         return Err(Malformed::SizedToken);

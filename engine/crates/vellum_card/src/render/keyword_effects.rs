@@ -61,6 +61,7 @@ impl Ctx {
                 self.this_word()
             )],
             KeywordEffect::Connive { objects, count } => vec![self.connive(objects, count)],
+            KeywordEffect::Endure { objects, count, .. } => vec![self.endure(objects, count)],
             KeywordEffect::Learn(player) => vec![self.learn(player)],
             KeywordEffect::Clash { opponent } => vec![self.clash(opponent)],
             KeywordEffect::Populate { player } => vec![self.populate(player)],
@@ -219,6 +220,39 @@ impl Ctx {
         format!("{clause}. ({reminder})")
     }
 
+    /// "This creature endures 2. (Put two +1/+1 counters on it or create a 2/2 white Spirit
+    /// creature token.)": the count as a numeral, and in the reminder spelled out. Another
+    /// amount is "X, where X is [amount]".
+    fn endure(&mut self, objects: Objects, count: Amount) -> String {
+        let verb = if self.is_plural(objects) {
+            "endure"
+        } else {
+            "endures"
+        };
+        // The trigger has just named the object it is about.
+        let who = if objects == Objects::TriggeredOn {
+            "it".to_owned()
+        } else {
+            self.objects(objects)
+        };
+        let Amount::Fixed(n) = count else {
+            return if count == Amount::X {
+                format!("{who} {verb} X")
+            } else {
+                format!("{who} {verb} X, where X is {}", self.amount(count))
+            };
+        };
+        let counters = if n == 1 {
+            "a +1/+1 counter".to_owned()
+        } else {
+            format!("{} +1/+1 counters", super::words::number(n))
+        };
+        let token = super::words::with_article(&format!("{n}/{n}"));
+        format!(
+            "{who} {verb} {n}. (Put {counters} on it or create {token} white Spirit creature token.)"
+        )
+    }
+
     /// "Learn. (You may reveal a Lesson card you own from outside the game and put it into
     /// your hand, or discard a card to draw a card.)", Sparring Regimen's printed reminder.
     fn learn(&mut self, player: Players) -> String {
@@ -248,23 +282,28 @@ impl Ctx {
     }
 }
 
-/// Whether a body starts with this object conniving, which a trigger about this object has
-/// already named, so Oracle text says "When this creature enters, it connives."
-pub(super) fn connives_itself(body: &crate::ability::Behavior) -> bool {
+/// Whether a body starts with this object conniving or enduring, which a trigger about this
+/// object has already named, so Oracle text says "When this creature enters, it connives."
+pub(super) fn names_itself(body: &crate::ability::Behavior) -> bool {
     use crate::ability::Behavior;
     use crate::effect::Effect;
-    let connive = |effect: &Effect| {
+    let named = |effect: &Effect| {
         matches!(
             effect,
-            Effect::Keyword(KeywordEffect::Connive {
-                objects: Objects::This,
-                ..
-            })
+            Effect::Keyword(
+                KeywordEffect::Connive {
+                    objects: Objects::This,
+                    ..
+                } | KeywordEffect::Endure {
+                    objects: Objects::This,
+                    ..
+                }
+            )
         )
     };
     match body {
-        Behavior::Data(Effect::Sequence([first, ..])) => connive(first),
-        Behavior::Data(effect) => connive(effect),
+        Behavior::Data(Effect::Sequence([first, ..])) => named(first),
+        Behavior::Data(effect) => named(effect),
         Behavior::Custom(_) => false,
     }
 }

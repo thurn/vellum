@@ -33,6 +33,16 @@ pub enum Shape {
     ///
     /// [CR 716.3d]: https://yawgatog.com/resources/magic-rules/#R7163d
     Adventure,
+    /// An omen card, which its controller shuffles into its owner's library as it resolves as an
+    /// Omen ([CR 721.3d]). A player casts it normally or as an Omen, and for the latter "only the
+    /// alternative characteristics are evaluated to see if it can be cast" ([CR 721.3a]).
+    /// Everywhere else it is its front face ([CR 721.4]): "In every zone except the stack, and
+    /// while on the stack not as an Omen, an omen card has only its normal characteristics."
+    ///
+    /// [CR 721.3a]: https://yawgatog.com/resources/magic-rules/#R7213a
+    /// [CR 721.3d]: https://yawgatog.com/resources/magic-rules/#R7213d
+    /// [CR 721.4]: https://yawgatog.com/resources/magic-rules/#R7214
+    Omen,
     Prepared,
     Flip,
     /// One card of a meld pair ([CR 713.1]), with one front face: `with` names the other
@@ -80,6 +90,7 @@ impl Shape {
             | Self::Modal
             | Self::Split { .. }
             | Self::Adventure
+            | Self::Omen
             | Self::Prepared
             | Self::Flip => 2,
         }
@@ -101,15 +112,20 @@ impl Shape {
     }
 
     /// Whether the second face is normally available as a spell. A player chooses a modal
-    /// face ([CR 712.8b]), a split half ([CR 709.3]), or an Adventure ([CR 716.3]). Only
-    /// copies can use a prepare spell's inset characteristics ([CR 723.3]).
+    /// face ([CR 712.8b]), a split half ([CR 709.3]), an Adventure ([CR 716.3]) or an
+    /// Omen ([CR 721.3]). Only copies can use a prepare spell's inset characteristics
+    /// ([CR 723.3]).
     ///
     /// [CR 712.8b]: https://yawgatog.com/resources/magic-rules/#R7128b
     /// [CR 709.3]: https://yawgatog.com/resources/magic-rules/#R7093
     /// [CR 716.3]: https://yawgatog.com/resources/magic-rules/#R7163
+    /// [CR 721.3]: https://yawgatog.com/resources/magic-rules/#R7213
     /// [CR 723.3]: https://yawgatog.com/resources/magic-rules/#R7233
     pub const fn can_cast_back(self) -> bool {
-        matches!(self, Self::Modal | Self::Split { .. } | Self::Adventure)
+        matches!(
+            self,
+            Self::Modal | Self::Split { .. } | Self::Adventure | Self::Omen
+        )
     }
 
     /// Of one card of a meld pair, the name of the other card and of the combined back face
@@ -122,6 +138,7 @@ impl Shape {
             | Self::Modal
             | Self::Split { .. }
             | Self::Adventure
+            | Self::Omen
             | Self::Prepared
             | Self::Flip
             | Self::Melded

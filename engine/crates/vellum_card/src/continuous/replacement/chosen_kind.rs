@@ -88,6 +88,7 @@ impl ChosenKind {
             | Purpose::SearchZone
             | Purpose::DigAlternate
             | Purpose::Fabricate
+            | Purpose::Endure
             | Purpose::Pair
             | Purpose::TapCost
             | Purpose::TapX

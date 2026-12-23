@@ -113,6 +113,15 @@ pub(super) fn replaced(
                 count,
                 token: made,
             }))),
+            KeywordEffect::Endure {
+                objects,
+                count,
+                token,
+            } if std::ptr::eq(token, old) => Some(Effect::Keyword(leak(KeywordEffect::Endure {
+                objects,
+                count,
+                token: made,
+            }))),
             KeywordEffect::CreateAttached { player, token, to } if std::ptr::eq(token, old) => {
                 Some(Effect::Keyword(leak(KeywordEffect::CreateAttached {
                     player,

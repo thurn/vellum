@@ -298,7 +298,7 @@ pub(crate) fn create_sized_instruction<L: Layout>(
 /// Creates `count` tokens with the copiable values `what`, each remembering `x` as the X its
 /// characteristic-defining ability reads (`Ability::sized_by_x`). With no X, the tokens are
 /// created as any are.
-fn create_sized<L: Layout>(
+pub(crate) fn create_sized<L: Layout>(
     game: &mut Game<'_, L>,
     controller: Seat,
     what: Copiable<L>,

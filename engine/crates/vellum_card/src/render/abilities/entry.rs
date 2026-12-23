@@ -61,6 +61,7 @@ impl Ctx {
             KeywordEffect::Bolster { .. }
             | KeywordEffect::Blight { .. }
             | KeywordEffect::Connive { .. }
+            | KeywordEffect::Endure { .. }
             | KeywordEffect::Learn(_)
             | KeywordEffect::Clash { .. }
             | KeywordEffect::ExileFaceDown(_)

@@ -33,6 +33,7 @@ mod legal;
 mod life_for_mana;
 mod mana_payment;
 pub(crate) mod modal;
+mod omen;
 mod option_triggers;
 mod outlets;
 pub(crate) mod owed;
@@ -54,7 +55,6 @@ mod timing;
 mod waterbend;
 mod x_options;
 
-pub(crate) use adventure::finish_adventure;
 pub use convoke::card_pays as pays_with_objects;
 pub use cost_choice::cost_alternatives;
 pub use costs::{
@@ -78,7 +78,7 @@ pub(crate) use spent::{
     carry_mana_spent, pays as spent_pays, reads_color_spent, reads_colors_spent,
     remember_mana_spent,
 };
-pub(crate) use stack::{finish_resolving, leave_stack, unstack};
+pub(crate) use stack::{finish_inset, finish_resolving, leave_stack, unstack};
 pub use start::permission_met;
 pub(crate) use start::search_cast_options;
 pub(crate) use steps::{

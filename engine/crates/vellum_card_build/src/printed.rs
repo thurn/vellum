@@ -237,6 +237,9 @@ pub fn shape_source(record: &Record) -> Option<String> {
             let fuse = record.keywords.iter().any(|keyword| keyword == "Fuse");
             format!("Split {{ fuse: {fuse} }}")
         }
+        // The card store gives an omen card the layout of an adventurer card, so the subtype of
+        // its second face tells the two apart.
+        "adventure" if is_omen(record) => "Omen".into(),
         "adventure" => "Adventure".into(),
         "prepare" => "Prepared".into(),
         "flip" => "Flip".into(),
@@ -248,6 +251,18 @@ pub fn shape_source(record: &Record) -> Option<String> {
         _ => return None,
     };
     Some(format!("vellum_card::definition::Shape::{variant}"))
+}
+
+/// Whether the inset face of `record` is an Omen ([CR 721.2a]): "an object that has the
+/// alternative characteristics of an Omen spell".
+///
+/// [CR 721.2a]: https://yawgatog.com/resources/magic-rules/#R7212a
+fn is_omen(record: &Record) -> bool {
+    record.faces.get(1).is_some_and(|face| {
+        face.type_line
+            .split_once('—')
+            .is_some_and(|(_, subtypes)| subtypes.split_whitespace().any(|word| word == "Omen"))
+    })
 }
 
 /// The `vellum_card::Face` source holding a face's printed characteristics. The front of

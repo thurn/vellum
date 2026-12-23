@@ -358,6 +358,12 @@ purposes! {
     ///
     /// [CR 702.123a]: https://yawgatog.com/resources/magic-rules/#R702123a
     Fabricate = "fabricate" => YesNo,
+    /// Endure's choice ([CR 701.63a]): yes puts the +1/+1 counters on the permanent, no creates
+    /// the Spirit token. The controller of the permanent answers, the question is about the
+    /// permanent, and [`Prompt::most`] holds N.
+    ///
+    /// [CR 701.63a]: https://yawgatog.com/resources/magic-rules/#R70163a
+    Endure = "endure" => YesNo,
     /// The next card to splice onto the spell being cast, or the end of the choice, option 0
     /// ([CR 702.47a](https://yawgatog.com/resources/magic-rules/#R70247a)): "You may reveal
     /// this card from your hand as you cast a [quality] spell." Each card picked is revealed

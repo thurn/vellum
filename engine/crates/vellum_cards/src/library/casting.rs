@@ -13,6 +13,7 @@ use crate::{names, props};
 mod cast_limit;
 mod harmonize;
 mod next_turn;
+mod omen;
 mod permissions;
 mod plays;
 mod shared_modes;
@@ -770,4 +771,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::SHATTERING_SPREE, REPLICATE),
     (names::FIERCE_RETRIBUTION, CLEAVE),
     (names::MAMMOTH_BELLOW, HARMONIZE),
+    (names::DIRGUR_ISLAND_DRAGON, omen::SCENARIOS),
 ];

@@ -6,6 +6,7 @@ pub mod bolster;
 pub mod connive;
 pub mod counter;
 pub mod earthbend;
+pub mod endure;
 pub mod explore;
 pub mod fateseal;
 pub mod fight;

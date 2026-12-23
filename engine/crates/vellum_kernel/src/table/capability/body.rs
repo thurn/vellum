@@ -140,6 +140,15 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             walked.set(walked.get() | Capability::SkipsUntap.bit());
         } else if let Effect::Keyword(vellum_card::KeywordEffect::Pair { .. }) = instruction {
             walked.set(walked.get() | Capability::Soulbond.bit());
+        } else if let Effect::Keyword(vellum_card::KeywordEffect::Endure { objects, .. }) =
+            instruction
+        {
+            // Who last controlled a permanent that left creates its token (see CR 701.63a).
+            if *objects == vellum_card::Objects::This {
+                walked.set(walked.get() | Capability::ReadsSourceStats.bit());
+            } else if *objects == vellum_card::Objects::TriggeredOn {
+                walked.set(walked.get() | Capability::ReadsTriggeringController.bit());
+            }
         } else if let Effect::Unattach(_) = instruction {
             // An unattached Equipment's state-based checks (see CR 704.5n).
             walked.set(walked.get() | Capability::AttachmentStateChecks.bit());
