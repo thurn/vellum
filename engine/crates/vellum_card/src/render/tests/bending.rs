@@ -189,6 +189,15 @@ fn waterbending_in_a_resolution_renders_as_the_cards_say() {
     const FOUR: Cost = Cost::of(mana("{4}"), &[CostPart::waterbend(4)]);
     static UNLESS: Effect = unless(&DISCARD, you(), TWO);
     static THEIRS: Effect = unless(&DISCARD, Players::ThatPlayer, TWO);
+    static CARD: TargetSpec = TargetSpec::one(TargetKind::GraveyardCard, Filter::Any);
+    static PERMIT: Effect = permit_cast(
+        you(),
+        target(),
+        Duration::EndOfTurn,
+        CastTerms::PLAIN
+            .during_your_turn()
+            .waterbending_mana_value(),
+    );
     assert_eq!(
         render_ability(&Ability::spell().effect(&UNLESS)),
         "Discard a card unless you waterbend {2}."
@@ -198,15 +207,6 @@ fn waterbending_in_a_resolution_renders_as_the_cards_say() {
     assert_eq!(
         render_ability(&Ability::ward(FOUR)),
         "Ward\u{2014}Waterbend {4}."
-    );
-    static CARD: TargetSpec = TargetSpec::one(TargetKind::GraveyardCard, Filter::Any);
-    static PERMIT: Effect = permit_cast(
-        you(),
-        target(),
-        Duration::EndOfTurn,
-        CastTerms::PLAIN
-            .during_your_turn()
-            .waterbending_mana_value(),
     );
     let text = render_ability(&Ability::spell().target(&CARD).effect(&PERMIT));
     assert!(
