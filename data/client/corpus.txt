@@ -6159,6 +6159,7 @@ spellskite/takes-a-spells-target-and-is-paid-with-2-life
 spellskite/takes-a-spells-target-and-is-paid-with-2-life-2
 spellskite/takes-a-spells-target-and-is-paid-with-2-life-bounced-2
 sphinx-of-false-conclusions/sphinx-dies-as-a-card-then-as-a-token
+spider-man-web-slinger/a-creature-the-opponent-owns-goes-to-their-hand-for-web-slinging
 spider-man-web-slinger/a-tapped-token-returned-for-web-slinging-ceases-to-exist
 spider-man-web-slinger/a-transformed-creature-returned-for-web-slinging-shows-its-front-face
 spider-man-web-slinger/cast-for-w-returning-a-tapped-creature-to-hand

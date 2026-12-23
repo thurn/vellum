@@ -41,8 +41,7 @@ pub mod scenarios {
         // An untapped creature can't be returned, so only the mana cost is offered, and one
         // Plains can't pay it: nothing but passing.
         Scenario::new("with no tapped creature, web-slinging is not offered")
-            .battlefield(P0, &[Card::Plains])
-            .battlefield(P0, &[Card::GrizzlyBears])
+            .battlefield(P0, &[Card::Plains, Card::GrizzlyBears])
             .hand(P0, &[SPIDER])
             .actions(&[
                 // Nothing can be cast, so the game goes straight to declaring attackers.
@@ -73,14 +72,18 @@ pub mod scenarios {
             .interaction(&[Card::ControlMagic])
             .battlefield(
                 P0,
-                &[Card::Island, Card::Island, Card::Island, Card::Island],
+                &[
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Island,
+                    Card::Plains,
+                ],
             )
-            .battlefield(P0, &[Card::Plains])
             .permanents(P1, &[Permanent::new(Card::GrizzlyBears).tapped()])
             .hand(P0, &[SPIDER, Card::ControlMagic])
             .actions(&[
                 ME.casts(Card::ControlMagic),
-                ME.targets(Card::GrizzlyBears),
                 Resolve,
                 Action::Cast {
                     player: P0,
