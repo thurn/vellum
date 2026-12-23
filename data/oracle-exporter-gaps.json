@@ -1695,5 +1695,65 @@
     "card": "The Death of Gwen Stacy",
     "scenario": "generated 14: reach chapter 2 on the battlefield",
     "gap": "Forge asks each player to choose between discarding and not as a generic choice before anyone discards, while Vellum asks whether to discard and then which; the harness replays no answer in that shape."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Pictures of Spider-Man",
+    "scenario": "generated 10: cast from hand with three creatures among the top six cards",
+    "gap": "XMage asks which creature cards to reveal with a choice that the exporter has no answer for yet."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bagel and Schmear",
+    "scenario": "generated 10: activate ability 0 on the battlefield with filter partners",
+    "gap": "XMage names the activated ability by its ability word, so the exporter's activate command for \"{W}, {T}, Sacrifice\" does not find it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bagel and Schmear",
+    "scenario": "generated 27: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "XMage names the activated ability by its ability word, so the exporter's activate command for \"{2}, {T}, Sacrifice\" does not find it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bagel and Schmear",
+    "scenario": "generated 27: pay exact targeted cost for ability 1 on the battlefield",
+    "gap": "The Forge harness advances to turn 3 when the scenario activates the ability at priority, so its life and card counts include both players' turns."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Guy in the Chair",
+    "scenario": "generated 15: one mana short for ability 1 on the battlefield",
+    "gap": "XMage counts the mana from Guy in the Chair's own tap ability towards an activation whose cost also taps it, so it offers an activation that cannot be paid."
+  },
+  {
+    "oracle": "xmage",
+    "card": "News Helicopter",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage has no Human Citizen token in its token list, so its assertion for the created token finds no such permanent."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spider-Mobile",
+    "scenario": "generated 57: activate ability 2 and on to the next upkeep on the battlefield with contrasting creatures of your own",
+    "gap": "XMage asks which creatures to tap for crew with a choice that the exporter has no answer for."
+  },
+  {
+    "oracle": "forge",
+    "card": "Spider-Mobile",
+    "scenario": "generated 57: activate ability 2 and on to the next upkeep on the battlefield with contrasting creatures of your own",
+    "gap": "Vellum answers a crew choice that Forge never asks for, and the harness does not handle that purpose."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Subway Train",
+    "scenario": "generated 17: activate ability 1 and on to the next upkeep on the battlefield with filter partners",
+    "gap": "XMage asks which creatures to tap for crew with a choice that the exporter has no answer for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Subway Train",
+    "scenario": "generated 7: activate ability 1 on the battlefield with every permanent an enchantment",
+    "gap": "XMage asks which creatures to tap for crew with a choice that the exporter has no answer for."
   }
 ]

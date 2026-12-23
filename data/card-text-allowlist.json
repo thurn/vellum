@@ -188,6 +188,15 @@
     ],
     "order": "tap, untap -> untap, tap"
   },
+  "Pictures of Spider-Man": {
+    "reason": "wording",
+    "note": "Revealing a card from among the looked-at cards is optional by its nature, because the player chooses up to two cards, so the rendered text omits \"you may\".",
+    "missing": [
+      "may",
+      "you"
+    ],
+    "extra": []
+  },
   "Rite of the Moth": {
     "reason": "wording",
     "note": "An effect that puts a permanent onto the battlefield without saying who controls it gives it to the effect's controller (CR 110.2a).",
