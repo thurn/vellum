@@ -6088,6 +6088,12 @@ work.
   for cores, so it is stopped as soon as a sweep past that limit is due. Before
   this, the turn after one that passed a suite was 30 minutes again: it spent 23
   of them on builds and discarded the start of the next suite.
+- A sweep a day overdue goes ahead of that order while its attempts make
+  progress, unless one of its checks failed and it has had no full pass since. A
+  failing check needs a fix, and more turns cannot supply one. In December 2026
+  an `oracle-nightly` sweep on cygnus that failed on every attempt took three
+  turns in a row, while a `client-windows-test` sweep that was three days
+  overdue and had no failing check waited over ten hours for one.
 - A sweep that starts a turn a day overdue may use up to four cores for each
   build and command, where a sweep that is less late gets one. It takes what is
   idle in the tip reserve at once, and waits for shared cores for the rest. In

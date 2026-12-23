@@ -195,10 +195,22 @@ impl Coverage {
         if self.repair(now) { REPAIR_CORES } else { 1 }
     }
     /// Whether the sweep goes ahead of the host's other due sweeps: it is past its repair
-    /// deadline and its latest attempt made progress. A repair sweep that keeps failing to
-    /// finish takes ordinary turns, so it cannot make every other sweep on its host overdue.
+    /// deadline, its latest attempt made progress and no check of it is known to fail. A repair
+    /// sweep that keeps failing to finish takes ordinary turns, so it cannot make every other
+    /// sweep on its host overdue. So does one with a failing check, which needs a fix rather
+    /// than turns: on cygnus in December 2026 an `oracle-nightly` sweep that failed on every
+    /// attempt took three turns in a row, while a `client-windows-test` sweep that was three
+    /// days overdue and had no failing check waited over ten hours for one.
     pub fn urgent(&self, now: Timestamp) -> bool {
-        self.repair(now) && !self.stalled
+        self.repair(now) && !self.stalled && !self.failing()
+    }
+    /// Whether `failure` names a check of this family, which failed and has not been followed by
+    /// a full pass, rather than why an attempt ended without a verdict.
+    pub fn failing(&self) -> bool {
+        self.failure
+            .as_deref()
+            .and_then(|reason| reason.split_once(':'))
+            .is_some_and(|(family, _)| family == self.schedule.family)
     }
     /// Records a turn that ended `now`, dropping turns that ended over a day ago.
     pub fn end_turn(&mut self, now: Timestamp) {

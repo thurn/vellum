@@ -353,11 +353,7 @@ fn accept(
         row.failure = None;
     } else if let Some(check) = failed {
         row.failure = Some(check.to_string());
-    } else if !row.failure.as_deref().is_some_and(|reason| {
-        reason
-            .split_once(':')
-            .is_some_and(|(owner, _)| owner == family)
-    }) {
+    } else if !row.failing() {
         // A retry that found no verdict cannot clear the last confirmed failing check, even
         // on a potential repair commit, so the failure keeps its owner until a verdict.
         row.failure = incomplete.as_deref().map(|s| s.chars().take(512).collect());
@@ -435,10 +431,9 @@ fn claim(
         .filter(|r| yielding != Some(r.schedule.family.as_str()))
         // A sweep past its repair deadline goes first while its attempts
         // make progress: tip verification holds master back until it
-        // passes. One whose attempts never finish takes ordinary turns,
-        // so it cannot starve the host's other sweeps. Due sweeps take
-        // turns: the one
-        // whose last turn began longest ago goes first, and one never
+        // passes. One whose attempts never finish, or that has a failing
+        // check, takes ordinary turns, so it cannot starve the host's
+        // other sweeps. Due sweeps take turns: the one whose last turn began longest ago goes first, and one never
         // claimed before any other. An interrupted matrix keeps its early
         // deadline and its pin, but a later deadline still gets the next
         // turn. Among equals, prefer the earlier deadline, then the one

@@ -5,7 +5,7 @@
 use super::{apply, publish};
 use crate::hub::{fleet, open_in_memory};
 use ignite_core::config::Os;
-use ignite_core::ids::{Commit, MachineId};
+use ignite_core::ids::{CheckName, Commit, MachineId};
 use ignite_core::protocol::hub::MachineRegister;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::native::{Blocker, Coverage, REPAIR_AFTER_S, Request, Schedule, TURN_S};
@@ -137,6 +137,36 @@ fn a_repair_sweep_keeps_its_place_while_each_attempt_passes_more_checks() {
     apply(&mut conn, &machine, &report(&job, 2, 3), now(at + 1.)).unwrap();
     at += TURN_S;
     assert_ne!(take(&mut conn, &machine, at).schedule.family, REPAIR);
+}
+
+/// A failed check is a verdict, so the attempt counts as progress, but another turn cannot make
+/// the check pass. The sweep used to win every claim until a fix reached master.
+#[test]
+fn a_repair_sweep_with_a_failing_check_takes_turns_with_the_other_due_sweeps() {
+    let (mut conn, machine) = host();
+    lapse(&mut conn, &machine);
+    let mut at = REPAIR_AFTER_S;
+    let mut job = take(&mut conn, &machine, at);
+    for round in 0..3 {
+        let mut seen = std::collections::BTreeSet::new();
+        for _ in 0..4 {
+            let mut ended = report(&job, 1, 3);
+            if job.schedule.family == REPAIR
+                && let Request::Report { failed, .. } = &mut ended
+            {
+                *failed = Some(CheckName::new(format!("{REPAIR}:broken")).unwrap());
+            }
+            apply(&mut conn, &machine, &ended, now(at + 1.)).unwrap();
+            at += TURN_S;
+            job = take(&mut conn, &machine, at);
+            assert!(
+                seen.insert(job.schedule.family.clone()),
+                "{} claimed twice in round {round}",
+                job.schedule.family
+            );
+        }
+        assert_eq!(seen.len(), 4, "round {round} skipped a sweep");
+    }
 }
 
 #[test]
