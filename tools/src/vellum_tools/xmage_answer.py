@@ -451,7 +451,13 @@ def queue_answer(
     elif kind == "ChooseUpTo" and action.get("purpose", p.purpose) == "look":
         look_take(exporter, who, p, card)
         return
-    elif may_choose is not None and kind == "YesNo":
+    elif (
+        may_choose is not None
+        and kind == "YesNo"
+        # A card with an optional choice may also have a "you may" on another ability, whose
+        # yes or no XMage always asks.
+        and action.get("purpose", p.purpose) != "may"
+    ):
         asks, command = may_choose
         if asks:
             exporter.emit(f"setChoice({who}, {'true' if what == 'Yes' else 'false'});")
@@ -507,7 +513,17 @@ def queue_answer(
         exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
     elif kind == "TargetCount" and what == "Number":
         n = cast(int, pick["n"])
-        if n == 0:
+        if (
+            n == 0
+            and "purpose" in action
+            and source is not None
+            and xmage_guards.triggers_on_spell_or_permanent(exporter.cards, source)
+        ):
+            # Vellum answered silently because there is no target. XMage's
+            # `TargetSpellOrPermanent.canChoose` then says no even for "up to one", so XMage
+            # drops the trigger without asking.
+            pass
+        elif n == 0:
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
         elif source is not None and n < xmage_guards.most_targets(
             exporter.cards, source

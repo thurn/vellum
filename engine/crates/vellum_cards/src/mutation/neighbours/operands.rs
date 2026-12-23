@@ -242,6 +242,7 @@ pub(super) fn single_in(player: Players, build: impl Fn(Players) -> Effect) -> N
             "Players::EachOpponent".to_owned(),
             Effect::ForEachPlayer {
                 players: Players::EachOpponent,
+                starting_with_you: false,
                 effect: leak(build(Players::ThatPlayer)),
             },
         )]

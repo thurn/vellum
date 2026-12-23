@@ -1542,6 +1542,56 @@ def test_a_scry_that_keeps_its_card_skips_xmages_bottom_pick() -> None:
     assert scry_answers(done) == ["addTarget(playerA, TestPlayer.TARGET_SKIP);"]
 
 
+def test_a_may_beside_an_optional_choice_is_answered_as_a_yes_or_no() -> None:
+    # The Legend of Yangchen's first chapter has an optional choice and its second a "you may".
+    # XMage asks the second as a yes or no, which was once taken for the choice's.
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+        "cards": {
+            "Saga": {
+                "faces": [
+                    {
+                        "name": "Saga",
+                        "abilities": [
+                            {
+                                "index": "Own 0",
+                                "kind": "Triggered",
+                                "instructions": [{"kind": "Choose", "optional": True}],
+                            },
+                            {
+                                "index": "Own 1",
+                                "kind": "Triggered",
+                                "instructions": [{"kind": "Draw", "may": True}],
+                            },
+                        ],
+                    }
+                ]
+            }
+        },
+    }
+    export = xmage_java.Export(card="Saga", scenario="may", method="may")
+    writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+    position = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "YesNo",
+            "purpose": "may",
+            "stack": [{"name": "Saga", "spell": False}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    writer.act(
+        {"action": "Answer", "player": 0, "kind": "YesNo", "pick": {"pick": "Yes"}},
+        position,
+    )
+    assert export.body == ["setChoice(playerA, true);"]
+
+
 def test_surveil_queues_the_kept_cards_from_the_bottom_up() -> None:
     entry: card_facts.Json = {
         "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},

@@ -274,6 +274,16 @@ def most_targets(cards: Cards, card: str) -> int:
     return 0
 
 
+def triggers_on_spell_or_permanent(cards: Cards, card: str) -> bool:
+    """Whether a triggered ability of `card` targets a spell or a permanent."""
+    return any(
+        t["kind"] == "SpellOrPermanent"
+        for a in cards.abilities(card)
+        if a["kind"] == "Triggered"
+        for t in cast(list[Json], a.get("targets", []))
+    )
+
+
 def forces_target_to_block(cards: Cards, source: str) -> bool:
     """Whether resolving `source` makes its target block if able, as provoke does, a block
     XMage declares itself before the scripted ones (`TestPlayer.selectBlockers`)."""

@@ -4,6 +4,7 @@
 
 use super::super::Ctx;
 use crate::effect::{Effect, Objects, Players};
+use crate::filter::Filter;
 
 impl Ctx {
     /// A card chosen at random from a zone and returned to its owner's hand.
@@ -74,11 +75,57 @@ impl Ctx {
         }))
     }
 
+    /// Each player chooses a permanent or none among those some players control, and all the
+    /// chosen permanents are exiled: "Each player chooses up to one creature from among
+    /// permanents your opponents control. Exile those permanents."
+    pub(super) fn chosen_then_exiled(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::ForEachPlayer {
+                players,
+                starting_with_you,
+                effect:
+                    Effect::Choose {
+                        player: Players::ThatPlayer,
+                        among:
+                            Objects::InZoneOf {
+                                zone: crate::Zone::Battlefield,
+                                players: whose,
+                                filter,
+                            },
+                        optional: true,
+                        hidden: false,
+                        ..
+                    },
+            },
+            Effect::Exile(Objects::Those),
+        ] = effects
+        else {
+            return None;
+        };
+        let kind = super::super::filters::Kind::Permanent;
+        self.plural = true;
+        let mut clauses = vec![
+            self.clause(*players, ("choose", "chooses"), |ctx| {
+                format!(
+                    "up to one {} from among {}",
+                    ctx.noun(*filter, kind).singular(kind),
+                    ctx.noun(Filter::Whose(whose), kind).plural(kind)
+                )
+            }),
+            "exile those permanents".to_owned(),
+        ];
+        if *starting_with_you {
+            super::prefix(&mut clauses, "starting with you, ");
+        }
+        Some(clauses)
+    }
+
     /// A player chooses a permanent they control, then sacrifices the chosen permanent.
     pub(super) fn chosen_sacrifice(&mut self, effects: &[Effect]) -> Option<String> {
         let [
             Effect::ForEachPlayer {
                 players,
+                starting_with_you: false,
                 effect:
                     Effect::Choose {
                         player: Players::ThatPlayer,

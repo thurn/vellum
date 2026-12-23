@@ -2,9 +2,9 @@
 
 use crate::{
     AbilityIx, Amount, CardDef, CastFace, CastTerms, ChosenKind, Condition, Cost, CounterKind,
-    Duration, ExceptIx, ExileMatch, Filter, Found, LibraryPosition, LibraryRest, ManaColor,
-    ManaSet, Modification, Objects, Players, PreventSide, Prevention, Prompt, PutOnto, Recipients,
-    Regeneration, Revealed, RuleChange, Stop, Taken, TurnPhase, Types, Zone,
+    Departure, Duration, ExceptIx, ExileMatch, Filter, Found, LibraryPosition, LibraryRest,
+    ManaColor, ManaSet, Modification, Objects, Players, PreventSide, Prevention, Prompt, PutOnto,
+    Recipients, Regeneration, Revealed, RuleChange, Stop, Taken, TurnPhase, Types, Zone,
 };
 
 /// One or more instructions (CR 609.1). An effect does as much as possible (CR 609.3).
@@ -41,8 +41,12 @@ pub enum Effect {
     /// turns at it in turn order from the active player
     /// ([CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)). An instruction that
     /// is the same for every player takes the players as its operand instead.
+    ///
+    /// With `starting_with_you`, "Starting with you, each player [effect]": the turn order
+    /// starts from the ability's controller, whoever's turn it is.
     ForEachPlayer {
         players: Players,
+        starting_with_you: bool,
         effect: &'static Effect,
     },
     /// "For each of those cards, [effect]": `effect` once for each of `objects`, read as it
@@ -360,7 +364,7 @@ pub enum Effect {
     /// exile them, and while each card stays exiled its owner may cast it by paying {2} rather
     /// than its mana cost ([`CastTerms::AIRBENT`]). X is then zero, no other alternative cost can
     /// be paid, and additional costs such as a kicker can. A token ceases to exist, and a land is
-    /// exiled and can be neither cast nor played. The rules carry it out for permanents only.
+    /// exiled and can be neither cast nor played. A spell is exiled from the stack, not countered.
     Airbend(Objects),
     /// "Earthbend [count]" of the land `target` names (see CR 701.66a): it becomes a 0/0 land
     /// creature with haste, gets `count` +1/+1 counters, and a delayed triggered ability
@@ -785,15 +789,4 @@ pub enum Effect {
     /// [CR 614.6]: https://yawgatog.com/resources/magic-rules/#R6146
     /// [CR 700.4]: https://yawgatog.com/resources/magic-rules/#R7004
     ExiledInstead { objects: Objects, of: Departure },
-}
-
-/// Which move off the battlefield [`Effect::ExiledInstead`] replaces with exile.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum Departure {
-    /// "If [it] would die this turn": a move from the battlefield to a graveyard, until end of
-    /// turn.
-    Dying,
-    /// "If [it] would leave the battlefield": every move from the battlefield, for as long as
-    /// the permanent stays there.
-    Leaving,
 }

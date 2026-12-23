@@ -90,6 +90,11 @@ def judge(
     if not reason.strip():
         raise Refused("--reason must say what that oracle does")
     key = f"{card_name} / {scenario}"
+    if key not in statuses(report, oracle):
+        # A report names a double-faced card by its front face.
+        front = card_name.split(" // ")[0]
+        if f"{front} / {scenario}" in statuses(report, oracle):
+            card_name, key = front, f"{front} / {scenario}"
     named = statuses(report, oracle).get(key)
     if named is None:
         raise Refused(f"{oracle} did not play {key!r}")

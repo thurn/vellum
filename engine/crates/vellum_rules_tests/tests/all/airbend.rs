@@ -1,7 +1,9 @@
-//! Airbend of permanents (CR 701.65a): the permanents are exiled together, and the owner of each
-//! card may cast it for {2} rather than its mana cost for as long as it stays in exile.
+//! Airbend (CR 701.65): permanents and spells are exiled together, the owner of each card may
+//! cast it for {2} rather than its mana cost for as long as it stays in exile, and the player
+//! who followed the instruction airbent once if it exiled anything.
 
 use vellum_card::prelude::*;
+use vellum_card::{Act, Acts};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -105,6 +107,71 @@ static MAKE_GOBLIN: CardDef = CardDef {
     )
 };
 
+static AIRBEND_SPELL: CardDef = card(
+    "Test Airbend Spell",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::one(TargetKind::Spell, Filter::Any))
+            .effect(&airbend(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static AIRBEND_BOTH: CardDef = card(
+    "Test Airbend Both",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::one(TargetKind::SpellOrPermanent, Filter::Any).range(2, 2))
+            .effect(&airbend(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// "This spell can't be countered. You gain 5 life."
+static STURDY: CardDef = card(
+    "Test Sturdy",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[
+            Ability::rule_change(&RuleChange {
+                players: Players::EachPlayer,
+                what: Governed::Counter(Objects::This),
+                when: When::Never,
+            }),
+            Ability::spell().effect(&gain_life(you(), 5)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+static COPY: CardDef = card(
+    "Test Copy",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::one(TargetKind::Spell, Filter::Any))
+            .effect(&copy_spell(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+/// "Whenever you airbend, you gain 1 life."
+static WATCHER: CardDef = card(
+    "Test Watcher",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::triggered(&Trigger::player_acts(
+            Players::You,
+            Acts::of(Act::Airbends),
+        ))
+        .effect(&gain_life(you(), 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static CARDS: CardTable = CardTable::new(&[
     &LAND,
     &AIRBEND,
@@ -113,15 +180,25 @@ static CARDS: CardTable = CardTable::new(&[
     &HYDRA,
     &BOUNCE_ALL,
     &MAKE_GOBLIN,
+    &AIRBEND_SPELL,
+    &AIRBEND_BOTH,
+    &STURDY,
+    &COPY,
+    &WATCHER,
 ]);
 const DECK: &Decklist = &[
-    (24, "Test Land"),
+    (16, "Test Land"),
     (2, "Test Airbend"),
-    (1, "Test Airbend All"),
+    (2, "Test Airbend All"),
     (2, "Test Giant"),
     (2, "Test Hydra"),
     (2, "Test Recall"),
     (2, "Test Make Goblin"),
+    (1, "Test Airbend Spell"),
+    (1, "Test Airbend Both"),
+    (2, "Test Sturdy"),
+    (1, "Test Copy"),
+    (2, "Test Watcher"),
 ];
 
 fn game() -> Game {
@@ -190,6 +267,91 @@ fn the_owner_and_not_the_controller_casts_the_card_for_two() {
     assert_eq!(g.s.object(giant).zone(), Zone::Battlefield);
     assert_eq!(g.s.controller(giant), g.them);
     assert_eq!(untapped_lands(&g), 7, "it cost its owner both lands");
+}
+
+/// Its caster keeps the priority, so the spell waits on the stack.
+fn put_on_stack(g: &mut Game, name: &str) -> Slot {
+    let spell = g.give(g.me, name, Zone::Hand);
+    g.pick(cast(spell));
+    spell
+}
+
+#[test]
+fn a_spell_that_cannot_be_countered_is_exiled_and_cast_again() {
+    let mut g = game();
+    let before = g.s.player(g.me).life();
+    let sturdy = put_on_stack(&mut g, STURDY.name);
+    resolve(&mut g, AIRBEND_SPELL.name, Some(sturdy));
+    assert!(g.s.stack().is_empty());
+    assert_eq!(g.s.object(sturdy).zone(), Zone::Exile);
+    assert_eq!(g.s.player(g.me).life(), before, "it did not resolve");
+
+    lands(&mut g, |g| g.me, 2);
+    g.pick(cast(sturdy));
+    assert_eq!(untapped_lands(&g), 0, "it costs {{2}}");
+    g.pass_both();
+    assert_eq!(g.s.player(g.me).life(), before + 5);
+    assert_eq!(g.s.object(sturdy).zone(), Zone::Graveyard);
+}
+
+#[test]
+fn a_copy_of_a_spell_grants_nothing_but_was_airbent() {
+    let mut g = game();
+    g.give(g.me, WATCHER.name, Zone::Battlefield);
+    let before = g.s.player(g.me).life();
+    let sturdy = put_on_stack(&mut g, STURDY.name);
+    resolve(&mut g, COPY.name, Some(sturdy));
+    let copy = g.s.stack().last().expect("the copy");
+    let copy = copy.spell().expect("a spell").slot;
+    assert_ne!(copy, sturdy);
+    resolve(&mut g, AIRBEND_SPELL.name, Some(copy));
+    assert_eq!(g.s.cast_permissions().count(), 0);
+    assert_eq!(g.s.stack().len(), 2, "the original and the trigger");
+    g.pass_both();
+    assert_eq!(g.s.player(g.me).life(), before + 1, "a copy is an object");
+    g.pass_both();
+    assert_eq!(g.s.player(g.me).life(), before + 6, "the original resolved");
+}
+
+#[test]
+fn a_spell_and_a_permanent_are_airbent_by_one_instruction() {
+    let mut g = game();
+    g.give(g.me, WATCHER.name, Zone::Battlefield);
+    let giant = g.give(g.them, GIANT.name, Zone::Battlefield);
+    let sturdy = put_on_stack(&mut g, STURDY.name);
+    let both = g.give(g.me, AIRBEND_BOTH.name, Zone::Hand);
+    g.pick(cast(both));
+    g.pick_object(giant);
+    g.pick_object(sturdy);
+    g.pass_both();
+    let players: Vec<(Slot, Seat)> =
+        g.s.cast_permissions()
+            .map(|p| (p.card.slot, p.terms.player))
+            .collect();
+    assert_eq!(players.len(), 2);
+    assert!(players.contains(&(giant, g.them)) && players.contains(&(sturdy, g.me)));
+    assert_eq!(g.s.stack().len(), 1, "one trigger for the two");
+}
+
+#[test]
+fn three_objects_are_one_act_and_no_object_is_none() {
+    let mut g = game();
+    g.give(g.me, WATCHER.name, Zone::Battlefield);
+    g.give(g.them, WATCHER.name, Zone::Battlefield);
+    let lives = |g: &Game| (g.s.player(g.me).life(), g.s.player(g.them).life());
+    let (mine, theirs) = lives(&g);
+    // No creature is on the battlefield.
+    resolve(&mut g, AIRBEND_ALL.name, None);
+    assert!(g.s.stack().is_empty());
+
+    for (player, name) in [(g.me, GIANT.name), (g.me, HYDRA.name), (g.them, GIANT.name)] {
+        g.give(player, name, Zone::Battlefield);
+    }
+    resolve(&mut g, AIRBEND_ALL.name, None);
+    assert_eq!(g.s.cast_permissions().count(), 3);
+    assert_eq!(g.s.stack().len(), 1);
+    g.pass_both();
+    assert_eq!(lives(&g), (mine + 1, theirs), "only the player who airbent");
 }
 
 #[test]

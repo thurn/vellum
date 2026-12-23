@@ -52,8 +52,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::Surveil
         | Act::SearchOwnLibrary
         | Act::Expend
-        // No rule raises a bending act yet.
         | Act::Airbends
+        // No rule raises the other bending acts yet.
         | Act::Earthbends
         | Act::Firebends
         | Act::Waterbends => None,

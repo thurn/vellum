@@ -95,7 +95,21 @@ pub const fn repeat_while_then(
 
 /// [`Effect::ForEachPlayer`]: `effect` for each of `players`, who is [`that_player`](super::that_player) in it.
 pub const fn for_each_player(players: Players, effect: &'static Effect) -> Effect {
-    Effect::ForEachPlayer { players, effect }
+    Effect::ForEachPlayer {
+        players,
+        starting_with_you: false,
+        effect,
+    }
+}
+
+/// [`Effect::ForEachPlayer`] in turn order from the ability's controller: "starting with you,
+/// each player [effect]".
+pub const fn starting_with_you(players: Players, effect: &'static Effect) -> Effect {
+    Effect::ForEachPlayer {
+        players,
+        starting_with_you: true,
+        effect,
+    }
 }
 
 /// [`Effect::ForEachObject`]: `effect` for each of `objects`, which is [`Objects::Each`] in it.

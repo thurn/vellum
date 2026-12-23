@@ -1,13 +1,17 @@
 //! Airbend, the bending acts, waterbending {X} and an additional cost no keyword names, in the
 //! words of the cards that have them.
 
-use crate::effect::build::{airbend, draw, permit_cast, target, you};
+use crate::effect::build::{
+    airbend, draw, exile, for_each_player, may_choose, permit_cast, sequence, starting_with_you,
+    target, that_player, those, you,
+};
 use crate::filter::Filter;
 use crate::render::{render_ability, render_casting_option};
-use crate::trigger::{Act, Acts};
+use crate::trigger::{Act, Acts, CastNumber};
 use crate::{
-    Ability, CardDef, CastTerms, CastingKind, CastingOption, Condition, Cost, CostPart, Duration,
-    Effect, Face, FaceIx, Objects, Players, TargetKind, TargetSpec, Trigger, Types, mana,
+    Ability, CardDef, CastTerms, CastingKind, CastingOption, Comparison, Condition, Cost, CostPart,
+    Duration, Effect, Face, FaceIx, Objects, Players, Prompt, Purpose, Stat, StatValue, TargetKind,
+    TargetSpec, Trigger, Types, Zone, mana,
 };
 
 static DRAW: Effect = draw(you(), 1);
@@ -20,6 +24,42 @@ fn airbend_renders_as_the_card_says() {
     assert_eq!(
         render_ability(&Ability::spell().target(&NONLAND).effect(&AIRBEND)),
         "Airbend target nonland permanent."
+    );
+}
+
+/// The Legend of Yangchen's first chapter, with the order it gives the players' choices.
+#[test]
+fn a_choice_by_each_player_starting_with_you_renders() {
+    static CHOICE: Effect = may_choose(
+        that_player(),
+        Objects::InZoneOf {
+            zone: Zone::Battlefield,
+            players: &Players::EachOpponent,
+            filter: Filter::Stat {
+                stat: Stat::ManaValue,
+                cmp: Comparison::AtLeast,
+                value: StatValue::Number(3),
+            },
+        },
+        Prompt::new(Purpose::Choose).most(1),
+    );
+    static FROM_YOU: Effect = sequence(&[
+        starting_with_you(Players::EachPlayer, &CHOICE),
+        exile(those()),
+    ]);
+    static IN_TURN_ORDER: Effect = sequence(&[
+        for_each_player(Players::EachPlayer, &CHOICE),
+        exile(those()),
+    ]);
+    const CHOOSES: &str = "ach player chooses up to one permanent with mana value 3 or greater \
+                           from among permanents your opponents control. Exile those permanents.";
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&FROM_YOU)),
+        format!("Starting with you, e{CHOOSES}")
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&IN_TURN_ORDER)),
+        format!("E{CHOOSES}")
     );
 }
 
@@ -37,6 +77,23 @@ fn a_cost_paid_instead_of_the_mana_cost_renders() {
     assert!(
         text.ends_with(" this turn by paying {2} rather than its mana cost."),
         "{text}"
+    );
+}
+
+/// Avatar Yangchen's "your second spell each turn", which is "their" for another caster.
+#[test]
+fn a_numbered_cast_says_whose_spell_it_is() {
+    static MINE: Trigger =
+        Trigger::casts(Players::You, Filter::Any).numbered(CastNumber::ByCaster(2));
+    static THEIRS: Trigger =
+        Trigger::casts(Players::EachOpponent, Filter::Any).numbered(CastNumber::ByCaster(2));
+    assert_eq!(
+        render_ability(&Ability::triggered(&MINE).effect(&DRAW)),
+        "Whenever you cast your second spell each turn, draw a card."
+    );
+    assert_eq!(
+        render_ability(&Ability::triggered(&THEIRS).effect(&DRAW)),
+        "Whenever an opponent casts their second spell each turn, draw a card."
     );
 }
 

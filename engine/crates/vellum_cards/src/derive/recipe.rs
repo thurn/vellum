@@ -343,6 +343,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             Act::BecomesCrewed,
             Act::BecomesSaddled,
             Act::DayNightChanges,
+            Act::Airbends,
         ]
         .into_iter()
         .filter(|&act| acts.has(act))
