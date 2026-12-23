@@ -8,8 +8,8 @@ fixed in the same session. Newest first.
 
 - **A ward trigger on the stack showed the text of another ability.** Targeting
   Sunset Saboteur put its ward trigger on the stack with the words of its attack
-  trigger. The session and the client find an ability's printed words by counting
-  the paragraphs that say a triggered ability, and
+  trigger. The session and the client find an ability's printed words by
+  counting the paragraphs that say a triggered ability, and
   `is_triggered_ability_paragraph` in `vellum_protocol/src/protocol/outcome.rs`
   knew a keyword only by the "whenever" in its reminder text. "Ward—Discard a
   card." prints none, so it was not counted. A keyword line that lists ward now
