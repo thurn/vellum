@@ -3170,5 +3170,10 @@
     "label": "`just count-gate` serves waiting runs in the order they arrived, prints the stored count of a commit it has already counted, and says on a failure how much of the excess the base commit already had, where a run could lose its turn to a later one and workers measured the same base commits again. One worker on jarvis had waited 67 minutes with no result.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The scheduled `client-corpus` sweep takes more cores as they free up, where it recorded and replayed all 44 card crates on one core for over five hours and could not finish within its day.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

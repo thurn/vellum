@@ -1935,6 +1935,11 @@ adapter = "jsonl"
 platforms = "any"
 # The sweep needs both native binaries and starts from the corpus pack made by `client`.
 needs = ["python-env", "client-headless"]
+# Both `record` and `client corpus` read `IGNITE_CORES_FILE` again as they run
+# (`runner::spread`). On one fixed core each of the 44 crates took about eight minutes, so a full
+# sweep needed over five hours of its host's turns in a day. In 55 seconds the replay ran 210
+# tests on one core and 1,246 on four.
+grows = true
 # Listing needs the Python environment before either native binary is built.
 list_needs = ["python-env"]
 # List one check per card crate found in the checkout.
