@@ -25,9 +25,9 @@ pub(crate) fn try_acquire(
     ask(ctx, holder, payload, None, false)
 }
 
-/// [`try_acquire`] for a landing that has lost `lost` passes, which with `queue` joins the hub's
-/// queue for the lease when another holder has it. Tip rounds and trains, for which `lost` is `None`,
-/// stay out of the queue and go ahead of it when the lease is free.
+/// [`try_acquire`] for a landing that has lost `lost` passes. With `queue` the caller joins the
+/// hub's queue for the lease when another holder has it. Tip rounds and trains, for which `lost`
+/// is `None`, go ahead of every landing, whether they queue ([`acquire_ahead`]) or not.
 fn ask(
     ctx: &Context,
     holder: &str,
@@ -49,6 +49,57 @@ fn ask(
         LeaseReply::Held(_) => Ok(HeldLease::start(ctx.hub.clone(), name, holder.to_owned())),
         LeaseReply::Busy(busy) => Err(busy),
     })
+}
+
+/// Takes the integration branch's lease for a release train's writer, waiting at most `limit_s`
+/// seconds while a landing holds it. The hub puts a payload of class `train` ahead of every
+/// landing in the queue, so the wait is for the present holder only. `None` when the limit
+/// passes.
+pub(crate) fn acquire_ahead(
+    ctx: &Context,
+    holder: &str,
+    payload: &serde_json::Value,
+    limit_s: f64,
+) -> Result<Option<HeldLease>> {
+    let began = ctx.clock.now();
+    let mut queued = Queued {
+        ctx,
+        holder,
+        waiting: false,
+    };
+    loop {
+        match ask(ctx, holder, payload.clone(), None, true)? {
+            Ok(held) => {
+                queued.waiting = false;
+                return Ok(Some(held));
+            }
+            Err(busy) => {
+                queued.waiting = true;
+                if ctx.clock.now().seconds_since(began) >= limit_s {
+                    return Ok(None);
+                }
+                let name = &ctx.config.repository.staging;
+                let _waiting = crate::steps::waiting(match turn_of(&busy) {
+                    Some(whose) => format!("the {name} lease: it is the turn of {whose}"),
+                    None => format!("the {name} lease, which a landing holds"),
+                });
+                let nap = if cfg!(test) {
+                    Duration::from_millis(1)
+                } else {
+                    Duration::from_secs_f64(HEAD_WAIT_S)
+                };
+                match crate::steps::current() {
+                    Some(activity) if activity.wait_stop_requested(nap) => {
+                        return Err(ignite_core::traits::Error::Conflict(
+                            "the wait for the lease was stopped".to_owned(),
+                        ));
+                    }
+                    Some(_) => {}
+                    None => std::thread::sleep(nap),
+                }
+            }
+        }
+    }
 }
 
 /// How long to wait before asking again for a lease `busy` says another holder has: until it

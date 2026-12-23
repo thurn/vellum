@@ -3395,5 +3395,10 @@
     "label": "Listing the `script` checks draws again only the objects of a view that may have changed since the view before, and an object's record is shared, not copied, between views, tables and scripts. Over 60 cards the list took 236.9 billion instructions, not 463.2, with the same digests.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The join of `staging` with a shipped release train ends its gate as soon as `staging` moves, waits for the `staging` lease ahead of every landing, and gates again while it holds the lease. Its gate may take the last free landing tree at once. On December 23 the join of train 32 could begin at 11:45 AM Pacific and finished at 11:59 AM, because landings moved `staging` or held its lease during its gates and it waited 5 minutes for a landing tree.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

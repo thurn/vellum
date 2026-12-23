@@ -5644,8 +5644,12 @@ never restores deferred work.
 head, and the hub records the promotion once. Before the next cut it joins
 `staging` as first parent and the shipped `master` as second parent when
 ancestry is missing, after accounting for every train-only commit. The join is
-gated and leased against current `staging` and retries if `staging` moves. A
-conflict gets a P0 owner and does not undo the shipment. No published branch is
+gated against current `staging`, and its gate ends if `staging` moves. The join
+then waits for the `staging` lease ahead of every queued landing, and if the tip
+moved it gates again while it holds the lease, for at most 15 minutes, so no
+landing can move the tip a second time. Before this, landings moved `staging`
+during each gate of train 32's join on December 23, 2026. A conflict gets a P0
+owner and does not undo the shipment. No published branch is
 rewritten. A pending adaptation must resolve, or its work stay excluded, before
 that work ships again. The ledger credits delivery from the exclusions recorded
 with the observed promotion. A deferred change keeps its original receipt and

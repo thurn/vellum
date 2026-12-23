@@ -119,7 +119,7 @@ impl Fleet {
 
     /// Runs `event` while the next gate works, and holds that gate until its commands are
     /// stopped. The long timeout only ends a test whose gate nobody stops.
-    fn hold_the_gate_after(&self, event: impl FnOnce() + Send + 'static) {
+    pub(super) fn hold_the_gate_after(&self, event: impl FnOnce() + Send + 'static) {
         *self.world.work.during_gate.lock().unwrap() = Some(Box::new(move || {
             event();
             let gate = crate::steps::current().unwrap();

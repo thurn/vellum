@@ -251,17 +251,87 @@ fn a_gate_conflict_keeps_master_and_assigns_one_owner_until_a_fresh_gate_passes(
         "SELECT count(*) FROM tickets WHERE priority=0 AND status='open' AND title LIKE 'Repair staging%'", [], |r| r.get(0)).unwrap();
     assert_eq!(owners, 1);
     *fleet.world.work.gate_fails.lock().unwrap() = false;
-    let git = fleet.world.git.clone();
-    *fleet.world.work.during_gate.lock().unwrap() =
-        Some(Box::new(move || git.set_tip("staging", commit(LATER))));
-    assert_eq!(fleet.recover(), TipOutcome::Recovered);
-    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(LATER));
-    fleet.land(LATER, false);
-    fleet.history(FIX, LATER, &[COPY, LATER]);
-    fleet.merge(LATER, FRESH);
     assert_eq!(fleet.recover(), TipOutcome::Recovered);
     fleet.complete();
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(JOIN));
+}
+
+/// On December 23 landings moved `staging` during every gate of train 32's join, which began
+/// again each time.
+#[test]
+fn a_join_that_loses_its_race_ends_its_gate_and_finishes_while_it_holds_the_lease() {
+    use crate::steps::{Kind, Steps, Work};
+    let fleet = repaired();
+    assert_eq!(fleet.recover(), TipOutcome::Verified);
+    fleet.merge(COPY, JOIN);
+    fleet.merge(LATER, FRESH);
+    fleet.history(FIX, LATER, &[COPY, LATER]);
+    let git = fleet.world.git.clone();
+    fleet.hold_the_gate_after(move || git.set_tip("staging", commit(LATER)));
+    let steps = Steps::new(fleet.world.clock.clone());
+    let activity = steps.begin(Kind::Verb(ROUND_VERB.into()), Work::default());
+    let _entered = activity.enter();
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    assert!(!activity.stop_requested());
+    fleet.complete();
     assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(FRESH));
+    assert_eq!(
+        *fleet.world.work.gated.lock().unwrap(),
+        [commit(COPY), commit(JOIN), commit(FRESH)]
+    );
+}
+
+#[test]
+fn a_join_waits_ahead_of_the_landings_queued_for_the_staging_lease() {
+    use ignite_core::protocol::tickets::{LeaseOp, LeaseReply};
+    use ignite_core::traits::Clock as _;
+    use ignite_store::hub::leases;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let mut fleet = repaired();
+    assert_eq!(fleet.recover(), TipOutcome::Verified);
+    fleet.merge(COPY, JOIN);
+    let ask = |db: &std::sync::Mutex<rusqlite::Connection>, holder: &str, now| {
+        let op = LeaseOp::Acquire {
+            holder: holder.into(),
+            ttl_s: 30,
+            payload: None,
+            no_queue: false,
+            lost: Some(5),
+        };
+        leases::apply(&mut db.lock().unwrap(), "staging", &op, "m-9", now).unwrap()
+    };
+    let now = fleet.world.clock.now();
+    assert!(matches!(
+        ask(&fleet.db, "landing", now),
+        LeaseReply::Held(_)
+    ));
+    assert!(matches!(ask(&fleet.db, "queued", now), LeaseReply::Busy(_)));
+    let (calls, clock, db) = (
+        AtomicUsize::new(0),
+        fleet.world.clock.clone(),
+        fleet.db.clone(),
+    );
+    fleet.linux.hub = Arc::new(
+        SpyHub::new(fleet.world.hub.clone())
+            .with_candidates(fleet.db.clone())
+            .with_clock(fleet.world.clock.clone())
+            .with_verifier(fleet.linux.machine.clone())
+            .refusing(move |method| {
+                // The landing's lease ends before the join asks again, and the queued landing,
+                // which has lost five passes, asks first.
+                if method == "lease" && calls.fetch_add(1, Ordering::SeqCst) == 1 {
+                    clock.advance(31.);
+                    assert!(matches!(
+                        ask(&db, "queued", clock.now()),
+                        LeaseReply::Busy(_)
+                    ));
+                }
+                None
+            }),
+    );
+    assert_eq!(fleet.recover(), TipOutcome::Recovered);
+    fleet.complete();
+    assert_eq!(fleet.world.git.tip("staging").unwrap(), commit(JOIN));
 }
 
 fn awaiting_adaptation() -> (Fleet, TicketId) {

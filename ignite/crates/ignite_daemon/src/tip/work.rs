@@ -147,10 +147,22 @@ impl CheckTipWork {
         commit: &Commit,
         products: &[String],
     ) -> Result<GateTree> {
+        self.wait_for_lease_after(ctx, holder, commit, products, 0.0)
+    }
+
+    /// [`Self::wait_for_lease`] for work that counts as having waited `already` seconds.
+    fn wait_for_lease_after(
+        &self,
+        ctx: &Context,
+        holder: &str,
+        commit: &Commit,
+        products: &[String],
+        already: f64,
+    ) -> Result<GateTree> {
         self.round_tree.yield_for(self.trees.as_ref(), commit);
         wait_for_tree(
             ctx.clock.as_ref(),
-            |waited| self.lease_after(holder, commit, products, waited),
+            |waited| self.lease_after(holder, commit, products, already + waited),
             || {
                 let napped = ctx.clock.now();
                 match crate::steps::current() {
@@ -382,10 +394,16 @@ impl TipWork for CheckTipWork {
     fn staging_gate(&self, ctx: &Context, commit: &Commit) -> Result<Option<Vec<CheckName>>> {
         let mut options = options(false, true);
         options.stage = RunStage::Gate;
-        self.at(ctx, commit, &[], |tree| {
-            let gated = self.checks.gate(ctx, tree, &options);
-            gated.run.passed().then_some(gated.displaced_catches)
-        })
+        // Landings wait for this gate, so it may take the last free tree at once. On December 23
+        // the join of a shipped train waited 5 minutes beside a free tree, and lost its race.
+        let holder = format!("tip {commit}");
+        let tree = self
+            .wait_for_lease_after(ctx, &holder, commit, &[], RESERVE_WAIT_S)?
+            .tree;
+        let gated = self.checks.gate(ctx, &tree, &options);
+        self.round_tree
+            .give_back(self.trees.as_ref(), &tree, commit)?;
+        Ok(gated.run.passed().then_some(gated.displaced_catches))
     }
 
     fn begin_round(&self, commit: &Commit) {

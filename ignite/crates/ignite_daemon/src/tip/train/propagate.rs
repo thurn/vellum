@@ -5,7 +5,7 @@
 //! at 10:11 AM Pacific, and its only verifier gated two copies for `staging` until about 10:35 AM
 //! before it verified the repaired head. Nothing in a copy changes what the train contains, so a
 //! platform verifies the head first ([`copy_waits`]), and a copy's gate ends as soon as the train
-//! needs the machine or `staging` leaves the commit the copy was built on ([`Watch`]). A machine
+//! needs the machine or `staging` leaves the commit the copy was built on ([`TipVerifier::copy_ended`]). A machine
 //! runs one round at a time, so a copy only uses cores that no round of the train wants. The hub
 //! still promotes nothing until every repair's copy is settled.
 
@@ -15,24 +15,13 @@ use ignite_core::protocol::hub::ResultKey;
 use ignite_core::tipround::shared::train::{Action, Append, Lease, Mutation, Operation, Response};
 use ignite_core::traits::{Error, Push, Rebase, Result};
 use serde::{Deserialize, Serialize};
-use std::sync::mpsc::{self, Receiver, RecvTimeoutError};
-use std::sync::{Mutex, PoisonError};
-use std::thread;
-use std::time::Duration;
 
+use super::watch::unless_ended;
 use super::{Claim, candidate, remote, require_running, send};
 use crate::land::lease::try_acquire;
 use crate::server::Context;
 use crate::steps;
-use crate::steps::Activity;
 use crate::tip::{ListingPhase, TipOutcome, TipVerifier, touches};
-
-/// How often the watcher of a copy's gate reads the `staging` tip from the remote.
-const POLL: Duration = if cfg!(test) {
-    Duration::from_millis(1)
-} else {
-    Duration::from_secs(20)
-};
 
 /// Every this many reads, the watcher asks the hub whether the train needs this machine.
 const TRAIN_EVERY: u32 = if cfg!(test) { 1 } else { 3 };
@@ -146,9 +135,11 @@ impl TipVerifier {
                     "the staging or train history changed".into(),
                 ));
             }
-            let gated = match self.unless_ended(ctx, &claim, &base, || {
-                self.gate_repair(ctx, repair, &base, &decision.evidence)
-            }) {
+            let gated = match unless_ended(
+                "a repair's staging copy",
+                |reads| self.copy_ended(ctx, &claim, &base, reads.is_multiple_of(TRAIN_EVERY)),
+                || self.gate_repair(ctx, repair, &base, &decision.evidence),
+            ) {
                 Ok(gated) => gated?,
                 Err(Ended::StagingMoved) => {
                     return self.record_staging_race(ctx, &claim, source, base, true);
@@ -184,41 +175,6 @@ impl TipVerifier {
             }
             result
         })
-    }
-
-    /// Runs `gate` while a thread watches for a reason its result is of no use, and ends the
-    /// gate's commands when there is one. Work that no activity runs cannot be stopped, so it
-    /// runs unwatched. A stop that someone else asked for stays, and ends the round as usual.
-    fn unless_ended<T>(
-        &self,
-        ctx: &Context,
-        claim: &Claim,
-        base: &Commit,
-        gate: impl FnOnce() -> T,
-    ) -> std::result::Result<T, Ended> {
-        let Some(activity) = steps::current() else {
-            return Ok(gate());
-        };
-        let found = Mutex::new(None);
-        let (done, over) = mpsc::channel::<()>();
-        let watch = Watch {
-            verifier: self,
-            ctx,
-            claim,
-            base,
-            activity: &activity,
-            found: &found,
-        };
-        let result = thread::scope(|threads| {
-            threads.spawn(move || watch.run(&over));
-            let result = gate();
-            drop(done);
-            result
-        });
-        match found.into_inner().unwrap_or_else(PoisonError::into_inner) {
-            Some(ended) if activity.withdraw_own_stop() => Err(ended),
-            _ => Ok(result),
-        }
     }
 
     fn record_staging_race(
@@ -362,49 +318,25 @@ impl TipVerifier {
     }
 }
 
-/// Watches the gate of one copy (see [`TipVerifier::unless_ended`]).
-struct Watch<'a> {
-    verifier: &'a TipVerifier,
-    ctx: &'a Context,
-    claim: &'a Claim,
-    base: &'a Commit,
-    activity: &'a Activity,
-    found: &'a Mutex<Option<Ended>>,
-}
-
-impl Watch<'_> {
-    fn run(&self, over: &Receiver<()>) {
-        let mut reads: u32 = 0;
-        while matches!(over.recv_timeout(POLL), Err(RecvTimeoutError::Timeout)) {
-            if self.activity.stop_requested() {
-                return;
-            }
-            reads += 1;
-            let Some((ended, why)) = self.ended(reads.is_multiple_of(TRAIN_EVERY)) else {
-                continue;
-            };
-            if self.activity.stop_itself() {
-                *self.found.lock().unwrap_or_else(PoisonError::into_inner) = Some(ended);
-                self.activity.set_step(&format!(
-                    "ending the gate of a repair's staging copy: {why}"
-                ));
-            }
-            return;
-        }
-    }
-
-    /// A remote or hub that cannot answer proves nothing, so the gate goes on.
-    fn ended(&self, ask_hub: bool) -> Option<(Ended, &'static str)> {
-        let ctx = self.ctx;
-        if self.claim.is_lost() {
+impl TipVerifier {
+    /// Why the gate of a copy built on `base` must end. A remote or hub that cannot answer proves
+    /// nothing, so the gate goes on.
+    fn copy_ended(
+        &self,
+        ctx: &Context,
+        claim: &Claim,
+        base: &Commit,
+        ask_hub: bool,
+    ) -> Option<(Ended, &'static str)> {
+        if claim.is_lost() {
             let head = remote(ctx).ok().flatten()?;
             return Some((Ended::TrainNeeds(head), "the train moved on"));
         }
-        if ask_hub && let Some(head) = self.verifier.train_needs(ctx, false) {
+        if ask_hub && let Some(head) = self.train_needs(ctx, false) {
             return Some((Ended::TrainNeeds(head), "the train needs this machine"));
         }
         let tip = ctx.git.tip(&ctx.config.repository.staging).ok()?;
-        (tip != *self.base).then_some((Ended::StagingMoved, "staging moved"))
+        (tip != *base).then_some((Ended::StagingMoved, "staging moved"))
     }
 }
 

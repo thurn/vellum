@@ -1,5 +1,12 @@
 //! Promotion and reconciliation are separate operations. A verifier that
 //! inherits an intent can only observe its ref, even after the lease expires.
+//!
+//! The join of `staging` with the shipped `master` is gated on the exact `staging` tip. On
+//! 2026-12-23 train 32 shipped at 11:27 AM Pacific and could join from 11:45, but landings moved
+//! `staging` about every 3 minutes, each holding its lease through a recheck. The join asked for
+//! the lease once, after its gate, and began again whenever it was busy or `staging` had moved.
+//! Now it ends a gate as soon as `staging` moves, then waits for the lease at the head of the
+//! queue, and gates again while holding it if it must ([`TipVerifier::join`]).
 
 use ignite_core::ids::Commit;
 use ignite_core::protocol::hub::{TipState, TipVerified};
@@ -9,11 +16,30 @@ use ignite_core::tipround::shared::train::{
 };
 use ignite_core::traits::{Error, Push, Result};
 
+use super::watch::unless_ended;
 use super::{Claim, candidate, remote, require_running, send};
-use crate::land::lease::try_acquire;
+use crate::land::lease::{HeldLease, acquire_ahead};
 use crate::server::Context;
 use crate::steps;
 use crate::tip::{TipOutcome, TipVerifier, work};
+
+/// How long the join may hold the `staging` lease through its gate. Every landing waits for it,
+/// so it must end even when the gate does not. The checks that finished are cached for the next
+/// round, so a join that ran out of time has less to do then.
+const JOIN_TURN_S: f64 = 15.0 * 60.0;
+
+/// How long the join waits for the `staging` lease. A landing's turn lasts at most 15 minutes.
+const JOIN_WAIT_S: f64 = 20.0 * 60.0;
+
+/// The merge to push, or why `staging` cannot be joined.
+type Prepared = std::result::Result<Commit, String>;
+
+const fn waiting() -> TipOutcome {
+    TipOutcome::Waiting {
+        checks: vec![],
+        unrunnable: vec![],
+    }
+}
 
 impl TipVerifier {
     pub(super) fn deliver(
@@ -186,20 +212,66 @@ impl TipVerifier {
             return claim.with_lease(ctx, |lease| self.observe_join(ctx, lease, &entry.intent));
         }
         let base = ctx.git.tip(&repo.staging)?;
-        if !ctx.git.is_ancestor(&record.cut, &base)? {
-            return Err(Error::Conflict("staging lost the released cut".into()));
-        }
-        let prepared = self.prepare_join(ctx, &base, shipped, response)?;
+        let gated = unless_ended(
+            "the join of staging with the shipped release",
+            |_| {
+                let moved = ctx.git.tip(&repo.staging).is_ok_and(|tip| tip != base);
+                (claim.is_lost() || moved).then_some(((), "staging or the train moved"))
+            },
+            || self.prepare_join(ctx, record, &base, response),
+        );
+        require_running()?;
         let holder = claim.with_lease(ctx, |lease| {
             Ok(format!("{}:reconcile:{}", ctx.machine, lease.serial))
         })?;
         let payload = serde_json::json!({"machine":ctx.machine, "commit":shipped,"class":"train"});
-        let Ok(held) = try_acquire(ctx, &holder, payload)? else {
-            return Ok(TipOutcome::Waiting {
-                checks: vec![],
-                unrunnable: vec![],
-            });
+        let Some(held) = acquire_ahead(ctx, &holder, &payload, JOIN_WAIT_S)? else {
+            return Ok(waiting());
         };
+        let tip = ctx.git.tip(&repo.staging)?;
+        let (base, prepared) = match gated {
+            Ok(prepared) if tip == base => (base, prepared?),
+            _ => match self.prepare_join_in_turn(ctx, claim, record, &tip, response)? {
+                Some(prepared) => (tip, prepared),
+                None => return Ok(waiting()),
+            },
+        };
+        self.push_join(ctx, claim, record, &held, base, prepared)
+    }
+
+    /// [`Self::prepare_join`] while this round holds the `staging` lease, so no landing can move
+    /// the tip. `None` when it took longer than [`JOIN_TURN_S`] or the train lease was lost.
+    fn prepare_join_in_turn(
+        &self,
+        ctx: &Context,
+        claim: &Claim,
+        record: &Record,
+        base: &Commit,
+        response: &Response,
+    ) -> Result<Option<Prepared>> {
+        let began = ctx.clock.now();
+        unless_ended(
+            "the join of staging with the shipped release",
+            |_| {
+                let over = ctx.clock.now().seconds_since(began) >= JOIN_TURN_S;
+                (claim.is_lost() || over).then_some(((), "its turn is over"))
+            },
+            || self.prepare_join(ctx, record, base, response),
+        )
+        .map_or(Ok(None), |prepared| prepared.map(Some))
+    }
+
+    fn push_join(
+        &self,
+        ctx: &Context,
+        claim: &Claim,
+        record: &Record,
+        held: &HeldLease,
+        base: Commit,
+        prepared: Prepared,
+    ) -> Result<TipOutcome> {
+        let shipped = &record.pin.head;
+        let repo = &ctx.config.repository;
         if ctx.git.tip(&repo.staging)? != base {
             return Ok(TipOutcome::Recovered);
         }
@@ -221,10 +293,7 @@ impl TipVerifier {
                             reason,
                         },
                     )?;
-                    return Ok(TipOutcome::Waiting {
-                        checks: vec![],
-                        unrunnable: vec![],
-                    });
+                    return Ok(waiting());
                 }
             };
             let mutation = Mutation {
@@ -244,10 +313,14 @@ impl TipVerifier {
     fn prepare_join(
         &self,
         ctx: &Context,
+        record: &Record,
         base: &Commit,
-        shipped: &Commit,
         response: &Response,
-    ) -> Result<std::result::Result<Commit, String>> {
+    ) -> Result<Prepared> {
+        let shipped = &record.pin.head;
+        if !ctx.git.is_ancestor(&record.cut, base)? {
+            return Err(Error::Conflict("staging lost the released cut".into()));
+        }
         for decision in &response.dispositions {
             match &decision.staging {
                 BranchDisposition::Applied(copy)

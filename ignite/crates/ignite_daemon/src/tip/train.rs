@@ -41,6 +41,7 @@ mod spent;
 mod switched_off;
 mod undo;
 mod upload;
+mod watch;
 mod witnesses;
 
 pub(super) use after::{TrainPollSchedule, oldest_first};
