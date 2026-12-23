@@ -20,6 +20,7 @@ mod constrained_choices;
 pub mod continuous;
 pub mod copies;
 pub mod costs;
+pub mod counter_clauses;
 pub mod counters;
 pub mod crew_and_day;
 pub mod crimes;
@@ -98,6 +99,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     continuous::BY_CARD,
     copies::BY_CARD,
     costs::BY_CARD,
+    counter_clauses::BY_CARD,
     counters::BY_CARD,
     crew_and_day::BY_CARD,
     crimes::BY_CARD,

@@ -167,6 +167,11 @@ pub(super) fn prevented_to_player<L: Layout>(
 /// the affected player chooses which applies next (see CR 616.1), offered the first of each
 /// kind: a shield, a multiplier, an addition, the first offered by default. A shield whose
 /// card is in no public zone cannot be shown, and is applied first without asking.
+///
+/// An ability of the permanent that prevents the damage and puts that many counters on it
+/// ([`Change::PreventForCounters`]) is chosen over every effect that only prevents, which would
+/// leave it less or nothing to count. Against a multiplier or an addition the order changes how
+/// many counters it puts, so the player chooses, offered the ability last.
 pub(super) fn choose<L: Layout>(
     game: &mut Game<'_, L>,
     p: &Damage<L>,
@@ -174,20 +179,24 @@ pub(super) fn choose<L: Layout>(
 ) -> Result<Option<Candidate<L::Slot>>, Full> {
     let found = || found.iter().flatten().copied();
     let counter = Change::ShieldCounter { prevents: true };
-    if let Some(all) = found()
-        .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
-        .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
-        .or_else(|| found().find(|c| c.change == counter))
+    let for_counters = found().find(|c| matches!(c.change, Change::PreventForCounters { .. }));
+    if for_counters.is_none()
+        && let Some(all) = found()
+            .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
+            .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
+            .or_else(|| found().find(|c| c.change == counter))
     {
         return Ok(Some(all));
     }
-    let shield = found().find(|c| c.change == Change::PreventSome);
+    let shield = found()
+        .find(|c| c.change == Change::PreventSome)
+        .filter(|_| for_counters.is_none());
     let multiplier = found().find(|c| matches!(c.change, Change::Multiply(_)));
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
-    let kinds = [shield, multiplier, plus];
+    let kinds = [shield, multiplier, plus, for_counters];
     let mut offered = kinds.iter().flatten().copied();
     let (Some(first), Some(_)) = (offered.next(), offered.next()) else {
-        return Ok(found().next());
+        return Ok(for_counters.or_else(|| found().next()));
     };
     if let Some(shield) = shield
         && shield.shown.is_none()

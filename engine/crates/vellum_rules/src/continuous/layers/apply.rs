@@ -724,6 +724,7 @@ fn defined<L: Layout>(
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)
         | Amount::Counters(..)
+        | Amount::AllCounters(_)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)
         | Amount::Most(..)

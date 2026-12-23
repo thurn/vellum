@@ -479,6 +479,11 @@ impl<L: Layout> KnownCounters<L> {
             .map_or(L::Count::ZERO, |row| row.1)
     }
 
+    /// How many counters of every kind the permanent had together.
+    pub fn total(&self) -> u64 {
+        self.0.iter().map(|row| row.1.to_i64().unsigned_abs()).sum()
+    }
+
     pub(crate) fn fits<M: Layout>(&self) -> Result<(), Misfit> {
         room(
             "last known counters",
@@ -525,6 +530,14 @@ impl<L: Layout> CountersHeld<L> {
                 .find(|&&(k, _)| k == kind)
                 .map_or(L::Count::ZERO, |&(_, n)| n),
         }
+    }
+
+    /// How many counters of every kind the object had together.
+    pub fn total(&self) -> u64 {
+        CounterKind::ALL
+            .iter()
+            .map(|&kind| self.get(kind).to_i64().unsigned_abs())
+            .sum()
     }
 }
 

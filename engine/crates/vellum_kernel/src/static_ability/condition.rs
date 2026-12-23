@@ -507,6 +507,7 @@ fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::CreatureTypesOf(_)
         | Amount::AtMost(..)
         | Amount::Counters(..)
+        | Amount::AllCounters(_)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)
         | Amount::Most(..)

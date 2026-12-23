@@ -8,7 +8,7 @@ use super::Ctx;
 use super::filters::{Kind, zone_name};
 use super::references::mentions_owner;
 use super::words::{
-    a_types, colors, keywords, land_types, list, number, other_types, plural, plural_types,
+    a_types, color_words, colors, keywords, land_types, list, number, other_types, plural, plural_types,
     possessive, protection, pt_change, types, with_article,
 };
 use crate::characteristics::Types;
@@ -357,7 +357,7 @@ impl Ctx {
         for &modification in modifications {
             match modification {
                 Modification::SetColorWords(set) => {
-                    words.push(list(&colors(set.read(&self.words)), "and"));
+                    words.push(color_words(set.read(&self.words)));
                 }
                 Modification::SetSubtypeWord(word) => {
                     words.push(word.read(&self.words).name().to_owned());
@@ -515,7 +515,7 @@ impl Ctx {
                 format!(
                     "{} {}",
                     verb("becomes", "become"),
-                    list(&colors(set.read(&self.words)), "and")
+                    color_words(set.read(&self.words))
                 )
             }
             Modification::AddColorWords(set) => format!(

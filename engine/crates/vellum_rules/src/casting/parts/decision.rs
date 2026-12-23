@@ -41,6 +41,11 @@ pub(super) fn choices<L: Layout>(
         chosen,
         s.entry_words(entry),
     ) & !picked;
+    // Every permanent with a counter is offered: two that are alike stop being so once one has
+    // given a counter, and the same one may give the next too.
+    if super::among::removes(action).is_some() {
+        return Ok(able);
+    }
     let completable = moving::completable_choices(s, t, entry, c.player, &paying, able)?;
     Ok(match (chosen.measure, chosen.zone) {
         (Measure::Count(_), Zone::Graveyard) => {

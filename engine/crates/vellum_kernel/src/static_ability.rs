@@ -387,6 +387,7 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::ColorsOf(_)
         | Amount::CreatureTypesOf(_)
         | Amount::Counters(..)
+        | Amount::AllCounters(_)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)
         | Amount::Most(..)

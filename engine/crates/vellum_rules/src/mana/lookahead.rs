@@ -312,6 +312,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::PreventAll
+            | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PlusAmount(_)
             | Rewrite::Plus(_)
             | Rewrite::EntersUnless { .. }

@@ -152,7 +152,8 @@ impl Amount {
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
             | Amount::Greatest(_, objects)
-            | Amount::Distinct(_, objects) => objects.walk(visit),
+            | Amount::Distinct(_, objects)
+            | Amount::AllCounters(objects) => objects.walk(visit),
             Amount::Times(_, amount)
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)

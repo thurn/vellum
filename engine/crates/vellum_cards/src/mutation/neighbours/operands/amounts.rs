@@ -206,6 +206,18 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, which)| (name, Amount::Count(leak(which))))
             .collect(),
+        // Every kind counted, against +1/+1 counters alone.
+        Amount::AllCounters(which) => {
+            let kind = vellum_card::CounterKind::PlusOne;
+            let mut out: Neighbours<Amount> =
+                vec![(format!("{kind:?} alone"), Amount::Counters(*which, kind))];
+            out.extend(
+                counted_objects(*which)
+                    .into_iter()
+                    .map(|(name, which)| (name, Amount::AllCounters(leak(which)))),
+            );
+            out
+        }
         Amount::Counters(which, kind) => {
             let mut out: Neighbours<Amount> = other_counters(kind)
                 .into_iter()

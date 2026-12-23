@@ -44,7 +44,7 @@ mod conditions;
 mod copies;
 mod costs;
 mod counter_triggers;
-pub use costs::{counter_payment, render_cost, render_cost_permanents};
+pub use costs::{counter_payment, render_cost, render_cost_permanents, render_counters_among};
 mod designations;
 mod devotion;
 mod dice;

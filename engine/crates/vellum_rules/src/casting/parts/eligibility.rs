@@ -17,7 +17,7 @@ use crate::table::GameTable;
 /// before paying (CR 601.2a), so it can't pay for itself.
 ///
 /// On the battlefield they are permanents the player controls, and untapped ones for a part
-/// that taps them ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183): "a
+/// that taps them, or ones with a counter of the kind for a part that removes it ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183): "a
 /// permanent that's already tapped can't be tapped to pay a cost"). Summoning sickness doesn't
 /// stop them: tapping them is a cost of this ability, not an ability of theirs with {T}
 /// (see CR 302.6). Elsewhere they are cards
@@ -55,6 +55,8 @@ pub(crate) fn candidates_through<L: Layout>(
                     && s.controller(slot) == player
                     && chosen.filter.matches_x(s, t, slot, player, &words, x)
                     && !(action == CostAction::Tap && s.object(slot).is_tapped())
+                    && super::among::removes(action)
+                        .is_none_or(|kind| s.counters_of(slot, kind) > L::Count::default())
             })
             .collect(),
         // The command zone keeps its own set, not one for each owner.
@@ -148,6 +150,10 @@ pub(in crate::casting) fn payable_through<L: Layout>(
                     && chosen.filter.matches_x(s, t, slot, player, &words, x)
             })
         }
+        Measure::Count(n) if let Some(kind) = super::among::removes(action) => {
+            let among = candidates_through(s, t, player, itself, action, chosen, words);
+            super::among::total(s, among, kind) >= u64::from(n)
+        }
         Measure::Count(n) | Measure::AtLeast(n) => {
             s.count_objects(candidates_through(
                 s, t, player, itself, action, chosen, words,
@@ -198,6 +204,7 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         ) => Purpose::ExileCost,
         (CostAction::ReturnToHand, Measure::Count(_)) => Purpose::ReturnToHandCost,
         (CostAction::Sacrifice, Measure::Count(_)) => Purpose::Sacrifice,
+        (CostAction::RemoveCounter(Some(_)), Measure::Count(_)) => Purpose::RemoveCountersAmong,
         (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,
         (CostAction::Tap | CostAction::PutCounters(..), Measure::Count(_)) => Purpose::Choose,
         (CostAction::Discard, Measure::Count(_)) => Purpose::Discard,

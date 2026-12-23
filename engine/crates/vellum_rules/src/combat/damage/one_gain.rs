@@ -63,7 +63,7 @@ impl<L: Layout> OneGain<L> {
         amount: L::Count,
     ) -> Result<(L::Count, Recipient<L>), Full> {
         let (dealt, to, _, lifelink) =
-            dealt_gaining::<L, false>(game, source, to, amount, false, false)?;
+            dealt_gaining::<L, false>(game, source, to, amount, false, false, None)?;
         if let Some(controller) = lifelink {
             let (_, total) = self.gain.get_or_insert((controller, L::Count::ZERO));
             *total = total.checked_add(dealt).ok_or_else(Full::here)?;

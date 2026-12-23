@@ -378,6 +378,10 @@ purposes! {
     Pair = "pair" => Pick,
     /// The creature to blight (CR 701.68a): to put the counters on, all on that one.
     Blight = "blight" => Pick,
+    /// The permanents a cost takes counters from, one counter for each pick and the same
+    /// permanent as often as it has one ("Remove two +1/+1 counters from among artifacts you
+    /// control", see CR 601.2h).
+    RemoveCountersAmong = "remove-counters-among" => Pick,
     /// Which alternative of a cost's "[A] or [B]" to pay; an answer is its index.
     CostChoice = "cost-choice" => Mode,
     /// The creature that becomes the player's Ring-bearer as the Ring tempts them

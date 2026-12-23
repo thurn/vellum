@@ -183,7 +183,8 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         | Node::Amount(
             Amount::Power(Objects::This)
             | Amount::Toughness(Objects::This)
-            | Amount::Counters(Objects::This, _),
+            | Amount::Counters(Objects::This, _)
+            | Amount::AllCounters(Objects::This),
         ) => Capability::ReadsSourceStats.bit(),
         Node::Filter(
             Filter::Stat {
@@ -206,7 +207,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         }
         Node::Players(Players::ControllerOf(Objects::TriggeredOn))
         | Node::Amount(
-            Amount::Power(Objects::TriggeredOn) | Amount::Toughness(Objects::TriggeredOn),
+            Amount::Power(Objects::TriggeredOn)
+            | Amount::Toughness(Objects::TriggeredOn)
+            | Amount::AllCounters(Objects::TriggeredOn),
         ) => Capability::ReadsTriggeringController.bit(),
         Node::PlacedCounter(kind) => counter_capabilities(kind),
         Node::Filter(_)

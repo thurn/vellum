@@ -268,7 +268,8 @@ vellum_card::bit_kinds! {
         /// An object being put into a zone (`vellum_card`'s `Replaced::PutInto`), or entering the
         /// battlefield (`Replaced::Enters`).
         Move,
-        /// Damage (`vellum_card`'s `Replaced::Damage` and `Replaced::DamageTo`).
+        /// Damage (`vellum_card`'s `Replaced::Damage`, `Replaced::DamageTo` and
+        /// `Replaced::DamageToThis`).
         Damage,
         /// A player beginning a turn (`vellum_card`'s `Replaced::BeginTurn`).
         BeginTurn,

@@ -110,6 +110,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::Counters(..)
+            | Amount::AllCounters(_)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
             | Amount::Most(..)

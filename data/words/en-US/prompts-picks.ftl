@@ -135,6 +135,12 @@ prompt-cost-choice-option = { $cost }
 prompt-blight =
     .title = Blight { $count }
 
+# Composed: the cost as Oracle text says it, each pick taking one counter. `$what` is the counters
+# and the permanents they come from ("two +1/+1 counters from among artifacts").
+prompt-remove-counters-among =
+    .title = Remove { $what } you control.
+    .unnamed = Remove counters from among permanents you control.
+
 # Composed: the recordings show no learn. Its actions are a modal spell's modes, each cut to half
 # the words of the action: reveal a Lesson card, discard a card to draw one, or do nothing.
 prompt-learn =

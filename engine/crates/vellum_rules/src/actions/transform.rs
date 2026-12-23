@@ -36,7 +36,9 @@ fn turned_face<L: Layout>(s: &State<L>, t: &GameTable, permanent: Permanent<L>) 
     let slot = permanent.slot();
     let printed = t.def(s.card_really_is(slot));
     let visible = s.copiable(slot);
-    if printed.shape != Shape::Transforming || visible.shape(t) != Shape::Transforming {
+    // A modal double-faced card is one too, as Miles Morales, whose ability transforms it.
+    let double_faced = |shape| matches!(shape, Shape::Transforming | Shape::Modal);
+    if !double_faced(printed.shape) || !double_faced(visible.shape(t)) {
         return None;
     }
     let face = match s.object(slot).face() {

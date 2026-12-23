@@ -20,6 +20,7 @@ use crate::game::Game;
 use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Queue, Small, Table};
+use crate::replacement::Prevented;
 use crate::replacement::event::{EventKind, Listens, Recipient, Sink};
 use crate::stack::trigger::damage::{CombatTotals, add_combat_dealt, match_combat_dealt};
 use crate::state::{
@@ -630,6 +631,7 @@ fn deal_keeping<L: Layout>(
     // [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
     let mut shielded = Bitboard::<L::Slot>::EMPTY;
     let shields = t.can(Capability::CounterReplacements);
+    let mut prevented = Prevented::while_replacing(s);
     sink.together();
     let dealt = assigned.iter().try_for_each(|a| {
         let Some(to) = a.to else { return Ok(()) };
@@ -647,6 +649,7 @@ fn deal_keeping<L: Layout>(
                 a.source_mult.get(),
                 true,
                 was,
+                prevented.as_mut(),
             )?,
             (true, true) => damage::dealt_stacked::<L, false>(
                 game,
@@ -656,13 +659,26 @@ fn deal_keeping<L: Layout>(
                 a.source_mult.get(),
                 true,
                 was,
+                prevented.as_mut(),
             )?,
-            (false, false) => {
-                damage::dealt_gaining::<L, true>(game, a.source, to, a.amount, true, was)?
-            }
-            (false, true) => {
-                damage::dealt_gaining::<L, false>(game, a.source, to, a.amount, true, was)?
-            }
+            (false, false) => damage::dealt_gaining::<L, true>(
+                game,
+                a.source,
+                to,
+                a.amount,
+                true,
+                was,
+                prevented.as_mut(),
+            )?,
+            (false, true) => damage::dealt_gaining::<L, false>(
+                game,
+                a.source,
+                to,
+                a.amount,
+                true,
+                was,
+                prevented.as_mut(),
+            )?,
         };
         if shields
             && now
@@ -685,6 +701,9 @@ fn deal_keeping<L: Layout>(
     let dealt = dealt.and_then(|()| tally.gain(&mut Game::new(s, t, sink)));
     sink.apart();
     dealt?;
+    if let Some(prevented) = prevented {
+        prevented.put(&mut Game::new(s, t, sink))?;
+    }
     tally.offer(s, t)?;
     if let Some(before) = lost_before {
         life_lost::announce(s, t, &before)?;

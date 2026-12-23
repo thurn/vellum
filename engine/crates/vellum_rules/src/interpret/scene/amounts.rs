@@ -341,6 +341,20 @@ impl<L: Layout> Scene<'_, L> {
                 |known| i64::from(known.mana_value),
             ),
             // See CR 608.2h: "if it's no longer in that zone ... the effect uses the object's
+            // last known information." An attacker that has left is read from the row kept
+            // as it left.
+            Amount::AllCounters(Objects::TriggeredOn) if self.triggered_on().is_none() => {
+                self.departed_triggered_on(|row| row.counters.total().to_i64())
+            }
+            Amount::AllCounters(Objects::This) if self.objects(Objects::This).is_empty() => {
+                self.departed_this(|row| row.counters.total().to_i64())
+            }
+            Amount::AllCounters(objects) => self.total(
+                *objects,
+                |scene, slot| scene.s.counters(slot).total().to_i64(),
+                |known| known.counters.total().to_i64(),
+            ),
+            // See CR 608.2h: "if it's no longer in that zone ... the effect uses the object's
             // last known information." A source that has left contributes zero to the live
             // count, so only then do we need to look for its saved counters.
             Amount::Counters(objects, kind) => match self.total(

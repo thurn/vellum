@@ -23,6 +23,7 @@ use crate::game::life;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
+use crate::replacement::Prevented;
 use crate::replacement::event::Recipient;
 use crate::state::{
     ChosenSource, Continuous, CounterKind, DelayedTrigger, Duration, ObjectRef, Shield,
@@ -65,13 +66,14 @@ pub fn deal<L: Layout>(
     amount: L::Count,
     combat: bool,
 ) -> Result<L::Count, Full> {
-    dealt(game, source, to, amount, combat, false).map(|(amount, ..)| amount)
+    dealt(game, source, to, amount, combat, false, None).map(|(amount, ..)| amount)
 }
 
 /// [`deal`], which also returns what was dealt the damage once replacement effects applied
 /// (one may have dealt it to another recipient), and whether a shield counter's prevention
 /// effect applied to it. `shielded` says one already removed a counter from the recipient for
-/// damage dealt at the same time ([`replacement::Damage::shielded`]).
+/// damage dealt at the same time ([`replacement::Damage::shielded`]), and `together` keeps the
+/// counters that preventing the damage of several sources puts ([`Prevented`]).
 #[inline]
 pub(crate) fn dealt<L: Layout>(
     game: &mut Game<'_, L>,
@@ -80,8 +82,9 @@ pub(crate) fn dealt<L: Layout>(
     amount: L::Count,
     combat: bool,
     shielded: bool,
+    together: Option<&mut Prevented<L>>,
 ) -> Result<(L::Count, Recipient<L>, bool), Full> {
-    dealt_gaining::<L, true>(game, source, to, amount, combat, shielded)
+    dealt_gaining::<L, true>(game, source, to, amount, combat, shielded, together)
         .map(|(amount, to, shielded, _)| (amount, to, shielded))
 }
 
@@ -97,6 +100,7 @@ pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
     amount: L::Count,
     combat: bool,
     shielded: bool,
+    together: Option<&mut Prevented<L>>,
 ) -> Result<Gained<L>, Full> {
     if amount.is_zero() {
         return Ok((L::Count::ZERO, to, shielded, None));
@@ -116,7 +120,7 @@ pub(crate) fn dealt_gaining<L: Layout, const GAIN: bool>(
         combat,
         shielded,
         ..
-    } = replacement::damage(game, proposal)?;
+    } = replacement::damage(game, proposal, together)?;
     if amount.is_zero() {
         return Ok((L::Count::ZERO, to, shielded, None));
     }
@@ -150,6 +154,7 @@ fn note_dealt_damage<L: Layout>(game: &mut Game<'_, L>, player: Seat) {
 /// damage, modifiers, and lifelink by `mult` in O(1) without splitting the attacking stack.
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_arguments, reason = "the parts of one damage event")]
 pub(crate) fn dealt_stacked<L: Layout, const GAIN: bool>(
     game: &mut Game<'_, L>,
     source: ObjectRef<L>,
@@ -158,11 +163,14 @@ pub(crate) fn dealt_stacked<L: Layout, const GAIN: bool>(
     mult: u64,
     combat: bool,
     shielded: bool,
+    together: Option<&mut Prevented<L>>,
 ) -> Result<Gained<L>, Full> {
     if per_token.is_zero() {
         return Ok((L::Count::ZERO, to, shielded, None));
     }
-    let (source, to, amount, combat, shielded) = if game.state().has_prevention_shields() {
+    let (source, to, amount, combat, shielded) = if game.state().has_prevention_shields()
+        || replacement::puts_counters(game.state(), game.table(), to)
+    {
         let proposed = stacks::scale_damage::<L>(per_token, mult);
         let replaced = replacement::damage(
             game,
@@ -174,6 +182,7 @@ pub(crate) fn dealt_stacked<L: Layout, const GAIN: bool>(
                 preventable: true,
                 shielded,
             },
+            together,
         )?;
         if replaced.amount.is_zero() {
             return Ok((L::Count::ZERO, replaced.to, replaced.shielded, None));
@@ -196,6 +205,7 @@ pub(crate) fn dealt_stacked<L: Layout, const GAIN: bool>(
                 preventable: true,
                 shielded,
             },
+            together,
         )?;
         if replaced.amount.is_zero() {
             return Ok((L::Count::ZERO, replaced.to, replaced.shielded, None));

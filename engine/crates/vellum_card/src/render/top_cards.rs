@@ -53,6 +53,7 @@ impl Ctx {
             | Amount::CreatureTypesOf(_)
             | Amount::AtMost(..)
             | Amount::Counters(..)
+            | Amount::AllCounters(_)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
             | Amount::Most(..)

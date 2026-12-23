@@ -646,6 +646,17 @@ impl Ctx {
         if std::mem::take(&mut self.may) {
             let who = self.player(player);
             prefix(&mut clauses, &format!("{who} may have "));
+        } else if player != Players::You
+            && clauses
+                .first()
+                .is_some_and(|first| first.starts_with("you may "))
+        {
+            // Another player chooses whether an instruction that names no player happens: "that
+            // player may put a +1/+1 counter on this creature".
+            let who = self.player(player);
+            if let Some(first) = clauses.first_mut() {
+                first.replace_range(.."you".len(), &who);
+            }
         } else if player == Players::You
             && let Some(subject) = super::clauses::subject_of(effect)
             && subject != Players::You

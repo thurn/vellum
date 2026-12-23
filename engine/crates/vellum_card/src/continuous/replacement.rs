@@ -292,6 +292,15 @@ impl Replacement {
         }
     }
 
+    /// "If damage would be dealt to [this permanent], prevent that damage and put that many
+    /// [kind] counters on it." (Anti-Venom, Horrifying Healer)
+    pub const fn prevents_damage_for_counters(kind: CounterKind) -> Replacement {
+        Replacement {
+            replaces: Replaced::DamageToThis,
+            rewrite: Rewrite::PreventAndAddCounters(kind),
+        }
+    }
+
     /// "If a source would deal damage to a permanent or player, it deals [N times] that damage
     /// to that permanent or player instead." (Furnace of Rath)
     pub const fn multiplies_damage(n: u8) -> Replacement {
@@ -384,6 +393,10 @@ pub enum Replaced {
     /// ([CR 615.1a](https://yawgatog.com/resources/magic-rules/#R6151a)): "Effects that use
     /// the word “prevent” are prevention effects."
     DamageTo(Players),
+    /// Damage any source would deal to the permanent with the ability: "If damage would be
+    /// dealt to [this permanent]", with [`Rewrite::PreventAndAddCounters`]
+    /// ([`Replacement::prevents_damage_for_counters`]).
+    DamageToThis,
     /// One or more tokens an effect would create under the control of `players`, "you" being
     /// the permanent's controller
     /// ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): "Effects that use the
@@ -527,6 +540,16 @@ pub enum Rewrite {
     /// Prevents all of the damage ([`Replaced::DamageTo`]): "Prevent all damage that would be
     /// dealt to you." Damage that can't be prevented is still dealt (see CR 615.12).
     PreventAll,
+    /// Prevents all of the damage ([`Replaced::DamageToThis`]) and puts that many counters of
+    /// this kind on the permanent with the ability ([CR 615.5]): "Some prevention effects also
+    /// include an additional effect, which may refer to the amount of damage that was prevented.
+    /// The prevention takes place at the time the original event would have happened; the rest
+    /// of the effect takes place immediately afterward." Damage that several sources deal at the
+    /// same time is prevented as one event, so one total of counters is put. Damage that can't
+    /// be prevented is dealt, and the counters are put all the same (see CR 615.12).
+    ///
+    /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
+    PreventAndAddCounters(CounterKind),
     /// Madness's discard ([`Replaced::Discarded`]): the card is discarded but put into exile
     /// rather than its owner's graveyard, and madness's triggered ability triggers
     /// ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)): "that player
@@ -769,6 +792,7 @@ impl ChosenKind {
             | Purpose::KeepByType
             | Purpose::TakeByType
             | Purpose::Blight
+            | Purpose::RemoveCountersAmong
             | Purpose::CostChoice => None,
         }
     }

@@ -140,7 +140,9 @@ pub enum CostAction {
     Reveal,
     /// "Remove a [kind] counter from" it, or with no kind "Remove a counter from" it, as Loch
     /// Mare's and Flitterwing Nuisance's: a counter of any kind, which its player chooses as
-    /// they pay where it has more than one kind (CR 601.2h).
+    /// they pay where it has more than one kind (CR 601.2h). Of chosen permanents, one counter
+    /// for each pick, and the same permanent may be picked again
+    /// ([`CostPart::remove_counters_among`]).
     RemoveCounter(Option<CounterKind>),
     /// Return a permanent to its owner's hand.
     ReturnToHand,

@@ -131,6 +131,15 @@ pub(super) fn counter_rewrites(
                 );
             }
         }
+        Rewrite::PreventAndAddCounters(kind) => {
+            for (name, other) in operands::counters(kind) {
+                push(
+                    Kind::PlacedCounter,
+                    name,
+                    Rewrite::PreventAndAddCounters(other),
+                );
+            }
+        }
         Rewrite::MayAddCounter { kind, otherwise } => {
             for (name, other) in operands::counters(kind) {
                 push(

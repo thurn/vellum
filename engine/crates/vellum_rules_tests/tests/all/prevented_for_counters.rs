@@ -1,0 +1,142 @@
+//! "If damage would be dealt to [this permanent], prevent that damage and put that many +1/+1
+//! counters on it" ([CR 615.5]): "Some prevention effects also include an additional effect,
+//! which may refer to the amount of damage that was prevented." Damage of several sources at
+//! once is one event with one total, and the counters are put for damage that can't be
+//! prevented too (see CR 615.12).
+//!
+//! [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
+
+use vellum_card::phrases::creature_you_control;
+use vellum_card::prelude::{Governed, RuleChange, When, card};
+use vellum_card::{Replacement, Rewrite};
+
+use super::LAND;
+use super::cast::Game;
+use crate::facade::card::{Ability, CardDef, Face, Players, Types};
+use crate::facade::ids::Slot;
+use crate::facade::state::{CounterKind, Zone};
+use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile, TurnStep};
+
+const fn creature(power: i8, toughness: i8) -> Face {
+    Face {
+        types: Types::CREATURE,
+        power: Some(power),
+        toughness: Some(toughness),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }
+}
+
+const fn enchantment(abilities: &'static [Ability]) -> Face {
+    Face {
+        types: Types::ENCHANTMENT,
+        has_mana_cost: true,
+        abilities,
+        ..Face::EMPTY
+    }
+}
+
+static ABSORBER: CardDef = card(
+    "Test Absorber",
+    &[Face {
+        abilities: &[Ability::replacing(
+            &Replacement::prevents_damage_for_counters(CounterKind::PlusOne),
+        )],
+        ..creature(1, 4)
+    }],
+);
+static BEAR: CardDef = card("Test Bear", &[creature(2, 2)]);
+static OGRE: CardDef = card("Test Ogre", &[creature(3, 3)]);
+/// "If one or more +1/+1 counters would be put on a creature you control, that many plus one
+/// +1/+1 counters are put on it instead."
+static SCALES: CardDef = card(
+    "Test Scales",
+    &[enchantment(&[Ability::replacing(
+        &Replacement::counters_put(
+            &creature_you_control(),
+            Some(CounterKind::PlusOne),
+            false,
+            Rewrite::Plus(1),
+        ),
+    )])],
+);
+/// "Damage can't be prevented."
+static UNPREVENTABLE: CardDef = card(
+    "Test Unpreventable Damage",
+    &[enchantment(&[Ability::rule_change(&RuleChange {
+        players: Players::EachPlayer,
+        what: Governed::PreventDamage,
+        when: When::Never,
+    })])],
+);
+
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &ABSORBER, &BEAR, &OGRE, &SCALES, &UNPREVENTABLE]);
+const DECK: &Decklist = &[
+    (20, LAND.name),
+    (2, ABSORBER.name),
+    (2, BEAR.name),
+    (2, OGRE.name),
+    (1, SCALES.name),
+    (1, UNPREVENTABLE.name),
+];
+
+/// A Test Absorber of the starting player's attacks and a Test Bear and a Test Ogre block it,
+/// with `others` on the starting player's battlefield. Returns the game after combat.
+fn blocked_by_two(others: &[&'static str]) -> (Game, Slot) {
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    for name in others {
+        g.give(g.me, name, Zone::Battlefield);
+    }
+    let absorber = g.give(g.me, ABSORBER.name, Zone::Battlefield);
+    let blockers = [BEAR.name, OGRE.name].map(|name| g.give(g.them, name, Zone::Battlefield));
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    g.at(g.me, TurnStep::BeginningOfCombat);
+    let mut declared = false;
+    let mut blocking = blockers.into_iter();
+    loop {
+        let d = g.decide();
+        if g.s.turn().step() == TurnStep::PostcombatMain && g.s.stack().is_empty() {
+            return (g, absorber);
+        }
+        match d.kind {
+            DecisionKind::Attacker if !declared => {
+                declared = true;
+                g.pick(Opt::attack(absorber));
+            }
+            DecisionKind::Attacker => g.pick(Opt::Done),
+            DecisionKind::Blocker => match blocking.next() {
+                Some(blocker) => g.pick(Opt::Block(blocker)),
+                None => g.pick(Opt::Done),
+            },
+            DecisionKind::BlockTarget => g.pick_object(absorber),
+            _ => g.choose(Choice(0)),
+        }
+    }
+}
+
+fn plus_ones(g: &Game, slot: Slot) -> u8 {
+    g.s.counters_of(slot, CounterKind::PlusOne)
+}
+
+#[test]
+fn the_damage_of_two_blockers_is_one_total() {
+    let (g, absorber) = blocked_by_two(&[]);
+    assert_eq!(g.s.object(absorber).zone(), Zone::Battlefield);
+    assert_eq!(g.s.object(absorber).damage(), 0);
+    assert_eq!(plus_ones(&g, absorber), 5);
+}
+
+#[test]
+fn a_replacement_of_counters_applies_once_to_the_total() {
+    let (g, absorber) = blocked_by_two(&[SCALES.name]);
+    assert_eq!(plus_ones(&g, absorber), 6, "2 + 3, plus one");
+}
+
+#[test]
+fn damage_that_cant_be_prevented_is_dealt_and_counted() {
+    let (g, absorber) = blocked_by_two(&[UNPREVENTABLE.name]);
+    assert_eq!(g.s.object(absorber).zone(), Zone::Battlefield);
+    assert_eq!(g.s.object(absorber).damage(), 5);
+    assert_eq!(plus_ones(&g, absorber), 5);
+}

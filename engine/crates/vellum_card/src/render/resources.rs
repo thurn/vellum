@@ -185,6 +185,9 @@ impl Ctx {
             Amount::Fixed(n) => symbol(kind).repeat(usize::from(n)),
             // "If the creature ... is dealt excess damage this way, add that much {R}."
             Amount::ExcessDamage(_) if c.excess_named => format!("that much {}", symbol(kind)),
+            Amount::AllCounters(on) => {
+                format!("{} for each counter on {}", symbol(kind), c.objects(*on))
+            }
             other @ (Amount::X
             | Amount::ThatMany
             | Amount::Carried
@@ -267,6 +270,7 @@ impl Ctx {
             | Amount::CreatureTypesOf(_)
             | Amount::AtMost(..)
             | Amount::Counters(..)
+            | Amount::AllCounters(_)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
             | Amount::Most(..)
@@ -337,6 +341,7 @@ impl Ctx {
                         | Amount::CreatureTypesOf(_)
                         | Amount::AtMost(..)
                         | Amount::Counters(..)
+                        | Amount::AllCounters(_)
                         | Amount::Life(_)
                         | Amount::Most(..)
                         | Amount::Fewest(..)
@@ -492,6 +497,13 @@ impl Ctx {
             (Amount::Counters(on, counter), [kind]) => {
                 format!("{} {}", symbol(*kind), self.for_each_counter(on, counter))
             }
+            (Amount::AllCounters(on), [kind]) => {
+                format!(
+                    "{} for each counter on {}",
+                    symbol(*kind),
+                    self.objects(*on)
+                )
+            }
             // Every choice of one color, as "X mana of any one color, where X is ...".
             (other, _) if term.uniform && bits == 0b1_1111 => {
                 format!("X mana of any one color, where X is {}", self.amount(other))
@@ -544,6 +556,7 @@ impl Ctx {
                 | Amount::CreatureTypesOf(_)
                 | Amount::AtMost(..)
                 | Amount::Counters(..)
+                | Amount::AllCounters(_)
                 | Amount::PlayerCounters(..)
                 | Amount::Life(_)
                 | Amount::Most(..)
@@ -623,6 +636,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::CreatureTypesOf(_)
             | Amount::AtMost(..)
             | Amount::Counters(..)
+            | Amount::AllCounters(_)
             | Amount::Life(_)
             | Amount::Most(..)
             | Amount::Fewest(..)

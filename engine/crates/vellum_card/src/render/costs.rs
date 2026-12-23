@@ -340,6 +340,10 @@ impl Ctx {
         if let CostAction::PutCounters(kind, n) = action {
             return self.put_counters(kind, n, chosen);
         }
+        if let CostAction::RemoveCounter(Some(kind)) = action {
+            let counters = self.counters_among(kind, chosen)?;
+            return Some(format!("remove {counters} you control"));
+        }
         let verb = match action {
             CostAction::Tap => "tap",
             CostAction::Untap => "untap",
@@ -415,6 +419,21 @@ impl Ctx {
             format!("{} {} counters", number(n), kind.name())
         };
         Some(format!("put {counters} on {things} you control"))
+    }
+
+    /// "two +1/+1 counters from among artifacts".
+    fn counters_among(&mut self, kind: CounterKind, chosen: Chosen) -> Option<String> {
+        let Measure::Count(n) = chosen.measure else {
+            return None;
+        };
+        let counters = counted(
+            n,
+            &format!("{} counter", kind.name()),
+            &format!("{} counters", kind.name()),
+        );
+        let permanents = self.noun(chosen.filter, Kind::Permanent);
+        let permanents = permanents.plural(Kind::Permanent);
+        Some(format!("{counters} from among {permanents}"))
     }
 
     fn chosen_things(&mut self, chosen: Chosen, kind: Kind) -> Option<String> {
@@ -512,6 +531,16 @@ pub(super) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
 /// A cost as Oracle text writes it: "{2}, {T}", "Sacrifice three creatures", "Pay 3 life".
 pub fn render_cost(cost: &Cost) -> String {
     Ctx::bare(AbilityKind::Spell).cost_text(cost)
+}
+
+/// The counters a cost removes from among its player's permanents, without saying whose they
+/// are: "two +1/+1 counters from among artifacts". Read through text changes.
+pub fn render_counters_among(kind: CounterKind, chosen: Chosen, words: &Words) -> Option<String> {
+    let mut ctx = Ctx {
+        words: *words,
+        ..Ctx::bare(AbilityKind::Spell)
+    };
+    ctx.counters_among(kind, chosen)
 }
 
 /// What a battlefield cost chooses, with its article or count, read through text changes.

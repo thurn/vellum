@@ -59,6 +59,12 @@ pub(super) fn replacement(event: Replaced) -> Vec<Recipe> {
         ],
         // Damage to a player: a burn spell, or an attack by either side.
         Replaced::DamageTo(_) => vec![Recipe::DamagePlayer, Recipe::Attack(P0), Recipe::Attack(P1)],
+        // Damage to the card itself: a burn spell, or combat with the card in it.
+        Replaced::DamageToThis => vec![
+            Recipe::DamageCreature,
+            Recipe::Attack(P0),
+            Recipe::Attack(P1),
+        ],
         Replaced::Tokens { .. } => vec![Recipe::CreateTokens(P0), Recipe::CreateTokens(P1)],
         // A planeswalker entering puts its loyalty counters on it by an effect.
         Replaced::Counters { .. } => vec![Recipe::CastPlaneswalker],

@@ -1,0 +1,116 @@
+//! Paying a cost that removes counters of one kind from among permanents its player controls
+//! ([`CostPart::remove_counters_among`]), as Iron Spider, Stark Upgrade's "Remove two +1/+1
+//! counters from among artifacts you control". Each pick of a permanent takes one counter from
+//! it, and it is offered again while it has another, so one permanent may supply them all.
+//! It is asked in the step that pays a part one choice at a time ([`CastStep::Objects`]), whose
+//! `left` counts the counters still to remove. With one way to pay, nothing is asked.
+//!
+//! Implements: none. Pays a part as the enclosing module does (see CR 601.2h).
+
+use vellum_kernel::{Number as _, UnsignedNumber as _};
+
+use super::{
+    Bitboard, CastStep, Casting, CostAction, CostPart, CounterKind, Full, GameTable, Layout,
+    PayingObjects, Pending, Sink, State, candidates_through, itself, part_at, step, top,
+};
+use crate::card::Words;
+use crate::game::Game;
+use crate::layout::Queue as _;
+use crate::zones::counters;
+
+/// The kind of counter `action` takes from the permanents chosen for it, if it takes any.
+pub(super) fn removes(action: CostAction) -> Option<CounterKind> {
+    if let CostAction::RemoveCounter(Some(kind)) = action {
+        Some(kind)
+    } else {
+        None
+    }
+}
+
+/// How many counters of `kind` the permanents `among` have together ([CR 118.3]): "A player
+/// can't pay a cost without having the necessary resources to pay it fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+pub(super) fn total<L: Layout>(s: &State<L>, among: Bitboard<L::Slot>, kind: CounterKind) -> u64 {
+    s.sum_objects(among, |slot| {
+        s.counters_of(slot, kind).to_i64().unsigned_abs()
+    })
+}
+
+/// Pays what is left of the part at `index`, `left` counters, or asks for the permanent the
+/// next one comes from. Returns whether it asked.
+///
+/// Where one permanent alone has counters of the kind, or all of them together have no more
+/// than are left, there is one way to pay and every counter goes at once.
+pub(super) fn pay_or_ask<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    mut c: Casting<L>,
+    index: u8,
+    mut left: u8,
+) -> Result<bool, Full> {
+    let entry = top(s);
+    let Some(CostPart::Chosen(action, chosen)) = part_at(t, entry, index) else {
+        unreachable!("a part paid with counters");
+    };
+    let Some(kind) = removes(*action) else {
+        unreachable!("a part paid with counters");
+    };
+    let words: Words = s.entry_words(entry);
+    let among = candidates_through(s, t, c.player, itself(entry), *action, chosen, words);
+    let one_payment = among.count() < 2 || total(s, among, kind) <= u64::from(left);
+    if left > 0 && !one_payment {
+        c.step = CastStep::Objects(PayingObjects::start(index, left));
+        s.ask(Pending::Casting(c));
+        return Ok(true);
+    }
+    for slot in s.in_game_order(t, among)?.iter().copied() {
+        while left > 0 && s.counters_of(slot, kind) > L::Count::ZERO {
+            // One of a stack of identical tokens has its own share of the counters.
+            let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+            let has = s.counters_of(one, kind).to_u64();
+            let n = u8::try_from(has).map_or(left, |has| has.min(left));
+            take(s, t, sink, one, kind, n)?;
+            left -= n;
+            if one == slot {
+                break;
+            }
+        }
+    }
+    Ok(false)
+}
+
+/// Removes `n` counters of `kind` from the permanent in `slot`, in one event.
+fn take<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    kind: CounterKind,
+    n: u8,
+) -> Result<(), Full> {
+    let object = s.object_ref(slot);
+    counters::remove_from_object(&mut Game::new(s, t, sink), object, kind, n.into())
+}
+
+/// Applies an answer: one counter leaves the permanent chosen, and the rest of the part is paid
+/// or asked for.
+pub(super) fn perform<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    c: Casting<L>,
+    kind: CounterKind,
+    slot: L::Slot,
+) -> Result<(), Full> {
+    let paying = step(&c);
+    let one = crate::zones::tokens::stack::split_one(s, sink, slot)?;
+    take(s, t, sink, one, kind, 1)?;
+    // The filter is read of the permanents as they are now, without the counter.
+    crate::continuous::layers::refresh(s, t, sink)?;
+    if pay_or_ask(s, t, sink, c, paying.part, paying.left - 1)? {
+        return Ok(());
+    }
+    super::pay(s, t, sink, c, paying.part + 1)
+}

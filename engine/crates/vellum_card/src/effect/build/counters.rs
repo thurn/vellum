@@ -44,7 +44,19 @@ pub const fn remove_all_counters(objects: Objects) -> Effect {
 
 /// [`Effect::DoubleCounters`]: "double the number of [kind] counters on [objects]".
 pub const fn double_counters(objects: Objects, kind: CounterKind) -> Effect {
-    Effect::DoubleCounters { objects, kind }
+    Effect::DoubleCounters {
+        objects,
+        kind: Some(kind),
+    }
+}
+
+/// [`Effect::DoubleCounters`] of every kind: "double the number of each kind of counter on
+/// [objects]".
+pub const fn double_each_kind_of_counter(objects: Objects) -> Effect {
+    Effect::DoubleCounters {
+        objects,
+        kind: None,
+    }
 }
 
 /// [`Effect::MoveCounter`]: "move a [kind] counter from [from] onto [to]"
