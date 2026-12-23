@@ -1,7 +1,6 @@
 //! A permanent's copy effect as it arrives, and the ability its choice makes trigger.
 //!
-//! Implements: none. Starts the copy that [`crate::replacement`] chose, and queues the trigger
-//! that [`crate::stack::delayed_triggers`] defines.
+//! Implements: none. Starts the copy chosen as the permanent entered.
 
 use vellum_kernel::Number as _;
 use vellum_kernel::event::{EntersAs, LinkedCopy, Sink};
