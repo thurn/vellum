@@ -289,3 +289,46 @@ fn a_permanent_that_left_puts_its_counters_on_a_target() {
          you control."
     );
 }
+
+/// Azorius Keyrune, and Awakener Druid's effect on a target Forest.
+#[test]
+fn a_permanent_that_becomes_a_new_creature_type_is_one_sentence() {
+    static KEYRUNE: [Ability; 1] = [Ability::spell().effect(&modify(
+        this(),
+        &[
+            Modification::SetBasePt(&Amount::Fixed(2), &Amount::Fixed(2)),
+            Modification::SetColors(Colors::WHITE.union(Colors::BLUE)),
+            Modification::AddKeywords(Keywords::FLYING),
+            Modification::AddTypes(Types::ARTIFACT.union(Types::CREATURE)),
+            Modification::SetSubtype(Subtype::Bird),
+        ],
+        Duration::EndOfTurn,
+    ))];
+    static DRUID: [Ability; 1] = [Ability::spell()
+        .target(&TargetSpec::permanent(Filter::Subtype(Subtype::Forest)))
+        .effect(&sequence(&[
+            modify(
+                target(),
+                &[
+                    Modification::SetBasePt(&Amount::Fixed(4), &Amount::Fixed(5)),
+                    Modification::AddTypes(Types::CREATURE),
+                    Modification::SetSubtype(Subtype::Treefolk),
+                ],
+                Duration::EndOfTurn,
+            ),
+            modify(
+                target(),
+                &[Modification::AddTypes(Types::LAND)],
+                Duration::EndOfTurn,
+            ),
+        ]))];
+    assert_eq!(
+        text(Types::ARTIFACT, &KEYRUNE),
+        "This artifact becomes a 2/2 white and blue Bird artifact creature with flying until \
+         end of turn."
+    );
+    assert_eq!(
+        text(Types::INSTANT, &DRUID),
+        "Target Forest becomes a 4/5 Treefolk creature until end of turn. It's still a land."
+    );
+}

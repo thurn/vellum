@@ -545,9 +545,14 @@ impl Ctx {
                 modifications,
                 duration,
             } => {
-                if let Some(text) = self.animate_land(objects, modifications) {
+                if let Some((text, still_land)) = self.animate(objects, modifications) {
+                    let still = if still_land {
+                        ". It's still a land"
+                    } else {
+                        ""
+                    };
                     return vec![format!(
-                        "{text}{}. It's still a land",
+                        "{text}{}{still}",
                         duration_suffix(duration, &self.this)
                     )];
                 }

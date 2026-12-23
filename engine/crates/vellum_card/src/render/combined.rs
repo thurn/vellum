@@ -124,6 +124,30 @@ impl Ctx {
         previous: Option<&Effect>,
         effect: &Effect,
     ) -> Vec<String> {
+        // "It's still a land": the land that just became a creature keeps its own type
+        // (CR 205.1b: "all the object's prior card types, supertypes, and subtypes are
+        // retained").
+        if let (
+            Some(Effect::Modify {
+                objects: animated,
+                modifications,
+                duration: lasting,
+            }),
+            Effect::Modify {
+                objects,
+                modifications: [Modification::AddTypes(kept)],
+                duration,
+            },
+        ) = (previous, effect)
+            && animated == objects
+            && lasting == duration
+            && *kept == Types::LAND
+            && modifications
+                .iter()
+                .any(|m| matches!(m, Modification::AddTypes(set) if set.contains(Types::CREATURE)))
+        {
+            return vec!["it's still a land".to_owned()];
+        }
         if let (
             Some(Effect::Untap(Objects::This)),
             Effect::Modify {

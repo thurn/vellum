@@ -9,7 +9,8 @@ from typing import Any
 
 import pytest
 
-from vellum_tools import phase_draft
+from vellum_tools import phase_draft, render_diff
+from vellum_tools.phase_draft import shapes
 from vellum_tools.phase_draft.build import Build
 from vellum_tools.phase_draft.registry import GRANTED_KEYWORDS
 
@@ -328,3 +329,87 @@ def test_a_permanent_duration_in_text_that_states_one_is_refused() -> None:
     with pytest.raises(phase_draft.Unsupported) as raised:
         phase_draft.ability(value)
     assert raised.value.node_kind == "duration:Permanent"
+
+
+def drafted(name: str) -> str:
+    raw = copy.deepcopy(CARDS[name])
+    build = Build()
+    if "mode" in raw:
+        # Phase's envelope fields are stripped first, as the drafter does.
+        context = render_diff.context_of(name, [name], False)
+        (trigger,) = shapes.card({"triggers": [raw]}, [], context)["triggers"]
+        (ability,) = phase_draft.triggers.abilities(trigger, build)
+    else:
+        ability = phase_draft.ability(raw, build)
+    return ability.expression()
+
+
+def set_creature(effects: str) -> str:
+    return f"modify(this(), &[{effects}], Duration::EndOfTurn)"
+
+
+def test_a_new_creature_type_replaces_the_old_ones() -> None:
+    assert drafted("Azorius Keyrune") == (
+        'Ability::activated(Cost::mana(mana("{W}{U}"))).effect(&'
+        + set_creature(
+            "Modification::SetBasePt(&Amount::Fixed(2), &Amount::Fixed(2)), "
+            "Modification::SetColors(Colors::WHITE.union(Colors::BLUE)), "
+            "Modification::AddKeywords(Keywords::FLYING), "
+            "Modification::AddTypes(Types::ARTIFACT.union(Types::CREATURE)), "
+            "Modification::SetSubtype(Subtype::Bird)"
+        )
+        + ")"
+    )
+    assert drafted("Mishra's Factory") == (
+        'Ability::activated(Cost::mana(mana("{1}"))).effect(&'
+        + set_creature(
+            "Modification::SetBasePt(&Amount::Fixed(2), &Amount::Fixed(2)), "
+            "Modification::AddTypes(Types::ARTIFACT.union(Types::CREATURE)), "
+            "Modification::SetSubtype(Subtype::AssemblyWorker)"
+        )
+        + ")"
+    )
+
+
+def test_a_forest_stays_a_treefolk_while_its_source_remains() -> None:
+    until = "Duration::WhileSource(SourceBound::REMAINS)"
+    assert drafted("Awakener Druid") == (
+        "Ability::triggered(&Trigger::ENTERS).target(&TargetSpec::one("
+        "TargetKind::Permanent, Filter::Subtype(Subtype::Forest))).effect(&sequence(&["
+        "modify(target(), &[Modification::SetBasePt(&Amount::Fixed(4), "
+        "&Amount::Fixed(5)), Modification::SetColors(Colors::GREEN), "
+        "Modification::AddTypes(Types::CREATURE), "
+        f"Modification::SetSubtype(Subtype::Treefolk)], {until}), "
+        f"modify(target(), &[Modification::AddTypes(Types::LAND)], {until})]))"
+    )
+
+
+def test_a_second_new_creature_type_does_not_replace_the_first() -> None:
+    raw: Any = copy.deepcopy(CARDS["Mishra's Factory"])
+    modifications = raw["effect"]["static_abilities"][0]["modifications"]
+    modifications.append({"type": "AddSubtype", "subtype": "Construct"})
+    assert (
+        "Modification::SetSubtype(Subtype::AssemblyWorker), "
+        "Modification::AddSubtype(Subtype::Construct)"
+    ) in phase_draft.ability(raw, Build()).expression()
+
+
+@pytest.mark.parametrize(
+    ("change", "kind"),
+    [
+        ("another set", "RemoveAllSubtypes.set"),
+        ("no new type", "RemoveAllSubtypes@alone"),
+    ],
+)
+def test_a_removal_that_no_set_creature_type_says_is_refused(
+    change: str, kind: str
+) -> None:
+    raw: Any = copy.deepcopy(CARDS["Mishra's Factory"])
+    modifications = raw["effect"]["static_abilities"][0]["modifications"]
+    if change == "another set":
+        modifications[-2]["set"] = "Land"
+    else:
+        del modifications[-1]
+    with pytest.raises(phase_draft.Unsupported) as error:
+        phase_draft.ability(raw, Build())
+    assert error.value.node_kind == kind
