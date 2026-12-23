@@ -40,9 +40,7 @@ def rejected(card: str) -> str:
         ("circle of protection: artifacts", "you()", "Types(Types::ARTIFACT)"),
     ],
 )
-def test_the_next_time_is_a_chosen_source(
-    card: str, players: str, source: str
-) -> None:
+def test_the_next_time_is_a_chosen_source(card: str, players: str, source: str) -> None:
     assert draft(card).endswith(
         f".effect(&Effect::PreventDamage {{ to: Recipients::Players({players}), "
         f"prevention: Prevention::NextTime, from: Some(&Filter::{source}), "
