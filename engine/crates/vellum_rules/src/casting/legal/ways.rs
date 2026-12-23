@@ -5,7 +5,7 @@
 use vellum_card::{Governed, PermitStatus, When};
 
 use crate::bitboard::Bitboard;
-use crate::card::{CardDef, CastingOption, Castings, Face, FaceIx, OptionKind};
+use crate::card::{CardDef, CastingOption, Castings, Face, FaceIx, ManaCost, OptionKind};
 use crate::continuous::rule_change;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -24,7 +24,9 @@ mod printed;
 use granted::Granted;
 pub(in crate::casting) use granted::hit_granted;
 pub(in crate::casting) use printed::use_self_graveyard_permission;
-use printed::{printed_graveyard_sources, printed_graveyard_ways, self_graveyard_permission};
+use printed::{
+    only_mayhem, printed_graveyard_sources, printed_graveyard_ways, self_graveyard_permission,
+};
 
 /// How `player` may cast one card now, apart from its face's own options: for free during a
 /// resolution, under a flashback permission, under another permission or from their hand,
@@ -639,6 +641,32 @@ pub fn castable_from_graveyard<L: Layout>(
         cards |= land::self_permitted_lands(s, t, player);
     }
     cards
+}
+
+/// The face and the mayhem cost that the card in `slot` of a graveyard would be cast for by the
+/// player who discarded it this turn, when they may cast it now and mayhem is the only way
+/// (see CR 702.187b). A permission or an effect that lets them cast it otherwise is another
+/// way. Only a game with [`Capability::Mayhem`] comes here.
+#[cold]
+#[inline(never)]
+pub(in crate::casting) fn only_for_mayhem<'t, L: Layout>(
+    s: &State<L>,
+    t: &'t GameTable,
+    slot: L::Slot,
+) -> Option<(Seat, &'t Face, ManaCost)> {
+    let player = s.discarded_this_turn_by(slot)?;
+    let granted = |granted| s.reaches_elsewhere() && granted::has(s, t, player, slot, granted);
+    let (face, cost) = only_mayhem(s, t, slot, granted(Granted::Mayhem))?;
+    let otherwise = s
+        .cast_permissions()
+        .any(|p| p.terms.player == player && p.card.slot == slot)
+        || granted(Granted::Escape)
+        || granted(Granted::Retrace)
+        || t.can(Capability::CastsFromGraveyard)
+            && graveyard::sources(s, t, player).contains(slot)
+            && graveyard::permitter(s, t, player, face, 0).is_some();
+    (!otherwise && castable_from_graveyard(s, t, player).contains(slot))
+        .then_some((player, face, cost))
 }
 
 /// At the minimum X, a mana-value discount may still be unavailable (see CR 202.3e).

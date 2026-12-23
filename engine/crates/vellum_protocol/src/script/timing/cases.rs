@@ -187,6 +187,19 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
                 Some("opponent exile from hand")
             }
             (ZoneName::Library, ZoneName::Graveyard) if *why == Why::Mill => Some("mill"),
+            // The discard lets its owner cast or play the card from the graveyard, as mayhem
+            // does, so it flies on to the end of the hand fan instead of the pile.
+            (ZoneName::Hand, ZoneName::Graveyard)
+                if object.castable_from_graveyard
+                    && matches!(why, Why::Discard | Why::RandomDiscard) =>
+            {
+                Some("discard to the fan")
+            }
+            // The permission to cast it from the graveyard has ended, as mayhem's does with the
+            // turn, so it leaves the hand fan for the pile.
+            (ZoneName::Graveyard, ZoneName::Graveyard) if !object.castable_from_graveyard => {
+                Some("fan to the graveyard")
+            }
             (ZoneName::Hand, ZoneName::Graveyard) => {
                 // In a shared-deck game, a card in the shared graveyard carries a fixed side
                 // regardless of who discarded it, so read the side from the hand it left when

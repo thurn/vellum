@@ -680,6 +680,11 @@
       "recording": "zuko-exiled-prince/firebending-mana-is-lost-in-the-second-main-phase",
       "at": "end",
       "shows": "Floating mana kept until end of combat is drawn in gold."
+    },
+    "A card discarded with mayhem": {
+      "recording": "mayhem-discard",
+      "at": "prompt:3",
+      "shows": "card \"Raging Goblinoids\" hand.yours"
     }
   }
 }

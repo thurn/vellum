@@ -25,6 +25,10 @@ use crate::facade::{CardTable, Choice, DecisionKind, Decklist, GameTable, Opt, P
 use vellum_kernel::format::Format;
 
 const MAYHEM: CastingOption = CastingOption::keyed(CostKeyword::Mayhem, ManaCost::generic(1));
+const FLASHBACK: CastingOption = CastingOption::Flashback {
+    cost: ManaCost::generic(2),
+    parts: &[],
+};
 
 /// A 2/2 creature that costs {4}, with "Mayhem {1}".
 static GOBLIN: CardDef = vellum_card::card(
@@ -47,6 +51,19 @@ static BOLT: CardDef = vellum_card::card(
         types: Types::INSTANT,
         cost: ManaCost::generic(4),
         casting: &[MAYHEM],
+        abilities: &[Ability::spell().effect(&gain_life(you(), 1))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// An instant that costs {4}, with "You gain 1 life.", "Mayhem {1}" and "Flashback {2}".
+static BOTH: CardDef = vellum_card::card(
+    "Test Mayhem Flashback",
+    &[Face {
+        types: Types::INSTANT,
+        cost: ManaCost::generic(4),
+        casting: &[MAYHEM, FLASHBACK],
         abilities: &[Ability::spell().effect(&gain_life(you(), 1))],
         has_mana_cost: true,
         ..Face::EMPTY
@@ -153,12 +170,14 @@ static PLAYED: CardDef = vellum_card::card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &GOBLIN, &BOLT, &OUTLET, &MILL, &ENGINE, &GRANTER, &DISCOUNT, &COSTLESS, &GAIN, &PLAYED,
+    &LAND, &GOBLIN, &BOLT, &BOTH, &OUTLET, &MILL, &ENGINE, &GRANTER, &DISCOUNT, &COSTLESS, &GAIN,
+    &PLAYED,
 ]);
 const DECK: &Decklist = &[
     (40, "Test Land"),
     (2, "Test Mayhem Goblin"),
     (2, "Test Mayhem Bolt"),
+    (2, "Test Mayhem Flashback"),
     (2, "Test Mayhem Outlet"),
     (2, "Test Mayhem Mill"),
     (1, "Test Mayhem Engine"),
@@ -234,6 +253,44 @@ fn a_card_discarded_this_turn_is_cast_for_its_mayhem_cost() {
     assert_eq!(g.s.object(goblin).zone(), Zone::Stack);
     g.pass_both();
     assert_eq!(g.s.object(goblin).zone(), Zone::Battlefield);
+}
+
+/// The card shows its mayhem cost only while its owner may cast it for that cost.
+#[test]
+fn a_discarded_card_shows_its_mayhem_cost_while_it_may_be_cast() {
+    let (mut g, bolt) = discarded(BOLT.name);
+    let cost = |g: &Game| vellum_rules::cost_in_hand(&g.s, &g.t, bolt);
+    assert_eq!(cost(&g), Some(ManaCost::generic(1).map_generic(u64::from)));
+    let turn = g.s.turn().number();
+    while g.s.turn().number() == turn {
+        g.decide();
+        g.choose(Choice(0));
+    }
+    assert_eq!(cost(&g), None);
+}
+
+/// A card that prints flashback too could be cast either way, so it shows its printed cost.
+#[test]
+fn a_card_with_another_way_out_of_the_graveyard_shows_its_printed_cost() {
+    let (mut g, both) = discarded(BOTH.name);
+    assert!(offered(&mut g, both));
+    assert_eq!(vellum_rules::cost_in_hand(&g.s, &g.t, both), None);
+}
+
+/// An effect grants mayhem at the card's mana cost. A card that prints mayhem too is then
+/// offered both costs, so it shows its printed cost.
+#[test]
+fn a_card_granted_mayhem_shows_the_mana_cost_it_is_cast_for() {
+    for (name, shown) in [(GAIN.name, Some(ManaCost::generic(2))), (BOLT.name, None)] {
+        let (mut g, card) = discarded(name);
+        g.give(g.me, GRANTER.name, Zone::Battlefield);
+        g.current();
+        assert_eq!(
+            vellum_rules::cost_in_hand(&g.s, &g.t, card),
+            shown.map(|cost| cost.map_generic(u64::from)),
+            "{name}"
+        );
+    }
 }
 
 #[test]

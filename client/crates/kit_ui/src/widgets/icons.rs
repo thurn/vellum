@@ -84,9 +84,12 @@ pub const CARET_SIDE: u16 = 14;
 pub const WEB: IconId = IconId(70);
 /// Two curling lines of wind, the corner badge of an airbent card (`table::badges`).
 pub const AIRBEND: IconId = IconId(71);
+/// A jagged crown, the corner badge of a card cast, or castable, for its mayhem cost
+/// (`table::badges`).
+pub const MAYHEM: IconId = IconId(72);
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = AIRBEND.0 + 1;
+const PAD_FIRST: u16 = MAYHEM.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 
@@ -97,8 +100,8 @@ pub const fn pad_icon(button: PadButton) -> IconId {
 }
 
 /// The corner badges' icons and the counter marks, each drawn at [`LOCK_SIDE`].
-pub const CORNER_MARKS: [IconId; 11] = [
-    LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED, WEB, AIRBEND,
+pub const CORNER_MARKS: [IconId; 12] = [
+    LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED, WEB, AIRBEND, MAYHEM,
 ];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a
 /// table card drawn big on a Retina display still samples it at about one texel a pixel.

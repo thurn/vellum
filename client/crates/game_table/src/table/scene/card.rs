@@ -7,7 +7,7 @@ use kit_frame::frame::{
 use kit_fx::effects;
 use kit_ui::input::FaceSize;
 use vellum_protocol::prompt::ShapeBody;
-use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, Status, ZoneName};
+use vellum_protocol::protocol::{ObjectId, ObjectView, PaidCost, PlayerView, Status, ZoneName};
 use vellum_protocol::script::Subject;
 
 use super::face::{CardLayers, card_layers, face_of, kept_face};
@@ -68,7 +68,11 @@ impl Table {
         &self,
         slot: usize,
         (object, shown, (under_way, mut state), (held_at, landed, left_stack)): Drawn<'_>,
-        (shown_view, faces, (stack_x, web_slung)): (&PlayerView, &Faces, (Option<u64>, bool)),
+        (shown_view, faces, (stack_x, cast_for)): (
+            &PlayerView,
+            &Faces,
+            (Option<u64>, Option<PaidCost>),
+        ),
         (back, dress, waiting): (u16, &Dress<'_>, bool),
         builder: &mut FrameBuilder,
     ) {
@@ -163,7 +167,7 @@ impl Table {
             builder.annotate(at, COPY_NOTE, really);
         }
         let on = self.badges_on(&look, band);
-        let note = (dress.badges).write((shown, listed, (object.copies, web_slung)), &on, builder);
+        let note = (dress.badges).write((shown, listed, (object.copies, cast_for)), &on, builder);
         if let Some(note) = note {
             builder.annotate(at, FACE_NOTE, note);
         }

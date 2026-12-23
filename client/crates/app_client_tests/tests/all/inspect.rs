@@ -368,6 +368,19 @@ fn exiled_card_inspector_shows_turn_and_duration_and_hand_orders_castable_zones(
     page.find("text \"May Play Until End of Turn\"");
 }
 
+/// The generic checks see that the tip fits, not what it says.
+#[test]
+fn a_raised_mayhem_card_explains_its_cost() {
+    let mut view = table();
+    let card = view.card(ZoneName::Graveyard, Side::YOU, "Thirst for Discovery");
+    card.castable_from_graveyard = true;
+    card.cost = Some("{1}{U}".to_owned());
+    let mut page = page(&view);
+    hover(&mut page, "card \"Thirst for Discovery\"");
+    page.find("region \"Mayhem {1}{U}\"");
+    assert!(inspector(&mut page).is_none());
+}
+
 #[test]
 fn opening_the_game_log_hides_the_inspector_so_the_log_stays_reachable() {
     let mut update = table().update();

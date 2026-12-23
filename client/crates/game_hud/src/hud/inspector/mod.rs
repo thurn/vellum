@@ -156,7 +156,11 @@ impl StateUpdate<Inspector> for Draw<'_> {
             return (false, [None, None]);
         }
         if let Some(inspected) = state.shown().filter(|shown| shown.permission_tip.is_some()) {
-            permission::show_permission_tip(self.layer, self.profile, inspected, self.words);
+            let cost = (self.view.iter().flat_map(|view| &view.objects))
+                .find(|object| object.slot == inspected.slot)
+                .and_then(|object| object.cost.as_deref())
+                .unwrap_or_default();
+            permission::show_permission_tip(self.layer, self.profile, inspected, cost, self.words);
             return (true, [None, None]);
         }
         if let Some((inspected, mut inputs)) =

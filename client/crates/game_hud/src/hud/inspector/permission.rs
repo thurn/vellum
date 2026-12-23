@@ -1,4 +1,5 @@
-//! The tooltip above a raised card in the hand fan that the viewer may cast from exile.
+//! The tooltip above a raised card in the hand fan that the viewer may cast from exile
+//! or, for its mayhem cost, from the graveyard.
 
 use game_table::profiles::Profile;
 use game_table::words::Words;
@@ -14,19 +15,25 @@ use vellum_protocol::protocol::{CastDuration, ExileCastKind, ObjectView, ZoneNam
 use super::view::Inspected;
 
 /// What the tooltip above a raised card in the hand fan says of the effect that lets the
-/// viewer cast it from exile.
+/// viewer cast it from there.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PermissionTip {
     /// "May Play Until End of Turn".
     UntilEndOfTurn,
     /// What airbend does.
     Airbend,
+    /// "Mayhem {cost}" over its reminder.
+    Mayhem,
 }
 
 impl PermissionTip {
-    /// The tooltip `object` has, if it lies in exile under a permission that has one.
+    /// The tooltip `object` has, if it lies in exile under a permission that has one or in a
+    /// graveyard from which mayhem alone lets it be cast, the one card there that a view gives
+    /// a cost (`ObjectView::cost`).
     pub(super) fn of(object: &ObjectView) -> Option<Self> {
-        if object.zone != ZoneName::Exile {
+        if object.zone == ZoneName::Graveyard {
+            object.cost.as_ref().map(|_| Self::Mayhem)
+        } else if object.zone != ZoneName::Exile {
             None
         } else if object.exile_cast_kind == Some(ExileCastKind::Airbend) {
             Some(Self::Airbend)
@@ -36,45 +43,53 @@ impl PermissionTip {
         }
     }
 
-    /// The tooltip, no wider than `most`.
-    fn panel(self, most: f32, words: &Words) -> Element {
-        match self {
+    /// The tooltip of a card that costs `cost` to cast, no wider than `most`.
+    fn panel(self, cost: &str, most: f32, words: &Words) -> Element {
+        let (title, reminder) = match self {
             Self::UntilEndOfTurn => {
                 let label = words.format(&Msg::hud_inspector_may_play());
-                tip_label(label.clone()).name(&label).max_width(most)
+                return tip_label(label.clone()).name(&label).max_width(most);
             }
-            Self::Airbend => {
-                let title = words.format(&Msg::hud_inspector_airbend());
-                let width = size::PROTECTION_TIP_WIDTH.min(most);
-                let mut panel = tip_label(String::new()).width(width).name(&title);
-                panel.role = Role::Region;
-                panel.text = None;
-                panel.style.direction = Direction::Column;
-                panel
-                    .child(text(&title).style(type_style::TIP).color(color::TEXT))
-                    .child(
-                        text(&words.format(&Msg::hud_inspector_airbend_reminder()))
-                            .style(type_style::TIP)
-                            .color(color::TEXT_DIM)
-                            .width(width - 2.0 * size::TIP_PADDING_X),
-                    )
-            }
-        }
+            Self::Airbend => (
+                Msg::hud_inspector_airbend(),
+                Msg::hud_inspector_airbend_reminder(),
+            ),
+            Self::Mayhem => (
+                Msg::hud_inspector_mayhem(cost),
+                Msg::hud_inspector_mayhem_reminder(cost),
+            ),
+        };
+        let title = words.format(&title);
+        let width = size::PROTECTION_TIP_WIDTH.min(most);
+        let mut panel = tip_label(String::new()).width(width).name(&title);
+        panel.role = Role::Region;
+        panel.text = None;
+        panel.style.direction = Direction::Column;
+        panel
+            .child(text(&title).style(type_style::TIP).color(color::TEXT))
+            .child(
+                text(&words.format(&reminder))
+                    .style(type_style::TIP)
+                    .color(color::TEXT_DIM)
+                    .width(width - 2.0 * size::TIP_PADDING_X),
+            )
     }
 }
 
-/// Shows the play permission above a raised card without opening a second card face.
+/// Shows the permission to play a raised card that costs `cost` above it, without opening a
+/// second card face.
 pub(super) fn show_permission_tip(
     layer: &mut Layer,
     profile: Profile<'_>,
     inspected: &Inspected,
+    cost: &str,
     words: &Words,
 ) {
     let half_width = profile.window().size.width / 2.0;
     let Some(permission) = inspected.permission_tip else {
         return;
     };
-    let mut tip = permission.panel(half_width, words).passes(true);
+    let mut tip = permission.panel(cost, half_width, words).passes(true);
     tip.layer_depth = kit_ui::element::LayerDepth::Foreground;
     layer.float(floats::INSPECTOR, Some(tip));
     let inward = if inspected.x >= half_width { 1.0 } else { 0.0 };

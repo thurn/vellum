@@ -159,6 +159,28 @@ restore the old behavior.
   size once the chooser closes; it is not shown large first (by-2ma). A
   surveilled card lands on the graveyard as the overlay closes; kept cards close
   with the overlay (iRr-GeSF0lI 21:23.9, SN9QFe2kM4Y 13:10).
+- **A card discarded with mayhem.** A card you discard that you may cast from
+  the graveyard this turn, as mayhem lets you, flies face up from your hand to
+  the middle of the table, pauses there, and drops to the right end of your
+  hand's fan, about a second in all, before what follows the discard. It lies
+  there apart from the hand as any castable graveyard card does. While mayhem is
+  the only way to cast it, it shows its mayhem cost and wears a jagged-crown
+  badge in its top-left corner. During combat, or while you cannot pay, it lies
+  there without the cyan outline. Hovering it shows a tip above the raised card,
+  "Mayhem" and the cost over the reminder text. A click casts it, the spell
+  wears the same badge on the stack, and its inspector says "Cast with mayhem".
+  Cards in your hand show nothing extra for mayhem. A discarded card turns over
+  as it leaves the hand, crosses the middle of the table face up, rests about a
+  quarter of a second partly under the spell or ability on the stack, and drops
+  to the right end of the hand in violet wisps, about a second after it left.
+  Its mayhem cost shows above it and a crown badge on its left edge. Discarded
+  in combat, it waits in the wisps without the cyan outline until the second
+  main phase. A click casts it, and the spell on the stack keeps the badge at
+  its top left. The drawn cards fly only once it has landed. Resting on the
+  raised card shows "Mayhem" and its cost over the reminder text beside it
+  (T3rHEyTB-xw 11:34.0, T3rHEyTB-xw 16:19.2, VXnx3DA7NkQ 13:48.0, VXnx3DA7NkQ
+  22:32, VXnx3DA7NkQ 30:43.2, T3rHEyTB-xw 16:26, VXnx3DA7NkQ 13:54, T3rHEyTB-xw
+  16:27.3).
 - **A card hidden under its land.** The card hideaway exiles lies tucked under
   the land that exiled it, in that land's row. Its controller, who looked at it,
   sees its face and can inspect it; the other player sees a card back. After
@@ -2297,6 +2319,14 @@ recordings do not show them.
   source. As its mana pays, the card flies to exile as a card exiled from hand
   as a cost does, and the mana streaks to the spell as a land's does. No
   recording shows a card paying mana from hand.
+- **Mayhem: the opponent, several cards and the turn's end.** Only the player's
+  own mayhem is seen, one card at a time. A card the opponent discards with
+  mayhem turns face up as it leaves their hand, pauses in the middle of the
+  table and lies face up at the end of their hand row, with the outline, wisps,
+  cost and badge the player's has, and never spins round on the way. Several
+  such cards discarded at once fly together. As the turn ends, those that were
+  not cast fly from the hand row to the graveyard together. In a shared
+  graveyard only the player who discarded the card has it in their hand row.
 - **Mentor.** Mentor's trigger asks the existing target prompt over attacking
   creatures with lesser power. No recording shows mentor.
 - **Miracle.** The first card a player draws in a turn, if it has miracle, is
@@ -2933,67 +2963,70 @@ plays that timing. `just client check` checks the motion in a recording, and
 - **fly.** A card travels from where it is to its new place, and flashes as it
   lands on the battlefield, unless it is a land played from a hand: a land
   played, a spell cast, a permanent spell resolving, a draw, a discard, an aura
-  onto its permanent. One whose face changes turns over on the way, top over
-  bottom and seen in depth: a spell begins to tip away as it clears the hand, is
-  edge-on about two fifths of the way along, leaning a little off level, lies
-  flat with its face up about a sixth of a second after it began to tip, and
-  flies the rest of its way face up, a drawn card turns over as it leaves the
-  library and flies face up, and one that lay the other way up the table never
-  spins round besides. A card you draw flies from the library across the table
-  to a place beside the stack, where one drawn alone is held up large to be
-  read, sinking a little, and then drops into the right end of the hand; each of
-  several drawn together sweeps past that place without stopping and comes down
-  into the hand, which has made room for them all as the first left. A card that
-  comes to a hand joins its right end, and keeps its place there. The cards that
-  stay in a hand as one joins or leaves it move to their new places in about a
-  sixth of a second, slowing into them, as the change happens: as a drawn card
-  leaves the library, and as a card cast or played leaves the hand. A card that
-  lands face down the other way up the table, as the opponent's draw does,
-  leaves the way up it will lie. A spell cast leaves the straight line in a
-  shallow arc that bows toward its controller's edge of the table. A permanent
-  resolving, either player's, is thrown up off the stack: it is smaller in its
-  first frame, rises up the screen at once, crosses most of the way to its place
-  at that height, half way across after a quarter of its time, and then drops
-  onto its place, shrinking as it comes down. The player's own land glides
-  straight to its place. The opponent's land leaves its slot face up, leans as
-  it swings down and right past their life badge, then levels out and glides
-  back into the land row. Its shadow separates during the swing and fades as the
-  card settles. A permanent waits on the stack until the flare of the mana that
-  paid for it has gone, and then leaves. An airbent card is held where it lies
-  while wind circles it, turns up whole, lifts up the screen, tilts, and swings
-  down to the right end of its owner's hand fan, or shrinks onto the opponent's
-  exile pile, with a white streak behind it. A played land glides from where it
-  is released to its slot in about 0.3 s, gathering speed, and lands with no
-  flash. The opponent's land leaves their hand face up, leans as it moves down
-  and right, and reaches about two thirds of the table's width and three tenths
-  of its height after a quarter second. It levels out, and glides left and up
-  into its slot about 0.6 s after it left, with no flash. The opponent's spell
-  leaves their hand as a card back and is face up when it reaches the stack,
-  about 0.4 s; the player's own flies from where it is released in about 0.35 s.
-  A resolving permanent, either player's, is the smaller battlefield card one
-  frame after it leaves the stack, rises up the screen by about a fifth of the
-  table's height within 0.1 s, crosses to above its slot at that height and
-  drops onto it, about 0.5 s in all, and the slot flashes. A drawn card leaves
-  the library at the lower left leaning a little, turns face up within about 0.2
-  s at the size it had there, flies right across the table to a place beside the
-  stack growing as it comes, holds there about 0.2 s and drops into the right
-  end of the hand, about 1.1 s in all; three drawn by one spell leave a quarter
-  second apart and fly the same way with no hold, about 0.7 s each. A discard
-  drops to the graveyard at hand size in about 0.2 s (UrGalw_f35w 16:14.8,
-  UrGalw_f35w 16:35.37, UrGalw_f35w 16:46.1, pE4XSNi-nZc 20:13.2, AhTcvQ-lQQQ
-  23:51.50, UrGalw_f35w 16:46.3, UrGalw_f35w 16:47.15, pE4XSNi-nZc 22:00.0,
-  pE4XSNi-nZc 23:23.5, UrGalw_f35w 17:01.3, UrGalw_f35w 16:15.8, WQiYBv23buw
-  29:14.3, vPdoSA5H5xU 17:46.2, 3sEoP_s4DQE 39:04.3, 5UHzpVvUkfI 1:01:50.3,
-  UrGalw_f35w 17:01.03). Vellum: 475 ms, 326 ms apart, ease-out. Effects: settle
-  as it ends (into the battlefield) (but not land played, opponent land played,
-  attachment returns to row), mill as it begins (mill) (on the library),
-  mill-end as it ends (mill) (on the library), stack-enter as it ends (own spell
-  cast), stack-enter as it ends (opponent spell cast), stack-enter as it ends
-  (exile to stack), airbend as it begins (airbent), airbend-trail as it begins
-  (airbent), airbend-cast as it begins (airbent card cast), stack-enter as it
-  ends (airbent card cast), settle as it ends (permanent resolves) (into the
-  battlefield), stack-exit as it begins (permanent resolves), escape as it
-  begins (escape), web as it begins (web-slinging return).
+  onto its permanent. A discarded card its owner may cast from the graveyard
+  rises face up to the middle of the table, pauses there, and drops to the end
+  of its owner's hand row. One whose face changes turns over on the way, top
+  over bottom and seen in depth: a spell begins to tip away as it clears the
+  hand, is edge-on about two fifths of the way along, leaning a little off
+  level, lies flat with its face up about a sixth of a second after it began to
+  tip, and flies the rest of its way face up, a drawn card turns over as it
+  leaves the library and flies face up, and one that lay the other way up the
+  table never spins round besides. A card you draw flies from the library across
+  the table to a place beside the stack, where one drawn alone is held up large
+  to be read, sinking a little, and then drops into the right end of the hand;
+  each of several drawn together sweeps past that place without stopping and
+  comes down into the hand, which has made room for them all as the first left.
+  A card that comes to a hand joins its right end, and keeps its place there.
+  The cards that stay in a hand as one joins or leaves it move to their new
+  places in about a sixth of a second, slowing into them, as the change happens:
+  as a drawn card leaves the library, and as a card cast or played leaves the
+  hand. A card that lands face down the other way up the table, as the
+  opponent's draw does, leaves the way up it will lie. A spell cast leaves the
+  straight line in a shallow arc that bows toward its controller's edge of the
+  table. A permanent resolving, either player's, is thrown up off the stack: it
+  is smaller in its first frame, rises up the screen at once, crosses most of
+  the way to its place at that height, half way across after a quarter of its
+  time, and then drops onto its place, shrinking as it comes down. The player's
+  own land glides straight to its place. The opponent's land leaves its slot
+  face up, leans as it swings down and right past their life badge, then levels
+  out and glides back into the land row. Its shadow separates during the swing
+  and fades as the card settles. A permanent waits on the stack until the flare
+  of the mana that paid for it has gone, and then leaves. An airbent card is
+  held where it lies while wind circles it, turns up whole, lifts up the screen,
+  tilts, and swings down to the right end of its owner's hand fan, or shrinks
+  onto the opponent's exile pile, with a white streak behind it. A played land
+  glides from where it is released to its slot in about 0.3 s, gathering speed,
+  and lands with no flash. The opponent's land leaves their hand face up, leans
+  as it moves down and right, and reaches about two thirds of the table's width
+  and three tenths of its height after a quarter second. It levels out, and
+  glides left and up into its slot about 0.6 s after it left, with no flash. The
+  opponent's spell leaves their hand as a card back and is face up when it
+  reaches the stack, about 0.4 s; the player's own flies from where it is
+  released in about 0.35 s. A resolving permanent, either player's, is the
+  smaller battlefield card one frame after it leaves the stack, rises up the
+  screen by about a fifth of the table's height within 0.1 s, crosses to above
+  its slot at that height and drops onto it, about 0.5 s in all, and the slot
+  flashes. A drawn card leaves the library at the lower left leaning a little,
+  turns face up within about 0.2 s at the size it had there, flies right across
+  the table to a place beside the stack growing as it comes, holds there about
+  0.2 s and drops into the right end of the hand, about 1.1 s in all; three
+  drawn by one spell leave a quarter second apart and fly the same way with no
+  hold, about 0.7 s each. A discard drops to the graveyard at hand size in about
+  0.2 s (UrGalw_f35w 16:14.8, UrGalw_f35w 16:35.37, UrGalw_f35w 16:46.1,
+  pE4XSNi-nZc 20:13.2, AhTcvQ-lQQQ 23:51.50, UrGalw_f35w 16:46.3, UrGalw_f35w
+  16:47.15, pE4XSNi-nZc 22:00.0, pE4XSNi-nZc 23:23.5, UrGalw_f35w 17:01.3,
+  UrGalw_f35w 16:15.8, WQiYBv23buw 29:14.3, vPdoSA5H5xU 17:46.2, 3sEoP_s4DQE
+  39:04.3, 5UHzpVvUkfI 1:01:50.3, UrGalw_f35w 17:01.03). Vellum: 475 ms, 326 ms
+  apart, ease-out. Effects: settle as it ends (into the battlefield) (but not
+  land played, opponent land played, attachment returns to row), mill as it
+  begins (mill) (on the library), mill-end as it ends (mill) (on the library),
+  stack-enter as it ends (own spell cast), stack-enter as it ends (opponent
+  spell cast), stack-enter as it ends (exile to stack), airbend as it begins
+  (airbent), airbend-trail as it begins (airbent), airbend-cast as it begins
+  (airbent card cast), stack-enter as it ends (airbent card cast), settle as it
+  ends (permanent resolves) (into the battlefield), stack-exit as it begins
+  (permanent resolves), escape as it begins (escape), web as it begins
+  (web-slinging return).
 - **appear.** A card comes to be at its place with no flight: a token, the
   opening hand, a card a look put in the graveyard, a permanent put into a
   library. Its row makes room in its delay, so it shows at a place already open.

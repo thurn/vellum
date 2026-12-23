@@ -741,6 +741,31 @@
       "clicks": ["Thirst for Discovery"]
     },
     {
+      "name": "mayhem-discard",
+      "board": "mayhem-discard",
+      "until": "first priority decision for seat 0",
+      "where": ["castable from the graveyard"],
+      "clicks": ["Raging Goblinoids"]
+    },
+    {
+      "name": "mayhem-combat",
+      "stops": { "fullControl": true },
+      "board": "mayhem-combat",
+      "until": "first priority decision for seat 0",
+      "where": ["step declareBlockers"]
+    },
+    {
+      "name": "mayhem-combat-main",
+      "board": "mayhem-combat",
+      "until": "first priority decision for seat 0",
+      "where": ["castable from the graveyard", "step postcombatMain"]
+    },
+    {
+      "name": "mayhem-turn-end",
+      "board": "mayhem-turn-end",
+      "until": "first priority decision for seat 0 from turn 5"
+    },
+    {
       "name": "pay-default",
       "stops": { "fullControl": true },
       "board": "pay-default",

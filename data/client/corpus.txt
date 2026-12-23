@@ -4538,6 +4538,10 @@ mastery-of-the-unseen/its-ability-manifests-the-top-card-of-the-library-pass
 mastery-of-the-unseen/lands-tapped
 mastery-of-the-unseen/stops-main
 mastery-of-the-unseen/stops-their-end
+mayhem-combat
+mayhem-combat-main
+mayhem-discard
+mayhem-turn-end
 maze-of-ith/cannot-pay-for-a-spell
 maze-of-ith/cannot-pay-for-a-spell-pass
 maze-of-ith/maze-untaps-an-opposing-creature-without-removing-it-from-combat

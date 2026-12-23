@@ -40,6 +40,10 @@ hud-inspector-may-play = May Play Until End of Turn
 hud-inspector-airbend = Airbend
 # Arena: as `hud-inspector-airbend`.
 hud-inspector-airbend-reminder = To airbend a permanent or card, exile it. If a card is exiled this way, its owner may cast it from exile by paying {"{2}"} rather than paying its mana cost.
+# Arena: T3rHEyTB-xw 16:27.3 (the title of the tip beside a raised card with mayhem in the hand fan).
+hud-inspector-mayhem = Mayhem { $cost }
+# Arena: T3rHEyTB-xw 16:27.3 (the reminder under that title).
+hud-inspector-mayhem-reminder = You may cast this card from your graveyard for { $cost } if you discarded it this turn. Timing rules still apply.
 # Composed: as `hud-inspector-level`. `$owner` is `hud-notices-you` or `hud-notices-opponent`.
 hud-inspector-owner = Owner: { $owner }
 # Composed: as `hud-inspector-level`. The power and toughness now, after the printed ones, with

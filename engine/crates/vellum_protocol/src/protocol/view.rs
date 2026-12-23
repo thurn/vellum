@@ -458,6 +458,8 @@ pub struct ObjectView {
     /// In its owner's hand, told only to its owner: what casting it would cost now in `{...}`
     /// notation, when cost reductions or increases (CR 601.2f) make that differ from its mana
     /// cost, as affinity for artifacts does. The card in hand shows it in place of the printed.
+    /// In a graveyard, told to every player: the mayhem cost of a card that its discarder may
+    /// cast from there this turn in no other way (CR 702.187b).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<String>,
     /// On the battlefield: its face up has a mana ability ([CR 605.1a]): "An activated ability

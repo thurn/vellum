@@ -265,6 +265,52 @@
           "note": "stagger_ms is start to start from the first discard (about 47.78) to this one (about 48.20), from a 10 fps sheet, so within about 100 ms."
         },
         {
+          "case": "discard to the fan",
+          "recording": "VXnx3DA7NkQ",
+          "time": "13:47.9",
+          "span": 1.4,
+          "crop": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "method": "filmstrip",
+          "why": "The card is covered by the stack's top card in the middle of its flight, so the tracker loses it.",
+          "command": "just video film VXnx3DA7NkQ 13:47.9 --span 1.4 --fps 14 --cols 5 --width 576",
+          "since": "",
+          "duration_ms": 1000,
+          "delay_ms": null,
+          "stagger_ms": null,
+          "peak": null,
+          "path": "Electro's Bolt (Deathflame Burst) turns over as it leaves the hand, crosses the middle face up, rests under Romantic Rendezvous on the stack and drops to the right end of the hand.",
+          "curve": "ease-in-out",
+          "note": "The card is first seen face down in the hand at 13:47.97 and at rest in the fan at 13:48.97 to 13:49.04. It rests in the middle from 13:48.47 to 13:48.76."
+        },
+        {
+          "case": "discard to the fan",
+          "recording": "T3rHEyTB-xw",
+          "time": "16:18.9",
+          "span": 1.6,
+          "crop": [
+            0,
+            0,
+            1920,
+            1080
+          ],
+          "method": "filmstrip",
+          "why": "The card is covered by the stack's top card in the middle of its flight, so the tracker loses it.",
+          "command": "just video film T3rHEyTB-xw 16:18.9 --span 1.6 --fps 12 --cols 5 --width 576",
+          "since": "",
+          "duration_ms": 920,
+          "delay_ms": null,
+          "stagger_ms": null,
+          "peak": null,
+          "path": "Scarlet Spider, Kaine (Kivni) takes the same way, under the trigger's ability card.",
+          "curve": "ease-in-out",
+          "note": "Discarded in combat to an attack trigger. First seen leaving at 16:19.15 and at rest at 16:20.07. It rests in the middle from 16:19.57 to 16:19.82."
+        },
+        {
           "case": "opponent random discard",
           "recording": "WQiYBv23buw",
           "time": "1:03:55.1",
@@ -725,7 +771,7 @@
       ],
       "summary": {
         "duration_ms": {
-          "median": 480,
+          "median": 500,
           "min": 130,
           "max": 1117
         },
@@ -806,6 +852,18 @@
             },
             "start": null,
             "curve": null
+          },
+          "discard to the fan": {
+            "duration_ms": {
+              "median": 960,
+              "min": 920,
+              "max": 1000
+            },
+            "delay_ms": null,
+            "stagger_ms": null,
+            "peak": null,
+            "start": null,
+            "curve": "ease-in-out"
           },
           "opponent random discard": {
             "duration_ms": {

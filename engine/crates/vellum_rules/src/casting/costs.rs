@@ -22,7 +22,7 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use super::legal::spent_by_cost;
+use super::legal::{only_for_mayhem, spent_by_cost};
 use super::steps::top;
 use super::targets::source_of;
 
@@ -393,8 +393,9 @@ pub fn activation_mana<L: Layout>(
 }
 
 /// What casting the card in `slot` from its owner's hand would cost now, when the rule
-/// changes in force make that differ from its mana cost, as affinity for artifacts does; none
-/// otherwise, and none without a rule change of that kind, so a game without one reads
+/// changes in force make that differ from its mana cost, as affinity for artifacts does, or
+/// what casting it from the graveyard would, when mayhem is the only way (see CR 702.187b);
+/// none otherwise. A game without a rule change of that kind and without mayhem reads
 /// nothing. X stays a symbol.
 /// [CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f): "The total cost is the
 /// mana cost or alternative cost (as determined in rule 601.2b), plus all additional costs and
@@ -405,7 +406,7 @@ pub fn cost_in_hand<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
 ) -> Option<ManaCost<u64>> {
-    if t.rules_of(RuleKind::SpellCost).is_empty() {
+    if t.rules_of(RuleKind::SpellCost).is_empty() && !t.can(Capability::Mayhem) {
         return None;
     }
     changed_cost_in_hand(s, t, slot)
@@ -423,6 +424,11 @@ fn changed_cost_in_hand<L: Layout>(
     slot: L::Slot,
 ) -> Option<ManaCost<u64>> {
     let object = s.object(slot);
+    if object.zone() == Zone::Graveyard && t.can(Capability::Mayhem) {
+        let (player, face, cost) = only_for_mayhem(s, t, slot)?;
+        let cost = cost.map_generic(u64::from);
+        return rule_change::spell_cost(s, t, player, slot, face, 0, cost).ok();
+    }
     if object.zone() != Zone::Hand {
         return None;
     }

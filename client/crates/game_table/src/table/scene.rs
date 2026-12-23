@@ -454,11 +454,13 @@ impl Table {
                         .or_else(|| game_art::faces::stack_spell_x(view, drawn.slot))
                 })
                 .flatten();
-            let web_slung = drawn.zone == ZoneName::Stack && motion::web_slung(view, motion, slot);
+            let cast_for = (drawn.zone == ZoneName::Stack)
+                .then(|| motion::cast_for(view, motion, slot))
+                .flatten();
             self.write_card(
                 slot,
                 (&object, drawn, (under_way, state), (held_at, landed, left)),
-                (view, faces, (stack_x, web_slung)),
+                (view, faces, (stack_x, cast_for)),
                 (back, dress, handed_waiting || between_zones),
                 builder,
             );
