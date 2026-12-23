@@ -73,6 +73,17 @@ kind = "regression"
 adapter = "nextest"
 platforms = "any"
 needs = ["rust-tests"]
+# The number of each capability and event kind, and the size of each store, is asserted by one test
+# that costs 0.02 billion instructions. On 2026-12-22 a change put a capability in the middle of its
+# enum, which failed the test, and landed: its gate's other checks, 422 CPU-seconds of card
+# scenarios among them, had spent the 12-minute budget by the time the engine's tests ran. The test
+# then failed on staging and on release train 30, and three tickets wrote the same repair. A change
+# to the kernel now always runs it, outside the budget. The gate already builds the kernel's tests
+# for such a change. `gate_inputs_direct_nextest` is what puts the test outside the budget, and it
+# requires `list_needs`.
+list_needs = ["rust-tests"]
+gate_inputs_direct_nextest = true
+gate_inputs = { "rust:vellum_kernel::table::tests::layout_contract::" = ["engine/crates/vellum_kernel/src/**/*.rs"] }
 # `--cargo-message-format` forwards Cargo's messages, which name the build scripts this build
 # used, so Ignite reads no build-script output an older build left in the target directory
 # (docs/ignite.md, "Observed inputs").

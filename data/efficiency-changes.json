@@ -3185,5 +3185,10 @@
     "label": "Each landing tree has its own build slot, where cygnus's four shared two and cleared each other's build directories 49 times in 32 hours. Overdue scheduled sweeps there rebuilt `client-headless` from nothing in most turns.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Each `Capability` and `EventKind` states its number beside it, so a new one moves no other wherever it is written, and the landing gate runs the test of the kernel's layout outside its budget. One capability put in the middle of its enum had failed 3 checks on release train 30, and three tickets wrote the same repair.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

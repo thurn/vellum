@@ -56,118 +56,121 @@ pub enum Reason {
 vellum_card::bit_kinds! {
     /// A kind of event a triggered ability can listen to (§6.4). A card's [`Listens`] has one
     /// bit for each, so there may be up to 64.
+    ///
+    /// Each kind states its number, which is its bit, so its place in the list moves no other. A
+    /// new kind takes the number after the highest one here.
     #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
     #[repr(u8)]
     pub enum EventKind {
-        Enters,
-        Attack,
-        Damage,
-        Step,
-        Tokens,
-        Cast,
-        Dies,
-        Discard,
-        Draw,
+        Enters = 0,
+        Attack = 1,
+        Damage = 2,
+        Step = 3,
+        Tokens = 4,
+        Cast = 5,
+        Dies = 6,
+        Discard = 7,
+        Draw = 8,
         /// A permanent leaving the battlefield for any zone: matched, as "dies" is, before the
         /// permanents of the event move (see [CR 603.10a]).
         ///
         /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
-        Leaves,
+        Leaves = 9,
         /// No event: a state trigger, matched as state-based actions are checked (see [CR 603.8]):
         /// "Some triggered abilities trigger when a game state ... is true, rather than triggering
         /// when an event occurs."
         ///
         /// [CR 603.8]: https://yawgatog.com/resources/magic-rules/#R6038
-        State,
+        State = 10,
         /// An object becoming the target of a spell or ability ([`crate::event::Event::Targeted`]).
-        Targeted,
+        Targeted = 11,
         /// A mutating creature spell merging with a creature ([`crate::event::Event::Mutated`]).
-        Mutated,
-        TurnedFaceUp,
+        Mutated = 12,
+        TurnedFaceUp = 13,
         /// Lore added to the source of a chapter ability, matched by the lore placement procedure.
-        Chapter,
-        ClassLevel,
+        Chapter = 14,
+        ClassLevel = 15,
         /// A permanent becoming monstrous ([`crate::event::Event::BecomesMonstrous`]).
-        BecomesMonstrous,
-        Block,
+        BecomesMonstrous = 16,
+        Block = 17,
         /// A player taking a designation ([`crate::event::Event::DesignationTaken`]).
-        DesignationTaken,
+        DesignationTaken = 18,
         /// The creatures of one controller dealing combat damage to one player at once
         /// ([`crate::event::Event::CombatDamageBatch`]).
-        CombatDamageBatch,
+        CombatDamageBatch = 19,
         /// A card put into a graveyard, from any zone (`vellum_card`'s
         /// `TriggerEvent::PutIntoGraveyard`): matched after the move.
-        PutIntoGraveyard,
+        PutIntoGraveyard = 20,
         /// A card leaving a graveyard for any zone (`vellum_card`'s `TriggerEvent::LeavesGraveyard`):
         /// matched, as "leaves the battlefield" is, before the cards of the event move (see
         /// [CR 603.10a]): "Some zone-change triggers look back in time. These are ... abilities
         /// that trigger when a card leaves a graveyard".
         ///
         /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
-        LeavesGraveyard,
+        LeavesGraveyard = 21,
         /// One blocking pair of a declaration of blockers ([`crate::event::Event::Blocked`]): an
         /// attacking creature becoming blocked by one creature, and that creature blocking it; or
         /// an attacking creature no blocker was declared for ([`crate::event::Event::Unblocked`]).
         /// Raised only in a game whose cards listen to it, after the declaration is complete.
-        Blocked,
+        Blocked = 22,
         /// Counters of one kind removed from an object, in any zone
         /// ([`crate::event::Event::CountersRemoved`]), matched after the removal.
-        CountersRemoved,
+        CountersRemoved = 23,
         /// A permanent or player being dealt damage ([`crate::event::Event::Damage`]), from the
         /// side of what was dealt it. No ability is classified under it yet.
-        DealtDamage,
+        DealtDamage = 24,
         /// A permanent becoming tapped ([`crate::event::Event::Tap`]).
-        Tapped,
+        Tapped = 25,
         /// A permanent becoming untapped ([`crate::event::Event::Untap`]).
-        Untapped,
+        Untapped = 26,
         /// A player gaining life ([`crate::event::Event::LifeGain`]). No ability is classified
         /// under it yet.
-        LifeGained,
+        LifeGained = 27,
         /// A player losing life: to an effect or by paying it ([`crate::event::Event::LifeLoss`]),
         /// or to damage, which the rules match as such once for each noncombat damage event and
         /// once for all the combat damage of a step.
-        LifeLost,
+        LifeLost = 28,
         /// A permanent being sacrificed: a zone change ([`crate::event::Event::ZoneChange`]) for
         /// [`Reason::Sacrifice`], matched before the permanent moves (see CR 603.10a). An exploit
         /// trigger is indexed under it too, though no zone change matches one.
-        Sacrificed,
+        Sacrificed = 29,
         /// A player cycling a card, typecycling and landcycling included: an event to be raised
         /// as such an ability is activated, only in a game whose cards listen to it. No ability
         /// is classified under it yet.
-        Cycled,
+        Cycled = 30,
         /// Counters put on an object ([`crate::event::Event::CountersAdded`]). No ability is
         /// classified under it yet.
-        CountersPut,
+        CountersPut = 31,
         /// A player committing a crime: an event to be raised once for each spell or ability
         /// whose targets include an opponent, a permanent an opponent controls or a card in an
         /// opponent's graveyard, only in a game whose cards listen to it. No ability is
         /// classified under it yet.
-        Crime,
+        Crime = 32,
         /// A copy of a spell put on the stack: an event to be raised only in a game whose cards
         /// listen to it. No ability is classified under it yet.
-        SpellCopied,
+        SpellCopied = 33,
         /// A permanent transforming: an event to be raised only in a game whose cards listen to
         /// it. No ability is classified under it yet.
-        Transformed,
+        Transformed = 34,
         /// The Ring tempting a player: an event to be raised only in a game whose cards listen
         /// to it. No ability is classified under it yet.
-        RingTempted,
+        RingTempted = 35,
         /// A player acting (scrying, surveilling, searching their own library, crewing, saddling,
         /// a permanent becoming crewed or saddled, day and night changing, expending): no
         /// [`crate::event::Event`] says it, so the rules match it where it happens
         /// ([`crate::event::MatchedEvent::Acted`]), only in a game whose cards listen to it.
-        Acted,
+        Acted = 36,
         /// A permanent's {T} mana ability resolving and producing mana: an event to be raised
         /// only in a game whose cards listen to it. No ability is classified under it yet.
-        TappedForMana,
+        TappedForMana = 37,
         /// A player discarding one or more cards, once per player per instruction, cost payment
         /// or cleanup step: an event to be raised only in a game whose cards listen to it. No
         /// ability is classified under it yet.
-        DiscardBatch,
+        DiscardBatch = 38,
         /// A player playing a land or casting a spell, from any zone: a cast
         /// ([`crate::event::Event::Cast`]) or a land's entry for [`Reason::Play`], matched as
         /// such only in a game whose cards listen to it ([`crate::event::Event::as_played`]).
-        Played,
+        Played = 39,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

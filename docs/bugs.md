@@ -5419,8 +5419,8 @@ fixed in the same session. Newest first.
   tests also cover it. For the class, the masks that grow as cards are added
   (`EventKind`, `ReplacementKind`, `TurnFlag` and `Act`) are declared with
   `bit_kinds!` (`engine/crates/vellum_card/src/bit_kinds.rs`), which fails to
-  compile once an enum has more variants than its mask has bits. `ZoneSet` keeps
-  its own bits, because the command zone shares `Merged`'s.
+  compile once a variant's bit is past the end of its mask. `ZoneSet` keeps its
+  own bits, because the command zone shares `Merged`'s.
 
 - **After a live update, native crashes went unreported until the next launch.**
   The live swap builds the new library's client while the old one still runs,

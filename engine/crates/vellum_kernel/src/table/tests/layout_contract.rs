@@ -1,7 +1,8 @@
 //! The shared kernel layout: the numbers that tickets working in parallel each take one of,
-//! the bits each store keeps them in, and the sizes that must not grow. A new capability,
-//! event kind, casting kind, memo, mark or flag takes the next free number and adds its line
-//! here.
+//! the bits each store keeps them in, and the sizes that must not grow. A new casting kind,
+//! memo, mark or flag takes the next free number and adds its line here. A capability or an
+//! event kind states its number in its enum, so a new one needs no line here: the lines below
+//! catch a change to the number of one that exists.
 
 use std::hash::{Hash, Hasher};
 
@@ -120,7 +121,6 @@ fn numbers() {
         assert_eq!(capability as u32, bit, "{capability:?}");
     }
     assert_eq!(Capabilities::BITS, 192);
-    assert!((Capability::SharingTargets as u32) < Capabilities::BITS);
 
     let kinds = [
         (EventKind::Blocked, 22),
