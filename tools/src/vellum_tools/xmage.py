@@ -16,7 +16,8 @@ priority in queue order, with the answers to questions in per-player queues (`ad
   as Portable Hole's trigger. A spell that targets an ability also waits until the stack holds
   as many spells and abilities as Vellum's did (`waitStack`), or it could target another ability
   above it. `Resolve`, and passing priority over a non-empty stack, let one object resolve
-  (`resolveTop`). A command after the other player put something on an empty stack
+  (`resolveTop`). An assertion of the other player then waits for the stack that is left, or it
+  would run at the priority they had before the object resolved. A command after the other player put something on an empty stack
   first passes priority (`passPriority`), or it would run before that.
 - Answers, including forced ones, are queued in order. The trace identifies entry copy
   choices directly. Card facts translate other questions that XMage asks differently.
@@ -148,6 +149,8 @@ class Exporter:
         # After retargeting a copy, queue asserts and Resolves for the player who retargeted it.
         # The other player may have held priority before the copy was made.
         self.retargeted: str | None = None
+        # Who passed for the last object to resolve. The other player also held priority before it.
+        self.resolver: str | None = None
         # The resolving object and kind of the last answer, for XMage's untap shortcut.
         self.last_answer: tuple[str | None, str] = (None, "")
         self.hidden_picks = 0
@@ -487,13 +490,11 @@ class Exporter:
             if who != deciding:
                 # This player's queue may run before the other player's resolve has made the
                 # copies. Wait until the stack holds the objects this action expects.
-                spells = sum(1 for item in p.stack if item["spell"])
-                self.emit(
-                    f"waitStack({self.at(p)}, {who}, {spells}, {len(p.stack) - spells});"
-                )
+                self.emit(p.stack_wait(self.at(p), who))
             self.payments.resolve_at = (p.turn, p.step, len(self.lines))
             self.emit(f"resolveTop({self.at(p)}, {who});")
             self.passes.resolved(self.waiting)
+            self.resolver = who
             meld_partner(self, p)
             self.lines.extend(
                 resolution_skips(
@@ -593,10 +594,7 @@ class Exporter:
             )
             # XMage names the ability by its prefix alone and takes any ability on the stack,
             # so the cast waits for the stack Vellum cast it at.
-            spells = sum(1 for item in p.stack if item["spell"])
-            self.emit(
-                f"waitStack({self.at(p)}, {who}, {spells}, {len(p.stack) - spells});"
-            )
+            self.emit(p.stack_wait(self.at(p), who))
         elif targets_in_cast:
             targets = java_string("^".join(self.take_targets(action["player"])))
         if spell is not None and not self.cards.targets_abilities(card, chosen.face):
@@ -771,6 +769,10 @@ class Exporter:
         code = assertion_code(assertion, self.player, self.cards)
         who = self.retargeted or self.player(p.decider)
         self.prepare(who, p)
+        if p.stack and self.resolver not in (None, who):
+            # XMage would run this at the priority `who` had before the object resolved.
+            self.emit(p.stack_wait(self.at(p), who))
+        self.resolver = None
         self.emit(
             f"runCode({java_string(what)}, {self.at(p)}, {who}, "
             f"(info, player, game) -> {code});"

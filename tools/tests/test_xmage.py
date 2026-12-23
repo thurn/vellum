@@ -2758,6 +2758,57 @@ def test_an_unresolved_optional_cast_trigger_at_stop_is_unsupported() -> None:
     xmage_guards.refuse_unresolved_may_trigger(writer)
 
 
+def test_an_assertion_of_the_other_player_waits_for_the_object_to_resolve() -> None:
+    # Ancient Cornucopia's trigger resolves with Icatian Priest still on the stack, and the
+    # opponent is the next to decide. XMage ran the opponent's life assertion at the priority
+    # they had with the trigger still on the stack, before the life was gained.
+    priest: card_facts.Json = {"name": "Icatian Priest", "spell": True, "controller": 0}
+    trigger: card_facts.Json = {"name": "Ancient Cornucopia", "spell": False, "controller": 0}
+    position: card_facts.Json = {
+        "turn": 3,
+        "step": "PrecombatMain",
+        "active": 0,
+        "kind": "Priority",
+        "purpose": "priority",
+        "flips": [],
+        "taps": [],
+        "forced": [],
+    }
+    life: card_facts.Json = {
+        "action": "Assert",
+        "assertion": {"assert": "Life", "player": 0, "life": 21},
+    }
+
+    def body(decider: int) -> list[str]:
+        after = {**position, "decider": decider, "stack": [priest]}
+        entry: card_facts.Json = {
+            "setup": {
+                "turn": 3,
+                "active": 0,
+                "step": "PrecombatMain",
+                "players": [{"battlefield": []}, {"battlefield": []}],
+            },
+            "actions": [{"action": "Resolve"}, life, life],
+            "trace": [
+                {**position, "decider": 0, "stack": [priest, trigger]},
+                after,
+                after,
+            ],
+        }
+        export = xmage_java.Export(card="Priest", scenario="wait", method="wait")
+        writer = xmage.Exporter(entry, xmage_java.Faces.load(card_store.STORE), export)
+        writer.trace = [
+            xmage.Position.of(t) for t in cast(list[card_facts.Json], entry["trace"])
+        ]
+        for i, (action, p) in enumerate(zip(writer.actions, writer.trace)):
+            writer.index = i
+            writer.act(action, p)
+        return [line.split("(")[0] for line in export.body]
+
+    assert body(1)[-4:] == ["resolveTop", "waitStack", "runCode", "runCode"]
+    assert body(0)[-3:] == ["resolveTop", "runCode", "runCode"]
+
+
 def test_refuses_stop_with_targeted_enters_spell_on_stack() -> None:
     trigger: card_facts.Json = {
         "kind": "Triggered",

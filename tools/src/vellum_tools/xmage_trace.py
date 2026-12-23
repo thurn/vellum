@@ -144,6 +144,11 @@ class Position:
                 return cast(str, item["name"])
         return None
 
+    def stack_wait(self, at: str, who: str) -> str:
+        """Has `who` pass until XMage's stack holds as many spells and abilities as this."""
+        spells = sum(1 for item in self.stack if item["spell"])
+        return f"waitStack({at}, {who}, {spells}, {len(self.stack) - spells});"
+
     def spell_on_top(self) -> str | None:
         """The name of the top of the stack, if it is a spell."""
         if self.stack and cast(bool, self.stack[-1]["spell"]):
@@ -782,5 +787,4 @@ def resolved_above(
     )
     if not locked:
         return []
-    spells = sum(1 for item in p.stack if item["spell"])
-    return [f"waitStack({at}, {who}, {spells}, {len(p.stack) - spells});"]
+    return [p.stack_wait(at, who)]
