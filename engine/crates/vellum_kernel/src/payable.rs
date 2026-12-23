@@ -172,6 +172,11 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 ..
             },
         ) => context == CostContext::Spell,
+        // A spell's "waterbend {N}" or "waterbend {X}" as an additional cost, which the
+        // casting steps pay as they pay a waterbend cost's taps for an activation.
+        CostPart::OneOf(_) if context == CostContext::Spell && part.spell_waterbend().is_some() => {
+            true
+        }
         CostPart::OneOf(costs) => one_of_supported(costs, context),
         CostPart::This(_)
         | CostPart::Chosen(..)
@@ -367,14 +372,51 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
 }
 
 /// Whether the casting steps can pay for `face` with objects as its keywords say. Delve
-/// can be followed by convoke, but improvise still needs a separate payment plan.
+/// can be followed by convoke, but improvise still needs a separate payment plan, and so does
+/// a waterbend cost beside any of them or beside another waterbend cost.
 fn substitutes(face: &vellum_card::Face) -> Result<(), Unpayable> {
     use vellum_card::Keywords;
     let k = face.keywords;
     if k.contains(Keywords::IMPROVISE) && k.intersects(Keywords::DELVE.union(Keywords::CONVOKE)) {
         return Err(Unpayable::Substitutes);
     }
+    if face.waterbends() {
+        let waterbends = face
+            .additional_cost
+            .iter()
+            .filter(|part| part.spell_waterbend().is_some())
+            .count()
+            + face
+                .casting
+                .iter()
+                .filter(|option| option.parts().iter().any(CostPart::is_waterbend))
+                .count();
+        if waterbends > 1
+            || k.intersects(
+                Keywords::DELVE
+                    .union(Keywords::CONVOKE)
+                    .union(Keywords::IMPROVISE),
+            )
+        {
+            return Err(Unpayable::Substitutes);
+        }
+    }
     Ok(())
+}
+
+/// Whether `part` of `option` is the waterbend cost of an optional additional cost, "you may
+/// waterbend {N}" ([`vellum_card::CastingOption::Additional`]): the option's mana is that
+/// generic mana alone, and the part is its only one.
+fn optional_waterbend(option: &vellum_card::CastingOption, part: &CostPart) -> bool {
+    let vellum_card::CastingOption::Additional { cost, parts } = *option else {
+        return false;
+    };
+    let colorless = cost.symbols.iter().all(|&n| n == 0) && cost.hybrid.is_empty();
+    matches!(
+        parts,
+        [CostPart::Chosen(CostAction::Tap, Chosen { measure: Measure::ForGeneric(n), .. })]
+            if *n == cost.generic && cost.x == 0 && colorless && part.is_waterbend()
+    )
 }
 
 /// The first cost of a card's faces the engine cannot pay, among the abilities each face has
@@ -389,11 +431,14 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
             }
         }
         let options = face.casting.iter().flat_map(|option| {
-            if let Some((cost, _)) = option.face_down_cast() {
+            let parts = if let Some((cost, _)) = option.face_down_cast() {
                 cost.parts()
             } else {
                 option.parts()
-            }
+            };
+            parts
+                .iter()
+                .filter(move |part| !optional_waterbend(option, part))
         });
         if let Some(part) = face
             .additional_cost

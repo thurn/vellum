@@ -1,6 +1,7 @@
 {
   "name": "water-wave",
   "target": "subject",
+  "stays": true,
   "layers": [
     {
       "kind": "ring",

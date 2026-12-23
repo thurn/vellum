@@ -55,7 +55,7 @@ pub(super) fn has_moving_parts(t: &GameTable, face: &Face, costs: Castings) -> b
 /// and says "Partial payments are not allowed."
 ///
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
-pub(super) fn ordered_parts<'a>(
+pub(in crate::casting) fn ordered_parts<'a>(
     t: &'a GameTable,
     face: &'a Face,
     costs: Castings,

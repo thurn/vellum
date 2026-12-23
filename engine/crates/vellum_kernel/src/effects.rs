@@ -20,7 +20,7 @@
 //!
 //! Implements: none. Stores resolved effects and indexes them by what they do.
 
-use vellum_card::TextChange;
+use vellum_card::{ControlSpan, TextChange};
 
 use crate::fixed::Full;
 use crate::ids::{CardId, Seat, SlotId};
@@ -52,6 +52,7 @@ pub mod text;
 mod while_controlled;
 
 pub use change::{Characteristics, LayerChange, Resolved, read_layer};
+pub use control::Controlling;
 pub use cost::CostChange;
 pub use mana::ManaEffect;
 pub use on::EffectsOn;
@@ -88,8 +89,7 @@ pub enum Continuous<L: Layout = Small> {
     Move(ObjectRef<L>, MoveReplacement),
     /// Changes a rule of the game for a player or for one object
     /// (see [CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311)): "Some continuous
-    /// effects affect game rules rather than objects." The rule change is one the game's
-    /// cards name, by its number ([`crate::GameTable::rule`]).
+    /// effects affect game rules rather than objects." It is a [`crate::GameTable::rule`].
     Rule(Subject<L>, RuleId),
     /// Lets a player cast the card from the zone it is in.
     Cast(ObjectRef<L>, Permission),
@@ -102,17 +102,20 @@ pub enum Continuous<L: Layout = Small> {
     /// A copy effect: the object has these copiable values (see [CR 707.2]): "When copying an
     /// object, the copy acquires the copiable values of the original object's
     /// characteristics". It applies in layer 1 (see [CR 613.1a]): "Rules and effects that modify
-    /// copiable values are applied."
-    /// The object's own fields name the definition and face ([`crate::state::Flag::Copy`]),
-    /// and the entry keeps the exceptions ([`copy`]).
+    /// copiable values are applied." The object's own fields name the definition and face
+    /// ([`crate::state::Flag::Copy`]), and the entry keeps the exceptions ([`copy`]).
     ///
     /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
     /// [CR 613.1a]: https://yawgatog.com/resources/magic-rules/#R6131a
     Copy(ObjectRef<L>, Copiable<L>),
     /// A text change on a spell or a permanent ([`text`]).
     Text(ObjectRef<L>, TextChange),
-    /// `controller` controls `controlled` during `controlled`'s next turn ([`control`]).
-    Control { controlled: Seat, controller: Seat },
+    /// `controller` controls `controlled` during the turn or phase `span` names ([`control`]).
+    Control {
+        controlled: Seat,
+        controller: Seat,
+        span: ControlSpan,
+    },
     /// The player takes an extra turn after the current one ([`extra_turn`]).
     ExtraTurn(Seat, Option<AbilityRef<L, TriggeredAbility>>),
     /// A mana-changing effect applied to every player whenever a matching permanent is tapped
@@ -166,7 +169,9 @@ impl<L: Layout> Continuous<L> {
             Continuous::Prevent(_, shield) => Payload::Prevent(shield),
             Continuous::Copy(_, values) => Payload::Copy(values),
             Continuous::Text(_, change) => Payload::Text(change),
-            Continuous::Control { controller, .. } => Payload::Control(controller),
+            Continuous::Control {
+                controller, span, ..
+            } => Payload::Control(controller, Controlling::Waiting(span)),
             Continuous::ExtraTurn(_, trigger) => Payload::ExtraTurn(trigger),
             Continuous::Mana(effect) => Payload::Mana(effect),
             Continuous::RuleWith(_, rule, other) => Payload::RuleWith(rule, other),
@@ -303,8 +308,8 @@ pub enum Payload<L: Layout = Small> {
     Copy(Copiable<L>),
     /// Changes the affected object's text ([`text`]).
     Text(TextChange),
-    /// This player controls the affected player in their next turn ([`control`]).
-    Control(Seat),
+    /// This player controls the affected player as [`Controlling`] says ([`control`]).
+    Control(Seat, Controlling),
     /// The affected player takes an extra turn after the current one ([`extra_turn`]).
     ExtraTurn(Option<AbilityRef<L, TriggeredAbility>>),
     /// Adds to or modifies mana when a matching permanent is tapped for mana
@@ -333,7 +338,7 @@ impl<L: Layout> Payload<L> {
             Payload::Prevent(_) => Kinds::PREVENTION,
             Payload::Copy(_) => Kinds::COPY,
             Payload::Text(_) => Kinds::TEXT,
-            Payload::Control(_) => Kinds::CONTROL,
+            Payload::Control(..) => Kinds::CONTROL,
             Payload::ExtraTurn(_) => Kinds::EXTRA_TURN,
             Payload::Mana(_) => Kinds::MANA,
             Payload::InPhase(..) => Kinds::IN_PHASE,

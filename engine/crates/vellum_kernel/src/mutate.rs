@@ -621,13 +621,15 @@ impl<L: Layout> State<L> {
     /// step ends, all creatures, battles, and planeswalkers are removed from combat." The turn
     /// forgets that attackers were declared in this combat ([`State::declare_attack`]).
     /// The attack targets, block assignments and first-strike status belong to the roles that
-    /// end here. The turn's tracker remembers declared attackers until the next turn or until
+    /// end here, and so does a control of the active player that lasts for this phase
+    /// ([`crate::effects::control`]). The turn's tracker remembers declared attackers until the next turn or until
     /// the permanent leaves the battlefield.
     ///
     /// [CR 511.3]: https://yawgatog.com/resources/magic-rules/#R5113
     #[inline]
     pub fn end_combat(&mut self) {
         self.turn.attacked = false;
+        self.release_combat_control();
         self.forget_combat_bands(None);
         for i in 0..self.battlefield.len() {
             let slot = self.battlefield.as_slice()[i];

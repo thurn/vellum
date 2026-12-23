@@ -88,3 +88,4 @@ pub(crate) use targets::{
 };
 pub use targets::{target_takes, target_tone};
 pub(crate) use timing::{instant_speed, sorcery_timing};
+pub use waterbend::waterbends;

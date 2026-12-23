@@ -1,0 +1,17 @@
+//! How long a player controls another ([`crate::Effect::ControlPlayer`]).
+
+/// When "you control [player]" applies. It waits for the turn or phase it names, and one that is
+/// skipped does not use it up (see [CR 724.1b]): "If a turn is skipped, any pending
+/// player-controlling effects wait until the player who would be affected actually takes a turn."
+///
+/// [CR 724.1b]: https://yawgatog.com/resources/magic-rules/#R7241b
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum ControlSpan {
+    /// "During that player's next turn", as Mindslaver says.
+    NextTurn,
+    /// "During their next combat phase", as Secret of Bloodbending says: a limited duration, as
+    /// [CR 724.2] calls it, which ends as that phase does.
+    ///
+    /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
+    NextCombatPhase,
+}

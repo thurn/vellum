@@ -166,6 +166,31 @@ pub(crate) fn number<L: Layout>(
     Ok(number)
 }
 
+/// Asks `player` for the share, from none to all of `left`, that the first of `recipients` by slot
+/// gets of what is being divided among them: one question of a [`Shape::Divide`]
+/// (see [CR 608.2d]): "If an effect divides or distributes something, such as damage or counters,
+/// as a player chooses among any number of untargeted players and/or objects, the player chooses
+/// the amount and division".
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+pub(crate) fn share<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    left: u8,
+    recipients: Bitboard<L::Slot>,
+    prompt: Prompt,
+) -> Result<u8, Stop> {
+    debug_assert_eq!(prompt.purpose.shape(), Shape::Divide);
+    let shares = (0..=left).map(|n| Opt::Number(L::Count::from(n)));
+    let kind = DecisionKind::ChooseObject;
+    let Opt::Number(share) = option(game, resolution, player, kind, shares, prompt, recipients)?
+    else {
+        unreachable!("a share is answered with a number")
+    };
+    Ok(vellum_kernel::UnsignedNumber::to_u8_saturating(share))
+}
+
 /// Asks `player` for a value of `kind`: a color, a creature type or a card name, one entry of
 /// the catalog [`crate::interpret::catalog`] numbers, about the objects `about`. The whole of a
 /// [`Shape::Catalog`].

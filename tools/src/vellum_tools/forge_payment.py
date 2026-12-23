@@ -43,6 +43,17 @@ def add_unless_payment(step: JsonObject, after: JsonObject, cards: Cards) -> Non
         step["pick"] = {**pick, "taps": recorded}
 
 
+def refuse_cost_choice(purpose: object) -> None:
+    """Refuses a choice that Forge's AI makes itself, asking its controller nothing."""
+    if purpose in ("exile-cost", "exile-other-cost"):
+        # It pays a spell's costs (AiCostDecision).
+        raise Unsupported("a choice of the cards an exile cost takes")
+    if purpose == "remove-counter-kind":
+        # It pays a cost's counters (AiCostDecision), and chooses the kinds an effect removes
+        # with its own logic.
+        raise Unsupported("a choice of the kind of counter to remove")
+
+
 def add_position_details(step: JsonObject, position: JsonObject) -> None:
     """Record what the harness must know of the position `step` was taken in: the source zone
     of a graveyard cast, the symbol a convoker pays, and how many objects were on the stack as

@@ -7,7 +7,7 @@ use vellum_engine::state::{CastStep, Pending};
 use vellum_engine::{Choice, DecisionKind, GameTable, Layout, State, Step, Zone, ZoneKey, view};
 
 use super::{Runner, answer};
-use crate::{CoinFlip, Combatant, DieRoll, ManaMade, ManaTapPayment, Position};
+use crate::{CoinFlip, Combatant, CountersPut, DieRoll, ManaMade, ManaTapPayment, Position};
 
 #[derive(Default)]
 struct PositionEvents {
@@ -16,6 +16,7 @@ struct PositionEvents {
     taps: Vec<&'static str>,
     mana: Vec<ManaMade>,
     tap_payments: Vec<ManaTapPayment>,
+    counters: Vec<CountersPut>,
 }
 
 impl<L: Layout> Runner<L> {
@@ -25,12 +26,14 @@ impl<L: Layout> Runner<L> {
         let mut events = PositionEvents::default();
         let mut taps = Vec::new();
         let mut made = Vec::new();
+        let mut counters = Vec::new();
         self.note_mana_sources();
         self.events_read = 0;
         for e in self.x.events.drain() {
             match e {
                 Event::CoinFlip { player, won, .. } => events.flips.push(CoinFlip { player, won }),
                 Event::Tap { object } => taps.push(object),
+                Event::CountersAdded { object, amount, .. } => counters.push((object, amount)),
                 Event::ManaTapPayment { source, spent } => {
                     if let Some(tap) = taps.iter().rposition(|&object| object == source) {
                         events.tap_payments.push(ManaTapPayment { tap, spent });
@@ -79,6 +82,14 @@ impl<L: Layout> Runner<L> {
                 _ => self.name(object.slot),
             }
         };
+        events.counters = (counters.into_iter())
+            .map(|(object, amount)| CountersPut {
+                card: named(object),
+                count: u32::try_from(vellum_engine::UnsignedNumber::to_u64(amount))
+                    .unwrap_or(u32::MAX),
+            })
+            .collect();
+        (events.counters).sort_unstable_by_key(|put| (put.card, put.count));
         events.taps = taps.into_iter().map(named).collect();
         let indexed = !events.tap_payments.is_empty();
         events.mana = made
@@ -193,6 +204,7 @@ impl<L: Layout> Runner<L> {
             taps: events.taps,
             mana: events.mana,
             tap_payments: events.tap_payments,
+            counters: events.counters,
         }
     }
 

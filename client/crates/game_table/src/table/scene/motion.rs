@@ -4,6 +4,8 @@
 use vellum_protocol::protocol::{ObjectId, ObjectView, PaidCost, PlayerView, StackItem, ZoneName};
 use vellum_protocol::script::{Act, Fact};
 
+use game_art::faces::stack_spell_x;
+
 use super::Objects;
 use crate::table::Place;
 use kit_space::motion::Track;
@@ -155,23 +157,8 @@ impl<'a> Motion<'a> {
             .find_map(|turn| turn.record.and_then(|record| self.record_for(slot, record)))
     }
 
-    /// The announced X of the stack spell in `slot` at this script time, if a script step or
-    /// the view the script leads to carries one.
-    #[must_use]
-    pub fn stack_x_at(&self, slot: usize) -> Option<u64> {
-        let from_step = self.spell_from_step(slot).and_then(|item| match item {
-            StackItem::Spell { x, .. } => Some(*x),
-            StackItem::Ability { .. } => None,
-        });
-        from_step.or_else(|| {
-            u16::try_from(slot)
-                .ok()
-                .and_then(|s| game_art::faces::stack_spell_x(self.view, ObjectId(s)))
-        })
-    }
-
-    /// The stack spell in `slot` as the script step that last told of it by this time says.
-    fn spell_from_step(&self, slot: usize) -> Option<&'a StackItem> {
+    /// The spell in `slot` as this script's steps have put it on the stack by its time.
+    fn stepped_spell(&self, slot: usize) -> Option<&StackItem> {
         self.turns_for(slot).iter().rev().find_map(|turn| {
             let RecordAt::Step { beat, index } = turn.record? else {
                 return None;
@@ -184,15 +171,16 @@ impl<'a> Motion<'a> {
                 .get(usize::from(beat))?
                 .get(usize::from(index))?
                 .act;
-            match act {
-                Act::Fly {
-                    item: Some(item), ..
-                }
-                | Act::Set {
-                    fact: Fact::Item { item, .. },
-                } if is_spell_in(item, slot) => Some(item),
-                _ => None,
+            let (Act::Fly {
+                item: Some(item), ..
             }
+            | Act::Set {
+                fact: Fact::Item { item, .. },
+            }) = act
+            else {
+                return None;
+            };
+            is_spell(item, slot).then_some(item)
         })
     }
 
@@ -221,32 +209,6 @@ impl<'a> Motion<'a> {
             .filter(|change| change.slot == slot)
             .map(|change| change.copies)
     }
-}
-
-/// Whether `item` is the spell whose card is in `slot`.
-fn is_spell_in(item: &StackItem, slot: usize) -> bool {
-    matches!(item, StackItem::Spell { slot: s, .. } if usize::from(s.0) == slot)
-}
-
-/// The cost with a badge of its own, web-slinging or mayhem, that the stack spell in `slot` was
-/// cast for: as the script says at the time of `motion`, or else as the view does.
-pub(super) fn cast_for(
-    view: &PlayerView,
-    motion: Option<Motion<'_>>,
-    slot: usize,
-) -> Option<PaidCost> {
-    let item = motion
-        .and_then(|motion| motion.spell_from_step(slot))
-        .or_else(|| {
-            motion
-                .map_or(view, |motion| motion.view)
-                .stack_with_resolving()
-                .find(|item| is_spell_in(item, slot))
-        });
-    let Some(StackItem::Spell { paid, .. }) = item else {
-        return None;
-    };
-    (paid.iter().copied()).find(|cost| matches!(cost, PaidCost::WebSlinging | PaidCost::Mayhem))
 }
 
 impl super::Table {
@@ -303,5 +265,54 @@ impl super::Table {
         .into_iter()
         .filter_map(|(active, name)| active.then_some(name))
         .collect()
+    }
+}
+
+/// Whether `item` is the spell whose card is in `slot`.
+fn is_spell(item: &StackItem, slot: usize) -> bool {
+    matches!(item, StackItem::Spell { slot: card, .. } if usize::from(card.0) == slot)
+}
+
+/// What the stack says about a spell that its card is drawn with.
+#[derive(Clone, Copy, Debug, Default)]
+pub(super) struct OnStack {
+    /// The X announced, once it is.
+    pub(super) x: Option<u64>,
+    /// Its costs include a waterbend cost.
+    pub(super) waterbends: bool,
+    /// The cost with a badge of its own, web-slinging or mayhem, that it was cast for.
+    pub(super) cast_for: Option<PaidCost>,
+}
+
+impl OnStack {
+    /// The spell in `slot` as `motion` or else `view` has it at the moment drawn.
+    pub(super) fn of(slot: usize, view: &PlayerView, motion: Option<Motion<'_>>) -> Self {
+        let stepped = motion
+            .as_ref()
+            .and_then(|motion| motion.stepped_spell(slot));
+        let views = [motion.map(|motion| motion.view), Some(view)];
+        let mut views = views.into_iter().flatten();
+        let item = stepped.or_else(|| {
+            (views.clone()).find_map(|view| {
+                view.stack_with_resolving()
+                    .find(|item| is_spell(item, slot))
+            })
+        });
+        let Some(StackItem::Spell {
+            x,
+            taps_to_pay,
+            paid,
+            ..
+        }) = item
+        else {
+            return OnStack::default();
+        };
+        let card = |view| stack_spell_x(view, ObjectId(u16::try_from(slot).ok()?));
+        OnStack {
+            x: stepped.map(|_| *x).or_else(|| views.find_map(card)),
+            waterbends: *taps_to_pay == Some(true),
+            cast_for: (paid.iter().copied())
+                .find(|cost| matches!(cost, PaidCost::WebSlinging | PaidCost::Mayhem)),
+        }
     }
 }

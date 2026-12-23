@@ -113,6 +113,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::DealDamage { .. }
         | Effect::PreventDamage { .. }
         | Effect::AddCounters { .. }
+        | Effect::DistributeCounters { .. }
         | Effect::Earthbend { .. }
         | Effect::RemoveCounters { .. }
         | Effect::RemoveAllCounters(_)
@@ -132,7 +133,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::ChangeRule { .. }
         | Effect::ChangeMana { .. }
         | Effect::GainFlashback(_)
-        | Effect::ControlPlayer(_)
+        | Effect::ControlPlayer(..)
         | Effect::Wish { .. }
         | Effect::Delay { .. }
         | Effect::GrantTrigger { .. }

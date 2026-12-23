@@ -64,6 +64,38 @@ pub(super) fn divided_counters(
     }
 }
 
+/// Counters distributed among untargeted permanents ([`Effect::DistributeCounters`]): other
+/// permanents, another number, another kind, and the full count on each.
+pub(super) fn distributed(
+    which: Objects,
+    kind: CounterKind,
+    count: u8,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let build = |objects, kind, count| Effect::DistributeCounters {
+        objects,
+        kind,
+        count,
+    };
+    objects_of(which, |objects| build(objects, kind, count), add);
+    for count in [count + 1, count - 1] {
+        let name = format!("distribute {count}");
+        add(Kind::Amount, name, build(which, kind, count));
+    }
+    for (name, kind) in object_counters(kind) {
+        add(Kind::PlacedCounter, name, build(which, kind, count));
+    }
+    add(
+        Kind::EffectObjects,
+        "all counters on each".to_owned(),
+        Effect::AddCounters {
+            objects: which,
+            kind,
+            count: Amount::Fixed(count),
+        },
+    );
+}
+
 pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
         Effect::AddPlayerCounters {

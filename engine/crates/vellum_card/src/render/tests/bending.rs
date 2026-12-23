@@ -2,16 +2,17 @@
 //! words of the cards that have them.
 
 use crate::effect::build::{
-    airbend, draw, exile, for_each_player, may_choose, permit_cast, sequence, starting_with_you,
-    target, that_player, those, you,
+    airbend, control_player_in_combat, create_copy, distribute_among, draw, exile, for_each_player,
+    may_choose, permanents, permit_cast, sequence, starting_with_you, target, target_player,
+    that_player, those, you,
 };
 use crate::filter::Filter;
 use crate::render::{render_ability, render_casting_option};
 use crate::trigger::{Act, Acts, CastNumber};
 use crate::{
     Ability, CardDef, CastTerms, CastingKind, CastingOption, Comparison, Condition, Cost, CostPart,
-    Duration, Effect, Face, FaceIx, Objects, Players, Prompt, Purpose, Stat, StatValue, TargetKind,
-    TargetSpec, Trigger, Types, Zone, mana,
+    CounterKind, Duration, Effect, Face, FaceIx, Objects, Players, Prompt, Purpose, Stat,
+    StatValue, TargetKind, TargetSpec, Trigger, Types, Zone, mana,
 };
 
 static DRAW: Effect = draw(you(), 1);
@@ -215,5 +216,43 @@ fn waterbending_in_a_resolution_renders_as_the_cards_say() {
              its mana value."
         ),
         "{text}"
+    );
+}
+
+/// Crashing Wave's "distribute three stun counters among any number of tapped creatures your
+/// opponents control", and Secret of Bloodbending's control for one combat phase.
+#[test]
+fn distributing_and_controlling_render_as_the_cards_say() {
+    const TAPPED: Filter = Filter::All(&[
+        Filter::Tapped,
+        Filter::Types(Types::CREATURE),
+        Filter::Whose(&Players::EachOpponent),
+    ]);
+    static DISTRIBUTE: Effect = distribute_among(permanents(TAPPED), CounterKind::Stun, 3);
+    static OPPONENT: TargetSpec = TargetSpec::opponent();
+    static CONTROL: Effect = control_player_in_combat(target_player());
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&DISTRIBUTE)),
+        "Distribute three stun counters among any number of tapped creatures your opponents \
+         control."
+    );
+    assert_eq!(
+        render_ability(&Ability::spell().target(&OPPONENT).effect(&CONTROL)),
+        "You control target opponent during their next combat phase."
+    );
+}
+
+/// Foggy Swamp Visions's "exile X target creature cards from graveyards. For each creature card
+/// exiled this way, create a token that's a copy of it."
+#[test]
+fn copying_each_exiled_card_renders_as_the_card_says() {
+    static CARDS: TargetSpec =
+        TargetSpec::exactly_x(TargetKind::GraveyardCard, Filter::Types(Types::CREATURE));
+    static STEPS: [Effect; 2] = [exile(target()), create_copy(you(), those())];
+    static COPY: Effect = sequence(&STEPS);
+    assert_eq!(
+        render_ability(&Ability::spell().target(&CARDS).effect(&COPY)),
+        "Exile X target creature cards from graveyards. For each creature card exiled this way, \
+         create a token that's a copy of it."
     );
 }

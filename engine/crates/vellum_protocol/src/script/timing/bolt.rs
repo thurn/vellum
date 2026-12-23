@@ -100,6 +100,7 @@ mod tests {
                 targets,
                 x: 0,
                 paid: Vec::new(),
+                taps_to_pay: None,
                 count: 1,
             },
             id: None,

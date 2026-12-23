@@ -631,22 +631,22 @@ restore the old behavior.
   seconds from the ward controller's seat, and the opponent's life drops from 18
   to 16 when they pay (kQSea5k5YQs 9:53.5, kQSea5k5YQs 9:56.0, FGsR_FGChOU
   28:46.5, wF9V0THz2Ms 23:40.5).
-- **A waterbend ability on the stack.** From the moment its cost is asked for
-  until it resolves, an ability with a waterbend cost is ringed with water. Two
-  clear blue bands take turns behind its plate: one enters at the right and
-  sweeps over the top to the left side, then the other enters at the right and
-  sweeps under the bottom to the left side, and the pair comes round every 1.6
-  s. As the ability resolves its plate goes at once, and a thick wave with white
-  foam curls round the left of where the plate stood and breaks into drops at
-  the upper right, over 0.85 s, while play goes on. An ability that is countered
-  leaves no wave. The Baseline tier rings the plate in two breathing blue
-  outlines, and one blue ring expands from it as it resolves. Two translucent
-  bands of water sweep behind the plates of Giant Koi and Katara, Bending
-  Prodigy from right to left, one above and one below, about 1.6 s apart. The
-  plate vanishes and a cartoon wave with white foam curls round the left of its
-  place, from the lower right to the upper right, for about 0.8 s (Z7v8MeRXmR0
-  5:43.7, Z7v8MeRXmR0 6:41.6, Z7v8MeRXmR0 6:44.0, Z7v8MeRXmR0 7:29.5,
-  Z7v8MeRXmR0 7:31.2).
+- **A waterbend cost on the stack.** From the moment its cost is asked for until
+  it resolves, a spell or ability with a waterbend cost is ringed with water.
+  Two clear blue bands take turns behind its card or plate: one enters at the
+  right and sweeps over the top to the left side, then the other enters at the
+  right and sweeps under the bottom to the left side, and the pair comes round
+  every 1.6 s. As an ability resolves its plate goes at once, and a spell's card
+  goes as any other does. A thick wave with white foam curls round the left of
+  where it stood and breaks into drops at the upper right, over 0.85 s, while
+  play goes on. One that is countered leaves no wave. The Baseline tier rings
+  the card or plate in two breathing blue outlines, and one blue ring expands
+  from it as it resolves. Two translucent bands of water sweep behind the plates
+  of Giant Koi and Katara, Bending Prodigy from right to left, one above and one
+  below, about 1.6 s apart. The plate vanishes and a cartoon wave with white
+  foam curls round the left of its place, from the lower right to the upper
+  right, for about 0.8 s (Z7v8MeRXmR0 5:43.7, Z7v8MeRXmR0 6:41.6, Z7v8MeRXmR0
+  6:44.0, Z7v8MeRXmR0 7:29.5, Z7v8MeRXmR0 7:31.2).
 - **Additional costs.** A chooser that lowers the mana to pay (Delve) opens
   before mana taps, over every card of the graveyard, titled "Delve" with "Each
   card you exile from your graveyard pays for {1}" under it, and with "Submit"
@@ -3561,9 +3561,9 @@ says what a player may do; an effect says what just happened, and is gone.
   row when crew resolves (UrGalw_f35w 57:14.0, 5UHzpVvUkfI 17:53.0). Enhanced
   adds a brief pale flash after the slide. Baseline draws an expanding ring.
   Drawn over its card. Vellum: 790 ms, linear.
-- **water-wave.** As an ability with a waterbend cost resolves and its plate
-  goes, a thick blue wave with white foam enters at the lower right of where the
-  plate was, curls round its left and breaks into drops at the upper right
+- **water-wave.** As a spell or ability with a waterbend cost resolves, a thick
+  blue wave with white foam enters at the lower right of where it stood on the
+  stack, curls round its left and breaks into drops at the upper right
   (Z7v8MeRXmR0 5:43.6-5:44.3, 6:44.0, 7:31.2-7:32.0). Baseline draws an
   expanding blue ring. Drawn over its card. Vellum: 850 ms, linear.
 - **storm-pulse.** A brief golden flare pulses on the original spell's storm

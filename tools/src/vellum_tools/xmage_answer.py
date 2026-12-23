@@ -512,21 +512,22 @@ def queue_answer(
         exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
     elif kind == "TargetCount" and what == "Number":
         n = cast(int, pick["n"])
+        most = xmage_guards.most_targets(
+            exporter.cards, source or "", exporter.mode_picked, exporter.announced_x
+        )
         if (
             n == 0
             and "purpose" in action
             and source is not None
             and xmage_guards.triggers_on_spell_or_permanent(exporter.cards, source)
         ):
-            # Vellum answered silently because there is no target. XMage's
-            # `TargetSpellOrPermanent.canChoose` then says no even for "up to one", so XMage
-            # drops the trigger without asking.
+            # Vellum answered silently because there is no target. XMage's `canChoose` then
+            # says no even for "up to one", so XMage drops the trigger without asking.
             pass
-        elif n == 0:
+        # XMage removes the target of "up to X target" when X is 0, so it asks nothing.
+        elif n == 0 and (most > 0 or exporter.announced_x != 0):
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
-        elif source is not None and n < xmage_guards.most_targets(
-            exporter.cards, source, exporter.mode_picked
-        ):
+        elif n < most:
             exporter.targets_short = n
     elif kind in (
         "Attacker",
@@ -666,6 +667,7 @@ def queue_answer(
                 else f"setChoice({who}, {yes});"
             )
     elif kind == "X" and what == "Number":
+        exporter.announced_x = cast(int, pick["n"])
         exporter.emit(f'setChoice({who}, "X={pick["n"]}");')
     else:
         raise Unsupported(f"answering {kind} with {what}")

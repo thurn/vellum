@@ -268,6 +268,7 @@ fn completion_test_page() -> Page {
         targets: Vec::new(),
         x: 0,
         paid: Vec::new(),
+        taps_to_pay: None,
         count: 1,
     });
     update.view.stack.push(StackItem::Ability {

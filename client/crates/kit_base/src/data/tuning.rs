@@ -121,6 +121,7 @@ impl Data {
         let palette = EFFECT_PALETTE.decode(&mut load, read)?;
         let effects = Effects::parse(effects)?
             .with_lift(light.lift)
+            .with_table_below(light.on_table_below)
             .with_palette(palette);
         for &required in SHIPPED {
             if effects.get(required).is_none() {

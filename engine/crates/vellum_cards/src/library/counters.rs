@@ -10,6 +10,10 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
+mod distribute;
+
+pub use distribute::DISTRIBUTE;
+
 const SHARK: &str = names::SHARKTOCRAB;
 const CREATURE: &str = props::GREEN_CREATURE.card;
 
@@ -228,6 +232,7 @@ pub const TRIBUTE: &[Scenario] =
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::SHARKTOCRAB, COUNTERS_PUT),
+    (distribute::WAVE, DISTRIBUTE),
     (names::GHOR_CLAN_WRECKER, RIOT),
     (names::DEAD_REVELER, UNLEASH),
     (names::AQUASTRAND_SPIDER, GRAFT),

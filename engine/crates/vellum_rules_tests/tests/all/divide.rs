@@ -1,7 +1,8 @@
 //! Divided damage and distributed counters with a fixed or X total (CR 601.2c, CR 601.2d).
 
 use vellum_card::effect::build::{
-    deal_x_divided, distribute_counters, draw, exile, lose_life, sequence, target, you,
+    deal_x_divided, distribute_among, distribute_counters, draw, exile, lose_life, permanents,
+    sequence, target, you,
 };
 use vellum_card::filter::stat::power_at_least;
 use vellum_card::{
@@ -67,6 +68,18 @@ const FOUR_COUNTERS_FACE: Face = Face {
     ..Face::EMPTY
 };
 static FOUR_COUNTERS: CardDef = card("Test Four Counters", &FOUR_COUNTERS_FACE);
+
+const AMONG_UNTARGETED_FACE: Face = Face {
+    types: Types::SORCERY,
+    has_mana_cost: true,
+    abilities: &[Ability::spell().effect(&distribute_among(
+        permanents(Filter::Types(Types::CREATURE)),
+        CounterKind::PlusOne,
+        3,
+    ))],
+    ..Face::EMPTY
+};
+static AMONG_UNTARGETED: CardDef = card("Test Counters Among Untargeted", &AMONG_UNTARGETED_FACE);
 
 const ROLLING_THUNDER_FACE: Face = Face {
     types: Types::SORCERY,
@@ -143,6 +156,7 @@ static CARDS: CardTable = CardTable::new(&[
     &BEAR_B,
     &CHARM,
     &FOUR_COUNTERS,
+    &AMONG_UNTARGETED,
     &THUNDER,
     &EXILE_SPELL,
     &GIVE_PROT_RED,
@@ -156,6 +170,7 @@ const DECK: &Decklist = &[
     (4, BEAR_B.name),
     (4, CHARM.name),
     (4, FOUR_COUNTERS.name),
+    (4, AMONG_UNTARGETED.name),
     (4, THUNDER.name),
     (4, EXILE_SPELL.name),
     (4, GIVE_PROT_RED.name),
@@ -275,6 +290,39 @@ fn distribute_four_counters_asks_distribute_counters_and_applies_split() {
 
     assert_eq!(g.s.counters_of(a, CounterKind::PlusOne), 3);
     assert_eq!(g.s.counters_of(b, CounterKind::PlusOne), 1);
+}
+
+/// Counters distributed on resolution: a creature given none is not chosen, no creature is
+/// asked about once no counter is left, and the last one gets what is left without a question.
+#[test]
+fn counters_among_untargeted_creatures_can_skip_one_and_run_out() {
+    let mut g = game();
+    let mut creatures =
+        [BEAR_A.name, BEAR_B.name, BEAR_A.name].map(|name| g.give(g.them, name, Zone::Battlefield));
+    // The creatures are asked about in the order of their slots.
+    creatures.sort();
+    let shares = |g: &Game| creatures.map(|slot| g.s.counters_of(slot, CounterKind::PlusOne));
+
+    let spell = g.give(g.me, AMONG_UNTARGETED.name, Zone::Hand);
+    g.pick(cast(spell));
+    assert!(g.s.stack()[0].targets.is_empty());
+    g.pass_both();
+    let d = g.decide();
+    assert_eq!(d.prompt.purpose, Purpose::DistributeCounters);
+    let offered: Vec<_> = (0..d.len())
+        .filter_map(|i| d.candidates.option(Choice(i as u16)))
+        .collect();
+    assert_eq!(offered, [0, 1, 2, 3].map(Opt::Number));
+    g.pick(Opt::Number(0));
+    g.pick(Opt::Number(1));
+    assert_eq!(shares(&g), [0, 1, 2]);
+
+    let spell = g.give(g.me, AMONG_UNTARGETED.name, Zone::Hand);
+    g.pick(cast(spell));
+    g.pass_both();
+    g.pick(Opt::Number(3));
+    assert_eq!(shares(&g), [3, 1, 2]);
+    assert_eq!(g.decide().kind, DecisionKind::Priority);
 }
 
 #[test]

@@ -189,7 +189,7 @@ pub(super) fn after_delve_pays<L: Layout>(
         unreachable!("delve is a spell ability");
     };
     let player = entry.controller();
-    let bends = waterbend::most(s, entry);
+    let bends = waterbend::most(s, t, entry);
     if bends > 0 {
         let paying = mana::Paying::entry(s, t, entry);
         let (face, used) = (t.def(card).face(face), Bitboard::EMPTY);

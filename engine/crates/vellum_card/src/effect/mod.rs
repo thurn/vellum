@@ -33,6 +33,7 @@ mod amount;
 mod asks;
 pub mod build;
 mod condition;
+mod control_span;
 mod departure;
 mod dice;
 mod draws;
@@ -52,6 +53,7 @@ mod traversal;
 
 pub use amount::{Amount, DividedTotal, Quality};
 pub use condition::{Comparison, Condition, TurnPoint, during};
+pub use control_span::ControlSpan;
 pub use departure::Departure;
 pub use dice::{DieResult, Roll, row, row_up};
 pub use draws::Drawers;

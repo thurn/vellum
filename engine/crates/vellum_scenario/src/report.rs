@@ -164,6 +164,11 @@ pub struct Position {
     /// which kind each made, and whether it is restricted mana. An oracle asks the color a
     /// source of several makes and which of its mana abilities to activate.
     pub mana: Vec<ManaMade>,
+    /// The counters put on permanents since the previous action began, by name, so that the
+    /// order of slots does not show. An oracle asks for each share of counters that an effect
+    /// distributes, and Vellum asks for no share that has only one possible size.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub counters: Vec<CountersPut>,
     /// How the mana abilities of tapped sources paid their own activation costs.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub tap_payments: Vec<ManaTapPayment>,
@@ -245,6 +250,14 @@ pub struct ManaMade {
     ///
     /// [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
     pub restricted: bool,
+}
+
+/// The counters that one permanent got at once.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+pub struct CountersPut {
+    /// The permanent by name.
+    pub card: &'static str,
+    pub count: u32,
 }
 
 /// The mana spent on a mana ability, indexed by the tap that paid its other cost.

@@ -21,6 +21,7 @@ pub const SHIPPED: &[&str] = include!(concat!(env!("OUT_DIR"), "/effect_names.rs
 pub struct Effects {
     definitions: BTreeMap<Arc<str>, Arc<Definition>>,
     lift: f32,
+    on_table_below: f32,
     palette: EffectPalette,
 }
 
@@ -176,6 +177,7 @@ impl Effects {
         Ok(Self {
             definitions,
             lift: 0.0,
+            on_table_below: 0.0,
             palette: EffectPalette::default(),
         })
     }
@@ -204,6 +206,21 @@ impl Effects {
     #[must_use]
     pub fn lift(&self) -> f32 {
         self.lift
+    }
+
+    /// Sets the height, in millimetres, below which a card counts as lying on the table
+    /// (`on_table_below` in `light.json`).
+    #[must_use]
+    pub fn with_table_below(mut self, height: f32) -> Self {
+        self.on_table_below = height;
+        self
+    }
+
+    /// Whether what is `height` millimetres up lies on the table, and is not held up toward
+    /// the camera as a card on the stack is.
+    #[must_use]
+    pub fn on_table(&self, height: f32) -> bool {
+        height < self.on_table_below
     }
 
     /// Sets the color-ramp palette used by `"tint": "subject_colors"` layers.

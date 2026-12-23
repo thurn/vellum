@@ -80,7 +80,9 @@ impl Ctx {
     /// introduces the target, and the alternative names it again as "that creature" with
     /// "instead" last (Vicious Offering). An alternative that names no target leads with
     /// "instead": "If this spell was kicked, instead search your library for up to two basic
-    /// land cards ..." (Primal Growth).
+    /// land cards ..." (Primal Growth). "If this spell's additional cost was paid" reads the
+    /// same way: "Draw two cards. If this spell's additional cost was paid, instead shuffle
+    /// your graveyard into your library ..." (Spirit Water Revival).
     pub(super) fn instead_if_paid(
         &mut self,
         condition: Condition,
@@ -88,7 +90,12 @@ impl Ctx {
         otherwise: Option<&Effect>,
     ) -> Option<Vec<String>> {
         let (
-            Condition::Paid(CastingKind::Kicker | CastingKind::SecondKicker | CastingKind::Mayhem),
+            Condition::Paid(
+                CastingKind::Kicker
+                | CastingKind::SecondKicker
+                | CastingKind::Mayhem
+                | CastingKind::Additional,
+            ),
             Some(instruction),
         ) = (condition, otherwise)
         else {

@@ -166,6 +166,7 @@ pub(super) fn stack_item_cast<L: Layout>(
             targets,
             x: e.x.to_u64(),
             paid: paid_costs(t, e, flashback),
+            taps_to_pay: vellum_engine::waterbends(obs.shown(), t, e).then_some(true),
             count: e.batch.count(),
         };
     }

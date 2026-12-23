@@ -7,15 +7,16 @@ use kit_frame::frame::{
 use kit_fx::effects;
 use kit_ui::input::FaceSize;
 use vellum_protocol::prompt::ShapeBody;
-use vellum_protocol::protocol::{ObjectId, ObjectView, PaidCost, PlayerView, Status, ZoneName};
+use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, Status, ZoneName};
 use vellum_protocol::script::Subject;
 
 use super::face::{CardLayers, card_layers, face_of, kept_face};
+use super::motion::OnStack;
 use super::{SceneObject, Table};
 use crate::faces::Faces;
 use crate::table::labels::{COPY_NOTE, FACE_NOTE, LOADING, OVERLAPPED, PHASED_OUT, PICKED, TAPPED};
 use crate::table::look::{Dress, Look};
-use crate::table::{Place, badges, hands, loading, own};
+use crate::table::{Place, badges, hands, loading, own, water};
 
 /// A card to write: its object, its current record, whether it is under way with its state
 /// bits, and the pose of a box that holds it with whether it rests in its slot.
@@ -62,17 +63,13 @@ impl Table {
     /// `view` shows it, with its motion in `state`. `under_way` controls its shadow. Its face
     /// comes from `faces`, its back from layer
     /// `back`, and how it looks is changed by `dress`. `shown_view` is the view the table shows
-    /// before the script, whose face a `cover` shows until half way, and with it come the X of a spell on the
-    /// stack and whether it was cast for its web-slinging cost; `waiting` is `pressable`'s.
+    /// before the script, whose face a `cover` shows until half way, and with it comes what the
+    /// stack says of a spell; `waiting` is `pressable`'s.
     pub(super) fn write_card(
         &self,
         slot: usize,
         (object, shown, (under_way, mut state), (held_at, landed, left_stack)): Drawn<'_>,
-        (shown_view, faces, (stack_x, cast_for)): (
-            &PlayerView,
-            &Faces,
-            (Option<u64>, Option<PaidCost>),
-        ),
+        (shown_view, faces, spell): (&PlayerView, &Faces, OnStack),
         (back, dress, waiting): (u16, &Dress<'_>, bool),
         builder: &mut FrameBuilder,
     ) {
@@ -87,7 +84,7 @@ impl Table {
         } = card_layers(
             faces,
             face_record,
-            stack_x,
+            spell.x,
             self.layout.style.full_card_faces,
         );
         state |= card_flags(object, shown);
@@ -108,11 +105,7 @@ impl Table {
         let earlier_face = || earlier.map_or(face, |record| face_of(faces, record));
         // A card shown in a box (`held_at`) is drawn there, and its effects at the place
         // the table holds it.
-        let effects_on_card = if held_at.is_some() {
-            &[]
-        } else {
-            dress.effects
-        };
+        let effects_on_card = held_at.map_or(dress.effects, |_| &[]);
         let effects = &self.data.effects;
         let target = crate::effect::target(on);
         effects::card::look_with_face(
@@ -163,11 +156,18 @@ impl Table {
             (dress.now, band),
             builder,
         );
+        if spell.waterbends {
+            water::ring(slot, (&look, &self.data.own), (dress.now, band), builder);
+        }
         if let Some(really) = shown.really.as_deref() {
             builder.annotate(at, COPY_NOTE, really);
         }
         let on = self.badges_on(&look, band);
-        let note = (dress.badges).write((shown, listed, (object.copies, cast_for)), &on, builder);
+        let note = (dress.badges).write(
+            (shown, listed, (object.copies, spell.cast_for)),
+            &on,
+            builder,
+        );
         if let Some(note) = note {
             builder.annotate(at, FACE_NOTE, note);
         }

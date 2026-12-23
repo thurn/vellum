@@ -9,12 +9,20 @@ use crate::card::{CastingOption, Castings, Face, KeyedGrants};
 /// [CR 107.3b](https://yawgatog.com/resources/magic-rules/#R1073b): an effect that lets a
 /// player cast a spell "while paying neither its mana cost nor an alternative cost that
 /// includes X, then the only legal choice for X is 0."
+///
+/// An additional cost with {X}, as in "As an additional cost to cast this spell, waterbend
+/// {X}", has X announced however the spell is cast (see CR 601.2b): "If the spell has a variable
+/// cost that will be paid as it's being cast (such as an {X} in its mana cost; see rule 107.3),
+/// the player announces the value of that variable."
 pub(in crate::casting) fn x_range_start(
     face: &Face,
     costs: Castings,
     grants: &KeyedGrants,
     free: bool,
 ) -> Option<u8> {
+    if !face.additional_cost.is_empty() && additional_x(face) {
+        return Some(0);
+    }
     if costs.is_empty() {
         return (face.cost.x > 0 && !free).then_some(0);
     }
@@ -70,4 +78,13 @@ pub(in crate::casting) fn x_range_start(
         min = Some(min.unwrap_or(0));
     }
     min
+}
+
+/// Whether `face`'s additional cost has {X} ([`crate::card::CostPart::spell_waterbend`]).
+#[cold]
+#[inline(never)]
+fn additional_x(face: &Face) -> bool {
+    face.additional_cost
+        .iter()
+        .any(|part| part.spell_waterbend().is_some_and(|cost| cost.mana.x > 0))
 }

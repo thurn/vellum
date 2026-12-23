@@ -102,6 +102,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::AddCounters { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
+        | Effect::DistributeCounters { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
@@ -143,7 +144,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Venture { .. }
         | Effect::RingTempts(_)
         | Effect::LoseGame(_)
-        | Effect::ControlPlayer(_)
+        | Effect::ControlPlayer(..)
         | Effect::RestartGame { .. }
         | Effect::EndTurn
         | Effect::AdditionalStep(_)

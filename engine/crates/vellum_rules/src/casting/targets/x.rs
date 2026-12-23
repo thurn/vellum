@@ -1,5 +1,5 @@
-//! Required spell targets that compare a characteristic with X. The same value must
-//! leave every required target available and the spell payable (see [CR 601.2c]):
+//! Required spell targets that X counts or that compare a characteristic with X. The same
+//! value must leave every required target available and the spell payable (see [CR 601.2c]):
 //! "The player announces their choice of an appropriate object or player for each
 //! target the spell requires".
 //!
@@ -59,8 +59,8 @@ impl<'a, L: Layout> XTargets<'a, L> {
     /// Split the X range wherever the target set can change or the cost can fall.
     /// A comparison can change only at a candidate's stat or the next integer, even
     /// when negated. Within each interval only affordability and upper limits can
-    /// rule out a larger X. This keeps a sparse choice in Large without scanning
-    /// every number up to the mana in the pool.
+    /// rule out a larger X, and an X that counts the targets has such a limit. This keeps a
+    /// sparse choice in Large without scanning every number up to the mana in the pool.
     pub(in crate::casting) fn boundaries(&self, least: u64) -> Vec<u64> {
         let mut starts = vec![least];
         for spec in self.ability.targets() {

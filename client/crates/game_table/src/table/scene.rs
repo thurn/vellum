@@ -36,6 +36,7 @@ mod placement;
 mod scroll;
 
 pub(super) use face::face_of;
+use motion::OnStack;
 pub use motion::{Motion, RecordAt, Turn};
 pub use motion::{PileCount, ZoneChange};
 
@@ -447,20 +448,20 @@ impl Table {
             let landed =
                 object.place.on_battlefield() && drawn.summoning_sick && self.landed(slot, motion);
             let left = self.toward_stack(slot, (view, drawn), motion);
-            let stack_x = (drawn.zone == ZoneName::Stack)
-                .then(|| {
-                    motion
-                        .and_then(|motion| motion.stack_x_at(slot))
-                        .or_else(|| game_art::faces::stack_spell_x(view, drawn.slot))
-                })
-                .flatten();
-            let cast_for = (drawn.zone == ZoneName::Stack)
-                .then(|| motion::cast_for(view, motion, slot))
-                .flatten();
+            // A spell a step is yet to carry off can already be drawn with the record it is
+            // carried off with, which says no X (`toward_stack`).
+            let mut spell = if drawn.zone == ZoneName::Stack || left.0 {
+                OnStack::of(slot, view, motion)
+            } else {
+                OnStack::default()
+            };
+            spell.x = spell.x.filter(|_| drawn.zone == ZoneName::Stack);
+            spell.waterbends &= left.0;
+            spell.cast_for = spell.cast_for.filter(|_| drawn.zone == ZoneName::Stack);
             self.write_card(
                 slot,
                 (&object, drawn, (under_way, state), (held_at, landed, left)),
-                (view, faces, (stack_x, cast_for)),
+                (view, faces, spell),
                 (back, dress, handed_waiting || between_zones),
                 builder,
             );

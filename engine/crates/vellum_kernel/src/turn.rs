@@ -54,9 +54,10 @@ pub struct Turn {
     /// damage steps happen even if none is attacking any more
     /// (see [CR 508.8](https://yawgatog.com/resources/magic-rules/#R5088)).
     pub(crate) attacked: bool,
-    /// The player controlling the active player this turn, if another player does
+    /// The player controlling the active player now, if another player does
     /// (see [CR 724.1]): "The affected player is controlled during the entire turn; the effect
-    /// doesn't end until the beginning of the next turn." [`State::begin_turn`] sets it.
+    /// doesn't end until the beginning of the next turn." [`State::begin_turn`] sets it, and
+    /// [`crate::effects::control`] for a combat phase alone.
     ///
     /// [CR 724.1]: https://yawgatog.com/resources/magic-rules/#R7241
     pub(crate) controller: Option<Seat>,
@@ -307,13 +308,8 @@ impl<L: Layout> State<L> {
                 }
             }
         }
-        self.turn.controller = self.effects.take_control(self.turn.active);
-        // See CR 724.4: the controller sees what the controlled player sees, from the turn's
-        // start; what they learn during it, they learn as that player does (`sharer`).
-        if let Some(controller) = self.turn.controller {
-            let seen = self.knowledge[self.turn.active.index()];
-            self.knowledge[controller.index()] |= seen;
-        }
+        let controller = self.effects.take_control(self.turn.active);
+        self.set_turn_controller(controller);
         self.turn.number += 1;
         if t.can(Capability::TurnsBegun) {
             self.note_turn_begun();
@@ -396,6 +392,9 @@ impl<L: Layout> State<L> {
     #[must_use]
     pub fn begin_step(&mut self, step: TurnStep) -> Event<L> {
         self.turn.step = step;
+        if step == TurnStep::BeginningOfCombat {
+            self.begin_combat_control();
+        }
         // A new step is not an action: a quiet precombat main phase stays quiet through it.
         let quiet = self.turn.quiet_main;
         self.give_priority(self.turn.active);

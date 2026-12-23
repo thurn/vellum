@@ -197,7 +197,7 @@ impl Effect {
             | Effect::Venture { player }
             | Effect::RingTempts(player)
             | Effect::LoseGame(player)
-            | Effect::ControlPlayer(player)
+            | Effect::ControlPlayer(player, _)
             | Effect::ExtraTurn(player, _)
             | Effect::ExchangeLife { with: player } => Operands::of_players(player),
             Effect::RollDie(crate::Roll { player, .. }) => Operands::of_players(player),
@@ -241,6 +241,7 @@ impl Effect {
             | Effect::Modify { objects, .. }
             | Effect::ChangeText { objects, .. }
             | Effect::RemoveAllCounters(objects)
+            | Effect::DistributeCounters { objects, .. }
             | Effect::DoubleCounters { objects, .. } => Operands::of_objects(objects),
             // This object, and the partner it melds with.
             Effect::Meld(partner) => Operands::of_objects(&Objects::This).filter(Some(partner)),

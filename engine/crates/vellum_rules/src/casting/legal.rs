@@ -259,7 +259,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                     x,
                 ) || (t.can(Capability::AnyTypeMana)
                     && pays_with_any_type(
-                        s, t, now, funds, cost, slot, face_index, face, costs, increase, from,
+                        s, t, now, funds, cost, slot, face_index, face, costs, increase, from, x,
                     ))));
             if !pays
                 || (t.can(Capability::HandMana)
@@ -297,7 +297,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     };
     let base = |x| {
         let base = base_spell_cost(face, costs, t.keyed_grants(), x, increase.into(), free);
-        super::cost_choice::least_spell_cost(s, t, player, slot, face, base)
+        super::cost_choice::least_spell_cost(s, t, player, slot, face, base, x)
     };
     // An emerge or harmonize cost is paid with some permanent's reduction (see CR 702.119a
     // and see CR 702.180a).

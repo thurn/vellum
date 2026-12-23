@@ -14,12 +14,13 @@ use crate::ability::Behavior;
 use crate::continuous::Duration;
 use crate::cost::{CostAction, CostPart};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Condition, Effect, Objects, Players, Stop, Taken};
+use crate::effect::{Amount, Effect, Objects, Players, Taken};
 use crate::filter::Filter;
 use crate::trigger::{Dealing, DealtTo, TriggerEvent};
 
 mod choose;
 mod may;
+mod repeat;
 mod unless;
 
 impl Ctx {
@@ -453,6 +454,11 @@ impl Ctx {
                 kind,
                 count,
             } => self.counters(objects, kind, count, true),
+            Effect::DistributeCounters {
+                objects,
+                kind,
+                count,
+            } => self.distribute_among(objects, kind, count),
             Effect::AddPlayerCounters {
                 player,
                 kind,
@@ -684,60 +690,11 @@ impl Ctx {
                     .to_owned(),
             ],
             Effect::ExtraTurn(player, ability) => self.extra_turn(player, ability),
-            Effect::ControlPlayer(player) => self.control_player(player),
+            Effect::ControlPlayer(player, span) => self.control_player(player, span),
             Effect::Subgame => vec![
                 "players play a Magic subgame, using their libraries as their decks".to_owned(),
             ],
         }
-    }
-
-    /// "... You may repeat this process any number of times", or "... If [condition], repeat
-    /// this process": the body's clauses, then the one that says when it is done again.
-    fn repeat(&mut self, player: Players, body: &Effect, stop: Stop) -> Vec<String> {
-        let mut clauses = self.effect(body);
-        clauses.push(match stop {
-            Stop::PlayerChooses => {
-                let who = self.player(player);
-                format!("{who} may repeat this process any number of times")
-            }
-            Stop::Unless(condition) => {
-                format!("if {}, repeat this process", self.condition(*condition))
-            }
-            Stop::UnlessThen { condition, then } => {
-                let condition = if let Condition::Is(Objects::Those, filter) = *condition
-                    && matches!(
-                        body,
-                        Effect::Mill {
-                            count: Amount::Fixed(1),
-                            ..
-                        } | Effect::Sequence([
-                            ..,
-                            Effect::Mill {
-                                count: Amount::Fixed(1),
-                                ..
-                            }
-                        ])
-                    ) {
-                    let kind = super::filters::Kind::Card(None);
-                    let card = self.noun(filter, kind).indefinite(kind);
-                    format!("{card} was milled this way")
-                } else {
-                    self.condition(*condition)
-                };
-                let action = match (*body, *then) {
-                    (
-                        Effect::Reveal(Objects::LibraryTop {
-                            players: &Players::You,
-                            ..
-                        }),
-                        Effect::PutIntoGraveyard(Objects::Those),
-                    ) => format!("put {} into your graveyard", self.objects(Objects::Those)),
-                    _ => super::words::list(&self.effect(then), "and"),
-                };
-                format!("if {condition}, {action} and repeat this process")
-            }
-        });
-        clauses
     }
 }
 

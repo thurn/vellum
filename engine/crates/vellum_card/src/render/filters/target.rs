@@ -71,11 +71,7 @@ impl Ctx {
                 let attacks = self
                     .trigger
                     .is_some_and(|trigger| trigger.event == crate::TriggerEvent::Attacks);
-                let who = if attacks {
-                    "defending player"
-                } else {
-                    "that player"
-                };
+                let who = ["that player", "defending player"][usize::from(attacks)];
                 noun.suffix(format!("{who} controls"));
             }
             different(&mut noun, spec);

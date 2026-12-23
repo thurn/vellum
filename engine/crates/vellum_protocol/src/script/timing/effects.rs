@@ -4,6 +4,9 @@ use super::conventions::{Band, Conventions, curve};
 use super::{Edge, StepEffect, band_of, carried, case_of, cases, mill};
 use crate::script::{Act, Stream, Subject, Table};
 
+/// The effect of the water that a waterbend cost leaves on the stack as its spell resolves.
+const WAVE: &str = "water-wave";
+
 /// The effects the step `act` begins, which finds the table `found`: its verb's that fit it
 /// and do not leave its case out (`except`: a land played lands with no flash, as Arena's
 /// does), and only its case's own where the case has any (a card that leaves for exile is lost
@@ -34,7 +37,26 @@ pub(super) fn effects_for(
             effect.on = source;
         }
     }
+    if cases::waterbend_spell_resolves(act, found) {
+        effects.extend(wave());
+    }
     effects
+}
+
+/// The wave that a spell with a waterbend cost leaves where it stood on the stack, besides what
+/// its card does as it goes: the wave of an ability with such a cost.
+fn wave() -> Option<StepEffect> {
+    let look = Conventions::get().look(WAVE)?;
+    Some(StepEffect {
+        name: WAVE.to_owned(),
+        when: Edge::Start,
+        on: None,
+        tint: None,
+        into: None,
+        duration: look.duration,
+        delay: look.delay.unwrap_or(0.0),
+        curve: curve(look.curve.as_deref()),
+    })
 }
 
 /// [`effects_of`] for a step of `case` whose cause is `responsible`, which lasts `duration`. An

@@ -665,6 +665,9 @@ pub enum StackItem {
         /// they change, as an overload cost turns each "target" into "each", its printed text
         /// does not say.
         paid: Vec<PaidCost>,
+        /// A waterbend cost was paid, or is being paid, to cast it.
+        #[serde(default, rename = "tapsToPay", skip_serializing_if = "Option::is_none")]
+        taps_to_pay: Option<bool>,
         /// Number of identical Storm copies or batched spells represented by this entry.
         #[serde(default = "super::one_u64", skip_serializing_if = "super::is_one_u64")]
         count: u64,

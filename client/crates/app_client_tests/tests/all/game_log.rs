@@ -314,6 +314,7 @@ fn shared_metamorphose_yes_no_message(prompt_text: &str) -> FixtureMessage {
         slot: metamorphose,
         x: 0,
         paid: Vec::new(),
+        taps_to_pay: None,
         targets: vec![TargetRef::Object { slot: dandan }],
         count: 1,
     };

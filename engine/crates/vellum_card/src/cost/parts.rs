@@ -433,6 +433,45 @@ impl CostPart {
         )
     }
 
+    /// The waterbend cost of a spell's additional cost: a choice of costs
+    /// ([`CostPart::OneOf`]) with one alternative, whose mana is generic mana alone or {X} and
+    /// whose one part taps for that much ([`CostPart::is_waterbend`]). That is how an additional
+    /// cost adds mana to the total cost, as Benevolent River Spirit's "As an additional cost to
+    /// cast this spell, waterbend {5}" and Crashing Wave's "waterbend {X}" do (see
+    /// [CR 701.67b]): "If a waterbend cost is part of the total cost to cast a spell ...
+    /// (usually because the waterbend cost itself is an additional cost)".
+    ///
+    /// [CR 701.67b]: https://yawgatog.com/resources/magic-rules/#R70167b
+    pub fn spell_waterbend(&self) -> Option<&'static Cost> {
+        let [cost] = self.alternatives() else {
+            return None;
+        };
+        let mana = cost.mana;
+        let colorless = mana.symbols.iter().all(|&n| n == 0) && mana.hybrid.is_empty();
+        let amount = match cost.parts() {
+            [
+                CostPart::Chosen(
+                    CostAction::Tap,
+                    Chosen {
+                        measure: Measure::ForGeneric(n),
+                        ..
+                    },
+                ),
+            ] => mana.x == 0 && mana.generic == *n,
+            [
+                CostPart::Chosen(
+                    CostAction::Tap,
+                    Chosen {
+                        measure: Measure::ForGenericX,
+                        ..
+                    },
+                ),
+            ] => mana.x == 1 && mana.generic == 0,
+            _ => false,
+        };
+        (colorless && amount && cost.parts()[0].is_waterbend()).then_some(cost)
+    }
+
     /// The costs a [`CostPart::OneOf`] chooses among, or none for any other part.
     pub const fn alternatives(&self) -> &'static [Cost] {
         match self {

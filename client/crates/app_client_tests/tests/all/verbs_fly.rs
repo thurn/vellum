@@ -119,6 +119,7 @@ fn flown(
                 targets: Vec::new(),
                 x: 0,
                 paid: Vec::new(),
+                taps_to_pay: None,
                 count: 1,
             };
             view.stack.push(item.clone());

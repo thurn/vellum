@@ -66,12 +66,13 @@ pub(crate) use player_counters::{
 pub(super) use source::{pay_removing_source, reveal_activation_source};
 use source::{pay_with_source, removes};
 
+pub(super) use moving::ordered_parts as ordered;
 pub(crate) use moving::pay_with_all;
 use paid::{keeps_paid, keyword_purpose, record_paid};
 
 /// The part at `index` of the cost of the spell or ability `entry`, counting its parts that
 /// are not mana from 0 in the order printed; at [`DELVE_PART`], delve's, and convoke's or
-/// improvise's at theirs ([`convoke::part`]), and a casting permission's waterbending at
+/// improvise's at theirs ([`convoke::part`]), and a spell's waterbending at
 /// [`waterbend::PART`].
 fn part_at<L: Layout>(
     t: &GameTable,

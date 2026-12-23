@@ -54,6 +54,7 @@ fn spell(slot: u16, targets: Vec<TargetRef>) -> StackItem {
         targets,
         x: 0,
         paid: Vec::new(),
+        taps_to_pay: None,
         count: 1,
     }
 }
@@ -220,6 +221,7 @@ fn cards_fly_to_where_their_records_put_them() {
         targets: Vec::new(),
         x: 3,
         paid: vec![PaidCost::Kicker],
+        taps_to_pay: None,
         count: 1,
     };
     assert_eq!(

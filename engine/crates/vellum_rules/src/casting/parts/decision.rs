@@ -266,8 +266,8 @@ pub(super) fn after_delve<L: Layout>(
     next_substitute(s, t, sink, c)
 }
 
-/// Turns to the next way a spell's caster may pay its mana with objects: waterbending, where the
-/// permission it is cast by says so (see CR 701.67a), then its own convoke or improvise, and
+/// Turns to the next way a spell's caster may pay its mana with objects: waterbending, for a
+/// waterbend cost of its own or of the permission it is cast by (see CR 701.67a), then its own convoke or improvise, and
 /// then the mana itself.
 pub(super) fn next_substitute<L: Layout>(
     s: &mut State<L>,
@@ -275,7 +275,7 @@ pub(super) fn next_substitute<L: Layout>(
     sink: &mut Sink<L>,
     mut c: Casting<L>,
 ) -> Result<(), Full> {
-    let most = waterbend::most(s, top(s));
+    let most = waterbend::most(s, t, top(s));
     if most > 0 {
         let cost = total_cost(s, t, top(s), &c)?;
         let left = step_count(convoke::payable_count(waterbend::PART, cost))?.min(most);
@@ -296,7 +296,11 @@ fn after_waterbend<L: Layout>(
     sink: &mut Sink<L>,
     mut c: Casting<L>,
 ) -> Result<(), Full> {
-    if waterbend::most(s, top(s)) > 0 {
+    // A cost printed on the card says so once the spell is paid for (`waterbent`).
+    if top(s)
+        .spell()
+        .is_some_and(|spell| s.cost_waterbend(spell) > 0)
+    {
         waterbend::bent(s, t, c.player)?;
     }
     let entry = top(s);

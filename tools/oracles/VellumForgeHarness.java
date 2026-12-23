@@ -354,6 +354,8 @@ public final class VellumForgeHarness {
         Mode mode = Mode.PLAY;
         // While resolving: the stack entry that has to leave the stack.
         SpellAbilityStackInstance resolving;
+        /** What is left of the counters that the resolving object distributes, by permanent. */
+        List<JsonObject> shares = new ArrayList<>();
         // While advancing: the turn, phase, and maximum stack size to reach.
         int advanceTurn;
         PhaseType advancePhase;
@@ -1096,6 +1098,10 @@ public final class VellumForgeHarness {
                         throw new StepFailed("Resolve with an empty stack at step " + (next - 1));
                     }
                     resolving = resolvedLast(step);
+                    shares.clear();
+                    if (step.has("counters")) {
+                        step.getAsJsonArray("counters").forEach(share -> shares.add(share.getAsJsonObject()));
+                    }
                     mode = Mode.RESOLVE;
                     return null;
                 }
@@ -3675,6 +3681,18 @@ public final class VellumForgeHarness {
             return harmonizeTap == null ? 0 : harmonizeTap.getNetPower();
         }
 
+        /** Whether `sa` divides counters among permanents it chooses as it resolves. */
+        private boolean distributes(SpellAbility sa) {
+            return sa != null && sa.getApi() == ApiType.PutCounter && sa.isDividedAsYouChoose()
+                    && !sa.usesTargeting() && !run.shares.isEmpty();
+        }
+
+        @Override
+        public int chooseNumber(SpellAbility sa, String title, int min, int max, Map<String, Object> params) {
+            return distributes(sa) ? run.shares.remove(0).get("count").getAsInt()
+                    : super.chooseNumber(sa, title, min, max, params);
+        }
+
         @Override
         public int chooseNumber(SpellAbility sa, String title, int min, int max) {
             if (sa != null && sa.isHarmonize()) {
@@ -3964,6 +3982,18 @@ public final class VellumForgeHarness {
 
         @Override
         public CardCollectionView chooseCardsForEffect(CardCollectionView options, SpellAbility sa, String title, int min, int max, boolean isOptional, Map<String, Object> params) {
+            if (distributes(sa)) {
+                List<Card> remaining = new ArrayList<>(options);
+                CardCollection picked = new CardCollection();
+                for (JsonObject share : run.shares) {
+                    String name = share.get("card").getAsString();
+                    Card card = remaining.stream().filter(c -> Run.named(c, name)).findFirst()
+                            .orElseThrow(() -> new StepFailed("counters on " + name + " among " + options));
+                    remaining.remove(card);
+                    picked.add(card);
+                }
+                return picked;
+            }
             if (isOptional && max == 1 && sa != null && sa.getApi() == ApiType.ChooseCard
                     && "Library".equals(sa.getParam("ChoiceZone"))
                     && "Card.ChosenType+YouOwn+IsImprinted".equals(sa.getParam("Choices"))) {
@@ -4717,6 +4747,11 @@ public final class VellumForgeHarness {
             }
         }
 
+        /** Whether `host` is the effect that a card named `name` left in the command zone. */
+        private static boolean madeBy(Card host, String name) {
+            return host.isImmutable() && host.getEffectSource() != null && Run.named(host.getEffectSource(), name);
+        }
+
         int nextTrigger(List<SpellAbility> remaining) {
             if (remaining.size() == 1) {
                 return 0;
@@ -4728,7 +4763,7 @@ public final class VellumForgeHarness {
             boolean byCard = pick.get("pick").getAsString().equals("Card");
             String card = pick.get("card").getAsString();
             List<SpellAbility> matches = remaining.stream()
-                    .filter(sa -> sa.isTrigger() && Run.named(sa.getHostCard(), card))
+                    .filter(sa -> sa.isTrigger() && (Run.named(sa.getHostCard(), card) || madeBy(sa.getHostCard(), card)))
                     .filter(sa -> {
                         if (byCard) {
                             return true;
@@ -4870,7 +4905,8 @@ public final class VellumForgeHarness {
                 }
                 return tapped;
             }
-            if (artifacts && creatures && !run.isAnswerFor(run.peekPastAsserts(), player, "waterbend")) {
+            boolean asked = run.isAnswerFor(run.peekPastAsserts(), player, "waterbend");
+            if (artifacts && creatures && !asked && !sa.isSpell()) {
                 // Forge asks this too as it checks whether a waterbend cost can be paid at all, and
                 // its AI leaves out the creatures it would rather attack with, so a payment that
                 // exists would not be offered (Waterbending Lesson's "unless you waterbend {2}").
@@ -4887,10 +4923,13 @@ public final class VellumForgeHarness {
                 }
                 return forge.ai.ComputerUtilMana.getConvokeOrImproviseFromList(manaCost, able, true, true);
             }
-            if (!run.isAnswerFor(run.peekPastAsserts(), player, "waterbend")) {
+            // A spell's waterbend cost Vellum asked nothing about taps only what it had to.
+            if (!asked && !(artifacts && creatures)) {
                 return super.chooseCardsForConvokeOrImprovise(sa, manaCost, untapped, artifacts, creatures, maxReduction);
             }
-            run.checkAsserts();
+            if (asked) {
+                run.checkAsserts();
+            }
             Map<Card, forge.card.mana.ManaCostShard> tapped = new java.util.LinkedHashMap<>();
             List<Card> remaining = new ArrayList<>(untapped);
             for (JsonObject pick = run.takeFollowingFor(player, "waterbend"); pick != null && pick.get("pick").getAsString().equals("Card"); pick = run.takeFollowingFor(player, "waterbend")) {
@@ -4916,7 +4955,9 @@ public final class VellumForgeHarness {
             if (maxReduction != null) {
                 left = Math.min(left, maxReduction - tapped.size());
             }
-            for (int i = 0; i < left - mana && i < remaining.size(); i++) {
+            // Mana also pays the colored symbols.
+            int unpaid = manaCost.getCMC() - tapped.size() - mana;
+            for (int i = 0; i < Math.min(left, unpaid) && i < remaining.size(); i++) {
                 tapped.put(remaining.get(i), forge.card.mana.ManaCostShard.GENERIC);
             }
             return tapped;

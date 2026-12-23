@@ -368,13 +368,23 @@ impl Ctx {
         {
             return vec![self.cant_gain_life(rule.players, Some(duration))];
         }
+        vec![self.lasting_change(rule, duration)]
+    }
+
+    /// "Until end of turn, [change]", and "you have no maximum hand size for the rest of the
+    /// game" of a change to a player's rules that never ends.
+    fn lasting_change(&mut self, rule: &RuleChange, duration: Duration) -> String {
         let prefix = self.duration_prefix(duration);
         let clause = if let Governed::Player(changes) = rule.what {
             self.player_rules(rule.players, changes, true)
         } else {
             self.rule_change(rule)
         };
-        vec![format!("{prefix}{clause}")]
+        if matches!(rule.what, Governed::Player(_)) && duration == Duration::Indefinite {
+            format!("{clause} for the rest of the game")
+        } else {
+            format!("{prefix}{clause}")
+        }
     }
 
     /// "It can't be blocked this turn." and "Target creature can't block this turn."

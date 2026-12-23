@@ -104,7 +104,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::Regeneration
                 | Payload::Prevent(_)
                 | Payload::Text(_)
-                | Payload::Control(_)
+                | Payload::Control(..)
                 | Payload::ExtraTurn(_)
                 | Payload::InPhase(..)
                 | Payload::Mana(_) => {}
@@ -138,7 +138,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                             e.payload,
                             Payload::Rule(_)
                                 | Payload::Prevent(_)
-                                | Payload::Control(_)
+                                | Payload::Control(..)
                                 | Payload::ExtraTurn(_)
                                 | Payload::InPhase(..)
                         ),

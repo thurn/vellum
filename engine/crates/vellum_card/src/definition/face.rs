@@ -424,6 +424,28 @@ impl Face {
             .find_map(|o| o.ability().map(|ability| &self.abilities[ability.index()]))
     }
 
+    /// Whether a waterbend cost can be among the costs of casting this face (see CR 701.67a):
+    /// its additional cost's ([`CostPart::spell_waterbend`]), or a casting option's part, as
+    /// Ruinous Waterbending's "you may waterbend {4}".
+    #[inline]
+    pub fn waterbends(&self) -> bool {
+        !(self.additional_cost.is_empty() && self.casting.is_empty()) && self.has_waterbend()
+    }
+
+    /// [`Self::waterbends`] for a face with an additional cost or a casting option, out of line
+    /// because few faces have either.
+    #[cold]
+    #[inline(never)]
+    fn has_waterbend(&self) -> bool {
+        self.additional_cost
+            .iter()
+            .any(|part| part.spell_waterbend().is_some())
+            || self
+                .casting
+                .iter()
+                .any(|option| option.parts().iter().any(CostPart::is_waterbend))
+    }
+
     /// The parts that are not mana of the cost of casting this face with the options
     /// `costs`, in the order printed: its additional cost, then those of each option paid
     /// ([CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f)): "The total cost is

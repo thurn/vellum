@@ -360,6 +360,11 @@ impl<L: Layout> Run<'_, '_, L> {
                 kind,
                 count,
             } => counters::add_instruction(self, objects, kind, count)?,
+            Effect::DistributeCounters {
+                objects,
+                kind,
+                count,
+            } => counters::distribute::instruction(self, objects, kind, count)?,
             Effect::AddPlayerCounters {
                 player,
                 kind,
@@ -436,8 +441,8 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ChangeMana { change, duration } => {
                 continuous::change_mana_instruction(self, change, duration)?
             }
-            Effect::ControlPlayer(players) => {
-                continuous::turns::control_player_instruction(self, players)?
+            Effect::ControlPlayer(players, span) => {
+                continuous::turns::control_player_instruction(self, players, span)?
             }
             Effect::AdditionalStep(step) => crate::turn::additional_step(self.game(), step)?,
             Effect::AdditionalPhases {
@@ -588,6 +593,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::CreateCopies { .. }
             | Effect::AddCounters { .. }
             | Effect::AddPlayerCounters { .. }
+            | Effect::DistributeCounters { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }

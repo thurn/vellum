@@ -75,6 +75,7 @@ impl Effect {
             | Effect::AddManaOfKind { .. }
             | Effect::AddManaUntilEndOfCombat { .. }
             | Effect::AddPlayerCounters { .. }
+            | Effect::DistributeCounters { .. }
             | Effect::AddProduct { .. }
             | Effect::AdditionalPhases { .. }
             | Effect::AdditionalStep(_)
@@ -88,7 +89,7 @@ impl Effect {
             | Effect::ChooseAtRandom(_)
             | Effect::ChooseCards { .. }
             | Effect::ChooseValue { .. }
-            | Effect::ControlPlayer(_)
+            | Effect::ControlPlayer(..)
             | Effect::CopySpell { .. }
             | Effect::Counter(_)
             | Effect::CounterInto { .. }

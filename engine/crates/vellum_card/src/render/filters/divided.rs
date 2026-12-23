@@ -54,6 +54,30 @@ impl Ctx {
         ]
     }
 
+    /// "Distribute three stun counters among any number of tapped creatures your opponents
+    /// control".
+    pub(in crate::render) fn distribute_among(
+        &mut self,
+        objects: crate::Objects,
+        kind: crate::CounterKind,
+        count: u8,
+    ) -> Vec<String> {
+        let name = kind.name();
+        let counters = self.count_of(
+            crate::Amount::Fixed(count),
+            &format!("{name} counter"),
+            &format!("{name} counters"),
+        );
+        let among = self.objects(objects);
+        let among = among.strip_prefix("all ").unwrap_or(&among);
+        let rest = format!("{counters} among any number of {among}");
+        vec![
+            self.clause(crate::Players::You, ("distribute", "distributes"), |_| {
+                rest.clone()
+            }),
+        ]
+    }
+
     /// "Move a +1/+1 counter from this creature onto that creature".
     pub(in crate::render) fn move_counter(
         &mut self,

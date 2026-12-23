@@ -43,14 +43,17 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     let pays_cost = |cost: PaymentCost<L>| {
         funds.pays_for(s, t, cost, kept, paying)
             || (t.can(Capability::PaysWithObjects)
-                && face.keywords.intersects(OBJECT_PAYMENT_KEYWORDS)
+                && (face.keywords.intersects(OBJECT_PAYMENT_KEYWORDS) || face.waterbends())
                 && ((delve::delves(face)
                     && delve::delve_pays(s, t, funds, now.player, slot, face_index, costs, cost))
                     || convoke::part_of(face).is_some_and(|index| {
                         convoke::convoke_pays(
                             s, t, funds, now.player, slot, face_index, index, cost,
                         )
-                    })))
+                    })
+                    || super::super::waterbend::card_pays(
+                        s, t, funds, now.player, slot, face_index, face, costs, 0, cost, x, kept,
+                    )))
     };
     if pays_cost(cost) {
         return true;

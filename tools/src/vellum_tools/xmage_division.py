@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from typing import TYPE_CHECKING, cast
 
+from . import distribution
 from .card_facts import Json, Unsupported
 from .xmage_java import REPEATED, java_string
 from .xmage_trace import Position
@@ -11,7 +12,7 @@ from .xmage_trace import Position
 if TYPE_CHECKING:
     from .xmage import Exporter
 
-DIVISION_PURPOSES = ("divide-damage", "distribute-counters")
+DIVISION_PURPOSES: tuple[str, ...] = ("divide-damage", distribution.PURPOSE)
 ANNOUNCEMENT_KINDS = ("Mode", "X", "TargetCount", "Target")
 
 
@@ -100,3 +101,20 @@ def queue(
     if remaining or next(shares, None) is not None:
         raise Unsupported("the announced division does not match the total")
     exporter.taken.update(id(a) for a in answers if a["kind"] not in ("Mode", "X"))
+
+
+def resolving(exporter: Exporter, who: str, position: Position) -> None:
+    """XMage asks which permanents get counters distributed on resolution together with the
+    share of each, and asks nothing about a permanent that gets none."""
+    later = cast("list[Json]", exporter.entry["trace"])[exporter.index + 1 :]
+    shares = distribution.shares(exporter.cards, position.stack, later)
+    if shares is None:
+        return
+    for share in shares:
+        name = java_string(position.object_name(cast(str, share["card"])))
+        exporter.emit(f"addTargetAmount({who}, {name}, {share['count']});")
+    for index in range(exporter.index + 1, len(exporter.actions)):
+        if exporter.trace[index].kind == "Priority":
+            break
+        if exporter.trace[index].purpose == distribution.PURPOSE:
+            exporter.taken.add(id(exporter.actions[index]))

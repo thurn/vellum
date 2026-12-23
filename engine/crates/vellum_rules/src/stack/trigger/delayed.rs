@@ -8,12 +8,14 @@ use vellum_kernel::Number as _;
 use vellum_kernel::listener::{AttackTrigger, ClassifiedTrigger};
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
+use super::look_back::{keep_last_known, look_back, look_back_kinds};
 use super::subject::MatchSubject;
 use super::{ability, fires, times};
+use crate::card::Words;
 use crate::fixed::Full;
 use crate::layout::Layout;
-use crate::replacement::event::MatchedEvent;
-use crate::state::{PendingTrigger, State, TriggerInfo};
+use crate::replacement::event::{MatchedEvent, Reason};
+use crate::state::{PendingTrigger, State, TriggerInfo, Zone};
 use crate::table::GameTable;
 
 /// Matches `e`, an event other than a step's beginning, against each waiting delayed ability, and
@@ -141,6 +143,46 @@ pub(super) fn match_delayed<L: Layout>(
         } else {
             i += 1;
         }
+    }
+    Ok(())
+}
+
+/// Matches the permanents of one event that are about to leave the battlefield against each
+/// waiting ability with a stated duration that says "whenever a creature dies this turn". It
+/// looks back in time as a permanent's does (see [CR 603.10a]): "Some zone-change triggers look
+/// back in time. These are leaves-the-battlefield abilities". Having a duration, it triggers for
+/// each permanent of the event and goes on waiting (see [CR 603.7b]): "A delayed triggered
+/// ability will trigger only once—the next time its trigger event occurs—unless it has a stated
+/// duration, such as “this turn.”"
+///
+/// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+/// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
+#[cold]
+#[inline(never)]
+pub(super) fn match_leaving<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    leaving: impl Iterator<Item = (L::Slot, Zone, Reason)>,
+) -> Result<(), Full> {
+    for (left, to, reason) in leaving {
+        let object = s.object_ref(left);
+        let waiting = s.triggers().len();
+        for i in 0..s.delayed().len() {
+            let of = s.delayed()[i].of;
+            if of.ability.is_earthbend() {
+                continue;
+            }
+            let Some(trigger) = ability(t, &of).trigger() else {
+                continue;
+            };
+            let heard = ClassifiedTrigger::classify(trigger.event).is_ok_and(|classified| {
+                look_back_kinds(to, reason).any(|kind| kind == classified.kind())
+            });
+            if heard && trigger.until.is_some() && matches!(trigger.subject, Subject::A(_)) {
+                look_back(s, t, trigger, of, &Words::NONE, object, false)?;
+            }
+        }
+        keep_last_known(s, object, waiting)?;
     }
     Ok(())
 }
