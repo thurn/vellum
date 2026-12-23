@@ -901,5 +901,12 @@
     "scenario": "Spider-Verse lets its controller keep two of one legendary Spider",
     "cr": "CR 603.2 (https://yawgatog.com/resources/magic-rules/#R6032): \"Whenever a game event or game state matches a triggered ability's trigger event, that ability automatically triggers. The ability doesn't do anything at this point.\"",
     "reason": "XMage's Spider-Verse builds a filter for spells cast from anywhere other than your hand but never gives it to the triggered ability, so the ability also triggers on a spell cast from hand."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Barter in Blood",
+    "scenario": "generated 1: cast from hand",
+    "cr": "CR 701.21a (https://yawgatog.com/resources/magic-rules/#R70121a): \"To sacrifice a permanent, its controller moves it from the battlefield directly to its owner's graveyard. A player can't sacrifice something that isn't a permanent, or something that's a permanent they don't control. Sacrificing a permanent doesn't destroy it, so regeneration or other effects that replace destruction can't affect this action.\"",
+    "reason": "XMage's SacrificeAllEffect asks the opponent to choose two creatures when they control exactly two, and its test player fails on a question with no scripted answer. Both creatures must be sacrificed, so there is no choice to make: Vellum asks nothing and sacrifices both, as Forge does."
   }
 ]
