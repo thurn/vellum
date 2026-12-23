@@ -20,8 +20,8 @@ from ..trigger_events import ANOTHER, BATTLEFIELD, expect_plain, finish, subject
 
 # A subject holds no other event, so a compound trigger is rejected.
 SUBJECT = r"(?:(?!\b(?:enters?|dies?|attacks?|blocks?|becomes?|leaves?)\b).)+?"
-DIE = re.compile(rf"^Whenever one or more {SUBJECT} die(?:, |$)")
-PUT = re.compile(
+DIE: re.Pattern[str] = re.compile(rf"^Whenever one or more {SUBJECT} die(?:, |$)")
+PUT: re.Pattern[str] = re.compile(
     r"^Whenever one or more (?:(?P<type>creature|land|permanent) )?cards are put into "
     r"your graveyard from (?P<from>your library|anywhere)(?:, |$)"
 )
@@ -39,7 +39,7 @@ CARD_TYPES: dict[str | None, tuple[list[str], str]] = {
     "permanent": (["Permanent", "Card"], "Filter::Types(Types::PERMANENT)"),
 }
 # The references to what the trigger's event moved.
-MOVED = frozenset(
+MOVED: frozenset[str] = frozenset(
     {"ParentTarget", "TrackedSet", "EventContextAmount", "TriggeringSource"}
 )
 
