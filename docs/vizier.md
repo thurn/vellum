@@ -142,9 +142,9 @@ So the vizier keeps one planned set in reserve and releases it when ready work
 runs short.
 
 A round does not plan a set. It files a planning ticket, whose Opus worker
-follows the `set-epic` skill and files the epic parked. A later round checks the
-plan before it releases it. That check is the only review a plan gets, so the
-body lists what it covers. After each set, one ticket measures how it went and
+follows the `set-epic` skill and files the set's two top-level epics, Playable
+and Proven, parked. A later round checks the plan before it releases them. That
+check is the only review a plan gets, so the body lists what it covers. After each set, one ticket measures how it went and
 improves the skill, so that the next plan starts from what the last one taught.
 
 The Phase epic writes cards by translation, and a set epic has agents write

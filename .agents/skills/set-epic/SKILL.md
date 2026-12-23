@@ -1,13 +1,13 @@
 ---
 name: set-epic
-description: Plan and file the Ignite epic that implements every card of a Magic set, for a worker pool to finish in as little wall-clock time as possible. Studies the set's mechanics, cards and Arena recordings, settles the design, and files the whole graph of tickets parked. Use when the user names a set and asks to implement it, support it, or file an epic or plan for its cards.
+description: Plan and file the two Ignite epics, Playable and Proven, that implement every card of a Magic set, for a worker pool to finish in as little wall-clock time as possible. Studies the set's mechanics, cards and Arena recordings, settles the design, and files both graphs of tickets parked. Use when the user names a set and asks to implement it, support it, or file an epic or plan for its cards.
 ---
 
-# Filing an epic for a whole set
+# Filing the epics for a whole set
 
 The aim is every card of the set playable, with prompts and effects a player
 enjoys, in the least wall-clock time. Time matters most, then CPU, then LLM
-tokens. This session designs everything and files one complete graph. No
+tokens. This session designs everything and files the complete graph. No
 ticket's work is to figure out a design, and nothing waits for the user.
 
 The user asks for a set by name, or a worker holds a ticket `Plan the <set>
@@ -32,12 +32,14 @@ of 1% or more, needs its own yes.
 
 ## How a card lands
 
-A set is finished twice, as two child epics:
+A set is finished twice, as two top-level epics. No epic stands above them, so each
+has its own allocation and closes by itself:
 
 - **Playable**: every card is in the game, and every new prompt and effect is
   built. This is the date that counts.
 - **Proven**: what the cards still owe is settled in at most three rounds. It
-  runs at a lower allocation, and no other set waits for it.
+  waits for the Playable epic and runs at a lower allocation, and no other set
+  waits for it.
 
 A card lands provisionally when it compiles, its rendered text matches its
 Oracle text, its scenarios pass in Vellum, neither oracle disagrees, and its
@@ -63,7 +65,7 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
 
 0. **Claim the set** before you read anything, so that no other session plans or
    lands its cards. Title the ticket `Plan the <set> (<code>) epic`, label it
-   `set-epic`, and close it only when the top epic, which has the same label, is
+   `set-epic`, and close it only when both epics, which have the same label, are
    filed. Tell the open `EAB13` ticket that coordinates its landings
    (`ignite tell`), and read the manifest of any landing shard that is running
    (`ignite artifact list`): a card in it lands without you.
@@ -101,7 +103,7 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
    in the set belongs to the set's epic, and the Phase epic (`EAB13`) leaves those
    names out of its landing manifests. Hand a card back to it only when an open
    ticket of that epic already fixes the exact thing its draft fails on. List
-   those cards in the top epic's body under `Handed to Phase`, each with the ID
+   those cards in the Playable epic's body under `Handed to Phase`, each with the ID
    of that ticket. Nothing waits for them: when the leftovers ticket starts, it
    writes every handed card that still has no file.
 
@@ -154,9 +156,12 @@ epic"`), with read-only subagents on Sonnet for whatever reads in parallel.
 
 ## 2. Settle the design
 
-Write it into the Design field of each child epic, as the `ignite` skill's tagged
-sections, because a `design:` label resolves only in the ticket's immediate
-parent. The Playable epic has:
+Write it into the Design field of each of the two epics, as the `ignite` skill's
+tagged sections, because a `design:` label resolves only in the ticket's immediate
+parent. The Playable epic's body holds the study: the headline mechanics, what is
+known of the cards, the cards handed to Phase, the choices made without asking, the
+recordings added and the code map. The Proven epic's body names the Playable epic and
+leaves the study to it. The Playable epic's Design has:
 
 - `common`: what every ticket needs and no more, since each one is shown it: how a
   card lands (above), the CPU rules, the UI rules, the IDs of the leftovers and
@@ -173,7 +178,7 @@ parent. The Playable epic has:
 - `wordings`: each phrase that the renderer must say in the words of Oracle text.
 
 The Proven epic has a `common` section of its own, because a label does not
-resolve in a grandparent: the table of debts above, that a landed Phase draft's
+resolve in another epic: the table of debts above, that a landed Phase draft's
 `phase-draft` line is no debt to settle, that the UI sweeps settle `ui` and the
 debt tickets leave it to them, and that a ticket works one word at a time over all
 its cards, since one gap in a script often settles ten. Its `sweep` section, for the
@@ -328,7 +333,7 @@ wreck the game, such as paying life to death.
 
 ## 3. The graph
 
-Children of the Playable epic, in the order they can start:
+Children of the Playable epic, directly under it, in the order they can start:
 
 | Ticket | Depends on | Tier | Size |
 | --- | --- | --- | --- |
@@ -397,7 +402,9 @@ Children of the Playable epic, in the order they can start:
   side from both seats and both layouts, and fixes the largest difference first, for
   at most four rounds. Any other UI ticket gets one round.
 
-Children of the Proven epic, which depends on the Playable epic:
+Children of the Proven epic. The epic depends on the Playable epic, and a ticket below
+may also depend on single tickets of it. The two are separate epics, so each of these
+dependencies needs `"external": true`, which the user has approved for every set.
 
 1. Round one: one `tier:light` ticket per 40 to 60 cards, by the same themes, that
    settles everything but `ui` that `just set debt` lists for its cards. Beside them:
@@ -408,8 +415,8 @@ Children of the Proven epic, which depends on the Playable epic:
      `named_cards_keep_the_invariants` in `engine/AGENTS.md`. The second run depends on
      the first, because it uses other seeds.
 2. Round two: one ticket for what is left, after all of round one and the sweeps.
-3. Round three: one ticket after that. It lists what still remains, with the reason, on
-   the top epic, and closes. A remainder is not a failure.
+3. Round three: one ticket after that. It lists what still remains, with the reason, in
+   a comment on the Proven epic, and closes. A remainder is not a failure.
 4. Videos: one `tier:light` ticket, after the sweeps and the mechanic UI tickets.
 
 Never file a sweep or a run of random games under the Playable epic, where it would
@@ -436,9 +443,9 @@ which two were P1, and most were in shared code and not in the set's cards.
   left out when you added none. It needs a source Mac, so label it
   `machine:jarvis` or `machine:multivac`.
 
-Labels: `set-epic` on the top epic, with the set's code in its title, such as
-`Implement The Hobbit (hob)`. The vizier and the Phase epic find the sets by that
-label. `needs:arena` on tickets that study recordings, and `needs:oracle` on those that
+Labels: `set-epic` on both epics, with the set's code in their titles: `The Hobbit
+(hob), playable` and `The Hobbit (hob), proven`. The vizier and the Phase epic find
+the sets by that label. `needs:arena` on tickets that study recordings, and `needs:oracle` on those that
 run the oracles. Cloud workers offer both. Add no other pin unless the work needs the
 machine. Every ticket has a tier, an `estimate_minutes` and at least one `design:`
 label. Recent sets took a card ticket about 45 minutes and a UI ticket about 60 from
@@ -449,8 +456,8 @@ size the leftovers ticket for that. Put the likely follow-ups of the sweeps in `
 
 Acceptance of the Playable epic, for the hub to measure:
 
-- `just set debt <code>` lists no `unwritten` card, except those named in the epic with
-  their reason. Waiting for Phase is not a reason.
+- `just set debt <code>` lists no `unwritten` card, except those named in the epic's body
+  with their reason. Waiting for Phase is not a reason.
 - `just count-gate` passes with no bar raised by 1% or more.
 - A game that plays a card of each headline mechanic from a client built as the installed
   app builds it (see the `ignite` skill, "The graph").
@@ -476,10 +483,10 @@ Acceptance of the Proven epic:
    what they would do first, where they would have to guess, what they could not find,
    and which clues are wrong. Fix the cause in the design or in the script. This takes
    about two minutes.
-3. `ignite ticket batch <file>`, then `ignite plan check` on all three epics, and fix
-   what it finds. Leave the allocation at zero: the user or a vizier round releases
-   the epic.
-4. Report to the user: the epic, the cards per kind of ticket, the headline mechanics,
+3. `ignite ticket batch <file>`, then `ignite plan check` on both epics, and fix
+   what it finds. File both with allocation zero: the user or a vizier round releases
+   them.
+4. Report to the user: the two epics, the cards per kind of ticket, the headline mechanics,
    the critical path in tickets and minutes, the total agent hours, the ids of the
    recordings you added, and what the oracles or Phase do not know. Give how many
    sessions the graph can use at once beside how many the pool can run
