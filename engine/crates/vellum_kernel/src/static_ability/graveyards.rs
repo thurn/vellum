@@ -126,6 +126,8 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

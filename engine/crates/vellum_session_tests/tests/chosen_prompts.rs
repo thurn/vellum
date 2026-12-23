@@ -3,14 +3,15 @@
 use crate::common::{english, views};
 use crate::play::Play;
 use vellum_cards::names::{
-    BARTER_IN_BLOOD, COLDSTEEL_HEART, CONVINCING_MIRAGE, EARTH_KINGDOM_SOLDIER,
-    FERTILE_IMAGINATION, FOREST, FURY, GLIMMER_LENS, GRIZZLY_BEARS, HEI_BAI_SPIRIT_OF_BALANCE,
-    ISLAND, JOO_DEE_ONE_OF_MANY, MOUNTAIN, MULTIVERSAL_PASSAGE, NYXATHID, ORNITHOPTER, PLAINS,
-    STUFFY_DOLL, SWAMP, TRINKET_MAGE, WETLAND_SAMBAR, ZERO_POINT_BALLAD,
+    BARTER_IN_BLOOD, BYGONE_COLOSSUS, CLOSE_ENCOUNTER, COLDSTEEL_HEART, CONVINCING_MIRAGE,
+    EARTH_KINGDOM_SOLDIER, FERTILE_IMAGINATION, FOREST, FURY, GLIMMER_LENS, GRIZZLY_BEARS,
+    HEI_BAI_SPIRIT_OF_BALANCE, ISLAND, JOO_DEE_ONE_OF_MANY, MOUNTAIN, MULTIVERSAL_PASSAGE,
+    NYXATHID, ORNITHOPTER, PLAINS, STUFFY_DOLL, SWAMP, TRINKET_MAGE, WETLAND_SAMBAR,
+    ZERO_POINT_BALLAD,
 };
 use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario};
 use vellum_session::prompt::{ButtonId, Click, Purpose, ShapeBody};
-use vellum_session::protocol::{Candidate, GameEvent, Side, StackItem, ZoneName};
+use vellum_session::protocol::{Candidate, GameEvent, Side, StackItem, Step, ZoneName};
 use vellum_session::script::Subject;
 
 fn cast(scenario: &Scenario) -> Play {
@@ -258,4 +259,51 @@ fn a_pick_among_destroyed_cards_says_where_the_card_goes() {
         "Return a creature card to the battlefield."
     );
     assert!(play.prompt().contains("tray"), "{}", play.prompt());
+}
+
+/// A cost that chooses a creature or a warped card in exile is picked where each lies: the
+/// creature on the battlefield and the card in its owner's hand fan, with no tray over them.
+#[test]
+fn a_creature_or_a_warped_card_is_chosen_where_it_lies() {
+    const SCENE: Scenario = Scenario::new("choose a creature or a warped card")
+        .battlefield(
+            P0,
+            &[GRIZZLY_BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, FOREST, FOREST],
+        )
+        .hand(P0, &[BYGONE_COLOSSUS, CLOSE_ENCOUNTER])
+        .battlefield(P1, &[ORNITHOPTER]);
+    let mut play = Play::scenario(&SCENE);
+    let colossus = play.named(BYGONE_COLOSSUS, ZoneName::Hand, Side::YOU)[0];
+    play.choose(|c| matches!(c, Candidate::Cast { slot, .. } if *slot == colossus));
+    // The Colossus is exiled at the end of this turn, and the lands untap for the next.
+    while play
+        .named(BYGONE_COLOSSUS, ZoneName::Exile, Side::YOU)
+        .is_empty()
+        || play.view.turn.step != Step::PrecombatMain
+        || play.view.turn.active != Side::YOU
+    {
+        play.choose(|c| matches!(c, Candidate::Pass | Candidate::Done));
+    }
+    let encounter = play.named(CLOSE_ENCOUNTER, ZoneName::Hand, Side::YOU)[0];
+    play.choose(|c| matches!(c, Candidate::Cast { slot, .. } if *slot == encounter));
+    let target = play.named(ORNITHOPTER, ZoneName::Battlefield, Side::OPPONENT)[0];
+    play.on(target);
+    let prompt = &play.decision().prompt;
+    assert_eq!(
+        english(&prompt.title),
+        "Choose a creature you control or a warped creature card you own in exile."
+    );
+    assert!(matches!(&prompt.body, ShapeBody::Pick { tray, .. } if tray.is_empty()));
+    let warped = play.named(BYGONE_COLOSSUS, ZoneName::Exile, Side::YOU)[0];
+    let bears = play.named(GRIZZLY_BEARS, ZoneName::Battlefield, Side::YOU)[0];
+    let shown = play.prompt();
+    for card in [warped, bears] {
+        assert!(shown.contains(&format!("#{card}")), "{shown}");
+    }
+    // One click answers.
+    assert!(play.on(warped).is_none());
+    assert!(
+        play.named(CLOSE_ENCOUNTER, ZoneName::Hand, Side::YOU)
+            .is_empty()
+    );
 }

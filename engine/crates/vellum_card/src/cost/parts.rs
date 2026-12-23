@@ -3,8 +3,24 @@
 use super::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::characteristics::Types;
 use crate::counter::CounterKind;
+use crate::effect::Objects;
 use crate::filter::Filter;
 use crate::ids::Zone;
+
+/// Whether the objects a [`CostPart::Choose`] names may be permanents.
+const fn may_be_a_permanent(objects: &Objects) -> bool {
+    if let Objects::And(one, other) = objects {
+        may_be_a_permanent(one) || may_be_a_permanent(other)
+    } else {
+        matches!(
+            objects,
+            Objects::All {
+                zone: Zone::Battlefield,
+                ..
+            }
+        )
+    }
+}
 
 impl CostPart {
     /// Whether a spell must still have a permanent to tap, move or put counters on after
@@ -22,6 +38,7 @@ impl CostPart {
                     ..
                 },
             ) => true,
+            Self::Choose(objects) => may_be_a_permanent(objects),
             Self::OneOf(alternatives) => {
                 let mut i = 0;
                 while i < alternatives.len() {
@@ -99,6 +116,7 @@ impl CostPart {
             | Self::DiscardHand
             | Self::PayCounters(..)
             | Self::Mill(_)
+            | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
             | Self::ExileGranter => None,
@@ -521,10 +539,17 @@ impl CostPart {
             | Self::DiscardHand
             | Self::PayCounters(..)
             | Self::Mill(_)
+            | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
             | Self::ExileGranter => &[],
         }
+    }
+
+    /// "Choose a creature you control or a warped creature card you own in exile"
+    /// ([`CostPart::Choose`]).
+    pub const fn choose(objects: &'static Objects) -> CostPart {
+        CostPart::Choose(objects)
     }
 
     /// "Reveal a [filter] card from your hand".

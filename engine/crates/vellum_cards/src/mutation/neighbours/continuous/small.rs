@@ -332,3 +332,21 @@ pub(super) fn triggers_again(sources: Filter, cause: TriggerCause) -> Neighbours
     ));
     out
 }
+
+/// The neighbours of "enters tapped unless you control `n` or more [`filter`]": another count,
+/// and the filter's neighbours.
+pub(super) fn you_control(
+    n: u8,
+    filter: &'static Filter,
+) -> impl Iterator<Item = (String, Rewrite)> {
+    let counts = costs::unsigned(n).map(move |n| {
+        (
+            n.to_string(),
+            Rewrite::EntersTappedUnlessYouControl(n, filter),
+        )
+    });
+    let filters = filters(*filter)
+        .into_iter()
+        .map(move |(name, f)| (name, Rewrite::EntersTappedUnlessYouControl(n, leak(f))));
+    counts.chain(filters)
+}

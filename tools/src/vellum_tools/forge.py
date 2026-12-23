@@ -17,6 +17,7 @@ from .forge_payment import (
     add_mode_mana,
     add_position_details,
     add_unless_payment,
+    chooses_as_cost,
     floating_mana,
     mixed_mana,
     payment,
@@ -239,12 +240,15 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             out["from_graveyard"] = True  # Forge casts the half by name.
             cost = None
         if cost is not None:
-            out.update(cast_cost(cards, card, costs, cost))
+            out.update(cast_cost(cards, card, costs, cost, face))
         if cards.forbids_spending_mana(card, face):
             out["forbids_spending_mana"] = True
         divided = cards.divided_total(card, face)
         if divided is not None:
             out["divided"] = divided
+        if chooses_as_cost(cards, card, face):
+            # The picks of `forge_payment.record_payment_pick` join it.
+            out["choose-cost"] = []
         return out
     if kind == "Activate":
         return activate_step(cards, action)

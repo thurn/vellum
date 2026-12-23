@@ -21,7 +21,7 @@ pub static CARD: CardDef = Printed::QuantumRiddler
             Amount::Fixed(1),
         )),
     ])
-    .casting(&[CastingOption::Warp(mana("{1}{U}"))])
+    .casting(&[CastingOption::warp(mana("{1}{U}"))])
     .card();
 
 #[cfg(feature = "scenarios")]

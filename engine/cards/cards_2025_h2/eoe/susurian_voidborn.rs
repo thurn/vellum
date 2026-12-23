@@ -24,5 +24,5 @@ pub static CARD: CardDef = Printed::SusurianVoidborn
         lose_life(target_player(), 1),
         gain_life(you(), 1),
     ]))])
-    .casting(&[CastingOption::Warp(mana("{B}"))])
+    .casting(&[CastingOption::warp(mana("{B}"))])
     .card();

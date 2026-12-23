@@ -11,15 +11,16 @@ use crate::layout::Small;
 /// A triggered ability's identity in one byte, as the stack and waiting triggers store it.
 /// The face's own abilities occupy 0 through 63. Grants start at 128, as in
 /// [`FaceAbility::number`]. The space between them holds delayed abilities from casting
-/// options, by index in the face's casting options, and, at its top, the delayed ability
-/// earthbend creates, which no face lists ([`TriggeredAbility::earthbend`]).
+/// options, by index in the face's casting options, and, at its top, two delayed abilities that
+/// no face lists: a warp's that a rule change gave the card ([`TriggeredAbility::given_warp`])
+/// and the one earthbend creates ([`TriggeredAbility::earthbend`]).
 /// Two bytes in each record would cost a [`Small`] state 312 bytes.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct TriggeredAbility(u8);
 
 const _: () = assert!(
     (TriggeredAbility::CASTING_START as usize) + Castings::MOST
-        <= TriggeredAbility::EARTHBEND as usize
+        <= TriggeredAbility::GIVEN_WARP as usize
 );
 
 impl TriggeredAbility {
@@ -27,6 +28,7 @@ impl TriggeredAbility {
     /// Above every casting option's delayed ability (`Castings::MOST` of them) and below the
     /// grants, so no face's own number can be it.
     const EARTHBEND: u8 = 127;
+    const GIVEN_WARP: u8 = 126;
 
     /// The delayed triggered ability earthbend creates (see CR 701.66a): "When that land dies
     /// or is put into exile, return it to the battlefield tapped under your control." It is
@@ -39,6 +41,18 @@ impl TriggeredAbility {
     #[inline]
     pub const fn is_earthbend(self) -> bool {
         self.0 == Self::EARTHBEND
+    }
+
+    /// The delayed triggered ability of a spell cast for a warp cost that a rule change gave its
+    /// card (see CR 702.185a). It is [`vellum_card::Ability::warp`], whatever the card.
+    pub const fn given_warp() -> TriggeredAbility {
+        TriggeredAbility(Self::GIVEN_WARP)
+    }
+
+    /// Whether this is [`TriggeredAbility::given_warp`].
+    #[inline]
+    pub const fn is_given_warp(self) -> bool {
+        self.0 == Self::GIVEN_WARP
     }
 
     /// The ability the face's casting option at `option` supplies: a delayed ability it
@@ -82,6 +96,9 @@ impl TriggeredAbility {
     fn casting_trigger(self, face: &'static vellum_card::Face) -> &'static vellum_card::Ability {
         if self.is_earthbend() {
             return &vellum_card::EARTHBEND_RETURN;
+        }
+        if self.is_given_warp() {
+            return const { &vellum_card::Ability::warp() };
         }
         match face.casting[usize::from(self.0 - Self::CASTING_START)].trigger() {
             Some((_, ability)) => ability,

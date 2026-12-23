@@ -41,6 +41,8 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
@@ -124,6 +126,8 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::EnteredThisTurn
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

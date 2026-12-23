@@ -2438,6 +2438,15 @@
       ]
     }
   ],
+  "Blade of the Swarm": [
+    {
+      "published_at": "2025-07-25",
+      "hash": "d70c7635d6d4",
+      "scenario": [
+        "Blade of the Swarm puts an opponent's exiled card with warp into their library"
+      ]
+    }
+  ],
   "Blightsteel Colossus": [
     {
       "published_at": "2020-08-07",
@@ -4013,6 +4022,15 @@
       "hash": "9f38307e7a9c",
       "scenario": [
         "playing the land itself does not sacrifice it"
+      ]
+    }
+  ],
+  "Close Encounter": [
+    {
+      "published_at": "2025-07-25",
+      "hash": "1f29436ca287",
+      "scenario": [
+        "Close Encounter deals the last power of a chosen creature that left"
       ]
     }
   ],

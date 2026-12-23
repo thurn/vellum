@@ -36,7 +36,7 @@ pub static CARD: CardDef = Printed::PossibilityTechnician
             ),
         ])),
     ])
-    .casting(&[CastingOption::Warp(mana("{1}{R}"))])
+    .casting(&[CastingOption::warp(mana("{1}{R}"))])
     .card();
 
 #[cfg(feature = "scenarios")]

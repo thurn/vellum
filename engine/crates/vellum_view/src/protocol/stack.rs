@@ -64,7 +64,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             // shows its target instead.
             CastingOption::Alternative { .. }
             | CastingOption::Dash(_)
-            | CastingOption::Warp(_)
+            | CastingOption::Warp { .. }
             | CastingOption::Escape { .. }
             // The flashback replacement on the spell tags it, printed or granted.
             | CastingOption::Flashback { .. }
@@ -381,12 +381,18 @@ fn warp_trigger_text<L: Layout>(
     let vellum_engine::state::StackItem::Triggered { of, .. } = e.item else {
         return None;
     };
-    face.casting.iter().enumerate().any(|(index, option)| {
-        matches!(option, CastingOption::Warp(_))
-            && u8::try_from(index).is_ok_and(|index| {
-                of.ability == vellum_engine::state::TriggeredAbility::from_casting(CastingIx::new(index))
-            })
-    }).then(|| "Exile this at the beginning of the next end step. You may cast it from exile on a later turn.".to_owned())
+    let printed = || {
+        face.casting.iter().enumerate().any(|(index, option)| {
+            matches!(option, CastingOption::Warp { .. })
+                && u8::try_from(index).is_ok_and(|index| {
+                    of.ability
+                        == vellum_engine::state::TriggeredAbility::from_casting(CastingIx::new(
+                            index,
+                        ))
+                })
+        })
+    };
+    (of.ability.is_given_warp() || printed()).then(|| "Exile this at the beginning of the next end step. You may cast it from exile on a later turn.".to_owned())
 }
 
 /// The land earthbend's delayed ability returns, if `e` is that ability: the card the ability

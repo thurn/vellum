@@ -18,7 +18,7 @@ use crate::game::life;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana::{self, Funds};
-use crate::replacement::event::{self, Reason, Sink};
+use crate::replacement::event::{self, Sink};
 use crate::state::{
     CastKind, CastStep, Casting, CounterKind, PayingObjects, Pending, StackEntry, StackItem, State,
     Zone,
@@ -36,6 +36,7 @@ use super::steps::{finish, pay_mana, top};
 use super::waterbend;
 
 mod among;
+mod choose;
 mod totals;
 pub(crate) use totals::{Total, options as total_options, payable as total_payable};
 mod decision;
@@ -64,7 +65,7 @@ pub(crate) use player_counters::{
 };
 
 pub(super) use source::{pay_removing_source, reveal_activation_source};
-use source::{pay_with_source, removes};
+use source::{pay_with_granter, pay_with_source, removes};
 
 pub(super) use moving::ordered_parts as ordered;
 pub(crate) use moving::pay_with_all;
@@ -187,8 +188,18 @@ pub(super) fn part_being_paid<L: Layout>(
     match part_paid(t, entry, c, step(c).part) {
         Some(Paid::Part(CostPart::Chosen(action, chosen))) => (*action, chosen),
         Some(Paid::Part(CostPart::Materials(chosen))) => (CostAction::Exile, chosen),
+        Some(Paid::Part(CostPart::Choose(_))) => (CostAction::Choose, &choose::ONE),
         _ => unreachable!("a part paid with objects"),
     }
+}
+
+/// The objects the part being paid has its payer choose among, if it is one that only chooses.
+pub(super) fn chosen_among<L: Layout>(
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    c: &Casting<L>,
+) -> Option<&'static vellum_card::Objects> {
+    choose::objects(part_at(t, entry, step(c).part))
 }
 
 /// Where the casting at [`CastStep::Objects`], the step every function here but [`pay`] runs
@@ -240,6 +251,7 @@ pub(super) fn substitute(
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::Mill(_)
+        | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::ExileGranter => None,
@@ -294,6 +306,7 @@ fn spell_parts_payable<L: Layout>(
             CostPart::PayCounters(kind, _) => counter_parts_fit(s, t, player, *kind, || {
                 face.cost_parts(costs, t.keyed_grants())
             }),
+            CostPart::Choose(objects) => choose::payable(s, t, player, slot, objects),
             // Some alternative's parts can be paid: its mana is the total cost's
             // ([`super::cost_choice::least_spell_cost`]).
             CostPart::OneOf(alternatives) => alternatives.iter().any(|cost| {
@@ -419,7 +432,7 @@ pub(super) fn pay<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    mut c: Casting<L>,
+    c: Casting<L>,
     from: u8,
 ) -> Result<(), Full> {
     // Paying changes the state, so each read of the entry borrows it anew.
@@ -488,8 +501,7 @@ pub(super) fn pay<L: Layout>(
                 Measure::ExactlyX => {
                     let n = step_count(top(s).x.to_u64())?;
                     if n > 0 {
-                        c.step = CastStep::Objects(PayingObjects::start(index, n));
-                        s.ask(Pending::Casting(c));
+                        ask_for_objects(s, c, index, n);
                         return Ok(());
                     }
                 }
@@ -498,11 +510,15 @@ pub(super) fn pay<L: Layout>(
                 | Measure::CardTypes(n)
                 | Measure::TotalManaValue(n)
                 | Measure::AtLeast(n) => {
-                    c.step = CastStep::Objects(PayingObjects::start(index, n));
-                    s.ask(Pending::Casting(c));
+                    ask_for_objects(s, c, index, n);
                     return Ok(());
                 }
             },
+            // One object is chosen, and nothing happens to it ([`choose`]).
+            CostPart::Choose(_) => {
+                ask_for_objects(s, c, index, 1);
+                return Ok(());
+            }
             CostPart::PayCounters(kind, n) => {
                 let player = top(s).controller();
                 pay_player_counters(s, sink, player, kind, n);
@@ -632,6 +648,12 @@ pub(super) fn perform<L: Layout>(
     pay_with_object(s, t, sink, c, option, object)
 }
 
+/// Asks the player paying for `n` objects, for the cost part numbered `index`.
+fn ask_for_objects<L: Layout>(s: &mut State<L>, mut c: Casting<L>, index: u8, n: u8) {
+    c.step = CastStep::Objects(PayingObjects::start(index, n));
+    s.ask(Pending::Casting(c));
+}
+
 /// Taps one creature for a part measured in total power, as crewing or saddling does, and
 /// returns the power still needed. See CR 702.122b: "A creature 'crews a Vehicle' when it's
 /// tapped to pay the cost to activate a Vehicle's crew ability." The power left floors at 0
@@ -649,29 +671,6 @@ fn pay_with_power<L: Layout>(
     pay_with(s, t, sink, action, slot)?;
     crate::stack::trigger::tapped_for_mount(s, t, slot)?;
     Ok(left - u8::try_from(power.min(u64::from(left))).expect("bounded by the remaining cost"))
-}
-
-/// Exiles the permanent that granted the ability on top of the stack
-/// ([`CostPart::ExileGranter`]), which [`CostPart::ExileGranter`]'s payment keeps out of the
-/// mana payment, so it is still there.
-#[cold]
-#[inline(never)]
-fn pay_with_granter<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-) -> Result<(), Full> {
-    let StackItem::Activated {
-        paid: Some(granter),
-        ..
-    } = top(s).item
-    else {
-        unreachable!("an ability a permanent grants keeps that permanent");
-    };
-    let player = top(s).controller();
-    let mut game = Game::new(s, t, sink);
-    let exiled = Bitboard::single(granter.slot);
-    crate::zones::move_all_by(&mut game, player, exiled, Zone::Exile, Reason::Exile)
 }
 
 /// Applies an answer to [`CastStep::Objects`] for a part paid with objects.

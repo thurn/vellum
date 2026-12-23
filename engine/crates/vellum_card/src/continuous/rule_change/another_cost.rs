@@ -1,12 +1,31 @@
 //! The rule changes that give spells another cost: none ([`Governed::AlternativeCost`]), or a
-//! keyword's ([`Governed::KeyedCost`]).
+//! keyword's ([`Governed::KeyedCost`], [`Governed::GrantWarp`]).
 
-use crate::cost::CostKeyword;
+use crate::cost::{CostKeyword, GrantedKeyword, KeyedGrant};
 use crate::effect::Players;
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 
 use super::{Governed, RuleChange, When};
+
+impl Governed {
+    /// The keyword and the cost that this gives spells or cards in a hand, if it gives one.
+    pub const fn keyed_grant(&self) -> Option<KeyedGrant> {
+        if let Governed::KeyedCost { keyword, cost, .. } = *self {
+            Some(KeyedGrant {
+                keyword: GrantedKeyword::Keyed(keyword),
+                cost,
+            })
+        } else if let Governed::GrantWarp { cost, .. } = *self {
+            Some(KeyedGrant {
+                keyword: GrantedKeyword::Warp,
+                cost,
+            })
+        } else {
+            None
+        }
+    }
+}
 
 impl RuleChange {
     /// "[Players] may cast [spells] from [zone] without paying their mana costs": the
@@ -75,6 +94,16 @@ impl RuleChange {
                 keyword,
                 cost,
             },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "[Cards] in your hand have warp [cost]" ([`Governed::GrantWarp`]), as "Artifact cards and
+    /// red creature cards in your hand have warp {2}{R}."
+    pub const fn hand_has_warp(cards: Filter, cost: ManaCost) -> RuleChange {
+        RuleChange {
+            players: Players::You,
+            what: Governed::GrantWarp { cards, cost },
             when: When::AsUsual,
         }
     }

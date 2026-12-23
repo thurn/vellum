@@ -35,5 +35,5 @@ pub static CARD: CardDef = Printed::PerigeeBeckoner
         &TargetSpec::permanent(Filter::All(&[Filter::Types(Types::CREATURE), yours()])).other(),
     )])
     .grants(&[RETURNS])
-    .casting(&[CastingOption::Warp(mana("{1}{B}"))])
+    .casting(&[CastingOption::warp(mana("{1}{B}"))])
     .card();

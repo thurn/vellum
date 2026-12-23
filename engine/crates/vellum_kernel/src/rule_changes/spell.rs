@@ -141,6 +141,8 @@ fn of_targets_and_characteristics(filter: Filter) -> bool {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
@@ -195,6 +197,8 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::Token
         | Filter::Commander
         | Filter::Stat { .. }
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

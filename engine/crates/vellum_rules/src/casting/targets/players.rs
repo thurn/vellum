@@ -36,6 +36,8 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -64,6 +66,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
         | TargetKind::Spell
         | TargetKind::SpellOrPermanent
         | TargetKind::GraveyardCard
+        | TargetKind::ExiledCard
         | TargetKind::GraveyardOrExiledCard
         | TargetKind::Ability
         | TargetKind::ActivatedAbility

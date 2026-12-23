@@ -85,7 +85,7 @@ pub(super) fn finish_objects<L: Layout>(
                 }
                 if terms.on_adventure {
                     exile_adventure.insert(slot);
-                } else if terms.unavailable_on_turn.is_some() {
+                } else if terms.status == vellum_card::PermitStatus::Warped {
                     exile_warp.insert(slot);
                 }
             }

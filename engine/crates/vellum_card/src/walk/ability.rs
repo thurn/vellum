@@ -274,6 +274,7 @@ impl CostPart {
                 chosen.filter.walk(visit);
             }
             CostPart::Materials(chosen) => chosen.filter.walk(visit),
+            CostPart::Choose(objects) => objects.walk(visit),
             CostPart::OneOf(costs) => {
                 for part in costs.iter().flat_map(Cost::parts) {
                     part.walk(visit);
@@ -342,7 +343,8 @@ impl crate::RuleChange {
             | Governed::SpellCap { spells: filter, .. }
             | Governed::SpendAsAnyColor(filter)
             | Governed::AlternativeCost { spells: filter, .. }
-            | Governed::KeyedCost { spells: filter, .. } => {
+            | Governed::KeyedCost { spells: filter, .. }
+            | Governed::GrantWarp { cards: filter, .. } => {
                 filter.walk(visit);
             }
             Governed::ActivateLoyaltyAbilities(objects)

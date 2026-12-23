@@ -21,6 +21,8 @@ GRANTED_MAYHEM = 1 << 5
 # The bits of a cast for a keyword cost that a rule gives the spell, as Amazing Spider-Man gives
 # web-slinging. A granted retrace may set its own bits too.
 KEYED: int = FREE | GRANTED_MAYHEM
+# The bits of a cast for the warp cost that a rule gives the card, as Tannuk gives it.
+GIVEN_WARP: int = ESCAPE | GRANTED_MAYHEM
 
 # The scenario wire value of Vellum's FaceIx::DOWN.
 FACE_DOWN = 255

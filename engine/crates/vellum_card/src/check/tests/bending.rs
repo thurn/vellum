@@ -4,7 +4,7 @@ use super::checked;
 use crate::effect::build::{draw, permit_cast, target, you};
 use crate::{
     Ability, CardDef, CastTerms, CastingOption, Cost, CostPart, Duration, Effect, Face, Filter,
-    Malformed, ManaCost, TargetKind, TargetSpec, mana,
+    Malformed, ManaCost, Objects, TargetKind, TargetSpec, Types, Zone, mana,
 };
 
 /// A cast costs one thing instead of its mana cost, which is generic mana, or nothing.
@@ -96,4 +96,36 @@ fn a_waterbend_cost_paid_in_a_resolution_is_generic_mana_alone() {
         };
         assert_eq!(checked(spell), expected, "unless {cost:?}");
     }
+}
+
+/// "Choose a creature you control or a warped creature card you own in exile" names objects
+/// that can be found before the spell resolves.
+#[test]
+fn a_cost_that_chooses_names_the_objects_of_zones() {
+    const CREATURES: Objects = Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::Types(Types::CREATURE),
+    };
+    const WARPED: Objects = Objects::All {
+        zone: Zone::Exile,
+        filter: Filter::Warped,
+    };
+    static EITHER: Objects = Objects::And(&CREATURES, &WARPED);
+    static TARGET: Objects = Objects::And(&CREATURES, &target());
+    static GOOD: [CostPart; 1] = [CostPart::choose(&EITHER)];
+    static BAD: [CostPart; 1] = [CostPart::choose(&TARGET)];
+    let check = |parts| {
+        let face = Box::leak(Box::new(
+            Face::EMPTY.types(Types::SORCERY).additional_cost(parts),
+        ));
+        CardDef {
+            name: "Test",
+            shape: crate::definition::Shape::Single,
+            faces: std::slice::from_ref(face),
+            tokens: &[],
+        }
+        .check()
+    };
+    assert_eq!(check(&GOOD), Ok(()));
+    assert_eq!(check(&BAD), Err(Malformed::Choose));
 }

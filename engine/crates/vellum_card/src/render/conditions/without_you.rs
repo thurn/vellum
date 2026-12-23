@@ -38,6 +38,8 @@ pub(super) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

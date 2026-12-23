@@ -2,7 +2,7 @@
 
 use serde::Serialize;
 use serde_json::Value;
-use vellum_card::{Ability, Face, Governed, Taken};
+use vellum_card::{Ability, Face, GrantedKeyword, Taken};
 
 use super::{
     CastingFacts, CastingOption, CostFacts, ManaColor, ManaCost, ManaFacts, ManaSet, TargetFacts,
@@ -120,19 +120,19 @@ pub struct KeyedFacts {
     pub mana: String,
 }
 
-/// The keyword costs `face`'s rule changes give spells.
+/// The keyword costs `face`'s rule changes give spells or cards in a hand.
 pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
     let rules = face.abilities.iter().filter_map(vellum_card::Ability::rule);
     rules
         .filter_map(|rule| {
-            if let Governed::KeyedCost { keyword, cost, .. } = rule.what {
-                Some(KeyedFacts {
-                    keyword: variant(&keyword),
-                    mana: mana_text(cost).unwrap_or_default(),
-                })
-            } else {
-                None
-            }
+            let grant = rule.what.keyed_grant()?;
+            Some(KeyedFacts {
+                keyword: match grant.keyword {
+                    GrantedKeyword::Keyed(keyword) => variant(&keyword),
+                    GrantedKeyword::Warp => variant(&grant.keyword),
+                },
+                mana: mana_text(grant.cost).unwrap_or_default(),
+            })
         })
         .collect()
 }

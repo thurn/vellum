@@ -16,7 +16,7 @@ from vellum_tools import (
     paths,
 )
 from vellum_tools.card_facts import Cards, ESCAPE, FREE, Unsupported
-from vellum_tools.casting_facts import KEYED
+from vellum_tools.casting_facts import GIVEN_WARP, KEYED
 from vellum_tools.payment_trace import payment_position
 from vellum_tools.forge_payment import (
     floating_mana,
@@ -1506,6 +1506,50 @@ def web_slinging_cards() -> Cards:
         "Legend": {"faces": [{"name": "Legend"}]},
     }
     return Cards(faces, {})
+
+
+def test_a_warp_cost_a_rule_gives_is_told_from_the_one_the_card_prints() -> None:
+    cards = Cards(
+        {
+            "Giver": {
+                "faces": [
+                    {
+                        "name": "Giver",
+                        "gives_keyed": [{"keyword": "Warp", "mana": "{2}{R}"}],
+                    }
+                ]
+            },
+            "Warper": {
+                "faces": [
+                    {
+                        "name": "Warper",
+                        "casting": [
+                            {
+                                "bit": 0,
+                                "keyword": "Warp",
+                                "alternative": True,
+                                "cost": {"mana": "{3}"},
+                            }
+                        ],
+                    }
+                ]
+            },
+        },
+        {},
+    )
+    for costs, mana in ((GIVEN_WARP, "{2}{R}"), (1, "{3}")):
+        cast_step = forge.step(
+            {
+                "action": "Cast",
+                "player": 0,
+                "card": "Warper",
+                "face": 0,
+                "costs": costs,
+            },
+            cards,
+        )
+        assert cast_step is not None
+        assert (cast_step["cost"], cast_step["given_mana"]) == ("Warp", mana)
 
 
 def test_a_keyword_cost_a_rule_gives_is_named_by_its_keyword() -> None:

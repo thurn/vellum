@@ -8,6 +8,7 @@ use crate::effect::Comparison;
 use crate::filter::StatValue;
 use crate::filter::{Filter, Stat};
 use crate::ids::Zone;
+use crate::mana::ManaCost;
 
 /// The part of a granted escape cost that is not mana ([`super::CastingOption::Escape`]): "exile
 /// three other cards from your graveyard". The one card that grants escape says three, so the
@@ -113,3 +114,10 @@ pub static CONSPIRE_PARTS: [CostPart; 1] = [CostPart::Chosen(
         measure: Measure::Count(2),
     },
 )];
+
+impl super::CastingOption {
+    /// "Warp [cost]" for a cost of mana alone, as a card file writes it.
+    pub const fn warp(cost: ManaCost) -> super::CastingOption {
+        super::CastingOption::Warp { cost, parts: &[] }
+    }
+}

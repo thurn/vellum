@@ -181,6 +181,19 @@ pub enum Filter {
     ///
     /// [CR 702.112b]: https://yawgatog.com/resources/magic-rules/#R702112b
     Renowned,
+    /// Has warp ([CR 702.185a]): a card with the keyword printed on its face, in any zone, and a
+    /// card in its owner's hand to which a rule change gives it ([`crate::Governed::GrantWarp`]).
+    /// Blade of the Swarm's "target exiled card with warp".
+    ///
+    /// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
+    HasWarp,
+    /// Is a warped card in exile ([CR 702.185b]): "Some effects refer to “warped” cards in
+    /// exile. A warped card in exile is one that was exiled by the delayed triggered ability
+    /// created by a warp ability." It is one as long as the permission to cast it that the
+    /// ability starts lasts ([`crate::PermitStatus::Warped`]), which is until it leaves exile.
+    ///
+    /// [CR 702.185b]: https://yawgatog.com/resources/magic-rules/#R702185b
+    Warped,
     /// Is a creature paired with no other by soulbond (see CR 702.95d), as soulbond's "another
     /// unpaired creature you control" says. A card in any other zone is never paired.
     Unpaired,

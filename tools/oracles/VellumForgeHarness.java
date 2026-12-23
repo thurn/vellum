@@ -42,11 +42,13 @@ import forge.game.cost.CostDiscard;
 import forge.game.cost.CostExile;
 import forge.game.cost.CostPayment;
 import forge.game.cost.CostPayEnergy;
+import forge.game.cost.CostPart;
 import forge.game.cost.CostPartMana;
 import forge.game.cost.CostPartWithList;
 import forge.game.cost.CostRemoveAnyCounter;
 import forge.game.cost.CostRemoveCounter;
 import forge.game.cost.CostReturn;
+import forge.game.cost.CostReveal;
 import forge.game.cost.CostSacrifice;
 import forge.game.cost.CostTap;
 import forge.game.cost.CostTapType;
@@ -1645,7 +1647,8 @@ public final class VellumForgeHarness {
             // its own picks to be used up.
             boolean hasExile = step.has("exile-cost") && exilePayment == null;
             boolean hasDiscard = step.has("discard-cost");
-            if (!hasReturn && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile && !hasDiscard) {
+            boolean hasChoice = step.has("choose-cost");
+            if (!hasReturn && !hasSacrifice && !hasStation && crew == null && !hasCounters && !hasExile && !hasDiscard && !hasChoice) {
                 return ability;
             }
             Cost payment = ability.getPayCosts().copy();
@@ -1692,8 +1695,58 @@ public final class VellumForgeHarness {
                 payment.getCostParts().replaceAll(part -> part instanceof CostRemoveAnyCounter counters && !counters.payCostFromSource()
                         ? new ScriptedCounters(counters, picks) : part);
             }
+            if (hasChoice) {
+                // "Choose a creature you control or a warped creature card you own in exile" is a
+                // reveal from every zone in Forge, which a static ability of the card adds as the
+                // cost is paid, and for which the AI chooses a card in its hand. Pay the same
+                // cost as the spell's own instead, with the script's choice.
+                ArrayDeque<JsonObject> picks = costPicks(step, "choose-cost");
+                boolean found = false;
+                for (var raised : ability.getHostCard().getStaticAbilities()) {
+                    if (!raised.checkMode(forge.game.staticability.StaticAbilityMode.RaiseCost)
+                            || !raised.getParamOrDefault("Cost", "").startsWith("ChooseCard<")) {
+                        continue;
+                    }
+                    for (CostPart part : new Cost(raised.getParam("Cost"), false).getCostParts()) {
+                        if (part instanceof CostReveal choice) {
+                            payment.getCostParts().add(new ScriptedChoice(choice, picks));
+                            found = true;
+                        }
+                    }
+                    raised.putParam("Cost", "0");
+                }
+                if (!found) {
+                    throw new StepFailed("Forge has no cost that chooses for " + ability);
+                }
+            }
             ability.setPayCosts(payment);
             return ability;
+        }
+
+        /** The object an additional cost chooses, which Vellum's player picked. */
+        private final class ScriptedChoice extends CostReveal {
+            private final ArrayDeque<JsonObject> picks;
+
+            ScriptedChoice(CostReveal cost, ArrayDeque<JsonObject> picks) {
+                super(cost.getAmount(), cost.getType(), cost.getTypeDescription(), "All");
+                this.picks = picks;
+            }
+
+            @Override
+            @SuppressWarnings("unchecked")
+            public <T> T accept(ICostVisitor<T> visitor) {
+                if ((ICostVisitor<?>) visitor instanceof AiCostDecision) {
+                    return (T) PaymentDecision.number(0);
+                }
+                return super.accept(visitor);
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                CardCollection candidates = CardLists.getValidCards(payer.getCardsIn(getRevealFrom()),
+                        getType().split(";"), payer, ability.getHostCard(), ability);
+                return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
+            }
         }
 
         /**

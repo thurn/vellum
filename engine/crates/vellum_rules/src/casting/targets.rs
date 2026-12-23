@@ -300,6 +300,7 @@ fn domain_of_kind<L: Layout>(
         TargetKind::Permanent
         | TargetKind::Spell
         | TargetKind::SpellOrPermanent
+        | TargetKind::ExiledCard
         | TargetKind::GraveyardCard
         | TargetKind::GraveyardOrExiledCard
         | TargetKind::Ability
@@ -315,6 +316,7 @@ fn domain_of_kind<L: Layout>(
         TargetKind::SpellOrPermanent => s.in_zone(Zone::Stack) | s.in_zone(Zone::Battlefield),
         TargetKind::GraveyardCard => s.in_zone(Zone::Graveyard),
         TargetKind::GraveyardOrExiledCard => s.in_zone(Zone::Graveyard) | s.in_zone(Zone::Exile),
+        TargetKind::ExiledCard => s.in_zone(Zone::Exile),
         TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => {
             return ability_domain(s, spec, you, itself);
         }

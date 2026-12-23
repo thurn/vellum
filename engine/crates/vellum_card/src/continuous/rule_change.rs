@@ -29,7 +29,9 @@ pub use hand_size::HandSize;
 pub use named::Named;
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
 pub use when::When;
-use words::{combat_words, cost_words, library_top_words, player_words, spells};
+use words::{
+    alternative_cost_words, combat_words, cost_words, library_top_words, player_words, spells,
+};
 
 /// A change to a rule of the game rather than to an object's characteristics
 /// ([CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311)): "Some continuous
@@ -224,6 +226,16 @@ pub enum Governed {
         keyword: CostKeyword,
         cost: ManaCost,
     },
+    /// The cards these players hold that a filter accepts have warp with this cost, as "Artifact
+    /// cards and red creature cards in your hand have warp {2}{R}." says ([CR 702.185a]): "You
+    /// may cast this card from your hand by paying [cost] rather than its mana cost". It is
+    /// offered beside the card's mana cost and any warp it prints, and a spell cast for it has
+    /// the same delayed ability as a printed warp gives, whether or not the permanent that says
+    /// this is still there. Made with [`When::AsUsual`]. A game's cards may name one such cost
+    /// ([`crate::KeyedGrants::MOST`]). Tannuk, Steadfast Second says it.
+    ///
+    /// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
+    GrantWarp { cards: Filter, cost: ManaCost },
     /// The players themselves: what [`PlayerRules`] names, as "your life total can't change and
     /// you gain protection from everything" says. Made with [`When::AsUsual`]: the change is to
     /// the players, not to when they do something.
@@ -658,16 +670,7 @@ impl RuleChange {
                     ..
                 },
                 _,
-            ) => {
-                let mut words = format!("casting {} for an alternative cost", spells(filter));
-                if let Some(n) = nth {
-                    words = format!("{words}, for number {n} of them each turn");
-                }
-                if own_turn {
-                    words.push_str(", on their own turn");
-                }
-                words
-            }
+            ) => alternative_cost_words(spells(filter), nth, own_turn),
             (
                 Governed::KeyedCost {
                     spells: filter,
@@ -682,11 +685,12 @@ impl RuleChange {
             (Governed::CounterAny, _) => {
                 "with spells and abilities that can't be countered".to_owned()
             }
-            (Governed::PreventDamage { combat_only: false }, _) => {
-                "unable to prevent damage".to_owned()
+            (Governed::PreventDamage { combat_only }, _) => {
+                let combat = if combat_only { "combat " } else { "" };
+                format!("unable to prevent {combat}damage")
             }
-            (Governed::PreventDamage { combat_only: true }, _) => {
-                "unable to prevent combat damage".to_owned()
+            (Governed::GrantWarp { cards, .. }, _) => {
+                format!("casting {} from their hand with warp", spells(cards))
             }
             (Governed::Player(changes), _) => player_words(changes),
             (Governed::MaximumHandSize(HandSize::Set(n)), _) => {

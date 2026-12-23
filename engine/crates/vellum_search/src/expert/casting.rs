@@ -136,7 +136,7 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::Rewritten { cost: c, .. }
                 | CastingOption::Evoke { cost: c, .. }
                 | CastingOption::Dash(c)
-                | CastingOption::Warp(c)
+                | CastingOption::Warp { cost: c, .. }
                 | CastingOption::Alternative { cost: c, .. }
                 | CastingOption::Escape { cost: c, .. }
                 | CastingOption::Flashback { cost: c, .. }

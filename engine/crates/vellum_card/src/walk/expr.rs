@@ -33,6 +33,8 @@ impl Filter {
             | Filter::Named(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -269,6 +271,7 @@ impl Condition {
             }
             Condition::EnteredThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
+            | Condition::WasCastWith(objects, _)
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)

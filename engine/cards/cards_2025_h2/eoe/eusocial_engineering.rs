@@ -21,6 +21,6 @@ pub static CARD: CardDef = Printed::EusocialEngineering
     ))
     .landfall()
     .effect(&create_tokens(you(), &ROBOT, 1))])
-    .casting(&[CastingOption::Warp(mana("{1}{G}"))])
+    .casting(&[CastingOption::warp(mana("{1}{G}"))])
     .card()
     .creating(&[&ROBOT]);

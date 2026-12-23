@@ -182,8 +182,8 @@ pub struct CastTerms {
     ///
     /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
     pub any_mana: bool,
-    /// Whether the card is plotted or foretold while the permission lasts, as plot and
-    /// foretell make it ([`PermitStatus`]).
+    /// Whether the card is plotted, foretold or warped while the permission lasts, as plot,
+    /// foretell and warp make it ([`PermitStatus`]).
     pub status: PermitStatus,
     /// Worded "you may play that card this turn", as cards printed since 2021 say, rather than
     /// "until end of turn, you may play that card": the same permission, read only by the
@@ -198,8 +198,8 @@ pub struct CastTerms {
     pub only_if: Option<&'static Condition>,
 }
 
-/// What a permission to cast makes the exiled card it is about: nothing more, plotted or
-/// foretold. A card is plotted or foretold only while such a permission is on it.
+/// What a permission to cast makes the exiled card it is about: nothing more, plotted, foretold
+/// or warped. A card is one of these only while such a permission is on it.
 #[repr(u8)]
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum PermitStatus {
@@ -218,6 +218,11 @@ pub enum PermitStatus {
     /// ([`CastTerms::only_if`]). Only a permission in the game has it: the terms a card
     /// writes leave the status [`PermitStatus::None`].
     Conditional,
+    /// A warped card ([CR 702.185b](https://yawgatog.com/resources/magic-rules/#R702185b)): "A
+    /// warped card in exile is one that was exiled by the delayed triggered ability created by
+    /// a warp ability." The permission that ability starts makes it one, so the two end
+    /// together as the card leaves exile.
+    Warped,
 }
 
 impl CastTerms {
@@ -255,6 +260,13 @@ impl CastTerms {
     pub const FORETOLD: CastTerms = CastTerms {
         later_turns: true,
         status: PermitStatus::Foretold,
+        ..CastTerms::PLAIN
+    };
+
+    /// A warped card's permission: on a later turn, for its own costs (see CR 702.185a).
+    pub const WARPED: CastTerms = CastTerms {
+        later_turns: true,
+        status: PermitStatus::Warped,
         ..CastTerms::PLAIN
     };
 

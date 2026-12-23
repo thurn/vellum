@@ -308,8 +308,9 @@ pub use casting::{
     Together, activation_mana, cast_payable, castable_from_exile, castable_from_graveyard,
     choosing_emerge_sacrifice, chosen_cost_being_paid, converge_x, cost_alternatives,
     cost_being_cast, cost_from_exile, cost_in_hand, costs_in_hand_change, graveyard_life_cost,
-    library_life_cost, mana_before_parts, miracle_payable, payable_responses, permission_met,
-    phyrexian_least_life, pointless, target_takes, target_tone, targets_together, waterbends,
+    library_life_cost, mana_before_parts, miracle_payable, objects_being_chosen, payable_responses,
+    permission_met, phyrexian_least_life, pointless, target_takes, target_tone, targets_together,
+    waterbends,
 };
 pub use combat::{assigned as assigned_combat_damage, attack_refusal, preferred_damage};
 pub use continuous::combat_rules::{CombatBans, combat_bans_from_effects, defender_stops};

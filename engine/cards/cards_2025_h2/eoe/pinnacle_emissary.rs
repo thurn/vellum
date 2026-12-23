@@ -30,6 +30,6 @@ pub static CARD: CardDef = Printed::PinnacleEmissary
         Filter::Types(Types::ARTIFACT),
     ))
     .effect(&create_tokens(you(), &DRONE, 1))])
-    .casting(&[CastingOption::Warp(mana("{U/R}"))])
+    .casting(&[CastingOption::warp(mana("{U/R}"))])
     .card()
     .creating(&[&DRONE]);

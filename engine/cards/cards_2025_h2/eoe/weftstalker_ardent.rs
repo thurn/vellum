@@ -23,5 +23,5 @@ pub static CARD: CardDef = Printed::WeftstalkerArdent
         to: Recipients::Players(each_opponent()),
         amount: Amount::Fixed(1),
     })])
-    .casting(&[CastingOption::Warp(mana("{R}"))])
+    .casting(&[CastingOption::warp(mana("{R}"))])
     .card();

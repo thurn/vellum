@@ -236,6 +236,16 @@ def resolved_in_cast(
     return 0
 
 
+def chooses_as_cost(cards: Cards, card: str, face: int = 0) -> bool:
+    """Whether an additional cost of the face only chooses an object ("choose a creature you
+    control or a warped creature card you own in exile")."""
+    faces = cards.faces.get(card, [])
+    return 0 <= face < len(faces) and any(
+        part.get("action") == "Choose"
+        for part in cast(list[JsonObject], faces[face].get("additional_cost", []))
+    )
+
+
 def record_payment_pick(
     paying: JsonObject | None, answer: JsonObject, purpose: object
 ) -> bool:
@@ -254,6 +264,7 @@ def record_payment_pick(
         "crew",
         "saddle",
         "discard",
+        "choose",
     ):
         return False
     if paying is None or paying.get("mana") or answer["player"] != paying["player"]:
@@ -261,6 +272,8 @@ def record_payment_pick(
             raise Unsupported(
                 "a return-to-hand cost outside a scripted cast or non-mana activation"
             )
+        return False
+    if purpose == "choose" and "choose-cost" not in paying:
         return False
     if purpose == "tap-cost":
         options = str(paying.get("cost", "")).split(",")
@@ -302,6 +315,8 @@ def record_payment_pick(
         key = "blight-cost"
     elif purpose == "discard":
         key = "discard-cost"
+    elif purpose == "choose":
+        key = "choose-cost"
     else:
         key = str(purpose)
     picks = cast(list[JsonObject], paying.setdefault(key, []))

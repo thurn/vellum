@@ -360,6 +360,8 @@ impl Ctx {
             Filter::Chosen(kind) => noun.suffix(super::chosen::filter(kind).to_owned()),
             Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),
             Filter::Renowned => noun.adjectives.push("renowned".to_owned()),
+            Filter::Warped => noun.adjectives.push("warped".to_owned()),
+            Filter::HasWarp => noun.suffix("with warp".to_owned()),
             Filter::Unpaired => noun.adjectives.push("unpaired".to_owned()),
             // "A Ring-bearer you control": the designation is its controller's (CR 701.54e).
             Filter::RingBearer(players) => {
@@ -559,6 +561,8 @@ impl Ctx {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::AttachedTo(_)

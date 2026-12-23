@@ -9,7 +9,7 @@ mod keyed;
 mod kinds;
 mod option;
 
-pub use granted::{KeyedGrant, KeyedGrants};
+pub use granted::{GrantedKeyword, KeyedGrant, KeyedGrants};
 pub use keyed::{CastWindow, CostKeyword, ReducedBy, ReducingKeyword, RewritingKeyword};
 pub use kinds::{CastingKind, CastingKinds};
 pub use option::{
@@ -197,7 +197,7 @@ impl Castings {
     /// what an effect gives it. That is the granted escape, its cost the face's mana cost
     /// ([`CastingOption::Escape`]), the granted mayhem, its cost the face's mana cost too
     /// ([`CostKeyword::Mayhem`]), the granted retrace, an additional cost
-    /// ([`CastingOption::Retrace`]), or the granted keyword cost ([`CastingOption::Keyed`]),
+    /// ([`CastingOption::Retrace`]), or the granted keyword cost ([`KeyedGrant::option`]),
     /// one of `grants`, the game's.
     #[inline]
     pub fn paid<'a>(
@@ -217,8 +217,7 @@ impl Castings {
     #[inline(never)]
     fn given(self, place: u8, face: &Face, grants: &KeyedGrants) -> Option<CastingOption> {
         if place == 1 {
-            let grant = grants.get(self.granted_keyed()?)?;
-            Some(CastingOption::keyed(grant.keyword, grant.cost))
+            Some(grants.get(self.granted_keyed()?)?.option())
         } else if self.escapes() {
             Some(CastingOption::Escape {
                 cost: face.cost,
@@ -277,7 +276,7 @@ impl Castings {
         if let Some(kind) = self
             .granted_keyed()
             .and_then(|number| grants.get(number))
-            .and_then(|grant| grant.keyword.kind())
+            .and_then(KeyedGrant::kind)
         {
             kinds = kinds.with(kind);
         }

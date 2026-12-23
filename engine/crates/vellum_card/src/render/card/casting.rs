@@ -1,7 +1,7 @@
 //! The keyword lines of a casting option: kicker, impending, evoke, emerge, harmonize, dash and the
 //! alternative costs no keyword names.
 
-use super::super::abilities::blitz_line;
+use super::super::abilities::{blitz_line, warp_line};
 use super::super::filters::Kind;
 use super::super::words::{capitalized, list, mana_text, mana_text_in_pair_order};
 use super::Ctx;
@@ -79,24 +79,7 @@ pub(super) fn casting_line(
                 mana_text(cost)
             ),
         ),
-        CastingOption::Warp(cost) => {
-            let permanent = if types.contains(Types::CREATURE) {
-                "creature"
-            } else if types.contains(Types::ENCHANTMENT) {
-                "enchantment"
-            } else {
-                "permanent"
-            };
-            (
-                false,
-                format!(
-                    "Warp {} (You may cast this card from your hand for its warp cost. Exile \
-                     this {permanent} at the beginning of the next end step, then you may cast \
-                     it from exile on a later turn.)",
-                    mana_text(cost)
-                ),
-            )
-        }
+        CastingOption::Warp { cost, parts } => (false, warp_line(ctx, types, cost, parts)),
         CastingOption::Evoke { cost, parts } => {
             let line = if parts.is_empty() {
                 format!("Evoke {}", mana_text(cost))

@@ -404,7 +404,7 @@ impl Ability {
                 Players::OwnerOf(Objects::Those),
                 Objects::Those,
                 Duration::Indefinite,
-                CastTerms::PLAIN.from_later_turns(),
+                CastTerms::WARPED,
             ),
         ]);
         const EXILE_IF_PRESENT: Effect = if_then(

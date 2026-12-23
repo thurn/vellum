@@ -106,10 +106,16 @@ pub enum CastingOption {
     /// [CR 702.109a]: https://yawgatog.com/resources/magic-rules/#R702109a
     Dash(ManaCost),
     /// Warp ([CR 702.185a]): "You may cast this card from your hand by paying [cost]
-    /// rather than its mana cost". The paid option supplies the delayed ability.
+    /// rather than its mana cost". The paid option supplies the delayed ability. The cost is
+    /// `cost` and `parts`, as Timeline Culler's "Warp--{B}, Pay 2 life"; a cost of mana alone is
+    /// [`CastingOption::warp`]. A card that may also be cast from its owner's graveyard this way
+    /// lists the permission of [`crate::Ability::cast_self_using`].
     ///
     /// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
-    Warp(ManaCost),
+    Warp {
+        cost: ManaCost,
+        parts: &'static [CostPart],
+    },
     /// Miracle ([CR 702.94a]): "'Miracle [cost]' means 'You may reveal this card from your
     /// hand as you draw it if it's the first card you've drawn this turn. When you reveal this
     /// card this way, you may cast it by paying [cost] rather than its mana cost.'" Priority
@@ -384,7 +390,9 @@ impl CastingOption {
     pub const fn trigger(self) -> Option<(OptionTrigger, &'static Ability)> {
         match self {
             CastingOption::Dash(_) => Some((OptionTrigger::Resolution, &Ability::DASH_RETURN)),
-            CastingOption::Warp(_) => Some((OptionTrigger::Resolution, const { &Ability::warp() })),
+            CastingOption::Warp { .. } => {
+                Some((OptionTrigger::Resolution, const { &Ability::warp() }))
+            }
             CastingOption::Casualty(_) | CastingOption::Conspire => {
                 Some((OptionTrigger::Cast, &COPY_ON_CAST))
             }
@@ -456,7 +464,7 @@ impl CastingOption {
             | CastingOption::Impending { .. }
             | CastingOption::Evoke { .. }
             | CastingOption::Dash(_)
-            | CastingOption::Warp(_)
+            | CastingOption::Warp { .. }
             | CastingOption::Alternative { .. }
             | CastingOption::Escape { .. }
             | CastingOption::Morph(_)
@@ -509,7 +517,7 @@ impl CastingOption {
             CastingOption::Rewritten { keyword, .. } => return keyword.kind(),
             CastingOption::Evoke { .. } => CastingKind::Evoke,
             CastingOption::Dash(_) => CastingKind::Dash,
-            CastingOption::Warp(_) => CastingKind::Warp,
+            CastingOption::Warp { .. } => CastingKind::Warp,
             CastingOption::Alternative { .. } => CastingKind::Alternative,
             CastingOption::Escape { .. } => CastingKind::Escape,
             CastingOption::Mutate { .. } => CastingKind::Mutate,
@@ -566,7 +574,7 @@ impl CastingOption {
             | CastingOption::Fuse
             | CastingOption::Prototype { .. }
             | CastingOption::Dash(_)
-            | CastingOption::Warp(_)
+            | CastingOption::Warp { .. }
             | CastingOption::Miracle(_)
             | CastingOption::Flashback { .. }
             | CastingOption::Replicate(_)
@@ -609,7 +617,7 @@ impl CastingOption {
             CastingOption::Fuse => OptionKind::Fuse,
             CastingOption::Prototype { .. } => OptionKind::Prototype,
             CastingOption::Dash(_) => OptionKind::Dash,
-            CastingOption::Warp(_) => OptionKind::Warp,
+            CastingOption::Warp { .. } => OptionKind::Warp,
             CastingOption::Miracle(_) => OptionKind::Miracle,
             CastingOption::Flashback { .. } => OptionKind::Flashback,
             CastingOption::Replicate(_) => OptionKind::Replicate,
@@ -646,7 +654,7 @@ impl CastingOption {
                 | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Dash(_)
-                | CastingOption::Warp(_)
+                | CastingOption::Warp { .. }
                 | CastingOption::Alternative { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Mutate { .. }
@@ -695,7 +703,7 @@ impl CastingOption {
             | CastingOption::Rewritten { cost, .. }
             | CastingOption::Evoke { cost, .. }
             | CastingOption::Dash(cost)
-            | CastingOption::Warp(cost)
+            | CastingOption::Warp { cost, .. }
             | CastingOption::Alternative { cost, .. }
             | CastingOption::Escape { cost, .. }
             | CastingOption::Mutate { cost, .. }
@@ -738,6 +746,7 @@ impl CastingOption {
             | CastingOption::Escape { parts, .. }
             | CastingOption::Flashback { parts, .. }
             | CastingOption::Blitz { parts, .. }
+            | CastingOption::Warp { parts, .. }
             | CastingOption::Reduced { parts, .. }
             | CastingOption::Entwine { parts, .. }
             | CastingOption::Additional { parts, .. }
@@ -757,7 +766,6 @@ impl CastingOption {
             | CastingOption::Impending { .. }
             | CastingOption::Rewritten { .. }
             | CastingOption::Dash(_)
-            | CastingOption::Warp(_)
             | CastingOption::Mutate { .. }
             | CastingOption::Morph(_)
             | CastingOption::Megamorph(_)

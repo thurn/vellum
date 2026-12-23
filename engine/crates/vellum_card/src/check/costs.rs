@@ -3,7 +3,7 @@
 
 use super::{Checked, Malformed, Scope};
 use crate::cost::{Chosen, CostAction, CostPart, Measure};
-use crate::effect::PermitStatus;
+use crate::effect::{Objects, PermitStatus};
 use crate::ids::Zone;
 use crate::{CastTerms, Cost, Face, ManaCost};
 
@@ -170,8 +170,19 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
     Ok(())
 }
 
+/// Whether the engine can find the objects a [`CostPart::Choose`] names before anything
+/// resolves: those of one zone, or of several.
+const fn choosable(objects: &Objects) -> bool {
+    if let Objects::And(one, other) = objects {
+        choosable(one) && choosable(other)
+    } else {
+        matches!(objects, Objects::All { .. })
+    }
+}
+
 /// Whether every part that pays for {X} ([`Measure::ForGenericX`]) stands beside a mana cost
-/// with {X} ([`Malformed::GenericX`]).
+/// with {X} ([`Malformed::GenericX`]), and every part that chooses names objects the engine can
+/// find ([`Malformed::Choose`]).
 pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
     let mut i = 0;
     while i < parts.len() {
@@ -183,6 +194,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
                     ..
                 },
             ) if mana.x == 0 => return Err(Malformed::GenericX),
+            CostPart::Choose(objects) if !choosable(objects) => return Err(Malformed::Choose),
             CostPart::OneOf(costs) => {
                 let mut j = 0;
                 while j < costs.len() {
@@ -192,7 +204,8 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
                     j += 1;
                 }
             }
-            CostPart::This(_)
+            CostPart::Choose(_)
+            | CostPart::This(_)
             | CostPart::Chosen(..)
             | CostPart::Loyalty(_)
             | CostPart::Life(_)
@@ -244,6 +257,13 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
         matches!(rule.when, crate::When::AsUsual)
             && keyword.alternative()
             && keyword.window().is_none()
+            && cost.x == 0
+    } else if let Some(rule) = rule
+        && let crate::Governed::GrantWarp { cost, .. } = rule.what
+    {
+        // "Cards in your hand": the hand is the controller's own.
+        matches!(rule.when, crate::When::AsUsual)
+            && matches!(rule.players, crate::Players::You)
             && cost.x == 0
     } else {
         true

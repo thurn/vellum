@@ -23,6 +23,7 @@ impl Ctx {
             TargetKind::SpellOrTriggeredAbility => (Kind::Spell, "triggered ability or "),
             TargetKind::GraveyardCard => (Kind::Card(Some(Zone::Graveyard)), ""),
             TargetKind::GraveyardOrExiledCard => return self.graveyard_or_exiled(spec),
+            TargetKind::ExiledCard => (Kind::Card(Some(Zone::Exile)), "exiled "),
             TargetKind::Player => (Kind::Player, ""),
             TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => (
                 Kind::Ability(spec.kind.abilities().expect("an ability")),
@@ -183,7 +184,9 @@ impl Ctx {
             | TargetKind::SpellOrTriggeredAbility
             | TargetKind::SpellOrAbility => Kind::Spell,
             TargetKind::GraveyardCard => Kind::Card(Some(Zone::Graveyard)),
-            TargetKind::GraveyardOrExiledCard => Kind::Card(Some(Zone::Exile)),
+            TargetKind::GraveyardOrExiledCard | TargetKind::ExiledCard => {
+                Kind::Card(Some(Zone::Exile))
+            }
             TargetKind::Player => Kind::Player,
             TargetKind::Ability | TargetKind::ActivatedAbility | TargetKind::TriggeredAbility => {
                 Kind::Ability(spec.kind.abilities().expect("an ability"))

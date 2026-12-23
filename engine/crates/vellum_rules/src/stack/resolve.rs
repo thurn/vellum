@@ -17,9 +17,7 @@ use crate::bitboard::Bitboard;
 use vellum_card::definition::Shape;
 
 use crate::PlayerSet;
-use crate::card::{
-    Ability, AbilityKind, CastingKind, CastingOption, Face, FaceIx, OptionTrigger, Stop,
-};
+use crate::card::{Ability, AbilityKind, CastingKind, CastingOption, Face, FaceIx, Stop};
 use crate::casting;
 use crate::chance;
 use crate::decision::{Answers, Choice, Decision, Outcome, StallReason};
@@ -32,14 +30,15 @@ use crate::resolution::Resolution;
 use crate::scratch::Scratch;
 use crate::stack::{batch, trigger};
 use crate::state::{
-    AbilityRef, CounterKind, Pending, PendingTrigger, Shares, StackEntry, StackItem, State,
-    TargetPlaces, TriggeredAbility, Zone, placed,
+    CounterKind, Pending, PendingTrigger, Shares, StackEntry, StackItem, State, TargetPlaces, Zone,
+    placed,
 };
 use crate::table::{Capability, GameTable};
 use crate::{interpret, replacement};
 use vellum_kernel::stacks::TriggerBatch as _;
 
 mod bestow;
+mod cast_memories;
 mod designations;
 pub(crate) mod immediate;
 pub(crate) mod restarted;
@@ -738,63 +737,10 @@ pub(super) fn enter_battlefield<L: Layout>(
         Capability::CastResolutionTriggers,
     ) || t.can(Capability::PaysWithObjects)
     {
-        settle_cast_memories(s, t, sink, face, entry)?;
+        cast_memories::settle(s, t, sink, face, entry)?;
     }
     if let Some(opponent) = gift {
         casting::gift::remember(s, spell.slot, opponent)?;
-    }
-    Ok(())
-}
-
-/// Updates records that refer to a spell and schedules paid casting options' delayed
-/// abilities as it becomes a permanent ([CR 608.3g]): "that delayed triggered ability is
-/// created as that permanent is put onto the battlefield". Dash refers to "the permanent
-/// this spell becomes" ([CR 702.109a]), as does warp (see [CR 702.185a]), so the ability
-/// carries the new object's reference.
-///
-/// [CR 608.3g]: https://yawgatog.com/resources/magic-rules/#R6083g
-/// [CR 702.109a]: https://yawgatog.com/resources/magic-rules/#R702109a
-/// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
-#[cold]
-#[inline(never)]
-fn settle_cast_memories<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    face: &Face,
-    entry: &StackEntry<L>,
-) -> Result<(), Full> {
-    let spell = entry.spell().expect("a resolving permanent spell");
-    let Some(permanent) = s.permanent_at(spell.slot) else {
-        return Ok(());
-    };
-    if t.can(Capability::ReadsConvokers) {
-        s.repoint_convoked(spell, permanent.into());
-    }
-    // See CR 607.2q: the cards delve exiled are exiled with the permanent the spell became.
-    if t.can(Capability::PaysWithObjects) {
-        s.repoint_exiled_with(spell, permanent.into());
-    }
-    if t.can(Capability::CastResolutionTriggers) {
-        for index in entry.costs().indices() {
-            if let Some((OptionTrigger::Resolution, _)) = face.casting[index.index()].trigger() {
-                // See CR 603.7d: "If a spell creates a delayed triggered ability, the source of that
-                // delayed triggered ability is that spell."
-                s.delay_trigger(
-                    sink,
-                    AbilityRef {
-                        source: Some(spell),
-                        card: entry.card(),
-                        face: entry.face(),
-                        ability: TriggeredAbility::from_casting(index),
-                        controller: entry.controller().into(),
-                    },
-                    L::Count::default(),
-                    Bitboard::single(permanent.slot()),
-                    None,
-                )?;
-            }
-        }
     }
     Ok(())
 }

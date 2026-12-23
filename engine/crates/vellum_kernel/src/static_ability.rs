@@ -506,6 +506,8 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // attack history. Reading power in earlier layers requires dependency ordering because
         // layer 7 writes power.
         | Filter::Stat { .. }
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

@@ -6,7 +6,7 @@ from typing import cast
 
 from .casting_facts import GRANTED_MAYHEM, GRANTED_RETRACE
 from .card_facts import Cards, ESCAPE, FREE, Unsupported, setup_face
-from .given_costs import given_keyed
+from .given_costs import given_keyed, printed_beside_given
 
 
 def placed_face(permanent: dict[str, object]) -> int:
@@ -77,13 +77,20 @@ def casting_option(cards: Cards, card: str, costs: int, face: int = 0) -> str:
     return ",".join(names)
 
 
-def cast_cost(cards: Cards, card: str, costs: int, name: str) -> dict[str, object]:
-    """What a cast step says of its casting option `name`. The mana of a keyword cost that a
-    rule gives the spell tells it from the same keyword's cost that the card prints."""
+def cast_cost(
+    cards: Cards, card: str, costs: int, name: str, face: int = 0
+) -> dict[str, object]:
+    """What a cast step says of its casting option `name`. The mana of a keyword cost tells one
+    that a rule gives the spell from the same keyword's cost that the card prints."""
     given = given_keyed(cards, card, costs)
+    mana = (
+        given[1]
+        if given is not None
+        else printed_beside_given(cards, card, costs, face)
+    )
     step: dict[str, object] = {"cost": name}
-    if given is not None:
-        step["given_mana"] = given[1]
+    if mana is not None:
+        step["given_mana"] = mana
     return step
 
 

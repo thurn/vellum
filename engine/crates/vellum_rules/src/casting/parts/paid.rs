@@ -30,7 +30,7 @@ pub(super) fn keyword_purpose<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -
 /// which the card table allows only of an ability whose cost has one chosen part, of one object
 /// (`vellum_kernel`'s `payable::keeps_paid_object`). Every spell keeps the permanent it
 /// returned to its owner's hand, since the permanent it becomes may enter as a copy of a card
-/// that reads it.
+/// that reads it. It keeps what its cost chose too ([`CostAction::Choose`]).
 #[inline]
 pub(super) fn keeps_paid<L: Layout>(
     t: &GameTable,
@@ -39,7 +39,9 @@ pub(super) fn keeps_paid<L: Layout>(
 ) -> bool {
     t.can(Capability::ReadsPaid)
         && match entry.item {
-            StackItem::Spell { .. } => action == CostAction::ReturnToHand,
+            StackItem::Spell { .. } => {
+                matches!(action, CostAction::ReturnToHand | CostAction::Choose)
+            }
             StackItem::Activated { .. } => entry
                 .ability_in(t)
                 .is_some_and(vellum_card::Ability::names_paid),

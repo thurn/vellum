@@ -34,7 +34,7 @@ pub static CARD: CardDef = Printed::MightformHarmonizer
         Duration::EndOfTurn,
     ))
     .landfall()])
-    .casting(&[CastingOption::Warp(mana("{2}{G}"))])
+    .casting(&[CastingOption::warp(mana("{2}{G}"))])
     .card();
 
 #[cfg(feature = "scenarios")]

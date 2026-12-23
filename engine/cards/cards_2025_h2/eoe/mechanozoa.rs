@@ -21,5 +21,5 @@ pub static CARD: CardDef = Printed::Mechanozoa
         Filter::Types(Types::ARTIFACT.union(Types::CREATURE)),
         Filter::Whose(&Players::EachOpponent),
     ])))])
-    .casting(&[CastingOption::Warp(mana("{2}{U}"))])
+    .casting(&[CastingOption::warp(mana("{2}{U}"))])
     .card();

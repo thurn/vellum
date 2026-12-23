@@ -1,6 +1,6 @@
 //! Neighbouring values of [`Condition`]s: negation and inner operand mutations.
 
-use vellum_card::{Amount, Comparison, Condition, Filter, Objects, Players};
+use vellum_card::{Amount, CastingKind, Comparison, Condition, Filter, Objects, Players};
 
 use super::super::targets::{self, Scope};
 use super::super::{Neighbours, here, leak, leak_slice, noted};
@@ -47,6 +47,20 @@ fn parts_with(
         }
         Condition::FirstCountersThisTurn(which) => {
             object_condition(which, Condition::FirstCountersThisTurn, rebuild, valid)
+        }
+        Condition::WasCastWith(which, kind) => {
+            let mut out =
+                object_condition(which, |o| Condition::WasCastWith(o, kind), rebuild, valid);
+            let other = if kind == CastingKind::Dash {
+                CastingKind::Warp
+            } else {
+                CastingKind::Dash
+            };
+            let changed = Condition::WasCastWith(which, other);
+            if valid(rebuild(changed)) {
+                out.push((format!("cast for {other:?}"), changed));
+            }
+            out
         }
         Condition::Token(which) => object_condition(which, Condition::Token, rebuild, valid),
         Condition::OnBattlefield(which) => {

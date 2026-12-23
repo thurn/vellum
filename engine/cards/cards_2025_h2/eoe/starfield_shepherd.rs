@@ -25,5 +25,5 @@ pub static CARD: CardDef = Printed::StarfieldShepherd
         Filter::AnyOf(&[BASIC_PLAINS, SMALL_CREATURE]),
         Found::RevealToHand,
     ))])
-    .casting(&[CastingOption::Warp(mana("{1}{W}"))])
+    .casting(&[CastingOption::warp(mana("{1}{W}"))])
     .card();

@@ -17,6 +17,18 @@ pub(super) fn cost_words(spells: &str, change: SpellCost) -> String {
     }
 }
 
+/// Spells cast for an alternative cost, perhaps only the `nth` each turn or on the caster's turn.
+pub(super) fn alternative_cost_words(spells: &str, nth: Option<u8>, own_turn: bool) -> String {
+    let mut words = format!("casting {spells} for an alternative cost");
+    if let Some(n) = nth {
+        words = format!("{words}, for number {n} of them each turn");
+    }
+    if own_turn {
+        words.push_str(", on their own turn");
+    }
+    words
+}
+
 /// [`RuleChange::words`] of the rules that apply to the player directly.
 pub(super) fn player_words(changes: PlayerRules) -> String {
     if changes == PlayerRules::ONE_DRAW_EACH_TURN {
@@ -162,6 +174,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AlternativeCost { .. }
+        | Governed::GrantWarp { .. }
         | Governed::KeyedCost { .. }
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
@@ -214,6 +227,8 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::Saddled
         | Filter::HasFlashback

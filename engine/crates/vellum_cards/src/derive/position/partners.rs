@@ -4,8 +4,8 @@ use std::collections::BTreeMap;
 
 use vellum_card::words::Words;
 use vellum_card::{
-    CardDef, CostAction, CostPart, Face, FaceIx, Filter, Node, Players, Seat, Stat, StatValue,
-    Subtype, TargetKind, Types, Zone,
+    CardDef, CastingOption, CostAction, CostPart, Face, FaceIx, Filter, Node, Players, Seat, Stat,
+    StatValue, Subtype, TargetKind, Types, Zone,
 };
 use vellum_card::{Condition, CounterKind, Objects};
 use vellum_scenario::{P0, P1, Permanent};
@@ -488,6 +488,8 @@ pub(in crate::derive) fn printed(
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        // A position starts with no permission to cast an exiled card.
+        | Filter::Warped
         | Filter::Renowned
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -501,6 +503,10 @@ pub(in crate::derive) fn printed(
         | Filter::Targets { .. }
         | Filter::Commander => false,
         Filter::Token => permanent.token,
+        Filter::HasWarp => face
+            .casting
+            .iter()
+            .any(|option| matches!(option, CastingOption::Warp { .. })),
         Filter::Named(name) => face.name == name,
         Filter::Stat {
             stat,

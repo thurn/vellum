@@ -1822,6 +1822,12 @@ recordings do not show them.
 - **A cost paid as a spell resolves.** Mana streaks from its sources into the
   resolving spell or ability, as into a spell being cast. No such payment is
   seen.
+- **A cost that chooses a creature or a warped card.** A cost that only chooses
+  an object, as Close Encounter's does, is the existing single pick under the
+  card's own words, "Choose a creature you control or a warped creature card you
+  own in exile." Each object is picked where it lies: a creature on the
+  battlefield, and a warped card at the right end of the hand's fan with its
+  warp badge. One click answers.
 - **A creature put onto the battlefield until the end step.** A creature that
   Sneak Attack puts onto the battlefield, and that is sacrificed at the
   beginning of the next end step, carries no mark of it. It arrives as any

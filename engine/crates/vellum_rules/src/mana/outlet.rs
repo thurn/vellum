@@ -382,6 +382,7 @@ fn activate_outlet_whole<L: Layout>(
         | CostAction::RemoveCounter(_)
         | CostAction::RemoveCounters(..)
         | CostAction::PutCounters(..)
+        | CostAction::Choose
         | CostAction::ReturnToHand => {
             unreachable!("an outlet cost only sacrifices or taps a permanent")
         }

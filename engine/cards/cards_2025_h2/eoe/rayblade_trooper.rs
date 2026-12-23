@@ -8,7 +8,7 @@
 //! Warp {1}{W} (You may cast this card from your hand for its warp cost. Exile this creature at the
 //! beginning of the next end step, then you may cast it from exile on a later turn.)
 // End of the generated card header.
-// Phase draft 4018f1d9eebe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft da503cc34543: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 // Token printings as made by: Rayblade Trooper
@@ -33,6 +33,6 @@ pub static CARD: CardDef = Printed::RaybladeTrooper
             .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
         Ability::triggered(&TRIGGER_0).effect(&create_tokens(you(), &HUMAN_SOLDIER, 1)),
     ])
-    .casting(&[CastingOption::Warp(mana("{1}{W}"))])
+    .casting(&[CastingOption::warp(mana("{1}{W}"))])
     .card()
     .creating(&[&HUMAN_SOLDIER]);

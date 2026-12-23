@@ -24,7 +24,7 @@ ACCEPTED: tuple[tuple[str, str, str | None, str], ...] = (
         "Ability::dash()",
         'CastingOption::Dash(mana("{2}{B}"))',
     ),
-    ("quantum riddler", "Warp", "", 'CastingOption::Warp(mana("{1}{U}"))'),
+    ("quantum riddler", "Warp", "", 'CastingOption::warp(mana("{1}{U}"))'),
     (
         "banishing stroke",
         "Miracle",

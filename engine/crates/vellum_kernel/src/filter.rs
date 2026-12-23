@@ -4,6 +4,7 @@
 //! Implements: CR 102.2
 
 mod combined;
+mod warp;
 
 pub use vellum_card::Filter;
 use vellum_card::definition::Shape;
@@ -232,6 +233,8 @@ impl Evaluate for Filter {
             | Filter::Stat { .. }
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -410,6 +413,8 @@ fn matches_printed(
         | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
@@ -582,6 +587,8 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::OneOf(_)
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

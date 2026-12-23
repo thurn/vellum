@@ -426,7 +426,7 @@ impl Policy<'_> {
                 CastingOption::Impending { .. }
                 | CastingOption::Rewritten { .. }
                 | CastingOption::Dash(_)
-                | CastingOption::Warp(_) => -10,
+                | CastingOption::Warp { .. } => -10,
                 // A card from hand and the permanent itself, for its enters ability alone.
                 CastingOption::Evoke { .. } => -30,
                 // What it costs besides mana, as a card from hand.

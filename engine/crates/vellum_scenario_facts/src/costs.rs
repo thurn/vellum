@@ -128,6 +128,13 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             }
             out
         }
+        // "Choose a creature you control or a warped creature card you own in exile".
+        CostPart::Choose(_) => PartFacts {
+            action: "Choose".to_owned(),
+            of: Some("Choose"),
+            count: Some(1),
+            ..PartFacts::default()
+        },
         CostPart::Loyalty(n) => PartFacts {
             action: "Loyalty".to_owned(),
             amount: Some(i16::from(n)),

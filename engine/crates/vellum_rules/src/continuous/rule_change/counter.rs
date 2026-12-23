@@ -113,6 +113,8 @@ fn matches_spell<L: Layout>(
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

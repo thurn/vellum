@@ -66,6 +66,8 @@ impl Filter {
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -132,6 +134,8 @@ impl Filter {
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -194,6 +198,8 @@ impl Filter {
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -247,6 +253,8 @@ impl Filter {
             | Filter::Keywords(_)
             | Filter::Not(_)
             | Filter::AnyOf(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -312,6 +320,8 @@ impl Filter {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -356,6 +366,8 @@ impl Filter {
             | Filter::Named(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -467,6 +479,8 @@ impl Filter {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -529,6 +543,8 @@ impl Filter {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -594,6 +610,8 @@ impl Filter {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -659,6 +677,8 @@ impl Filter {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -743,6 +763,8 @@ impl Filter {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired

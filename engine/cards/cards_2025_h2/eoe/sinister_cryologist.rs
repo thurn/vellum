@@ -6,7 +6,7 @@
 //! Warp {U} (You may cast this card from your hand for its warp cost. Exile this creature at the
 //! beginning of the next end step, then you may cast it from exile on a later turn.)
 // End of the generated card header.
-// Phase draft 7341382469d6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 726567391b96: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -24,5 +24,5 @@ pub static CARD: CardDef = Printed::SinisterCryologist
             &[Modification::ModifyPt(-3, 0)],
             Duration::EndOfTurn,
         ))])
-    .casting(&[CastingOption::Warp(mana("{U}"))])
+    .casting(&[CastingOption::warp(mana("{U}"))])
     .card();

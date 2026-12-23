@@ -604,6 +604,7 @@ impl Scope<'_> {
                 both(self.objects(objects), self.filter(filter)),
             ),
             Condition::EnteredThisTurn(objects)
+            | Condition::WasCastWith(objects, _)
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
@@ -700,6 +701,8 @@ impl Scope<'_> {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired

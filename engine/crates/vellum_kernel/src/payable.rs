@@ -151,9 +151,11 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         )
         // "Exile The Dominion Bracelet", of an ability that permanent grants.
         | CostPart::ExileGranter => context != CostContext::Spell,
+        // "Choose a creature you control or a warped creature card you own in exile".
+        CostPart::Choose(_)
         // Harmonize's "tapping up to one untapped creature you control", which its own
         // casting step chooses and taps.
-        CostPart::Chosen(
+        | CostPart::Chosen(
             CostAction::Tap,
             Chosen {
                 zone: Zone::Battlefield,
@@ -208,6 +210,7 @@ fn one_of_supported(costs: &[vellum_card::Cost], context: CostContext) -> bool {
                     // payment never does.
                     [
                         CostPart::OneOf(_)
+                        | CostPart::Choose(_)
                         | CostPart::This(
                             CostAction::RemoveCounter(None) | CostAction::RemoveCounters(None, _),
                         ),
@@ -362,7 +365,7 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
                 ..
             },
         ) => Some(Some(action)),
-        CostPart::Chosen(..) | CostPart::Materials(_) => Some(None),
+        CostPart::Chosen(..) | CostPart::Materials(_) | CostPart::Choose(_) => Some(None),
         CostPart::This(_)
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
@@ -388,6 +391,31 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
     a.walk(&mut |node| {
         if let vellum_card::Node::Objects(vellum_card::Objects::Paid(paid)) = node {
             named &= *paid == action;
+        }
+    });
+    named
+}
+
+/// Whether every reference of the spell ability `a` of `face` to what a cost took names what the
+/// spell's additional cost chose ([`CostPart::Choose`]), its one part paid with an object. The
+/// casting steps record that object on the spell's stack entry (see CR 608.2k).
+fn chooses_what_it_names(face: &vellum_card::Face, a: &Ability) -> bool {
+    let mut with_objects = face
+        .additional_cost
+        .iter()
+        .filter(|part| matches!(part, CostPart::Chosen(..) | CostPart::Choose(_)));
+    if a.kind() != AbilityKind::Spell
+        || !matches!(
+            (with_objects.next(), with_objects.next()),
+            (Some(CostPart::Choose(_)), None)
+        )
+    {
+        return false;
+    }
+    let mut named = true;
+    a.walk(&mut |node| {
+        if let vellum_card::Node::Objects(vellum_card::Objects::Paid(paid)) = node {
+            named &= *paid == CostAction::Choose;
         }
     });
     named
@@ -447,7 +475,10 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
     for face in def.faces {
         substitutes(face)?;
         for a in face.abilities.iter().chain(face.grants) {
-            ability(a)?;
+            match ability(a) {
+                Err(Unpayable::Named) if chooses_what_it_names(face, a) => {}
+                paid => paid?,
+            }
             if let Some(modal) = a.modes() {
                 check_modes(face, a, modal)?;
             }

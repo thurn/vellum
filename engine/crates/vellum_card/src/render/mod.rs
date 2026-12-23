@@ -48,7 +48,7 @@ mod copies;
 mod costs;
 mod counter_triggers;
 pub use costs::{
-    counter_payment, render_cost, render_cost_permanents, render_counters_among,
+    counter_payment, render_choosable, render_cost, render_cost_permanents, render_counters_among,
     render_tapped_permanents,
 };
 mod designations;

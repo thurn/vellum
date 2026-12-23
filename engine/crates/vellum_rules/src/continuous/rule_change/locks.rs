@@ -297,6 +297,8 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

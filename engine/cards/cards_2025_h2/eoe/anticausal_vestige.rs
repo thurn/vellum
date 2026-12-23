@@ -45,5 +45,5 @@ pub static CARD: CardDef = Printed::AnticausalVestige
             attacking_if: None,
         }),
     ]))])
-    .casting(&[CastingOption::Warp(mana("{4}"))])
+    .casting(&[CastingOption::warp(mana("{4}"))])
     .card();

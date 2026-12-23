@@ -4,6 +4,7 @@
 use super::super::card::dashed_cost;
 use super::super::words::capitalized;
 use super::{Ability, Ctx, mana_text};
+use crate::characteristics::Types;
 use crate::cost::{CastingOption, CostPart, OptionKind, ReducingKeyword, RewritingKeyword};
 use crate::definition::Face;
 use crate::ids::Zone;
@@ -28,6 +29,44 @@ pub(in crate::render) fn blitz_line(
     format!(
         "{keyword} (If you cast this spell for its blitz cost, it gains haste and \"When this \
          creature dies, draw a card.\" Sacrifice it at the beginning of the next end step.)"
+    )
+}
+
+/// Warp's keyword line ([CR 702.185a]) with Oracle's reminder text: "Warp {1}{R}" for a cost of
+/// mana alone, and "Warp—{B}, Pay 2 life." for any other, as a sentence. A card that may also be
+/// cast this way from its owner's graveyard says so in the reminder ([`Ability::cast_self_using`]).
+///
+/// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
+pub(in crate::render) fn warp_line(
+    ctx: &mut Ctx,
+    types: Types,
+    cost: ManaCost,
+    parts: &'static [CostPart],
+) -> String {
+    let permanent = if types.contains(Types::CREATURE) {
+        "creature"
+    } else if types.contains(Types::ENCHANTMENT) {
+        "enchantment"
+    } else {
+        "permanent"
+    };
+    let keyword = if parts.is_empty() {
+        format!("Warp {}", mana_text(cost))
+    } else {
+        format!("Warp\u{2014}{}.", dashed_cost(ctx, cost, parts))
+    };
+    let from_graveyard = ctx
+        .face
+        .is_some_and(|face| face.casts_self_using(Zone::Graveyard, OptionKind::Warp));
+    let (zones, exile) = if from_graveyard {
+        ("hand or graveyard", "If you do, exile")
+    } else {
+        ("hand", "Exile")
+    };
+    format!(
+        "{keyword} (You may cast this card from your {zones} for its warp cost. {exile} this \
+         {permanent} at the beginning of the next end step, then you may cast it from exile on a \
+         later turn.)"
     )
 }
 

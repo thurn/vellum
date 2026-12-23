@@ -211,7 +211,9 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
         (CostAction::RemoveCounter(Some(_)), Measure::Count(_)) => Purpose::RemoveCountersAmong,
         (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,
-        (CostAction::Tap | CostAction::PutCounters(..), Measure::Count(_)) => Purpose::Choose,
+        (CostAction::Tap | CostAction::PutCounters(..) | CostAction::Choose, Measure::Count(_)) => {
+            Purpose::Choose
+        }
         (CostAction::Discard, Measure::Count(_)) => Purpose::Discard,
         _ => unreachable!("the card table refuses a cost the engine cannot pay"),
     }

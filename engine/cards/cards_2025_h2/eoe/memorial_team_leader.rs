@@ -19,5 +19,5 @@ pub static CARD: CardDef = Printed::MemorialTeamLeader
         condition: Some(Condition::TurnOf(Players::You)),
         modifications: &[Modification::ModifyPt(1, 0)],
     })])
-    .casting(&[CastingOption::Warp(mana("{1}{R}"))])
+    .casting(&[CastingOption::warp(mana("{1}{R}"))])
     .card();

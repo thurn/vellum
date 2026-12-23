@@ -57,7 +57,7 @@ fn x_range_with_costs(
                 | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Dash(_)
-                | CastingOption::Warp(_)
+                | CastingOption::Warp { .. }
                 | CastingOption::Alternative { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }

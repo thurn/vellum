@@ -23,7 +23,9 @@ pub use vellum_card::{
     Subtypes, Supertypes, Taken, Takes, Tally, TargetKind, TargetSpec, TargetTone, TextWord,
     Timing, Trigger, TriggerEvent, Types, Words, ZoneSet, counter_kinds, mana,
 };
-pub use vellum_card::{CostKeyword, KeyedGrants, ReducedBy, ReducingKeyword, RewritingKeyword};
+pub use vellum_card::{
+    CostKeyword, GrantedKeyword, KeyedGrants, ReducedBy, ReducingKeyword, RewritingKeyword,
+};
 
 /// The result of a body, and of any step of a resolution that can stop it early. The engine
 /// keeps a question with the choice record rather than in the `Err`, so `Flow` stays one byte
