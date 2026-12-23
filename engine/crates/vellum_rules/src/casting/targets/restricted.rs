@@ -25,7 +25,7 @@ use super::TargetSet;
 
 /// Whether `spec` restricts a target by the targets before it.
 #[inline]
-pub(super) const fn restricts(spec: &TargetSpec) -> bool {
+pub(in crate::casting) const fn restricts(spec: &TargetSpec) -> bool {
     spec.same_owner || spec.per_opponent
 }
 
