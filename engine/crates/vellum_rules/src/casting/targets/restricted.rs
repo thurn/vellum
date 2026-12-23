@@ -15,6 +15,7 @@
 use vellum_card::{Players, SpecIx, TargetSpec};
 
 use crate::PlayerSet;
+use crate::bitboard::Bitboard;
 use crate::filter;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
@@ -40,6 +41,7 @@ pub(super) fn narrow<L: Layout>(
     spec: &TargetSpec,
     ix: SpecIx,
     except: Option<TargetPlace>,
+    left: u8,
     set: &mut TargetSet<L>,
 ) {
     let you = entry.controller();
@@ -47,6 +49,13 @@ pub(super) fn narrow<L: Layout>(
         set.objects = set.objects.filter(|slot| {
             filter::is_for(&Players::EachOpponent, s.controller(slot), you)
         });
+    }
+    let chosen = placed(entry.targets.as_slice())
+        .any(|(place, target)| Some(place) != except && target.spec() == ix);
+    // The first target comes from a graveyard that holds as many as were announced.
+    if spec.same_owner && !chosen && left > 1 {
+        let all = set.objects;
+        set.objects = all.filter(|slot| owned_by(s, all, s.object(slot).owner()) >= left.into());
     }
     for (place, target) in placed(entry.targets.as_slice()) {
         if Some(place) == except || target.spec() != ix {
@@ -66,11 +75,29 @@ pub(super) fn narrow<L: Layout>(
     }
 }
 
-/// The most targets a "for each opponent" spec can choose from `set`: one for each opponent
-/// who controls a candidate.
+/// How many of `objects` `owner` owns.
+fn owned_by<L: Layout>(s: &State<L>, objects: Bitboard<L::Slot>, owner: Seat) -> u32 {
+    objects
+        .filter(|slot| s.object(slot).owner() == owner)
+        .count()
+}
+
+/// The most targets a restricted spec can choose from `set`: one for each opponent who
+/// controls a candidate, or for "from a single graveyard" the most one graveyard holds.
 #[cold]
 #[inline(never)]
-pub(in crate::casting) fn most<L: Layout>(s: &State<L>, you: Seat, set: TargetSet<L>) -> u64 {
+pub(in crate::casting) fn most<L: Layout>(
+    s: &State<L>,
+    spec: &TargetSpec,
+    you: Seat,
+    set: TargetSet<L>,
+) -> u64 {
+    if spec.same_owner {
+        let most = (set.objects.sorted(|slot| slot))
+            .map(|slot| owned_by(s, set.objects, s.object(slot).owner()))
+            .max();
+        return most.unwrap_or(0).into();
+    }
     let mut controllers = PlayerSet::NOBODY;
     for slot in set.objects.sorted(|slot| slot) {
         let controller = s.controller(slot);

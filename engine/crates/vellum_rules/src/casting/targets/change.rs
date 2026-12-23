@@ -73,7 +73,7 @@ pub(crate) fn new_targets<L: Layout>(
         super::different::narrow(s, t, entry, spec_ix, Some(place), quality, &mut set);
     }
     if super::restricted::restricts(spec) {
-        super::restricted::narrow(s, entry, spec, spec_ix, Some(place), &mut set);
+        super::restricted::narrow(s, entry, spec, spec_ix, Some(place), 1, &mut set);
     }
     set
 }

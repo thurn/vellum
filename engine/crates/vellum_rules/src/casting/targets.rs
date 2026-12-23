@@ -760,7 +760,11 @@ pub(super) fn target_options<L: Layout>(
         different::narrow(s, t, entry, c.spec, None, quality, &mut set);
     }
     if restricted::restricts(spec) {
-        restricted::narrow(s, entry, spec, c.spec, None, &mut set);
+        let left = match c.step {
+            CastStep::Target { left } => left,
+            _ => 0,
+        };
+        restricted::narrow(s, entry, spec, c.spec, None, left, &mut set);
     }
     if costs::priced(t) {
         // A table too small to try a choice offers the targets as they are.

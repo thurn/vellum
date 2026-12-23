@@ -70,6 +70,7 @@ pub mod standing_rules;
 pub mod station;
 pub mod tallies;
 pub mod target_words;
+pub mod targets_and_piles;
 pub mod targets_filter;
 pub mod targets_together;
 pub mod tokens;
@@ -164,6 +165,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     tallies::BY_CARD,
     target_words::BY_CARD,
     turn_history::BY_CARD,
+    targets_and_piles::BY_CARD,
     targets_filter::BY_CARD,
     targets_together::BY_CARD,
     tokens::BY_CARD,

@@ -59,7 +59,9 @@ pub(crate) fn decision<L: Layout>(
             let options = target_options(s, t, c);
             let most = match spec.different {
                 Some(quality) => different::most(s, t, options, quality),
-                None if spec.per_opponent => restricted::most(s, c.player, options),
+                None if restricted::restricts(spec) => {
+                    restricted::most(s, spec, c.player, options)
+                }
                 None => options.count(s),
             };
             divide::target_count_decision(s, t, c, spec, most)?
