@@ -2001,8 +2001,13 @@ How Ignite uses this:
 - Each supervisor reads its command's instructions, CPU seconds and peak memory
   from the operating system when the command exits. The operating system gives
   an exact total for a direct child only, so for a command that starts processes
-  of its own the supervisor also reads those descendants four times a second
-  while they run.
+  of its own the supervisor also reads those descendants while they run: four
+  times a second on macOS, and every 2 seconds on Linux. A reading on Linux
+  opens a file for every process on the machine, and the leader's record there
+  already holds the CPU time of every descendant that was reaped, so frequent
+  readings cost 6% of a core per supervisor and added nothing to a normal
+  command's total. Peak memory on Linux can miss a peak shorter than 2 seconds
+  that several processes reached together.
 - The CPU seconds come from the leader's record, whose child fields total the
   CPU time of every descendant reaped back up to it, however briefly it ran. The
   supervisor adds the descendants that the leader's record cannot hold: those

@@ -3215,5 +3215,10 @@
     "label": "An engine landing's `source:phase-drafts` check builds nothing. After any change to the card vocabulary it drafted all 5,327 unread Phase drafts again and compiled every card to render the few they borrow from, which took 4 to 12 minutes on a 4-core cloud container in 62 landing runs in six hours.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Ignite's daemon keeps the request ID of every run folder in memory, and a supervisor on Linux samples its command every 2 seconds instead of 4 times a second. Each running verb had made the daemon read every spec.json again once a second, 10,000 to 17,000 files, and each Linux sample read the record of every process on the machine, so Ignite itself used about two cores of cygnus all day.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

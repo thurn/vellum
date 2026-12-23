@@ -7,9 +7,10 @@
 //! process may read, so `instructions` is `None`.
 //!
 //! While the command runs, [`TreeMeter`] reads `/proc/<pid>/stat` of every process in the
-//! command's process group a few times a second and keeps the last reading of each one that goes
-//! away, as the macOS half does. A process that left the group with `setsid` is not counted
-//! unless its CPU time reaches the leader through the processes that reap it.
+//! command's process group every few seconds and keeps the last reading of each one that goes
+//! away, as the macOS half does. Finding the group means reading that file of every process on
+//! the machine, so a reading is not cheap. A process that left the group with `setsid` is not
+//! counted unless its CPU time reaches the leader through the processes that reap it.
 
 use std::collections::{HashMap, HashSet};
 use std::io;
@@ -97,7 +98,7 @@ fn wait_without_reaping(pid: libc::id_t) -> io::Result<libc::rusage> {
 /// The resource use of a command's whole process group: the descendants it started as well
 /// as the command itself.
 ///
-/// Call [`TreeMeter::sample`] about once a second while the command runs and once more after
+/// Call [`TreeMeter::sample`] every few seconds while the command runs and once more after
 /// reaping the leader, then [`TreeMeter::finish`] with the leader's use from
 /// [`UsageReader::reap`].
 ///

@@ -43,9 +43,9 @@ use std::fs::{self, File};
 use std::io::{self, BufRead, BufReader, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc;
-use std::sync::{Arc, Mutex, PoisonError};
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
@@ -53,7 +53,7 @@ use ignite_core::protocol::Usage;
 use ignite_core::traits::{CommandSpec, RunResult};
 use ignite_os::Native;
 use ignite_os::proc::{Group, Processes};
-use ignite_os::usage::{ProcessUsage, TreeMeter, UsageReader};
+use ignite_os::usage::ProcessUsage;
 use serde::{Deserialize, Serialize};
 
 use crate::sched::Scheduler;
@@ -63,6 +63,7 @@ mod cancel;
 mod grants;
 mod hang;
 mod jobserver;
+mod measure;
 pub(crate) mod peaks;
 pub mod priority;
 mod requests;
@@ -77,8 +78,10 @@ pub use grants::{GrantFile, STOP_GRACE_S};
 pub(crate) use hang::HANG_ON_OUTPUT_IDLE;
 use hang::{Watchdog, signal_group};
 use jobserver::{Jobserver, read_cores};
+use measure::wait_measured;
 use peaks::Peaks;
 use priority::AgentPriority;
+use requests::RunIndex;
 pub use requests::{request_of, requests_in, runs_command, unfinished_of_in};
 pub use retain::{KEEP_JUDGED_S, KEEP_S, keep};
 pub use run_verb::{DEFAULT_HANG_LIMIT_S, PROGRESS_ENV, RunArgs, RunVerb, parse_run_args};
@@ -103,13 +106,6 @@ const GROUP: &str = "group";
 /// The supervisor's own standard error, for a supervisor that fails before it can write a
 /// result.
 const SUPERVISOR_LOG: &str = "supervisor.log";
-
-/// How often a supervisor reads the command's descendants while it runs. The operating system
-/// totals only a direct child exactly, so a descendant is counted up to its last reading, and
-/// one that starts and ends between two readings is not counted ("Cost in instructions" in
-/// `docs/ignite.md`). A reading lists the group and reads each process's record, which costs
-/// well under a millisecond, so it is taken often.
-const SAMPLE_EVERY: Duration = Duration::from_millis(250);
 
 /// What a supervisor runs: the `spec.json` of a run directory.
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
@@ -177,6 +173,8 @@ pub struct SupervisedLauncher {
     /// The program and arguments that start a supervisor; the spec file's path is appended.
     supervisor: Vec<String>,
     runs: PathBuf,
+    /// Which request each run directory names, so finding a handle's runs reads no old spec.
+    index: RunIndex,
     scheduler: Option<Arc<Scheduler>>,
     agent_priority: Option<AgentPriority>,
     next: AtomicU64,
@@ -209,6 +207,7 @@ impl SupervisedLauncher {
             peaks: Peaks::load(runs.join("peaks.json")),
             cpu: Peaks::load(runs.join("cpu.json")),
             runs,
+            index: RunIndex::default(),
             scheduler: None,
             agent_priority: None,
             next: AtomicU64::new(0),
@@ -750,41 +749,6 @@ fn start_command(
     let group = Native.spawn_group(&mut command)?;
     fs::write(dir.join(GROUP), group.id.to_string())?;
     Ok(group)
-}
-
-/// Waits for the command, sampling its group about once a second, and returns its exit status
-/// with the whole group's use.
-fn wait_measured(mut group: Group) -> io::Result<(ExitStatus, ProcessUsage)> {
-    let meter = Arc::new(Mutex::new(TreeMeter::new(group.id, group.child.id())));
-    let (stop, stopped) = mpsc::channel::<()>();
-    let sampler = {
-        let meter = Arc::clone(&meter);
-        thread::spawn(move || {
-            while let Err(mpsc::RecvTimeoutError::Timeout) = stopped.recv_timeout(SAMPLE_EVERY) {
-                let _ = meter
-                    .lock()
-                    .unwrap_or_else(PoisonError::into_inner)
-                    .sample();
-            }
-        })
-    };
-    let reaped = Native.reap(&mut group.child);
-    drop(stop);
-    let _ = sampler.join();
-    // The leader has exited. Read what else is in its group one last time, then end it, as the
-    // job object does on Windows: a process the command left running in the background must not
-    // outlive it (and keep its files and cores busy).
-    let _ = meter
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .sample();
-    let _ = Native.end_group(&mut group);
-    let (status, leader) = reaped?;
-    let total = meter
-        .lock()
-        .unwrap_or_else(PoisonError::into_inner)
-        .finish(leader);
-    Ok((status, total))
 }
 
 /// Writes `value` as JSON next to `path` and renames it into place, so a reader never sees a
