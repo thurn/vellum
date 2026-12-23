@@ -95,11 +95,11 @@ impl<L: Layout> State<L> {
     /// [CR 800.4i]: https://yawgatog.com/resources/magic-rules/#R8004i
     #[inline]
     pub fn with_departed_actors(&self, players: Players, now: PlayerSet) -> PlayerSet {
-        match players {
-            Players::EachOpponent | Players::EachPlayer if self.has_departures() => {
-                now.union(self.seating.left())
-            }
-            _ => now,
+        let each = matches!(players, Players::EachOpponent | Players::EachPlayer);
+        if each && self.has_departures() {
+            now.union(self.seating.left())
+        } else {
+            now
         }
     }
 
