@@ -244,7 +244,6 @@ impl Effect {
     pub const fn modifications(&self) -> &'static [Modification] {
         match *self {
             Effect::Modify { modifications, .. } => modifications,
-            // Each choice, though only one of them begins.
             Effect::ModifyByChoice(by) => by.choices,
             Effect::Earthbend { .. } => crate::ability::EARTHBEND_BECOMES,
             Effect::Keyword(keyword) => keyword.modifications(),

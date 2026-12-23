@@ -24,8 +24,10 @@ mod moved;
 mod players_who;
 mod tally;
 mod turn_history;
+mod turns;
 mod without_you;
 use moved::cast_from_outside_the_hand;
+use turns::{first_of_turn, invert_comparison};
 
 impl Ctx {
     fn is_a_spell(&self) -> bool {
@@ -786,24 +788,4 @@ fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::Paid(_)
         | Objects::Other(_) => None,
     }
-}
-
-const fn invert_comparison(comparison: Comparison) -> Option<Comparison> {
-    Some(match comparison {
-        Comparison::AtLeast => Comparison::LessThan,
-        Comparison::MoreThan => Comparison::AtMost,
-        Comparison::AtMost => Comparison::MoreThan,
-        Comparison::LessThan => Comparison::AtLeast,
-        Comparison::Equal => return None,
-    })
-}
-
-/// "The first combat phase of the turn", "the first end step of the turn".
-fn first_of_turn(step: crate::TurnStep) -> String {
-    let what = if step == crate::TurnStep::BeginningOfCombat {
-        "combat phase"
-    } else {
-        super::words::step_noun(step)
-    };
-    format!("the first {what} of the turn")
 }

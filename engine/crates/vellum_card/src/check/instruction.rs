@@ -1,6 +1,7 @@
 //! Checks that apply to one instruction and the operands it reads.
 
 use super::costs::{may_pay_cost, ward_cost_ok};
+use super::modifications::{about_that_player, one_keyword_each};
 use super::{Checked, Malformed, Scope, both};
 use crate::ability::AbilityKind;
 use crate::continuous::Duration;
@@ -35,44 +36,6 @@ const fn needs_source(effect: &Effect) -> bool {
                 } | crate::PutOnto { linked: true, .. }
             )
     )
-}
-
-/// Whether `matching` is of damage to "that player", or to them "or a permanent that player
-/// controls", which is all the engine keeps of an [`Effect::ReplaceDamage`].
-const fn about_that_player(matching: &crate::DamageMatch) -> bool {
-    matches!(
-        matching.to,
-        Some(
-            Recipients::Players(Players::ThatPlayer)
-                | Recipients::Both(
-                    Players::ThatPlayer,
-                    Objects::All {
-                        zone: Zone::Battlefield,
-                        filter: crate::Filter::Whose(&Players::ThatPlayer),
-                    }
-                )
-        )
-    )
-}
-
-/// Whether each of `choices` gives one keyword and there are two or more to choose among
-/// ([`Malformed::KeywordChoice`]).
-const fn one_keyword_each(choices: &[crate::Modification]) -> Result<(), Malformed> {
-    if choices.len() < 2 {
-        return Err(Malformed::KeywordChoice);
-    }
-    let mut i = 0;
-    while i < choices.len() {
-        let one = matches!(
-            choices[i],
-            crate::Modification::AddKeywords(set) if set.0.is_power_of_two()
-        );
-        if !one {
-            return Err(Malformed::KeywordChoice);
-        }
-        i += 1;
-    }
-    Ok(())
 }
 
 /// Whether a results table covers each result of a `sides`-sided die once, its rows in

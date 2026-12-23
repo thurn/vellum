@@ -763,8 +763,7 @@ pub enum Effect {
     /// An instruction that a keyword or a predefined token type defines, such as bolster
     /// ([`super::KeywordEffect`]). Held by reference so that `Effect` keeps its size.
     Keyword(&'static super::KeywordEffect),
-    /// "Proliferate" (see CR 701.34a): each chosen permanent and player with counters gets one
-    /// more of each kind it has. Atomize has it.
+    /// "Proliferate" (see CR 701.34a): one more of each kind of counter on each one chosen.
     Proliferate,
     /// An instruction about a spell or ability on the stack ([`super::StackEffect`]).
     OnStack(super::StackEffect),

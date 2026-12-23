@@ -7,7 +7,7 @@ use crate::continuous::{
     BlockedBy, Governed, MODIFY_PARTS, ManaChange, Modification, RuleChange, SpellCost, When,
 };
 use crate::effect::Comparison;
-use crate::effect::Objects;
+use crate::effect::{Objects, Players, Recipients};
 use crate::filter::{Filter, Stat, StatValue};
 use crate::ids::Zone;
 
@@ -375,4 +375,42 @@ impl Scope<'_> {
             Err(Malformed::Lost)
         }
     }
+}
+
+/// Whether `matching` is of damage to "that player", or to them "or a permanent that player
+/// controls", which is all the engine keeps of an [`Effect::ReplaceDamage`].
+pub(super) const fn about_that_player(matching: &crate::DamageMatch) -> bool {
+    matches!(
+        matching.to,
+        Some(
+            Recipients::Players(Players::ThatPlayer)
+                | Recipients::Both(
+                    Players::ThatPlayer,
+                    Objects::All {
+                        zone: Zone::Battlefield,
+                        filter: crate::Filter::Whose(&Players::ThatPlayer),
+                    }
+                )
+        )
+    )
+}
+
+/// Whether each of `choices` gives one keyword and there are two or more to choose among
+/// ([`Malformed::KeywordChoice`]).
+pub(super) const fn one_keyword_each(choices: &[crate::Modification]) -> Result<(), Malformed> {
+    if choices.len() < 2 {
+        return Err(Malformed::KeywordChoice);
+    }
+    let mut i = 0;
+    while i < choices.len() {
+        let one = matches!(
+            choices[i],
+            crate::Modification::AddKeywords(set) if set.0.is_power_of_two()
+        );
+        if !one {
+            return Err(Malformed::KeywordChoice);
+        }
+        i += 1;
+    }
+    Ok(())
 }
