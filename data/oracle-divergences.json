@@ -1041,5 +1041,19 @@
     "scenario": "a blighted Urborg still makes the other lands Swamps and is none itself",
     "cr": "CR 613.6 (https://yawgatog.com/resources/magic-rules/#R6136): \"If an effect should be applied in different layers and/or sublayers, the parts of the effect each apply in their appropriate ones. If an effect starts to apply in one layer and/or sublayer, it will continue to be applied to the same set of objects in each other applicable layer and/or sublayer, even if the ability generating the effect is removed during this process.\"",
     "reason": "Forge stops applying Urborg, Tomb of Yawgmoth's static ability once Ultima's effect takes its abilities in layer 6, though the ability had already started to apply in layer 4."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cruelclaw's Heist",
+    "scenario": "generated 3: cast with options 1 from hand",
+    "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
+    "reason": "XMage asks for the card with TargetCardInHand, whose possible targets are only the choosing player's own hand, so nothing can be chosen from the opponent's revealed hand and no card is exiled."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Cruelclaw's Heist",
+    "scenario": "generated 9: cast with exactly one matching card in opponent's hand from hand",
+    "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
+    "reason": "XMage asks for the card with TargetCardInHand, whose possible targets are only the choosing player's own hand, so nothing can be chosen from the opponent's revealed hand and no card is exiled."
   }
 ]

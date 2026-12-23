@@ -2051,5 +2051,23 @@
     "card": "Zell Dincht",
     "scenario": "generated 122: play 1 land(s) with one left in hand as 1 on the battlefield",
     "gap": "XMage asks which land to return as the end step ability resolves, with no target. The exporter gives no answer to this choice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Mind Spiral",
+    "scenario": "generated 5: cast with options 1 from hand",
+    "gap": "Forge never asks the script for the creature that a promised gift makes the spell target, so the game runs on past that answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sazacap's Brew",
+    "scenario": "generated 13: cast with options 1 from hand with filter partners",
+    "gap": "XMage's test player rejects a choice command of the script for a promised gift on this spell, which also discards a card as a cost and gets its creature target from a target adjuster."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sazacap's Brew",
+    "scenario": "generated 23: cast with options 1 and on to the next upkeep from hand with filter partners",
+    "gap": "XMage's test player rejects a choice command of the script for a promised gift on this spell, which also discards a card as a cost and gets its creature target from a target adjuster."
   }
 ]
