@@ -43,6 +43,7 @@ use super::{RichSupply, each_units_payment, pays_from_units};
 mod prices;
 mod several;
 use several::merge_supply;
+pub(in crate::mana) use several::pays_through_outlets;
 mod untappers;
 use untappers::{Untappers, untappers};
 
@@ -132,12 +133,10 @@ pub(crate) fn outlets<L: Layout>(
     out
 }
 
-/// Whether `player` can pay `cost` with none of `exclude` for what `paying` is for, activating
-/// outlets in some order as well as their other mana abilities. `false` at once where they
-/// control no outlet that could take a permanent.
+/// [`pays_through_outlets`], taking each stack of tokens at most once.
 #[cold]
 #[inline(never)]
-pub(in crate::mana) fn pays_through_outlets<L: Layout>(
+fn pays_unstacked<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
@@ -317,7 +316,7 @@ fn outlet_product<L: Layout>(
     })
 }
 
-/// The fixed inputs of one [`pays_through_outlets`].
+/// The fixed inputs of one [`pays_unstacked`].
 struct Search<'a, L: Layout> {
     s: &'a State<L>,
     t: &'a GameTable,
