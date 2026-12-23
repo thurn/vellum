@@ -6,6 +6,7 @@
 //! more mana was spent to cast that spell, draw two cards. If eight or more mana was spent to cast
 //! that spell, sacrifice Tellah and it deals that much damage to each opponent.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
