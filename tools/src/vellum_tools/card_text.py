@@ -46,7 +46,7 @@ ESCALATIONS: Path = paths.REPO / "data" / "card-escalations.json"
 REASONS = ("wording", "escalated")
 # A note that excuses a difference by the number of players. Games have up to six, so two texts
 # that agree only when there is one opponent are a bug in the card, not a matter of wording.
-TWO_PLAYERS = re.compile(
+TWO_PLAYERS: re.Pattern[str] = re.compile(
     r"\b(two|2)[- ]players?\b|\b(only )?one opponent\b|\bonly opponent\b", re.IGNORECASE
 )
 # The package whose `vellum_scenario` binary renders the cards, and the check's inputs outside
