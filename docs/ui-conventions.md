@@ -3006,19 +3006,19 @@ recordings do not show them.
   pE4XSNi-nZc 34:55.0, pE4XSNi-nZc 27:18.0, 0VsYGs88NXA 16:58.0).
 - **Words: prompts Vellum folds.** Where Arena asks before a choice, Vellum
   opens the choice (exception 3) and words it from both screens. One discard in
-  place of several: "Discard a basic land card or {most:words} cards." A look
-  that may take nothing is its sentence as a question, with "Decline": "Put
-  {most:words} of them into your hand?", "Exile {most:words} of them?", "Put
-  {most:words} of them on top of your library?", "Put {most:words} of them on
-  the bottom of your library?", "Put {most:words} of them into your graveyard?",
-  "Put {most:words} of them onto the battlefield?". The other way about, Arena
-  opens a payment that may be declined and Vellum asks first: "Pay {cost}." is
-  answered "Pay {cost}" or "Decline". A card offered to cast is cast by its
-  button, "Cast". Arena asks Discard a basic land card? and then Discard two
-  cards.; a look that may take nothing is headed Choose One over a question,
-  with Submit and Decline; a payment that may be declined has Decline beside
-  Auto Pay (UrGalw_f35w 21:13.5, 5UHzpVvUkfI 27:36.5, IHPV6yRaFlk 28:19.5,
-  0VsYGs88NXA 56:48.5).
+  place of several: "Discard {what} or {most:words} cards." A look that may take
+  nothing is its sentence as a question, with "Decline": "Put {most:words} of
+  them into your hand?", "Exile {most:words} of them?", "Put {most:words} of
+  them on top of your library?", "Put {most:words} of them on the bottom of your
+  library?", "Put {most:words} of them into your graveyard?", "Put {most:words}
+  of them onto the battlefield?". The other way about, Arena opens a payment
+  that may be declined and Vellum asks first: "Pay {cost}." is answered "Pay
+  {cost}" or "Decline". A card offered to cast is cast by its button, "Cast".
+  Arena asks Discard a basic land card? and then Discard two cards.; a look that
+  may take nothing is headed Choose One over a question, with Submit and
+  Decline; a payment that may be declined has Decline beside Auto Pay
+  (UrGalw_f35w 21:13.5, 5UHzpVvUkfI 27:36.5, IHPV6yRaFlk 28:19.5, 0VsYGs88NXA
+  56:48.5).
 - **Words: Tiered.** The Tiered chooser uses "Tiered" over "Choose one
   additional cost".
 - **Words: what a card's text would say.** Arena words many prompts from the
