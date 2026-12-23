@@ -2027,5 +2027,11 @@
     "card": "Retrieve the Esper",
     "scenario": "generated 2: cast with options 1 from the graveyard",
     "gap": "The script cannot cast a card for its own flashback cost in XMage, so no Robot Warrior token is created there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spider-Woman, Stunning Savior",
+    "scenario": "generated 3: return a creature from exile on the battlefield",
+    "gap": "XMage puts the starting permanents onto the battlefield as if they entered, so the opponent's Geist of the Moors enters tapped under Spider-Woman. The exporter does not untap it, and Vellum starts it untapped."
   }
 ]
