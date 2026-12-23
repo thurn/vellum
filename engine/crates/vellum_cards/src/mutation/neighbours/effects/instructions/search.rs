@@ -76,59 +76,57 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
 
 fn search_zones(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     let Effect::SearchZones {
-            searcher,
-            owner,
-            zones,
-            filter,
-            count,
-            found,
-            either,
-        } = effect
+        searcher,
+        owner,
+        zones,
+        filter,
+        count,
+        found,
+        either,
+    } = effect
     else {
         unreachable!("a search of zones");
     };
-            let with = |filter, count| Effect::SearchZones {
+    let with = |filter, count| Effect::SearchZones {
+        searcher,
+        owner,
+        zones,
+        filter,
+        count,
+        found,
+        either,
+    };
+    // "Library and/or graveyard" against searching both without asking.
+    if either {
+        add(
+            Kind::SearchFilter,
+            "either false".to_owned(),
+            Effect::SearchZones {
                 searcher,
                 owner,
                 zones,
                 filter,
                 count,
                 found,
-                either,
-            };
-            // "Library and/or graveyard" against searching both without asking.
-            if either {
-                add(
-                    Kind::SearchFilter,
-                    "either false".to_owned(),
-                    Effect::SearchZones {
-                        searcher,
-                        owner,
-                        zones,
-                        filter,
-                        count,
-                        found,
-                        either: false,
-                    },
-                );
-            }
-            let mut saw_any = false;
-            for (name, changed) in
-                filters_matching(filter, Scope::Card, &|f| accepted(with(f, count)))
-            {
-                saw_any |= changed == Filter::Any;
-                add(Kind::SearchFilter, name, with(changed, count));
-            }
-            if filter != Filter::Any && !saw_any {
-                add(
-                    Kind::SearchFilter,
-                    "filter Filter::Any".to_owned(),
-                    with(Filter::Any, count),
-                );
-            }
-            for (name, count) in amounts(count) {
-                add(Kind::Amount, name, with(filter, count));
-            }
+                either: false,
+            },
+        );
+    }
+    let mut saw_any = false;
+    for (name, changed) in filters_matching(filter, Scope::Card, &|f| accepted(with(f, count))) {
+        saw_any |= changed == Filter::Any;
+        add(Kind::SearchFilter, name, with(changed, count));
+    }
+    if filter != Filter::Any && !saw_any {
+        add(
+            Kind::SearchFilter,
+            "filter Filter::Any".to_owned(),
+            with(Filter::Any, count),
+        );
+    }
+    for (name, count) in amounts(count) {
+        add(Kind::Amount, name, with(filter, count));
+    }
 }
 
 fn exile_until(
