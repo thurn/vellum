@@ -7,6 +7,7 @@
 //! types.
 //! Whenever a Mutant you control dies during your turn, you draw cards equal to its power.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

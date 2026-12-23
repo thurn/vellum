@@ -6,6 +6,7 @@
 //! Selfie Shot — Whenever you cast a noncreature spell, if at least four mana was spent to cast it,
 //! create a Treasure token.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

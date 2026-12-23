@@ -13,6 +13,7 @@
 //! Starfall — Whenever The Lord Master of Hell attacks, it deals X damage to each opponent, where X
 //! is the number of noncreature, nonland cards in your graveyard.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

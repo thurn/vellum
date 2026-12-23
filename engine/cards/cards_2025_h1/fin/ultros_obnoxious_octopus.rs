@@ -8,6 +8,7 @@
 //! Whenever you cast a noncreature spell, if at least eight mana was spent to cast it, put eight
 //! +1/+1 counters on Ultros.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

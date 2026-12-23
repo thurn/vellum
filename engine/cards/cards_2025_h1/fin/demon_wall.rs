@@ -7,6 +7,7 @@
 //! As long as this creature has a counter on it, it can attack as though it didn't have defender.
 //! {5}{B}: Put two +1/+1 counters on this creature.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
