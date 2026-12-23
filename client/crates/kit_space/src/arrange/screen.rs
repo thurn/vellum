@@ -338,7 +338,12 @@ pub struct ScreenFit {
     pub most: f32,
     pub least: f32,
     pub gap: f32,
+    /// How much of an item the layouts prefer to leave uncovered beside the next one. It is at
+    /// least `target`.
     pub press: f32,
+    /// The side of the smallest square a press can reliably hit. A fan leaves only this much of
+    /// each item uncovered when that shows every item without scrolling.
+    pub target: f32,
 }
 
 impl ScreenFit {
@@ -399,7 +404,8 @@ impl ScreenFit {
     }
 
     /// Keeps the cards in one evenly spaced row until fitting them would leave too little of
-    /// a card exposed to press. A fan that must scroll sideways stacks the cards scrolled
+    /// a card exposed to press (`target`), even with the cards narrowed to `FanShape::least`
+    /// of their full width. A fan that must scroll sideways stacks the cards scrolled
     /// past its ends at those ends, as Arena's search browser does (`0VsYGs88NXA 26:50`); a
     /// straight row, the fallback where even that fan hides a card, is cut off at its ends.
     #[must_use]
@@ -420,11 +426,20 @@ impl ScreenFit {
             // The end stacks can hide whole cards even when a slightly tighter fan would
             // show them all. Keep room for the turned corners at both ends and a gap
             // beside each press target. Check the exposed squares against the actual turns.
-            let span = region.width - 2.0 * reach;
-            let step = Grid::pitch(span, fan_width, count, pitch - fan_width);
-            if step >= self.press + self.gap {
-                let mut fitted = shape.row(count, self.size(fan_width), step, region);
-                if fitted.fits(self.press) {
+            let narrowed = Self {
+                most: fan_width,
+                least: fan_width * shape.least,
+                ..self
+            };
+            for width in narrowed.widths() {
+                let reach = reach * width / fan_width;
+                let span = region.width - 2.0 * reach;
+                let step = Grid::pitch(span, width, count, pitch - fan_width);
+                if step < self.target + self.gap {
+                    continue;
+                }
+                let mut fitted = shape.row(count, self.size(width), step, region);
+                if fitted.fits(self.target) {
                     fitted.horizontal = true;
                     return fitted;
                 }
@@ -464,6 +479,9 @@ pub struct FanShape {
     pub turn: f32,
     pub peek: f32,
     pub stacked: u8,
+    /// The narrowest an item is drawn, as a fraction of its full width, to show every item
+    /// without scrolling.
+    pub least: f32,
 }
 
 impl From<kit_base::data::profiles::Fan> for FanShape {
@@ -474,6 +492,7 @@ impl From<kit_base::data::profiles::Fan> for FanShape {
             turn: fan.turn,
             peek: fan.peek,
             stacked: fan.stacked,
+            least: fan.least,
         }
     }
 }

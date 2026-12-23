@@ -22,6 +22,7 @@ fn stacked_put_back(base_edge: f32) -> (CascadeFan, ScreenFit, Rect, Rect) {
             turn: 0.0,
             peek: 0.0,
             stacked: 0,
+            least: 1.0,
         },
         fan_min_step: 0.0,
         preferred_step: 52.0,
@@ -33,6 +34,7 @@ fn stacked_put_back(base_edge: f32) -> (CascadeFan, ScreenFit, Rect, Rect) {
         least: 54.0,
         gap: 6.0,
         press: 44.0,
+        target: 44.0,
     };
     let band = Rect {
         x: 8.0,

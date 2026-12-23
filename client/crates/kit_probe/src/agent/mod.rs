@@ -5,6 +5,7 @@
 pub mod arrow_overlap;
 pub mod card_marks;
 pub mod checks;
+pub mod choosers;
 pub mod covers;
 pub mod fault;
 pub mod judged;

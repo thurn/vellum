@@ -13,6 +13,7 @@ fn browser(count: usize) -> (ScreenView, Rect, f32) {
         least: 104.0,
         gap: 14.0,
         press: 44.0,
+        target: 44.0,
     };
     let region = Rect {
         x: 332.0,
@@ -26,6 +27,7 @@ fn browser(count: usize) -> (ScreenView, Rect, f32) {
         turn: 8.0,
         peek: 0.08,
         stacked: 3,
+        least: 1.0,
     };
     let view = fit.scrolling_fan(count, region, shape).view(1.0);
     (view, region, fit.press)
@@ -85,4 +87,44 @@ fn a_short_search_is_one_fan() {
         "centred"
     );
     assert!(!(0..3).any(|index| view.tucked(index)));
+}
+
+/// Five cards looked at in a narrow window, whose preferred spacing would scroll, show a press square
+/// each instead: at full size, and slightly narrowed in a narrower window.
+#[test]
+fn a_short_fan_tightens_before_it_hides_a_card() {
+    let fit = ScreenFit {
+        aspect: 1.4,
+        most: 104.0,
+        least: 54.0,
+        gap: 6.0,
+        press: 52.0,
+        target: 40.0,
+    };
+    let shape = FanShape {
+        step: 0.42,
+        drop: 0.08,
+        turn: 8.0,
+        peek: 0.08,
+        stacked: 3,
+        least: 0.75,
+    };
+    for (width, full) in [(327.0, true), (294.0, false)] {
+        let region = Rect {
+            x: 8.0,
+            y: 96.0,
+            width,
+            height: 223.0,
+        };
+        let view = fit.scrolling_fan(5, region, shape).view(1.0);
+        assert!(view.limit() <= 0.0, "five cards fit in {width}");
+        let shown: Vec<_> = (0..5).map(|i| view.shown(i).expect("shown")).collect();
+        assert_eq!(shown[0].rect.width >= fit.most, full, "in {width}");
+        for pair in shown.windows(2) {
+            assert!(pair[1].rect.x - pair[0].rect.x >= fit.target, "in {width}");
+        }
+        // More cards than can each show a press square still scroll at full size.
+        let long = fit.scrolling_fan(9, region, shape).view(1.0);
+        assert!(long.limit() > 0.0, "nine cards scroll in {width}");
+    }
 }
