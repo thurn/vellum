@@ -12,8 +12,8 @@ use crate::common::fixtures::{
 };
 
 use scenarios::{
-    ICEBERG_BOTTOM, ICEBERG_MANA_SOURCES, ICEBERG_SCRY, METAMORPHOSE_PUT, THUNDERTRAP_TRAINER,
-    TRINKET_KNOWN_TOP, WINDS_OVERLOAD, WINDS_SINGLE,
+    ICEBERG_BOTTOM, ICEBERG_MANA_SOURCES, ICEBERG_SCRY, METAMORPHOSE_PUT, PICTURES_TAKES_TWO,
+    THUNDERTRAP_TRAINER, TRINKET_KNOWN_TOP, WINDS_OVERLOAD, WINDS_SINGLE,
 };
 use vellum_cards::{CARDS, library, names};
 use vellum_engine::card::{ManaCost, Part, Prompt, Purpose, Shape};
@@ -309,6 +309,21 @@ fn thundertrap_trainer_looks_at_the_top_four_for_a_card_to_take() {
         crate::common::english(&look.prompt.words.decline),
         "Decline"
     );
+}
+
+/// The heading counts the cards the look may take, so that a player who may take two is not
+/// told to choose one.
+#[test]
+fn a_look_that_may_take_two_revealed_cards_is_headed_with_that_number() {
+    let looks: Vec<_> = decisions(&[PICTURES_TAKES_TWO])
+        .into_iter()
+        .filter(|d| d.prompt.is(Purpose::Look))
+        .collect();
+    assert!(!looks.is_empty());
+    for look in looks {
+        assert_eq!(english(&look.prompt.title), "Choose Up To Two");
+        assert_eq!(english(&look.prompt.subtitle), "Reveal creature cards?");
+    }
 }
 
 #[test]

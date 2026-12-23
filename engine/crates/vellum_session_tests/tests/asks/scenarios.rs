@@ -130,6 +130,32 @@ pub const THUNDERTRAP_TRAINER: Scenario = Scenario::new("Thundertrap Trainer tak
         ME.has(Zone::Hand, Prop::Artifact, 1),
     ]);
 
+pub const PICTURES_TAKES_TWO: Scenario =
+    Scenario::new("Pictures of Spider-Man takes two of three creature cards")
+        .hand(P0, &[names::PICTURES_OF_SPIDER_MAN])
+        .battlefield(P0, &[names::FOREST; 3])
+        .library(
+            P0,
+            &[
+                Prop::Vanilla,
+                Prop::Flier,
+                names::TRINKET_MAGE,
+                names::PLAINS,
+                names::PLAINS,
+            ],
+        )
+        .library(P1, &[names::PLAINS])
+        .actions(&[
+            ME.casts(names::PICTURES_OF_SPIDER_MAN),
+            Resolve,
+            Resolve,
+            ME.picks_up_to(Prop::Flier),
+            ME.picks_up_to(names::TRINKET_MAGE),
+            ME.has(Zone::Hand, Prop::Flier, 1),
+            ME.has(Zone::Hand, names::TRINKET_MAGE, 1),
+            ME.has_cards(Zone::Library, 3),
+        ]);
+
 pub const TRINKET_KNOWN_TOP: Scenario =
     Scenario::new("Trinket Mage searches with a known library top")
         .hand(P0, &[names::TRINKET_MAGE])

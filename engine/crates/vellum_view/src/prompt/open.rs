@@ -347,8 +347,9 @@ fn show_choices<L: Layout>(
     };
 }
 
-/// A library pick that may take one card a filter describes into the hand names the filter
-/// under the chooser's heading: where every card looked at is public, as a card to put into
+/// A library pick that may take cards a filter describes into the hand names the filter under
+/// the chooser's heading, which says how many may be taken ("Choose One", "Choose Up To
+/// Two"): where every card looked at is public, as a card to put into
 /// the hand; where the look is private, as a card to reveal, since the engine reveals the card
 /// taken from a private look (`may_take_from_look` in `vellum_rules`).
 fn word_revealed_pick<L: Layout>(
@@ -375,7 +376,7 @@ fn word_revealed_pick<L: Layout>(
                     .in_seat_order()
                     .all(|seat| state.knows(seat, slot))
             });
-        view.title = Msg::prompt_look_reveal_title();
+        view.title = Msg::prompt_look_reveal_title(i64::from(holes.most));
         view.subtitle = if public {
             Msg::prompt_look_reveal_subtitle(what)
         } else {

@@ -251,9 +251,15 @@ prompt-look-graveyard =
 
 # Arena: FGsR_FGChOU 37:08.0 ("Choose One" over "Put a permanent card into your hand?"), a look
 # at revealed cards; yvNZVakbnrQ 26:06.0, 34:29.0 ("Choose One" over "Reveal a noncreature,
-# nonland card?", `.reveal`), a private look whose card taken is revealed.
+# nonland card?", `.reveal`), a private look whose card taken is revealed. E5Hzcz9AWLk 24:30.5
+# ("Choose Up To Two" over "Put up to two of them into your hand."), a look that may take two.
 prompt-look-reveal =
-    .title = Choose One
+    .title =
+        { $most ->
+            [1] Choose One
+            [2] Choose Up To Two
+           *[other] Choose Up To { $most }
+        }
     .subtitle = Put { $what } into your hand?
     .reveal = Reveal { $what }?
 
