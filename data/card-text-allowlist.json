@@ -1048,5 +1048,36 @@
     "extra": [
       "1"
     ]
+  },
+  "Cloud of Darkness": {
+    "reason": "wording",
+    "note": "The renderer states the count in place of X: -1/-1 for each permanent card in your graveyard is -X/-X with X that count, fixed as the ability resolves.",
+    "missing": [
+      "-x/-x"
+    ],
+    "extra": [
+      "-1/-1"
+    ]
+  },
+  "Judge Magister Gabranth": {
+    "reason": "wording",
+    "note": "\"Dies\" means \"is put into a graveyard from the battlefield\" (CR 700.4); the renderer spells it out because the artifact need not be a creature.",
+    "missing": [
+      "die"
+    ],
+    "extra": [
+      "battlefield",
+      "graveyard"
+    ]
+  },
+  "You're Not Alone": {
+    "reason": "wording",
+    "note": "The renderer gives +2/+2 under \"Otherwise\", where Oracle replaces it with +4/+4 by \"instead\". The creatures are counted as the spell resolves and exactly one of the two bonuses applies.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ]
   }
 }
