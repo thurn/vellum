@@ -779,5 +779,22 @@
     "diff": [
       "Avatar Destiny: when enchanted creature dies , mill {+a number of+} cards equal to its power {+. you may put a creature card from among them onto the battlefield under your control+} . return ~ to its owner's hand [-and up to one creature card milled this way to the battlefield under your control-] ."
     ]
+  },
+  "Prison Break": {
+    "reason": "wording",
+    "note": "The renderer says a card returned with a counter is returned \"in your graveyard\" \"under its owner's control\". The target is a card in your own graveyard, so it is returned from there and you control it.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
+    ]
+  },
+  "Rocket-Powered Goblin Glider": {
+    "reason": "wording",
+    "note": "The renderer says \"if you cast it\" where Oracle says \"if it was cast\". Only its controller casts it from their own graveyard.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
   }
 }
