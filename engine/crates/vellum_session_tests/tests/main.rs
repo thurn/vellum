@@ -58,6 +58,7 @@ mod fuzz;
 mod game_over;
 mod game_structure;
 mod games_ledger;
+mod gifts;
 mod graveyard_tabs;
 mod hidden_picks;
 mod human_seat_settings;

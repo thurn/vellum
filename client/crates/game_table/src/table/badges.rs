@@ -33,8 +33,8 @@ use kit_frame::frame::{Band, Draw, FrameBuilder, RECORDS_PER_OBJECT, Sprite};
 use kit_text::text::{Block, Glyphs, PlacedGlyph, Text, TypeStyle, glyph_key};
 use kit_ui::input::{GlyphCell, IconCell};
 use kit_ui::widgets::icons::{
-    AIRBEND, BOOK, CHAIN, EARTHBEND, GIFT, LOCK, LOCK_SIDE, MAYHEM, MONSTROUS, SADDLED, SHIELD, STUN,
-    WARP, WEB,
+    AIRBEND, BOOK, CHAIN, EARTHBEND, GIFT, LOCK, LOCK_SIDE, MAYHEM, MONSTROUS, SADDLED, SHIELD,
+    STUN, WARP, WEB,
 };
 
 /// The style every badge's number is shaped in: the card font's bold, at the size in points a

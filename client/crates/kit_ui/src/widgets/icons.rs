@@ -183,7 +183,8 @@ impl AbilityIcon {
 
 /// The corner badges' icons and the counter marks, each drawn at [`LOCK_SIDE`].
 pub const CORNER_MARKS: [IconId; 13] = [
-    LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED, WEB, AIRBEND, MAYHEM, GIFT,
+    LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED, WEB, AIRBEND, MAYHEM,
+    GIFT,
 ];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a
 /// table card drawn big on a Retina display still samples it at about one texel a pixel.

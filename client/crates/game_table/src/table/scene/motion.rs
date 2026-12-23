@@ -311,13 +311,12 @@ impl OnStack {
         OnStack {
             x: stepped.map(|_| *x).or_else(|| views.find_map(card)),
             waterbends: *taps_to_pay == Some(true),
-            cast_for: (paid.iter().copied())
-                .find(|cost| {
-                    matches!(
-                        cost,
-                        PaidCost::WebSlinging | PaidCost::Mayhem | PaidCost::Gift
-                    )
-                }),
+            cast_for: (paid.iter().copied()).find(|cost| {
+                matches!(
+                    cost,
+                    PaidCost::WebSlinging | PaidCost::Mayhem | PaidCost::Gift
+                )
+            }),
         }
     }
 }

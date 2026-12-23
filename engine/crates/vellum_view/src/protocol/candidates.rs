@@ -1,8 +1,8 @@
 //! Building each candidate answer of a decision, with its label.
 
 use vellum_engine::card::{
-    AbilityKind, CastingIx, Castings, ChosenKind, CostAction, FaceAbility, FaceIx, ManaColor,
-    ManaCost, ObjectAbility, Types,
+    AbilityKind, CastingIx, CastingOption, Castings, ChosenKind, CostAction, FaceAbility, FaceIx,
+    ManaColor, ManaCost, ObjectAbility, Types,
 };
 use vellum_engine::chosen::ChosenValue;
 use vellum_engine::layout::Queue;

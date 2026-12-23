@@ -7,7 +7,7 @@ use kit_frame::frame::{
 use kit_fx::effects;
 use kit_ui::input::FaceSize;
 use vellum_protocol::prompt::ShapeBody;
-use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, Status, ZoneName};
+use vellum_protocol::protocol::{ObjectId, ObjectView, PaidCost, PlayerView, Status, ZoneName};
 use vellum_protocol::script::Subject;
 
 use super::face::{CardLayers, card_layers, face_of, kept_face};
