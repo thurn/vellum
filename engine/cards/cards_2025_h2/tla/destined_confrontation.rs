@@ -5,7 +5,7 @@
 //! Each player chooses any number of creatures they control with total power 4 or less, then
 //! sacrifices all other creatures they control.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

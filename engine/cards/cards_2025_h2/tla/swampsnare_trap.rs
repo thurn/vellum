@@ -6,7 +6,7 @@
 //! Enchant creature
 //! Enchanted creature gets -5/-3.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Target creature you control deals damage equal to its power to target creature an opponent
 //! controls.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

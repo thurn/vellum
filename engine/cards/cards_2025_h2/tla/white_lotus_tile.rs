@@ -6,7 +6,7 @@
 //! {T}: Add X mana of any one color, where X is the greatest number of creatures you control that
 //! have a creature type in common.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

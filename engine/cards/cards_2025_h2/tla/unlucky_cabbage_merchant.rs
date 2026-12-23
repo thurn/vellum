@@ -8,7 +8,7 @@
 //! the battlefield tapped. If you search your library this way, put this creature on the bottom of
 //! its owner's library, then shuffle.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

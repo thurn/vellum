@@ -7,6 +7,7 @@
 //! {4}, {T}: Two target creatures you control that share a creature type can't be blocked this
 //! turn.
 // End of the generated card header.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

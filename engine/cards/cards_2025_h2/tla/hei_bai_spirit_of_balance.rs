@@ -6,7 +6,7 @@
 //! put two +1/+1 counters on Hei Bai.
 //! When Hei Bai leaves the battlefield, put its counters on target creature you control.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
