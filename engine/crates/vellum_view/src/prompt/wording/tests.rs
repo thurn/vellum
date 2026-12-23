@@ -854,4 +854,8 @@ fn a_move_of_another_players_card_never_calls_it_yours() {
         asked(Place::Battlefield, Zone::Hand, true),
         "Put that card onto the battlefield from its owner's hand?"
     );
+    assert_eq!(
+        asked(Place::Exile, Zone::Library, true),
+        "Exile the top card of its owner's library?"
+    );
 }
