@@ -5,7 +5,7 @@
 use game_play::play::Show;
 use game_table::profiles::{Band, Profile};
 use game_table::table::Place;
-use game_table::table::{Scroller, Table, Window};
+use game_table::table::{Table, Window};
 use glam::Vec2;
 use kit_frame::frame::{Frame, Resolved, Role};
 use kit_probe::agent::Context;
@@ -292,18 +292,14 @@ fn crowded_rows_keep_lands_visible_and_shrink_or_pile_other_permanents() {
             if row == RowName::Lands {
                 assert_eq!(shown.len(), 14, "{label}: small lands fit in their row");
             } else if let Some(top) = placement.rows.collapsed(side, row) {
-                assert_eq!(shown.len(), 1, "{label}: the crowded row is one pile");
-                assert_eq!(shown[0].id.0, u32::from(top.0), "{label}");
-                assert_eq!(shown[0].count, 1, "{label}: the pile has no count badge");
-                assert!(shown[0].interactive, "{label}: the pile can be opened");
+                assert_eq!(shown.len(), 14, "{label}: the pile holds every card");
+                let top = (shown.iter())
+                    .find(|card| card.id.0 == u32::from(top.0))
+                    .expect("the pile's top card is drawn");
+                assert_eq!(top.count, 1, "{label}: the pile has no count badge");
+                assert!(top.interactive, "{label}: the pile can be opened");
             } else {
-                let row = placement.rows.get(Scroller::Row(side, row));
-                assert!(
-                    row.scrolls(),
-                    "{label}: cards beyond the visible row scroll"
-                );
-                assert_eq!(shown.len(), row.shown(), "{label}");
-                assert_eq!(row.before() + shown.len() + row.after(), 14, "{label}");
+                panic!("{label}: 14 different permanents neither fit nor stand as one pile");
             }
         }
         assert_eq!(card_faults(&frame, window, reachable), Vec::<String>::new());

@@ -587,23 +587,21 @@ fn scrolling_a_row_prepares_the_turn_banner_in_a_waiting_script() {
     assert_eq!(first(&mut page), 1, "the wheel scrolled the row");
 }
 
-/// On the phone layout a crowded lands row shows two cards and ends in the middle of the
-/// screen. When an effect moves the row's first lands to its end, out of view, each is seen for
+/// More creatures of different names than a desktop row holds at their least size.
+const SCROLLING: usize = 60;
+
+/// A desktop row too crowded for its cards' least size scrolls. When an effect moves the row's
+/// first cards to its end, out of view, each is seen for
 /// its whole flight, as "every step shown" asks: it flies past the cards in view toward the
 /// count of the cards off the row's right end. This failed in three ways. The cards off that end
 /// rested under the last card in view, so flights there ended under it. Those cards were also
 /// drawn there for the whole script as soon as a card before them left and they dropped one
 /// layer. And a card already off that end rose in place there as it flew to the row's end.
 #[test]
-fn a_card_flying_to_the_hidden_end_of_a_compact_row_is_seen() {
-    let size = Size {
-        width: 393.0,
-        height: 759.0,
-    };
-    // Creatures keep their phone tap-target width, so 12 overflow a compact row. A third are
-    // tapped, as on a stress board, so that the cards differ in width.
+fn a_card_flying_to_the_hidden_end_of_a_crowded_row_is_seen() {
+    // A third are tapped, as on a stress board, so that the cards differ in width.
     let mut builder = ViewBuilder::new();
-    for index in 0..12 {
+    for index in 0..SCROLLING {
         builder
             .card(
                 ZoneName::Battlefield,
@@ -621,7 +619,7 @@ fn a_card_flying_to_the_hidden_end_of_a_compact_row_is_seen() {
         crate::test_data::data(),
         Recording(vec![FixtureMessage::game_update(&before)]).into(),
         Side::YOU,
-        size,
+        WINDOW,
     )
     .expect("the page opens");
     page.still();
@@ -641,9 +639,12 @@ fn a_card_flying_to_the_hidden_end_of_a_compact_row_is_seen() {
                     .into()
         })
         .count();
-    assert!(shown < 12 - 3, "the phone shows {shown} of 12 creatures");
+    assert!(
+        shown < SCROLLING - 3,
+        "the row shows {shown} of {SCROLLING} creatures"
+    );
 
-    // The first four lands move to the end of the battlefield, as an effect moves them, one
+    // The first four creatures move to the end of the battlefield, as an effect moves them, one
     // after another: the first from in view and the rest from in view or off the row's right end.
     let moved_count = 4;
     let mut after = before.view.clone();
@@ -683,7 +684,7 @@ fn a_card_flying_to_the_hidden_end_of_a_compact_row_is_seen() {
         crate::test_data::data(),
         Recording(messages).into(),
         Side::YOU,
-        size,
+        WINDOW,
     )
     .expect("the views can be read");
     let unseen: Vec<String> = (page.check_all(Mode::EveryTick).faults.into_iter())
@@ -695,18 +696,13 @@ fn a_card_flying_to_the_hidden_end_of_a_compact_row_is_seen() {
 
 /// A card that a step moves to the hidden end of a crowded row is not drawn there while it
 /// waits for a later step of the same script to take it out again. It used to stand drawn at
-/// the row's end, over the card in view beside it: on the phone layout, an evoked creature that
+/// the row's end, over the card in view beside it: an evoked creature that
 /// entered a full row covered the permanent beside it until it was sacrificed.
 #[test]
 fn a_card_waiting_at_a_crowded_rows_hidden_end_is_not_drawn() {
-    let size = Size {
-        width: 393.0,
-        height: 759.0,
-    };
-    // Creatures keep their phone tap-target width, so 12 overflow a compact row and the 13th
-    // enters past the hidden end.
+    // The row is already full, so the newcomer enters past its hidden end.
     let mut builder = ViewBuilder::new();
-    for index in 0..12 {
+    for index in 0..SCROLLING {
         builder
             .card(
                 ZoneName::Battlefield,
@@ -717,7 +713,7 @@ fn a_card_waiting_at_a_crowded_rows_hidden_end_is_not_drawn() {
     }
     builder.script(ScriptBuilder::reset().build());
     let newcomer = {
-        let card = builder.card(ZoneName::Hand, Side::YOU, "Creature 12");
+        let card = builder.card(ZoneName::Hand, Side::YOU, "Newcomer");
         card.types = vec![CardType::Creature];
         card.slot
     };
@@ -771,7 +767,7 @@ fn a_card_waiting_at_a_crowded_rows_hidden_end_is_not_drawn() {
         crate::test_data::data(),
         Recording(messages).into(),
         Side::YOU,
-        size,
+        WINDOW,
     )
     .expect("the views can be read");
     // In the wait between the two flights: the first lands 150 ms after its middle, and the
@@ -782,7 +778,7 @@ fn a_card_waiting_at_a_crowded_rows_hidden_end_is_not_drawn() {
     let drawn: Vec<String> = (frame.resolved.iter())
         .filter(|element| element.role == Role::Card && element.opacity > 0.0)
         .map(|element| frame.name(element.name).to_owned())
-        .filter(|name| name == "Creature 12")
+        .filter(|name| name == "Newcomer")
         .collect();
     assert!(drawn.is_empty(), "the newcomer is drawn while it waits");
 }
