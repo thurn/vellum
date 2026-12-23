@@ -3398,17 +3398,32 @@ for a turn after its first loss made the others wait 10 to 30% longer for the
 lease, which cost as much as the passes it saved. Taking the turn only when the
 lease is free kept their waits within a tenth of what they were.
 
+A landing finds that it lost a pass when it takes the lease for its push and
+sees that the tip has moved. After a recheck of at most 4 minutes it keeps that
+lease as its turn. It used to give the lease back and ask for it again, and
+another landing could take it in between.
+
+No landing by verdict takes a turn for its first pass, although most lost passes
+are first passes: 23 of the 35 that cloud landings lost from 11:30 AM to 2:40 PM
+Pacific on 2026-12-23 were lost before a turn was allowed, against 10 while
+another landing held the lease and 2 in the landing's own turn. In a simulation
+of that afternoon, a turn for the first pass made other landings wait up to 45%
+longer for the lease and landed nothing sooner, because a recheck without the
+lease then nearly always lost. A shorter recheck does help: 15 seconds less took
+6 to 16% off the time from the gate to the push in most settings.
+
 A check that fails on `staging` as well as on the replay has to be filed there
 before the landing can go on, which needs a tip that stands still. A turn ends
 when a check fails on the replay, so the comparison that follows runs without
-the lease. When the tip moves during it, the pass counts as lost and is posted
-like any other, and the landing remembers the check. Each later pass first runs
-the check on the `staging` commit under its replay. If it fails there, it is
-filed, and it does not run on the replay. If it passes there, it runs on the
-replay, and a failure refuses the landing. In a turn the landing holds the lease
-from before that run until the push, so no other landing can move the tip
-meanwhile. Such a turn may last 1.25 times the checks of the last recheck, at
-least 8 and at most 15 minutes.
+the lease. If the check passes on `staging`, the failure is the change's, and it
+refuses the landing even when the tip has moved. When the tip moves during it,
+the pass counts as lost and is posted like any other, and the landing remembers
+the check. Each later pass first runs the check on the `staging` commit under
+its replay. If it fails there, it is filed, and it does not run on the replay.
+If it passes there, it runs on the replay, and a failure refuses the landing. In
+a turn the landing holds the lease from before that run until the push, so no
+other landing can move the tip meanwhile. Such a turn may last 1.25 times the
+checks of the last recheck, at least 8 and at most 15 minutes.
 
 A recheck answers each check whose inputs did not change since the last pass
 from that pass's result. So when the commits that moved the tip touch none of
@@ -8001,14 +8016,18 @@ so after `ignite land` or `ignite sync` rebases the tree onto a tip that has
 moved on: the gate's build then compiles every commit in between. So the lease
 writes the pack's commit to `.<checkout>.cloud-pack-commit` beside the checkout,
 and before a build that compiles, the first time in a command for each commit
-the tree has checked out, the tree looks for a better pack. It searches the
-checked-out commit and its first-parent ancestors using the nearby lookup and
-the recent-pack list. It takes a pack newer than the recorded pack when a file
-that `[pool.cloud] repack_paths` names changed between the two (Vellum names the
-engine's and the client's crates). It unpacks it as the lease does, which
-touches every file that differs from the pack's commit, including the worker's
-own changes, and builds in the tree wait for it. A failure leaves the tree's
-build as it was and says why on the command's output.
+the tree has checked out, the tree looks for a better pack. It reads the
+recent-pack list and asks for the listed pack nearest the checked-out commit
+among it and its first-parent ancestors. Only when the mirror has no list does
+it ask for each nearby commit in turn. Until 2026-12-23 it always did, and a
+landing looks again for each commit it rechecks: the first build of a cloud
+recheck started a median of 22 seconds after the last check before it, and later
+builds at the same commit after 2. It takes a pack newer than the recorded pack
+when a file that `[pool.cloud] repack_paths` names changed between the two
+(Vellum names the engine's and the client's crates). It unpacks it as the lease
+does, which touches every file that differs from the pack's commit, including
+the worker's own changes, and builds in the tree wait for it. A failure leaves
+the tree's build as it was and says why on the command's output.
 
 The pack's machine runs `cloud-pack.service` one minute after its last run ended
 (`tools/cloud/cloud-pack.timer`). It skips the target pack build if the hub

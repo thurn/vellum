@@ -540,12 +540,7 @@ impl Landing {
             }
             let now = ctx.git.tip(&staging).map_err(io)?;
             if now != tip {
-                last_cause = format!(
-                    "the tip moved from {} to {}{}",
-                    short(&tip),
-                    short(&now),
-                    lease.after_turns()
-                );
+                last_cause = lease.tip_moved(&tip, &now);
                 continue;
             }
             let ignite_only = || crate::emergency::ignite_only(ctx, &held.path, &changed);

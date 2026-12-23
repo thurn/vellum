@@ -69,10 +69,14 @@ fn the_pack_already_unpacked_is_kept() {
     let (dir, c) = history("same", &["engine/crates/a/lib.rs", "src/work.rs"]);
     let (taken, read) = decide(&dir, &c[0], &[&c[0]]);
     assert_eq!(taken, None);
-    // Only the worker's own commit is looked up: the search stops at the unpacked pack.
+    // The mirror has no list, so commits are looked up one by one: only the worker's own, since
+    // the search stops at the unpacked pack.
     assert_eq!(
         read,
-        vec![format!("{URL}/cloud-target-{}.tar.zst.parts", c[1])]
+        vec![
+            format!("{URL}/{}", super::super::lookup::RECENT),
+            format!("{URL}/cloud-target-{}.tar.zst.parts", c[1])
+        ]
     );
 }
 
@@ -123,7 +127,7 @@ fn a_tree_with_no_unpacked_pack_takes_none() {
 }
 
 #[test]
-fn refresh_uses_the_recent_index_and_stops_at_the_recorded_pack() {
+fn refresh_asks_only_for_listed_packs_and_stops_at_the_recorded_one() {
     use super::super::lookup::{RECENT, name};
 
     let files = vec!["engine/crates/a/lib.rs"; 40];
@@ -145,12 +149,38 @@ fn refresh_uses_the_recent_index_and_stops_at_the_recorded_pack() {
     let choice = choose(URL, &dir, Some(&commits[0]), &paths, &fetch).unwrap();
     assert!(matches!(choice, Choice::Take(found) if &found.commit == pack && found.behind == 38));
     let reads = read.take();
-    assert_eq!(reads.len(), 33);
-    assert_eq!(reads.last(), Some(&address));
+    // One request for the list and one for the pack it names, not one for each commit.
+    let list = format!("{URL}/{RECENT}");
+    assert_eq!(reads, [list.clone(), address.clone()]);
 
     let choice = choose(URL, &dir, Some(pack), &paths, &fetch).unwrap();
     assert!(matches!(choice, Choice::Keep(_)));
-    assert!(!read.into_inner().contains(&address));
+    assert_eq!(read.into_inner(), [list]);
+}
+
+/// Of several listed packs, the one nearest the checked-out commit is taken, even when an older
+/// one was published after it.
+#[test]
+fn refresh_takes_the_nearest_listed_pack() {
+    use super::super::lookup::{RECENT, name};
+
+    let (dir, commits) = history("nearest-listed", &["engine/crates/a/lib.rs"; 6]);
+    let list = format!("{}\n{}\n", commits[2], commits[4]);
+    let fetch = |url: &str| {
+        if url == format!("{URL}/{RECENT}") {
+            return Some(list.clone());
+        }
+        let pack = [&commits[2], &commits[4]]
+            .into_iter()
+            .find(|commit| url == format!("{URL}/{}.parts", name(commit)))?;
+        Some(format!("{}.part-00 10\n", name(pack)))
+    };
+    let paths = PATHS.map(str::to_owned);
+    let choice = choose(URL, &dir, Some(&commits[0]), &paths, &fetch).unwrap();
+    assert!(
+        matches!(&choice, Choice::Take(found) if found.commit == commits[4]),
+        "{choice:?}"
+    );
 }
 
 /// Write a pack with one target directory and a disk admission size that fits the test tree.

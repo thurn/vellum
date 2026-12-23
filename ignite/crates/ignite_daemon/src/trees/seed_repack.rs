@@ -23,7 +23,7 @@ use ignite_git::{changed, refs};
 
 use super::super::slots::invalidate_artifacts;
 use super::super::{Seeding, Trees};
-use super::lookup::{find, recent};
+use super::lookup::newer;
 use super::{
     Fetch, Found, Outcome, Pack, cargo_home, clear, home, lock_for_pack, recorded, rustc_version,
     staging, unpack_in,
@@ -59,9 +59,7 @@ pub(super) fn choose(
             "the checkout is at {head}, the commit of its pack"
         )));
     }
-    let found = find(url, checkout, &head, Some(recorded), fetch)?
-        .or_else(|| recent(url, checkout, &head, Some(recorded), fetch).next());
-    let Some(found) = found else {
+    let Some(found) = newer(url, checkout, &head, recorded, fetch)? else {
         return Ok(Choice::Keep(format!(
             "the mirror has no pack newer than {recorded} among {head} and its nearby or \
              recently indexed first-parent ancestors"

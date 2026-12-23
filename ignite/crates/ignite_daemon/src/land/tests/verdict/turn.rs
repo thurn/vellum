@@ -84,6 +84,75 @@ fn a_short_recheck_holds_the_lease_after_one_lost_pass() {
     assert_eq!(world.trees.landing.lock().unwrap().len(), 2);
 }
 
+/// A landing that takes the lease for its push and finds the tip moved goes on to its turn with
+/// that lease, so no landing that waits for it can move the tip again in between.
+#[test]
+fn a_short_recheck_that_lost_the_tip_keeps_the_lease_of_its_push_for_its_turn() {
+    let world = gated();
+    others_land_during_rechecks(&world, 240.0);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let said = world.hub.acquired.lock().unwrap().clone();
+    let own: Vec<_> = said.iter().filter(|s| s["ticket"] == "t.1").collect();
+    assert_eq!(own.len(), 2, "{own:?}");
+    assert_eq!(
+        (&own[0]["turn"], &own[0]["lost"]),
+        (&false.into(), &0.into())
+    );
+    assert_eq!(
+        (&own[1]["turn"], &own[1]["lost"]),
+        (&true.into(), &1.into())
+    );
+    // It gave the lease back once, after the push.
+    let released = world.hub.released.lock().unwrap().clone();
+    assert_eq!(released, ["m-2:other", "m-1:t.1"]);
+    assert_eq!(world.hub.holder("staging"), None);
+}
+
+/// A long recheck would hold the lease for minutes, so its landing gives the lease back and
+/// waits for its turn until it has lost two passes.
+#[test]
+fn a_long_recheck_that_lost_the_tip_gives_the_lease_of_its_push_back() {
+    let world = gated();
+    others_land_during_rechecks(&world, LONG_S);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let released = world.hub.released.lock().unwrap().clone();
+    let (other, own) = ("m-2:other", "m-1:t.1");
+    assert_eq!(released, [other, own, other, own, own]);
+}
+
+/// On 2026-12-23 a landing whose own change failed a check lost the tip in two of its turns. Each
+/// turn had given the lease back when the check failed, two others landed while the check was
+/// compared with `staging`, and the landing threw the comparison away and began again. No other
+/// landing gets the lease before the check has failed, and its result on `staging` then refuses
+/// the landing although the tip has moved.
+#[test]
+fn a_turn_keeps_the_tip_still_until_a_check_fails_and_its_comparison_still_counts() {
+    let world = gated();
+    let breaks = vec![("a.txt", "mine"), ("b.txt", "other 1")];
+    world
+        .gate
+        .unbuildable_with
+        .lock()
+        .unwrap()
+        .push(("unit:both", breaks));
+    let tries = others_land_during_rechecks(&world, 60.0);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    // The first pass, the turn, and the comparison after it.
+    assert_eq!(*tries.lock().unwrap(), [true, false, true]);
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    assert!(reply.text.contains("passes on staging"), "{}", reply.text);
+    assert!(world.git.pushes().is_empty());
+    assert_eq!(world.hub.holder("staging"), None);
+}
+
 /// Another landing takes the lease as the first pass is lost, so the second pass rechecks without
 /// the lease instead of waiting. Having lost that one too, the landing waits for its turn.
 #[test]

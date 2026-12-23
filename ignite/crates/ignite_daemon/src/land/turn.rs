@@ -15,8 +15,14 @@
 //! simulation of that window, landings that queued for one made each other wait 10 to 30%
 //! longer for the lease, while a landing that rechecks meanwhile loses nothing by asking.
 //!
-//! A turn's recheck builds only what the commits since its
-//! last one changed, in the landing tree of that pass, which it keeps ([`KeptTree`]). Landings
+//! A landing without a turn finds out that it lost a pass when it takes the lease for its push.
+//! It used to give the lease back and ask again for its turn, and another landing could take it
+//! in between. When its recheck was short, it now keeps the lease as its turn
+//! ([`Turns::keep_lease`]). Taking a turn for the first pass too would hold the lease through
+//! nearly every recheck: in a simulation of the landings of 2026-12-23 that made the others wait
+//! up to 45% longer for the lease and landed nothing sooner.
+//!
+//! A turn's recheck builds only what the commits since its last one changed, in the landing tree of that pass, which it keeps ([`KeptTree`]). Landings
 //! that wait each keep one tree at most, and the one whose turn it is already has its own, so
 //! they cannot block each other.
 //!
@@ -204,6 +210,8 @@ pub(super) struct Turns {
     /// The turn, while the landing has one. Behind a lock so that the checks that run in it can
     /// end it as soon as one fails.
     turn: Mutex<Option<Turn>>,
+    /// The lease that this pass took for its push, kept for the next one, which is a turn.
+    kept_lease: Option<HeldLease>,
     pub(super) kept: Option<KeptTree>,
 }
 
@@ -227,11 +235,15 @@ impl Turns {
         self.began.is_none() && self.passes > 0
     }
 
+    /// Whether the checks of the last recheck took at most [`SHORT_RECHECK_S`].
+    fn short_recheck(&self) -> bool {
+        self.recheck_s.is_some_and(|s| s <= SHORT_RECHECK_S)
+    }
+
     /// The passes to lose before a turn: fewer when the last recheck was short, or for a
     /// landing on the exact tip whose passes fit in a turn ([`Turns::fits`]).
     fn lost_passes(&self) -> u32 {
-        let short = self.recheck_s.is_some_and(|s| s <= SHORT_RECHECK_S);
-        if short || self.fits() {
+        if self.short_recheck() || self.fits() {
             LOST_PASSES_SHORT
         } else {
             LOST_PASSES
@@ -267,6 +279,17 @@ impl Turns {
     /// for it. Ask after [`Turns::note_recheck`].
     pub(super) fn keeps_tree(&self) -> bool {
         !self.has_turn() && self.since_turn >= self.lost_passes()
+    }
+
+    /// Keeps `lease`, taken for the push of a pass that found the tip moved, so that the next
+    /// pass is this landing's turn. Frees it after a long recheck, which takes its turn by the
+    /// rule of [`LOST_PASSES`], and after a pass that was a turn, whose lease did not keep the
+    /// tip still.
+    pub(super) fn keep_lease(&mut self, lease: HeldLease) {
+        let was_turn = self.since_turn == 0;
+        if self.short_recheck() && !was_turn {
+            self.kept_lease = Some(lease);
+        }
     }
 
     /// Ends the turn, if there is one, and frees the lease.
@@ -428,8 +451,9 @@ impl Landing {
 
     /// Begins a pass of the push loop. A landing that has lost enough passes since it began, or
     /// since its last turn (see [`Turns::lost_passes`]), first takes the lease for its turn,
-    /// which `timeline` notes. After a short recheck and fewer than [`LOST_PASSES`] lost passes
-    /// it does so only if the lease is free.
+    /// which `timeline` notes. After a short recheck it already has the lease if it took it for
+    /// the lost pass's push ([`Turns::keep_lease`]). Otherwise, with fewer than [`LOST_PASSES`]
+    /// lost passes, it takes its turn only if the lease is free.
     /// When `limit` says that this pass may not be a turn, the next one that may be is.
     pub(super) fn begin_pass(
         &self,
@@ -441,6 +465,7 @@ impl Landing {
         limit: Limit,
     ) -> Result<()> {
         turns.end();
+        let kept = turns.kept_lease.take();
         if turns.began.is_some() {
             self.remember_lost_passes(ctx, ticket, turns);
         }
@@ -459,7 +484,11 @@ impl Landing {
             }
         };
         let lost = turns.passes - 1;
-        let lease = if turns.since_turn < LOST_PASSES && !turns.fits() {
+        // A kept lease that is no longer this landing's is dropped before it asks for another.
+        let kept = kept.and_then(|mut lease| lease.begins_turn(ctx, ticket, lost).then_some(lease));
+        let lease = if let Some(lease) = kept {
+            lease
+        } else if turns.since_turn < LOST_PASSES && !turns.fits() {
             let Some(lease) = Self::acquire_free_turn(ctx, holder, ticket, lost)? else {
                 turns.since_turn += 1;
                 return Ok(());

@@ -34,6 +34,8 @@ pub struct LeaseHub {
     pub leases: Mutex<HashMap<String, (String, Timestamp)>>,
     /// What each acquired lease's holder said about itself, in order.
     pub acquired: Mutex<Vec<serde_json::Value>>,
+    /// Who released a lease they held, in order.
+    pub released: Mutex<Vec<String>>,
     /// Called with what the holder said of itself after each lease it acquires.
     pub acquire_hook: Mutex<Option<AcquireHook>>,
     pub landed_down: AtomicBool,
@@ -319,6 +321,7 @@ impl Hub for LeaseHub {
             LeaseOp::Release { holder, .. } => {
                 if live.is_some_and(|(h, _)| h == holder) {
                     leases.remove(name);
+                    self.released.lock().unwrap().push(holder);
                 }
                 Ok(LeaseReply::Busy(LeaseBusy {
                     holder: None,

@@ -597,12 +597,8 @@ impl Landing {
             }
             let now = ctx.git.tip(&staging).map_err(io)?;
             if now != tip {
-                last_cause = format!(
-                    "the tip moved from {} to {}{}",
-                    short(&tip),
-                    short(&now),
-                    lease.after_turns()
-                );
+                last_cause = lease.tip_moved(&tip, &now);
+                turns.keep_lease(lease);
                 continue;
             }
             let heard = self.refuse_if_frozen(ctx, held, &session, &ticket, true, &|| false)?;

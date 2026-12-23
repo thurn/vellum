@@ -108,6 +108,7 @@ fn world_with(
         regression_db: Mutex::new(None),
         leases: Mutex::new(HashMap::new()),
         acquired: Mutex::default(),
+        released: Mutex::default(),
         acquire_hook: Mutex::default(),
         landed_down: AtomicBool::new(false),
         landed_conflict: Mutex::new(None),

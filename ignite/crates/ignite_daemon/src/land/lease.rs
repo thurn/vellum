@@ -5,6 +5,7 @@ use std::sync::{Arc, Condvar, Mutex, PoisonError};
 use std::thread::JoinHandle;
 use std::time::Duration;
 
+use ignite_core::ids::{Commit, TicketId};
 use ignite_core::protocol::tickets::{LeaseBusy, LeaseOp, LeaseReply};
 use ignite_core::traits::{Hub, Result};
 
@@ -218,13 +219,30 @@ impl HeldLease {
         }
     }
 
-    /// Why the tip may have moved before this landing got the lease, to follow the words that
-    /// say it moved: empty unless the landing waited for another one's turn.
-    pub(super) fn after_turns(&self) -> String {
+    /// Why a pass ended that found `staging` at `now` instead of `tip` once it had the lease. It
+    /// names the landings whose turn this one waited for.
+    pub(super) fn tip_moved(&self, tip: &Commit, now: &Commit) -> String {
+        let (tip, now) = (super::short(tip), super::short(now));
         if self.waited_for.is_empty() {
-            return String::new();
+            return format!("the tip moved from {tip} to {now}");
         }
-        format!(" during the turn of {}", self.waited_for.join("; then of "))
+        let turns = self.waited_for.join("; then of ");
+        format!("the tip moved from {tip} to {now} during the turn of {turns}")
+    }
+
+    /// Tells the hub that the landing of `ticket`, which holds this lease and has lost `lost`
+    /// passes, keeps it for its turn. False when the lease is no longer this landing's.
+    pub(super) fn begins_turn(&mut self, ctx: &Context, ticket: &TicketId, lost: u32) -> bool {
+        self.waited_for.clear();
+        let op = LeaseOp::Acquire {
+            holder: self.holder.clone(),
+            ttl_s: LEASE_TTL_S,
+            payload: Some(said(ctx, ticket, true)),
+            no_queue: true,
+            lost: Some(lost),
+        };
+        note_renewal(self.hub.lease(&self.name, op), &self.name, &self.lost)
+            && !self.lost.load(Ordering::SeqCst)
     }
 
     /// An automatic revert requires a positive answer
@@ -287,7 +305,7 @@ impl Drop for Queued<'_> {
 }
 
 /// What a landing says of itself when it asks for the lease.
-fn said(ctx: &Context, ticket: &ignite_core::ids::TicketId, turn: bool) -> serde_json::Value {
+fn said(ctx: &Context, ticket: &TicketId, turn: bool) -> serde_json::Value {
     serde_json::json!({ "ticket": ticket, "machine": ctx.machine, "turn": turn })
 }
 
@@ -298,7 +316,7 @@ impl super::Landing {
     pub(super) fn acquire_free_turn(
         ctx: &Context,
         holder: &str,
-        ticket: &ignite_core::ids::TicketId,
+        ticket: &TicketId,
         lost: u32,
     ) -> Result<Option<HeldLease>> {
         let name = &ctx.config.repository.staging;
@@ -318,7 +336,7 @@ impl super::Landing {
         &self,
         ctx: &Context,
         holder: &str,
-        ticket: &ignite_core::ids::TicketId,
+        ticket: &TicketId,
         lost: u32,
         turn: bool,
     ) -> Result<HeldLease> {

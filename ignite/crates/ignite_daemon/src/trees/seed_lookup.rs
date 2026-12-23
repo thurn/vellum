@@ -73,13 +73,8 @@ pub(super) fn recent<'a>(
     if let Some(stop) = commits.iter().position(|commit| Some(commit) == until) {
         commits.truncate(stop);
     }
-    let published: HashSet<Commit> = if commits.len() > ANCESTORS + 1 {
-        fetch(&format!("{url}/{RECENT}"))
-            .unwrap_or_default()
-            .lines()
-            .take(RECENT_PACKS)
-            .filter_map(|line| Commit::new(line).ok())
-            .collect()
+    let published = if commits.len() > ANCESTORS + 1 {
+        listed(url, fetch)
     } else {
         HashSet::new()
     };
@@ -93,6 +88,45 @@ pub(super) fn recent<'a>(
             }
             read_pack(url, commit, behind, fetch).ok().flatten()
         })
+}
+
+/// The commits of the packs that the mirror's list names, or none when it has no list.
+fn listed(url: &str, fetch: &Fetch<'_>) -> HashSet<Commit> {
+    fetch(&format!("{url}/{RECENT}"))
+        .unwrap_or_default()
+        .lines()
+        .take(RECENT_PACKS)
+        .filter_map(|line| Commit::new(line).ok())
+        .collect()
+}
+
+/// The nearest pack that is newer than the pack of `until`, among `from` and its first-parent
+/// ancestors, for a tree that already builds from the pack of `until`.
+///
+/// The publisher adds each pack to the mirror's list once it is uploaded, so one request says
+/// which commits have one. [`find`] asks for each nearby commit in turn, and is used only when
+/// the mirror has no list. A cloud landing looks again for every replay it rechecks, because each
+/// is a new commit. On 2026-12-23 packs were an hour or more apart, so nearly every one of those
+/// 31 requests found nothing, and they delayed the first build of a recheck by about 20 seconds,
+/// in which `staging` could move.
+pub(super) fn newer(
+    url: &str,
+    checkout: &Path,
+    from: &Commit,
+    until: &Commit,
+    fetch: &Fetch<'_>,
+) -> Result<Option<Found>, String> {
+    let published = listed(url, fetch);
+    if published.is_empty() {
+        return find(url, checkout, from, Some(until), fetch);
+    }
+    let commits = refs::first_parents(checkout, from, HISTORY + 1).map_err(|e| e.to_string())?;
+    Ok(commits
+        .into_iter()
+        .enumerate()
+        .take_while(|(_, commit)| commit != until)
+        .filter(|(_, commit)| published.contains(commit))
+        .find_map(|(behind, commit)| read_pack(url, commit, behind, fetch).ok().flatten()))
 }
 
 fn read_pack(
