@@ -15,7 +15,6 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Json, Unsupported
-from .xmage_java import java_string
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -172,4 +171,4 @@ def queue_looked_at_opponent(exporter: Exporter, who: str, source: str | None) -
     text = exporter.cards.oracle.get(source or "", "")
     if "enters, look at an opponent's hand" in text:
         opponent = "PlayerB" if who == "playerA" else "PlayerA"
-        exporter.emit(f"setChoice({who}, {java_string(opponent)});")
+        exporter.emit(f'setChoice({who}, "{opponent}");')
