@@ -15,6 +15,7 @@ use ignite_store::hub::{self, tips};
 
 use super::*;
 
+mod last;
 mod packages;
 
 /// A check named `<family>:<text>` reading `src/<text>`, with an input hash that differs per

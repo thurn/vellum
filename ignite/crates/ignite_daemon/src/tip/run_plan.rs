@@ -1,6 +1,6 @@
 //! Which checks a tip phase runs and how their verdicts are recorded.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
@@ -11,7 +11,7 @@ use super::{TipCheck, TipRun, TipVerifier, TipWork, meter, settle_runs, verdict}
 use crate::server::Context;
 
 /// The checks of one phase that need a run, separating those that must ignore the cache.
-#[derive(Default)]
+#[derive(Clone, Default)]
 pub(super) struct RunPlan<'a> {
     pub nightly: Vec<&'a TipCheck>,
     pub queued: Vec<&'a TipCheck>,
@@ -29,6 +29,30 @@ impl<'a> RunPlan<'a> {
             .iter()
             .copied()
             .partition(|check| exclusive.contains_key(&check.family))
+    }
+
+    /// Moves the checks of `families` into a plan of their own, which runs after the rest.
+    pub(super) fn split_last(self, families: &HashSet<String>) -> (Self, Self) {
+        let split = |checks: Vec<&'a TipCheck>| -> (Vec<_>, Vec<_>) {
+            checks
+                .into_iter()
+                .partition(|check| !families.contains(&check.family))
+        };
+        let (nightly, last_nightly) = split(self.nightly);
+        let (queued, last_queued) = split(self.queued);
+        let (recheck, last_recheck) = split(self.recheck);
+        (
+            Self {
+                nightly,
+                queued,
+                recheck,
+            },
+            Self {
+                nightly: last_nightly,
+                queued: last_queued,
+                recheck: last_recheck,
+            },
+        )
     }
 
     /// Splits `queued` into checks whose family requires an exclusive resource and independent
@@ -59,6 +83,16 @@ pub(super) fn exclusive_resources(
                 .collect();
             (!exclusive.is_empty()).then_some((family, exclusive))
         })
+        .collect()
+}
+
+/// The families that compile inside a resource they hold (`[checks] compile_inside`). Their one
+/// command uses every core it is granted for as long as it runs, so a train runs them last.
+pub(super) fn compiling_inside(ctx: &Context, work: &dyn TipWork) -> HashSet<String> {
+    work.family_resources()
+        .into_iter()
+        .filter(|(_, resources)| ctx.config.checks.compiles_inside(resources))
+        .map(|(family, _)| family)
         .collect()
 }
 

@@ -675,6 +675,8 @@ fn a_lost_lease_at_the_evidence_post_files_nothing() {
 
 #[path = "train_idle.rs"]
 mod idle;
+#[path = "train_nightly.rs"]
+mod nightly;
 #[path = "train_witnesses.rs"]
 mod witnesses;
 

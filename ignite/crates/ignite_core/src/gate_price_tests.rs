@@ -195,6 +195,29 @@ fn a_new_test_gets_median_value_and_displaces_the_least_useful_check() {
 }
 
 #[test]
+fn a_check_whose_stage_keeps_it_out_of_the_gate_is_not_a_displaced_catch() {
+    let mut nightly = likely("nightly:startup", 5.0);
+    nightly.held = true;
+    let displaced = |close: &[&str]| {
+        let close = close.iter().map(|text| name(text)).collect();
+        select(
+            &[nightly.clone(), likely("recent:large", 60.0)],
+            &allowance(10.0),
+            &[close],
+            &BTreeSet::new(),
+        )
+        .pricing
+        .unwrap()
+        .displaced_catches
+    };
+    assert!(displaced(&["nightly:startup"]).is_empty());
+    assert_eq!(
+        displaced(&["nightly:startup", "recent:large"]),
+        [name("recent:large")]
+    );
+}
+
+#[test]
 fn displaced_catches_prefer_listed_checks_over_non_listed_ones_in_the_same_close() {
     let closes = [BTreeSet::from([name("a:non-listed"), name("recent:large")])];
     let plan = select(

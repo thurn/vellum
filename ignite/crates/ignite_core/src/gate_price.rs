@@ -330,16 +330,20 @@ impl<'a> Choice<'a> {
             &mut self.plan,
         );
         let accounted = chosen(&self.plan);
-        let available: BTreeSet<_> = input.checks.iter().map(|c| &c.check).collect();
+        let held: std::collections::BTreeMap<_, _> =
+            input.checks.iter().map(|c| (&c.check, c.held)).collect();
         let missing: BTreeSet<_> = input
             .recent_product_catches
             .iter()
             .filter(|group| group.is_disjoint(&accounted))
+            // A check whose stage keeps it out of the gate was never going to run here, so the
+            // gate's budget did not displace it, and it runs after `master` moves as always.
+            // Naming one made release trains 26 to 32 require a 16-minute benchmark.
             .filter_map(|group| {
                 group
                     .iter()
-                    .find(|check| available.contains(*check))
-                    .or_else(|| group.first())
+                    .find(|check| held.get(check) == Some(&false))
+                    .or_else(|| group.iter().find(|check| !held.contains_key(check)))
                     .cloned()
             })
             .collect();

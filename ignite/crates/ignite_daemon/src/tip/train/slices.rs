@@ -21,7 +21,7 @@ use ignite_core::tipround::shared::train::{Action, Evidence};
 use ignite_core::traits::Result;
 
 use super::super::families::RunPhase;
-use super::super::run_plan::{RunPlan, exclusive_resources};
+use super::super::run_plan::{RunPlan, compiling_inside, exclusive_resources};
 use super::super::verify::count;
 use super::super::{BatchTarget, BatchTree, TipCheck, TipRun, TipVerifier, cache, meter};
 use super::{incomplete, require_running, send, settle};
@@ -149,6 +149,10 @@ impl TipVerifier {
 
     /// Runs the checks `plan` admitted and adds the verdicts of their runs to `verdicts`. Returns
     /// the checks the head now lists under another input hash.
+    ///
+    /// The families that compile inside a resource run after all the others. Started beside
+    /// them, one took every core of the tip reserve, and on December 23 eight families that
+    /// needed under a minute each waited 16 minutes for it.
     fn run_slice(
         &mut self,
         ctx: &Context,
@@ -158,39 +162,13 @@ impl TipVerifier {
         ran: &mut usize,
         tally: &mut meter::Tally,
     ) -> Result<settle::Rekeyed> {
-        require_running()?;
-        self.require_machine_on()?;
-        let exclusive = exclusive_resources(ctx, &self.host, self.work.as_ref());
-        let (exclusive_recheck, independent_recheck) = plan.split_recheck(&exclusive);
-        let (exclusive_queued, independent_queued) = plan.split_queued(&exclusive);
-        let overlap_recheck = !exclusive_recheck.is_empty()
-            && (!independent_recheck.is_empty() || !independent_queued.is_empty());
-        let runs = if overlap_recheck {
-            self.run_slice_overlapping(
-                ctx,
-                tip,
-                plan,
-                &exclusive_recheck,
-                &independent_recheck,
-                &independent_queued,
-                &exclusive_queued,
-            )?
-        } else {
-            let names: Vec<_> = plan.recheck.iter().map(|c| c.check.clone()).collect();
-            let mut runs = if names.is_empty() {
-                vec![]
-            } else {
-                self.work.run(ctx, tip, &names, true, true)
-            };
-            tally.ran = count(*ran + runs.len());
-            require_running()?;
-            if !plan.queued.is_empty() {
-                let (_, queued, _) = self.run_families(ctx, tip, &plan.queued, RunPhase::Train)?;
-                runs.extend(queued);
-                tally.ran = count(*ran + runs.len());
-            }
-            runs
-        };
+        let (first, last) = plan
+            .clone()
+            .split_last(&compiling_inside(ctx, self.work.as_ref()));
+        let mut runs = self.run_admitted(ctx, tip, &first, *ran, tally)?;
+        if !last.queued.is_empty() || !last.recheck.is_empty() {
+            runs.extend(self.run_admitted(ctx, tip, &last, *ran + runs.len(), tally)?);
+        }
         *ran += runs.len();
         tally.ran = count(*ran);
         let admitted = || plan.recheck.iter().chain(&plan.queued).copied();
@@ -198,6 +176,49 @@ impl TipVerifier {
         *ran += again;
         tally.ran = count(*ran);
         Ok(rekeyed)
+    }
+
+    /// Runs the checks of `plan`, after the `ran` that the round has already run.
+    fn run_admitted(
+        &self,
+        ctx: &Context,
+        tip: &Commit,
+        plan: &RunPlan<'_>,
+        ran: usize,
+        tally: &mut meter::Tally,
+    ) -> Result<Vec<TipRun>> {
+        require_running()?;
+        self.require_machine_on()?;
+        let exclusive = exclusive_resources(ctx, &self.host, self.work.as_ref());
+        let (exclusive_recheck, independent_recheck) = plan.split_recheck(&exclusive);
+        let (exclusive_queued, independent_queued) = plan.split_queued(&exclusive);
+        let overlap_recheck = !exclusive_recheck.is_empty()
+            && (!independent_recheck.is_empty() || !independent_queued.is_empty());
+        if overlap_recheck {
+            return self.run_slice_overlapping(
+                ctx,
+                tip,
+                plan,
+                &exclusive_recheck,
+                &independent_recheck,
+                &independent_queued,
+                &exclusive_queued,
+            );
+        }
+        let names: Vec<_> = plan.recheck.iter().map(|c| c.check.clone()).collect();
+        let mut runs = if names.is_empty() {
+            vec![]
+        } else {
+            self.work.run(ctx, tip, &names, true, true)
+        };
+        tally.ran = count(ran + runs.len());
+        require_running()?;
+        if !plan.queued.is_empty() {
+            let (_, queued, _) = self.run_families(ctx, tip, &plan.queued, RunPhase::Train)?;
+            runs.extend(queued);
+            tally.ran = count(ran + runs.len());
+        }
+        Ok(runs)
     }
 
     /// Runs exclusive-resource rechecks alongside independent admitted work in one shared tree,

@@ -6,6 +6,12 @@
 //! check with its part of its batch's start-up (see `with_startup`). Every other listed check is deferred: it never
 //! holds the train, the hub records it, and it runs after `master` moves.
 //!
+//! A check of a family whose `stage` leaves it to the sweep after `master` moves is never taken
+//! by value or as a displaced catch or witness. It is required only when it is protected by name,
+//! failed earlier in the train, or a landing in the train edits it or fixes its regression. On
+//! December 23 a displaced catch made train 31 run one such benchmark, which held every core of
+//! the tip reserve for 16 minutes while eight families waited.
+//!
 //! A protected check is forced only when `[rules] protected` names the check itself. An entry
 //! that names a family keeps upkeep from switching its checks off, but it does not force them:
 //! on release train 8 the family entries `oracle` and `native-app` made all 25,088 `oracle`
@@ -45,18 +51,19 @@ pub(in crate::tip) struct Candidate<'a> {
     /// whole budget again: train 5's macOS forced count grew from 25,373 to 187,826 to 302,569
     /// over three rounds, until every listed check was required.
     pub kept: bool,
-    /// Fails on `master` with an open regression ticket whose fix the train does not carry.
-    /// Unless forced, it is deferred whatever its value: a failure already filed must not hold
-    /// the train (see `after`).
-    pub failing: bool,
+    /// Deferred whatever its value, unless forced: its family runs after `master` moves, or it
+    /// fails on `master` with an open regression ticket whose fix the train does not carry. A
+    /// failure already filed must not hold the train (see `after`).
+    pub never_by_value: bool,
     pub value: f64,
     /// Its cost in billions of instructions.
     pub billions: f64,
 }
 
 /// Whether each candidate is an obligation. The forced and kept ones are, and the kept ones that
-/// are not forced spend `budget` billions first. The others, except the failing ones, are taken
-/// in descending value, ties by check name, until the next one would pass what is left.
+/// are not forced spend `budget` billions first. The others, except the failing ones and those
+/// that run after `master` moves, are taken in descending value, ties by check name, until the
+/// next one would pass what is left.
 pub(in crate::tip) fn obligations(candidates: &[Candidate<'_>], budget: f64) -> Vec<bool> {
     let mut keep: Vec<bool> = candidates.iter().map(|c| c.forced || c.kept).collect();
     let mut spent: f64 = candidates
@@ -67,7 +74,7 @@ pub(in crate::tip) fn obligations(candidates: &[Candidate<'_>], budget: f64) -> 
     let mut order: Vec<usize> = (0..candidates.len())
         .filter(|&i| {
             let c = &candidates[i];
-            !c.forced && !c.kept && !c.failing
+            !c.forced && !c.kept && !c.never_by_value
         })
         .collect();
     order.sort_by(|&a, &b| {
@@ -165,6 +172,9 @@ fn family_costs(scores: &Scores) -> HashMap<&str, FamilyCosts> {
 struct Selected {
     checks: Vec<TipCheck>,
     deferred: Vec<ResultKey>,
+    /// The deferred witnesses and displaced catches of families that run after `master` moves.
+    /// The hub asks for every witness it named until the evidence accounts for it.
+    witnesses: Vec<CheckName>,
     estimates: HashMap<CheckName, f64>,
 }
 
@@ -297,6 +307,9 @@ impl TipVerifier {
     ) -> Vec<TipCheck> {
         let selected = self.split_train(ctx, base, evidence, checks);
         evidence.deferred = selected.deferred;
+        evidence.dropped_witnesses.extend(selected.witnesses);
+        evidence.dropped_witnesses.sort();
+        evidence.dropped_witnesses.dedup();
         if let Some(attempt) = self.train.as_mut() {
             attempt.estimates = selected.estimates;
         }
@@ -313,6 +326,7 @@ impl TipVerifier {
         let all = |checks| Selected {
             checks,
             deferred: Vec::new(),
+            witnesses: Vec::new(),
             estimates: HashMap::new(),
         };
         let minutes = ctx.config.train.verify_minutes;
@@ -367,7 +381,8 @@ impl TipVerifier {
                     check: &check.check,
                     forced: reason.is_some(),
                     kept: kept.contains(&check.check) && (!past || verdicts.contains(&check.key)),
-                    failing: open(check).is_some_and(|ticket| !attempt.tickets.contains(ticket)),
+                    never_by_value: scores.after_master(check)
+                        || open(check).is_some_and(|ticket| !attempt.tickets.contains(ticket)),
                     value: scores.value(check),
                     billions: estimate * earlier.ratio,
                 }
@@ -387,9 +402,11 @@ impl TipVerifier {
         let forced: usize = reasons.values().sum();
         let kept_count = candidates.iter().filter(|c| c.kept && !c.forced).count();
         drop(candidates);
+        let witnesses = self.nightly_witnesses(&scores, &checks, &keep);
         let mut selected = Selected {
             checks: Vec::new(),
             deferred: Vec::new(),
+            witnesses,
             estimates,
         };
         for (check, keep) in checks.into_iter().zip(keep) {
@@ -412,6 +429,22 @@ impl TipVerifier {
         selected
     }
 
+    /// The checks not kept that are witnesses or displaced catches of families that run after
+    /// `master` moves.
+    fn nightly_witnesses(
+        &self,
+        scores: &Scores,
+        checks: &[TipCheck],
+        keep: &[bool],
+    ) -> Vec<CheckName> {
+        let named = |c: &TipCheck| c.witness() || self.displaced_catches.contains(&c.check);
+        let deferred = checks.iter().zip(keep).filter(|(_, keep)| !**keep);
+        deferred
+            .filter(|(check, _)| named(check) && scores.after_master(check))
+            .map(|(check, _)| check.check.clone())
+            .collect()
+    }
+
     /// Why `check` is required whatever the budget, the first reason that applies, or `None`.
     fn forced_reason(
         &self,
@@ -423,6 +456,7 @@ impl TipVerifier {
         past: bool,
     ) -> Option<&'static str> {
         let record = scores.record(&check.check);
+        let after_master = scores.after_master(check);
         if past {
             return if failed.contains(&check.check) {
                 Some("failed")
@@ -440,11 +474,11 @@ impl TipVerifier {
             Some("failed")
         } else if check.is_build() {
             Some("builds")
-        } else if check.witness() {
+        } else if check.witness() && !after_master {
             Some("witnesses")
         } else if ctx.config.rules.protects_by_name(check.check.as_str()) {
             Some("protected")
-        } else if self.displaced_catches.contains(&check.check) {
+        } else if self.displaced_catches.contains(&check.check) && !after_master {
             Some("displaced catches")
         } else if record.is_some_and(|r| r.edited) {
             Some("edited")
@@ -527,7 +561,7 @@ mod tests {
             check: &names[i],
             forced,
             kept: false,
-            failing: false,
+            never_by_value: false,
             value,
             billions,
         };
@@ -545,11 +579,11 @@ mod tests {
             candidate(0, false, 1.0, 10.0),
         ];
         assert_eq!(obligations(&ties, 10.0), [false, true]);
-        let failing = [Candidate {
-            failing: true,
+        let never_by_value = [Candidate {
+            never_by_value: true,
             ..candidate(3, false, 9.0, 1.0)
         }];
-        assert_eq!(obligations(&failing, 80.0), [false]);
+        assert_eq!(obligations(&never_by_value, 80.0), [false]);
         // `c`, kept from an earlier round, spends 60 of the 80 first, so `d` (10) still fits and
         // `a` (50) does not.
         let kept = [

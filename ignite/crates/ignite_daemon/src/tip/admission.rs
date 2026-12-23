@@ -485,6 +485,11 @@ impl Scores {
             .and_then(|r| r.share)
             .map_or(0., |s| s.value)
     }
+
+    /// Whether the family's `stage` leaves the check to the sweep after `master` moves.
+    pub(super) fn after_master(&self, check: &TipCheck) -> bool {
+        self.record(&check.check).is_some_and(|r| r.held)
+    }
 }
 
 impl TipVerifier {

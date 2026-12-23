@@ -243,7 +243,8 @@ pub(super) fn try_settle(
 /// A witness is named as it was when its landing was gated. A later commit in the train can
 /// rename or delete it, and a verifier whose complete listing of the family no longer names it
 /// reports it in `dropped_witnesses` instead of listing it. Counting only the listed names
-/// refused release train 3 for good on December 16, after every check passed.
+/// refused release train 3 for good on December 16, after every check passed. A verifier also
+/// reports there the witnesses of families that run only after `master` moves.
 ///
 /// A check upkeep switched off for this train is left out of every later listing by design, so
 /// the train ships without it. A repair's witnesses name exactly such failing checks, and

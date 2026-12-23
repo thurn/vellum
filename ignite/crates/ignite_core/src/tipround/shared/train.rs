@@ -343,7 +343,8 @@ pub struct Evidence {
     pub failed: Vec<ResultKey>,
     /// Witnesses the hub required that the family's complete listing on this verifier no
     /// longer names, because a later commit in the train renamed or deleted the check. They
-    /// were dropped from the obligation rather than waited for.
+    /// were dropped from the obligation rather than waited for. Also the witnesses of families
+    /// that run only after `master` moves, whose keys are in `deferred`.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub dropped_witnesses: Vec<CheckName>,
     /// Listed keys that are not obligations: past the `[train] verify_minutes` budget and not
