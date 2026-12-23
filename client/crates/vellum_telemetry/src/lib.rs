@@ -121,6 +121,8 @@ struct Inner {
     /// The current game's replay file on disk, read without waiting by a panic hook.
     replay: Mutex<Option<PathBuf>>,
     pending: Mutex<Pending>,
+    /// Bug reports that wait in their folders until the spool holds no other.
+    backlog: Mutex<bugs::Backlog>,
     signal: Mutex<Signal>,
     wake: Condvar,
 }
@@ -291,8 +293,9 @@ impl Telemetry {
     }
 
     /// Schedules a scan of `folder` on the uploader thread using `archiver`, so the calling frame
-    /// never waits on disk reads or ZIP compression. Does nothing when the Worker has no
-    /// destination.
+    /// never waits on disk reads or ZIP compression. The uploader bundles and sends the folder's
+    /// unsent reports one at a time, so that a backlog of them never fills the spool. Does
+    /// nothing when the Worker has no destination.
     pub fn scan_reports(&self, folder: PathBuf, commit: String, archiver: bugs::Archiver) {
         if !self.inner.urls.worker_on() {
             return;
@@ -420,6 +423,7 @@ impl Inner {
             frame_log: Mutex::new(None),
             replay: Mutex::new(None),
             pending: Mutex::new(Pending::default()),
+            backlog: Mutex::new(bugs::Backlog::default()),
             signal: Mutex::new(Signal {
                 held,
                 ..Signal::default()
@@ -495,6 +499,9 @@ impl Inner {
             self.write_pending(false);
             if !held {
                 self.send_all(&mut backoff);
+                if !self.stopping() && bugs::queue_backlog(self) {
+                    self.wake();
+                }
             }
             let deadline = self.next_deadline(&backoff);
             let mut signal = lock(&self.signal);
@@ -556,10 +563,8 @@ impl Inner {
         for stall in &stalls {
             self.write_warning(stall);
         }
-        if !bug_folders.is_empty() {
-            for (folder, commit, archiver) in bug_folders {
-                bugs::queue_reports_inner(self, &folder, &commit, &self.scrubber, archiver, true);
-            }
+        for (folder, commit, archiver) in bug_folders {
+            bugs::queue_next(self, folder, commit, archiver);
         }
         if !batch.is_empty() && consent.may_write(Kind::Analytics) {
             let body = Value::Array(batch).to_string();

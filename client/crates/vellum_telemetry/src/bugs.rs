@@ -10,6 +10,11 @@
 //! `vellum_session::bugs::archive::active` and `archive::write_one` via [`Archiver`], so this
 //! crate stays free of engine dependencies.
 //!
+//! The uploader thread keeps at most one report in the spool ([`Backlog`]). Reports run to tens of
+//! megabytes, so a player with many unsent ones would otherwise fill the spool, which then drops
+//! crash reports, analytics and the older bug reports before any of them is sent. The rest wait
+//! in the bugs folder, and each is bundled once the one before it has left the spool.
+//!
 //! A bug report is sent on purpose, so it is queued and sent whatever the consent switches say,
 //! as long as the Worker has a destination URL. A development build, stamped with
 //! [`DEVELOPMENT_COMMIT`], queues none: it shares the installed app's bugs folder but not
@@ -54,6 +59,17 @@ const VERBATIM_FILES: &[&str] = &[
     "view.json",
     "fixture.json",
 ];
+
+/// The bugs folders that may still hold unsent reports, for the uploader thread to scan again when
+/// no report is left in the spool.
+#[derive(Default)]
+pub(crate) struct Backlog {
+    /// Each is `(folder, commit, archiver)`, as [`Telemetry::scan_reports`] was given it.
+    folders: Vec<(PathBuf, String, Archiver)>,
+    /// The ids of the reports taken from the backlog in this run. Each is tried once a run, so a
+    /// report that leaves the spool with no receipt is not bundled again and again.
+    tried: BTreeSet<String>,
+}
 
 /// Lists completed report folders and writes a version 2 ZIP bundle for one folder.
 #[derive(Clone, Copy)]
@@ -101,9 +117,42 @@ pub fn queue_reports_with(
     )
 }
 
-/// Scans `folder` and either writes each bundle directly to the spool (`direct == true`, when
-/// already running on the uploader thread) or queues it through `inner.spool` (`direct == false`,
-/// when called synchronously from a caller or test).
+/// Whether a bug report is in the spool, waiting to be sent.
+fn report_waits(inner: &Inner) -> bool {
+    let entries = inner.spool.entries();
+    entries.iter().any(|entry| entry.kind == Kind::Bundle)
+}
+
+/// Bundles the first unsent report of `folder` into the spool, unless a report already waits
+/// there. The folder joins the [`Backlog`] while it may hold more.
+pub(crate) fn queue_next(inner: &Inner, folder: PathBuf, commit: String, archiver: Archiver) {
+    if !report_waits(inner)
+        && queue_reports_inner(inner, &folder, &commit, &inner.scrubber, archiver, true) == 0
+    {
+        return;
+    }
+    let folders = &mut crate::lock(&inner.backlog).folders;
+    if !folders.iter().any(|(f, c, _)| *f == folder && *c == commit) {
+        folders.push((folder, commit, archiver));
+    }
+}
+
+/// Queues the next report of the backlog when the spool holds none, and says whether it scanned
+/// for one, in which case the uploader makes another pass.
+pub(crate) fn queue_backlog(inner: &Inner) -> bool {
+    if crate::lock(&inner.backlog).folders.is_empty() || report_waits(inner) {
+        return false;
+    }
+    let folders = std::mem::take(&mut crate::lock(&inner.backlog).folders);
+    for (folder, commit, archiver) in folders {
+        queue_next(inner, folder, commit, archiver);
+    }
+    true
+}
+
+/// Scans `folder` and either writes its first unsent report directly to the spool
+/// (`direct == true`, when already running on the uploader thread) or queues every one through
+/// `inner.spool` (`direct == false`, when called synchronously from a caller or test).
 pub(crate) fn queue_reports_inner(
     inner: &Inner,
     folder: &Path,
@@ -139,6 +188,9 @@ pub(crate) fn queue_reports_inner(
         if receipt::exists(&inner.data, id) || queued.contains(id) {
             continue;
         }
+        if direct && !crate::lock(&inner.backlog).tried.insert(id.to_owned()) {
+            continue;
+        }
         let body = match bundle(&report_folder, id, scrubber, archiver) {
             Ok(body) => body,
             Err(error) => {
@@ -165,6 +217,9 @@ pub(crate) fn queue_reports_inner(
         if spooled {
             queued.insert(id.to_owned());
             added += 1;
+        }
+        if direct {
+            break;
         }
     }
     added

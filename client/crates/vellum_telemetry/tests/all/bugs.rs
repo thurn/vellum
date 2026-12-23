@@ -10,12 +10,13 @@ use std::time::Duration;
 
 use serde_json::Value;
 use vellum_shell::Scrubber;
+use vellum_telemetry::bugs::Archiver;
 use vellum_telemetry::constants::platform;
-use vellum_telemetry::{Consent, Kind, ReceiptStatus, receipts};
+use vellum_telemetry::{Caps, Consent, Headers, Kind, Options, ReceiptStatus, Telemetry, receipts};
 use zip::ZipArchive;
 
 use crate::harness::{
-    COMMIT, PATIENCE, answer, data_dir, eventually, settle, spooled, start, stub,
+    COMMIT, PATIENCE, answer, data_dir, eventually, settle, spooled, start, stub, urls,
 };
 
 const PLANTED_HOME: &str = "/Users/player-one";
@@ -378,4 +379,75 @@ fn a_report_is_recorded_as_rejected_only_when_the_refusal_is_final() {
     assert_eq!(kept[0].status, ReceiptStatus::Rejected);
     assert_eq!(kept[0].code, Some(403));
     assert_eq!(spooled(&telemetry), 0);
+}
+
+#[test]
+fn a_backlog_larger_than_the_spool_is_sent_whole_and_drops_nothing() {
+    let data = data_dir();
+    let bugs = data.0.join("bugs");
+    let ids: Vec<String> = (0..6)
+        .map(|n| format!("20260401-12000{n}-backlog"))
+        .collect();
+    for id in &ids {
+        write_report(&bugs, id);
+    }
+    // The spool has room for two items, and a crash report takes one of them until it is sent.
+    let caps = Caps {
+        files: 2,
+        ..Caps::default()
+    };
+    let (origin, requests) = stub((0..7).map(|_| answer(201, r#"{"id":"wrk"}"#)).collect());
+    let options = Options {
+        caps,
+        held: true,
+        ..Options::default()
+    };
+    let telemetry = Telemetry::start_with(data.0.clone(), Consent::YES, urls(&origin), options);
+    assert!(telemetry.spool(Kind::Envelope, Headers::new(), b"crash".to_vec()));
+    telemetry.scan_reports(bugs, COMMIT.to_owned(), Archiver::default());
+    settle(&telemetry);
+    let mut waiting: Vec<Kind> = telemetry
+        .spool_folder()
+        .entries()
+        .iter()
+        .map(|e| e.kind)
+        .collect();
+    waiting.sort_unstable();
+    assert_eq!(waiting, [Kind::Envelope, Kind::Bundle]);
+
+    telemetry.release();
+    eventually("every report has a receipt", || {
+        receipts(&data.0).len() == ids.len()
+    });
+    let mut sent: Vec<String> = receipts(&data.0)
+        .into_iter()
+        .filter_map(|r| r.report)
+        .collect();
+    sent.sort_unstable();
+    assert_eq!(sent, ids);
+    // The crash report went first, and each bug report was posted once.
+    settle(&telemetry);
+    let paths: Vec<String> = requests.try_iter().map(|r| r.path).collect();
+    assert_eq!(paths.len(), 7);
+    assert!(paths[1..].iter().all(|path| path == "/bug-reports"));
+    assert_ne!(paths[0], "/bug-reports");
+}
+
+#[test]
+fn a_report_that_leaves_the_spool_without_a_receipt_is_tried_once_a_run() {
+    let data = data_dir();
+    let bugs = data.0.join("bugs");
+    write_report(&bugs, "20260401-120000-first");
+    write_report(&bugs, "20260401-120001-second");
+    let (origin, _requests) = stub(vec![]);
+    let (telemetry, _clock) = start(&data.0, Consent::YES, &origin);
+    // The sender drops a report whose commit is malformed and writes no receipt for it.
+    telemetry.scan_reports(bugs, "not-a-commit".to_owned(), Archiver::default());
+    eventually("both reports were tried", || {
+        telemetry.status().attempts == 2 && spooled(&telemetry) == 0
+    });
+    settle(&telemetry);
+    settle(&telemetry);
+    assert_eq!(telemetry.status().attempts, 2);
+    assert!(receipts(&data.0).is_empty());
 }
