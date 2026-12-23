@@ -4953,6 +4953,7 @@ share a writer.
 | `[train] defer_after_minutes`     | `120`; `30` live           | the repair window, counted from the first confirmed failure        |
 | `[train] switch_off_unattributed` | `false`; `true` live       | settle a failure no landing was attributed to when the window ends |
 | `[train] repair_after_verdicts`   | `false`; `true` live       | repair a generation only once it has every verdict                 |
+| `[train] repair_silent_minutes`   | `30`; `15` live            | silence after which a machine loses the train's repair it holds    |
 | `[train] verify_minutes`          | `0`; `30` live             | wall time for the checks a generation selects by value; 0 is all   |
 | `[train] deadline_minutes`        | `150`                      | minutes from the cut by which the train should promote; 0 is none  |
 | `[train] sweep_deferred`          | `false`; `true` live       | run the deferred checks at the shipped `master` (see below)        |
@@ -4994,17 +4995,18 @@ are preparing, verifying, repairing, promoting, reconciling and complete. A
 blocked train keeps its phase and records why. Every change to the head bumps
 the generation and invalidates the verdict. So does a change to the published
 policy, except one to the train's schedule alone (`interval_hours`,
-`repair_after_verdicts`, `defer_after_minutes`, `switch_off_unattributed`,
-`deadline_minutes` or `helpers`), which decides when trains are cut, when a
-repair starts, what happens when a repair window ends or the deadline passes,
-and which machines run portable batches, but not what a train must pass: the
-train keeps its generation, its evidence and any round in progress. A hub
-restart publishes the same policy again, which also keeps the generation. Every
-new generation after the cut is written to the train's journal with its cause:
-the operation that moved the head, the operator's or upkeep's recut and reason,
-the policy fields that changed, or the landing whose displaced catches the train
-must now pass. Release train 7 began generation 2 on an unchanged head at 2:56
-PM on December 17, 2026, and nothing recorded why.
+`repair_after_verdicts`, `repair_silent_minutes`, `defer_after_minutes`,
+`switch_off_unattributed`, `deadline_minutes` or `helpers`), which decides when
+trains are cut, when a repair starts or leaves a silent machine, what happens
+when a repair window ends or the deadline passes, and which machines run
+portable batches, but not what a train must pass: the train keeps its
+generation, its evidence and any round in progress. A hub restart publishes the
+same policy again, which also keeps the generation. Every new generation after
+the cut is written to the train's journal with its cause: the operation that
+moved the head, the operator's or upkeep's recut and reason, the policy fields
+that changed, or the landing whose displaced catches the train must now pass.
+Release train 7 began generation 2 on an unchanged head at 2:56 PM on December
+17, 2026, and nothing recorded why.
 
 ### The deadline
 
@@ -5453,6 +5455,19 @@ check.
 
 The verifier gives each train three hours per culprit search and reports the
 checks it has attributed even if time runs out before it finishes the rest.
+
+When the machine that holds a repair stops reporting, the hub releases the
+ticket after `repair_silent_minutes` without a heartbeat, provided that the
+ticket's pins, operating system, check families and needs let the cloud or
+another machine that is reporting take it. A repair that only the silent machine
+can take is released after 2 hours, like any other ticket. The comment names the
+machine, when it last reported and where any saved work is. If the machine was
+only off the network, its worker gets the ticket back when nobody took it
+meanwhile. Otherwise its work is saved and the worker ends, and the hub refuses
+its repair, because it accepts one only from the session that holds the ticket.
+On December 23, 2026 cygnus went silent at 8:05 AM Pacific with the repair of
+train 32, and the hub released it only at 8:36 AM, without telling cygnus when
+it came back a minute later.
 
 A confirmed broken build is reverted at once. Otherwise the repair window starts
 at the first confirmed failure, or with `repair_after_verdicts` when the
@@ -8450,11 +8465,14 @@ leased for nothing.
 - A worker that ends its turn while holding a ticket gets the instructions in
   [Headless workers](#headless-workers) without waiting for the stall check.
 - The hub releases the claims of a machine that has not reported for 2 hours,
-  with a comment on each ticket. When the machine reports again, a worker that
-  still holds its tree for one of those tickets gets the ticket back, for the
-  same session and tree, if nobody took, closed or changed it meanwhile.
-  Otherwise the daemon saves the tree's work on the ticket's saved branch, ends
-  the worker and says so on the ticket.
+  with a comment on each ticket. It releases the repair of the active release
+  train after 15 minutes (`[train] repair_silent_minutes`) if the cloud or
+  another machine that is reporting can take it, because the train waits for it
+  (see [Repairs, deferral and reverts](#repairs-deferral-and-reverts)). When the
+  machine reports again, a worker that still holds its tree for one of those
+  tickets gets the ticket back, for the same session and tree, if nobody took,
+  closed or changed it meanwhile. Otherwise the daemon saves the tree's work on
+  the ticket's saved branch, ends the worker and says so on the ticket.
 - The hub also releases a ticket that is in progress although no Ignite session
   or machine holds it, once it has not changed for 2 hours. Such a claim came
   from outside Ignite, such as a ticket imported in progress from the old

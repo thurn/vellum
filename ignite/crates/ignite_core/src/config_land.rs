@@ -193,6 +193,10 @@ pub struct Train {
     /// failures join it. A failed build check is still repaired at once. Off, the first failure
     /// a verifier reports starts the repair.
     pub repair_after_verdicts: bool,
+    /// The minutes the machine that holds a train's repair may go without a heartbeat before the
+    /// hub gives the repair to another machine or the cloud, provided one of them can take it.
+    /// Every other claim of a silent machine is released after two hours.
+    pub repair_silent_minutes: u32,
     /// The minutes from a train's cut by which it should have promoted. Each generation's
     /// selection spends no more of `verify_minutes` than is left before it. Past it, a generation
     /// forces only builds, protected checks, checks whose own file the train edits and checks that
@@ -227,6 +231,7 @@ impl Default for Train {
             switch_off_unattributed: false,
             verify_minutes: 0,
             repair_after_verdicts: false,
+            repair_silent_minutes: 30,
             deadline_minutes: 150,
             sweep_deferred: false,
             helpers: Vec::new(),
@@ -303,6 +308,12 @@ impl Config {
         if self.train.defer_after_minutes == 0 {
             return Err((
                 "train.defer_after_minutes".into(),
+                "must be above zero".into(),
+            ));
+        }
+        if self.train.repair_silent_minutes == 0 {
+            return Err((
+                "train.repair_silent_minutes".into(),
                 "must be above zero".into(),
             ));
         }

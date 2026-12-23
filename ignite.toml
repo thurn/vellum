@@ -506,6 +506,13 @@ deadline_minutes = 150
 # two more Rust failures then cost a repair and a full re-verification each. A failed build check
 # is still repaired at once. Off, the first failure starts the repair.
 repair_after_verdicts = true
+# A machine that stops reporting cannot give back the repair it holds, and the train waits for that
+# repair. After this many minutes without a heartbeat the hub offers the repair to another machine
+# or the cloud, if one can take it; a machine's other tickets wait two hours. At 8:05 AM Pacific on
+# 2026-12-23 cygnus went silent with the repair of train 32. The hub gave the repair back only at
+# 8:36 AM, while `master` was 8.5 hours behind `staging` and two machines had room for it. Shorter
+# than 15 would take repairs from a machine that is only restarting.
+repair_silent_minutes = 15
 # After a train promotes, each canonical verifier runs the listed checks that still have no
 # verdict at the shipped `master`, the check with the oldest newest result first, on capacity no
 # train is using, and files a regression for each failure without touching a train. A train's

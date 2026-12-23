@@ -97,6 +97,7 @@ mod train_finished;
 mod train_provisional;
 mod train_repairs;
 mod train_shipped;
+mod train_silent;
 mod train_stalls;
 mod train_unattributed;
 pub(crate) mod triage;

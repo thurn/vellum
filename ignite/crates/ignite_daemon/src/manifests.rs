@@ -370,6 +370,7 @@ fn restore_draining_train(ctx: &crate::server::Context, config: &mut Config) {
         defer_after_minutes: settings.defer_after_minutes,
         switch_off_unattributed: settings.switch_off_unattributed,
         repair_after_verdicts: settings.repair_after_verdicts,
+        repair_silent_minutes: settings.repair_silent_minutes,
         deadline_minutes: settings.deadline_minutes,
         helpers: settings.helpers,
         ..std::mem::take(&mut config.train)

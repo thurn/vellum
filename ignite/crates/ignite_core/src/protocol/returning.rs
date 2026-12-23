@@ -1,7 +1,8 @@
 //! A machine that comes back after the hub released its claims for silence.
 //!
 //! The hub releases every claim of a machine that has sent no heartbeat for two hours (upkeep's
-//! `offline` step), because a machine that is gone cannot release its own tickets. A machine
+//! `offline` step), and a release train's repair sooner (upkeep's `train_silent`), because a
+//! machine that is gone cannot release its own tickets. A machine
 //! that was only away (a reboot, a drive that stopped answering, a lid closed for the night)
 //! comes back with its CLI workers still in their trees. Each release records
 //! [`ReleasedOffline`] on the ticket under [`RELEASED_OFFLINE_KEY`], and every heartbeat lists

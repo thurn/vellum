@@ -6,7 +6,8 @@
 //! heartbeat is more than [`OFFLINE_SECONDS`] old. The ticket returns to the queue with a
 //! comment and a [`ReleasedOffline`] record of who held it. A daemon that comes back lists its
 //! workers' tickets in its heartbeat, and `returning` gives each one back to the same session if
-//! nobody else took or changed it meanwhile.
+//! nobody else took or changed it meanwhile. The repair of a release train is released sooner, by
+//! [`super::train_silent`].
 //!
 //! [`release_unheld`] gives back a ticket that is in progress although no Ignite session or
 //! machine holds it, once it has gone [`OFFLINE_SECONDS`] without a change. Such a ticket was
@@ -195,7 +196,7 @@ pub(super) fn give_back(tx: &mut Transaction, claim: Claim, now: Timestamp) -> R
 /// The [`ReleasedOffline`] record of a claim released at `now`, as ticket metadata. A claim
 /// with no session (or an ID that no longer parses) has no session to give the ticket back to,
 /// so it records nothing.
-fn released_record(
+pub(super) fn released_record(
     machine: &str,
     session: Option<&str>,
     tree: Option<&str>,
