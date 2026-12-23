@@ -9,6 +9,7 @@ use std::cell::Cell;
 use std::collections::BTreeMap;
 use std::io::Write;
 use std::path::PathBuf;
+use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::time::{Duration, Instant, SystemTime};
 
@@ -20,6 +21,15 @@ const WINDOW: Duration = Duration::from_secs(60);
 const PER_WINDOW: u32 = 5;
 /// The most messages counted at once, so that messages that all differ cannot grow the map.
 const COUNTED: usize = 256;
+
+/// How many times a relay has warned that it is rate-limiting this app.
+static RATE_LIMITS: AtomicU64 = AtomicU64::new(0);
+
+/// How many rate-limit warnings the relays have sent so far. A join that sees this rise was
+/// throttled. A relay warns at most once for each connection.
+pub(crate) fn rate_limits() -> u64 {
+    RATE_LIMITS.load(Ordering::Relaxed)
+}
 
 thread_local! {
     /// Whether this thread is inside [`LibraryLog`], so that something logged while a message
@@ -45,6 +55,10 @@ impl LibraryLog {
     fn write(&self, record: &log::Record) {
         let message = mask::mask(&record.args().to_string());
         let target = record.target();
+        // The text is the one `iroh_relay`'s `Status::RateLimited` displays.
+        if target.starts_with("iroh") && message.contains("relay is rate-limiting this endpoint") {
+            RATE_LIMITS.fetch_add(1, Ordering::Relaxed);
+        }
         if let Ok(mut file) = std::fs::OpenOptions::new()
             .create(true)
             .append(true)
@@ -190,6 +204,30 @@ mod tests {
             .into_iter()
             .map(|entry| (entry.message, entry.left_out))
             .collect()
+    }
+
+    #[test]
+    fn the_relays_rate_limit_warning_is_counted() {
+        let folder = tempfile::tempdir().expect("a folder");
+        let library = LibraryLog::new(folder.path().join("wgpu.log"));
+        let before = rate_limits();
+        for (target, message) in [
+            (
+                "iroh::socket",
+                "The relay is rate-limiting this endpoint; outbound",
+            ),
+            ("iroh::socket", "Relay server reports problem"),
+        ] {
+            log::Log::log(
+                &library,
+                &log::Record::builder()
+                    .level(log::Level::Warn)
+                    .target(target)
+                    .args(format_args!("{message}"))
+                    .build(),
+            );
+        }
+        assert_eq!(rate_limits() - before, 1);
     }
 
     #[test]

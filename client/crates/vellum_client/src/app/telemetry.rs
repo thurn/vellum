@@ -65,6 +65,7 @@ mod check;
 mod errors;
 mod frames;
 pub mod host;
+mod joins;
 mod matches;
 #[cfg(any(target_os = "macos", windows, target_os = "linux"))]
 mod native;
@@ -78,6 +79,7 @@ pub use errors::{ErrorCounts, Kind, write_code, write_failed};
 use errors::{Errors, WRITES, Writes, stall_code};
 pub use frames::Reason;
 use frames::{changed, tier_word};
+pub(crate) use joins::join_finished;
 use matches::{Heat, PendingMatch, StartedGame, game_finished_event};
 use reports::{build_commit, urls};
 pub use silence::AI_SILENT_AFTER;
@@ -309,6 +311,7 @@ impl Hooks {
             ..Self::off()
         };
         hooks.mark_running(consent.gameplay_logs);
+        joins::start(hooks.telemetry.as_ref());
         hooks
     }
 
