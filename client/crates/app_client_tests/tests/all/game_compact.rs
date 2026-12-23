@@ -193,10 +193,11 @@ fn the_pill_stands_on_the_middle_line_or_clear_of_the_stack() {
 
 #[test]
 fn stacked_buttons_stand_in_the_middle_band_when_a_permanent_lies_under_them() {
-    let size = (375.0, 647.0);
+    let size = (393.0, 759.0);
     let bands = window_bands(window(size.0, size.1)).unwrap();
     let mut client = compact(size.0, size.1);
-    client.handle(asked_with(&[], &["Relic", "Talisman"]));
+    // Six cards take a second row of the hand, which raises the buttons over the permanents.
+    client.handle(asked_holding(6, &[], &["Relic", "Talisman"]));
     let frame = client.frame(0);
     let cancel = edges(frame, find(frame, Role::Button, "Cancel"));
     let middle = f32::midpoint(cancel.1, cancel.3);
@@ -352,8 +353,15 @@ fn asked_over(stack: &[&str]) -> Input {
 /// The viewer paying a cost, with a hand of one card, the spells `stack` on the stack and the
 /// noncreature, nonland permanents `permanents` on their battlefield.
 fn asked_with(stack: &[&str], permanents: &[&str]) -> Input {
+    asked_holding(1, stack, permanents)
+}
+
+/// `asked_with`, with `hand` cards in the viewer's hand.
+fn asked_holding(hand: usize, stack: &[&str], permanents: &[&str]) -> Input {
     let mut view = ViewBuilder::new();
-    view.card(ZoneName::Hand, Side::YOU, "Island");
+    for _ in 0..hand {
+        view.card(ZoneName::Hand, Side::YOU, "Island");
+    }
     for name in stack {
         view.card(ZoneName::Stack, Side::YOU, name);
     }
