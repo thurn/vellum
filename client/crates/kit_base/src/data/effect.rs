@@ -232,6 +232,9 @@ pub struct Definition {
     /// Light over a keyed subject is drawn only while that subject appears in the frame.
     #[serde(default)]
     pub requires_visible_subject: bool,
+    /// Its light stays where the subject was as the run began, while the subject moves away.
+    #[serde(default)]
+    pub stays: bool,
     pub layers: Vec<Layer>,
 }
 

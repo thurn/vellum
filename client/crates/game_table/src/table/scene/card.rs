@@ -62,12 +62,13 @@ impl Table {
     /// `view` shows it, with its motion in `state`. `under_way` controls its shadow. Its face
     /// comes from `faces`, its back from layer
     /// `back`, and how it looks is changed by `dress`. `shown_view` is the view the table shows
-    /// before the script, whose face a `cover` shows until half way; `waiting` is `pressable`'s.
+    /// before the script, whose face a `cover` shows until half way, and with it come the X of a spell on the
+    /// stack and whether it was cast for its web-slinging cost; `waiting` is `pressable`'s.
     pub(super) fn write_card(
         &self,
         slot: usize,
         (object, shown, (under_way, mut state), (held_at, landed, left_stack)): Drawn<'_>,
-        (shown_view, faces, stack_x): (&PlayerView, &Faces, Option<u64>),
+        (shown_view, faces, (stack_x, web_slung)): (&PlayerView, &Faces, (Option<u64>, bool)),
         (back, dress, waiting): (u16, &Dress<'_>, bool),
         builder: &mut FrameBuilder,
     ) {
@@ -162,7 +163,7 @@ impl Table {
             builder.annotate(at, COPY_NOTE, really);
         }
         let on = self.badges_on(&look, band);
-        let note = (dress.badges).write((shown, listed, object.copies), &on, builder);
+        let note = (dress.badges).write((shown, listed, (object.copies, web_slung)), &on, builder);
         if let Some(note) = note {
             builder.annotate(at, FACE_NOTE, note);
         }

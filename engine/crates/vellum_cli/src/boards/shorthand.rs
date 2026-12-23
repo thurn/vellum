@@ -10,6 +10,7 @@ pub(super) const INSECT_TOKEN: &str = "Insect Token";
 pub(super) const MAP_TOKEN: &str = "Map Token";
 pub(super) const FISH_TOKEN: &str = "Fish Token";
 pub(super) const SAMURAI_TOKEN: &str = "Samurai Token";
+pub(super) const OCTOPUS_TOKEN: &str = "Octopus Token";
 pub(super) const TREASURE_TOKEN: &str = "Treasure Token";
 /// Jace, Vryn's Prodigy's back face.
 pub(super) const JACE_TELEPATH_UNBOUND: &str = "Jace, Telepath Unbound";

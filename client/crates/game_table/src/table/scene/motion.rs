@@ -1,7 +1,7 @@
 //! What moves on the table while a script plays (`Motion`), and when a card takes a step's
 //! record and resting place (`Turn`).
 
-use vellum_protocol::protocol::{ObjectId, ObjectView, PlayerView, StackItem, ZoneName};
+use vellum_protocol::protocol::{ObjectId, ObjectView, PaidCost, PlayerView, StackItem, ZoneName};
 use vellum_protocol::script::{Act, Fact};
 
 use super::Objects;
@@ -159,7 +159,20 @@ impl<'a> Motion<'a> {
     /// the view the script leads to carries one.
     #[must_use]
     pub fn stack_x_at(&self, slot: usize) -> Option<u64> {
-        let from_step = self.turns_for(slot).iter().rev().find_map(|turn| {
+        let from_step = self.spell_from_step(slot).and_then(|item| match item {
+            StackItem::Spell { x, .. } => Some(*x),
+            StackItem::Ability { .. } => None,
+        });
+        from_step.or_else(|| {
+            u16::try_from(slot)
+                .ok()
+                .and_then(|s| game_art::faces::stack_spell_x(self.view, ObjectId(s)))
+        })
+    }
+
+    /// The stack spell in `slot` as the script step that last told of it by this time says.
+    fn spell_from_step(&self, slot: usize) -> Option<&'a StackItem> {
+        self.turns_for(slot).iter().rev().find_map(|turn| {
             let RecordAt::Step { beat, index } = turn.record? else {
                 return None;
             };
@@ -173,23 +186,13 @@ impl<'a> Motion<'a> {
                 .act;
             match act {
                 Act::Fly {
-                    item: Some(StackItem::Spell { slot: s, x, .. }),
-                    ..
+                    item: Some(item), ..
                 }
                 | Act::Set {
-                    fact:
-                        Fact::Item {
-                            item: StackItem::Spell { slot: s, x, .. },
-                            ..
-                        },
-                } if usize::from(s.0) == slot => Some(*x),
+                    fact: Fact::Item { item, .. },
+                } if is_spell_in(item, slot) => Some(item),
                 _ => None,
             }
-        });
-        from_step.or_else(|| {
-            u16::try_from(slot)
-                .ok()
-                .and_then(|s| game_art::faces::stack_spell_x(self.view, ObjectId(s)))
         })
     }
 
@@ -218,6 +221,25 @@ impl<'a> Motion<'a> {
             .filter(|change| change.slot == slot)
             .map(|change| change.copies)
     }
+}
+
+/// Whether `item` is the spell whose card is in `slot`.
+fn is_spell_in(item: &StackItem, slot: usize) -> bool {
+    matches!(item, StackItem::Spell { slot: s, .. } if usize::from(s.0) == slot)
+}
+
+/// Whether the stack spell in `slot` was cast for its web-slinging cost: as the script says at
+/// the time of `motion`, or else as the view does.
+pub(super) fn web_slung(view: &PlayerView, motion: Option<Motion<'_>>, slot: usize) -> bool {
+    let item = motion
+        .and_then(|motion| motion.spell_from_step(slot))
+        .or_else(|| {
+            motion
+                .map_or(view, |motion| motion.view)
+                .stack_with_resolving()
+                .find(|item| is_spell_in(item, slot))
+        });
+    matches!(item, Some(StackItem::Spell { paid, .. }) if paid.contains(&PaidCost::WebSlinging))
 }
 
 impl super::Table {

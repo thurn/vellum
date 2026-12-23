@@ -1433,6 +1433,20 @@ restore the old behavior.
   44:53.5, 3SEgIYXJgdQ 44:58.5, tovCPHl-gOM 15:54.0, I3Te0m1bBFw 39:49.4,
   IEXcjBn3BXk 51:34.5, IEXcjBn3BXk 51:35.3, MnhyzykajXw 36:19.5, 5UHzpVvUkfI
   58:15, 3sEoP_s4DQE 46:55.5, EyXrltZ1IBE 34:26.5, IHPV6yRaFlk 56:44.3).
+- **Web-slinging.** As a web-slinging cost is paid, a white web is at once over
+  the tapped creature that is returned. The creature whitens and flies out of
+  the web to its owner's hand, and the web stays where the creature was until
+  its threads come apart, about a second later. A double-faced creature shows
+  its front face as it leaves. A token fades out under the web, and nothing
+  flies. The spell is on the stack before that, and wears a golden web badge in
+  its top-left corner until it leaves the stack. It is the same from both seats.
+  Baseline graphics have the glow of any other return to a hand in place of the
+  web. The spell is on the stack with a golden web badge at its top left while
+  the opponent's mana flies to it. Then the tapped Leyline Weaver turns white, a
+  web wider than the card appears around its middle within a few frames, and the
+  whole card flies up to its owner's hand in about 0.5 s. The web stays, partly
+  under the neighboring creature, and fades about 0.9 s after it appeared
+  (VXnx3DA7NkQ 23:54.2, VXnx3DA7NkQ 30:01.53).
 - **Whose turn it is and who must decide.** In the Enhanced tier the active
   player's life orb glows for the whole turn: a hot rim round the orb and a
   streak along its arms, orange on the viewer's orb and blue on the opponent's.
@@ -2926,7 +2940,7 @@ plays that timing. `just client check` checks the motion in a recording, and
   cast), stack-enter as it ends (opponent spell cast), stack-enter as it ends
   (exile to stack), settle as it ends (permanent resolves) (into the
   battlefield), stack-exit as it begins (permanent resolves), escape as it
-  begins (escape).
+  begins (escape), web as it begins (web-slinging return).
 - **appear.** A card comes to be at its place with no flight: a token, the
   opening hand, a card a look put in the graveyard, a permanent put into a
   library. Its row makes room in its delay, so it shows at a place already open.
@@ -2940,45 +2954,46 @@ plays that timing. `just client check` checks the motion in a recording, and
   as it begins (spell copy).
 - **vanish.** A card or an ability goes from where it is with no flight, and a
   card is at its new place as it is gone: destroyed, exiled, sacrificed,
-  countered, returned to a hand, or done resolving. Its step is its going alone;
-  what it left room for closes up after, as one move even where the going is a
-  cut, and where nothing does the next thing follows at once. A permanent that a
-  resolving spell or ability targets and destroys is first struck by a bolt in
-  that spell's colors, which flashes as it leaves the spell, flies to the
-  permanent on a low arc with a trail of sparks, and flashes on it as it lands;
-  the permanent then goes as a destroyed one does. A sweep dissolves the
-  affected permanents in place together. In a run of more than two abilities
-  resolving one after another, with no spell cast and no new step of the turn
-  between them, every step after the second resolution plays faster, a quarter
-  again faster with each resolution up to twice the usual pace (`chain`). A
-  destroyed permanent falls to ash in about 1 s, an exiled one becomes a vortex,
-  a sacrificed one flashes, and a returned one glows and is gone; none flies to
-  a pile or a hand. A countered spell crumbles on the stack. A resolved instant
-  darkens and dissolves there, or shrinks into its graveyard. A finished ability
-  is gone between two frames. A spell that targets and destroys a permanent
-  first fires a bolt in its colors from the stack: a flash on the spell, about
-  0.28 s of flight, and a white flash with sparks and licks of light on the
-  permanent, which then breaks up. Wrath of the Skies clears the affected cards
-  together after the energy payment. In a long run of resolutions the later ones
-  go quicker: a lone Glaring Fleshraker trigger takes about 2 s from the stack
-  to its damage, and each of ten storm copies of Tendrils of Agony in a row
-  about 1.2 to 1.5 s (RwKoGGUmw2k 27:36.4, IEXcjBn3BXk 22:25.4, 5UHzpVvUkfI
-  26:06.7, UrGalw_f35w 19:28.5, 3sEoP_s4DQE 24:49.4, I3Te0m1bBFw 39:50.0,
-  WQiYBv23buw 29:15.67, pE4XSNi-nZc 22:01.3, IHPV6yRaFlk 39:46.9, TbrYIs2juCw
-  20:07.67, Ho50lkx10Zc 40:50.3, FHDdnadkX70 12:00.0, 3SEgIYXJgdQ 18:25.0,
-  \_R14oAqrau4 4:32.0). Vellum: 395 ms, 260 ms after its cause, in place.
-  Effects: dissolve as it begins (but not mulligan), dissolve as it begins
-  (countered), death as it begins (countered), dissolve as it begins
-  (destroyed), death as it begins (destroyed), dissolve as it begins
-  (sacrificed), death as it begins (sacrificed), dim as it begins (resolved
-  instant or sorcery), blanch as it begins (exiled), warp as it begins (warped),
-  glow as it begins (bounced), bounce as it begins (bounced), stack-exit as it
-  begins (countered), stack-exit as it begins (resolved instant or sorcery),
-  crew as it begins (crew resolves), water-wave as it begins (waterbend
-  resolves), bolt-birth as it begins (destroyed by spell) (on the spell or
-  ability it comes from), bolt-hit as its bolt lands (destroyed by spell) (in
-  the colors of the spell or ability it comes from), dissolve as its bolt lands
-  (destroyed by spell), death as its bolt lands (destroyed by spell).
+  countered, returned to a hand (except for a web-slinging cost, which has a
+  flight), or done resolving. Its step is its going alone; what it left room for
+  closes up after, as one move even where the going is a cut, and where nothing
+  does the next thing follows at once. A permanent that a resolving spell or
+  ability targets and destroys is first struck by a bolt in that spell's colors,
+  which flashes as it leaves the spell, flies to the permanent on a low arc with
+  a trail of sparks, and flashes on it as it lands; the permanent then goes as a
+  destroyed one does. A sweep dissolves the affected permanents in place
+  together. In a run of more than two abilities resolving one after another,
+  with no spell cast and no new step of the turn between them, every step after
+  the second resolution plays faster, a quarter again faster with each
+  resolution up to twice the usual pace (`chain`). A destroyed permanent falls
+  to ash in about 1 s, an exiled one becomes a vortex, a sacrificed one flashes,
+  and a returned one glows and is gone; none flies to a pile or a hand. A
+  countered spell crumbles on the stack. A resolved instant darkens and
+  dissolves there, or shrinks into its graveyard. A finished ability is gone
+  between two frames. A spell that targets and destroys a permanent first fires
+  a bolt in its colors from the stack: a flash on the spell, about 0.28 s of
+  flight, and a white flash with sparks and licks of light on the permanent,
+  which then breaks up. Wrath of the Skies clears the affected cards together
+  after the energy payment. In a long run of resolutions the later ones go
+  quicker: a lone Glaring Fleshraker trigger takes about 2 s from the stack to
+  its damage, and each of ten storm copies of Tendrils of Agony in a row about
+  1.2 to 1.5 s (RwKoGGUmw2k 27:36.4, IEXcjBn3BXk 22:25.4, 5UHzpVvUkfI 26:06.7,
+  UrGalw_f35w 19:28.5, 3sEoP_s4DQE 24:49.4, I3Te0m1bBFw 39:50.0, WQiYBv23buw
+  29:15.67, pE4XSNi-nZc 22:01.3, IHPV6yRaFlk 39:46.9, TbrYIs2juCw 20:07.67,
+  Ho50lkx10Zc 40:50.3, FHDdnadkX70 12:00.0, 3SEgIYXJgdQ 18:25.0, \_R14oAqrau4
+  4:32.0). Vellum: 395 ms, 260 ms after its cause, in place. Effects: dissolve
+  as it begins (but not mulligan), dissolve as it begins (countered), death as
+  it begins (countered), dissolve as it begins (destroyed), death as it begins
+  (destroyed), dissolve as it begins (sacrificed), death as it begins
+  (sacrificed), dim as it begins (resolved instant or sorcery), blanch as it
+  begins (exiled), warp as it begins (warped), web as it begins (web-slinging
+  token), glow as it begins (bounced), bounce as it begins (bounced), stack-exit
+  as it begins (countered), stack-exit as it begins (resolved instant or
+  sorcery), crew as it begins (crew resolves), water-wave as it begins
+  (waterbend resolves), bolt-birth as it begins (destroyed by spell) (on the
+  spell or ability it comes from), bolt-hit as its bolt lands (destroyed by
+  spell) (in the colors of the spell or ability it comes from), dissolve as its
+  bolt lands (destroyed by spell), death as its bolt lands (destroyed by spell).
 - **emerge.** An ability lifts out of its source and goes on the stack: a small
   copy appears in the middle of its source and travels all but straight to the
   stack, sagging a little toward the middle of the table, and grows as it goes.
@@ -3245,6 +3260,13 @@ says what a player may do; an effect says what just happened, and is gone.
   Riddler as a dark vortex pulls it inward, then collapses into a bright
   white-violet horizontal flash in about one second (EyXrltZ1IBE 5:48.83).
   Vellum: linear.
+- **web.** A white web is thrown over a creature returned to its owner's hand
+  for a web-slinging cost, under a puff of white that clears at once. It stays
+  where the creature was while the card flies away, and its threads come apart
+  as it ends. Baseline has the orange burst and ring of any other return to a
+  hand. Drawn over its card. A web about twice as wide as the creature appears
+  around its middle within a few frames, with pale shafts of light, and fades
+  about 0.9 s later (VXnx3DA7NkQ 30:01.53). Vellum: 950 ms, linear.
 - **cover.** A dark cover lights up along warm cracks as a card changes faces.
   An orange border flares, a blue-violet ring expands, and sparks scatter as the
   cover clears. Baseline uses a light veil, a warm burst, and a violet ring.

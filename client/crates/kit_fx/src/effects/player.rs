@@ -300,8 +300,12 @@ fn upright_on(turned: Quat) -> Quat {
 /// The band a VFX layer draws in: `Band::Glows`, tested against the table's depth and bloomed,
 /// unless what it is on is moving or held. A card in motion is drawn after the glows and over
 /// them (`Band::MovingOpaque`), so a land turning as it taps would hide the middle of the burst
-/// on it; the decorations of cards in motion (`Band::Moving`) are drawn over it.
+/// on it; the decorations of cards in motion (`Band::Moving`) are drawn over it. Light that
+/// stays where its card was (`EffectRun::left_from`) is under the card as it flies away.
 fn vfx_band(run: &EffectRun, builder: &FrameBuilder<'_>) -> Band {
+    if run.left_from.is_some() {
+        return Band::Glows;
+    }
     let EffectTarget::Key(id) = run.on else {
         return Band::Glows;
     };

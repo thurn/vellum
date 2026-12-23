@@ -169,6 +169,8 @@ vfx_kinds! {
     /// Stones breaking out of the table round a subject: style 0 with a flash, where it lies, and
     /// style 1 where it settles.
     Earthbend = 63,
+    /// A white web that spreads round a surface, holds, and comes apart thread by thread.
+    Web = 64,
 }
 
 /// Visual palette and shimmer style for outline highlight VFX (`Vfx::HighlightShimmer` and

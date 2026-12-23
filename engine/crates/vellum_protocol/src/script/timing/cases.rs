@@ -143,6 +143,8 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
                 "opponent spell cast"
             }),
             (ZoneName::Exile, ZoneName::Stack) => Some("exile to stack"),
+            // Every other permanent returned to a hand vanishes and is at its new place at once.
+            (ZoneName::Battlefield, ZoneName::Hand) => Some("web-slinging return"),
             (ZoneName::Stack, ZoneName::Battlefield) => Some("permanent resolves"),
             (ZoneName::Battlefield, ZoneName::Battlefield) => {
                 let before = found.objects.get(&object.slot)?.attached_to;
@@ -283,6 +285,9 @@ pub fn case_of(act: &Act, found: &Table, beside: &[&Act]) -> Option<&'static str
                 _ => {}
             }
             match why {
+                Why::Effect if *from == ZoneName::Battlefield && web_slinging(found) => {
+                    Some("web-slinging token")
+                }
                 Why::Destroy | Why::StateBased => Some("destroyed"),
                 Why::Counter => Some("countered"),
                 Why::Resolve => Some("resolved instant or sorcery"),
@@ -489,6 +494,19 @@ fn is_negative_counter(counter: Counter) -> bool {
             | Counter::Stun
             | Counter::Trap
             | Counter::Void
+    )
+}
+
+/// Whether the top item of `table`'s stack is a spell cast for its web-slinging cost. The
+/// creature returned for that cost leaves while its spell is there
+/// ([CR 702.188a](https://yawgatog.com/resources/magic-rules/#R702188a): "“Web-slinging [cost]”
+/// means “You may cast this spell by paying [cost] and returning a tapped creature you control
+/// to its owner’s hand rather than paying its mana cost.”").
+#[must_use]
+pub fn web_slinging(table: &Table) -> bool {
+    matches!(
+        table.stack.last().map(|entry| &entry.item),
+        Some(StackItem::Spell { paid, .. }) if paid.contains(&PaidCost::WebSlinging)
     )
 }
 

@@ -68,6 +68,51 @@ pub mod scenarios {
                 ME.controls(OCTOPUS_TOKEN, 0),
                 ME.has_cards(Zone::Hand, 0),
             ]),
+        // The creature goes to its owner's hand, which is the opponent's for one that P0 took.
+        Scenario::new("a creature the opponent owns goes to their hand for web-slinging")
+            .interaction(&[Card::ControlMagic])
+            .battlefield(
+                P0,
+                &[Card::Island, Card::Island, Card::Island, Card::Island],
+            )
+            .battlefield(P0, &[Card::Plains])
+            .permanents(P1, &[Permanent::new(Card::GrizzlyBears).tapped()])
+            .hand(P0, &[SPIDER, Card::ControlMagic])
+            .actions(&[
+                ME.casts(Card::ControlMagic),
+                ME.targets(Card::GrizzlyBears),
+                Resolve,
+                Action::Cast {
+                    player: P0,
+                    card: SPIDER,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                Resolve,
+                ME.controls(SPIDER, 1),
+                ME.has_cards(Zone::Hand, 0),
+                THEM.has(Zone::Hand, Card::GrizzlyBears, 1),
+            ]),
+        // A transformed creature is its front face again in the hand.
+        Scenario::new("a transformed creature returned for web-slinging shows its front face")
+            .interaction(&[Card::DelverOfSecrets])
+            .battlefield(P0, &[Card::Plains])
+            .permanents(
+                P0,
+                &[Permanent::new(Card::DelverOfSecrets).transformed().tapped()],
+            )
+            .hand(P0, &[SPIDER])
+            .actions(&[
+                Action::Cast {
+                    player: P0,
+                    card: SPIDER,
+                    face: FaceIx::FRONT,
+                    costs: Castings::only(0),
+                },
+                Resolve,
+                ME.controls(SPIDER, 1),
+                ME.has(Zone::Hand, Card::DelverOfSecrets, 1),
+            ]),
         // Paying {W} by untapping the only tapped creature with its {Q} mana ability leaves
         // no tapped creature to return for web-slinging, so web-slinging is not offered.
         Scenario::new("untapping the only tapped creature for {W} cannot pay web-slinging")

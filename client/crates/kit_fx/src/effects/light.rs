@@ -7,6 +7,10 @@ use kit_base::data::effect::Effects;
 use kit_base::pose::Pose;
 use kit_frame::frame::{Draw, EffectTarget, FrameBuilder, NodeRef, Sprite, sprites};
 
+/// How far under the resting cards light on the table begins, in lifts: light is drawn one lift
+/// over its place, so this leaves it half a lift under a card that lies on the table.
+const UNDER: f32 = 1.5;
+
 /// Writes the table-space light layers. `reach_at` supplies the subject's current pose or
 /// its pose a given number of nanoseconds earlier.
 pub fn write(
@@ -32,7 +36,17 @@ pub fn write(
             .colors
             .or_else(|| Some(reach_at(run.tinted_by?, 0)?.colors));
         let half = builder.card() * 0.5;
-        let left_from = (run.left_from).map(|pose| Reach::plain(pose, half * pose.scale));
+        let left_from = (run.left_from).map(|mut pose| {
+            // Light that stays where a card was lies on the table once the card has left, so the
+            // cards that close up over the place cover it.
+            let there = reach_at(run.on, 0).is_some_and(|reach| {
+                reach.pose.opacity > 0.0 && reach.pose.position.abs_diff_eq(pose.position, 0.01)
+            });
+            if run.definition.stays && !there {
+                pose.position.z = -UNDER * effects.lift() * pose.scale;
+            }
+            Reach::plain(pose, half * pose.scale)
+        });
         player::write_light(
             run,
             colors,

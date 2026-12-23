@@ -516,6 +516,12 @@
       "at": "500ms",
       "shows": "card \"Petty Theft\" stack"
     },
+    "Web-slinging": {
+      "recording": "web-slinging",
+      "at": "step:3.0.0",
+      "still": false,
+      "shows": "card \"Spider-Man, Web-Slinger\" stack"
+    },
     "Counters and their names": {
       "recording": "the-one-ring/is-cast-tapped-twice-and-costs-life",
       "at": "end",

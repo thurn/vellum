@@ -4,7 +4,7 @@
 use super::Table;
 use super::build::Builder;
 use super::hear::{Cause, Copied};
-use super::{Act, Fact, Subject};
+use super::{Act, Fact, Subject, web_slinging};
 use crate::protocol::ObjectId;
 use crate::protocol::{
     Candidate, Counter, CounterView, Facing, GameEvent, ObjectView, PlayerView, Side, StackItem,
@@ -443,6 +443,11 @@ impl Builder<'_> {
         let goes = match from {
             ZoneName::Nowhere => false,
             _ if to == ZoneName::Stack || to == ZoneName::Battlefield => false,
+            // The creature a web-slinging cost returns flies to its owner's hand out of the web
+            // (UI Conventions, "Web-slinging"); any other permanent returned to a hand vanishes.
+            ZoneName::Battlefield if to == ZoneName::Hand => {
+                !(matches!(cause, Some(Subject::Player { .. })) && web_slinging(&self.table))
+            }
             ZoneName::Battlefield => !to_library,
             ZoneName::Stack => !own_spell_back,
             _ => still && to == ZoneName::Library,

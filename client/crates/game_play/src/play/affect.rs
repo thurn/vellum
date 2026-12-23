@@ -45,12 +45,20 @@ impl Playing {
         }
     }
 
-    /// Where the ability `run` plays on stood, if it leaves the stack as the run begins. A
-    /// finished ability is cut at once and its pose goes with the script, so a run that lasts
-    /// longer has to carry the place.
+    /// Where the light of `run` stays, if not on what it plays on. Light whose definition
+    /// `stays` keeps to the place a card set out from. A finished ability is cut at once and its
+    /// pose goes with the script, so a run that lasts longer has to carry the place.
     fn left_from(&self, run: &EffectRun) -> Option<Pose> {
-        let Some(Subject::Ability { id }) = game_table::effect::subject(run.on) else {
-            return None;
+        let id = match game_table::effect::subject(run.on)? {
+            Subject::Ability { id } => id,
+            Subject::Object { slot } if run.definition.stays => {
+                let track = self.compiled.tracks.get(usize::from(slot.0))?;
+                return Some(Pose {
+                    opacity: 1.0,
+                    ..track.pose_at(run.start)
+                });
+            }
+            _ => return None,
         };
         let pose = ability_track(&self.compiled.ability_tracks, id)?.pose_at(run.start);
         (pose.opacity <= 0.0).then_some(Pose {

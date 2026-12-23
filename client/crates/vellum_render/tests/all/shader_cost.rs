@@ -52,7 +52,7 @@ const ENHANCED_UNLIT_SHADERS: [&str; 8] = [
     "shade_box_shadow",
 ];
 /// The procedural Enhanced VFX functions, each with the name its counts go under.
-const VFX_MATERIALS: [(&str, &str); 63] = [
+const VFX_MATERIALS: [(&str, &str); 64] = [
     ("shade_attacker_chevron", "vfx_chevron"),
     ("shade_blocker_shield", "vfx_shield"),
     ("shade_line_ribbon", "vfx_line_ribbon"),
@@ -116,6 +116,7 @@ const VFX_MATERIALS: [(&str, &str); 63] = [
     ("shade_art_loading", "vfx_art_loading"),
     ("shade_water_ring", "vfx_water_ring"),
     ("shade_water_wave", "vfx_water_wave"),
+    ("shade_web", "vfx_web"),
 ];
 /// The FNV-1a hash of `src/shader.wgsl`'s bytes. The Baseline shader is frozen by the Enhanced
 /// tier, which reuses its functions and repeats its entry points; a deliberate change to it
