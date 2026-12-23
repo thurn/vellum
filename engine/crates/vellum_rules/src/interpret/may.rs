@@ -105,7 +105,7 @@ pub(super) fn instruction<L: Layout>(
             let onto = run.scene().objects(objects);
             if onto.sole().is_some() {
                 let damage = run.scene().count_amount(amount)?;
-                let damage = u16::try_from(damage.max(0)).unwrap_or(u16::MAX);
+                let damage = u16::try_from(damage).unwrap_or(u16::MAX);
                 (Prompt::new(Purpose::MayDamage).count(damage), onto)
             } else {
                 (MAY, Bitboard::EMPTY)
