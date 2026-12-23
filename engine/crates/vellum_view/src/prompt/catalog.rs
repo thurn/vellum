@@ -1,4 +1,5 @@
-//! The catalog shape: one entry of a list, chosen and then confirmed.
+//! The catalog shape: one entry of a list. A press on a color, basic land type or card type
+//! answers with it. In a longer list, a press chooses an entry and a button confirms it.
 //!
 //! A decision of the shape offers a number for each entry (`Opt::Number`, the entry's number
 //! in its catalog), and the prompt lists the entries in the decision's order under the names
@@ -35,6 +36,16 @@ pub struct Catalog {
 }
 
 impl Catalog {
+    /// Whether a press on an entry answers with it, so that the prompt has no confirm button.
+    /// Arena: `UrGalw_f35w` 45:18.5 (Mother of Runes' five colors, each taken at a click).
+    fn answers_at_a_press(&self) -> bool {
+        self.mana.is_some()
+            || matches!(
+                self.purpose,
+                Purpose::Color | Purpose::BasicLandType | Purpose::CardType
+            )
+    }
+
     /// The state the catalog prompt for `purpose` of `decision` opens in: nothing chosen.
     pub fn open<L: Layout>(table: &Table<'_, L>, decision: &DecisionView) -> Option<Catalog> {
         let purpose = table.record.purpose;
@@ -89,7 +100,7 @@ impl Catalog {
             ) => self.decline.map_or(Clicked::Same, |candidate| {
                 Clicked::Answers(Run::new(self.purpose, [Step::Index(candidate)]))
             }),
-            (Click::Entry { index }, _) if self.mana.is_some() => self
+            (Click::Entry { index }, _) if self.answers_at_a_press() => self
                 .entries
                 .get(usize::from(index))
                 .map_or(Clicked::Same, |&(_, candidate)| {
@@ -118,7 +129,7 @@ impl Catalog {
     pub fn show(&self, view: &mut PromptView) {
         view.marks.clear();
         view.buttons.clear();
-        if self.mana.is_none() {
+        if !self.answers_at_a_press() {
             let chosen = self.chosen.is_some();
             let label = counted(&self.confirm, usize::from(chosen), 0);
             view.buttons

@@ -454,8 +454,8 @@ fn each_seat_announces_damage_in_target_selection_order() {
 }
 
 /// An entry of a catalog, which no card asks yet, from a decision built here: a color. The
-/// decision offers a number for each entry; the prompt lists the colors by name, a click
-/// chooses one and the button confirms it.
+/// decision offers a number for each entry, the prompt lists the colors by name, and a click on
+/// one answers, so there is no button.
 #[test]
 fn a_color_is_chosen_from_its_catalog() {
     let (table, state) = position(&RECIPIENTS);
@@ -465,12 +465,7 @@ fn a_color_is_chosen_from_its_catalog() {
     assert_eq!(
         crate::common::english_view(held.view()),
         "catalog color: Choose Color\n\
-         catalog White | Blue | Black | Red | Green\n\
-         confirm(Submit 0)\n"
-    );
-    assert!(
-        matches!(held.click(&state, &table, Some(&d), CONFIRM), Clicked::Same),
-        "none chosen"
+         catalog White | Blue | Black | Red | Green\n"
     );
     assert!(matches!(
         held.click(&state, &table, Some(&d), Click::Entry { index: 5 }),
@@ -487,29 +482,9 @@ fn a_color_is_chosen_from_its_catalog() {
         ),
         Clicked::Same
     ));
-    assert!(matches!(
-        held.click(&state, &table, Some(&d), Click::Entry { index: 3 }),
-        Clicked::Changed
-    ));
-    assert_eq!(
-        crate::common::english_view(held.view()),
-        "catalog color: Choose Color\n\
-         catalog White | Blue | Black | Red* | Green\n\
-         confirm[Submit 1]*\n"
-    );
-    // Another entry takes its place.
-    assert!(matches!(
-        held.click(&state, &table, Some(&d), Click::Entry { index: 1 }),
-        Clicked::Changed
-    ));
-    assert_eq!(
-        crate::common::english_view(held.view()),
-        "catalog color: Choose Color\n\
-         catalog White | Blue* | Black | Red | Green\n\
-         confirm[Submit 1]*\n"
-    );
-    let Clicked::Answers(mut run) = held.click(&state, &table, Some(&d), CONFIRM) else {
-        panic!("the button answers");
+    let Clicked::Answers(mut run) = held.click(&state, &table, Some(&d), Click::Entry { index: 1 })
+    else {
+        panic!("the entry answers");
     };
     assert_eq!(run.answer(&state, &d), Some(Choice(1)), "blue");
     assert_eq!(run.rest(), None, "one pick");

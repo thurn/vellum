@@ -7,7 +7,7 @@
 
 use glam::Vec2;
 use vellum_messages::Msg;
-use vellum_protocol::prompt::{Click, PromptButton, PromptView, Purpose, ShapeBody};
+use vellum_protocol::prompt::{Click, PromptView, Purpose, ShapeBody};
 
 use super::{Catalog, FIELD, Message, State, is_searchable, matching};
 use crate::hud::HudIn;
@@ -44,7 +44,7 @@ pub(super) fn view(state: &State, prompt: &PromptView, input: &HudIn, bar: Eleme
         let catalog = if is_searchable(prompt) {
             searchable_panel(state, &entries, *chosen, input)
         } else if !about.is_empty() {
-            types_row(prompt, &entries, *chosen, input)
+            types_row(&entries, prompt.purpose, *chosen, input)
         } else {
             entries_column(&entries, prompt.purpose, *chosen, input, &bar)
         };
@@ -265,9 +265,9 @@ impl TileWidth {
 impl TypesRow {
     /// The row for `entries`. A phone held upright is too narrow for one line, so its row has
     /// two. A phone held sideways has the prompt's words right under its cards, so its row lies
-    /// beside the confirm button, under the viewer's life total, with tiles as wide as their
-    /// words need, on two lines where one can't hold the words at a readable size.
-    fn new(prompt: &PromptView, entries: &[String], input: &HudIn) -> Self {
+    /// across the strip under the viewer's life total, with tiles as wide as their words need, on
+    /// two lines where one can't hold the words at a readable size.
+    fn new(entries: &[String], input: &HudIn) -> Self {
         let window = input.window.size;
         let safe = input.window.safe_area;
         let (tray, _) = input.profile.tray().on_window(window);
@@ -313,13 +313,7 @@ impl TypesRow {
                 tile: even(width, half),
             };
         };
-        let label = |button: &PromptButton| {
-            let words = input.words.format(&button.label);
-            metrics.text_width(&words, metrics.button_text * input.font_scale)
-                + 2.0 * metrics.button_padding
-        };
-        let confirm = (prompt.buttons.iter().map(label)).fold(metrics.button_min_width, f32::max);
-        let width = dock.right() - confirm - space::S - x;
+        let width = dock.right() - x;
         let padding = space::L;
         // The width each letter of the fullest line can have, on lines of `columns` tiles.
         let letter = |columns: usize| {
@@ -367,26 +361,21 @@ pub(in crate::prompts) fn types_area(prompt: &PromptView, input: &HudIn) -> Opti
     let entries: Vec<String> = (entries.iter())
         .map(|entry| input.words.format(entry))
         .collect();
-    Some(TypesRow::new(prompt, &entries, input).area)
+    Some(TypesRow::new(&entries, input).area)
 }
 
 /// The card types or basic land types as one row of tiles under the cards the prompt holds up
 /// (`ShapeBody::Catalog::about`), laid out by [`TypesRow`].
-fn types_row(
-    prompt: &PromptView,
-    entries: &[String],
-    chosen: Option<u16>,
-    input: &HudIn,
-) -> Element {
+fn types_row(entries: &[String], purpose: Purpose, chosen: Option<u16>, input: &HudIn) -> Element {
     let small = input.profile.data().hud.floating_prompt.is_some();
     let TypesRow {
         area,
         columns,
         tile,
-    } = TypesRow::new(prompt, entries, input);
+    } = TypesRow::new(entries, input);
     let mut tiles = (entries.iter().enumerate()).map(|(index, words)| {
         let index = u16::try_from(index).unwrap_or(u16::MAX);
-        let icon = icon(prompt.purpose, words);
+        let icon = icon(purpose, words);
         type_tile(
             words,
             icon,

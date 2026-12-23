@@ -874,13 +874,15 @@ restore the old behavior.
   One "Done" button under the fan shows no count. The spell's card stays at the
   right edge (XQi0k3X_Zu0 4:39.0, XQi0k3X_Zu0 4:41.0, XQi0k3X_Zu0 5:40.0).
 - **Choosing from a list.** The entries stand in a column over the shaded table.
-  A press lights an entry and "Submit 1" answers with it. A choice of color for
-  a card effect keeps this column. A card-name choice opens a framed panel with
-  a "Filter..." search field above the scrolling list. A choice of mana uses the
-  wheel. Mother of Runes' color: Choose One over Choose Color, and White, Blue,
-  Black, Red and Green in a column, each taken at a click. Pithing Needle's card
-  name: (Pithing Needle) Choose a card name. over a framed list with a Filter...
-  search field and Done (UrGalw_f35w 45:18.5, xc8o0M3H124 8:47.0).
+  A press on a color, a basic land type or a card type answers with it, and the
+  list has no Submit button. In any other list a press lights an entry and
+  "Submit 1" answers with it. A choice of color for a card effect keeps this
+  column. A card-name choice opens a framed panel with a "Filter..." search
+  field above the scrolling list. A choice of mana uses the wheel. Mother of
+  Runes' color: Choose One over Choose Color, and White, Blue, Black, Red and
+  Green in a column, each taken at a click. Pithing Needle's card name: (Pithing
+  Needle) Choose a card name. over a framed list with a Filter... search field
+  and Done (UrGalw_f35w 45:18.5, xc8o0M3H124 8:47.0).
 - **Choosing from a revealed hand.** The player choosing sees the whole hand in
   a fan with the resolving spell or ability beside it. Cards they can choose are
   outlined. The other cards are dimmed and can still be inspected. The player

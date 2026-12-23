@@ -2014,7 +2014,7 @@
     {
       "kind": "settled",
       "name": "Choosing from a list",
-      "rule": "The entries stand in a column over the shaded table. A press lights an entry and \"Submit 1\" answers with it. A choice of color for a card effect keeps this column. A card-name choice opens a framed panel with a \"Filter...\" search field above the scrolling list. A choice of mana uses the wheel.",
+      "rule": "The entries stand in a column over the shaded table. A press on a color, a basic land type or a card type answers with it, and the list has no Submit button. In any other list a press lights an entry and \"Submit 1\" answers with it. A choice of color for a card effect keeps this column. A card-name choice opens a framed panel with a \"Filter...\" search field above the scrolling list. A choice of mana uses the wheel.",
       "arena": {
         "does": "Mother of Runes' color: Choose One over Choose Color, and White, Blue, Black, Red and Green in a column, each taken at a click. Pithing Needle's card name: (Pithing Needle) Choose a card name. over a framed list with a Filter... search field and Done.",
         "evidence": [

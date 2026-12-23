@@ -1786,7 +1786,7 @@
       "board": "shape-stand",
       "prop": "color",
       "until": "first priority decision for seat 0",
-      "clicks": ["entry 3", "entry 1", "press confirm"]
+      "clicks": ["entry 1"]
     },
     {
       "name": "shape-catalog-theirs",
