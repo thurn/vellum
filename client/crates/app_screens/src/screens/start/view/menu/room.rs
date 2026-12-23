@@ -24,13 +24,18 @@ const SEAT_NAMES: [&str; 6] = ["seat 1", "seat 2", "seat 3", "seat 4", "seat 5",
 const DISCONNECTED_OPACITY: f32 = 0.5;
 
 /// Only the roster scrolls while the host gathers players. Start stays in the card footer.
+///
+/// Between the game's start and its first view (`State::dealing`), the card keeps the layout it
+/// had while gathering, with its controls disabled, so nothing moves before the table appears.
+/// Only a player who comes back to the page during the game is offered a return to it.
 pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Option<Element>) {
     let words = input.words;
     let Some(room) = &state.multiplayer.room else {
         return (card.body(), None);
     };
     let host = room.you == 0;
-    let gathering = room.state == RoomState::Gathering;
+    let dealing = state.dealing();
+    let gathering = room.state == RoomState::Gathering || dealing;
     let mut body = card.body().gap(space::L);
     let open = room
         .seats
@@ -39,7 +44,8 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
     for (index, seat) in room.seats.iter().enumerate() {
         let at = u8::try_from(index).unwrap_or(u8::MAX);
         let panel = if at == room.you && gathering {
-            own_seat(card, input, room, seat, state.open == Some(Side::Own))
+            let open = state.open == Some(Side::Own) && !dealing;
+            own_seat(card, input, room, seat, open)
         } else {
             let player = seat_row(input, room, (at, seat), host && gathering);
             if gathering && host && Some(index) == open {
@@ -63,7 +69,12 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
         }
     }
     let mut footer = None;
-    let action = match (&room.state, host) {
+    let shown = if dealing {
+        &RoomState::Gathering
+    } else {
+        &room.state
+    };
+    let action = match (shown, host) {
         (RoomState::Gathering, true) => {
             let start = card
                 .primary_button(&words.format(&Msg::screen_start()))
@@ -92,7 +103,20 @@ pub(super) fn view(card: Card, state: &State, input: &Inputs) -> (Element, Optio
         (RoomState::Over, false) => None,
     };
     let body = body.children(action);
-    (body, footer)
+    if dealing {
+        (disabled(body), footer.map(disabled))
+    } else {
+        (body, footer)
+    }
+}
+
+/// `element` with every button, toggle and field in it disabled.
+fn disabled(mut element: Element) -> Element {
+    if element.press.is_some() || element.field.is_some() {
+        element.enabled = false;
+    }
+    element.children = element.children.into_iter().map(disabled).collect();
+    element
 }
 
 fn invite_button(card: Card, state: &State, input: &Inputs, room: &RoomView) -> Element {
