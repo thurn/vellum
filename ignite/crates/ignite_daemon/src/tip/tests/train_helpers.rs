@@ -199,3 +199,28 @@ fn a_generation_whose_helper_found_a_failure_reaches_repairing_after_one_round()
         "{runs:?}"
     );
 }
+
+/// A helper's run can change its checks' input hashes, and its results are then stored under
+/// hashes the owner did not list. The owner lists the families again and takes them.
+#[test]
+fn the_owner_takes_a_helpers_pass_stored_under_a_new_input_hash() {
+    let (fleet, helper) = fleet(true);
+    let tip = commit(CUT);
+    let rehashed = vec![portable("alpha", 'c'), portable("beta", 'd')];
+    let (work, at, new) = (fleet.world.work.clone(), tip, rehashed.clone());
+    when_the_owner_starts(&fleet, &helper, move |verifier, ctx| {
+        work.set_checks(&at, new.clone());
+        let (_, outcome) = verifier.round(ctx, 0).unwrap().unwrap();
+        assert_eq!(outcome, TipOutcome::TrainChecked);
+    });
+    assert_eq!(owner_round(&fleet), TipOutcome::TrainChecked);
+    let record = fleet.active();
+    assert_eq!(record.phase, Phase::Promoting);
+    let evidence = journal::evidence(&fleet.db.lock().unwrap(), &record.pin).unwrap();
+    let keys: HashSet<_> = rehashed.into_iter().map(|check| check.key).collect();
+    assert_eq!(
+        evidence[0].passed.iter().cloned().collect::<HashSet<_>>(),
+        keys
+    );
+    assert_eq!(runners(&fleet).len(), 2, "each check runs once");
+}

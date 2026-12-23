@@ -224,3 +224,74 @@ fn a_failure_reaches_the_hub_and_files_its_repair_before_the_round_ends() {
     let evidence = journal::evidence(&fleet.db.lock().unwrap(), &record.pin).unwrap();
     assert_eq!(evidence[0].failed.len(), 2, "{evidence:?}");
 }
+
+/// A test's input hash covers the files its last run opened, so a run that opens other files
+/// stores its result under a new hash. On release train 31 the first round threw away 1,102 such
+/// verdicts. The next round listed the new hashes and found every pass, but the one failure had
+/// to run again, and the generation waited 70 minutes for it.
+#[test]
+fn a_run_that_changes_its_own_input_hash_settles_the_generation_in_that_round() {
+    for failing in [false, true] {
+        let mut fleet = Fleet::new();
+        for ctx in [&mut fleet.linux, &mut fleet.windows] {
+            ctx.config.train.repair_after_verdicts = true;
+        }
+        {
+            let mut policy = Policy::from_config(&fleet.linux.config);
+            policy.train_platforms = [Os::Linux].into();
+            candidate_round::publish(&fleet.db.lock().unwrap(), &policy).unwrap();
+        }
+        fleet.receipts();
+        let tip = commit(CUT);
+        let listed = vec![
+            family_check("unit", "fixed"),
+            family_check("unit", "moved"),
+            family_check("unit", "other"),
+        ];
+        let mut rehashed = listed.clone();
+        for check in &mut rehashed[1..] {
+            check.key.hash = "c".repeat(64).parse().unwrap();
+        }
+        fleet.world.work.set_checks(&tip, listed.clone());
+        if failing {
+            fleet
+                .world
+                .work
+                .set_outcome(&tip, &rehashed[1].check, Outcome::Fail);
+        }
+        // From the moment the checks run, the head lists them under what they opened.
+        let (work, at, new) = (fleet.world.work.clone(), tip.clone(), rehashed.clone());
+        let hook: fake::BeforeBatches = Arc::new(move || work.set_checks(&at, new.clone()));
+        fleet
+            .world
+            .work
+            .on_family_run
+            .lock()
+            .unwrap()
+            .insert((tip.clone(), "unit".into()), hook);
+
+        let outcome = fleet.recover();
+        let phase = if failing {
+            assert!(matches!(outcome, TipOutcome::Failed { .. }), "{outcome:?}");
+            Phase::Repairing
+        } else {
+            assert_eq!(outcome, TipOutcome::TrainChecked);
+            Phase::Promoting
+        };
+        let record = fleet.active();
+        assert_eq!(record.phase, phase);
+        let evidence = journal::evidence(&fleet.db.lock().unwrap(), &record.pin).unwrap();
+        let keys: Vec<_> = rehashed.iter().map(|check| check.key.clone()).collect();
+        assert_eq!(evidence[0].required, keys);
+        let failed = if failing { &keys[1..2] } else { &[] };
+        assert_eq!(evidence[0].failed, failed);
+        let ran: Vec<_> = fleet
+            .world
+            .work
+            .runs()
+            .into_iter()
+            .flat_map(|run| run.2)
+            .collect();
+        assert_eq!(ran.len(), listed.len(), "each check runs once: {ran:?}");
+    }
+}

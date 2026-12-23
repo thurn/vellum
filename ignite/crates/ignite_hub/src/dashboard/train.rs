@@ -308,6 +308,9 @@ fn round_hover(round: &RoundOutcome) -> String {
     if let Some(error) = &round.error {
         text.push_str(&format!(". Error: {error}"));
     }
+    if let Some(waiting) = &round.waiting {
+        text.push_str(&format!(". Waits for {waiting}"));
+    }
     text
 }
 
@@ -327,7 +330,11 @@ fn rounds_table(rounds: &[RoundOutcome]) -> String {
                 round.ran.to_string(),
                 round.cached.to_string(),
                 round.verdicts.to_string(),
-                round.error.as_deref().map_or_else(|| c::muted("ok"), esc),
+                match (&round.error, &round.waiting) {
+                    (Some(error), _) => esc(error),
+                    (None, Some(waiting)) => esc(&format!("waits for {waiting}")),
+                    (None, None) => c::muted("ok"),
+                },
             ]
         })
         .collect();

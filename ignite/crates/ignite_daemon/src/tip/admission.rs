@@ -450,6 +450,10 @@ impl TipVerifier {
             ))
         })?;
         let keep = reply.admitted;
+        eprintln!(
+            "ignite: the hub admitted {keep} of {} checks at {tip}: {reason}",
+            asked.len()
+        );
         plan.queued
             .truncate(keep.saturating_sub(plan.recheck.len()));
         plan.recheck.truncate(keep);

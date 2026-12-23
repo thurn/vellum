@@ -748,6 +748,7 @@ fn coverage_reports_the_release_train_instead_of_the_idle_candidate() {
             cached: 0,
             verdicts: 0,
             error: Some("cannot list <family>".into()),
+            waiting: None,
         },
     )
     .unwrap();

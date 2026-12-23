@@ -95,6 +95,18 @@ fn zero_run_train_round_backs_off_while_repair_is_open() {
     let second = verifier.round(&fleet.linux, 0).unwrap().unwrap();
     assert!(matches!(second.1, TipOutcome::Waiting { .. }), "{second:?}");
     assert_eq!(fleet.world.work.runs().len(), runs_before);
+    let recorded: String = fleet
+        .db
+        .lock()
+        .unwrap()
+        .query_row(
+            "SELECT json_extract(outcome_json, '$.waiting') FROM train_round_log
+             ORDER BY ended_at DESC LIMIT 1",
+            [],
+            |row| row.get(0),
+        )
+        .unwrap();
+    assert_eq!(recorded, "listings of [other]; checks of []");
 
     // Immediately after the 0-run round, the verifier backs off instead of selecting the pin again.
     assert_eq!(verifier.next_candidate(&fleet.linux).unwrap(), None);

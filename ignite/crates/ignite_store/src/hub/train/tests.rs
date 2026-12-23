@@ -346,6 +346,7 @@ fn only_new_verdicts_advance_train_progress_even_when_rounds_retry_or_relist() {
         cached: 0,
         verdicts: 0,
         error: Some("listing failed".into()),
+        waiting: None,
     };
     write(&mut conn, |tx| save_round(tx, &error)).unwrap();
     let first = progress(&conn, at(1.));
@@ -374,6 +375,7 @@ fn only_new_verdicts_advance_train_progress_even_when_rounds_retry_or_relist() {
         ran: 1,
         verdicts: 1,
         error: None,
+        waiting: None,
         ..error.clone()
     };
     write(&mut conn, |tx| {

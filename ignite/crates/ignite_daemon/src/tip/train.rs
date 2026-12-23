@@ -167,6 +167,12 @@ impl TipVerifier {
             cached: tally.cached,
             verdicts: tally.train_verdicts,
             error: result.as_ref().err().map(ToString::to_string),
+            waiting: match result {
+                Ok(TipOutcome::Waiting { checks, .. }) => {
+                    Some(super::machines::waiting_summary(checks))
+                }
+                _ => None,
+            },
         };
         if let Err(error) = send(ctx, Action::Round(round)) {
             eprintln!("ignite: could not report train verification round: {error}");
@@ -790,7 +796,7 @@ impl TipVerifier {
             slices::Slices {
                 base,
                 tip,
-                checks: &checks,
+                checks,
                 cached,
                 repairs: &repairs,
                 unlisted: waiting,

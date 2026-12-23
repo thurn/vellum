@@ -5088,8 +5088,15 @@ stored failure or a check no machine ran (its helper still holds the batch, or
 went offline holding it) runs again there once. Train 8's first generation
 needed three more rounds, 32 minutes in all, to find the helpers' results and
 confirm their failures, each round listing every family again for a few checks.
-A helper is not in the roster, so it never stalls a train. `helpers = []` leaves
-each portable family to its owner alone.
+A test that opened other files than on its last run stores its result under a
+new input hash (see [Observed inputs](#observed-inputs)). The round lists the
+families of such checks again at the same head, gives each obligation the hash
+the head now lists, takes the verdict stored under it, and reports the evidence
+as a relisting. Train 31's first round threw away 1,102 such verdicts, and its
+first generation then waited 70 minutes for one of them. A round that ends
+without every verdict records what it waits for, which the train's page shows
+beside the round. A helper is not in the roster, so it never stalls a train.
+`helpers = []` leaves each portable family to its owner alone.
 
 A platform that still owes verdicts and has gained none for 30 minutes, counted
 from the start of the generation when it has gained none at all, is stalled.

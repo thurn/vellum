@@ -24,14 +24,14 @@ use super::super::families::RunPhase;
 use super::super::run_plan::{RunPlan, exclusive_resources};
 use super::super::verify::count;
 use super::super::{BatchTarget, BatchTree, TipCheck, TipRun, TipVerifier, cache, meter};
-use super::{incomplete, require_running, send};
+use super::{incomplete, require_running, send, settle};
 use crate::server::Context;
 
 /// What a train round runs: the generation's listed checks and what it knows about them.
 pub(super) struct Slices<'a> {
     pub base: &'a Commit,
     pub tip: &'a Commit,
-    pub checks: &'a [TipCheck],
+    pub checks: Vec<TipCheck>,
     pub cached: Vec<Option<CachedResult>>,
     pub repairs: &'a BTreeMap<CheckName, BuildRepair>,
     /// The families that could not be listed, which wait whatever the round runs.
@@ -52,7 +52,7 @@ impl TipVerifier {
         let Slices {
             base,
             tip,
-            checks,
+            mut checks,
             mut cached,
             repairs,
             unlisted,
@@ -99,12 +99,13 @@ impl TipVerifier {
             }
             tally.phases.since(ctx, "planning", planning);
             let running = ctx.clock.now();
-            self.run_slice(ctx, tip, &plan, &mut verdicts, &mut ran, tally)?;
+            let rekeyed = self.run_slice(ctx, tip, &plan, &mut verdicts, &mut ran, tally)?;
             drop(plan);
+            self.rekey_train(&rekeyed, &mut checks, evidence, &mut verdicts);
             tally.phases.since(ctx, "running", running);
             let recording = ctx.clock.now();
-            self.restore_builds(ctx, tip, checks, repairs, &verdicts)?;
-            self.note_incomplete(ctx, tip, checks, &verdicts, true);
+            self.restore_builds(ctx, tip, &checks, repairs, &verdicts)?;
+            self.note_incomplete(ctx, tip, &checks, &verdicts, true);
             let pending: Vec<&TipCheck> = checks
                 .iter()
                 .filter(|c| !settled.contains(&c.key))
@@ -141,12 +142,13 @@ impl TipVerifier {
             // Other machines may have stored results meanwhile, such as helpers running the
             // train's portable batches. Only the keys still without a verdict are looked up.
             let looking = ctx.clock.now();
-            cached = cache::lookup_except(ctx, checks, &settled)?;
+            cached = cache::lookup_except(ctx, &checks, &settled)?;
             tally.phases.since(ctx, "cache lookups", looking);
         }
     }
 
-    /// Runs the checks `plan` admitted and adds the verdicts of their runs to `verdicts`.
+    /// Runs the checks `plan` admitted and adds the verdicts of their runs to `verdicts`. Returns
+    /// the checks the head now lists under another input hash.
     fn run_slice(
         &mut self,
         ctx: &Context,
@@ -155,7 +157,7 @@ impl TipVerifier {
         verdicts: &mut HashMap<ResultKey, TipRun>,
         ran: &mut usize,
         tally: &mut meter::Tally,
-    ) -> Result<()> {
+    ) -> Result<settle::Rekeyed> {
         require_running()?;
         self.require_machine_on()?;
         let exclusive = exclusive_resources(ctx, &self.host, self.work.as_ref());
@@ -192,10 +194,10 @@ impl TipVerifier {
         *ran += runs.len();
         tally.ran = count(*ran);
         let admitted = || plan.recheck.iter().chain(&plan.queued).copied();
-        super::settle::accept(runs, admitted(), verdicts);
-        *ran += self.settle_train(ctx, tip, admitted(), verdicts, tally)?;
+        let (again, rekeyed) = self.settle_train(ctx, tip, admitted(), runs, verdicts, tally)?;
+        *ran += again;
         tally.ran = count(*ran);
-        Ok(())
+        Ok(rekeyed)
     }
 
     /// Runs exclusive-resource rechecks alongside independent admitted work in one shared tree,
@@ -287,10 +289,12 @@ impl TipVerifier {
     }
 
     /// Reports the evidence so far under the round's lease, which settles its slice at the hub.
-    fn report_slice(&mut self, ctx: &Context, evidence: &Evidence) -> Result<()> {
-        let attempt = self.train.as_mut().expect("claimed train");
+    fn report_slice(&self, ctx: &Context, evidence: &Evidence) -> Result<()> {
+        let attempt = self.train.as_ref().expect("claimed train");
+        // A round that relisted reports every slice as a relisting: a timed post that failed
+        // before this report may still add one of the replaced obligations after it.
         let relisted = attempt.relisted;
-        attempt.claim.clone().with_lease(ctx, |lease| {
+        attempt.claim.with_lease(ctx, |lease| {
             send(
                 ctx,
                 Action::Evidence {
@@ -300,8 +304,6 @@ impl TipVerifier {
                 },
             )
         })?;
-        // The hub has replaced the obligations, so later reports of this round only add verdicts.
-        attempt.relisted = false;
         Ok(())
     }
 }

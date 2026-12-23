@@ -93,6 +93,7 @@ fn seeded_with(deadline: Option<u32>) -> Connection {
             cached: 1,
             verdicts: 2,
             error: None,
+            waiting: None,
         };
         train::save_round(tx, &round(10., 20.))?;
         train::save_evidence(

@@ -279,6 +279,9 @@ pub struct RoundOutcome {
     pub cached: u32,
     pub verdicts: usize,
     pub error: Option<String>,
+    /// What a round that ended without every verdict still waits for, by family.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting: Option<String>,
 }
 
 /// An operator's remedy for a train that cannot make progress by itself. Each one replaces a

@@ -110,6 +110,7 @@ fn round(pin: &Pin, start: f64, end: f64) -> RoundOutcome {
         cached: 0,
         verdicts: 2,
         error: None,
+        waiting: None,
     }
 }
 

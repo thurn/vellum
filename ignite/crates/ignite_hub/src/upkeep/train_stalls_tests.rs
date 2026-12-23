@@ -158,6 +158,7 @@ fn failed_round(conn: &mut Connection, pin: &Pin, now: Timestamp) {
                 cached: 0,
                 verdicts: 0,
                 error: Some(ERROR.into()),
+                waiting: None,
             },
         )
         .unwrap();
@@ -249,6 +250,7 @@ fn a_round_still_running_after_a_gain_is_not_a_stall() {
                 cached: 0,
                 verdicts: 1,
                 error: None,
+                waiting: None,
             },
         )
         .unwrap();

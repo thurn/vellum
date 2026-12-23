@@ -210,7 +210,7 @@ fn a_failure_does_not_stop_an_independent_family_and_incomplete_work_retries() {
 }
 
 #[test]
-fn an_ordinary_run_with_different_inputs_does_not_supply_the_listed_pass() {
+fn a_run_with_inputs_the_head_does_not_list_is_run_again() {
     let fleet = setup(true);
     let world = &fleet.world;
     let db = &fleet.db;
@@ -225,14 +225,21 @@ fn an_ordinary_run_with_different_inputs_does_not_supply_the_listed_pass() {
             work.set_checks(&tip, vec![check("changes", 'b')]);
         }),
     );
+    // The run named other inputs than the head's, as in a tree whose files were changed: each
+    // listing of the head still gives the original key.
+    let (work, tip, listed) = (world.work.clone(), pin.head.clone(), original.clone());
+    *world.work.before_listing.lock().unwrap() = Some(Box::new(move |_| {
+        work.set_checks(&tip, vec![listed.clone()]);
+    }));
     let result = fleet.local().verify(&fleet.linux, &pin.head).unwrap();
-    assert!(matches!(result, TipOutcome::Waiting { .. }));
+    assert_eq!(result, TipOutcome::TrainChecked);
+    assert_eq!(world.work.runs().len(), 2, "the first run is no verdict");
     let evidence = journal::evidence(&db.lock().unwrap(), &pin)
         .unwrap()
         .pop()
         .unwrap();
-    assert_eq!(evidence.required, [original.key]);
-    assert!(evidence.passed.is_empty());
+    assert_eq!(evidence.required, std::slice::from_ref(&original.key));
+    assert_eq!(evidence.passed, [original.key]);
     assert!(evidence.failed.is_empty());
 }
 
