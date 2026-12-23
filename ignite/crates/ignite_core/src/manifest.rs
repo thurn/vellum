@@ -303,6 +303,10 @@ pub struct Family {
     /// gate scores these checks like any others.
     #[serde(default, skip_serializing_if = "Vec::is_empty")]
     pub always_when: Vec<String>,
+    /// Path patterns that take a change out of the always set, whatever `always_when` says,
+    /// because another check that such a change always runs finds the same faults.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub always_unless: Vec<String>,
     /// In a gate that forbids extra builds, replace the always trigger with
     /// these paths. An empty array removes the trigger until rollback.
     #[serde(default, skip_serializing_if = "Option::is_none")]

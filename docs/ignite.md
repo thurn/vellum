@@ -2394,6 +2394,12 @@ The fields:
 - `always_when` narrows `always` to changes that touch one of its path patterns.
   For any other change the family's checks are scored. See
   [The always set](#the-always-set).
+- `always_unless` lists path patterns that take a change out of the always set
+  even when `always_when` matches it. Use it when another family is in the
+  always set for those paths and finds the same faults. Vellum's
+  `client-boundary` type-checks the client after a change to the protocol
+  crates, except when the change also edits the client, because `client-clippy`
+  then compiles the client anyway.
 - `builds = true` marks a family whose checks fail when the code does not
   compile or type-check, such as Clippy and Pyre. A tip round runs these build
   checks first and ends when one fails (see

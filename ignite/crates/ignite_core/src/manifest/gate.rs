@@ -37,15 +37,18 @@ impl Family {
     }
 
     /// Whether the family is in the always set for a change to `changed`: `always`, narrowed by
-    /// `always_when` when that names any paths.
+    /// `always_when` when that names any paths, and by `always_unless`.
     pub fn always_for(&self, changed: &[String]) -> bool {
+        let touches = |patterns: &[String]| {
+            changed.iter().any(|path| {
+                patterns
+                    .iter()
+                    .any(|pattern| crate::inputs::path_matches(pattern, path))
+            })
+        };
         self.always
-            && (self.always_when.is_empty()
-                || changed.iter().any(|path| {
-                    self.always_when
-                        .iter()
-                        .any(|pattern| crate::inputs::path_matches(pattern, path))
-                }))
+            && (self.always_when.is_empty() || touches(&self.always_when))
+            && !touches(&self.always_unless)
     }
 
     /// Whether the change to `changed` edits a file this family's checks come from

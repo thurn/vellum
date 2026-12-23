@@ -260,7 +260,7 @@ fn covered_by_refuses_an_unknown_family_and_a_cycle() {
 fn always_when_narrows_the_always_set_to_changes_it_names() {
     let lint = RUST.replacen(
         "needs = [\"rust-tests\"]\n",
-        "needs = [\"rust-tests\"]\nalways = true\nalways_when = [\"rust/viewer/**\"]\n",
+        "needs = [\"rust-tests\"]\nalways = true\nalways_when = [\"rust/viewer/**\"]\nalways_unless = [\"ui/**\"]\n",
         1,
     );
     let (manifest, unknown) =
@@ -271,6 +271,7 @@ fn always_when_narrows_the_always_set_to_changes_it_names() {
     assert!(family.always_for(&changed(&["rust/viewer/src/main.rs"])));
     assert!(family.always_for(&changed(&["rust/game/a.rs", "rust/viewer/Cargo.toml"])));
     assert!(!family.always_for(&changed(&["rust/game/a.rs"])));
+    assert!(!family.always_for(&changed(&["rust/viewer/src/main.rs", "ui/a.rs"])));
 
     // Without `always_when`, `always` holds for every change, and without `always`, for none.
     let plain = Manifest::from_files(&files(&[("checks/rust.toml", RUST)])).unwrap();

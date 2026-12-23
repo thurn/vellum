@@ -3260,5 +3260,10 @@
     "label": "The landing gate leaves out each check of a newly listed family that the change cannot affect. A landing that changed two documentation files on a fresh tip built `clippy` for 213 seconds and ran 1,692 checks, none of which read either file, in 13.3 minutes.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing no longer builds `client-boundary` when it also changes the client, because `client-clippy` type-checks the same library there; release trains still run it. In the 12 hours to 4:30 AM Pacific on December 23, cloud landings built it 48 times for 210 wall minutes at 1.9 cores, the second largest build after `clippy` (331 minutes; `client-clippy` 200). It had 0 failures in 929 runs. Of the 14 landings in that time that changed the protocol or message crates, 12 also changed the client.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

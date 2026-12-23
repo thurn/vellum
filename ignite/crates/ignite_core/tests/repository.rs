@@ -3,7 +3,7 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
-use ignite_core::manifest::Manifest;
+use ignite_core::manifest::{Manifest, NativeTier, Stage};
 
 fn workspace() -> PathBuf {
     ignite_core::test_files::root().unwrap().join("ignite")
@@ -45,9 +45,8 @@ fn no_source_file_names_the_repository() {
     );
 }
 
-/// Every manifest in `ignite/checks/` parses, and together they are consistent.
-#[test]
-fn every_check_manifest_parses() {
+/// The manifests in `ignite/checks/`, read together.
+fn manifests() -> Manifest {
     let mut files = Vec::new();
     for entry in ignite_core::test_files::read_dir("ignite/checks").unwrap() {
         let path = entry.unwrap().path();
@@ -56,7 +55,44 @@ fn every_check_manifest_parses() {
             files.push((path, text));
         }
     }
-    if let Err(error) = Manifest::from_files(&files) {
-        panic!("{error}");
+    Manifest::from_files(&files).unwrap_or_else(|error| panic!("{error}"))
+}
+
+/// Every manifest in `ignite/checks/` parses, and together they are consistent.
+#[test]
+fn every_check_manifest_parses() {
+    manifests();
+}
+
+/// A change that does not compile must be found before `master` moves. So each build family that
+/// has no schedule of its own runs in the landing gate or on the candidate, never later, and a
+/// path that takes a family out of the always set (`always_unless`) puts another build family of
+/// the candidate in it, whose `always_when` names the same path.
+#[test]
+fn every_build_family_is_required_by_the_candidate_and_skipped_only_when_another_runs() {
+    let mut manifest = manifests();
+    manifest.apply_gate_policy(true);
+    let required: Vec<_> = manifest
+        .families
+        .iter()
+        .filter(|(_, declared)| {
+            declared.family.builds && declared.family.native_tier != NativeTier::Scheduled
+        })
+        .collect();
+    for (name, declared) in &required {
+        let stage = declared.family.stage;
+        assert!(matches!(stage, Stage::Gate | Stage::Candidate), "{name}");
+    }
+    for (name, declared) in &manifest.families {
+        for path in &declared.family.always_unless {
+            let covered = required.iter().any(|(other, covering)| {
+                let covering = &covering.family;
+                *other != name && covering.always && covering.always_when.contains(path)
+            });
+            assert!(
+                covered,
+                "{name} skips {path}, which no other build family requires"
+            );
+        }
     }
 }

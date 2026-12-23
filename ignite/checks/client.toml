@@ -147,11 +147,18 @@ inputs = [
 ]
 outputs = ["target"]
 
+# Release trains run this check on every candidate. A landing runs it only when it changes the
+# protocol or message crates and no file under `client/`. `client-clippy` does not run for such a
+# landing, and renaming a field of `PlayerView` then fails no other check of the gate. It built
+# this check for 210 minutes in 12 hours of cloud landings when it ran for every such change.
 [family.client-boundary]
-stage = "gate"
+stage = "candidate"
 cpu_minutes = 0.4
 kind = "regression"
 zero_extra_builds_only = true
+# `client-clippy` is in the always set for these paths, and compiles `vellum_client` against the
+# same crates, so a landing that touches them would type-check the client twice.
+always_unless = ["client/**"]
 # A change to the protocol or message crates runs this check in the gate, except an edit that only
 # touches files the `cargo check` of `vellum_client` never compiles: a unit-test module declared
 # `#[cfg(test)]` (`script/timing/rules.rs`, `script/timing/tests.rs` and `script/timing/tests/`)
