@@ -130,19 +130,22 @@ impl Track {
     pub fn paused(&self, t: u64) -> bool {
         let segments = self.segments();
         segments.iter().any(|before| {
-            before.end() <= t
-                && before.moves()
-                && before
-                    .step
-                    .is_some_and(|step| step.follows == Follows::Start)
-                && if before.cut {
-                    (segments.iter())
-                        .find(|after| after.start >= before.end() && after.moves())
-                        .is_some_and(|after| t < after.start)
-                } else {
-                    (segments.iter())
-                        .any(|after| t < after.start && after.moves() && after.step == before.step)
-                }
+            let Some(step) = before.step.filter(|step| step.follows == Follows::Start) else {
+                return false;
+            };
+            if before.end() > t || !before.moves() {
+                return false;
+            }
+            if step.cut {
+                return (segments.iter())
+                    .find(|after| after.start >= before.end() && after.moves())
+                    .is_some_and(|after| t < after.start);
+            }
+            segments.iter().any(|after| {
+                t < after.start
+                    && after.moves()
+                    && after.step.is_some_and(|after| after.is_with(step))
+            })
         })
     }
 
@@ -280,22 +283,19 @@ impl Track {
     }
 
     /// Drops every segment that begins after `t`, and says whether there was one. Where that
-    /// drops the rest of an act under way, the last move left is marked `Segment::cut`.
+    /// drops the rest of an act under way, the last move left is marked `StepTime::cut`.
     pub fn cut_after(&mut self, t: u64) -> bool {
         if self.segments().last().is_none_or(|last| last.start <= t) {
             return false;
         }
         let kept = self.segments.partition_point(|s| s.start <= t);
-        let dropped = |step| (self.segments[kept..].iter()).any(|s| s.moves() && s.step == step);
-        let interrupted = (self.segments[..kept].iter())
-            .rposition(Segment::moves)
-            .filter(|&last| {
-                self.segments[last]
-                    .step
-                    .is_some_and(|step| dropped(Some(step)))
-            });
-        if let Some(last) = interrupted {
-            self.segments[last].cut = true;
+        let (left, dropped) = self.segments.split_at_mut(kept);
+        if let Some(step) = (left.iter_mut().rev())
+            .find(|segment| segment.moves())
+            .and_then(|last| last.step.as_mut())
+        {
+            step.cut |= (dropped.iter())
+                .any(|s| s.moves() && s.step.is_some_and(|dropped| dropped.is_with(*step)));
         }
         self.segments.truncate(kept);
         true

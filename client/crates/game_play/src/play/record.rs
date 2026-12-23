@@ -125,7 +125,7 @@ impl Cause {
             Self::Slide(number) => (number, Follows::Room),
             Self::Hold | Self::Planted => return None,
         };
-        Some(StepTime { number, follows })
+        Some(StepTime::new(number, follows))
     }
 }
 
