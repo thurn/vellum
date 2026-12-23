@@ -244,6 +244,30 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
          under its thief's control, so owner and controller are the same player there",
     ),
     (
+        "Dread",
+        "ability 1",
+        "owner of Objects::AttachedTo",
+        "the mutant shuffles no library, so the card goes to its owner's library unshuffled (CR 401.3): only the order of a shuffled library differs, which is random, and no card in the pool reacts to a shuffle",
+    ),
+    (
+        "Emrakul, the Aeons Torn",
+        "ability 4",
+        "owner of Objects::AttachedTo",
+        "the mutant shuffles no library, so the card goes to its owner's library unshuffled (CR 401.3): only the order of a shuffled library differs, which is random, and no card in the pool reacts to a shuffle",
+    ),
+    (
+        "Green Sun's Zenith",
+        "ability 0, step 1",
+        "owner of Objects::AttachedTo",
+        "the mutant shuffles no library, so the card goes to its owner's library unshuffled (CR 401.3): only the order of a shuffled library differs, which is random, and no card in the pool reacts to a shuffle",
+    ),
+    (
+        "Living End",
+        "ability 3, step 0, inside",
+        "Players::EachOther(ThatPlayer)",
+        "the step runs once for each player, so the graveyards of the other players, taken over all of those runs, are every graveyard",
+    ),
+    (
         "Forth Eorlingas!",
         "ability 1, trigger duration",
         "UntilYourNextTurn",

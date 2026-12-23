@@ -520,12 +520,17 @@ impl Ctx {
                 what,
                 " until it becomes unattached".to_owned(),
             ),
-            // "For as long as you control Hama, you may cast the exiled card."
-            Duration::WhileSource(_) if what == "it" && cards == Objects::Those => (
-                self.duration_prefix(duration),
-                "the exiled card".to_owned(),
-                String::new(),
-            ),
+            // "For as long as you control Hama, you may cast the exiled card." Oracle says of a
+            // card that may be played "you may play that card for as long as ...".
+            Duration::WhileSource(_)
+                if what == "it" && cards == Objects::Those && !terms.played =>
+            {
+                (
+                    self.duration_prefix(duration),
+                    "the exiled card".to_owned(),
+                    String::new(),
+                )
+            }
             Duration::EndOfCombat | Duration::WhileSource(_) | Duration::WhileAffectedHas(_) => {
                 (self.duration_prefix(duration), what, String::new())
             }

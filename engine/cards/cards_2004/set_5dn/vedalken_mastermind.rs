@@ -4,7 +4,6 @@
 //!
 //! {U}, {T}: Return target permanent you control to its owner's hand.
 // End of the generated card header.
-// Phase draft 8532a866e036: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -18,3 +17,24 @@ pub static CARD: CardDef = Printed::VedalkenMastermind
             .effect(&return_to_hand(target()))],
     )
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const MASTERMIND: &str = Card::VedalkenMastermind;
+    const CREATURE: &str = Prop::GreenCreature;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Vedalken Mastermind returns its target and stays on the battlefield")
+                .battlefield(P0, &[MASTERMIND, CREATURE, Card::Island])
+                .actions(&[
+                    ME.activates(MASTERMIND, 0),
+                    ME.targets(CREATURE),
+                    Resolve,
+                    ME.has(Zone::Hand, CREATURE, 1),
+                    ME.controls(MASTERMIND, 1),
+                ]),
+        ];
+}

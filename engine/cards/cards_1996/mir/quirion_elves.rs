@@ -6,7 +6,6 @@
 //! {T}: Add {G}.
 //! {T}: Add one mana of the chosen color.
 // End of the generated card header.
-// Phase draft d5662f3db838: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -17,3 +16,32 @@ pub static CARD: CardDef = Printed::QuirionElves
         Ability::mana_of(Cost::TAP, &[Term::chosen_color()]),
     ])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const ELVES: &str = Card::QuirionElves;
+    const BOLT: &str = Card::LightningBolt;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Quirion Elves taps for the color chosen as it entered")
+                .interaction(&[BOLT])
+                .battlefield(P0, &[Card::Forest, Card::Forest])
+                .hand(P0, &[ELVES, BOLT])
+                .library(P0, &[Card::Forest; 2])
+                .library(P1, &[Card::Forest; 2])
+                .actions(&[
+                    ME.casts(ELVES),
+                    Resolve,
+                    ME.chooses_color(Colors::RED),
+                    advance_to(3, TurnStep::PrecombatMain),
+                    ME.casts(BOLT),
+                    ME.targets_player(THEM),
+                    Resolve,
+                    ME.tapped(ELVES, 1),
+                    THEM.life(17),
+                ]),
+        ];
+}

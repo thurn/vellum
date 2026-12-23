@@ -229,5 +229,13 @@ pub mod scenarios {
                 ME.chooses_color(Colors::GREEN),
                 ME.mana(ManaColor::Green, 1),
             ]),
+        // "Whenever you tap a creature for mana": an opponent's creature adds no extra mana.
+        Scenario::new("an opponent's creature tapped for mana adds no extra {G}")
+            .interaction(&[Card::GoldMyr])
+            .at(2, P1, TurnStep::PrecombatMain)
+            .battlefield(P0, &[CUB])
+            .battlefield(P1, &[Card::GoldMyr])
+            .hand(P1, &[Prop::GreenCreature, Card::Forest])
+            .actions(&[THEM.can_activate(Prop::GreenCreature, false)]),
     ];
 }
