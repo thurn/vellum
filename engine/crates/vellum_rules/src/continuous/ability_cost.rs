@@ -164,19 +164,19 @@ fn reductions_in_force<L: Layout>(
 ///
 /// [CR 118.7a]: https://yawgatog.com/resources/magic-rules/#R1187a
 pub(crate) fn fixed_reduction(mana: ManaCost, own: u32, rules: Reductions) -> u32 {
-    let generic = u32::from(mana.generic);
+    // A monocolored hybrid symbol paid as {2} has generic mana to reduce too.
+    let generic = u32::try_from(crate::mana::most_generic(mana)).unwrap_or(u32::MAX);
     let own = own.min(generic);
     let mut more = rules.less.min(generic - own);
     if rules.min_mana > 0 {
-        let left = u32::try_from(mana.total(0))
-            .unwrap_or(u32::MAX)
-            .saturating_sub(own);
+        let others = mana.symbol_count() - u32::from(mana.hybrid.monocolored().least_mana());
+        let left = generic.saturating_add(others).saturating_sub(own);
         more = more.min(left.saturating_sub(u32::from(rules.min_mana)));
     }
     own + more
 }
 
-/// The generic mana of `cost`, the cost of activating `ability` of the object in `source` with
+/// `cost`, the cost of activating `ability` of the object in `source` with
 /// X known, once the locked-in `reduction` is taken off. Where a static ability's reduction
 /// sets a floor on the mana it leaves and the cost has X, the floor is applied here: the
 /// reduction is found as the activation starts, before X is announced. The floor limits the
@@ -188,16 +188,25 @@ pub(crate) fn reduced<L: Layout>(
     player: Seat,
     source: Option<L::Slot>,
     ability: &Ability,
-    cost: &ManaCost<u64>,
+    cost: ManaCost<u64>,
     reduction: u64,
-) -> u64 {
-    let after = cost.generic.saturating_sub(reduction);
+) -> ManaCost<u64> {
+    if cost.hybrid.has_monocolored() {
+        return crate::mana::reduced_cost(cost, cost.generic, reduction, 0);
+    }
+    let after = ManaCost {
+        generic: cost.generic.saturating_sub(reduction),
+        ..cost
+    };
     let Some(source) = source.filter(|_| ability.cost().mana.x > 0) else {
         return after;
     };
     let floor = reductions(s, t, player, source, ability).min_mana;
     let least = u64::from(floor).saturating_sub(cost.payment_symbols());
-    after.max(least.min(cost.generic))
+    ManaCost {
+        generic: after.generic.max(least.min(cost.generic)),
+        ..after
+    }
 }
 
 /// The mana in the cost of `ability` of the object in `source`, X as printed, once the

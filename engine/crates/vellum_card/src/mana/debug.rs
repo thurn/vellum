@@ -11,7 +11,7 @@ impl<N: std::fmt::Debug, S: SymbolCount> std::fmt::Debug for ManaCost<N, S> {
         d.field("generic", &self.generic)
             .field("symbols", &self.symbols)
             .field("x", &self.x);
-        if self.hybrid.has_pairs() {
+        if self.hybrid.has_pairs() || self.hybrid.has_monocolored() {
             d.field("hybrid", &self.hybrid);
         }
         if self.phyrexian() > 0 {

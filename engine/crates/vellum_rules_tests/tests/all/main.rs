@@ -198,6 +198,7 @@ mod mobilize;
 mod modal;
 mod mode_ranges;
 mod modified;
+mod monocolored_hybrid;
 mod monstrosity;
 mod mulligan;
 mod multiplayer;

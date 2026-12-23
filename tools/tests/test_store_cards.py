@@ -86,7 +86,7 @@ def test_anything_more_needs_a_file(known: dict[str, str]) -> None:
     for record in (
         creature("Trampler", "Trample"),
         creature("Drawer", "Flying\nWhen this creature enters, draw a card."),
-        creature("Monocolored Hybrid", cost="{2/G}"),
+        creature("Two Kinds of Hybrid", cost="{2/G}{G/W}"),
         creature("Hybrid Phyrexian", cost="{G/W}{G/P}"),
         creature("Phyrexian Pair", cost="{W}{G/P}"),
         creature("Snow", cost="{S}"),

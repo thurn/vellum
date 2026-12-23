@@ -103,6 +103,9 @@ fn of_entry<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Option<Reduced> 
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 #[inline]
 pub(super) fn reduce(cost: ManaCost<u64>, by: u64) -> ManaCost<u64> {
+    if cost.hybrid.has_monocolored() {
+        return crate::mana::reduced_cost(cost, cost.generic, by, 0);
+    }
     ManaCost {
         generic: cost.generic.saturating_sub(by),
         ..cost

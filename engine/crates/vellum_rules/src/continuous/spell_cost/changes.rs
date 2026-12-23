@@ -82,7 +82,11 @@ impl CostChanges {
         }
         // Generic cost floors at zero. The minimum applies after all increases and reductions.
         let floor = u64::from(self.floor).saturating_sub(cost.payment_symbols());
-        cost.generic = (cost.generic + self.more).saturating_sub(less).max(floor);
+        let generic = cost.generic + self.more;
+        cost.generic = generic.saturating_sub(less).max(floor);
+        if cost.hybrid.has_monocolored() {
+            return crate::mana::reduced_cost(cost, generic, less, self.floor.into());
+        }
         cost
     }
 }
@@ -100,7 +104,7 @@ impl CostChanges {
 ///
 /// A hybrid symbol is reduced as whichever half the caster would announce (see CR 601.2b), so
 /// a color left over takes a hybrid symbol with that half before any generic mana, which
-/// leaves the caster the cost that is easiest to pay.
+/// leaves the caster the cost that is easiest to pay. So is a monocolored one, such as {2/W}.
 ///
 /// [CR 118.7b]: https://yawgatog.com/resources/magic-rules/#R1187b
 /// [CR 118.7c]: https://yawgatog.com/resources/magic-rules/#R1187c
@@ -123,6 +127,19 @@ fn take_symbols<S: SymbolCount>(cost: &mut ManaCost<u64, S>, mut left: [u64; 6])
     while let Some((color, pair)) = next_hybrid(cost, &left) {
         cost.hybrid = cost.hybrid.without_one(pair);
         left[color] -= 1;
+    }
+    if cost.hybrid.has_monocolored() {
+        let mut symbols = cost.hybrid.monocolored();
+        for (color, left) in left.iter_mut().enumerate().take(5) {
+            while *left > 0
+                && let Some((fewer, generic)) = symbols.without_one(color)
+            {
+                symbols = fewer;
+                cost.generic += u64::from(generic);
+                *left -= 1;
+            }
+        }
+        cost.hybrid = cost.hybrid.with_monocolored(symbols);
     }
     left.iter().sum()
 }
@@ -186,6 +203,25 @@ mod tests {
             let left = mana(left).map_generic(u64::from);
             assert_eq!(reduced(cost, &FIVE), left, "{cost}");
         }
+    }
+
+    /// One less mana lowers only a symbol paid as {2}: {2/W}{2/W} is {1}{W} or {3}, and never
+    /// {W}{W} for less. A color takes away a whole symbol of that color.
+    #[test]
+    fn a_monocolored_symbol_is_reduced_as_either_half() {
+        static ONE: ManaCost = mana("{1}");
+        static WHITE: ManaCost = mana("{W}");
+        let less = reduced("{2/W}{2/W}", &ONE);
+        assert_eq!((less.total(0), less.generic), (2, 0));
+        assert_eq!(less.hybrid.monocolored().as_generic(), 3);
+        assert_eq!(
+            reduced("{1}{2/W}{2/W}", &ONE),
+            mana("{2/W}{2/W}").map_generic(u64::from)
+        );
+        assert_eq!(
+            reduced("{2/W}{2/U}", &WHITE),
+            mana("{2/U}").map_generic(u64::from)
+        );
     }
 
     #[test]

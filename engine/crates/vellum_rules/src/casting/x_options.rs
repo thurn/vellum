@@ -67,7 +67,7 @@ pub(super) fn x_options<L: Layout>(
             return Ok(false);
         };
         if raise != 0 {
-            cost.generic = target_costs::add(cost.generic, raise);
+            cost = target_costs::raised(cost, raise);
         }
         payability.covers(s, t, c, &probe, cost)
     };

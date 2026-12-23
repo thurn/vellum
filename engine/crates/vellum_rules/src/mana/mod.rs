@@ -25,6 +25,7 @@ mod hand;
 mod limits;
 mod lookahead;
 mod manual;
+mod monocolored;
 mod outlet;
 mod pay;
 mod pool;
@@ -58,6 +59,9 @@ pub(crate) use changes::Product as ManaProduct;
 pub(crate) use hand::{activate as activate_in_hand, offered as offered_in_hand};
 pub use manual::{ManualOption, manual_options, manual_pay};
 pub(crate) use manual::{each_kind, manual_candidates, manual_float};
+pub(crate) use monocolored::{
+    most_generic, paying_generic, plans as plans_matching, reduced as reduced_cost,
+};
 pub(crate) use outlet::{
     activate_paid as activate_outlet, answer_outlet, floats_first, keeps_own_ability,
     outlet_decision, products as outlet_products,

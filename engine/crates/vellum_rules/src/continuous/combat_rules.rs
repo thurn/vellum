@@ -429,7 +429,9 @@ pub(crate) fn times<N: vellum_kernel::UnsignedNumber>(
             hybrid: vellum_card::Hybrid::NONE,
         });
     }
+    // No cost to attack or block has a monocolored hybrid symbol, which counts as its {2}.
     let generic = u64::from(cost.generic)
+        .saturating_add(cost.hybrid.monocolored().as_generic().into())
         .checked_mul(n)
         .and_then(N::try_from_u64)
         .ok_or(Full::here())?;
@@ -468,6 +470,12 @@ pub(crate) fn add_checked(a: ManaCost, b: ManaCost) -> Result<ManaCost, Full> {
     sum.generic = fits(a.generic, b.generic)?;
     for (i, symbol) in sum.symbols.iter_mut().enumerate() {
         *symbol = fits(a.symbols[i], b.symbols[i])?;
+    }
+    if a.hybrid.has_monocolored() || b.hybrid.has_monocolored() {
+        let (hybrid, more) = a.hybrid.plus(b.hybrid);
+        sum.hybrid = hybrid;
+        sum.generic = fits(sum.generic, more)?;
+        return Ok(sum);
     }
     for (colors, n) in b.hybrid.pairs() {
         let pair = vellum_card::Hybrid::pair(colors).expect("a pair of a hybrid cost");

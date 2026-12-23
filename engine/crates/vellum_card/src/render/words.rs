@@ -190,7 +190,8 @@ pub(super) fn sentence(text: &str) -> String {
 /// {R/G}, {R/W}, {G/W}, and {G/U}; ...". A cost of nothing is "{0}". Hybrid symbols come
 /// before the other colored symbols, as most printed costs that have both write them
 /// ("{2}{W/B}{U}"). The Phyrexian symbols, such as {B/P} (see CR 107.4f), come after the
-/// ordinary symbols of their color ("{2}{U}{U/P}").
+/// ordinary symbols of their color ("{2}{U}{U/P}"). Monocolored hybrid symbols follow the
+/// generic mana, in color order ("{2/W}{2/B}{2/R}").
 pub fn mana_text(cost: ManaCost<impl Into<u64>, impl SymbolCount>) -> String {
     mana_text_in_order(cost.map_generic(Into::into), ManaColor::ALL)
 }
@@ -230,7 +231,13 @@ pub fn mana_text_in_pair_order(cost: ManaCost) -> String {
     mana_text_in_order(cost.map_generic(u64::from), order)
 }
 
-fn mana_text_in_order<S: SymbolCount>(cost: ManaCost<u64, S>, colors: [ManaColor; 6]) -> String {
+fn mana_text_in_order<S: SymbolCount>(
+    mut cost: ManaCost<u64, S>,
+    colors: [ManaColor; 6],
+) -> String {
+    // A payment under way may have paid half of a symbol, which is written as generic mana.
+    let (monocolored, generic) = cost.hybrid.monocolored().as_written();
+    cost.generic += u64::from(generic);
     let mut text = "{X}".repeat(usize::from(cost.x));
     if cost.generic > 0
         || (cost.x == 0 && cost.symbols == [S::NO_SYMBOLS; 6] && cost.hybrid.is_empty())
@@ -238,6 +245,10 @@ fn mana_text_in_order<S: SymbolCount>(cost: ManaCost<u64, S>, colors: [ManaColor
         text.push('{');
         text.push_str(&cost.generic.to_string());
         text.push('}');
+    }
+    for (color, count) in ManaColor::ALL.into_iter().zip(monocolored) {
+        let letter = &symbol(color)[1..2];
+        text.push_str(&format!("{{2/{letter}}}").repeat(usize::from(count)));
     }
     for (colors, count) in cost.hybrid.pairs() {
         text.push_str(

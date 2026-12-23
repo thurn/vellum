@@ -123,7 +123,8 @@ fn offer_spell<L: Layout>(
         options.retain(|option| {
             if let Opt::Cast { slot, face, .. } = *option {
                 game.state.card_def(game.table, slot).is_some_and(|def| {
-                    i64::try_from(def.face(face).cost.total(0)).unwrap_or(i64::MAX) < below
+                    i64::try_from(def.face(face).cost.mana_value_with_x(0)).unwrap_or(i64::MAX)
+                        < below
                 })
             } else {
                 matches!(option, Opt::Pass)

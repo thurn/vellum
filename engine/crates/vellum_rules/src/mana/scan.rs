@@ -69,18 +69,22 @@ impl<'a, L: Layout> Scan<'a, L> {
         cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
         greedy: bool,
     ) -> Result<Plans<L>, Full> {
-        plans_from::<L, false, false>(
-            &self.sources,
-            self.s,
-            self.t,
-            &mut Sink::default(),
-            self.player,
-            cost,
-            Bitboard::EMPTY,
-            greedy,
-            self.paying,
-            |_, _| Ok(true),
-        )
+        let (s, t, player) = (self.s, self.t, self.player);
+        let (none, paying) = (Bitboard::EMPTY, self.paying);
+        super::plans_matching(s, t, player, &mut { cost }, none, paying, |cost| {
+            plans_from::<L, false, false>(
+                &self.sources,
+                s,
+                t,
+                &mut Sink::default(),
+                player,
+                cost,
+                none,
+                greedy,
+                paying,
+                |_, _| Ok(true),
+            )
+        })
     }
 }
 

@@ -7,6 +7,7 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
+mod monocolored;
 mod outlets;
 mod unspent;
 pub use outlets::{ONCE_EACH_TURN, OUTLET_MANA};
@@ -761,6 +762,9 @@ pub const ABILITIES_OF_SOURCES: &[Scenario] = &[
 
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::GALLANT_CITIZEN, HYBRID_PAYMENTS),
+    (names::TEMUR_TAWNYBACK, monocolored::PAYMENTS),
+    (names::TEMUR_TAWNYBACK, monocolored::CHANGED),
+    (names::TEMUR_TAWNYBACK, monocolored::READ),
     (names::RUNE_SEALED_WALL, DUAL_AND_ANY_COLOR),
     (names::MANA_DRAIN, SCENARIOS),
     (names::DEATHRITE_SHAMAN, ONE_COLOR_MANA),

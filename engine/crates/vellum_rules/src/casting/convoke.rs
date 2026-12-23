@@ -29,7 +29,9 @@ use crate::mana::{self, FreeSubstitutes, Funds};
 use crate::replacement::event::{self, Sink};
 use crate::state::{Casting, Memo, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
+use vellum_card::Monocolored;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
+use vellum_kernel::Number as _;
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::memos::Link;
 
@@ -247,13 +249,13 @@ pub(super) fn payable_count(
     index: u8,
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> u64 {
-    let generic = cost.generic.to_u64();
+    let generic = mana::most_generic(cost);
     let colored = if index == CONVOKE_PART {
         cost.symbols[..5]
             .iter()
             .map(|&n| Into::<u64>::into(n))
             .sum::<u64>()
-            + cost.hybrid.total()
+            + cost.hybrid.pairs().map(|(_, n)| n).sum::<u64>()
     } else {
         0
     };
@@ -321,7 +323,7 @@ pub(super) fn options<L: Layout>(
     };
     let mut picks: L::Queue<Opt<L>, OPTIONS> = Default::default();
     Candidates::<L>::extend_options(&mut picks, collapse(s, able), |picks, slot| {
-        if cost.hybrid.has_pairs() {
+        if cost.hybrid.has_pairs() || cost.hybrid.has_monocolored() {
             return hybrid_picks::<L>(picks, slot, kinds(slot), cost, &rest_pays);
         }
         let colors = kinds(slot) & left;
@@ -365,13 +367,14 @@ pub(super) fn options<L: Layout>(
     Ok(out)
 }
 
-/// The colored and hybrid symbols this creature can pay for (see CR 107.4e).
+/// The colored and hybrid symbols this creature can pay for (see CR 107.4e). A monocolored
+/// hybrid symbol of its color is a symbol of that color, which the creature pays whole.
 fn matching_symbols<N>(
     cost: &ManaCost<N, impl SymbolCount>,
     colors: u8,
 ) -> impl Iterator<Item = Symbol> {
     (0..5)
-        .filter(move |&c| Into::<u64>::into(cost.symbols[c]) != 0 && colors & (1 << c) != 0)
+        .filter(move |&c| colors & (1 << c) != 0 && has_symbol(cost, c))
         .map(Symbol::Color)
         .chain(
             cost.hybrid
@@ -379,6 +382,49 @@ fn matching_symbols<N>(
                 .filter(move |&(pair, _)| pair & colors != 0)
                 .map(|(pair, _)| Symbol::Hybrid(pair)),
         )
+}
+
+/// Whether `cost` has a symbol of the color at `color`, or a monocolored hybrid one.
+fn has_symbol<N>(cost: &ManaCost<N, impl SymbolCount>, color: usize) -> bool {
+    Into::<u64>::into(cost.symbols[color]) != 0 || cost.hybrid.monocolored().count(color) != 0
+}
+
+/// `cost`, the total cost of the spell `c` casts, less the monocolored hybrid symbols and the
+/// generic mana that creatures paid for convoke. A creature of a symbol's color pays the
+/// symbol, and any creature pays one mana of its {2} (see CR 702.51a).
+#[cold]
+#[inline(never)]
+pub(super) fn after_paying_monocolored<L: Layout>(
+    mut cost: PaymentCost<L>,
+    c: &Casting<L>,
+) -> PaymentCost<L> {
+    let paid = c.paid_hybrid.monocolored();
+    for color in 0..5 {
+        for _ in 0..paid.count(color) {
+            cost = without_monocolored::<L>(cost, color);
+        }
+    }
+    mana::paying_generic(cost, c.substituted.into())
+}
+
+/// `cost` once a creature pays one of its symbols of the color at `color`, a monocolored
+/// hybrid one if it has no other.
+fn without_symbol<L: Layout>(mut cost: PaymentCost<L>, color: usize) -> PaymentCost<L> {
+    if cost.symbols[color].is_zero() {
+        return without_monocolored::<L>(cost, color);
+    }
+    cost.symbols[color] -= L::Mana::from(1);
+    cost
+}
+
+/// `cost` once a creature of the color at `color` pays one of its monocolored hybrid symbols of
+/// that color.
+fn without_monocolored<L: Layout>(mut cost: PaymentCost<L>, color: usize) -> PaymentCost<L> {
+    if let Some((left, generic)) = cost.hybrid.monocolored().paying_color(color) {
+        cost.hybrid = cost.hybrid.with_monocolored(left);
+        cost.generic += L::Mana::from(generic);
+    }
+    cost
 }
 
 #[derive(Clone, Copy)]
@@ -396,9 +442,8 @@ fn hybrid_picks<L: Layout>(
 ) -> Result<(), Full> {
     let mut symbols = matching_symbols(&cost, colors).peekable();
     let Some(first) = symbols.next() else {
-        let mut fewer = cost;
-        if fewer.generic != L::Mana::default() {
-            fewer.generic -= L::Mana::from(1);
+        if mana::most_generic(cost) != 0 {
+            let fewer = mana::paying_generic(cost, 1);
             if rest_pays(slot, fewer) {
                 picks.push(Opt::Object(slot))?;
             }
@@ -410,7 +455,7 @@ fn hybrid_picks<L: Layout>(
         let mut fewer = cost;
         let opt = match symbol {
             Symbol::Color(color) => {
-                fewer.symbols[color] -= L::Mana::from(1);
+                fewer = without_symbol::<L>(fewer, color);
                 Opt::Mana {
                     slot,
                     color: ManaColor::ALL[color],
@@ -426,6 +471,13 @@ fn hybrid_picks<L: Layout>(
         }
     }
     Ok(())
+}
+
+/// One monocolored hybrid symbol of the color at `color`.
+fn one_of(color: usize) -> Monocolored {
+    let mut counts = [0; 5];
+    counts[color] = 1;
+    Monocolored::new(counts)
 }
 
 /// Taps the creature in `slot` and records the chosen colored or hybrid symbol it paid.
@@ -444,6 +496,10 @@ pub(super) fn pay_with<L: Layout>(
     let cost = super::costs::total_cost(s, t, entry, c)?;
     let symbol = symbol.or_else(|| matching_symbols(&cost, kinds(s, CONVOKE_PART, slot)).next());
     match symbol {
+        Some(Symbol::Color(color)) if cost.symbols[color].is_zero() => {
+            let (paid, _) = (c.paid_hybrid).plus(Hybrid::NONE.with_monocolored(one_of(color)));
+            c.paid_hybrid = paid;
+        }
         Some(Symbol::Color(color)) => c.pay_color(color)?,
         Some(Symbol::Hybrid(pair)) => {
             let pair = Hybrid::pair(pair).expect("an offered hybrid pair");

@@ -5,7 +5,7 @@
 //!
 //! Implements: none. Checks the plans the parent module makes.
 
-use vellum_card::mana::SymbolCount;
+use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::{Number, UnsignedNumber};
 
 use crate::card::{ManaColor, ManaCost};
@@ -44,6 +44,11 @@ pub(in crate::mana) fn pays_with_sources<L: Layout>(
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
     sources: &Sources<L>,
 ) -> Result<bool, Full> {
+    if cost.hybrid.has_monocolored() {
+        return crate::mana::monocolored::any(cost, |cost| {
+            pays_with_sources(s, t, player, cost, sources)
+        });
+    }
     if !pays_as_counted(s, player, cost, sources)? {
         return Ok(false);
     }

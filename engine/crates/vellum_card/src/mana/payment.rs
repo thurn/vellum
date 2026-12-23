@@ -4,7 +4,7 @@ use std::fmt::Debug;
 use std::hash::Hash;
 use std::ops::SubAssign;
 
-use super::{Hybrid, ManaCost};
+use super::{Hybrid, ManaCost, Monocolored};
 
 /// The count of one colored or colorless symbol and its matching hybrid storage.
 pub trait SymbolCount:
@@ -66,9 +66,15 @@ pub trait HybridCounts: Copy + Debug + Eq + Default + Hash + Send + Sync + 'stat
     fn phyrexian(self) -> u8;
     #[must_use]
     fn with_phyrexian(self, count: u8) -> Self;
+    fn has_monocolored(self) -> bool;
+    fn monocolored(self) -> Monocolored;
+    /// The same with these monocolored symbols, which take the place of any others.
+    #[must_use]
+    fn with_monocolored(self, symbols: Monocolored) -> Self;
     fn count(self, pair: usize) -> u64;
     fn try_with_count(self, pair: usize, count: u64) -> Option<Self>;
     fn colors(self) -> u8;
+    /// The least mana that pays its symbols ([`Hybrid::total`]).
     fn total(self) -> u64;
 
     fn pairs(self) -> impl Iterator<Item = (u8, u64)> {
@@ -119,6 +125,16 @@ impl HybridCounts for Hybrid {
     fn with_phyrexian(self, count: u8) -> Self {
         self.with_phyrexian(count)
     }
+    #[inline]
+    fn has_monocolored(self) -> bool {
+        self.has_monocolored()
+    }
+    fn monocolored(self) -> Monocolored {
+        self.monocolored()
+    }
+    fn with_monocolored(self, symbols: Monocolored) -> Self {
+        self.with_monocolored(symbols)
+    }
     fn count(self, pair: usize) -> u64 {
         u64::from(self.count(pair))
     }
@@ -153,13 +169,18 @@ impl HybridCounts for Hybrid {
 pub struct WideHybrid {
     counts: [u64; 10],
     phyrexian: u8,
+    /// Its monocolored symbols alone, as a printed cost holds them, in bytes the struct would
+    /// otherwise leave unused.
+    monocolored: Hybrid,
 }
+
+const _: () = assert!(size_of::<WideHybrid>() == 11 * size_of::<u64>());
 
 impl HybridCounts for WideHybrid {
     const MAX_PER_PAIR: u64 = u64::MAX;
 
     fn is_empty(self) -> bool {
-        self.phyrexian == 0 && !self.has_pairs()
+        self.phyrexian == 0 && self.monocolored.is_empty() && !self.has_pairs()
     }
     fn has_pairs(self) -> bool {
         // An OR of the counts, not `!= [0; 10]`, which compiles to a call to `bcmp` that
@@ -173,6 +194,16 @@ impl HybridCounts for WideHybrid {
         self.phyrexian = count;
         self
     }
+    fn has_monocolored(self) -> bool {
+        self.monocolored.has_monocolored()
+    }
+    fn monocolored(self) -> Monocolored {
+        self.monocolored.monocolored()
+    }
+    fn with_monocolored(mut self, symbols: Monocolored) -> Self {
+        self.monocolored = Hybrid::NONE.with_monocolored(symbols);
+        self
+    }
     fn count(self, pair: usize) -> u64 {
         self.counts[pair]
     }
@@ -181,10 +212,11 @@ impl HybridCounts for WideHybrid {
         Some(self)
     }
     fn colors(self) -> u8 {
-        self.pairs().fold(0, |colors, (pair, _)| colors | pair)
+        (self.pairs()).fold(self.monocolored.colors(), |colors, (pair, _)| colors | pair)
     }
     fn total(self) -> u64 {
-        self.counts.into_iter().fold(0, u64::saturating_add)
+        let monocolored = u64::from(self.monocolored.total());
+        (self.counts.into_iter()).fold(monocolored, u64::saturating_add)
     }
 }
 
@@ -200,6 +232,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
             for pair in 0..Hybrid::PAIRS.len() {
                 hybrid = hybrid.try_with_count(pair, self.hybrid.count(pair))?;
             }
+        }
+        if self.hybrid.has_monocolored() {
+            hybrid = hybrid.with_monocolored(self.hybrid.monocolored());
         }
         Some(ManaCost {
             generic: self.generic,
@@ -220,6 +255,9 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
             for pair in 0..Hybrid::PAIRS.len() {
                 hybrid = hybrid.with_count(pair, clamp(self.hybrid.count(pair)));
             }
+        }
+        if self.hybrid.has_monocolored() {
+            hybrid = hybrid.with_monocolored(self.hybrid.monocolored());
         }
         ManaCost {
             generic: clamp(self.generic.into()),

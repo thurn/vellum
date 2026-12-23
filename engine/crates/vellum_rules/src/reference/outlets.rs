@@ -142,6 +142,10 @@ pub fn reference_outlets<L: Layout>(
     cost: ManaCost,
     paying: Paying<L>,
 ) -> Option<bool> {
+    let whole = |cost| reference_outlets(s, t, player, cost, paying);
+    if let Some(costs) = super::halves(cost) {
+        return super::either_pays(costs.map(whole));
+    }
     let board = collect_permanents(s, t, player, paying)?;
     let pool = pool_units(s, t, player, Bitboard::EMPTY)?;
     let status: Vec<u8> = (board.permanents.iter())

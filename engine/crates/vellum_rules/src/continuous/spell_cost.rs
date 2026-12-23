@@ -251,7 +251,9 @@ fn last_drop_in_filter(
             cmp: Comparison::AtMost,
             value: StatValue::Number(n),
         } => {
-            let remaining = u64::try_from(n).ok()?.checked_sub(face.cost.total(0))?;
+            let remaining = u64::try_from(n)
+                .ok()?
+                .checked_sub(face.cost.mana_value_with_x(0))?;
             let x = remaining / u64::from(face.cost.x) + 1;
             let before = accepts(whole, face, x - 1);
             let after = accepts(whole, face, x);

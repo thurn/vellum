@@ -42,6 +42,7 @@ import forge.game.cost.CostDiscard;
 import forge.game.cost.CostExile;
 import forge.game.cost.CostPayment;
 import forge.game.cost.CostPayEnergy;
+import forge.game.cost.CostPartMana;
 import forge.game.cost.CostPartWithList;
 import forge.game.cost.CostRemoveAnyCounter;
 import forge.game.cost.CostRemoveCounter;
@@ -2742,6 +2743,7 @@ public final class VellumForgeHarness {
                 boolean tapping = run.taps != null;
                 floatTaps(sa);
                 if (tapping) {
+                    chooseHalves(sa);
                     keepFloating(sa, floating, kept);
                 }
                 if (sa.isTurnFaceUp() && sa.getPayCosts() != null
@@ -2827,6 +2829,48 @@ public final class VellumForgeHarness {
                         + ", got " + chosen.size());
             }
             return chosen;
+        }
+
+        /**
+         * Pays each monocolored hybrid symbol, such as {2/W}, with its color where the pool has
+         * that color, as Vellum did, and with {2} elsewhere (CR 601.2b: "the player announces the
+         * nonhybrid equivalent cost they intend to pay"). Forge's AI spends each mana on the
+         * first symbol that takes it, so it paid half of a {2/R} with the {W} that a {2/W} needed
+         * and then tapped more lands than Vellum.
+         */
+        void chooseHalves(SpellAbility paying) {
+            if (paying.getPayCosts() == null) {
+                return;
+            }
+            StringBuilder cost = new StringBuilder();
+            Map<Byte, Integer> used = new java.util.HashMap<>();
+            ManaCost printed = paying.getPayCosts().getTotalMana();
+            List<Byte> halves = new ArrayList<>();
+            for (forge.card.mana.ManaCostShard shard : printed) {
+                if (shard.isOr2Generic()) {
+                    halves.add(shard.getColorMask());
+                } else {
+                    cost.append(shard.toShortString()).append(' ');
+                    used.merge(shard.getColorMask(), 1, Integer::sum);
+                }
+            }
+            if (halves.isEmpty()) {
+                return;
+            }
+            int generic = printed.getGenericCost();
+            for (byte color : halves) {
+                if (player.getManaPool().getAmountOfColor(color) > used.getOrDefault(color, 0)) {
+                    used.merge(color, 1, Integer::sum);
+                    cost.append(forge.card.MagicColor.toShortString(color)).append(' ');
+                } else {
+                    generic += 2;
+                }
+            }
+            ManaCost nonhybrid = new ManaCost(generic + " " + cost.toString().trim());
+            Cost payment = paying.getPayCosts().copy();
+            payment.getCostParts().replaceAll(part -> part instanceof CostPartMana
+                    ? new CostPartMana(nonhybrid, null) : part);
+            paying.setPayCosts(payment);
         }
 
         /**

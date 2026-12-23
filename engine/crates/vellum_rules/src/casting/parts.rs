@@ -347,7 +347,7 @@ pub(super) fn payable_with_substitutes<L: Layout>(
     // after mana abilities are activated (see CR 601.2g), so it cannot pay
     // another source's activation price.
     t.can_either(Capability::PricedMana, Capability::ManaChanges)
-        && cost.generic <= L::Mana::from(most)
+        && mana::most_generic(cost) <= u64::from(most)
         && !(objects & s.in_zone(Zone::Battlefield)).is_empty()
         && funds.pays_with_objects(s, t, cost, exclude, paying, objects, |_| 0)
 }
@@ -357,7 +357,7 @@ pub(super) fn after_free_substitutes<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     funds: &Funds<L>,
-    mut cost: PaymentCost<L>,
+    cost: PaymentCost<L>,
     most: u8,
     objects: Bitboard<L::Slot>,
     exclude: Bitboard<L::Slot>,
@@ -367,8 +367,7 @@ pub(super) fn after_free_substitutes<L: Layout>(
     let free = objects & !exclude & !sources;
     // None of these objects is a mana source. Only how many pay generic mana matters.
     let free = u8::try_from(free.count()).unwrap_or(u8::MAX);
-    cost.generic -= L::Mana::from(most.min(free)).min(cost.generic);
-    Ok(cost)
+    Ok(super::delve::after_delving::<L>(cost, most.min(free)))
 }
 
 /// Whether the ability being activated pays its mana before its other costs. An ability that

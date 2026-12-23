@@ -21,6 +21,7 @@ use crate::replacement::event::Sink;
 use crate::state::{Casting, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::Node;
+use vellum_card::mana::HybridCounts as _;
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::memos::LinkKind;
 
@@ -98,6 +99,9 @@ pub(super) fn delve_pays<L: Layout>(
 
 /// The rest of a locked-in cost after exiling up to `cards` for delve (CR 702.66a).
 pub(super) fn after_delving<L: Layout>(mut cost: PaymentCost<L>, cards: u8) -> PaymentCost<L> {
+    if cost.hybrid.has_monocolored() {
+        return mana::paying_generic(cost, cards.into());
+    }
     cost.generic -= cost.generic.min(L::Mana::from(cards));
     cost
 }
@@ -118,7 +122,7 @@ pub(super) fn pays_without_mana<L: Layout>(
     if cost.is_zero() {
         return true;
     }
-    if delves(face) && cost.generic != L::Mana::default() {
+    if delves(face) && mana::most_generic(cost) != 0 {
         let cards = delve_candidates(s, t, player, slot);
         cost = after_delving::<L>(cost, delve_most(t, face, costs, cards));
     }

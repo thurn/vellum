@@ -111,7 +111,7 @@ fn prohibits_face(filter: Filter, face: &Face, x: u64, lands: &impl Fn() -> u64)
             debug_assert!(amount.counts_casters_lands());
             lands()
         };
-        face.cost.total(x) > limit
+        face.cost.mana_value_with_x(x) > limit
     } else if let Filter::All(filters) = filter {
         filters
             .iter()

@@ -38,7 +38,7 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
             stat: Stat::ManaValue,
             cmp: Comparison::AtMost,
             value: StatValue::Number(n),
-        } => u64::try_from(n).is_ok_and(|n| face.cost.total(x) <= n),
+        } => u64::try_from(n).is_ok_and(|n| face.cost.mana_value_with_x(x) <= n),
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
         Filter::Named(name) => face.name == name,
         // "Creature spell with flying": a keyword the spell's own face has.

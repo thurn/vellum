@@ -185,18 +185,18 @@ impl<L: Layout> State<L> {
             return definition
                 .front()
                 .cost
-                .total(0)
-                .saturating_add(definition.face(FaceIx::BACK).cost.total(0));
+                .mana_value_with_x(0)
+                .saturating_add(definition.face(FaceIx::BACK).cost.mana_value_with_x(0));
         }
         let up = definition.face(o.face);
         if !up.uses_front_mana_value() {
-            up.cost.total(0)
+            up.cost.mana_value_with_x(0)
         } else if o.is_token() || self.has_copied_face(slot) {
             0
         } else if up.is_melded() {
             self.melded_mana_value(t, slot)
         } else {
-            definition.front().cost.total(0)
+            definition.front().cost.mana_value_with_x(0)
         }
     }
 
@@ -209,7 +209,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn melded_mana_value(&self, t: &GameTable, slot: L::Slot) -> u64 {
-        let front = |card: L::Card| t.def(card).front().cost.total(0);
+        let front = |card: L::Card| t.def(card).front().cost.mana_value_with_x(0);
         self.pile(slot)
             .fold(front(self.card_really_is(slot)), |sum, card| {
                 sum.saturating_add(front(self.object(card).card))
@@ -774,7 +774,7 @@ pub fn spell_mana_value<L: Layout>(table: &GameTable, entry: &StackEntry<L>) -> 
     let def = table.def(entry.card());
     let x = entry.x.to_u64();
     if entry.face() == FaceIx::FRONT {
-        def.front().cost.total(x)
+        def.front().cost.mana_value_with_x(x)
     } else {
         other_face_mana_value(def, entry.face(), x)
     }
@@ -791,8 +791,8 @@ pub fn spell_mana_value<L: Layout>(table: &GameTable, entry: &StackEntry<L>) -> 
 fn other_face_mana_value(def: &CardDef, face: FaceIx, x: u64) -> u64 {
     let up = def.face(face);
     if up.uses_front_mana_value() {
-        def.front().cost.total(x)
+        def.front().cost.mana_value_with_x(x)
     } else {
-        up.cost.total(x)
+        up.cost.mana_value_with_x(x)
     }
 }

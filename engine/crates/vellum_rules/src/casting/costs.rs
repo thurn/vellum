@@ -248,9 +248,11 @@ fn with_options(face: &Face, costs: Castings, grants: &KeyedGrants, free: bool) 
         }
     }
     let mut generic = u64::from(cost.generic);
+    cost.generic = 0;
     for o in costs.paid(face, grants).filter(|o| !o.is_alternative()) {
-        generic += u64::from(o.cost().generic);
         cost = cost.plus(o.cost());
+        generic += u64::from(cost.generic);
+        cost.generic = 0;
     }
     cost.map_generic(|_| generic)
 }
@@ -319,7 +321,11 @@ pub(super) fn total_cost_with<L: Layout>(
             // as do creatures tapped for convoke (see CR 702.51a) and artifacts tapped for
             // improvise (see CR 702.126a), and creatures convoke tapped pay for symbols of
             // their colors.
-            cost.generic -= L::Mana::from(c.substituted);
+            if cost.hybrid.has_monocolored() {
+                cost = super::convoke::after_paying_monocolored::<L>(cost, c);
+            } else {
+                cost.generic -= L::Mana::from(c.substituted);
+            }
             if c.paid_colors != 0 {
                 for (color, symbols) in cost.symbols.iter_mut().take(5).enumerate() {
                     *symbols -= L::Mana::from(c.paid(color));
@@ -351,9 +357,13 @@ pub(super) fn total_cost_with<L: Layout>(
             if t.can(Capability::AbilityCostReduction) {
                 let source = entry.source().filter(|&o| s.is_current(o)).map(|o| o.slot);
                 let reduction = c.activation_reduction.to_u64();
-                cost.generic = ability_cost::reduced(s, t, c.player, source, a, &cost, reduction);
+                cost = ability_cost::reduced(s, t, c.player, source, a, cost, reduction);
             }
-            cost.generic -= u64::from(c.substituted);
+            if cost.hybrid.has_monocolored() {
+                cost = crate::mana::paying_generic(cost, c.substituted.into());
+            } else {
+                cost.generic -= u64::from(c.substituted);
+            }
             fit_cost::<L>(cost)?
         }
         (_, None) => unreachable!("an ability's entry names its ability"),

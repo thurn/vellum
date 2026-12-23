@@ -105,7 +105,7 @@ fn casting_keeps<L: Layout>(
 /// to take, so the search took every permanent, one level of recursion each, before it tried
 /// another color: past a search thread's stack in a game with many creature tokens.
 pub(super) fn most_activations<L: Layout>(cost: PaymentCost<L>) -> u64 {
-    cost.total(0)
+    cost.payment_symbols() + mana::most_generic(cost)
 }
 
 /// What no step of the payment for the entry on top of the stack may tap or sacrifice: the
@@ -636,6 +636,7 @@ pub(super) fn pay_resolving<L: Layout>(
     let mut remaining = cost;
     loop {
         let mut plans = Plans::default();
+        let mut as_paid = cost;
         let option = if payment == Payment::Manual {
             if remaining.is_zero() {
                 return Ok(());
@@ -647,7 +648,11 @@ pub(super) fn pay_resolving<L: Layout>(
             crate::interpret::choices::pay(game, resolution, player, options.as_slice(), step)?
         } else {
             let none = Bitboard::EMPTY;
-            plans = mana::plans(game.state, t, game.sink, player, cost, none, greedy, paying)?;
+            as_paid = cost;
+            plans =
+                mana::plans_matching(game.state, t, player, &mut as_paid, none, paying, |cost| {
+                    mana::plans(game.state, t, game.sink, player, cost, none, greedy, paying)
+                })?;
             let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
             for i in 0..plans.len() {
                 options.push(Opt::Plan(index::<L>(i)))?;
@@ -678,7 +683,7 @@ pub(super) fn pay_resolving<L: Layout>(
         if let Opt::Plan(i) = option {
             let plan = plans.get(i.into()).expect("an offered plan");
             sink.enter_action(player);
-            let paid = mana::pay(s, t, sink, player, cost, Bitboard::EMPTY, plan, paying);
+            let paid = mana::pay(s, t, sink, player, as_paid, Bitboard::EMPTY, plan, paying);
             sink.leave();
             paid?;
             return Ok(());
