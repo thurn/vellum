@@ -841,13 +841,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Friendly Neighborhood",
-    "scenario": "generated 1: cast from hand",
-    "cr": "CR 111.4 (https://yawgatog.com/resources/magic-rules/#R1114): \"A spell or ability that creates a token sets both its name and its subtype(s). If the spell or ability doesn't specify the name of the token, its name is the same as its subtype(s) plus the word 'Token.' Once a token is on the battlefield, changing its name doesn't change its subtype(s), and vice versa.\"",
-    "reason": "XMage names the Human Citizen token \"Human Token\", where a token whose name the effect does not give is named for its subtypes, \"Human Citizen Token\"."
-  },
-  {
-    "oracle": "xmage",
     "card": "Molten Man, Inferno Incarnate",
     "scenario": "generated 9: target the source with removal from hand",
     "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
