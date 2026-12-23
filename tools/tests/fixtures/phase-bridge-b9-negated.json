@@ -1,0 +1,891 @@
+{
+ "asari captain": {
+  "oracle_text": "Haste\nWhenever a Samurai or Warrior you control attacks alone, it gets +1/+0 until end of turn for each Samurai or Warrior you control.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Samurai"
+   ]
+  },
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Pump",
+      "power": {
+       "type": "Quantity",
+       "value": {
+        "type": "Ref",
+        "qty": {
+         "type": "ObjectCount",
+         "filter": {
+          "type": "Or",
+          "filters": [
+           {
+            "type": "Typed",
+            "type_filters": [
+             {
+              "Subtype": "Samurai"
+             }
+            ],
+            "controller": "You",
+            "properties": []
+           },
+           {
+            "type": "Typed",
+            "type_filters": [
+             {
+              "Subtype": "Warrior"
+             }
+            ],
+            "controller": "You",
+            "properties": []
+           }
+          ]
+         }
+        }
+       }
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "target": {
+       "type": "TriggeringSource"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Samurai"
+        }
+       ],
+       "controller": "You",
+       "properties": []
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Warrior"
+        }
+       ],
+       "controller": "You",
+       "properties": []
+      }
+     ]
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a Samurai or Warrior you control attacks alone, it gets +1/+0 until end of turn for each Samurai or Warrior you control.",
+    "constraint": null,
+    "condition": {
+     "type": "Not",
+     "condition": {
+      "type": "MinCoAttackers",
+      "minimum": 1
+     }
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "abilities": []
+ },
+ "agent 13, sharon carter": {
+  "oracle_text": "Whenever a creature you control attacks alone, investigate. (Create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")",
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Spy",
+    "Hero"
+   ]
+  },
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Investigate"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever a creature you control attacks alone, investigate.",
+    "constraint": null,
+    "condition": {
+     "type": "Not",
+     "condition": {
+      "type": "MinCoAttackers",
+      "minimum": 1
+     }
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "abilities": []
+ },
+ "nim abomination": {
+  "oracle_text": "At the beginning of your end step, if this creature is untapped, you lose 3 life.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie"
+   ]
+  },
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "LoseLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "End",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your end step, if ~ is untapped, you lose 3 life.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": {
+     "type": "Not",
+     "condition": {
+      "type": "SourceIsTapped"
+     }
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "abilities": []
+ },
+ "relic golem": {
+  "oracle_text": "This creature can't attack or block unless an opponent has eight or more cards in their graveyard.\n{2}, {T}: Target player mills two cards. (They put the top two cards of their library into their graveyard.)",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Golem"
+   ]
+  },
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "CantAttackOrBlock",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": {
+     "type": "Not",
+     "condition": {
+      "type": "QuantityComparison",
+      "lhs": {
+       "type": "Ref",
+       "qty": {
+        "type": "GraveyardSize",
+        "player": {
+         "type": "Opponent",
+         "aggregate": "Max"
+        }
+       }
+      },
+      "comparator": "GE",
+      "rhs": {
+       "type": "Fixed",
+       "value": 8
+      }
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't attack or block unless an opponent has eight or more cards in their graveyard."
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mill",
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Player"
+     },
+     "destination": "Graveyard"
+    },
+    "declares_chosen_group": 2147483648,
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Tap"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{2}, {T}: Target player mills two cards.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "court hussar": {
+  "oracle_text": "Vigilance\nWhen this creature enters, look at the top three cards of your library, then put one of them into your hand and the rest on the bottom of your library in any order.\nWhen this creature enters, sacrifice it unless {W} was spent to cast it.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Vedalken",
+    "Knight"
+   ]
+  },
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Dig",
+      "player": {
+       "type": "Controller"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "destination": "Hand",
+      "keep_count": 1,
+      "up_to": false,
+      "filter": {
+       "type": "Any"
+      },
+      "rest_destination": "Library",
+      "rest_order": "player_choice",
+      "reveal": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, look at the top three cards of your library, then put one of them into your hand and the rest on the bottom of your library in any order.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "SelfRef"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, sacrifice it unless {W} was spent to cast it.",
+    "constraint": null,
+    "condition": {
+     "type": "Not",
+     "condition": {
+      "type": "ManaColorSpent",
+      "color": {
+       "type": "ManaSymbol",
+       "color": "White"
+      },
+      "minimum": 1
+     }
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "abilities": []
+ },
+ "erebos, god of the dead": {
+  "oracle_text": "Indestructible\nAs long as your devotion to black is less than five, Erebos isn't a creature. (Each {B} in the mana costs of permanents you control counts toward your devotion to black.)\nYour opponents can't gain life.\n{1}{B}, Pay 2 life: Draw a card.",
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Enchantment",
+    "Creature"
+   ],
+   "subtypes": [
+    "God"
+   ]
+  },
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [
+     {
+      "type": "RemoveType",
+      "core_type": "Creature"
+     }
+    ],
+    "condition": {
+     "type": "Not",
+     "condition": {
+      "type": "DevotionGE",
+      "colors": [
+       "Black"
+      ],
+      "threshold": 5
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "As long as your devotion to black is less than five, ~ isn't a creature."
+   },
+   {
+    "mode": "CantGainLife",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [],
+     "controller": "Opponent",
+     "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Your opponents can't gain life."
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Black"
+        ],
+        "generic": 1
+       }
+      },
+      {
+       "type": "PayLife",
+       "amount": {
+        "type": "Fixed",
+        "value": 2
+       }
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{1}{B}, Pay 2 life: Draw a card.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "scoria cat": {
+  "oracle_text": "This creature gets +3/+3 as long as you control no untapped lands.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Cat"
+   ]
+  },
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 3
+     },
+     {
+      "type": "AddToughness",
+      "value": 3
+     }
+    ],
+    "condition": {
+     "type": "Not",
+     "condition": {
+      "type": "IsPresent",
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Untapped"
+        },
+        {
+         "type": "InZone",
+         "zone": "Battlefield"
+        }
+       ]
+      }
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ gets +3/+3 as long as you control no untapped lands."
+   }
+  ],
+  "abilities": []
+ },
+ "adventure awaits": {
+  "oracle_text": "Look at the top five cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way, draw a card.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "triggers": [],
+  "static_abilities": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Dig",
+     "player": {
+      "type": "Controller"
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 5
+     },
+     "destination": "Hand",
+     "keep_count": 1,
+     "up_to": true,
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "rest_destination": "Library",
+     "rest_order": "random",
+     "reveal": true,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": {
+      "type": "Not",
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      }
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Look at the top five cards of your library. You may reveal a creature card from among them and put it into your hand. Put the rest on the bottom of your library in a random order. If you didn't put a card into your hand this way, draw a card.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "mindwrack demon": {
+  "oracle_text": "Flying, trample\nWhen this creature enters, mill four cards.\nDelirium — At the beginning of your upkeep, you lose 4 life unless there are four or more card types among cards in your graveyard.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Demon"
+   ]
+  },
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Mill",
+      "count": {
+       "type": "Fixed",
+       "value": 4
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "destination": "Graveyard"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, mill four cards.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "LoseLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 4
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, you lose 4 life unless there are four or more card types among cards in your graveyard.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": {
+     "type": "Not",
+     "condition": {
+      "type": "QuantityComparison",
+      "lhs": {
+       "type": "Ref",
+       "qty": {
+        "type": "DistinctCardTypes",
+        "source": {
+         "type": "Zone",
+         "zone": "Graveyard",
+         "scope": "Controller"
+        }
+       }
+      },
+      "comparator": "GE",
+      "rhs": {
+       "type": "Fixed",
+       "value": 4
+      }
+     }
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "abilities": []
+ },
+ "blind-spot giant": {
+  "oracle_text": "This creature can't attack or block unless you control another Giant.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Giant",
+    "Warrior"
+   ]
+  },
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "CantAttackOrBlock",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": {
+     "type": "Not",
+     "condition": {
+      "type": "IsPresent",
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Giant"
+        }
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        },
+        {
+         "type": "InZone",
+         "zone": "Battlefield"
+        }
+       ]
+      }
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't attack or block unless you control another Giant."
+   }
+  ],
+  "abilities": []
+ }
+}
