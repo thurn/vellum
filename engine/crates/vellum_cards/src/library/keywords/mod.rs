@@ -46,6 +46,7 @@ pub mod trample;
 pub mod undying;
 pub mod vanishing;
 pub mod ward;
+pub mod web_slinging;
 
 /// The keyword modules' scenarios by card, which [`super::by_card`] reads. Each module
 /// lists its own in its `BY_CARD`.
@@ -94,4 +95,5 @@ pub(super) static MODULES: &[&[(&str, &[Scenario])]] = &[
     undying::BY_CARD,
     vanishing::BY_CARD,
     ward::BY_CARD,
+    web_slinging::BY_CARD,
 ];

@@ -377,6 +377,7 @@ fn mana_value_counts_x_on_the_stack_and_a_copied_back_face_as_nothing() {
             card,
             face,
             costs: Castings::NONE,
+            paid: None,
         })
     };
     s.put_on_stack(&mut vellum_kernel::event::Sink::off(), entry)
@@ -445,6 +446,7 @@ fn a_split_card_combines_its_halves_only_off_the_stack() {
         card: def,
         face,
         costs: Castings::NONE,
+        paid: None,
     });
     s.put_on_stack(&mut Sink::off(), entry).unwrap();
     assert_eq!(s.colors(&t, card), Colors::RED);

@@ -2,6 +2,7 @@
 
 use crate::ZoneSet;
 use crate::characteristics::Types;
+use crate::cost::CostKeyword;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -9,6 +10,7 @@ use crate::mana::ManaCost;
 
 use super::PlayerRules;
 
+mod another_cost;
 mod assigns;
 mod blocked_by;
 mod words;
@@ -164,6 +166,22 @@ pub enum Governed {
     AlternativeCost {
         spells: Filter,
         from: Option<crate::ids::Zone>,
+        cost: ManaCost,
+    },
+    /// The spells a filter accepts have a keyword that names another way to pay for them, with
+    /// this cost, as "Each legendary spell you cast that's one or more colors has web-slinging
+    /// {G}{W}{U}." says. The players are those who cast the spells. The keyword's cost is an
+    /// alternative cost (see [CR 118.9]): "An alternative cost is a cost listed in a spell's
+    /// text, or applied to it from another effect, that its controller may pay rather than
+    /// paying the spell's mana cost." It is offered beside the spell's mana cost and any cost
+    /// of the same keyword that the spell prints. The filter reads the spell as it is proposed,
+    /// in whatever zone it is cast from. Made with [`When::AsUsual`]. A game's cards may name at most
+    /// [`crate::KeyedGrants::MOST`] different ones.
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    KeyedCost {
+        spells: Filter,
+        keyword: CostKeyword,
         cost: ManaCost,
     },
     /// The players themselves: what [`PlayerRules`] names, as "your life total can't change and
@@ -432,6 +450,7 @@ impl Governed {
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
             | Governed::AlternativeCost { .. }
+            | Governed::KeyedCost { .. }
             | Governed::Player(_)
             | Governed::Goaded
             | Governed::CombatLimit { .. }
@@ -596,38 +615,6 @@ impl RuleChange {
         }
     }
 
-    /// "[Players] may cast [spells] from [zone] without paying their mana costs": the
-    /// alternative cost of no mana a rule gives ([`Governed::AlternativeCost`]), as
-    /// Omniscience's "You may cast spells from your hand without paying their mana costs."
-    pub const fn cast_without_paying(
-        players: Players,
-        spells: Filter,
-        from: Option<crate::ids::Zone>,
-    ) -> RuleChange {
-        RuleChange {
-            players,
-            what: Governed::AlternativeCost {
-                spells,
-                from,
-                cost: ManaCost::NONE,
-            },
-            when: When::AsUsual,
-        }
-    }
-
-    /// Lets players cast matching spells as though they had flash when they use this
-    /// rule's free alternative cost.
-    pub const fn cast_without_paying_as_instant(
-        players: Players,
-        spells: Filter,
-        from: Option<crate::ids::Zone>,
-    ) -> RuleChange {
-        RuleChange {
-            when: When::AsInstant,
-            ..Self::cast_without_paying(players, spells, from)
-        }
-    }
-
     /// "This spell costs {1} less to cast for each [`count`]": a change to what casting a spell
     /// costs its caster, made by a static ability of the spell itself that works on the stack,
     /// as [`crate::Ability::affinity`] or [`crate::Ability::on_the_stack`] say. Its filter
@@ -735,6 +722,17 @@ impl RuleChange {
             ),
             (Governed::AlternativeCost { spells: filter, .. }, _) => {
                 format!("casting {} for an alternative cost", spells(filter))
+            }
+            (
+                Governed::KeyedCost {
+                    spells: filter,
+                    keyword,
+                    ..
+                },
+                _,
+            ) => {
+                let keyword = keyword.words().0.to_lowercase();
+                format!("casting {} with {keyword}", spells(filter))
             }
             (Governed::PreventDamage, _) => "unable to prevent damage".to_owned(),
             (Governed::Player(changes), _) => player_words(changes),

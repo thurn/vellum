@@ -558,6 +558,26 @@ fn round_half(value: i64, round_up: bool) -> i64 {
     half + i64::from(round_up && value.rem_euclid(2) != 0)
 }
 
+/// The mana value of the permanent the cost of the spell `entry` returned to its owner's hand,
+/// as it last existed on the battlefield (see [CR 608.2h]): "if it's no longer in that zone ...
+/// the effect uses the object's last known information." An X in its mana cost counts as 0
+/// (see CR 202.3e). Zero when no row was kept: the cost returned nothing.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(crate) fn returned_mana_value<L: Layout>(
+    s: &crate::state::State<L>,
+    t: &crate::table::GameTable,
+    entry: &crate::state::StackEntry<L>,
+) -> Result<L::Count, Full> {
+    let value = entry
+        .paid()
+        .and_then(|object| s.last_known(object))
+        .map_or(0, |row| known_mana_value(t, row));
+    L::Count::try_from_i64(value).ok_or(Full::here())
+}
+
 /// The mana value of a permanent as it last existed on the battlefield, from the mana cost of its
 /// copiable values' face up (see CR 202.3): a permanent has one face up, so no halves combine.
 ///

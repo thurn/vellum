@@ -579,6 +579,9 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::TargetSpec::sharing`]), so a target of one that leaves the battlefield
         /// keeps its last-known information.
         SharingTargets = 144,
+        /// A card has a static ability that gives some spells a keyword cost, such as
+        /// web-slinging, so casting offers that way.
+        KeyedCostRule = 145,
     }
     numbers below Capabilities::BITS;
 }

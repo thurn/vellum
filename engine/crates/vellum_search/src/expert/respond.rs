@@ -122,7 +122,7 @@ impl<L: Layout> Expert<'_, L> {
             return 0;
         };
         let evoke = costs
-            .paid(self.p.t.def(card).front())
+            .listed(self.p.t.def(card).front())
             .any(|o| matches!(o, CastingOption::Evoke { .. }));
         match evoke {
             false if threat >= MAJOR => 160,

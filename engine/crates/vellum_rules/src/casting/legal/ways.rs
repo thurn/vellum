@@ -437,7 +437,7 @@ fn graveyard_permits<L: Layout>(
                 t,
                 player,
                 face,
-                x_range_start(face, costs, false).unwrap_or(0),
+                x_range_start(face, costs, t.keyed_grants(), false).unwrap_or(0),
             )
             .is_some())
 }

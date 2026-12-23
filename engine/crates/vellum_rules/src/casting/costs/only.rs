@@ -20,7 +20,7 @@ pub(in crate::casting) fn only_sets(
 ) -> impl Iterator<Item = Castings> + '_ {
     Castings::subsets(face).filter(move |&costs| {
         let mut found = false;
-        for option in costs.paid(face) {
+        for option in costs.listed(face) {
             if !found && option.option_kind() == only {
                 found = true;
                 continue;

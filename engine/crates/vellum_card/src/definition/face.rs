@@ -3,7 +3,7 @@
 
 use crate::ability::{Ability, AbilityKind};
 use crate::characteristics::{Colors, Keywords, Subtypes, Supertypes, Types};
-use crate::cost::{CastingOption, Castings, Cost, CostPart};
+use crate::cost::{CastingOption, Castings, Cost, CostPart, KeyedGrants};
 use crate::definition::{CardDef, FaceIx, Shape, card};
 use crate::effect::{Condition, CopyException};
 use crate::index::{AbilityIx, GrantIx};
@@ -413,7 +413,7 @@ impl Face {
     #[inline(never)]
     fn casting_option_ability(&self, costs: Castings) -> Option<&'static Ability> {
         costs
-            .paid(self)
+            .listed(self)
             .find_map(|o| o.ability().map(|ability| &self.abilities[ability.index()]))
     }
 
@@ -432,10 +432,16 @@ impl Face {
     ///
     /// [CR 702.119c]: https://yawgatog.com/resources/magic-rules/#R702119c
     /// [CR 702.180b]: https://yawgatog.com/resources/magic-rules/#R702180b
-    pub fn cost_parts(&self, costs: Castings) -> impl Iterator<Item = &'static CostPart> + '_ {
+    /// `grants` are the keyword costs the game's rule changes give, one of which `costs` may
+    /// pay ([`Castings::with_keyed`]).
+    pub fn cost_parts<'a>(
+        &'a self,
+        costs: Castings,
+        grants: &'a KeyedGrants,
+    ) -> impl Iterator<Item = &'static CostPart> + use<'a> {
         self.additional_cost.iter().chain(
             costs
-                .paid(self)
+                .paid(self, grants)
                 .filter(|o| !matches!(o, CastingOption::Reduced { .. }))
                 .flat_map(CastingOption::parts),
         )

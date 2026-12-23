@@ -281,6 +281,7 @@ fn modal_hidden_pick_finds_mode_filter() {
         card: CardIx::FIRST,
         face: vellum_card::FaceIx::FRONT,
         costs: vellum_card::Castings::NONE,
+        paid: None,
     });
     s.put_on_stack(&mut sink, entry).unwrap();
     s.pause_resolution(Fixed::default(), 0, 0, question, true);

@@ -1,7 +1,8 @@
 //! The facts of casting options, targets, mana and library choices.
 
+use serde::Serialize;
 use serde_json::Value;
-use vellum_card::Taken;
+use vellum_card::{Face, Governed, Taken};
 
 use super::{
     CastingFacts, CastingOption, CostFacts, ManaColor, ManaCost, ManaFacts, ManaSet, TargetFacts,
@@ -100,4 +101,28 @@ pub(crate) fn take_fact(take: Taken) -> Value {
         Taken::OneOfEachType => Value::from("OneOfEachType"),
         Taken::ExileFaceDown => Value::from("ExileFaceDown"),
     }
+}
+
+/// A keyword cost a rule change gives spells, its keyword named as in [`CastingFacts`].
+#[derive(Debug, Serialize)]
+pub struct KeyedFacts {
+    pub keyword: String,
+    pub mana: String,
+}
+
+/// The keyword costs `face`'s rule changes give spells.
+pub(crate) fn keyed_facts(face: &Face) -> Vec<KeyedFacts> {
+    let rules = face.abilities.iter().filter_map(vellum_card::Ability::rule);
+    rules
+        .filter_map(|rule| {
+            if let Governed::KeyedCost { keyword, cost, .. } = rule.what {
+                Some(KeyedFacts {
+                    keyword: variant(&keyword),
+                    mana: mana_text(cost).unwrap_or_default(),
+                })
+            } else {
+                None
+            }
+        })
+        .collect()
 }

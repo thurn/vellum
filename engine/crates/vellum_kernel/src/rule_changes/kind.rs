@@ -92,6 +92,12 @@ pub enum RuleKind {
     ///
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     AlternativeCost,
+    /// The spells some players cast have a keyword that names another way to pay for them
+    /// ([`Governed::KeyedCost`]), an alternative cost too (see [CR 118.9]). Its cost is one of
+    /// the game's [`crate::GameTable::keyed_grants`].
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    KeyedCost,
     /// A change to some players themselves ([`vellum_card::PlayerRules`]): their life totals
     /// can't change (see [CR 119.8]), or they have protection from everything (see [CR 702.16j]). Each
     /// rule asked about reads which changes it makes.
@@ -319,6 +325,12 @@ impl RuleKind {
             | (Governed::AlternativeCost { spells, .. }, When::AsUsual | When::AsInstant) => {
                 of_cost(rule.what, spells).and_then(for_players)
             }
+            (Governed::KeyedCost { spells, .. }, When::AsUsual) => {
+                if !of_a_spells_characteristics(spells) {
+                    return Err(Unchecked::Filter);
+                }
+                for_players(RuleKind::KeyedCost)
+            }
             // Only its controller activates a permanent's abilities (see CR 606.3), so the
             // change is asked of the permanent, and is for "you" or for nobody.
             (Governed::ActivateLoyaltyAbilities(Objects::This), When::AsInstant) => {
@@ -515,6 +527,7 @@ impl RuleKind {
                 | Governed::Counter(_)
                 | Governed::SpellCosts { .. }
                 | Governed::AlternativeCost { .. }
+                | Governed::KeyedCost { .. }
                 | Governed::Player(_)
                 | Governed::PreventDamage
                 | Governed::TakeStep(_)

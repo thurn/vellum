@@ -743,7 +743,7 @@ fn paid_kinds<L: Layout>(
     if face.casting.is_empty() && costs.is_empty() {
         return None;
     }
-    Some(costs.kinds(face))
+    Some(costs.kinds(face, t.keyed_grants()))
 }
 
 /// The amount an enters ability carries: the X of its creature's spell (see CR 107.3m), or, for

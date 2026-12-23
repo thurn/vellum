@@ -9,6 +9,7 @@
 //! Implements: CR 107.1a, CR 107.1b, CR 400.7e, CR 400.7f, CR 608.2h
 
 mod amounts;
+pub(crate) use amounts::returned_mana_value;
 mod carried;
 mod conditions;
 pub(crate) mod party;
@@ -661,7 +662,7 @@ impl<L: Layout> Scene<'_, L> {
     fn paid(&self, kind: CastingKind) -> bool {
         if let Some(costs) = self.costs {
             let face = self.t.def(self.subject.of.card).face(self.subject.of.face);
-            return costs.kinds(face).contains(kind);
+            return costs.kinds(face, self.t.keyed_grants()).contains(kind);
         }
         if let Some(paid) = self.subject.of.controller.cast_costs() {
             if kind == CastingKind::Replicate {
@@ -691,7 +692,10 @@ impl<L: Layout> Scene<'_, L> {
             .and_then(|spell| self.s.spell_entry(spell));
         entry.is_some_and(|entry| {
             let face = self.t.def(entry.card()).face(entry.face());
-            entry.costs().kinds(face).contains(kind)
+            entry
+                .costs()
+                .kinds(face, self.t.keyed_grants())
+                .contains(kind)
         })
     }
 }

@@ -73,7 +73,9 @@ fn extra_payment<L: Layout>(
 fn symbols<L: Layout>(t: &GameTable, entry: &StackEntry<L>, free: bool) -> u8 {
     let face = t.def(entry.card()).face(entry.face());
     match (entry.item, entry.ability()) {
-        (StackItem::Spell { costs, .. }, _) => base_spell_cost(face, costs, 0, 0, free).phyrexian(),
+        (StackItem::Spell { costs, .. }, _) => {
+            base_spell_cost(face, costs, t.keyed_grants(), 0, 0, free).phyrexian()
+        }
         (_, Some(ability)) => face.ability(ability).cost().mana.phyrexian(),
         (_, None) => 0,
     }

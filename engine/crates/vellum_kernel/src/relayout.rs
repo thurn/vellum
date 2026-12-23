@@ -248,12 +248,14 @@ impl<L: Layout> Relayout for StackItem<L> {
                 card: c,
                 face,
                 costs,
+                paid,
             } => StackItem::Spell {
                 object: object.relayout(),
                 controller,
                 card: card(c),
                 face,
                 costs,
+                paid: paid.map(|paid| paid.relayout()),
             },
             StackItem::Activated { of, modes, paid } => StackItem::Activated {
                 of: of.relayout(),

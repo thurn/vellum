@@ -170,7 +170,7 @@ fn after_delve<L: Layout>(
         return cost;
     }
     let cards = delve::delve_candidates(s, t, player, slot);
-    delve::after_delving::<L>(cost, delve::delve_most(face, costs, cards))
+    delve::after_delving::<L>(cost, delve::delve_most(t, face, costs, cards))
 }
 
 /// Whether what is being cast or activated can pay `cost` by waterbending: a spell cast by a

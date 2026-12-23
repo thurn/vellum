@@ -21,6 +21,7 @@ from vellum_tools import (
     xmage_answer,
     xmage_devour,
     card_facts,
+    casting_facts,
     xmage_export,
     xmage_guards,
     xmage_java,
@@ -82,6 +83,27 @@ def test_external_free_cast_preserves_the_spell_and_its_own_alternative() -> Non
     assert xmage_payment.cast_choices(
         cards, "playerA", name, free.costs, 0, at="", asks_replicate=False
     ) == ['setCastCost(playerA, "Cast without paying its mana cost");']
+
+
+def test_a_keyword_cost_a_rule_gives_is_the_spell_xmage_names_by_it() -> None:
+    cards = card_facts.Cards(
+        {
+            "Giver": {
+                "faces": [
+                    {
+                        "name": "Giver",
+                        "gives_keyed": [
+                            {"keyword": "WebSlinging", "mana": "{W}{U}{G}"}
+                        ],
+                    }
+                ]
+            },
+            "Legend": {"faces": [{"name": "Legend"}]},
+        }
+    )
+    given = xmage_java.spell_cast(cards, "Legend", 0, casting_facts.KEYED)
+    assert given.command == "Legend with Web-slinging"
+    assert given.costs == 0
 
 
 @pytest.mark.parametrize(

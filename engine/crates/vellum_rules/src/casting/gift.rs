@@ -41,13 +41,14 @@ pub(super) fn promise<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), 
         card,
         face,
         costs,
+        ..
     } = super::steps::top(s).item
     else {
         return Ok(());
     };
     if costs.is_empty()
         || !costs
-            .kinds(t.def(card).face(face))
+            .kinds(t.def(card).face(face), t.keyed_grants())
             .contains(CastingKind::Gift)
     {
         return Ok(());

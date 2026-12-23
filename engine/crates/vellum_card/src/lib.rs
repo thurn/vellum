@@ -75,8 +75,8 @@ pub use continuous::{
 };
 pub use cost::{
     CastWindow, CastingKind, CastingKinds, CastingOption, Castings, Chosen, Cost, CostAction,
-    CostKeyword, CostPart, ESCAPE_EXILES, Measure, OptionKind, OptionTrigger, ReducedBy,
-    ReducingKeyword, RewritingKeyword,
+    CostKeyword, CostPart, ESCAPE_EXILES, KeyedGrant, KeyedGrants, Measure, OptionKind,
+    OptionTrigger, ReducedBy, ReducingKeyword, RewritingKeyword,
 };
 pub use counter::CounterKind;
 pub use decision::DecisionKind;

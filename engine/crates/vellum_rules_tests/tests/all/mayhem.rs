@@ -452,7 +452,8 @@ fn a_granted_mayhem_cost_is_the_mana_cost() {
     g.pick(with_mayhem(gain));
     settle(&mut g);
     let (face, costs) = (&GAIN.faces[0], g.s.stack()[0].costs());
-    assert!(costs.kinds(face).contains(CastingKind::Mayhem));
+    let kinds = costs.kinds(face, g.t.keyed_grants());
+    assert!(kinds.contains(CastingKind::Mayhem));
     g.pass_both();
     assert_eq!(g.s.player(g.me).life(), life + 1);
     assert_eq!(g.s.object(gain).zone(), Zone::Graveyard);

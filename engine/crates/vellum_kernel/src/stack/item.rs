@@ -45,6 +45,14 @@ pub enum StackItem<L: Layout = Small> {
         card: L::Card,
         face: FaceIx,
         costs: Castings,
+        /// The one permanent its cost returned to its owner's hand, in a game where a
+        /// permanent reads it as its spell resolves ("the returned creature"). A copy of the
+        /// spell has it too (see [CR 707.10]): "If an effect of the copy refers to objects
+        /// used to pay its costs, it uses the objects used to pay the costs of the original
+        /// spell or ability."
+        ///
+        /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+        paid: Option<ObjectRef<L>>,
     },
     /// An activated ability (see CR 602.2a), and the one object its cost chose, where its
     /// effect reads what the cost took ([`vellum_card::Objects::Paid`]): the creature

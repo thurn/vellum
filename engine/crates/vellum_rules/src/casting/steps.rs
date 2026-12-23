@@ -4,7 +4,7 @@
 //! Implements: CR 702.37c, CR 708.4
 
 use crate::bitboard::Bitboard;
-use crate::card::{CastingIx, FaceIx, SpecIx, TargetSpec};
+use crate::card::{FaceIx, SpecIx, TargetSpec};
 use crate::decision::Opt;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -34,7 +34,7 @@ use super::targeted::{asks_crime, top_crime, top_targeted};
 pub(crate) use activate::begin_activate;
 use counts::count_spell;
 pub(crate) use counts::{cast_before, from_elsewhere, note_played};
-use coverage::hit_graveyard_cast_coverage;
+use coverage::{hit_casting_options, hit_graveyard_cast_coverage};
 pub(crate) use question::{decision, perform};
 
 /// Begins casting a spell: moves it to the stack and starts the machine.
@@ -70,7 +70,7 @@ pub(crate) fn begin_cast<L: Layout>(
         (
             costs.pays_escape(cast_face),
             costs.pays_printed_flashback(cast_face),
-            costs.paid(cast_face).any(|option| {
+            costs.paid(cast_face, t.keyed_grants()).any(|option| {
                 option.from_graveyard()
                     || super::legal::uses_self_cast_permission(cast_face, option.option_kind())
             }),
@@ -134,6 +134,7 @@ pub(crate) fn begin_cast<L: Layout>(
             card,
             face,
             costs,
+            paid: None,
         }),
     )?;
     super::stack::remember_cast_from(s, t, spell, face, card, from)?;
@@ -179,7 +180,7 @@ pub(crate) fn begin_cast<L: Layout>(
 pub(super) fn announcing<L: Layout>(s: &State<L>, t: &GameTable, free: bool) -> CastStep<L> {
     let entry = top(s);
     let def_face = t.def(entry.card()).face(entry.face());
-    if x_range_start(def_face, entry.costs(), free).is_some() {
+    if x_range_start(def_face, entry.costs(), t.keyed_grants(), free).is_some() {
         super::modal::before_x(t, entry)
     } else {
         phyrexian::after_x(s, t, entry, free)
@@ -515,27 +516,10 @@ pub(super) fn finish<L: Layout>(
         card,
         face,
         costs,
+        ..
     } = entry.item
     {
-        if face.is_face_down()
-            && cfg!(debug_assertions)
-            && let Some(def) = s.card_def(t, spell.slot)
-        {
-            for option in def
-                .front()
-                .casting
-                .iter()
-                .filter(|o| o.face_down_cast().is_some())
-            {
-                crate::coverage::hit(option);
-            }
-        }
-        let characteristics = t.def(card).face(face);
-        for (option, i) in characteristics.casting.iter().zip(0..) {
-            if costs.contains(CastingIx::new(i)) {
-                crate::coverage::hit(option);
-            }
-        }
+        hit_casting_options(s, t, spell.slot, card, face, costs);
         let cast = Event::Cast {
             spell,
             controller,

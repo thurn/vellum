@@ -14,7 +14,8 @@
 //! [CR 702.188a](https://yawgatog.com/resources/magic-rules/#R702188a): "“Web-slinging
 //! [cost]” means “You may cast this spell by paying [cost] and returning a tapped creature you
 //! control to its owner’s hand rather than paying its mana cost.”" The return is a part of
-//! the option's cost, paid as every other chosen part is.
+//! the option's cost, paid as every other chosen part is. A spell may also be given it by
+//! another card's rule change, whose casts `casting::legal::granted` offers.
 //!
 //! [CR 702.133a](https://yawgatog.com/resources/magic-rules/#R702133a): "“Jump-start” means
 //! “You may cast this card from your graveyard if the resulting spell is an instant or

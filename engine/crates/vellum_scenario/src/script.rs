@@ -331,6 +331,9 @@ fn casting_source(face: FaceIx, costs: Castings) -> Option<(&'static str, String
             if costs.has_granted_mayhem() {
                 expr.push_str(".with_mayhem()");
             }
+            if let Some(number) = costs.granted_keyed() {
+                let _ = write!(expr, ".with_keyed({number})");
+            }
             expr
         }
     };

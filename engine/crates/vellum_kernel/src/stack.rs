@@ -26,6 +26,7 @@ mod carried;
 mod damage;
 mod item;
 mod modes;
+mod pending;
 mod places;
 mod spent;
 mod transform;
@@ -37,6 +38,7 @@ pub use damage::Shares;
 pub(crate) use damage::{STACK_SHARES_ROWS, StackShares};
 pub use item::{AbilityRef, StackItem};
 pub use modes::TriggerModes;
+pub use pending::PendingTrigger;
 pub use places::{TargetPlace, TargetPlaces, placed};
 pub use spent::{ManaAmounts, Spent, SpentMana};
 pub use transform::AbilityController;
@@ -384,8 +386,8 @@ impl<L: Layout> StackEntry<L> {
     #[inline]
     pub fn paid(&self) -> Option<ObjectRef<L>> {
         match self.item {
-            StackItem::Activated { paid, .. } => paid,
-            StackItem::Spell { .. } | StackItem::Triggered { .. } => None,
+            StackItem::Spell { paid, .. } | StackItem::Activated { paid, .. } => paid,
+            StackItem::Triggered { .. } => None,
         }
     }
 
@@ -411,43 +413,6 @@ impl<L: Layout> StackEntry<L> {
     }
 
     /// The slots it names ([`State::named`]).
-    #[inline]
-    pub(crate) fn names(&self) -> Bitboard<L::Slot> {
-        self.object_references().map(|r| r.slot).collect()
-    }
-}
-
-/// An ability that has triggered and waits to be put on the stack.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
-pub struct PendingTrigger<L: Layout = Small> {
-    /// The ability, among the face's own or, for one a copy exception gives, its grants.
-    pub of: AbilityRef<L, TriggeredAbility>,
-    pub info: TriggerInfo<L>,
-    /// The captured wording of a granted ability as it triggered, if it had one.
-    /// Uses the same indices as [`StackEntry::words`].
-    pub words: Option<u8>,
-    pub batch: L::Batch,
-}
-
-impl<L: Layout> std::hash::Hash for PendingTrigger<L> {
-    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
-        self.of.hash(h);
-        self.info.hash(h);
-        if let Some(words) = self.words {
-            words.hash(h);
-        }
-        self.batch.hash_if_batched(h);
-    }
-}
-
-impl<L: Layout> PendingTrigger<L> {
-    /// Its source and the object its event names.
-    #[inline]
-    pub fn object_references(&self) -> impl Iterator<Item = ObjectRef<L>> {
-        [self.of.source, self.info.object].into_iter().flatten()
-    }
-
-    /// The slots it names ([`State::named`]): its source and the object it triggered on.
     #[inline]
     pub(crate) fn names(&self) -> Bitboard<L::Slot> {
         self.object_references().map(|r| r.slot).collect()
@@ -685,16 +650,20 @@ impl<L: Layout> State<L> {
         self.casting_mut().targets.push(target)
     }
 
-    /// Records the object a part of the cost of the ability being activated, the top of the
-    /// stack, chose, for an effect that reads what the cost took (see CR 608.2k).
+    /// Records the object a part of the cost of the spell or ability being cast or activated,
+    /// the top of the stack, chose, for an effect that reads what the cost took (see CR 608.2k).
     ///
     /// # Panics
-    /// Panics when the top of the stack is not an activated ability.
+    /// Panics when the top of the stack is a triggered ability.
     pub fn record_paid_object(&mut self, object: ObjectRef<L>) {
-        let StackItem::Activated { paid, .. } = &mut self.casting_mut().item else {
-            unreachable!("only an activated ability records what its cost took");
-        };
-        *paid = Some(object);
+        match &mut self.casting_mut().item {
+            StackItem::Spell { paid, .. } | StackItem::Activated { paid, .. } => {
+                *paid = Some(object);
+            }
+            StackItem::Triggered { .. } => {
+                unreachable!("a triggered ability's cost takes nothing")
+            }
+        }
     }
 
     pub(crate) fn casting_mut(&mut self) -> &mut StackEntry<L> {

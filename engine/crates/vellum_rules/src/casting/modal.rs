@@ -191,7 +191,7 @@ pub(super) fn can_choose<L: Layout>(
 fn entwines(face: &Face, costs: Castings) -> bool {
     !costs.is_empty()
         && costs
-            .paid(face)
+            .listed(face)
             .any(|option| matches!(option, CastingOption::Entwine { .. }))
 }
 
@@ -372,7 +372,14 @@ fn payable_on_stack<L: Layout>(
     let face = t.def(card).face(face);
     let payability = Payability::of(s, t, entry);
     let x = entry.x.to_u64();
-    let base = base_spell_cost(face, costs, x, s.cost_increase(object), c.free());
+    let base = base_spell_cost(
+        face,
+        costs,
+        t.keyed_grants(),
+        x,
+        s.cost_increase(object),
+        c.free(),
+    );
     payable_modes(modal, picks, legal, min, |picks| {
         let cost = add_mode_costs(base, modal, picks);
         let cost =

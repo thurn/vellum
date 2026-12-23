@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Reads the rule change index the table builds.
 
-use vellum_card::{Condition, RuleChange, Types};
+use vellum_card::{Condition, KeyedGrants, RuleChange, Types};
 
 use super::GameTable;
 use crate::rule_changes::{RuleId, RuleKind, Rules};
@@ -33,6 +33,15 @@ impl GameTable {
     #[inline]
     pub fn rules_of(&self, kind: RuleKind) -> Rules {
         self.rule_changes.of_kind(kind)
+    }
+
+    /// The keyword costs the cards of the game give spells ([`Governed::KeyedCost`]), which a
+    /// cast names by number ([`vellum_card::Castings::with_keyed`]).
+    ///
+    /// [`Governed::KeyedCost`]: vellum_card::Governed::KeyedCost
+    #[inline]
+    pub fn keyed_grants(&self) -> &KeyedGrants {
+        &self.rule_changes.keyed_grants
     }
 
     /// Whether any card can change the number of land plays or where lands can be played from.

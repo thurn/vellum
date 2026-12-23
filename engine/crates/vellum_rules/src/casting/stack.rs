@@ -137,7 +137,7 @@ fn resolved_elsewhere<L: Layout>(
 /// Whether `costs`, the casting options a spell of `face` was cast with, include one that
 /// `is` accepts.
 fn paid(costs: Castings, face: &vellum_card::Face, is: impl Fn(CastingOption) -> bool) -> bool {
-    !costs.is_empty() && costs.paid(face).any(is)
+    !costs.is_empty() && costs.listed(face).any(is)
 }
 
 /// Remembers on a spell just put on the stack the zone it was cast `from`

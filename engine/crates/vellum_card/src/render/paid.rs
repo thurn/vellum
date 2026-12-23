@@ -2,9 +2,10 @@
 //! gift was promised".
 
 use super::Ctx;
-use super::words::mana_text;
+use super::words::{mana_text, mana_text_in_pair_order};
 use crate::CounterKind;
 use crate::cost::{CastingKind, CastingOption, CostAction};
+use crate::filter::Filter;
 
 impl Ctx {
     /// "It was kicked", "its impending cost was paid" (CR 702.33d).
@@ -125,6 +126,14 @@ pub(super) fn paid_object(action: CostAction) -> &'static str {
     }
 }
 
+/// The part of `filter` that says a card type, if it has one.
+fn card_type(filter: Filter) -> Option<Filter> {
+    if let Filter::All(parts) = filter {
+        return parts.iter().copied().find_map(card_type);
+    }
+    matches!(filter, Filter::Types(_)).then_some(filter)
+}
+
 impl super::Ctx {
     /// What a cost took, named by the noun of the part of the ability's cost that took it:
     /// "the sacrificed creature", "the tapped creature" (see CR 608.2k). A cost with no such
@@ -133,7 +142,15 @@ impl super::Ctx {
     pub(super) fn paid_noun(&mut self, action: CostAction) -> String {
         let base = paid_object(action);
         let filter = self.ability.and_then(|ability| {
-            ability.cost().parts().iter().find_map(|part| {
+            // A replacement as a spell's permanent enters reads what the spell's own keyword
+            // cost took: web-slinging's "the returned creature".
+            let keyed = self
+                .face
+                .filter(|_| ability.replacement().is_some())
+                .into_iter()
+                .flat_map(|face| face.casting)
+                .flat_map(|option| option.parts());
+            let taken = |part: &crate::cost::CostPart| {
                 if let crate::cost::CostPart::Chosen(taken, chosen) = part
                     && *taken == action
                 {
@@ -141,7 +158,10 @@ impl super::Ctx {
                 } else {
                     None
                 }
-            })
+            };
+            // Only the card type of the keyword's object is said, not that it was tapped.
+            (ability.cost().parts().iter().find_map(taken))
+                .or_else(|| keyed.filter_map(taken).find_map(card_type))
         });
         match (base.strip_suffix(" permanent"), filter) {
             (Some(verb), Some(filter))
@@ -153,5 +173,31 @@ impl super::Ctx {
             }
             _ => base.to_owned(),
         }
+    }
+
+    /// A keyword cost a rule gives spells: "each legendary spell you cast that's one or more
+    /// colors has web-slinging {G}{W}{U}".
+    pub(super) fn keyed_cost(
+        &mut self,
+        spells: Filter,
+        who: &str,
+        keyword: crate::CostKeyword,
+        cost: crate::mana::ManaCost,
+    ) -> String {
+        // A color asked beside something else follows the caster in a clause of its own.
+        let (noun, colors) = if let Filter::All(
+            &[quality, Filter::Colored] | &[Filter::Colored, quality],
+        ) = spells
+        {
+            (quality, " that's one or more colors")
+        } else {
+            (spells, "")
+        };
+        let spell = self
+            .noun(noun, super::filters::Kind::Spell)
+            .singular(super::filters::Kind::Spell);
+        let name = keyword.words().0.to_lowercase();
+        let price = mana_text_in_pair_order(cost);
+        format!("each {spell} {who} cast{colors} has {name} {price}")
     }
 }

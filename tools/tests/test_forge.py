@@ -7,6 +7,7 @@ import pytest
 
 from vellum_tools import card_store, forge, oracle_summary, paths
 from vellum_tools.card_facts import Cards, ESCAPE, FREE, Unsupported
+from vellum_tools.casting_facts import KEYED
 from vellum_tools.forge_payment import (
     floating_mana,
     record_payment_pick,
@@ -1203,6 +1204,36 @@ def test_a_casting_option_is_named_by_its_keyword() -> None:
     assert forge.casting_option(cards, "Made-Up Relic", 0b10) == "Kicker"
     with pytest.raises(Unsupported):
         forge.casting_option(cards, "Made-Up Relic", 0b11)
+
+
+def web_slinging_cards() -> Cards:
+    """A card whose rule gives web-slinging, and a spell that lists no option."""
+    faces: dict[str, object] = {
+        "Giver": {
+            "faces": [
+                {
+                    "name": "Giver",
+                    "gives_keyed": [{"keyword": "WebSlinging", "mana": "{W}{U}{G}"}],
+                }
+            ]
+        },
+        "Legend": {"faces": [{"name": "Legend"}]},
+    }
+    return Cards(faces, {})
+
+
+def test_a_keyword_cost_a_rule_gives_is_named_by_its_keyword() -> None:
+    cards = web_slinging_cards()
+    assert forge.casting_option(cards, "Legend", KEYED) == "WebSlinging"
+    cast_step = forge.step(
+        {"action": "Cast", "player": 0, "card": "Legend", "face": 0, "costs": KEYED},
+        cards,
+    )
+    assert cast_step is not None and cast_step["given_mana"] == "{W}{U}{G}"
+    with pytest.raises(Unsupported):
+        forge.casting_option(cards, "Legend", KEYED | 1)
+    with pytest.raises(Unsupported):
+        forge.casting_option(Cards(SAMPLE, ORACLE), "Made-Up Relic", KEYED)
 
 
 def test_external_free_cast_keeps_the_mana_spending_restriction() -> None:

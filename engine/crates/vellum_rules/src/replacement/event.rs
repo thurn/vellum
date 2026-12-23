@@ -90,6 +90,10 @@ pub struct Entry<L: Layout = Small> {
     /// see CR 702.157a), which the permanent remembers ([`Memo::Kicked`]) before any of its enters
     /// abilities checks an intervening "if" that counts them.
     pub kicked: L::Count,
+    /// The mana value of the permanent its spell's cost returned to its owner's hand, for "X
+    /// +1/+1 counters on him, where X is the mana value of the returned creature". Zero for a
+    /// permanent whose spell returned none, or that was not cast.
+    pub returned: L::Count,
     /// Whether it gains the keywords its "may enter with an additional counter" replacement
     /// gives when its controller declines the counter: riot's haste (see CR 702.136a). Which
     /// keywords is read from its face as it arrives, so that every move does not carry them.

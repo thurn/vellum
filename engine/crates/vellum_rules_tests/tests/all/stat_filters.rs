@@ -387,6 +387,7 @@ fn a_spell_on_the_stack_counts_its_x_in_its_mana_value() {
             face: FaceIx::FRONT,
             controller: g.me,
             costs: Castings::NONE,
+            paid: None,
         })
     };
     g.s.put_on_stack(&mut g.x.events, entry).unwrap();

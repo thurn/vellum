@@ -1,0 +1,38 @@
+//! How a save names a cast: its card, its face and the options it pays.
+
+use vellum_engine::card::{CastingOption, Castings, FaceIx};
+use vellum_engine::{GameTable, Layout, State};
+
+use super::{Act, CastingName, Obj};
+
+/// The cast of the card in `slot`, which the save names `card`.
+pub(super) fn act<L: Layout>(
+    t: &GameTable,
+    s: &State<L>,
+    card: Obj,
+    slot: L::Slot,
+    face: FaceIx,
+    costs: Castings,
+) -> Act {
+    let options = s.copiable(slot).turned(t, face).face(t).casting;
+    let granted = costs.granted_keyed();
+    let given = granted
+        .and_then(|number| t.keyed_grants().get(number))
+        .map(|grant| CastingOption::keyed(grant.keyword, grant.cost).into());
+    Act::Cast {
+        card,
+        back: face == FaceIx::BACK,
+        face_down: face.is_face_down(),
+        costs: options
+            .iter()
+            .enumerate()
+            .filter(|&(i, _)| costs.bits() & (1 << i) != 0)
+            .map(|(_, &option)| option.into())
+            .chain(costs.is_free().then_some(CastingName::WithoutPaying))
+            .chain(costs.escapes().then_some(CastingName::Escape))
+            .chain(costs.has_granted_mayhem().then_some(CastingName::Mayhem))
+            .chain(given)
+            .collect(),
+        granted,
+    }
+}

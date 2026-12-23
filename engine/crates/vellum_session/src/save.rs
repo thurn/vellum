@@ -18,6 +18,7 @@ use vellum_engine::{
 use crate::perturb;
 
 mod ability;
+mod cast;
 mod edit;
 mod kind;
 mod obj;
@@ -482,6 +483,11 @@ pub enum Act {
         face_down: bool,
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         costs: Vec<CastingName>,
+        /// The number of the keyword cost a rule change gives the spell that the cast pays
+        /// ([`vellum_engine::card::KeyedGrants`]), which tells it from the same keyword's
+        /// cost that the card prints.
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        granted: Option<u8>,
     },
     Activate {
         card: Obj,
@@ -702,23 +708,7 @@ impl Act {
                 first: (slot != first).then(|| Box::new(obj(first))),
             },
             Opt::Lethal(slot) => Act::Lethal { blocker: obj(slot) },
-            Opt::Cast { slot, face, costs } => {
-                let options = s.copiable(slot).turned(t, face).face(t).casting;
-                Act::Cast {
-                    card: obj(slot),
-                    back: face == vellum_engine::card::FaceIx::BACK,
-                    face_down: face.is_face_down(),
-                    costs: options
-                        .iter()
-                        .enumerate()
-                        .filter(|&(i, _)| costs.bits() & (1 << i) != 0)
-                        .map(|(_, &option)| option.into())
-                        .chain(costs.is_free().then_some(CastingName::WithoutPaying))
-                        .chain(costs.escapes().then_some(CastingName::Escape))
-                        .chain(costs.has_granted_mayhem().then_some(CastingName::Mayhem))
-                        .collect(),
-                }
-            }
+            Opt::Cast { slot, face, costs } => cast::act(t, s, obj(slot), slot, face, costs),
             Opt::Activate { slot, ability } => Act::Activate {
                 card: obj(slot),
                 ability: AbilityRef::of(t, s, slot, ability),

@@ -7,7 +7,7 @@ use super::words::{number, ordinal, with_article};
 use crate::ability::Ability;
 use crate::continuous::{Draws, Replaced, Replacement, Rewrite};
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Players};
+use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -537,6 +537,12 @@ impl Ctx {
             return format!(
                 "{this} enters with {} on it for each time it was kicked",
                 with_article(&singular)
+            );
+        }
+        if let Amount::ManaValue(Objects::Paid(action)) = n {
+            let paid = self.paid_noun(action);
+            return format!(
+                "{this} enters with X {singular}s on it, where X is the mana value of {paid}"
             );
         }
         let counters = self.count_of(n, &singular, &format!("{singular}s"));

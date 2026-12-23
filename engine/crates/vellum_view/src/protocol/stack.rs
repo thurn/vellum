@@ -20,7 +20,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
     if flashback {
         let mut paid = vec![PaidCost::Flashback];
         if e.costs()
-            .paid(face)
+            .listed(face)
             .any(|option| matches!(option, CastingOption::Replicate(_)))
         {
             paid.push(PaidCost::Replicate);
@@ -30,7 +30,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
     let mut kicked = false;
     let mut paid: Vec<_> = e
         .costs()
-        .paid(face)
+        .paid(face, t.keyed_grants())
         .filter_map(|option| match option {
             CastingOption::Kicker { .. } => (!kicked).then(|| {
                 kicked = true;

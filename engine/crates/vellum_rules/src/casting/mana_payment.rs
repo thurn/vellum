@@ -41,6 +41,7 @@ pub(super) struct PermanentCost<L: Layout> {
 
 impl<L: Layout> PermanentCost<L> {
     fn of(
+        t: &GameTable,
         player: Seat,
         slot: L::Slot,
         face: &'static Face,
@@ -53,7 +54,7 @@ impl<L: Layout> PermanentCost<L> {
         let chosen = choice.and_then(|index| {
             super::cost_choice::among(face.additional_cost).get(usize::from(index))
         });
-        face.cost_parts(costs)
+        face.cost_parts(costs, t.keyed_grants())
             .any(CostPart::requires_permanent)
             .then_some(Self {
                 player,
@@ -85,6 +86,7 @@ impl<L: Layout> PermanentCost<L> {
             return None;
         };
         Self::of(
+            t,
             entry.controller(),
             entry.spell()?.slot,
             t.def(card).face(face),
@@ -221,10 +223,10 @@ pub(super) fn whole_cost_payable<L: Layout>(
     // Casting is legal where the alternative whose mana `mana` holds, the least that can be
     // paid ([`super::cost_choice::least_spell_choice`]), can be paid whole.
     let choice = super::cost_choice::least_spell_choice(s, t, player, slot, face);
-    match PermanentCost::of(player, slot, face, costs, choice) {
+    match PermanentCost::of(t, player, slot, face, costs, choice) {
         Some(other) => {
             let paying = Paying::casting(s, t, slot, face_index)
-                .with_tap_cost(slot, face_index, face, costs);
+                .with_tap_cost(t, slot, face_index, face, costs);
             other.payable(s, t, mana, exclude, paying)
         }
         None => parts::spell_payable(s, t, player, slot, face, costs),

@@ -1,6 +1,6 @@
 //! The generated-scenario coverage marks that casting a spell sets.
 
-use crate::card::{Castings, FaceIx};
+use crate::card::{CastingIx, Castings, FaceIx};
 use crate::layout::Layout;
 use crate::state::{State, Zone};
 use crate::table::GameTable;
@@ -33,5 +33,40 @@ pub(super) fn hit_graveyard_cast_coverage<L: Layout>(
     }
     if (costs.retraces() || costs.has_granted_mayhem()) && from == Zone::Graveyard {
         super::super::legal::hit_granted(s, t, slot, costs);
+    }
+}
+
+/// Marks the casting options a spell was cast with as exercised, for the generated-scenario
+/// coverage check.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast (see CR 709.3b)"
+)]
+pub(super) fn hit_casting_options<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    card: L::Card,
+    face: FaceIx,
+    costs: Castings,
+) {
+    if face.is_face_down()
+        && cfg!(debug_assertions)
+        && let Some(def) = s.card_def(t, slot)
+    {
+        for option in def
+            .front()
+            .casting
+            .iter()
+            .filter(|o| o.face_down_cast().is_some())
+        {
+            crate::coverage::hit(option);
+        }
+    }
+    let characteristics = t.def(card).face(face);
+    for (option, i) in characteristics.casting.iter().zip(0..) {
+        if costs.contains(CastingIx::new(i)) {
+            crate::coverage::hit(option);
+        }
     }
 }

@@ -249,3 +249,23 @@ fn a_free_cast_rule_is_a_player_rule() {
     let tapped = RuleChange::cast_without_paying(Players::You, Filter::Tapped, None);
     assert_eq!(RuleKind::of(&tapped), Err(Unchecked::Filter));
 }
+
+/// A keyword cost a rule gives spells is a rule of players, refused where its filter reads more
+/// than a spell's own characteristics, and a game's cards give no more different ones than a
+/// cast can name.
+#[test]
+fn a_granted_keyword_cost_is_a_player_rule() {
+    let given = |spells, cost| {
+        RuleChange::spells_have(
+            Players::You,
+            spells,
+            vellum_card::CostKeyword::WebSlinging,
+            vellum_card::ManaCost::generic(cost),
+        )
+    };
+    let rule = given(Filter::Colored, 1);
+    assert_eq!(RuleKind::of(&rule), Ok(RuleKind::KeyedCost));
+    assert!(RuleKind::KeyedCost.of_players());
+    let tapped = given(Filter::Tapped, 1);
+    assert_eq!(RuleKind::of(&tapped), Err(Unchecked::Filter));
+}

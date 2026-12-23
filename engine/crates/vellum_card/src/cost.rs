@@ -10,8 +10,8 @@ mod casting;
 mod parts;
 pub use casting::{
     BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind,
-    CastingKinds, CastingOption, Castings, CostKeyword, ESCAPE_EXILES, OptionKind, OptionTrigger,
-    RETRACE_PARTS, ReducedBy, ReducingKeyword, RewritingKeyword,
+    CastingKinds, CastingOption, Castings, CostKeyword, ESCAPE_EXILES, KeyedGrant, KeyedGrants,
+    OptionKind, OptionTrigger, RETRACE_PARTS, ReducedBy, ReducingKeyword, RewritingKeyword,
 };
 use parts::{BLIGHT, CREW, EVIDENCE, LOYALTY, STATION};
 

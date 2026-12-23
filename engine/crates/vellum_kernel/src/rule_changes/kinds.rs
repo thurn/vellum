@@ -23,6 +23,7 @@ impl RuleKind {
                 | RuleKind::CantCastFromZone
                 | RuleKind::CantEnterFromZone
                 | RuleKind::AlternativeCost
+                | RuleKind::KeyedCost
                 | RuleKind::Player
                 | RuleKind::CantPreventDamage
                 | RuleKind::SkipStep

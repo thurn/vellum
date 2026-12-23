@@ -111,7 +111,7 @@ impl<L: Layout> Expert<'_, L> {
     /// The mana we would have left after casting face `f` with the casting options `costs`.
     pub(super) fn mana_after(&self, f: &Face, costs: Castings) -> i32 {
         let mut cost = i32::from(f.cost.mana_value());
-        for option in costs.paid(f) {
+        for option in costs.paid(f, self.p.t.keyed_grants()) {
             match option {
                 CastingOption::Kicker { cost: c, min_x, .. } => {
                     cost += i32::from(c.mana_value() + min_x);

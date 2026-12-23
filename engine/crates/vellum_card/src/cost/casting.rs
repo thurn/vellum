@@ -4,10 +4,12 @@
 use crate::definition::Face;
 use crate::index::CastingIx;
 
+mod granted;
 mod keyed;
 mod kinds;
 mod option;
 
+pub use granted::{KeyedGrant, KeyedGrants};
 pub use keyed::{CastWindow, CostKeyword, ReducedBy, ReducingKeyword, RewritingKeyword};
 pub use kinds::{CastingKind, CastingKinds};
 pub use option::{
@@ -19,8 +21,9 @@ pub use option::{
 /// decision option and stack entry record them. A bit for each option the face lists, at
 /// most [`Castings::MOST`], and above them a code of three bits for a way of casting that no
 /// face lists: [`Castings::FREE`] for a cast without paying its mana cost that a rule change
-/// gives, and [`Castings::ESCAPE`], [`Castings::GRANTED_RETRACE`] and
-/// [`Castings::GRANTED_MAYHEM`] for a cast with the ability an effect grants the card.
+/// gives, [`Castings::with_keyed`] for a cast for a keyword cost that a rule change gives, and
+/// [`Castings::ESCAPE`], [`Castings::GRANTED_RETRACE`] and [`Castings::GRANTED_MAYHEM`] for a
+/// cast with the ability an effect grants the card.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Castings(u8);
 
@@ -41,7 +44,7 @@ impl Castings {
     pub const MOST: usize = 5;
 
     /// The bits of the code of a way of casting that no face lists. A cast has at most one
-    /// such way.
+    /// such way, except that a granted keyword cost may be paid with a granted retrace.
     const UNLISTED: u8 = 0b1110_0000;
 
     /// Cast without paying its mana cost, the alternative cost a rule change in force gives
@@ -107,6 +110,12 @@ impl Castings {
         Castings(self.0 | Castings::GRANTED_MAYHEM.0)
     }
 
+    /// Whether an effect gives the cast an option it pays: any way no face lists but the free
+    /// cast, which pays none.
+    const fn pays_given(self) -> bool {
+        self.0 & Castings::UNLISTED & !Castings::FREE.0 != 0
+    }
+
     /// The same options, cast without paying the mana cost under a rule ([`Castings::FREE`]).
     #[must_use]
     pub const fn with_free(self) -> Castings {
@@ -125,9 +134,10 @@ impl Castings {
         self.0 & Castings::UNLISTED == Castings::ESCAPE.0
     }
 
-    /// Whether it is a cast with the retrace an effect grants ([`Castings::GRANTED_RETRACE`]).
+    /// Whether it is a cast with the retrace an effect grants ([`Castings::GRANTED_RETRACE`]),
+    /// for the face's mana cost or for a granted keyword cost.
     pub const fn retraces(self) -> bool {
-        self.0 & Castings::UNLISTED == Castings::GRANTED_RETRACE.0
+        self.0 & Castings::GRANTED_RETRACE.0 == Castings::GRANTED_RETRACE.0
     }
 
     /// Whether it is a cast with the mayhem an effect grants ([`Castings::GRANTED_MAYHEM`]).
@@ -140,7 +150,7 @@ impl Castings {
         self.escapes()
             || (!self.is_empty()
                 && self
-                    .paid(face)
+                    .listed(face)
                     .any(|option| matches!(option, CastingOption::Escape { .. })))
     }
 
@@ -148,7 +158,7 @@ impl Castings {
     pub fn pays_printed_flashback(self, face: &Face) -> bool {
         !self.is_empty()
             && self
-                .paid(face)
+                .listed(face)
                 .any(|option| matches!(option, CastingOption::Flashback { .. }))
     }
 
@@ -174,36 +184,58 @@ impl Castings {
             .map(CastingIx::new)
     }
 
-    /// The options of `face` it has, in the face's order, and then the granted escape, its
-    /// cost the face's mana cost ([`CastingOption::Escape`]), the granted retrace, an
-    /// additional cost ([`CastingOption::Retrace`]), or the granted mayhem, its cost the
-    /// face's mana cost too ([`CostKeyword::Mayhem`]).
-    pub fn paid(self, face: &Face) -> impl Iterator<Item = CastingOption> + '_ {
-        let granted = match self.0 & Castings::UNLISTED {
-            0 => None,
-            bits if bits == Castings::ESCAPE.0 => Some(CastingOption::Escape {
-                cost: face.cost,
-                parts: &ESCAPE_EXILES,
-            }),
-            bits if bits == Castings::GRANTED_RETRACE.0 => Some(CastingOption::Retrace),
-            bits if bits == Castings::GRANTED_MAYHEM.0 => Some(CastingOption::Keyed {
-                keyword: CostKeyword::Mayhem,
-                cost: face.cost,
-            }),
-            _ => None,
-        };
+    /// The options `face` lists that it has, in the face's order, and none an effect gives.
+    pub fn listed(self, face: &Face) -> impl Iterator<Item = CastingOption> + use<'_> {
         face.casting
             .iter()
             .enumerate()
             .filter(move |&(i, _)| i < Castings::MOST && self.0 & (1 << i) != 0)
             .map(|(_, &o)| o)
-            .chain(granted)
+    }
+
+    /// Everything the cast pays: the options `face` lists ([`Castings::listed`]), and then
+    /// what an effect gives it. That is the granted escape, its cost the face's mana cost
+    /// ([`CastingOption::Escape`]), the granted mayhem, its cost the face's mana cost too
+    /// ([`CostKeyword::Mayhem`]), the granted retrace, an additional cost
+    /// ([`CastingOption::Retrace`]), or the granted keyword cost ([`CastingOption::Keyed`]),
+    /// one of `grants`, the game's.
+    #[inline]
+    pub fn paid<'a>(
+        self,
+        face: &'a Face,
+        grants: &'a KeyedGrants,
+    ) -> impl Iterator<Item = CastingOption> + use<'a> {
+        // Nearly every cast pays no given option, so its iterator only finds this range empty.
+        let given = if self.pays_given() { 2 } else { 0 };
+        self.listed(face)
+            .chain((0..given).filter_map(move |i| self.given(i, face, grants)))
+    }
+
+    /// The options an effect gives the cast, by place: the granted escape, mayhem or retrace,
+    /// and then the granted keyword cost.
+    #[cold]
+    #[inline(never)]
+    fn given(self, place: u8, face: &Face, grants: &KeyedGrants) -> Option<CastingOption> {
+        if place == 1 {
+            let grant = grants.get(self.granted_keyed()?)?;
+            Some(CastingOption::keyed(grant.keyword, grant.cost))
+        } else if self.escapes() {
+            Some(CastingOption::Escape {
+                cost: face.cost,
+                parts: &ESCAPE_EXILES,
+            })
+        } else if self.has_granted_mayhem() {
+            Some(CastingOption::keyed(CostKeyword::Mayhem, face.cost))
+        } else {
+            self.retraces().then_some(CastingOption::Retrace)
+        }
     }
 
     /// The kinds of cost paid for `face`, mapping the first [`CastingOption::Kicker`] to
     /// [`CastingKind::Kicker`], the second to [`CastingKind::SecondKicker`], and every other
-    /// option via [`CastingOption::kind`].
-    pub fn kinds(self, face: &Face) -> CastingKinds {
+    /// option via [`CastingOption::kind`]. A keyword cost an effect gives, one of the game's
+    /// `grants`, is of the same kind as a printed one.
+    pub fn kinds(self, face: &Face, grants: &KeyedGrants) -> CastingKinds {
         let mut kinds = CastingKinds::NONE;
         let mut kickers = 0u8;
         for (i, &option) in face.casting.iter().enumerate() {
@@ -226,11 +258,28 @@ impl Castings {
                 kickers += 1;
             }
         }
+        if self.pays_given() {
+            kinds = self.with_given_kinds(kinds, grants);
+        }
+        kinds
+    }
+
+    /// `kinds`, with the kind of each alternative cost an effect gives the cast.
+    #[cold]
+    #[inline(never)]
+    fn with_given_kinds(self, mut kinds: CastingKinds, grants: &KeyedGrants) -> CastingKinds {
         if self.escapes() {
             kinds = kinds.with(CastingKind::Escape);
         }
         if self.has_granted_mayhem() {
             kinds = kinds.with(CastingKind::Mayhem);
+        }
+        if let Some(kind) = self
+            .granted_keyed()
+            .and_then(|number| grants.get(number))
+            .and_then(|grant| grant.keyword.kind())
+        {
+            kinds = kinds.with(kind);
         }
         kinds
     }
@@ -255,17 +304,20 @@ mod tests {
                 parts: &[],
             },
         ]);
-        assert_eq!(Castings::NONE.kinds(&DUAL), CastingKinds::NONE);
         assert_eq!(
-            Castings::only(0).kinds(&DUAL),
+            Castings::NONE.kinds(&DUAL, &KeyedGrants::NONE),
+            CastingKinds::NONE
+        );
+        assert_eq!(
+            Castings::only(0).kinds(&DUAL, &KeyedGrants::NONE),
             CastingKinds::NONE.with(CastingKind::Kicker)
         );
         assert_eq!(
-            Castings::only(1).kinds(&DUAL),
+            Castings::only(1).kinds(&DUAL, &KeyedGrants::NONE),
             CastingKinds::NONE.with(CastingKind::SecondKicker)
         );
         assert_eq!(
-            Castings::only(0).with(1).kinds(&DUAL),
+            Castings::only(0).with(1).kinds(&DUAL, &KeyedGrants::NONE),
             CastingKinds::NONE
                 .with(CastingKind::Kicker)
                 .with(CastingKind::SecondKicker)

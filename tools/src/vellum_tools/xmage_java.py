@@ -16,6 +16,7 @@ from typing import cast
 from . import paths, xmage_classes, xmage_commander
 from .oracle_counters import PT_COUNTERS, require_counter, xmage_counters
 from .cards import listed
+from .given_costs import given_keyed
 from .casting_facts import (
     FACE_DOWN_KEYWORDS,
     FACE_DOWN_WARD,
@@ -685,6 +686,11 @@ def spell_cast(cards: Cards, card: str, face: int, costs: int) -> SpellCast:
         if costs and (morph is None or costs != 1 << morph):
             raise Unsupported(f"casting option {costs:#b} of face-down {card}")
         return SpellCast(name + SPELL_SUFFIX[keyword], name, FACE_DOWN, 0)
+    if (given := given_keyed(cards, card, costs)) is not None:
+        keyword, _ = given
+        if keyword not in SPELL_SUFFIX:
+            raise Unsupported(f"casting {card} for a given {keyword} cost")
+        return SpellCast(name + SPELL_SUFFIX[keyword], name, face, 0)
     if costs == FREE:
         # The regular spell ability opens XMage's alternative-cost menu.
         return SpellCast(name, name, face, costs)

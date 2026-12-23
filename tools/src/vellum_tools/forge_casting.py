@@ -6,6 +6,7 @@ from typing import cast
 
 from .casting_facts import GRANTED_MAYHEM, GRANTED_RETRACE
 from .card_facts import Cards, ESCAPE, FREE, Unsupported, setup_face
+from .given_costs import given_keyed
 
 
 def placed_face(permanent: dict[str, object]) -> int:
@@ -22,6 +23,8 @@ def casting_option(cards: Cards, card: str, costs: int, face: int = 0) -> str:
     its keyword, which is an alternative cost's name and an optional cost's type there.
     Multiple distinct kickers are named `Kicker1`, `Kicker2`, or `Kicker1,Kicker2` in face
     order."""
+    if (given := given_keyed(cards, card, costs)) is not None:
+        return given[0]
     if costs == FREE:
         # A rule grants this payment independently of the cast face's options.
         return "WithoutManaCost"
@@ -51,6 +54,16 @@ def casting_option(cards: Cards, card: str, costs: int, face: int = 0) -> str:
         else:
             names.append(keyword)
     return ",".join(names)
+
+
+def cast_cost(cards: Cards, card: str, costs: int, name: str) -> dict[str, object]:
+    """What a cast step says of its casting option `name`. The mana of a keyword cost that a
+    rule gives the spell tells it from the same keyword's cost that the card prints."""
+    given = given_keyed(cards, card, costs)
+    step: dict[str, object] = {"cost": name}
+    if given is not None:
+        step["given_mana"] = given[1]
+    return step
 
 
 def splices_onto_cast(

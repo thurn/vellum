@@ -154,6 +154,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AlternativeCost { .. }
+        | Governed::KeyedCost { .. }
         | Governed::Player(_)
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)

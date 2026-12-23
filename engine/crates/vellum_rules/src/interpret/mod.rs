@@ -43,6 +43,7 @@ pub(crate) use scene::Outcome;
 use scene::Registers;
 pub(crate) use scene::Scene;
 pub(crate) use scene::party;
+pub(crate) use scene::returned_mana_value;
 
 /// Resolves the ability `resolution` is of
 /// ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of the
