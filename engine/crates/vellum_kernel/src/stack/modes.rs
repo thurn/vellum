@@ -100,6 +100,9 @@ impl<L: Layout> State<L> {
     pub fn choose_modes(&mut self, picks: ModePicks) -> Result<(), Full> {
         let entry = self.casting_mut();
         match &mut entry.item {
+            // A spell may choose no mode within a budget of pawprints (see CR 700.2i), and has
+            // nothing to remember then: `spell_modes` finds none.
+            StackItem::Spell { .. } if picks.is_empty() => Ok(()),
             StackItem::Spell { object, .. } => {
                 let slot = object.slot;
                 self.remember(slot, Memo::Modes(picks))

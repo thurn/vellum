@@ -5997,3 +5997,9 @@ fixed in the same session. Newest first.
   enough modes are legal. Guard:
   `a_modal_ability_needs_a_mode_with_a_legal_target` in
   `vellum_rules_tests/tests/all/exile_this_costs.rs`.
+- A modal spell cast with no mode, which only a budget of pawprints allows (CR
+  700.2i), broke the invariant that no memo holds nothing: `choose_modes`
+  recorded an empty set of modes for it. It now records none, and
+  `a_budget_may_choose_no_mode` in
+  `engine/crates/vellum_rules_tests/tests/all/mode_ranges.rs` casts one. The
+  invariant check that caught it is the guard for every other memo.

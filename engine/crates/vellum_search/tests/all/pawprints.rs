@@ -31,7 +31,7 @@ fn modes(card: &'static str, land: &'static str) -> Vec<u8> {
             panic!("the game ended");
         };
         let choice = match d.kind {
-            DecisionKind::Priority if s.stack().is_empty() => (0..d.len())
+            DecisionKind::Priority if picked.is_empty() => (0..d.len())
                 .map(Choice::at)
                 .find(|&c| matches!(d.candidates.option(c), Some(Opt::Cast { .. })))
                 .expect("the spell is offered"),
