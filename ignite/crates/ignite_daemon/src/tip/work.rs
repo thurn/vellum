@@ -1,7 +1,7 @@
 //! The real [`TipWork`]: the check runner in a leased landing tree, and the landings from git.
 
 use ignite_core::protocol::hub::RunStage;
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -530,6 +530,26 @@ impl TipWork for CheckTipWork {
     /// lease trees would leave the extra families waiting.
     fn parallel(&self) -> usize {
         self.landing_trees.saturating_sub(self.keep_free()).max(1)
+    }
+
+    /// Names the families from the newest listing this machine keeps of each, so nothing is
+    /// built, keyed or listed for it. The round lists a named family at the head.
+    fn edited_families(&self, ctx: &Context, from: &Commit, to: &Commit) -> BTreeSet<String> {
+        let Ok(changed) = changed_paths(ctx, from, to)
+            .inspect_err(|error| eprintln!("ignite: tip {to}: no changed paths: {error}"))
+        else {
+            return BTreeSet::new();
+        };
+        let index = ChangedPaths::new(&changed);
+        let holds_edited = |family: &str| {
+            let kept = self.checks.latest_listing(family);
+            kept.is_some_and(|kept| kept.checks.iter().any(|c| edited(&c.check, &index)))
+        };
+        let families = self.checks.families().map(|(name, _)| name);
+        families
+            .filter(|name| holds_edited(name))
+            .map(str::to_owned)
+            .collect()
     }
 
     fn edited_checks(

@@ -563,3 +563,44 @@ fn a_check_whose_own_file_a_commit_edits_is_named_from_the_changed_paths() {
     );
     let _ = std::fs::remove_dir_all(&repo);
 }
+
+/// A round past a train's deadline lists only the families something names. An edited check
+/// is required only if its family is listed, so the kept listings name it.
+#[test]
+fn a_family_with_a_check_whose_own_file_a_commit_edits_is_named_from_its_kept_listing() {
+    let (mut ctx, work) = tip_work(1);
+    let repo = ignite_core::test_files::temp_dir().join("tip-edited-families");
+    let _ = std::fs::remove_dir_all(&repo);
+    std::fs::create_dir_all(&repo).unwrap();
+    let git = |args: &[&str]| {
+        let out = std::process::Command::new("git")
+            .args(["-c", "user.name=t", "-c", "user.email=t@example.com"])
+            .args(args)
+            .current_dir(&repo)
+            .output()
+            .unwrap();
+        assert!(out.status.success(), "{out:?}");
+        String::from_utf8(out.stdout).unwrap().trim().to_owned()
+    };
+    git(&["init", "--quiet"]);
+    let commit = |file: &str| -> Commit {
+        std::fs::write(repo.join(file), "x").unwrap();
+        git(&["add", "."]);
+        git(&["commit", "--quiet", "-m", file]);
+        git(&["rev-parse", "HEAD"]).parse().unwrap()
+    };
+    let base = commit("before");
+    let unrelated = commit("unrelated");
+    // The test listing holds `unit:a`, whose own file is `a`.
+    let edits_a = commit("a");
+    ctx.repo.clone_from(&repo);
+    let tip = ctx.git.tip("staging").unwrap();
+    work.checks(&ctx, &tip, ListingPhase::All).unwrap();
+
+    assert!(work.edited_families(&ctx, &base, &unrelated).is_empty());
+    assert_eq!(
+        work.edited_families(&ctx, &base, &edits_a),
+        ["unit".to_owned()].into()
+    );
+    let _ = std::fs::remove_dir_all(&repo);
+}
