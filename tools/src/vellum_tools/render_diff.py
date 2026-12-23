@@ -181,6 +181,18 @@ def strip_raid_word(text: str, context: Context) -> str:
     return re.sub(r"^Raid—", "", text, flags=re.M)
 
 
+def unify_nonlegendary_copy(text: str, context: Context) -> str:
+    """Writes the exception that a copied spell isn't legendary one way. Oracle says "except it
+    isn't legendary if the spell is legendary" on some cards and "except the copy isn't
+    legendary" on others: a copy of a spell that isn't legendary isn't either way. Both become
+    "except it isn't legendary"."""
+    return re.sub(
+        r"\bexcept (?:it|the copy) isn't legendary(?: if the spell is legendary)?",
+        "except it isn't legendary",
+        text,
+    )
+
+
 # The personal pronouns Oracle uses for a named character, and the one a template uses for any
 # object. "Her" is "its" before a noun ("her loyalty abilities") and "it" otherwise.
 PRONOUNS: list[tuple[str, str]] = [
@@ -189,6 +201,8 @@ PRONOUNS: list[tuple[str, str]] = [
     (r"\bhis\b", "its"),
     (r"\b(?:he|she)\b", "it"),
     (r"\b(?:He|She)\b", "It"),
+    # A card named for several characters, such as Spiders-Man, is "they".
+    (r"\bif they were cast\b", "if it was cast"),
 ]
 
 
@@ -366,6 +380,33 @@ def join_tap_and_counters(text: str, context: Context) -> str:
     return TAP_THEN_COUNTERS.sub(r"\1 and put \2 on it", text)
 
 
+# "Gets +1/+1 until end of turn for each creature you control"
+DURATION_THEN_COUNT: re.Pattern[str] = re.compile(
+    r"\b(gets? [+-]\w+/[+-]\w+) until end of turn (for each [^.,\"\n]+)"
+)
+
+
+def put_count_before_duration(text: str, context: Context) -> str:
+    """Moves "until end of turn" after what a bonus counts: Oracle says "gets +1/+1 until end
+    of turn for each creature you control" on most cards and "gets +1/+1 for each permanent
+    card in your graveyard until end of turn" on some, and the renderer says the first. Both
+    become "gets +1/+1 for each creature you control until end of turn"."""
+    return DURATION_THEN_COUNT.sub(r"\1 \2 until end of turn", text)
+
+
+# "You gain 2 life. Create a Lander token."
+LIFE_THEN_TOKENS: re.Pattern[str] = re.compile(
+    r"\b([Yy]ou gain \w+ life)\. [Cc]reate "
+)
+
+
+def join_life_and_tokens(text: str, context: Context) -> str:
+    """Joins gaining life and creating tokens into one sentence: Oracle says "you gain 3 life
+    and create two tokens" on some cards and "You gain 2 life. Create a token." on others, for
+    the same two instructions in the same order, and the renderer says the first."""
+    return LIFE_THEN_TOKENS.sub(r"\1 and create ", text)
+
+
 # "there's a Lesson card in your graveyard"
 ONE_CARD_IN_GRAVEYARD: re.Pattern[str] = re.compile(
     r"\bthere(?:'s| is) an? ((?:(?!\bcard\b)[^.,\n])*)card in your graveyard\b"
@@ -409,11 +450,14 @@ NORMALIZATIONS: list[Normalization] = [
     strip_raid_word,
     unify_self_reference,
     unify_token_ability,
+    unify_nonlegendary_copy,
     neuter_pronouns,
     drop_implied_control,
     share_spell_noun,
     trail_duration,
+    put_count_before_duration,
     join_tap_and_counters,
+    join_life_and_tokens,
     count_one_card_in_graveyard,
     inline_earthbend_count,
     sort_mana_choices,

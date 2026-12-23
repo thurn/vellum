@@ -85,7 +85,7 @@ impl Ctx {
             &subtypes
         };
         let (one, many) = if let (Some(power), Some(toughness)) = (face.power, face.toughness) {
-            let colors = words::colors(face.defined_colors());
+            let colors = words::colors_in_pair_order(face.defined_colors());
             let colors = if colors.is_empty() {
                 "colorless".to_owned()
             } else {

@@ -15,6 +15,27 @@ enum Exiled {
 }
 
 impl Ctx {
+    /// "Exile up to one target nonland permanent and up to one target nonland permanent card
+    /// from a graveyard": two exiles in a row, each of a target of its own, are one sentence.
+    pub(super) fn exile_two_targets(&mut self, first: &Effect, second: &Effect) -> Option<String> {
+        let ((Effect::Exile(one), Effect::Exile(other))
+        | (Effect::ExileLinked(one), Effect::ExileLinked(other))) = (first, second)
+        else {
+            return None;
+        };
+        let (Objects::Target(a), Objects::Target(b)) = (*one, *other) else {
+            return None;
+        };
+        let unsaid = |ctx: &Ctx, n: crate::SpecIx| ctx.mentioned.get(n.index()) == Some(&false);
+        if a == b || !unsaid(self, a) || !unsaid(self, b) {
+            return None;
+        }
+        let exile = self.exile_clauses(*one).join(" ");
+        let other = self.taken_from(*other);
+        self.plural = true;
+        Some(format!("{exile} and {other}"))
+    }
+
     /// "Target opponent exiles the top card of their library, a card at random from their
     /// graveyard, and a card at random from their hand" (Crabomination): two or more exiles
     /// with this object from one player's zones, said as one instruction, then the rest of

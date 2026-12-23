@@ -165,7 +165,10 @@ impl Ctx {
         self.begin(ability.targets(), ability.trigger());
         let clauses = match (ability.trigger(), ability.body()) {
             (Some(trigger), Behavior::Data(effect))
-                if names_carried(effect) && matches!(trigger.event, TriggerEvent::Step(_)) =>
+                if names_carried(effect)
+                    && (matches!(trigger.event, TriggerEvent::Step(_))
+                        || self.carried_tokens_plural.is_some()
+                            && trigger.event == TriggerEvent::Leaves) =>
             {
                 let mut clauses = self.body(ability.body());
                 let lead = self.trigger_text(trigger);

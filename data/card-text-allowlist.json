@@ -937,9 +937,9 @@
   },
   "Sandbender Scavengers": {
     "reason": "wording",
-    "note": "The renderer names the dead card \"that creature from your graveyard\" where Oracle says \"it\", and says \"from your graveyard\" before the mana value restriction, where Oracle says it after. Same card exiled and same target.",
+    "note": "The renderer says \"from your graveyard\" before the mana value restriction, where Oracle says it after. Same target.",
     "diff": [
-      "Sandbender Scavengers: when ~ dies , you may exile [-it-] {+that creature from your graveyard+} . when you do , return target creature card {+from your graveyard+} with mana value less than or equal to ~'s power [-from your graveyard-] to the battlefield ."
+      "Sandbender Scavengers: when ~ dies , you may exile it . when you do , return target creature card {+from your graveyard+} with mana value less than or equal to ~'s power [-from your graveyard-] to the battlefield ."
     ]
   },
   "Tolls of War": {

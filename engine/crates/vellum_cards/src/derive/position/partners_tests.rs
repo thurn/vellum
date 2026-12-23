@@ -259,3 +259,25 @@ fn an_unqualified_creature_type_gets_a_partner_on_both_sides() {
         );
     }
 }
+
+/// A creature returned to pay for web-slinging shares its name with no permanent of the
+/// opponent's, so a spell that targets either player's creature has a target to name.
+#[test]
+fn creatures_returned_as_a_cost_have_names_of_their_own() {
+    use vellum_card::{CardDef, CastingOption, CostKeyword, Face, card, mana};
+
+    static SLINGER: CardDef = card(
+        "Test Slinger",
+        &[Face::EMPTY.casting(&[CastingOption::keyed(CostKeyword::WebSlinging, mana("{U}"))])],
+    );
+    let mut board = Vec::new();
+    add_return_costs(&SLINGER, &mut board);
+    assert_eq!(board.len(), 2, "two payments to choose between");
+    for returned in board {
+        assert!(returned.tapped, "web-slinging returns a tapped creature");
+        let shared = super::super::OPPONENT_PERMANENTS
+            .iter()
+            .any(|theirs| theirs.card == returned.card);
+        assert!(!shared, "the opponent also has {}", returned.card);
+    }
+}

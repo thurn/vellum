@@ -332,7 +332,14 @@ pub(super) fn add_return_costs(def: &CardDef, board: &mut Vec<Permanent>) {
             .max(usize::from(!counts.values().any(|&count| count == 1)));
         for _ in 0..needed {
             let used = |name: &str| board.iter().any(|p| p.card == name);
-            let Some((permanent, _)) = pick(def, &used, true, eligible) else {
+            // A name the opponent's permanents share would leave a spell that targets either
+            // player's creature with no target a script can name.
+            let shared = |name: &str| {
+                used(name) || super::OPPONENT_PERMANENTS.iter().any(|p| p.card == name)
+            };
+            let Some((permanent, _)) =
+                pick(def, &shared, true, eligible).or_else(|| pick(def, &used, true, eligible))
+            else {
                 break;
             };
             board.push(permanent);

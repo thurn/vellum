@@ -110,7 +110,7 @@ impl Ctx {
                 vec![self.set_prepared(objects, prepared)]
             }
             Effect::Attach { objects, to } => {
-                let host = self.objects(to);
+                let host = self.attach_host(to);
                 vec![self.acts(("attach", "attaches"), objects, &format!(" to {host}"))]
             }
             Effect::ExchangeControl(first, second) => {
@@ -545,12 +545,13 @@ impl Ctx {
                 if let Some((change, amount)) = text.split_once(", where ") {
                     return vec![format!("{change}{duration}, where {amount}")];
                 }
-                // Oracle puts the duration before a party count: "gets +1/+1 until end of turn
-                // for each creature in your party".
-                if let Some((change, party)) = text.split_once(" for each creature in ")
-                    && party.ends_with(" party")
+                // Oracle puts the duration before a count: "gets +1/+1 until end of turn for each
+                // creature you control".
+                if let [_] = modifications
+                    && !text.contains('"')
+                    && let Some((change, counted)) = text.split_once(" for each ")
                 {
-                    return vec![format!("{change}{duration} for each creature in {party}")];
+                    return vec![format!("{change}{duration} for each {counted}")];
                 }
                 vec![format!("{text}{duration}")]
             }

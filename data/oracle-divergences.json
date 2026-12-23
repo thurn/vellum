@@ -838,5 +838,12 @@
     "scenario": "The second trigger still draws after the Voyager leaves",
     "cr": "CR 113.7a (https://yawgatog.com/resources/magic-rules/#R1137a): \"Once activated or triggered, an ability exists on the stack independently of its source. Destruction or removal of the source after that time won't affect the ability. Note that some abilities cause a source to do something (for example, 'This creature deals 1 damage to any target') rather than the ability doing anything directly. In these cases, any activated or triggered ability that references information about the source for use while announcing an activated ability or putting a triggered ability on the stack checks that information when the ability is put onto the stack. Otherwise, it will check that information when it resolves. In both instances, if the source is no longer in the zone it's expected to be in at that time, its last known information is used. The source can still perform the action even though it no longer exists.\"",
     "reason": "XMage gains the second life but draws no card after Lightning Bolt kills the Voyager in response to its second trigger. Its AbilityResolvedWatcher keys both resolutions by the source’s current zone-change counter, which changes when the creature dies. The trigger already on the stack is still the same ability of the same permanent. Vellum and Forge count its second resolution and draw one card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Friendly Neighborhood",
+    "scenario": "generated 1: cast from hand",
+    "cr": "CR 111.4 (https://yawgatog.com/resources/magic-rules/#R1114): \"A spell or ability that creates a token sets both its name and its subtype(s). If the spell or ability doesn't specify the name of the token, its name is the same as its subtype(s) plus the word 'Token.' Once a token is on the battlefield, changing its name doesn't change its subtype(s), and vice versa.\"",
+    "reason": "XMage names the Human Citizen token \"Human Token\", where a token whose name the effect does not give is named for its subtypes, \"Human Citizen Token\"."
   }
 ]
