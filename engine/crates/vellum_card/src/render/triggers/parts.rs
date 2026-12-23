@@ -11,7 +11,7 @@ use crate::trigger::{DamageTaker, Subject, Trigger, TriggerEvent};
 
 impl Ctx {
     /// A player casts a spell, optionally specifying its previous zone.
-    pub(super) fn cast_trigger_text(
+    pub(in crate::render) fn cast_trigger_text(
         &mut self,
         trigger: &Trigger,
         cast: &str,

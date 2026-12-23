@@ -3,7 +3,6 @@
 //! ("destroy target creature"), and two instructions joined by ", then".
 
 use super::Ctx;
-use super::filters::Kind;
 use super::joins::{
     continues_with_then, joined_by_and, joined_by_then, push_joined, starts_sentence_with_then,
 };
@@ -11,9 +10,9 @@ use super::words::{colors, list};
 use crate::PlayerDesignation::CitysBlessing;
 use crate::effect::{Amount, Condition, Effect, Objects, Players, Regeneration, Span, Tally};
 use crate::filter::Filter;
-use crate::ids::{TurnStep, Zone};
+use crate::ids::TurnStep;
 use crate::target::TargetKind;
-use crate::trigger::{Subject, Trigger, TriggerEvent};
+use crate::trigger::TriggerEvent;
 
 mod chosen;
 mod exile;
