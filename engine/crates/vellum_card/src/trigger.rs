@@ -83,6 +83,9 @@ pub struct Trigger {
     /// it triggers every time its event happens until then, not once
     /// ([CR 603.7b](https://yawgatog.com/resources/magic-rules/#R6037b)).
     pub until: Option<Duration>,
+    /// Whether this delayed trigger happens only to an object with the card name that the
+    /// resolution making it chose ([`Trigger::with_the_chosen_name`]).
+    pub chosen_name: bool,
 }
 
 /// Which cast this turn a trigger listens for. In both cases all spells count, even ones
@@ -659,6 +662,7 @@ impl Trigger {
             this_turn: false,
             cast_number: None,
             until: None,
+            chosen_name: false,
         }
     }
 

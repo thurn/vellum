@@ -171,7 +171,7 @@ fn decision_of<L: Layout>(
             slot,
             ability,
             paid,
-        } => mana::outlet_decision(s, t, slot, ability, paid),
+        } => mana::outlet_decision(s, t, slot, ability, paid.slots()),
         Pending::ManaType(crate::state::ManaType {
             source,
             player,
@@ -613,7 +613,7 @@ pub(super) fn perform_machine<L: Layout>(
                 &mut x.events,
                 source,
                 ability,
-                paid,
+                paid.slots(),
                 d.candidates.option(c),
                 d.candidates.object(c),
             );

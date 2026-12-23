@@ -71,7 +71,9 @@ impl Ctx {
             // These events already include "this turn".
             (
                 Some(Duration::EndOfTurn),
-                TriggerEvent::CombatDamageBatch | TriggerEvent::Attacks,
+                TriggerEvent::CombatDamageBatch
+                | TriggerEvent::Attacks
+                | TriggerEvent::DealsDamage { .. },
             )
             | (Some(Duration::Indefinite) | None, _) => return clauses,
             (Some(Duration::EndOfTurn), _) => "until end of turn".to_owned(),

@@ -188,6 +188,42 @@ static OUTLET: CardDef = CardDef {
     }],
     tokens: &[],
 };
+/// "[Action] two creatures you control: Add {C}."
+const fn two_creatures(action: CostAction) -> CostPart {
+    CostPart::Chosen(
+        action,
+        Chosen {
+            zone: Zone::Battlefield,
+            filter: CREATURE,
+            measure: Measure::Count(2),
+            other: false,
+        },
+    )
+}
+static PAIR_TAPPER: CardDef = CardDef {
+    name: "Pair Tapper",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        abilities: &[Ability::mana(
+            Cost::of(ManaCost::NONE, &[two_creatures(CostAction::Tap)]),
+            ManaSet::one(ManaColor::Colorless),
+        )],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+static PAIR_SACRIFICER: CardDef = CardDef {
+    name: "Pair Sacrificer",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        abilities: &[Ability::mana(
+            Cost::of(ManaCost::NONE, &[two_creatures(CostAction::Sacrifice)]),
+            ManaSet::one(ManaColor::Colorless),
+        )],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
 /// "{T}, Tap an untapped creature you control: Add one mana of any color."
 static TAP_OUTLET: CardDef = CardDef {
     name: "Tap Outlet",
@@ -342,6 +378,8 @@ static CARDS: CardTable = CardTable::new(&[
     &KAROO,
     &OUTLET,
     &TAP_OUTLET,
+    &PAIR_TAPPER,
+    &PAIR_SACRIFICER,
     &PRICED_OUTLET,
     &REMEMBERER,
     &DISCARDER,
@@ -368,6 +406,7 @@ fn a_table_holds_every_cost_the_engine_pays() {
     assert!(table("Karoo").is_ok());
     assert!(table("Outlet").is_ok());
     assert!(table("Tap Outlet").is_ok());
+    assert!(table("Pair Tapper").is_ok());
     assert!(table("Hybrid Improviser").is_ok());
     assert!(table("Hand Mana").is_ok());
     assert!(table("Prism").is_ok());
@@ -403,6 +442,11 @@ fn a_table_refuses_a_cost_the_engine_cannot_pay() {
     assert_eq!(
         table("Priced Outlet").err(),
         refused("Priced Outlet", Unpayable::ManaAbility)
+    );
+    // An outlet taps several permanents but sacrifices only one.
+    assert_eq!(
+        table("Pair Sacrificer").err(),
+        refused("Pair Sacrificer", Unpayable::ManaAbility)
     );
     assert_eq!(
         table("Field Exiler").err(),

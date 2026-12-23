@@ -15,6 +15,7 @@ use vellum_card::{
 
 mod modes;
 
+use crate::pending::MOST_OUTLET_PAID;
 use crate::table::{
     is_hand_mana, is_limited_mana_price, is_sacrificed, is_tap_for_mana, is_tap_with_mana_price,
     is_untap_with_mana_price, removed_counter,
@@ -485,9 +486,9 @@ pub fn is_instant_mana(a: &Ability) -> bool {
 }
 
 /// The battlefield permanent cost part of an outlet mana ability: a mana ability with no mana
-/// in its cost whose cost is one [`CostPart::Chosen`] part that sacrifices or taps one
-/// permanent on the battlefield, with or without `{T}`, and that produces one kind of mana or
-/// any one color.
+/// in its cost whose cost is one [`CostPart::Chosen`] part that sacrifices one permanent on the
+/// battlefield or taps up to [`MOST_OUTLET_PAID`], with or without `{T}`, and that produces one kind of mana or
+/// any one color. [`outlet_takes`] says how many.
 #[inline]
 pub fn outlet_part(a: &Ability) -> Option<(CostAction, Chosen)> {
     if a.kind() != AbilityKind::Mana || !a.cost().mana.is_zero() {
@@ -508,10 +509,24 @@ pub fn outlet_part(a: &Ability) -> Option<(CostAction, Chosen)> {
     let (action, spec) = chosen;
     let valid_part = matches!(action, CostAction::Sacrifice | CostAction::Tap)
         && spec.zone == Zone::Battlefield
-        && spec.measure == Measure::Count(1);
+        && matches!(
+            (action, spec.measure),
+            (_, Measure::Count(1)) | (CostAction::Tap, Measure::Count(2..=MOST_OUTLET_PAID))
+        );
     let kinds = a.produces().colors;
     let valid_product = kinds.is_power_of_two() || kinds == ANY_COLOR;
     (valid_part && valid_product).then_some(chosen)
+}
+
+/// How many permanents an activation of an outlet mana ability takes, of the part
+/// [`outlet_part`] gives: two for "Tap two untapped creatures you control: Add one mana of any
+/// color."
+#[inline]
+pub fn outlet_takes(part: &Chosen) -> u32 {
+    let Measure::Count(n) = part.measure else {
+        unreachable!("`outlet_part` accepts only a count of permanents")
+    };
+    n.into()
 }
 
 /// Whether `a` is an outlet mana ability ([`outlet_part`]).

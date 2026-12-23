@@ -17,7 +17,7 @@ use crate::state::{Derived, Pending, State};
 use crate::table::{
     Capability, FaceFacts, GameTable, has_dynamic_kinds, is_instant_mana, is_limited_mana_price,
     is_outlet_mana, is_priced, is_sacrificed, is_simple, is_tap_for_mana, is_tap_with_mana_price,
-    is_untap_with_mana_price, outlet_part, removed_counter,
+    is_untap_with_mana_price, outlet_part, outlet_takes, removed_counter,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -266,10 +266,10 @@ fn list_instant_options<L: Layout>(
             }
             is_instant
                 || outlet.is_some_and(|(action, chosen)| {
-                    !super::outlet::outlet_candidates(
+                    let able = super::outlet::outlet_candidates(
                         s, t, player, slot, ability, a, action, &chosen,
-                    )
-                    .is_empty()
+                    );
+                    s.count_objects(able) >= outlet_takes(&chosen).into()
                 })
         })
     };

@@ -441,7 +441,7 @@ impl<L: Layout> ActivationPayment<L> {
         if t.can(Capability::PricedMana) {
             let keeps = |after: &State<L>, cost| self.payable(after, t, cost);
             for outlet in &mana::outlets(s, t, self.player, self.exclude) {
-                if !outlets::takes(s, t, outlet, cost, &keeps)?.is_empty() {
+                if !outlets::takes(s, t, outlet, Bitboard::EMPTY, cost, &keeps)?.is_empty() {
                     out.push(Opt::Activate {
                         slot: outlet.slot,
                         ability: outlet.ability,

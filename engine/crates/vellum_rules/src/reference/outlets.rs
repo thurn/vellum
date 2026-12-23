@@ -19,7 +19,6 @@ use crate::bitboard::Bitboard;
 use crate::card::{
     Ability, AbilityKind, Chosen, CostAction, CostPart, Keywords, ManaCost, Timing, Types,
 };
-use crate::filter::Evaluate;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana::Paying;
@@ -33,6 +32,7 @@ use super::sequences::{
 use super::{UNITS, controls, reference_pays, spendable};
 use uses::Uses;
 
+mod sets;
 mod uses;
 
 /// The most permanents of the player's the brute force simulates: past it, it says nothing.
@@ -47,8 +47,8 @@ pub(super) fn is_outlet(a: &Ability) -> bool {
         && (a.cost().parts().iter()).any(|part| matches!(part, CostPart::Chosen(..)))
 }
 
-/// An outlet as its cost reads: whether it taps its own permanent, what it does to the one
-/// chosen and which permanents it accepts, and what it adds.
+/// An outlet as its cost reads: whether it taps its own permanent, what it does to those
+/// chosen, how many and which permanents it accepts, and what it adds.
 struct OutletCost {
     taps_itself: bool,
     action: CostAction,
@@ -482,8 +482,8 @@ fn permanent<L: Layout>(
     })
 }
 
-/// An outlet's cost: `None` for one with mana in its cost, a part besides {T} and one
-/// permanent chosen on the battlefield, or mana of several kinds at once.
+/// An outlet's cost: `None` for one with mana in its cost, a part besides {T} and the
+/// permanents chosen on the battlefield, or mana of several kinds at once.
 fn outlet_cost(
     a: &Ability,
     words: crate::card::Words,
@@ -500,7 +500,8 @@ fn outlet_cost(
         } else if let CostPart::Chosen(action @ (CostAction::Sacrifice | CostAction::Tap), c) =
             *part
             && c.zone == Zone::Battlefield
-            && c.measure == crate::card::Measure::Count(1)
+            && let crate::card::Measure::Count(n) = c.measure
+            && (n == 1 || action == CostAction::Tap)
             && chosen.is_none()
         {
             chosen = Some((action, c));
@@ -745,15 +746,7 @@ impl<L: Layout> Brute<'_, L> {
                 if outlet.taps_itself && (status[i] != UNTAPPED || !p.can_tap) {
                     continue;
                 }
-                for j in 0..permanents.len() {
-                    if !self.accepts(outlet, i, j, status) {
-                        continue;
-                    }
-                    if outlet.action == CostAction::Sacrifice
-                        && self.target.is_some_and(|t| t.status[j] != GONE)
-                    {
-                        continue;
-                    }
+                for taken in self.sets(outlet, i, status) {
                     let mut next = status.to_vec();
                     let mut next_counters = counters.to_vec();
                     if outlet.taps_itself {
@@ -763,14 +756,16 @@ impl<L: Layout> Brute<'_, L> {
                             TAPPED
                         };
                     }
-                    next[j] = if outlet.action == CostAction::Sacrifice {
-                        self.clear_counters_of(&mut next_counters, j);
-                        GONE
-                    } else if self.strict_untap {
-                        TAPPED_BY_OUTLET
-                    } else {
-                        TAPPED
-                    };
+                    for j in taken {
+                        next[j] = if outlet.action == CostAction::Sacrifice {
+                            self.clear_counters_of(&mut next_counters, j);
+                            GONE
+                        } else if self.strict_untap {
+                            TAPPED_BY_OUTLET
+                        } else {
+                            TAPPED
+                        };
+                    }
                     for made in &outlet.makes {
                         let mut p2 = pool.clone();
                         p2.extend(made);
@@ -782,18 +777,5 @@ impl<L: Layout> Brute<'_, L> {
             }
         }
         (!unknown).then_some(false)
-    }
-
-    /// Whether `outlet`, of the permanent at place `i`, may take the permanent at place `j`.
-    fn accepts(&self, outlet: &OutletCost, i: usize, j: usize, status: &[u8]) -> bool {
-        let slot = self.permanents[j].slot;
-        status[j] != GONE
-            && !(outlet.chosen.other && i == j)
-            && !(outlet.action == CostAction::Tap
-                && (status[j] != UNTAPPED || (outlet.taps_itself && i == j)))
-            && outlet
-                .chosen
-                .filter
-                .matches(self.s, self.t, slot, self.player, &outlet.words)
     }
 }

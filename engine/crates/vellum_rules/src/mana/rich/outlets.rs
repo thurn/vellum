@@ -29,7 +29,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
-use crate::table::{Capability, FaceFacts, GameTable, outlet_part};
+use crate::table::{Capability, FaceFacts, GameTable, outlet_part, outlet_takes};
 
 use super::super::changes::{self, Product};
 use super::super::outlet::outlet_candidates;
@@ -41,6 +41,8 @@ use super::super::{KINDS, max_extras};
 use super::{RichSupply, each_units_payment, pays_from_units};
 
 mod prices;
+mod several;
+use several::merge_supply;
 mod untappers;
 use untappers::{Untappers, untappers};
 
@@ -55,6 +57,8 @@ pub(crate) struct Outlet<L: Layout> {
     taps_self: bool,
     /// Whether its cost sacrifices the permanent chosen, or taps it.
     action: CostAction,
+    /// How many permanents its cost takes ([`outlet_takes`]): more than one only to tap them.
+    pub(crate) takes: u32,
     /// The permanents its cost may take now.
     pub(crate) fodder: Bitboard<L::Slot>,
 }
@@ -110,7 +114,8 @@ pub(crate) fn outlets<L: Layout>(
             }
             let fodder =
                 outlet_candidates(s, t, player, slot, ability, a, action, &chosen) & !exclude;
-            if fodder.is_empty() {
+            let takes = outlet_takes(&chosen);
+            if s.count_objects(fodder) < takes.into() {
                 continue;
             }
             out.push(Outlet {
@@ -119,6 +124,7 @@ pub(crate) fn outlets<L: Layout>(
                 printed: a,
                 taps_self,
                 action,
+                takes,
                 fodder,
             });
         }
@@ -309,14 +315,6 @@ fn outlet_product<L: Layout>(
         any_color: changes.any_color,
         outcomes,
     })
-}
-
-fn merge_supply(pool: &RichSupply, delta: &RichSupply) -> RichSupply {
-    let mut p = *pool;
-    for (kinds, n) in delta.nonempty() {
-        p.add(kinds, n);
-    }
-    p
 }
 
 /// The fixed inputs of one [`pays_through_outlets`].
@@ -606,6 +604,12 @@ impl<L: Layout> Search<'_, L> {
         }
         for (i, o) in self.outlets.iter().enumerate() {
             if gone.contains(o.slot) || (o.taps_self && tapped.contains(o.slot)) {
+                continue;
+            }
+            if o.takes > 1 {
+                if self.tap_several(i, gone, tapped, pool, restricted, seen)? {
+                    return Ok(true);
+                }
                 continue;
             }
             let mut able = o.fodder & !gone;

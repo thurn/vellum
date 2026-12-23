@@ -1,5 +1,5 @@
 //! Outlet mana abilities activated at priority (see [CR 605.3b]): mana abilities whose cost
-//! sacrifices or taps a chosen permanent on the battlefield, with or without `{T}` and with no
+//! sacrifices or taps chosen permanents on the battlefield, with or without `{T}` and with no
 //! mana cost.
 //!
 //! Implements: none. Offers and carries out outlet activations of CR 605.3.
@@ -15,8 +15,8 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Sink};
-use crate::state::{AbilityRef, Pending, PendingTrigger, State, TriggeredAbility};
-use crate::table::{Capability, GameTable, outlet_part};
+use crate::state::{AbilityRef, OutletPaid, Pending, PendingTrigger, State, TriggeredAbility};
+use crate::table::{Capability, GameTable, outlet_part, outlet_takes};
 use vellum_card::Amount;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -70,8 +70,8 @@ pub(super) fn outlet_candidates<L: Layout>(
     able
 }
 
-/// Begins activating an outlet mana ability at priority: takes the single candidate without
-/// asking when only one equivalence class is eligible, else asks [`Pending::Outlet`].
+/// Begins activating an outlet mana ability at priority: takes the permanents its cost must
+/// take without asking, else asks [`Pending::Outlet`] for each.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -88,21 +88,53 @@ pub(super) fn begin_outlet<L: Layout>(
     let slot = permanent.slot();
     let player = s.controller(slot);
     let able = outlet_candidates(s, t, player, slot, ability, printed, action, chosen);
-    let offered = crate::engine::collapse(s, able);
-    if offered.count() == 1 {
-        let paid = offered.min(|s| s).expect("one eligible permanent");
-        return finish_outlet_pick(s, t, sink, permanent, ability, printed, paid);
-    }
-    s.ask(Pending::Outlet {
-        slot,
+    pick_outlet(
+        s,
+        t,
+        sink,
+        permanent,
         ability,
-        paid: None,
-    });
-    Ok(())
+        printed,
+        able,
+        Bitboard::EMPTY,
+    )
 }
 
-/// Completes the permanent choice for an outlet: activates at once when the ability produces
-/// one kind of mana, or opens [`Pending::Outlet`] with `paid: Some` to choose the color.
+/// Goes on choosing the permanents an outlet's cost takes among `able`, with those in `paid`
+/// chosen: takes one without asking where the rest of the cost can take no other, or only
+/// interchangeable ones, and asks [`Pending::Outlet`] where there is a choice.
+#[allow(clippy::too_many_arguments)]
+fn pick_outlet<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+    ability: ObjectAbility,
+    printed: &'static Ability,
+    able: Bitboard<L::Slot>,
+    mut paid: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let (_, chosen) = outlet_part(printed).expect("an outlet mana ability");
+    let takes = outlet_takes(&chosen);
+    while paid.count() < takes {
+        let left = able & !paid;
+        let offered = crate::engine::collapse(s, left);
+        if offered.count() != 1 && s.count_objects(left) != u64::from(takes - paid.count()) {
+            s.ask(Pending::Outlet {
+                slot: permanent.slot(),
+                ability,
+                paid: OutletPaid::of(paid),
+            });
+            return Ok(());
+        }
+        let next = offered.min(|s| s).expect("an outlet offered can be paid");
+        paid.insert(crate::zones::tokens::stack::split_one(s, sink, next)?);
+    }
+    finish_outlet_pick(s, t, sink, permanent, ability, printed, paid)
+}
+
+/// Completes the choice of permanents for an outlet: activates at once when the ability
+/// produces one kind of mana, or asks [`Pending::Outlet`] for the color.
 fn finish_outlet_pick<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -110,7 +142,7 @@ fn finish_outlet_pick<L: Layout>(
     permanent: Permanent<L>,
     ability: ObjectAbility,
     printed: &'static Ability,
-    paid: L::Slot,
+    paid: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
     let kinds = printed.produces().colors;
     if kinds.is_power_of_two() {
@@ -120,7 +152,7 @@ fn finish_outlet_pick<L: Layout>(
     s.ask(Pending::Outlet {
         slot: permanent.slot(),
         ability,
-        paid: Some(paid),
+        paid: OutletPaid::of(paid),
     });
     Ok(())
 }
@@ -141,8 +173,8 @@ pub(crate) fn keeps_own_ability<L: Layout>(
         && s.abilities(t, slot).any(|(own, _)| own == ability)
 }
 
-/// The decision for [`Pending::Outlet`]: either choosing which permanent pays (`paid: None`)
-/// or choosing which color of mana the ability adds (`paid: Some`).
+/// The decision for [`Pending::Outlet`]: choosing which permanent pays next, or which color of
+/// mana the ability adds once `paid` holds every permanent the cost takes.
 #[cold]
 #[inline(never)]
 pub(crate) fn outlet_decision<L: Layout>(
@@ -150,10 +182,17 @@ pub(crate) fn outlet_decision<L: Layout>(
     t: &GameTable,
     slot: L::Slot,
     ability: ObjectAbility,
-    paid: Option<L::Slot>,
+    paid: Bitboard<L::Slot>,
 ) -> Result<Decision<L>, Full> {
     let player = s.controller(slot);
-    if paid.is_some() {
+    let printed = s
+        .abilities(t, slot)
+        .find(|&(a, _)| a == ability)
+        .map(|(_, a)| a)
+        .expect("the outlet ability asked about");
+    let (action, chosen) = outlet_part(printed).expect("an outlet mana ability");
+    let left = outlet_takes(&chosen) - paid.count();
+    if left == 0 {
         return crate::interpret::catalog::decision_among(
             t,
             player,
@@ -163,21 +202,15 @@ pub(crate) fn outlet_decision<L: Layout>(
             |_| true,
         );
     }
-    let printed = s
-        .abilities(t, slot)
-        .find(|&(a, _)| a == ability)
-        .map(|(_, a)| a)
-        .expect("the outlet ability asked about");
-    let (action, chosen) = outlet_part(printed).expect("an outlet mana ability");
     let able = outlet_candidates(s, t, player, slot, ability, printed, action, &chosen);
-    let offered = crate::engine::collapse(s, able);
+    let offered = crate::engine::collapse(s, able & !paid);
     let purpose = crate::casting::parts::purpose(action, &chosen);
     Ok(Decision {
         player,
         decider: player,
         kind: DecisionKind::ChooseObject,
         candidates: Candidates::Objects(offered),
-        prompt: Prompt::new(purpose).most(1),
+        prompt: Prompt::new(purpose).most(u16::try_from(left).unwrap_or(u16::MAX)),
         about: Bitboard::EMPTY,
         filter: None,
     })
@@ -193,7 +226,7 @@ pub(crate) fn answer_outlet<L: Layout>(
     sink: &mut Sink<L>,
     permanent: Permanent<L>,
     ability: ObjectAbility,
-    paid: Option<L::Slot>,
+    mut paid: Bitboard<L::Slot>,
     option: Option<Opt<L>>,
     object: Option<L::Slot>,
 ) -> Result<(), Full> {
@@ -203,27 +236,24 @@ pub(crate) fn answer_outlet<L: Layout>(
         .find(|&(a, _)| a == ability)
         .map(|(_, a)| a)
         .expect("the outlet ability asked about");
-    match paid {
-        None => {
-            let chosen_slot = object.expect("a permanent chosen for the outlet");
-            finish_outlet_pick(s, t, sink, permanent, ability, printed, chosen_slot)
-        }
-        Some(paid_slot) => {
-            let ChosenValue::Color(colors) =
-                crate::interpret::catalog::value(ChosenKind::Color, option)
-            else {
-                unreachable!("a color among a color's candidates");
-            };
-            let color = ManaColor::ALL[lowest_kind(colors.0)];
-            activate_outlet(
-                s, t, sink, permanent, ability, printed, paid_slot, color, None,
-            )
-        }
+    let (action, chosen) = outlet_part(printed).expect("an outlet mana ability");
+    if paid.count() < outlet_takes(&chosen) {
+        let next = object.expect("a permanent chosen for the outlet");
+        let player = s.controller(slot);
+        let able = outlet_candidates(s, t, player, slot, ability, printed, action, &chosen);
+        paid.insert(crate::zones::tokens::stack::split_one(s, sink, next)?);
+        return pick_outlet(s, t, sink, permanent, ability, printed, able, paid);
     }
+    let ChosenValue::Color(colors) = crate::interpret::catalog::value(ChosenKind::Color, option)
+    else {
+        unreachable!("a color among a color's candidates");
+    };
+    let color = ManaColor::ALL[lowest_kind(colors.0)];
+    activate_outlet(s, t, sink, permanent, ability, printed, paid, color, None)
 }
 
 /// Activates the outlet mana ability `ability` of the permanent in `slot`, its cost taking the
-/// permanent in `paid` and its mana of `color`, in the middle of a payment (see CR 605.3a): the
+/// permanents in `paid` and its mana of `color`, in the middle of a payment (see CR 605.3a): the
 /// payment's steps chose both.
 #[cold]
 #[inline(never)]
@@ -234,7 +264,7 @@ pub(crate) fn activate_paid<L: Layout>(
     sink: &mut Sink<L>,
     slot: L::Slot,
     ability: ObjectAbility,
-    paid: L::Slot,
+    paid: Bitboard<L::Slot>,
     color: ManaColor,
     product: Option<Product>,
 ) -> Result<(), Full> {
@@ -284,7 +314,7 @@ fn activate_outlet<L: Layout>(
     permanent: Permanent<L>,
     ability: ObjectAbility,
     printed: &'static Ability,
-    paid: L::Slot,
+    paid: Bitboard<L::Slot>,
     color: ManaColor,
     product: Option<Product>,
 ) -> Result<(), Full> {
@@ -304,12 +334,15 @@ fn activate_outlet_whole<L: Layout>(
     permanent: Permanent<L>,
     ability: ObjectAbility,
     printed: &'static Ability,
-    paid: L::Slot,
+    paid: Bitboard<L::Slot>,
     color: ManaColor,
     product: Option<Product>,
 ) -> Result<(), Full> {
     let permanent = crate::zones::tokens::stack::split_permanent(s, sink, permanent)?;
-    let paid = crate::zones::tokens::stack::split_one(s, sink, paid)?;
+    let mut taken = Bitboard::EMPTY;
+    for one in paid.sorted(|slot| slot) {
+        taken.insert(crate::zones::tokens::stack::split_one(s, sink, one)?);
+    }
     let slot = permanent.slot();
     let controller = s.controller(slot);
     let source = permanent.into();
@@ -333,19 +366,13 @@ fn activate_outlet_whole<L: Layout>(
     }
     match action {
         CostAction::Sacrifice => {
-            crate::casting::parts::pay_with_all(
-                s,
-                t,
-                sink,
-                action,
-                &chosen,
-                controller,
-                Bitboard::single(paid),
-            )?;
+            crate::casting::parts::pay_with_all(s, t, sink, action, &chosen, controller, taken)?;
         }
         CostAction::Tap => {
-            if let Some(target) = s.permanent_at(paid) {
-                event::set_tapped(s, t, sink, target, true)?;
+            for one in taken.sorted(|slot| slot) {
+                if let Some(target) = s.permanent_at(one) {
+                    event::set_tapped(s, t, sink, target, true)?;
+                }
             }
         }
         CostAction::Untap

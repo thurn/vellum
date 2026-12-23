@@ -42,6 +42,26 @@ pub(super) const fn check(ability: &Ability) -> Checked {
             "\"deals N or more damage\" to one kind of recipient, or of 0",
         ));
     }
+    // `vellum_rules`' matcher of delayed triggers reads the name of the event's object, which is
+    // the trigger's subject only where the event names no other object.
+    if trigger.chosen_name
+        && !(trigger.delayed
+            && trigger.until.is_some()
+            && trigger.alternative.is_none()
+            && matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
+            && matches!(
+                trigger.event,
+                TriggerEvent::DealsDamage {
+                    to: DealtTo::Player | DealtTo::PlayerOrPlaneswalker | DealtTo::Anything,
+                    at_least: None,
+                    ..
+                }
+            ))
+    {
+        return Err(Malformed::NotYet(
+            "\"with the chosen name\" of a trigger other than a granted one on dealing damage",
+        ));
+    }
     if matches!(trigger.event, TriggerEvent::Expends(0)) {
         return Err(Malformed::Expends);
     }

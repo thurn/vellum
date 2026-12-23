@@ -4,7 +4,7 @@
 //!
 //! Implements: CR 400.7j
 
-use vellum_card::{Effect, Objects, Players};
+use vellum_card::{ChosenKind, Effect, Objects, Players};
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanents;
 
@@ -114,6 +114,17 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// chose it ([`vellum_card::Condition::HasChosenName`]).
     pub(crate) fn remember_chosen(&mut self, value: ChosenValue<L>) {
         self.registers.chosen = Some(value);
+    }
+
+    /// The number of the card name this resolution chose ([`ChosenValue::number`]), or of "a
+    /// name no card of the game has" when it chose none, for a delayed ability it makes to keep
+    /// ([`vellum_card::Trigger::with_the_chosen_name`]).
+    pub(crate) fn chosen_name_number(&self) -> u8 {
+        self.registers
+            .chosen
+            .filter(|value| value.kind() == ChosenKind::CardName)
+            .unwrap_or(ChosenValue::Name(None))
+            .number()
     }
 
     /// Records that the controller of a resolving triggered ability that says "Do this only

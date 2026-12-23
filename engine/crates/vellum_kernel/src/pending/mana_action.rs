@@ -9,7 +9,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Small};
 use crate::mana_memory::RememberedMana;
 use crate::object::ObjectRef;
-use crate::pending::{Casting, FaceUpPayment, Pending};
+use crate::pending::{Casting, FaceUpPayment, OutletPaid, Pending};
 
 /// The pending action before entering an explicit mana activation.
 #[derive(Clone, Debug, PartialEq, Eq, Hash)]
@@ -17,7 +17,7 @@ pub enum ManaActionStart<L: Layout> {
     Priority(Seat, Opt<L>),
     Casting(Casting<L>),
     ChangingColor(L::Slot, ObjectAbility),
-    Outlet(L::Slot, ObjectAbility, Option<L::Slot>),
+    Outlet(L::Slot, ObjectAbility, OutletPaid<L>),
     Price(L::Slot, ObjectAbility, ManaCost),
     FacingUp(L::Slot, Cost, FaceUpPayment<L>),
     Companion(Seat, ManaCost),

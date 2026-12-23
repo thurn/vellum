@@ -700,6 +700,17 @@ fn trigger_neighbours(
         ));
     }
     out.extend(duration(trigger));
+    if trigger.chosen_name {
+        out.push((
+            "trigger chosen name",
+            Kind::TriggerSubject,
+            "any name".to_owned(),
+            Trigger {
+                chosen_name: false,
+                ..*trigger
+            },
+        ));
+    }
     out.extend(attackers_declared(trigger));
     // Miracle and room abilities fire directly. They never register a listener to expire.
     if !trigger.delayed && !matches!(trigger.event, TriggerEvent::Miracle | TriggerEvent::Room(_)) {
