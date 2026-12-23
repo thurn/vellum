@@ -3002,12 +3002,12 @@ recordings do not show them.
   "Choose a target.", "Search for a card.", "Search for {most:words} cards.",
   "Search for up to {most:words} cards.", "Search your library?", "Exile a
   card.", "Exile {most:words} cards.", "Distribute damage.", "Distribute
-  counters.", "Choose One" over a card chosen for an effect, and an optional
-  effect under its asker's name ("{source}", or "Take Action?" with none).
-  Braces are the table's holes. Arena names the card's own: Target a creature.,
-  Search for a basic land card., Exile a blue card., Draw a card? (0VsYGs88NXA
-  25:33.5, I3Te0m1bBFw 36:34.0, TbrYIs2juCw 32:00.5, XYkigNjhINU 1:17:11.0,
-  Qrd11-wXZrk 20:44.5).
+  counters.", "Draw {count} cards?" for an optional draw of several, "Choose
+  One" over a card chosen for an effect, and an optional effect under its
+  asker's name ("{source}", or "Take Action?" with none). Braces are the table's
+  holes. Arena names the card's own: Target a creature., Search for a basic land
+  card., Exile a blue card., Draw a card? (0VsYGs88NXA 25:33.5, I3Te0m1bBFw
+  36:34.0, TbrYIs2juCw 32:00.5, XYkigNjhINU 1:17:11.0, Qrd11-wXZrk 20:44.5).
 - **Your own batch of cards discarded at random.** Your cards fly face up from
   your hand to your graveyard at the same interval as the opponent's random
   discard.

@@ -263,7 +263,7 @@ purposes! {
     /// The color or type of mana to add (see CR 106.1). If a resolving effect lets the player
     /// make a combination, count is the total and most is the number of choices still to make.
     ManaColor = "mana-color" => Catalog,
-    /// Whether to take an optional draw of one card (see CR 608.2d).
+    /// Whether to take an optional draw of [`Prompt::count`] cards (see CR 608.2d).
     MayDraw = "may-draw" => YesNo,
     /// Permanents a resolving effect has their controller choose to sacrifice (see CR 701.21a).
     Sacrifice = "sacrifice" => Pick,
