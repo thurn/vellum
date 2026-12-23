@@ -8,7 +8,7 @@ use kit_text::text::TypeStyle;
 use kit_ui::element::{Align, Anchor, Element, TextAlign, column, text};
 use vellum_protocol::prompt::PromptView;
 
-use super::{PromptSlots, table_rows};
+use super::{PromptSlots, beside, table_rows};
 use crate::hud::placement_scene::{Group, PlacementScene, inset, rect};
 
 /// The space between vertical pile boxes, narrowed around the spell on the stack.
@@ -89,7 +89,8 @@ pub(super) fn in_bar(
 ) -> Option<(Element, Rect)> {
     (!asks.is_empty()).then(|| {
         let place = PillPlace::beside_controls(slots.held, over, left, right);
-        let (element, bounds) = pill(asks, prompt, place, slots);
+        let controls = beside::Controls { over, left, right };
+        let (element, bounds) = pill(asks, prompt, place, &controls, slots);
         if let Some(scene) = slots.scene {
             scene.register_prompt_pill(bounds);
         }
@@ -105,6 +106,7 @@ fn pill(
     asks: &str,
     prompt: &PromptView,
     place: PillPlace,
+    controls: &beside::Controls,
     slots: &PromptSlots<'_>,
 ) -> (Element, Rect) {
     let style = TypeStyle {
@@ -157,6 +159,7 @@ fn pill(
         slots.word_width(asks).max(sub_word) + 2.0 * padding
     };
     let mut bounds = rect(x, top, width, height);
+    let mut squeezed = false;
     if between.is_none()
         && let Some(scene) = slots.scene
     {
@@ -172,15 +175,9 @@ fn pill(
             });
             bounds = over_slot(scene, slots, bounds, needed, min_width, ways_width);
         } else {
-            bounds = pill_slot(scene, slots, bounds, needed, slots.word_width(asks));
-            bounds = clear_life_orb(
-                bounds,
-                asks,
-                below_text.as_deref().map(|text| (text, below_size)),
-                style,
-                slots,
-                scene,
-            );
+            let words = (asks, below_text.as_deref().map(|text| (text, below_size)));
+            let least = (slots.word_width(asks), min_width);
+            (bounds, squeezed) = on_table(scene, slots, controls, words, (bounds, needed), least);
         }
     }
     let mut title = text(asks).style(style).text_align(TextAlign::Center);
@@ -204,10 +201,38 @@ fn pill(
             Vec2::new(bounds.x, gap.y + gap.height / 2.0),
             Vec2::new(0.0, 0.5),
         ),
+        // The box is as tall as the estimated lines, which can be more than the words take.
+        (None, _) if squeezed => Anchor::Point(
+            Vec2::new(bounds.x, bounds.y + bounds.height / 2.0),
+            Vec2::new(0.0, 0.5),
+        ),
         (None, PillPlace::Over(_)) => Anchor::Point(Vec2::new(bounds.x, bounds.bottom()), Vec2::Y),
         (None, _) => Anchor::Point(Vec2::new(bounds.x, bounds.y), Vec2::ZERO),
     });
     (pill, bounds)
+}
+
+/// Where the pill holding `words`, a question and the line under it with its size, stands on a
+/// table that is not shaded, and whether it was fitted in beside the cards (`beside::place`)
+/// because no line across the screen clears them. It would stand at `preferred`, and takes
+/// `needed` to say the question on one line. `least` is the width of the question's longest word,
+/// and that of a pill which holds the longest word of either.
+fn on_table(
+    scene: &PlacementScene,
+    slots: &PromptSlots<'_>,
+    controls: &beside::Controls,
+    words: (&str, Option<(&str, f32)>),
+    (preferred, needed): (Rect, f32),
+    (word_width, min_width): (f32, f32),
+) -> (Rect, bool) {
+    let clear = pill_slot(scene, slots, preferred, needed, word_width);
+    if clear.is_none()
+        && let Some(room) = beside::place(scene, slots, controls, words, min_width)
+    {
+        return (room, true);
+    }
+    let bounds = clear.unwrap_or(preferred);
+    (clear_life_orb(bounds, words, slots, scene), false)
 }
 
 /// The left and right edges available to the pill at `place` before checking `split_gap`.
@@ -424,14 +449,15 @@ fn over_slot(
 /// where neither the phase icon, a shared pile nor a stacked button stands, the pill takes the
 /// prompt's full width. A pill narrower than `needed`, the width its words take on one line,
 /// wraps, so it must be clear of cards for two lines. When cards fill the middle of the board
-/// from top to bottom, the pill can use the space to either side of those cards.
+/// from top to bottom, the pill can use the space to either side of those cards. `None` where
+/// every such place is taken.
 fn pill_slot(
     scene: &PlacementScene,
     slots: &PromptSlots,
     preferred: Rect,
     needed: f32,
     word_width: f32,
-) -> Rect {
+) -> Option<Rect> {
     let gap = slots.metrics.asked_gap;
     let padding = slots.metrics.pill_padding;
     let height = preferred.height;
@@ -524,7 +550,7 @@ fn pill_slot(
                 .chain(beside)
                 .map(|candidate| ("prompt.bar", candidate)),
         )
-        .map_or(preferred, |(_, bounds)| bounds)
+        .map(|(_, bounds)| bounds)
 }
 
 /// Estimates how many lines `text` wraps to inside `inner` width at font size `size`.
@@ -552,13 +578,31 @@ fn wrapped_lines(
     lines
 }
 
+/// Estimates how tall a pill `width` wide is with a question and, under it, a line of the size
+/// given with it, each wrapped onto as many lines as it takes.
+pub(super) fn words_height(
+    (asks, subtitle): (&str, Option<(&str, f32)>),
+    width: f32,
+    slots: &PromptSlots<'_>,
+) -> f32 {
+    let padding = slots.metrics.pill_padding;
+    let inner = (width - 2.0 * padding).max(1.0);
+    let tall = |text, size: f32, line_height: f32| {
+        let size = size * slots.font_scale;
+        size * line_height * wrapped_lines(text, inner, size, &slots.metrics) as f32
+    };
+    let title = tall(asks, slots.metrics.pill_text, type_style::TITLE.line_height);
+    let below = subtitle.map_or(0.0, |(text, size)| {
+        tall(text, size, type_style::BODY.line_height)
+    });
+    title + below + padding
+}
+
 /// Enlarged text can wrap below the reserved space. Move the pill up when its
 /// estimated height would reach the viewer's life orb.
 fn clear_life_orb(
     mut bounds: Rect,
-    asks: &str,
-    subtitle: Option<(&str, f32)>,
-    style: TypeStyle,
+    words: (&str, Option<(&str, f32)>),
     slots: &PromptSlots<'_>,
     scene: &PlacementScene,
 ) -> Rect {
@@ -572,15 +616,7 @@ fn clear_life_orb(
         return bounds;
     }
 
-    let padding = slots.metrics.pill_padding;
-    let inner = (bounds.width - 2.0 * padding).max(1.0);
-    let title_lines = wrapped_lines(asks, inner, style.size * slots.font_scale, &slots.metrics);
-    let title_height = style.size * style.line_height * slots.font_scale * title_lines as f32;
-    let subtitle_height = subtitle.map_or(0.0, |(text, size)| {
-        let lines = wrapped_lines(text, inner, size * slots.font_scale, &slots.metrics);
-        size * type_style::BODY.line_height * slots.font_scale * lines as f32
-    });
-    let height = title_height + subtitle_height + padding;
+    let height = words_height(words, bounds.width, slots);
     let gap = slots.metrics.asked_gap;
     if orb.y < bounds.y + height + gap {
         bounds.y = (orb.y - gap - height).max(slots.clearance.y);

@@ -1,6 +1,6 @@
 //! The tree printout, locators, hit testing and the frame checks, on frames built by hand.
 
-use game_probe::agent::{FaceRetention, blank_cards};
+use game_probe::agent::{FaceRetention, asking_card, blank_cards};
 use game_table::table::Place;
 use game_table::table::labels::{LOADING, TAPPED};
 use glam::Vec2;
@@ -1119,4 +1119,35 @@ fn a_life_total_over_a_line_of_text_overlaps_it_and_a_label_inside_its_toggle_do
             ),
         ]
     );
+}
+
+const STACK: Place = Place::Card {
+    zone: ZoneName::Stack,
+    side: Side::YOU,
+    row: None,
+};
+
+/// Two spells on the stack, the front one at the right, and a prompt's question starting at `x`.
+fn question_by_the_stack(x: f32) -> Frame {
+    frame(vec![
+        card("Opt", 7, STACK, 230.0, 260.0, 12.0),
+        card("Counterspell", 8, STACK, 270.0, 270.0, 10.0),
+        layer(Role::Region, "prompt", 100, rect(0.0, 0.0, 0.0, 0.0)),
+        layer(Role::Text, "Choose one.", 101, rect(x, 330.0, 120.0, 28.0))
+            .parent(2)
+            .with(|e| e.state.0 |= StateBits::PAINTED | StateBits::PASSES),
+    ])
+}
+
+#[test]
+fn a_question_over_the_front_card_of_the_stack_is_a_fault() {
+    let context = context(SizeClass::Compact);
+    assert_eq!(
+        summary(&asking_card(&question_by_the_stack(200.0), &context)),
+        one(
+            Rule::TextOverlap,
+            &["text \"Choose one.\" #101", "card \"Counterspell\" #8"],
+        )
+    );
+    assert_eq!(asking_card(&question_by_the_stack(140.0), &context), []);
 }

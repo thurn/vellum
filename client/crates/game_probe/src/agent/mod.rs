@@ -1,5 +1,6 @@
 //! Interface checks and fault reports for game recordings.
 
+mod asking;
 mod cards;
 pub mod controls;
 pub mod face_check;
@@ -10,6 +11,7 @@ pub mod soft_lock;
 mod stack;
 pub mod steps;
 
+pub use asking::asking_card;
 pub use cards::{FaceRetention, blank_cards};
 pub use report::print_fault;
 pub use rows::row_overlaps;
@@ -53,6 +55,7 @@ pub fn check_with(
     }
     faults.extend(row_overlaps(frame, context));
     faults.extend(stack_covered(frame, context));
+    faults.extend(asking_card(frame, context));
     faults
 }
 

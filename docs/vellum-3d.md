@@ -1191,7 +1191,9 @@ again. Reachability is checked in projected space because a card can be visible
 yet give the player no uncovered area in which to press it. Motion checks relate
 a changing pose to the step that owns it and to the pose where it should come to
 rest. Across a replay with a fixed viewport, both life orbs keep their anchors.
-On a phone, the viewer's lands stay clear of the life orb at rest.
+On a phone, the viewer's lands stay clear of the life orb at rest. What a prompt
+asks stays off the front card of the stack, whose text the player answers from,
+unless the prompt shades the table.
 
 The `navigable` rule holds the same for the keyboard. Starting where focus
 starts with nothing focused, a search over movement, group keys, and list

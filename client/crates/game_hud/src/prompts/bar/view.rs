@@ -15,6 +15,7 @@ use kit_base::tokens::{shadow, size, type_style};
 use kit_ui::element::{Align, Anchor, Element, LayerDepth, TextAlign, column, holder, row, text};
 use kit_ui::widgets::{self, icon_button, icons};
 
+mod beside;
 mod modes;
 mod narrow;
 mod pill;
