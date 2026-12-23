@@ -421,66 +421,7 @@ impl ReplayFile {
                 &sideboards.iter().map(Vec::as_slice).collect::<Vec<_>>(),
             )
         };
-        let table = built.map_err(|error| match error {
-            TableError::UnknownCard(name) => SessionError::UnknownCard {
-                name: name.to_owned(),
-            },
-            TableError::SideboardTooLarge { player, count } => SessionError::Deck {
-                reason: Msg::error_deck_sideboard_too_large(i64::from(player.get()), count as i64),
-            },
-            TableError::SecondDeck { count } => SessionError::Deck {
-                reason: Msg::error_deck_second_deck(count as i64),
-            },
-            TableError::Seats { count } => SessionError::Deck {
-                reason: Msg::error_cause(format!("{count} seats are too many or too few")),
-            },
-            TableError::NotCompanion { player } => SessionError::Deck {
-                reason: Msg::error_cause(format!(
-                    "seat {}'s card after its commander has no companion ability",
-                    player.get()
-                )),
-            },
-            // A session gives no commanders, and its formats have none.
-            TableError::Commander { player, count } => {
-                unreachable!("a session's seat {player} with {count} commander cards")
-            }
-            TableError::Cost { card, unpayable } => SessionError::Deck {
-                reason: Msg::error_deck_cost(card, format!("{unpayable:?}")),
-            },
-            TableError::Trigger { card, unmatched } => SessionError::Deck {
-                reason: Msg::error_deck_trigger(card, format!("{unmatched:?}")),
-            },
-            TableError::Static { card, unapplied } => SessionError::Deck {
-                reason: Msg::error_deck_static(card, format!("{unapplied:?}")),
-            },
-            TableError::Unlisted { card, creates } => SessionError::Deck {
-                reason: Msg::error_deck_unlisted(card, creates.to_string()),
-            },
-            TableError::Zone { card } => SessionError::Deck {
-                reason: Msg::error_deck_zone(card),
-            },
-            TableError::Granted { card } => SessionError::Deck {
-                reason: Msg::error_deck_granted(card),
-            },
-            TableError::Players { card } => SessionError::Deck {
-                reason: Msg::error_deck_players(card),
-            },
-            TableError::Replacement { card, unreplaced } => SessionError::Deck {
-                reason: Msg::error_deck_replacement(card, format!("{unreplaced:?}")),
-            },
-            TableError::Rule { card, unchecked } => SessionError::Deck {
-                reason: Msg::error_deck_rule(card, format!("{unchecked:?}")),
-            },
-            TableError::Subtypes { count } => SessionError::Deck {
-                reason: Msg::error_deck_subtypes(count as i64),
-            },
-            TableError::ManaChange { card } => SessionError::Deck {
-                reason: Msg::error_deck_mana_change(card),
-            },
-            TableError::ManaValue { card } => SessionError::Deck {
-                reason: Msg::error_deck_mana_value(card),
-            },
-        })?;
+        let table = built.map_err(table_error)?;
         let profile = with_stops_for(
             vellum_engine::Profile::SMART,
             self.stops,
@@ -511,6 +452,71 @@ impl ReplayFile {
     /// on a thread of its own instead (`ReplayWriter`); this is for tools and tests.
     pub fn save(&self, path: &Path) -> Result<(), SessionError> {
         write_atomic(path, &self.to_bytes()?).map_err(SessionError::io(path))
+    }
+}
+
+/// What a session says of a table it could not build.
+#[expect(clippy::needless_pass_by_value, reason = "`map_err` gives the error")]
+fn table_error(error: TableError) -> SessionError {
+    match error {
+        TableError::UnknownCard(name) => SessionError::UnknownCard {
+            name: name.to_owned(),
+        },
+        TableError::SideboardTooLarge { player, count } => SessionError::Deck {
+            reason: Msg::error_deck_sideboard_too_large(i64::from(player.get()), count as i64),
+        },
+        TableError::SecondDeck { count } => SessionError::Deck {
+            reason: Msg::error_deck_second_deck(count as i64),
+        },
+        TableError::Seats { count } => SessionError::Deck {
+            reason: Msg::error_cause(format!("{count} seats are too many or too few")),
+        },
+        TableError::NotCompanion { player } => SessionError::Deck {
+            reason: Msg::error_cause(format!(
+                "seat {}'s card after its commander has no companion ability",
+                player.get()
+            )),
+        },
+        // A session gives no commanders, and its formats have none.
+        TableError::Commander { player, count } => {
+            unreachable!("a session's seat {player} with {count} commander cards")
+        }
+        TableError::Cost { card, unpayable } => SessionError::Deck {
+            reason: Msg::error_deck_cost(card, format!("{unpayable:?}")),
+        },
+        TableError::Trigger { card, unmatched } => SessionError::Deck {
+            reason: Msg::error_deck_trigger(card, format!("{unmatched:?}")),
+        },
+        TableError::Static { card, unapplied } => SessionError::Deck {
+            reason: Msg::error_deck_static(card, format!("{unapplied:?}")),
+        },
+        TableError::Unlisted { card, creates } => SessionError::Deck {
+            reason: Msg::error_deck_unlisted(card, creates.to_string()),
+        },
+        TableError::Zone { card } => SessionError::Deck {
+            reason: Msg::error_deck_zone(card),
+        },
+        TableError::Granted { card } => SessionError::Deck {
+            reason: Msg::error_deck_granted(card),
+        },
+        TableError::Players { card } => SessionError::Deck {
+            reason: Msg::error_deck_players(card),
+        },
+        TableError::Replacement { card, unreplaced } => SessionError::Deck {
+            reason: Msg::error_deck_replacement(card, format!("{unreplaced:?}")),
+        },
+        TableError::Rule { card, unchecked } => SessionError::Deck {
+            reason: Msg::error_deck_rule(card, format!("{unchecked:?}")),
+        },
+        TableError::Subtypes { count } => SessionError::Deck {
+            reason: Msg::error_deck_subtypes(count as i64),
+        },
+        TableError::ManaChange { card } => SessionError::Deck {
+            reason: Msg::error_deck_mana_change(card),
+        },
+        TableError::ManaValue { card } => SessionError::Deck {
+            reason: Msg::error_deck_mana_value(card),
+        },
     }
 }
 
