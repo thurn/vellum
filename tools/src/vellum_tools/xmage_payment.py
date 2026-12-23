@@ -107,9 +107,8 @@ class Payments:
 
     def float_for_unless(self, exporter: Exporter, who: str, asked: Position) -> None:
         """Float the mana Vellum paid at `asked`, where `who` accepted a cost that prevents
-        an effect ("sacrifice it unless you pay {1}"), before the resolution that asks for it.
-        XMage would otherwise tap a source of its own choice, which a later payment may need.
-        A payment that cannot be replayed exactly stays XMage's to make.
+        an effect ("unless you pay {1}"), before the resolution that asks for it, so XMage
+        taps no source of its own. An inexact payment stays XMage's to make.
         """
         self.as_made = False
         paid = exporter.trace[exporter.index + 1 : exporter.index + 2]
@@ -129,7 +128,8 @@ class Payments:
             )
         except Unsupported:
             return
-        exporter.lines[at[2] : at[2]] = commands
+        index = at[2] - exporter.lines[at[2] - 1].startswith("resolveTop(")
+        exporter.lines[index:index] = commands
         self.resolve_at = (*at[:2], at[2] + len(commands))
 
     def pay(
