@@ -128,14 +128,16 @@ pub(crate) fn attacked<L: Layout>(s: &State<L>, slot: L::Slot) -> AttackTarget<L
 /// being attacked and stops being a battle". A two-player game has one defending player, so a
 /// battle whose protector or controller changed has a protector that is no longer one.
 ///
+/// A protector who left the game has not changed, so the battle goes on being attacked.
+///
 /// [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
 #[cold]
 #[inline(never)]
 pub(crate) fn left_combat<L: Layout>(s: &State<L>, battle: L::Slot) -> bool {
     !s.derived(battle).types.contains(Types::BATTLE)
-        || !s
-            .protector(battle)
-            .is_some_and(|protector| s.defending_players().contains(protector))
+        || !s.protector(battle).is_some_and(|protector| {
+            s.defending_players().contains(protector) || !s.players().contains(protector)
+        })
 }
 
 /// Removes as many defense counters from the battle `to` as the damage it was just dealt (see

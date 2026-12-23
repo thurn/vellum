@@ -4,7 +4,7 @@
 //! [CR 104.3a]: https://yawgatog.com/resources/magic-rules/#R1043a
 //! [CR 800.4a]: https://yawgatog.com/resources/magic-rules/#R8004a
 
-use vellum_card::{CounterKind, PlayerDesignation};
+use vellum_card::{Castings, CounterKind, FaceIx, PlayerDesignation};
 use vellum_engine::{DecisionKind, Seat, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{Player, Resolve, advance_to, stack};
@@ -380,7 +380,12 @@ pub const SPECTACLE_LEAVER: &[Scenario] = &[STOCKED
         Player(P0).casts(BOLT),
         Player(P0).targets_player(Player(P1)),
         Resolve,
-        Player(P0).casts(names::SKEWER_THE_CRITICS),
+        Action::Cast {
+            player: P0,
+            card: names::SKEWER_THE_CRITICS,
+            face: FaceIx::FRONT,
+            costs: Castings::only(0),
+        },
         Player(P0).targets_player(Player(P2)),
         Resolve,
         Player(P2).life(37),
