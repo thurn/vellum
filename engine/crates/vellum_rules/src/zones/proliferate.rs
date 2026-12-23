@@ -57,7 +57,7 @@ pub(crate) fn instruction<L: Layout>(run: &mut Run<'_, '_, L>) -> Result<Outcome
             let kind = CounterKind::ALL[usize::from(kind)];
             match &mut together {
                 Some(together) => {
-                    together.add(game, object, kind, L::Count::ONE, CounterAction::Plain)?
+                    together.add(game, object, kind, L::Count::ONE, CounterAction::Plain)?;
                 }
                 None => counters::add(game, object, kind, L::Count::ONE, true)?,
             }
