@@ -646,9 +646,7 @@ impl Ctx {
                 })]
             }
             Effect::AdditionalStep(step) => super::phases::additional_step(step),
-            Effect::AdditionalPhases { after, phases } => {
-                super::phases::additional_phases(after, phases)
-            }
+            Effect::AdditionalPhases { .. } => self.added_phases(effect),
             Effect::EndTurn | Effect::RestartGame { .. } => self.end_or_restart(effect),
             // The keyword line says the whole ability; this is its reminder's effect.
             Effect::CumulativeUpkeep => vec![

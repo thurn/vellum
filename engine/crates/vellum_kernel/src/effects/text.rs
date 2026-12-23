@@ -129,6 +129,7 @@ impl<L: Layout> State<L> {
                 | Payload::Copy(_)
                 | Payload::Control(_)
                 | Payload::ExtraTurn(_)
+                | Payload::InPhase(..)
                 | Payload::Mana(_) => continue,
             };
             self.push_effect(e.source, effect, e.duration, e.timestamp)?;

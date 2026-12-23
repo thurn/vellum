@@ -284,7 +284,7 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
                 layers = true;
             }
         }
-        if let Some(condition) = face.cast_condition {
+        for condition in [face.cast_condition, face.flash_if].into_iter().flatten() {
             let mut seen = false;
             condition.walk(&mut tally_reader(&mut reads, &mut seen));
         }
@@ -407,6 +407,13 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
             PlayerRules::LOOK_AT_TOP_OF_LIBRARY.union(PlayerRules::TOP_CARD_REVEALED)
         )),
         Capability::LibraryTop,
+    );
+    found |= Capabilities::when(
+        matches!(rule.what, Governed::CastExiledWithThis { .. }),
+        Capability::CastsExiled,
+    ) | Capabilities::when(
+        matches!(rule.what, Governed::SpellCosts { nth: Some(_), .. }),
+        Capability::TracksSpellCasts,
     );
     if let Governed::KeyedCost { keyword, cost, .. } = rule.what {
         found |= Capability::KeyedCostRule.bit();

@@ -139,6 +139,11 @@ impl<L: Layout> TurnPlan<L> {
     // step just taken was already played this turn.
     const REPEATED: u16 = 1 << 15;
 
+    /// Whether the step numbered `id` still lies ahead.
+    pub(crate) fn schedules(&self, id: u32) -> bool {
+        self.remaining.iter().any(|entry| entry.id() == id)
+    }
+
     fn has_played(&self, step: TurnStep) -> bool {
         self.played & (1 << step.index()) != 0
     }
@@ -258,12 +263,7 @@ impl<L: Layout> State<L> {
             StepTarget::Standard(position) => self.step_position() < position,
             StepTarget::Scheduled { turn, id } => {
                 self.turn.number < turn
-                    || (self.turn.number == turn
-                        && self
-                            .turn_plan
-                            .remaining
-                            .iter()
-                            .any(|entry| entry.id() == id))
+                    || (self.turn.number == turn && self.turn_plan.schedules(id))
             }
         }
     }
@@ -442,7 +442,8 @@ impl<L: Layout> State<L> {
         Ok(Some(Event::TurnPlanChanged(TurnChange::InsertPhase(phase))))
     }
 
-    /// Adds `phases` in order after the current phase, if it is `after`.
+    /// Adds `phases` in order after the current phase, if it is `after`, and gives the number
+    /// of the first step added, which [`StepTarget::Scheduled`] names. None if none was.
     ///
     /// Under [CR 500.8], "They do this by adding the phases directly after the specified phase."
     /// A later insertion at the same boundary precedes the entire earlier insertion.
@@ -453,9 +454,9 @@ impl<L: Layout> State<L> {
         &mut self,
         after: TurnPhase,
         phases: &[TurnPhase],
-    ) -> Result<bool, Full> {
+    ) -> Result<Option<u32>, Full> {
         if phases.is_empty() || TurnPhase::of(self.turn.step) != after {
-            return Ok(false);
+            return Ok(None);
         }
         assert!(self.has_turn_plan());
         let plan = &mut self.turn_plan;
@@ -468,13 +469,14 @@ impl<L: Layout> State<L> {
         plan.next_id
             .checked_add(u32::try_from(added).map_err(|_| Full::here())?)
             .ok_or(Full::here())?;
+        let first = plan.next_id + 1;
         let mut index = plan.phase_end(0);
         for phase in phases {
             let steps = phase.steps();
             plan.insert(index, steps, true)?;
             index += steps.len();
         }
-        Ok(true)
+        Ok(Some(first))
     }
 
     /// Removes the first remaining step of this name.

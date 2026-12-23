@@ -80,10 +80,25 @@ impl Scope<'_> {
         {
             return self.filter(&filter);
         }
+        // The spells of a turn are counted from the first, by the filter alone: before one is
+        // cast, nothing it targets is known.
+        if let Governed::SpellCosts {
+            spells,
+            nth: Some(nth),
+            ..
+        } = rule.what
+            && (nth == 0 || spells.reads_spell_targets())
+        {
+            return Err(Malformed::Rules);
+        }
+        if let Governed::TriggersAgain { sources } = rule.what {
+            return self.filter(&sources);
+        }
         // Strive's increase is a spell's own: its static ability works only on the stack.
         if let Governed::SpellCosts {
             spells,
             change: SpellCost::PerExtraTarget(_),
+            ..
         } = rule.what
         {
             let zones = self.ability.zones();
@@ -109,6 +124,7 @@ impl Scope<'_> {
         if let Governed::SpellCosts {
             spells,
             change: SpellCost::MoreBy(amount),
+            ..
         } = rule.what
         {
             return both(self.spell_filter(&spells), self.amount(amount));

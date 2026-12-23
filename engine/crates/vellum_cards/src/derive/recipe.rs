@@ -11,7 +11,7 @@ use vellum_card::{
     TargetKind, Trigger, TriggerEvent,
 };
 use vellum_engine::{TurnStep, Zone};
-use vellum_scenario::{Counters, P0, P1};
+use vellum_scenario::{P0, P1};
 
 use super::position::Place;
 
@@ -20,6 +20,7 @@ mod acts;
 mod attached_bans;
 mod attackers;
 mod battles;
+mod counter_payments;
 mod delayed;
 mod designation;
 mod graveyard;
@@ -33,6 +34,7 @@ mod stack;
 
 pub(super) use ability_costs::{activation_openings, late_activation_cost_openings};
 use attackers::attacker_target_recipes;
+pub(super) use counter_payments::counter_payment_setup;
 pub(super) use delayed::next_delayed_step;
 use graveyard::{graveyard, graveyard_grants, graveyard_recipe};
 pub(super) use graveyard::{graveyard_casting_option_openings, with_trigger_graveyard_targets};
@@ -76,6 +78,8 @@ pub(in crate::derive) enum Recipe {
     DigWithGraveyard(&'static Condition),
     Step(Seat, TurnStep),
     BeginTurnWithTappedSource,
+    /// Begin the opponent's turn with the source tapped.
+    BeginOpponentsTurnWithTappedSource,
     Chapter(u8),
     ClassLevel(u8),
     Cast(Seat, Filter, Zone, u8),
@@ -172,55 +176,6 @@ pub(super) fn players(whose: Players) -> &'static [Seat] {
 
 fn on(event: Trigger, recipe: impl Fn(Seat) -> Recipe) -> Vec<Recipe> {
     players(event.whose).iter().copied().map(recipe).collect()
-}
-
-/// The counters each possible payer starts with for a payment of any amount of them.
-const ANY_AMOUNT_SETUP: u8 = 3;
-
-/// Give each possible payer enough of each kind for the largest optional payment
-/// the card can ask for. Other openings start with no counters, so a card that
-/// earns counters or skips an unaffordable payment can also show that path.
-pub(super) fn counter_payment_setup(def: &CardDef) -> [&'static [Counters]; 2] {
-    let counts = RefCell::new([Vec::<Counters>::new(), Vec::new()]);
-    for ability in def
-        .faces
-        .iter()
-        .flat_map(|f| f.abilities.iter().chain(f.grants))
-    {
-        if let Behavior::Data(effect) = ability.body() {
-            effect.any(&|instruction| {
-                let payment = match *instruction {
-                    Effect::MayPay { player, cost } => match *cost.parts() {
-                        [vellum_card::CostPart::PayCounters(kind, count)] => {
-                            Some((player, kind, count))
-                        }
-                        _ => None,
-                    },
-                    // Enough for a choice among several amounts, short of every mana value.
-                    Effect::MayPayAnyCounters { player, kind } => {
-                        Some((player, kind, ANY_AMOUNT_SETUP))
-                    }
-                    _ => None,
-                };
-                if let Some((player, kind, count)) = payment
-                    && count > 0
-                {
-                    for &player in players(player) {
-                        let counters = &mut counts.borrow_mut()[player.index()];
-                        if let Some(existing) = counters.iter_mut().find(|c| c.kind == kind) {
-                            existing.count = existing.count.max(count);
-                        } else {
-                            counters.push(Counters { kind, count });
-                        }
-                    }
-                }
-                false
-            });
-        }
-    }
-    counts
-        .into_inner()
-        .map(|c| if c.is_empty() { &[][..] } else { &*c.leak() })
 }
 
 /// Exhaustive so a new trigger event must say how to produce it.
@@ -583,6 +538,7 @@ fn named_cost_recipes(abilities: &[Ability], recipes: &mut Vec<Recipe>) {
         if let Governed::SpellCosts {
             spells: Filter::Chosen(ChosenKind::CardName),
             change,
+            ..
         } = rule.what
         {
             let extra = match change {
@@ -647,6 +603,9 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
                 recipes.push(Recipe::Attack(P0));
             }
             Governed::UntapInUntapStep(_) => recipes.push(Recipe::BeginTurnWithTappedSource),
+            Governed::UntapDuringUntapStepOf { .. } => {
+                recipes.push(Recipe::BeginOpponentsTurnWithTappedSource);
+            }
             Governed::AbilityCosts(AbilityCost { sources, .. }) => match sources {
                 AbilitySources::AttachedTo => {
                     recipes.push(Recipe::ActivateReduced { attach: true });

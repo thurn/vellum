@@ -42,7 +42,7 @@ pub(crate) fn could_begin_to_cast<L: Layout>(
     let now = Situation::<L, false>::of(player);
     let spell = || s.copiable(slot).turned(t, FaceIx::FRONT);
     let face = spell().face(t);
-    in_time(s, t, &now, face, From::Priority)
+    in_time(s, t, &now, slot, face, From::Priority)
         && super::cast_condition_holds(s, t, player, slot, face)
         && !split_second::locks(s, t)
         && !prohibits_cast(s, t, player, slot, spell, face, || 0, &now.probe)

@@ -245,7 +245,7 @@ pub(crate) fn reflexive<L: Layout>(
         };
         // See CR 603.4: "The ability triggers only if it is; otherwise it does nothing."
         // The intervening condition belongs to the reflexive ability itself.
-        trigger::enqueue(game.state, game.table, reflexive)?;
+        trigger::enqueue_reflexive(game.state, game.table, reflexive)?;
     }
     Ok(Outcome::NOTHING)
 }

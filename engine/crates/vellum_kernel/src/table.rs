@@ -492,6 +492,7 @@ impl GameTable {
             &tally_reads,
             tally_layers,
             cast_filters,
+            rule_changes.counting_spells(),
         );
         // The acts of bending are noted for a card that asks for them later in the turn, whether
         // or not any card triggers on one.

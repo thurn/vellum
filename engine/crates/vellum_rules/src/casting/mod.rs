@@ -22,6 +22,7 @@ mod cycled;
 mod delve;
 mod disturb;
 mod divide;
+mod exiled;
 mod expend;
 pub(crate) mod gift;
 mod graveyard;
@@ -58,6 +59,7 @@ pub use costs::{
     cost_being_cast, cost_from_exile, cost_in_hand,
 };
 pub use divide::divides_among;
+pub use exiled::castable_from_exile;
 pub use legal::{
     Action, Failure, castable_from_graveyard, miracle_payable, payable_responses,
     phyrexian_least_life, pointless, why,
@@ -82,4 +84,4 @@ pub(crate) use targets::{
     still_legal_for_spec, target_trigger,
 };
 pub use targets::{target_takes, target_tone};
-pub(crate) use timing::sorcery_timing;
+pub(crate) use timing::{instant_speed, sorcery_timing};

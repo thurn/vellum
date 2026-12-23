@@ -61,6 +61,7 @@ pub mod replacement;
 pub mod retarget;
 pub mod roles;
 pub mod shared;
+pub mod standing_rules;
 pub mod tallies;
 pub mod targets_filter;
 pub mod targets_together;
@@ -145,6 +146,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     retarget::BY_CARD,
     roles::BY_CARD,
     shared::BY_CARD,
+    standing_rules::BY_CARD,
     tallies::BY_CARD,
     turn_history::BY_CARD,
     targets_filter::BY_CARD,

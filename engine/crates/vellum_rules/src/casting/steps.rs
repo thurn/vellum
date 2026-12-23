@@ -87,6 +87,11 @@ pub(crate) fn begin_cast<L: Layout>(
     } else {
         None
     };
+    // A permanent that lets the cards it exiled be cast says so of the card while it is in
+    // exile, so what it says of paying for the spell is read now and started on the spell.
+    let any_type = resolving.is_none()
+        && permission.is_none()
+        && super::exiled::permission(s, t, player, slot).is_some_and(|p| p.any_mana);
     let from_graveyard_permission = from == Zone::Graveyard
         && resolving.is_none()
         && permission.is_none()
@@ -141,6 +146,7 @@ pub(crate) fn begin_cast<L: Layout>(
     if let Some(permission) = permission {
         start::begin_on_spell(s, spell, permission)?;
     }
+    super::exiled::begin_on_spell(s, spell, card, any_type)?;
     if printed_flashback {
         flashback::begin_printed(s, spell, top(s).card())?;
     } else if own_cost {

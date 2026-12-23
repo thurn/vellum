@@ -492,6 +492,7 @@ impl Ability {
                     zone: Zone::Battlefield,
                     filter: Filter::All([quality, Filter::Whose(Players::You)]),
                 })),
+            nth: None,
         } = rule.what
             && matches!(rule.players, Players::You)
         {

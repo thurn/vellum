@@ -267,6 +267,21 @@ pub enum RuleKind {
     ///
     /// [CR 704.5j]: https://yawgatog.com/resources/magic-rules/#R7045j
     NoLegendRule,
+    /// The permanents this is about untap during some other players' untap steps too (see
+    /// CR 502.3). Asked of the permanents that say it as each untap step begins.
+    UntapsInOthersStep,
+    /// The triggered abilities of the permanents a filter accepts trigger an additional time
+    /// (see [CR 603.2d]): "determine how many times it should trigger, then that ability
+    /// triggers that many times." Asked of the permanents that say it as an ability triggers.
+    ///
+    /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
+    TriggersAgain,
+    /// The controller of the permanent this is on may cast the cards it exiled (see
+    /// [CR 601.3]): "A player can begin to cast a spell only if a rule or effect allows that
+    /// player to cast it". Asked of the permanents that say it.
+    ///
+    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    CastExiledWithThis,
 }
 
 impl RuleKind {
@@ -274,7 +289,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::NoLegendRule as usize + 1;
+    pub(super) const COUNT: usize = Self::CastExiledWithThis as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -374,6 +389,31 @@ impl RuleKind {
                     return Err(Unchecked::Filter);
                 }
                 for_controller(RuleKind::NoLegendRule)
+            }
+            // "Untap this artifact during each other player's untap step": of the permanent itself
+            // or of the permanents a filter accepts, read for its controller.
+            (
+                Governed::UntapDuringUntapStepOf {
+                    objects:
+                        Objects::This
+                        | Objects::All {
+                            zone: Zone::Battlefield,
+                            ..
+                        },
+                    players: Players::EachOpponent,
+                },
+                When::AsUsual,
+            ) => for_controller(RuleKind::UntapsInOthersStep),
+            // "If a triggered ability of an Ally you control triggers, ...": the filter is of a
+            // permanent, read for the controller of the one that says it.
+            (Governed::TriggersAgain { sources }, When::AsUsual) => {
+                if !of_a_permanent(sources) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::TriggersAgain)
+            }
+            (Governed::CastExiledWithThis { .. }, When::AsUsual) => {
+                for_controller(RuleKind::CastExiledWithThis)
             }
             (Governed::BlockAnyNumber(Objects::This), When::AsUsual) => {
                 for_controller(RuleKind::BlockAnyNumber)
@@ -534,6 +574,9 @@ impl RuleKind {
                 | Governed::MaximumHandSize(_)
                 | Governed::ExtraLandPlays(_)
                 | Governed::PlayLandsFrom(_)
+                | Governed::UntapDuringUntapStepOf { .. }
+                | Governed::TriggersAgain { .. }
+                | Governed::CastExiledWithThis { .. }
                 | Governed::CastFromLibraryTop(_)
                 | Governed::SpendAsAnyColor(_)
                 | Governed::LegendRule(_),

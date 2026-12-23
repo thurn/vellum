@@ -25,13 +25,15 @@ pub(super) fn cast_condition_holds<L: Layout>(
             .is_none_or(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
 }
 
-/// Whether a face may be cast now, as far as its card types and the timing rules say: what
-/// [`super::refused`] checks first, which depends only on the face, so on the card.
+/// Whether the card in `slot` may be cast as `face` now, as far as its card types and the timing
+/// rules say: what [`super::refused`] checks first, which depends only on the card and where it
+/// is.
 #[inline]
 pub(super) fn in_time<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
     now: &Situation<L, TARGETS>,
+    slot: L::Slot,
     face: &Face,
     from: From,
 ) -> bool {
@@ -46,7 +48,7 @@ pub(super) fn in_time<L: Layout, const TARGETS: bool>(
         // most spells are, so the rule changes are read only outside it.
         From::Priority | From::PriorityFree => {
             sorcery_timing(s, now.player)
-                || (instant_speed(s, t, face, now.player)
+                || (instant_speed(s, t, slot, face, now.player)
                     && !rule_change::cast_only_as_sorcery(s, t, now.player, face))
         }
         // During a resolution the stack is never empty, so a sorcery-speed limit forbids it.

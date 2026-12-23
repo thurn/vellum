@@ -8,19 +8,31 @@
 //! places ([`SMALL_PLACES`]): a write to any later place is [`crate::fixed::Full`], and the
 //! game goes on in [`crate::Large`], which has a place for every pair ([`TALLY_PLACES`]).
 //!
+//! A rule change about the nth spell of a turn that its filter accepts ("the first creature
+//! spell with flying you cast during each of your turns") has a place too, for how many such
+//! spells each player cast this turn ([`Tallies::matching`]).
+//!
 //! Implements: none. Numbers the places of the per-turn counts that card abilities query.
 
 use vellum_card::{Filter, Span};
 
 use super::Count;
+use crate::rule_changes::{RuleId, Rules};
 use crate::table::{Capability, GameTable};
 
-/// How many places [`crate::Large`] keeps for each player: one for each count of this turn and
-/// one for it of last turn.
+/// How many counts a game may read: one of each kind of this turn and one of it of last turn.
 pub const TALLY_PLACES: usize = 2 * Count::ALL.len();
 
+/// How many rule changes about the nth matching spell of a turn
+/// ([`vellum_card::Governed::SpellCosts`]) a game may have, each with a place for its count.
+pub const MATCHING_PLACES: usize = 8;
+
+/// How many places [`crate::Large`] keeps for each player: [`TALLY_PLACES`], and a place for the
+/// matching spells of each rule change that counts them.
+pub const LARGE_PLACES: usize = TALLY_PLACES + MATCHING_PLACES;
+
 /// Every place fits a byte.
-const _: () = assert!(TALLY_PLACES <= u8::MAX as usize);
+const _: () = assert!(LARGE_PLACES <= u8::MAX as usize);
 
 /// `index` as a place, which every place below [`TALLY_PLACES`] fits.
 #[allow(
@@ -43,6 +55,9 @@ pub struct Tallies {
     places: [Option<u8>; TALLY_PLACES],
     /// Each count read of last turn: its place of this turn, then its place of last turn.
     last_turn: Vec<(u8, u8)>,
+    /// Each rule change about the nth spell its filter accepts that a player casts each turn,
+    /// with the place of the count of those spells.
+    matching: Vec<(RuleId, u8)>,
     /// Whether a static ability of the game reads a tally as its layer applies, so that a
     /// change in one marks the layer results stale ([`Tallies::in_layers`]).
     layers: bool,
@@ -67,6 +82,7 @@ impl Tallies {
     pub const NONE: Tallies = Tallies {
         places: [None; TALLY_PLACES],
         last_turn: Vec::new(),
+        matching: Vec::new(),
         layers: false,
         cast_filters: Vec::new(),
     };
@@ -74,12 +90,14 @@ impl Tallies {
     /// The places of a game whose cards have `can`'s capabilities and read the counts of
     /// `reads`. Reading a count of last turn reads it of this turn too, since last turn's is
     /// this turn's as the turn ended. `layers` says whether a static ability reads a tally as
-    /// its layer applies, and `cast_filters` are the kinds of spell a card asks about.
+    /// its layer applies, `cast_filters` are the kinds of spell a card asks about, and `matching`
+    /// are the rule changes that count the spells their filters accept.
     pub(crate) fn assign(
         can: impl Fn(Capability) -> bool,
         reads: &[(Count, Span)],
         layers: bool,
         cast_filters: Vec<&'static Filter>,
+        matching: Rules,
     ) -> Tallies {
         let mut tallies = Tallies::NONE;
         tallies.layers = layers;
@@ -90,7 +108,35 @@ impl Tallies {
             }
         }
         tallies.read(reads);
+        for rule in matching.iter() {
+            let free = tallies
+                .free()
+                .expect("a place for each rule that counts spells");
+            tallies.matching.push((rule, free));
+        }
         tallies
+    }
+
+    /// The lowest place no count has.
+    fn free(&self) -> Option<u8> {
+        (0..place(LARGE_PLACES)).find(|p| {
+            !self.places.contains(&Some(*p)) && !self.matching.iter().any(|(_, taken)| taken == p)
+        })
+    }
+
+    /// The place of the count of the spells `rule`'s filter accepts, if the game keeps it.
+    #[inline]
+    pub fn matching(&self, rule: RuleId) -> Option<u8> {
+        self.matching
+            .iter()
+            .find_map(|&(counted, place)| (counted == rule).then_some(place))
+    }
+
+    /// Whether `place` counts the spells some rule change's filter accepts.
+    pub fn counts_matching(&self, place: usize) -> bool {
+        self.matching
+            .iter()
+            .any(|&(_, at)| usize::from(at) == place)
     }
 
     /// Keeps the counts of `reads` too, each at the lowest place left.
@@ -120,8 +166,7 @@ impl Tallies {
         if self.places[at].is_some() {
             return;
         }
-        let free = (0..place(TALLY_PLACES)).find(|p| !self.places.contains(&Some(*p)));
-        self.places[at] = free;
+        self.places[at] = self.free();
     }
 
     /// The place of `count` of `span`, if the game keeps it.

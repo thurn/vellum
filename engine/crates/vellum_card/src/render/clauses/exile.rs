@@ -43,6 +43,9 @@ impl Ctx {
     /// random from one of their zones and then exiled. A cast from the cards exiled with this
     /// object after it is "a spell from among cards exiled this way".
     pub(super) fn exile_run(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        if let Some(clauses) = self.exiles_in_turn(effects) {
+            return Some(clauses);
+        }
         let mut player: Option<Players> = None;
         let mut same = |players: Players| *player.get_or_insert(players) == players;
         let mut exiled = Vec::new();

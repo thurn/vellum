@@ -273,6 +273,9 @@ fn finish_objects<L: Layout>(t: &GameTable, obs: Observation<'_, L>, objects: &m
     let mut exile_airbent = vellum_engine::Bitboard::EMPTY;
     let mut exile_plotted = vellum_engine::Bitboard::EMPTY;
     let mut exile_foretold = vellum_engine::Bitboard::EMPTY;
+    // The cards a permanent of the viewer's exiled and lets them cast now lie at the end of the
+    // hand fan too, as every castable exiled card does.
+    exile |= vellum_engine::castable_from_exile(state, t, obs.viewer());
     for permission in obs.cast_permissions() {
         let (slot, terms) = (permission.card.slot, permission.terms);
         // A plotted or foretold card wears its label wherever the viewer knows its face, which

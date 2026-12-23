@@ -18,10 +18,7 @@ use crate::store::{Duration, Ended, SeatBoundKind, Store};
 use crate::table::GameTable;
 
 use super::sets::Sets;
-use super::{
-    Affects, Continuous, ContinuousEffect, CostChange, EFFECTS, Effects, Kinds, LayerChange,
-    Payload,
-};
+use super::{Affects, Continuous, ContinuousEffect, EFFECTS, Effects, Kinds, LayerChange, Payload};
 
 impl<L: Layout> Store<L> for Effects<L> {
     fn empty() -> Self {
@@ -108,6 +105,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                 | Payload::Text(_)
                 | Payload::Control(_)
                 | Payload::ExtraTurn(_)
+                | Payload::InPhase(..)
                 | Payload::Mana(_) => {}
             }
         }
@@ -141,6 +139,7 @@ impl<L: Layout> Store<L> for Effects<L> {
                                 | Payload::Prevent(_)
                                 | Payload::Control(_)
                                 | Payload::ExtraTurn(_)
+                                | Payload::InPhase(..)
                         ),
                         "an effect on a player that is no rule change, shield, control or extra turn",
                         Some(At::Player(player)),
@@ -376,44 +375,5 @@ impl<L: Layout> State<L> {
     ) -> Result<(), Full> {
         let timestamp = self.take_timestamp();
         self.push_effect(source, effect, duration, timestamp)
-    }
-
-    /// The generic mana the cost changes on the spell `object` add to its cost
-    /// (see [CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f): "plus all additional
-    /// costs and cost increases"). With no cost change live on any object, one AND.
-    #[inline]
-    pub fn cost_increase(&self, object: ObjectRef<L>) -> u64 {
-        let affected = Affects::object(object);
-        self.effects
-            .of(Kinds::COST)
-            .iter()
-            .filter(|e| e.affected == affected)
-            .fold(0, |total, e| {
-                if let Payload::Cost(change) = e.payload {
-                    let (CostChange::Increase(n) | CostChange::Waterbend(n)) = change;
-                    total + u64::from(n)
-                } else {
-                    total
-                }
-            })
-    }
-
-    /// How much of the generic mana in the cost of the spell `object` its caster may tap
-    /// artifacts and creatures for, as the permission it was cast by says
-    /// ([`CostChange::Waterbend`]).
-    #[inline]
-    pub fn cost_waterbend(&self, object: ObjectRef<L>) -> u8 {
-        let affected = Affects::object(object);
-        self.effects
-            .of(Kinds::COST)
-            .iter()
-            .filter(|e| e.affected == affected)
-            .fold(0, |total: u8, e| {
-                if let Payload::Cost(CostChange::Waterbend(n)) = e.payload {
-                    total.saturating_add(n)
-                } else {
-                    total
-                }
-            })
     }
 }

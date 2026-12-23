@@ -522,6 +522,7 @@ impl Effect {
     pub(crate) const fn started_rule(&self) -> Option<&'static RuleChange> {
         match self {
             Effect::ChangeRule { rule, .. } => Some(rule),
+            Effect::AdditionalPhases { only, .. } => *only,
             Effect::Goad(_) => Some(&crate::GOADED),
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
@@ -651,7 +652,6 @@ impl Effect {
             | Effect::OnStack(_)
             | Effect::EndTurn
             | Effect::AdditionalStep(_)
-            | Effect::AdditionalPhases { .. }
             | Effect::ExtraTurn(..) => None,
         }
     }

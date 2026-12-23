@@ -9,7 +9,7 @@ use crate::definition::Definition;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{State, TurnStep, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 /// The card, face and ability a stack entry records for activating ability `ability` of the
 /// permanent in `slot`: one of its own, one granted to it, which is printed on the
@@ -86,14 +86,37 @@ pub(crate) fn sorcery_timing<L: Layout>(s: &State<L>, player: Seat) -> bool {
 /// Whether `player` may cast this face at instant speed: an instant
 /// (see [CR 117.1a](https://yawgatog.com/resources/magic-rules/#R1171a)), a face with flash
 /// (see [CR 702.8a](https://yawgatog.com/resources/magic-rules/#R7028a)), or a sorcery while a
-/// rule change lets them cast sorceries as though they had flash.
-pub(super) fn instant_speed<L: Layout>(
+/// rule change lets them cast sorceries as though they had flash. The card in `slot` itself may
+/// say when it can be cast so ([`flash_of_its_own`]).
+pub(crate) fn instant_speed<L: Layout>(
     s: &State<L>,
     t: &GameTable,
+    slot: L::Slot,
     face: &Face,
     player: Seat,
 ) -> bool {
     face.types.intersects(Types::INSTANT)
         || face.keywords.contains(Keywords::FLASH)
         || rule_change::cast_as_instant(s, t, player, face)
+        || (t.can_either(Capability::FlashConditions, Capability::CastsExiled)
+            && flash_of_its_own(s, t, slot, face, player))
+}
+
+/// Whether the card in `slot` may be cast as `face` as though it had flash, for what the face
+/// says of itself while its condition holds ("If there are three or more Lesson cards in your
+/// graveyard, you may cast this spell as though it had flash."), read in whatever zone it is
+/// cast from, or for the permanent that exiled the card and says so of it
+/// ([`super::exiled::permission`]). Out of line: only a game with such a card comes here.
+#[cold]
+#[inline(never)]
+fn flash_of_its_own<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    face: &Face,
+    player: Seat,
+) -> bool {
+    face.flash_if
+        .is_some_and(|condition| crate::interpret::holds_for(s, t, slot, player, condition))
+        || super::exiled::permission(s, t, player, slot).is_some_and(|p| p.flash)
 }

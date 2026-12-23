@@ -83,6 +83,7 @@ pub(super) fn cast<L: Layout>(
         && !def
             .face_ixs()
             .any(|face| start::permission(s, player, slot, face).is_some())
+        && super::super::exiled::permission(s, t, player, slot).is_none()
     {
         return Ok(Some(Refusal::Timing { by: None }));
     }
@@ -188,7 +189,7 @@ fn timing_refusal<L: Layout>(
     let instant = def.face_ixs().map(|f| def.face(f)).find(|face| {
         face.playable()
             && super::cast_condition_holds(s, t, player, slot, face)
-            && (instant_speed(s, t, face, player)
+            && (instant_speed(s, t, slot, face, player)
                 || (ways.may_be_free() && free_as_instant(s, t, player, slot, face)))
     });
     let by = instant.and_then(|face| {

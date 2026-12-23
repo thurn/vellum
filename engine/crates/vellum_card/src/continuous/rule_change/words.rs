@@ -159,6 +159,9 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::MaximumHandSize(_)
         | Governed::ExtraLandPlays(_)
         | Governed::PlayLandsFrom(_)
+        | Governed::UntapDuringUntapStepOf { .. }
+        | Governed::TriggersAgain { .. }
+        | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop(_)
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_) => unreachable!("a combat rule"),

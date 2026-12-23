@@ -502,6 +502,13 @@ pub(super) fn fire_through<L: Layout>(
             // "This ability triggers only once each turn": once it has triggered this turn, no
             // later event and no further occurrence in this one triggers it.
             let once = t.can(Capability::AbilityUsedThisTurn) && a.is_once_each_turn();
+            // An ability that triggers only once each turn does so however many times another
+            // effect would have it trigger (see CR 603.2d).
+            let again = if once {
+                0
+            } else {
+                times::additional(s, t, &of)
+            };
             if L::Batch::SUPPORTED && t.batches() {
                 let Some(mut batch) = times::batch(s, t, trigger, of.source, e) else {
                     return Ok(());
@@ -519,7 +526,9 @@ pub(super) fn fire_through<L: Layout>(
                     pending.words = Some(s.capture_ability_words(words)?);
                 }
                 let merge_alike = !super::batch::ability_mutates_self(a);
-                s.queue_trigger_coalescing(pending, merge_alike)?;
+                for _ in 0..=again {
+                    s.queue_trigger_coalescing(pending, merge_alike)?;
+                }
             } else {
                 let mut times = times(s, t, trigger, e);
                 if once && times != 0 {
@@ -532,7 +541,7 @@ pub(super) fn fire_through<L: Layout>(
                 {
                     pending.words = Some(s.capture_ability_words(words)?);
                 }
-                for _ in 0..times {
+                for _ in 0..u64::from(times) * (again + 1) {
                     queue(s, t, pending)?;
                 }
             }
@@ -543,10 +552,27 @@ pub(super) fn fire_through<L: Layout>(
 
 /// Records a triggered ability, if its intervening "if" holds now ([CR 603.4]): "When the trigger
 /// event occurs, the ability checks whether the stated condition is true. The ability triggers only
-/// if it is; otherwise it does nothing."
+/// if it is; otherwise it does nothing." It triggers as many times as the effects in force say
+/// ([`times::additional`]).
 ///
 /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
 pub(crate) fn enqueue<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    pending: PendingTrigger<L>,
+) -> Result<(), Full> {
+    if !crate::interpret::condition_holds(s, t, &pending, ability(t, &pending.of)) {
+        return Ok(());
+    }
+    for _ in 0..=times::additional(s, t, &pending.of) {
+        queue(s, t, pending)?;
+    }
+    Ok(())
+}
+
+/// [`enqueue`] for a reflexive triggered ability, which follows the rules of delayed ones (see
+/// CR 603.12): no permanent has it, so nothing makes "a triggered ability of" one trigger again.
+pub(crate) fn enqueue_reflexive<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     pending: PendingTrigger<L>,

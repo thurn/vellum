@@ -11,7 +11,22 @@ pub fn render_cast_condition(face: &'static crate::Face, name: &str) -> Option<S
         .map(|condition| Ctx::of_face(face, name).cast_restriction(*condition))
 }
 
+/// The permission to cast this face as though it had flash, for the oracle exporters.
+pub fn render_flash_permission(face: &'static crate::Face, name: &str) -> Option<String> {
+    face.flash_if
+        .map(|condition| Ctx::of_face(face, name).flash_permission(*condition))
+}
+
 impl Ctx {
+    /// "If there are three or more Lesson cards in your graveyard, you may cast this spell as
+    /// though it had flash." ([`crate::Face::flash_if`]).
+    pub(super) fn flash_permission(&mut self, condition: Condition) -> String {
+        format!(
+            "If {}, you may cast this spell as though it had flash.",
+            self.condition(condition)
+        )
+    }
+
     /// The restriction printed before a spell's instructions. A turn point follows
     /// "only" directly. A separate condition has its own "only if".
     pub(super) fn cast_restriction(&mut self, condition: Condition) -> String {

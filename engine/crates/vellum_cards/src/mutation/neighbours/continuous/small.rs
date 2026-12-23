@@ -2,7 +2,7 @@
 
 use vellum_card::{
     Ability, AbilitySources, Added, DamageMatch, Filter, Governed, ManaChange, ManaColor,
-    PlayerRules, Recipients, Replaced, Tapped, Types,
+    PlayerRules, Recipients, Replaced, Tapped, Types, Zone,
 };
 
 use super::{Kind, Neighbours, costs, filters, leak};
@@ -240,4 +240,32 @@ pub(super) fn activate_abilities(
         }));
     }
     out
+}
+
+/// The neighbours of the filter of a restriction on spells or cards from some zones.
+pub(super) fn zone_governed(what: Governed) -> Neighbours<Governed> {
+    use Governed as G;
+    if let G::CastFromZone { zones, spells } = what {
+        return filters(spells)
+            .into_iter()
+            .map(|(name, spells)| (name, G::CastFromZone { zones, spells }))
+            .collect();
+    }
+    let G::EnterFromZone { objects, from } = what else {
+        unreachable!("a source-zone restriction");
+    };
+    filters(objects)
+        .into_iter()
+        .map(|(name, objects)| (name, G::EnterFromZone { objects, from }))
+        .collect()
+}
+
+/// `PlayLandsFrom` accepts only a graveyard and a library: the other one.
+pub(super) fn lands_from_the_other_zone(zone: Zone) -> Neighbours<Governed> {
+    let other = if zone == Zone::Library {
+        Zone::Graveyard
+    } else {
+        Zone::Library
+    };
+    vec![(format!("from {other:?}"), Governed::PlayLandsFrom(other))]
 }

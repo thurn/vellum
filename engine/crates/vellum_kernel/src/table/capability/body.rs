@@ -149,6 +149,9 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             // Firebending's markers of mana kept until end of combat are entries of the pool's
             // mana that remembers (`crate::mana_memory`).
             walked.set(walked.get() | Capability::RemembersMana.bit());
+        } else if let Effect::AdditionalPhases { only: Some(_), .. } = instruction {
+            // The added phase's restriction ends as that combat phase does.
+            walked.set(walked.get() | Capability::BoundDurations.bit());
         } else if let Effect::ItBecomes(_) = instruction {
             // Day and night are kept among the player marks (see CR 732.2).
             walked.set(walked.get() | Capability::DayNight.bit() | Capability::PlayerMarks.bit());

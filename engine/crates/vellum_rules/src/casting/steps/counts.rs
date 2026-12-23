@@ -37,6 +37,18 @@ pub(super) fn count_spell<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<
     {
         s.flag_turn(t, TurnFlag::NoncreatureSpellCast, controller);
     }
+    if !t.rules_counting_spells().is_empty() {
+        let x = vellum_kernel::UnsignedNumber::to_u64(top(s).x);
+        let face = t.def(card).face(face);
+        crate::continuous::spell_cost::count_matching_casts(
+            s,
+            t,
+            controller,
+            object.slot,
+            face,
+            x,
+        )?;
+    }
     s.count(t, Count::SpellsCast, controller)?;
     s.record_spell_cast_game(t, controller)?;
     if t.can(Capability::SpellColorsCast) {

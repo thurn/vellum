@@ -219,6 +219,7 @@ fn a_vigilant_attacker_makes_each_combat_a_distinct_smart_stop() {
     assert!(
         s.insert_phases_after_current(TurnPhase::Main, &[TurnPhase::Combat, TurnPhase::Main])
             .unwrap()
+            .is_some()
     );
     let slot = s
         .library(Seat::P0)
@@ -295,6 +296,7 @@ fn a_full_phase_insertion_can_retry_after_widening() {
     assert!(
         wide.insert_phases_after_current(TurnPhase::Main, phases)
             .unwrap()
+            .is_some()
     );
     let after: Vec<_> = wide.later_steps(t.format()).collect();
     assert_eq!(after[0].0, TurnStep::PostcombatMain);

@@ -41,6 +41,8 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         } => u64::try_from(n).is_ok_and(|n| face.cost.total(x) <= n),
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
         Filter::Named(name) => face.name == name,
+        // "Creature spell with flying": a keyword the spell's own face has.
+        Filter::Keywords(keywords) => face.keywords.matches(keywords),
         Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::Attacking
@@ -55,7 +57,6 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Token
         | Filter::Commander
         | Filter::Stat { .. }
-        | Filter::Keywords(_)
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

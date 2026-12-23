@@ -29,6 +29,7 @@ use crate::layout::{Layout, Number, Small, Table};
 use crate::observation::Observation;
 use crate::reference::Permanent;
 use crate::relayout::{Relayout, bits, number, per_player};
+use crate::rule_changes::RuleId;
 use crate::state::{State, Zone};
 use crate::store::{Duration, Ended, Store};
 use crate::table::{Capability, GameTable};
@@ -38,7 +39,7 @@ mod places;
 mod tally;
 
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
-pub use places::{SMALL_PLACES, TALLY_PLACES, Tallies};
+pub use places::{LARGE_PLACES, MATCHING_PLACES, SMALL_PLACES, TALLY_PLACES, Tallies};
 
 /// The Trackers store: for each kind keyed by permanent, the permanents it is noted of; for
 /// each player, their counts, their flags of the turn, and the colors of the
@@ -203,7 +204,7 @@ impl<L: Layout> Store<L> for Trackers<L> {
     fn empty() -> Self {
         Trackers {
             sets: [Bitboard::EMPTY; Tracker::ALL.len()],
-            counts: Table::filled(L::TallyPlaces::default()),
+            counts: Table::filled(L::NO_TALLIES),
             turn_flags: Table::filled(0),
             game_spells_cast: Table::filled(L::Count::ZERO),
             colors_cast: Table::filled(Colors::NONE),
@@ -243,7 +244,7 @@ impl<L: Layout> Store<L> for Trackers<L> {
 
     /// Whether every tracked count fits layout `M`, at a place `M` has.
     fn fits<M: Layout>(&self) -> Result<(), Misfit> {
-        let capacity = M::TallyPlaces::default().as_ref().len();
+        let capacity = M::NO_TALLIES.as_ref().len();
         for counts in self.counts.iter() {
             for (place, &n) in counts.as_ref().iter().enumerate() {
                 fits_number::<M::Count>("tracker count", n.to_i64())?;
@@ -283,8 +284,10 @@ impl<L: Layout> Store<L> for Trackers<L> {
         }
         let stray = s.players().in_seat_order().find_map(|p| {
             let row = self.counts[p.index()].as_ref();
-            (row.iter().enumerate())
-                .find(|&(place, n)| !n.is_zero() && t.tallies().at(place).is_none())
+            (row.iter().enumerate()).find(|&(place, n)| {
+                let tallies = t.tallies();
+                !n.is_zero() && tallies.at(place).is_none() && !tallies.counts_matching(place)
+            })
         });
         check(
             stray.is_none(),
@@ -331,6 +334,9 @@ impl<L: Layout> Store<L> for Trackers<L> {
             s.players().in_seat_order().find_map(|player| {
                 (self.counts[player.index()].as_ref().iter().enumerate())
                     .find_map(|(place, &n)| {
+                        if t.tallies().counts_matching(place) && n > L::Count::ZERO {
+                            return Some(format!("{player:?}: {n} spells a card counts"));
+                        }
                         let (count, span) = t.tallies().at(place)?;
                         let words = match span {
                             Span::LastTurn => format!("{} (of last turn)", count.words()),
@@ -378,13 +384,13 @@ impl<L: Layout> Relayout for Trackers<L> {
             counts: per_player(
                 &self.counts,
                 |counts| {
-                    let mut out = M::TallyPlaces::default();
+                    let mut out = M::NO_TALLIES;
                     for (to, &n) in out.as_mut().iter_mut().zip(counts.as_ref()) {
                         *to = number(n);
                     }
                     out
                 },
-                M::TallyPlaces::default,
+                || M::NO_TALLIES,
             ),
             turn_flags: per_player(&self.turn_flags, |&flags| flags, || 0),
             game_spells_cast: per_player(&self.game_spells_cast, |&n| number(n), || M::Count::ZERO),
@@ -474,6 +480,35 @@ impl<L: Layout> State<L> {
             self.tally_changed(t);
         }
         Ok(())
+    }
+
+    /// Counts a spell `player` cast that the filter of `rule` accepts, a rule change about the
+    /// nth such spell of a turn ([`GameTable::rules_counting_spells`]). [`Full`] as
+    /// [`State::count_by`] is.
+    pub fn count_matching(
+        &mut self,
+        t: &GameTable,
+        rule: RuleId,
+        player: Seat,
+    ) -> Result<(), Full> {
+        if let Some(place) = t.tallies().matching(rule) {
+            let row = self.trackers.counts[player.index()].as_mut();
+            let n = row.get_mut(usize::from(place)).ok_or(Full::here())?;
+            *n = n.checked_add(L::Count::ONE).ok_or(Full::here())?;
+        }
+        Ok(())
+    }
+
+    /// How many spells the filter of `rule` accepts `player` cast this turn
+    /// ([`State::count_matching`]).
+    pub fn matching_cast(&self, t: &GameTable, rule: RuleId, player: Seat) -> L::Count {
+        t.tallies()
+            .matching(rule)
+            .and_then(|place| {
+                let row = self.trackers.counts[player.index()].as_ref();
+                row.get(usize::from(place)).copied()
+            })
+            .unwrap_or(L::Count::ZERO)
     }
 
     /// How many times `player`'s `count` happened in `span`: this turn, last turn, or, for

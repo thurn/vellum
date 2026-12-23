@@ -127,6 +127,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Copy(values) => Payload::Copy(values.relayout()),
             Payload::Text(change) => Payload::Text(change),
             Payload::Control(controller) => Payload::Control(controller),
+            Payload::InPhase(rule, step) => Payload::InPhase(rule, step),
             Payload::RuleWith(rule, other) => Payload::RuleWith(
                 rule,
                 ObjectRef {
@@ -254,6 +255,7 @@ impl<L: Layout> State<L> {
                 | Payload::Text(_)
                 | Payload::Control(_)
                 | Payload::ExtraTurn(_)
+                | Payload::InPhase(..)
                 | Payload::Mana(_) => None,
             })
     }

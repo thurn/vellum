@@ -37,10 +37,12 @@ use crate::table::GameTable;
 mod change;
 pub mod control;
 pub mod copy;
+mod cost;
 pub mod extra_turn;
 mod mana;
 mod on;
 mod permission;
+mod phase_rules;
 pub mod prevention;
 pub mod regeneration;
 mod rule_partners;
@@ -50,6 +52,7 @@ pub mod text;
 mod while_controlled;
 
 pub use change::{Characteristics, LayerChange, Resolved, read_layer};
+pub use cost::CostChange;
 pub use mana::ManaEffect;
 pub use on::EffectsOn;
 pub use permission::{Instead, Permission, Permitted};
@@ -120,6 +123,11 @@ pub enum Continuous<L: Layout = Small> {
     /// attacker. Both are named as they are when the effect begins, so the rule asks nothing
     /// once the second has left (see CR 400.7).
     RuleWith(ObjectRef<L>, RuleId, ObjectRef<L>),
+    /// Changes a rule of the game during one phase of this turn, for the player whose spell or
+    /// ability added the phase, as "Only land creatures can attack during that combat phase."
+    /// does ([`State::phase_rules`]). The number is of the phase's first step in the turn's
+    /// plan ([`crate::StepTarget::Scheduled`]).
+    InPhase(Seat, RuleId, u32),
 }
 
 impl<L: Layout> Continuous<L> {
@@ -138,7 +146,9 @@ impl<L: Layout> Continuous<L> {
             | Continuous::RuleWith(object, ..) => Affects::object(object),
             Continuous::Rule(subject, _) | Continuous::Prevent(subject, _) => subject.stored(),
             Continuous::Control { controlled, .. } => Affects::Player(controlled),
-            Continuous::ExtraTurn(player, _) => Affects::Player(player),
+            Continuous::ExtraTurn(player, _) | Continuous::InPhase(player, ..) => {
+                Affects::Player(player)
+            }
             Continuous::Mana(_) => Affects::Game,
         }
     }
@@ -160,6 +170,7 @@ impl<L: Layout> Continuous<L> {
             Continuous::ExtraTurn(_, trigger) => Payload::ExtraTurn(trigger),
             Continuous::Mana(effect) => Payload::Mana(effect),
             Continuous::RuleWith(_, rule, other) => Payload::RuleWith(rule, other),
+            Continuous::InPhase(_, rule, step) => Payload::InPhase(rule, step),
         }
     }
 }
@@ -267,20 +278,6 @@ pub enum MoveReplacement {
     ExileInsteadOfLeaving,
 }
 
-/// A change to what the affected spell costs, applied as its total cost is determined
-/// (see [CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f)): "The total cost is the
-/// mana cost or alternative cost (as determined in rule 601.2b), plus all additional costs
-/// and cost increases, and minus all cost reductions."
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum CostChange {
-    /// It costs this much generic mana more.
-    Increase(u8),
-    /// Its cost includes "waterbend" of this much generic mana, which its caster pays rather than
-    /// its mana cost: it costs this much more than the mana cost they do not pay, and they may
-    /// tap an artifact or creature rather than pay each of it (see CR 701.67a).
-    Waterbend(u8),
-}
-
 /// What a continuous effect does, as an entry keeps it beside its [`Affects`].
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Payload<L: Layout = Small> {
@@ -317,6 +314,9 @@ pub enum Payload<L: Layout = Small> {
     /// ([`Continuous::RuleWith`]): the rule's number and that object as it was when the
     /// effect began.
     RuleWith(RuleId, ObjectRef<L>),
+    /// Changes a rule of the game during the phase whose first step has this number
+    /// ([`Continuous::InPhase`]).
+    InPhase(RuleId, u32),
 }
 
 impl<L: Layout> Payload<L> {
@@ -336,6 +336,7 @@ impl<L: Layout> Payload<L> {
             Payload::Control(_) => Kinds::CONTROL,
             Payload::ExtraTurn(_) => Kinds::EXTRA_TURN,
             Payload::Mana(_) => Kinds::MANA,
+            Payload::InPhase(..) => Kinds::IN_PHASE,
         }
     }
 }
@@ -358,6 +359,7 @@ impl Kinds {
     const CONTROL: u16 = 1 << 9;
     const EXTRA_TURN: u16 = 1 << 10;
     const MANA: u16 = 1 << 11;
+    const IN_PHASE: u16 = 1 << 12;
 }
 
 /// A continuous effect from a resolved spell or ability
@@ -670,6 +672,7 @@ impl<L: Layout> State<L> {
                 | Continuous::Cast(..)
                 | Continuous::Text(..)
                 | Continuous::Control { .. }
+                | Continuous::InPhase(..)
                 | Continuous::ExtraTurn(..) => {}
             }
         }

@@ -34,6 +34,7 @@ pub(super) fn combat_ends<L: Layout>(
     s.end_combat();
     if t.can(Capability::BoundDurations) {
         s.expire(Duration::EndOfCombat);
+        s.end_phase_rules();
         layers::refresh(s, t, sink)?;
     }
     Ok(())

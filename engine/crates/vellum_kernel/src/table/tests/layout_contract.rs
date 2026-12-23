@@ -118,6 +118,8 @@ fn numbers() {
         (Capability::SharingTargets, 144),
         (Capability::KeyedCostRule, 145),
         (Capability::ReadsRevealed, 146),
+        (Capability::FlashConditions, 147),
+        (Capability::CastsExiled, 148),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");

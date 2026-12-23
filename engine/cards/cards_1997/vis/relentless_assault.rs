@@ -17,6 +17,7 @@ pub static CARD: CardDef = Printed::RelentlessAssault
         Effect::AdditionalPhases {
             after: TurnPhase::Main,
             phases: &[TurnPhase::Combat, TurnPhase::Main],
+            only: None,
         },
     ]))])
     .card();

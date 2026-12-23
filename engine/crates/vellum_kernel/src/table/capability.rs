@@ -586,6 +586,13 @@ vellum_card::bit_kinds! {
         /// ([`vellum_card::Objects::RevealedBy`]), so an instruction that reveals cards notes who
         /// revealed each.
         ReadsRevealed = 146,
+        /// A face says "If ..., you may cast this spell as though it had flash", so the priority
+        /// decision reads the face's condition before it holds the spell to sorcery timing.
+        FlashConditions = 147,
+        /// A permanent lets its controller cast the cards it exiled
+        /// ([`vellum_card::Governed::CastExiledWithThis`]), so the priority decision looks for
+        /// those cards, and a cast from exile reads the permission's terms.
+        CastsExiled = 148,
     }
     numbers below Capabilities::BITS;
 }

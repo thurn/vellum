@@ -1,0 +1,62 @@
+//! What a rule change makes spells cost ([`SpellCost`]).
+
+#[cfg(doc)]
+use crate::Governed;
+use crate::effect::Amount;
+use crate::mana::ManaCost;
+
+/// How a [`Governed::SpellCosts`] changes a spell's total cost ([CR 601.2f]).
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum SpellCost {
+    /// "Cost {N} more to cast": a cost increase of N generic mana.
+    More(u8),
+    /// Raises the generic cost by the amount evaluated as the total cost is determined.
+    MoreBy(&'static Amount),
+    /// "Cost {N} less to cast": a cost reduction, which reduces only generic mana and never
+    /// below none ([CR 601.2f]): "If the mana component of the total cost is reduced to
+    /// nothing by cost reduction effects, it is considered to be {0}. It can't be reduced to
+    /// less than {0}."
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    Less(u8),
+    /// "Cost {1} less to cast for each [object]": a cost reduction of as much generic mana as
+    /// the amount is as the total cost is determined, with the same limits as [`Less`]
+    /// ([CR 601.2f]). Read with the object with the ability as "this" and its controller as
+    /// "you": of a spell's own ability ([`crate::Ability::affinity`]), the spell and its
+    /// caster. Affinity for artifacts, "This spell costs {1} less to cast for each creature on
+    /// the battlefield.", and "Creature spells you cast cost {1} less to cast for each +1/+1
+    /// counter on this creature." say it.
+    ///
+    /// [`Less`]: SpellCost::Less
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    LessBy(&'static Amount),
+    /// "Cost {W}{U}{B}{R}{G} less to cast": a cost reduction by an amount of mana with colored
+    /// or colorless symbols. Each symbol takes away one of its type ([CR 118.7c]): "If a cost is
+    /// reduced by an amount of colored mana that exceeds its mana component of that color, the
+    /// cost's mana component of that color is reduced to nothing and the cost's generic mana
+    /// component is reduced by the difference." The reduction has no {X}, hybrid or Phyrexian
+    /// symbol. Aang, Master of Elements's.
+    ///
+    /// [CR 118.7c]: https://yawgatog.com/resources/magic-rules/#R1187c
+    LessMana(&'static ManaCost),
+    /// "Each spell that would cost less than N mana to cast costs N mana to cast": a floor on
+    /// the total mana, X counted at its value, applied after every increase and reduction,
+    /// as an effect that directly affects the total cost ([CR 601.2f]): "Once the total
+    /// cost is determined, any effects that directly affect the total cost are applied."
+    /// The difference is generic mana, which any type of mana pays.
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    AtLeast(u8),
+    /// Strive's "This spell costs {2}{U} more to cast for each target beyond the first.": a
+    /// cost increase of this cost, colored symbols too, once for each target the spell has
+    /// beyond its first, added to the total cost before reductions ([CR 601.2f]): "The total
+    /// cost is the mana cost or alternative cost (as determined in rule 601.2b), plus all
+    /// additional costs and cost increases, and minus all cost reductions." It is said only by a
+    /// spell's own static ability, which works on the stack: Aerial Formation's and Consign to
+    /// Dust's ([`crate::Ability::strive`]).
+    ///
+    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+    PerExtraTarget(&'static ManaCost),
+}

@@ -1,4 +1,4 @@
-//! The untap step's question ([CR 502.3]): "the active player determines which permanents
+//! The untap step's question (see [CR 502.3]): "the active player determines which permanents
 //! they control will untap. Then they untap them all simultaneously." A permanent whose own
 //! ability says "You may choose not to untap this artifact during your untap step."
 //! ([`RuleKind::MayStayTapped`]) is the one such choice a card gives, and the active player
@@ -6,7 +6,7 @@
 //! ([`Pending::KeepTapped`]). No player receives priority while it is asked ([CR 502.4]):
 //! "No player receives priority during the untap step".
 //!
-//! Implements: none. Asks the choice of CR 502.3, which the turn module declares.
+//! Implements: none. Asks the choice of CR 502.3, which the `untap` module declares.
 //!
 //! [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
 //! [CR 502.4]: https://yawgatog.com/resources/magic-rules/#R5024
@@ -124,7 +124,7 @@ pub(crate) fn answer<L: Layout>(
         }
     }
     s.settle_question();
-    super::untap_permanents(s, t, &mut x.events, kept)?;
+    super::untap::untap_permanents(s, t, &mut x.events, kept)?;
     if crate::replacement::may_ask::<L>(t) {
         paused_step::end_step(s, t, x, a)
     } else {

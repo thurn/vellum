@@ -329,7 +329,31 @@ pub(crate) fn forbidden_by_a_permanent<L: Layout>(
     slot: L::Slot,
 ) -> bool {
     let of_kind = t.rules_of(RuleKind::CreaturesCantAttack);
-    !of_kind.is_empty() && forbidden_by_makers(s, t, slot, of_kind)
+    !of_kind.is_empty()
+        && (forbidden_by_makers(s, t, slot, of_kind)
+            || forbidden_in_this_phase(s, t, slot, of_kind))
+}
+
+/// Whether a restriction that came with this combat phase says the creature in `slot` can't
+/// attack, as "Only land creatures can attack during that combat phase." says of the creatures
+/// that aren't lands (see CR 508.1c). The filter is read for the player whose spell or ability
+/// added the phase.
+fn forbidden_in_this_phase<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    of_kind: Rules,
+) -> bool {
+    s.phase_rules().any(|(you, id)| {
+        let Governed::Attack {
+            attackers: vellum_card::Objects::All { filter, .. },
+            ..
+        } = t.rule(id).what
+        else {
+            return false;
+        };
+        of_kind.contains(id) && filter.matches(s, t, slot, you, &vellum_card::Words::NONE)
+    })
 }
 
 /// [`forbidden_by_a_permanent`] in a game whose cards can say it: the permanents whose static

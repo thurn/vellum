@@ -415,16 +415,22 @@ pub(in crate::derive) fn open_recipe(
             ));
             out
         }
-        Recipe::BeginTurnWithTappedSource => {
-            let mut out = new("begin your turn with the source tapped");
-            out.start = out.start.at(TURN - 1, P1, TurnStep::End);
+        Recipe::BeginTurnWithTappedSource | Recipe::BeginOpponentsTurnWithTappedSource => {
+            let mine = matches!(recipe, Recipe::BeginTurnWithTappedSource);
+            let mut out = new(if mine {
+                "begin your turn with the source tapped"
+            } else {
+                "begin the opponent's turn with the source tapped"
+            });
+            let begun = if mine { TURN } else { TURN + 1 };
+            out.start = (out.start).at(begun - 1, if mine { P1 } else { P0 }, TurnStep::End);
             let setup = &mut out.start.setup.players[P0.index()];
             let mut permanents = setup.permanents.to_vec();
             let permanent = permanents.iter_mut().find(|p| p.card == def.name)?;
             *permanent = permanent.tapped();
             setup.permanents = Vec::leak(permanents);
             out.stimuli
-                .extend([Stimulus::PassUntil(TURN, TurnStep::Upkeep), Stimulus::Keep]);
+                .extend([Stimulus::PassUntil(begun, TurnStep::Upkeep), Stimulus::Keep]);
             out
         }
         Recipe::Cast(player, filter, zone, count) => {

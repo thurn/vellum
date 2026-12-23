@@ -26,6 +26,15 @@ impl Ctx {
         {
             return (None, format!("{text} unless {}", self.condition(*lifted)));
         }
+        // "The first creature spell you cast during each of your turns costs {1} less to cast."
+        if condition == Some(Condition::TurnOf(Players::You))
+            && matches!(rule.what, Governed::SpellCosts { nth: Some(_), .. })
+        {
+            return (
+                None,
+                text.replace(" each turn costs", " during each of your turns costs"),
+            );
+        }
         if matches!(condition, Some(Condition::TurnOf(Players::You)))
             && rule.players == Players::EachOpponent
             && let Some(what) = text.strip_prefix("each opponent can't ")
@@ -38,9 +47,29 @@ impl Ctx {
         (condition, text)
     }
 
+    /// "During your turn, you may cast cards exiled with Azula ... Mana of any type can be spent
+    /// to cast those spells." ([`Governed::CastExiledWithThis`]).
+    fn casts_exiled(
+        &mut self,
+        condition: Option<Condition>,
+        text: String,
+        any_mana: bool,
+    ) -> Vec<String> {
+        let mut clauses = vec![match condition {
+            Some(Condition::TurnOf(Players::You)) => format!("during your turn, {text}"),
+            Some(condition) => format!("as long as {}, {text}", self.condition(condition)),
+            None => text,
+        }];
+        if any_mana {
+            clauses.push("mana of any type can be spent to cast those spells".to_owned());
+        }
+        clauses
+    }
+
     /// A static ability's clauses: what its continuous effect does, or the rule it changes,
     /// "as long as" its condition holds
     /// ([CR 604.1](https://yawgatog.com/resources/magic-rules/#R6041)).
+    #[allow(clippy::too_many_lines)] // One arm per kind of static ability and of condition.
     pub(super) fn static_clauses(&mut self, ability: &Ability) -> Vec<String> {
         let (condition, text) = if let Some(layer) = ability.layer() {
             if layer.is_off_battlefield_self_static() {
@@ -53,7 +82,7 @@ impl Ctx {
         } else if let Some(rule) = ability.rule() {
             // A spell's own ability, "This spell costs {1} less to cast for each creature on
             // the battlefield.", which works on the stack (CR 113.6).
-            let text = if let Governed::SpellCosts { spells, change } = rule.what
+            let text = if let Governed::SpellCosts { spells, change, .. } = rule.what
                 && ability.zones().includes(ZoneSet::STACK)
                 && !ability.zones().contains(Zone::Battlefield)
             {
@@ -91,6 +120,11 @@ impl Ctx {
         } else {
             (None, String::new())
         };
+        if let Some(rule) = ability.rule()
+            && let Governed::CastExiledWithThis { any_mana, .. } = rule.what
+        {
+            return self.casts_exiled(condition, text, any_mana);
+        }
         match condition {
             // "This spell costs {3} less to cast if you control a creature with power 4 or
             // greater.": a spell's own cost change, which works on the stack, with its condition
