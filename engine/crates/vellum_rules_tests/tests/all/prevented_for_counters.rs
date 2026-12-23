@@ -14,6 +14,7 @@ use super::LAND;
 use super::cast::Game;
 use crate::facade::card::{Ability, CardDef, Face, Players, Types};
 use crate::facade::ids::Slot;
+use crate::facade::replacement::event::Recipient;
 use crate::facade::state::{CounterKind, Zone};
 use crate::facade::{CardTable, Choice, DecisionKind, Decklist, Opt, Profile, TurnStep};
 
@@ -133,10 +134,19 @@ fn a_replacement_of_counters_applies_once_to_the_total() {
     assert_eq!(plus_ones(&g, absorber), 6, "2 + 3, plus one");
 }
 
+/// Outside combat, so that the damage is read before the turn ends and it wears off.
 #[test]
 fn damage_that_cant_be_prevented_is_dealt_and_counted() {
-    let (g, absorber) = blocked_by_two(&[UNPREVENTABLE.name]);
-    assert_eq!(g.s.object(absorber).zone(), Zone::Battlefield);
-    assert_eq!(g.s.object(absorber).damage(), 5);
-    assert_eq!(plus_ones(&g, absorber), 5);
+    let mut g = Game::with(&CARDS, DECK, Profile::EXACT);
+    g.give(g.me, UNPREVENTABLE.name, Zone::Battlefield);
+    let absorber = g.give(g.me, ABSORBER.name, Zone::Battlefield);
+    let ogre = g.give(g.them, OGRE.name, Zone::Battlefield);
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    let (source, to) = (g.s.object_ref(ogre), g.s.object_ref(absorber));
+    let mut game = crate::facade::game::Game::new(&mut g.s, &g.t, &mut g.x.events);
+    let to = Recipient::Permanent(to);
+    let dealt = crate::facade::combat::damage::deal(&mut game, source, to, 3, false);
+    assert_eq!(dealt.unwrap(), 3);
+    assert_eq!(g.s.object(absorber).damage(), 3);
+    assert_eq!(plus_ones(&g, absorber), 3);
 }
