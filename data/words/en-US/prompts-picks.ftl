@@ -50,11 +50,14 @@ prompt-take-action = Take Action
 # "Choose any target." (I3Te0m1bBFw 32:12.0). The named title can ask for one permanent
 # (UrGalw_f35w 44:59.0, iRr-GeSF0lI 28:50.0) or several targets (3sEoP_s4DQE 28:30.0,
 # TbrYIs2juCw 26:58.5, rjPyWNcNT_Y 17:37.5). Earthbend's land reads "Target a land you
-# control." (IACoyoys7w8 6:43.5). `.unnamed` is composed. `.up-to-one` is a pick that may take
-# no target, over "Submit 0" (Arena: FGsR_FGChOU 7:26.5, "Target up to one player.";
-# IHPV6yRaFlk 35:30.0, "Target up to one nonland permanent you control."). "Up to that many
-# target creatures" names its number in figures as `.title`'s `what` (Arena: SswBO8aOOgc
-# 36:55.5, "Target up to 2 creatures.").
+# control." (IACoyoys7w8 6:43.5). A player is "Target a player." (0VsYGs88NXA 30:48.0) or
+# "Target an opponent." (MnhyzykajXw 45:28.5), a spell "Target a spell." (AhTcvQ-lQQQ 43:56.0)
+# and a graveyard card "Target a creature card." (I3Te0m1bBFw 18:03.0). `.unnamed`, for a
+# target with no noun, is composed. `.up-to-one` is a pick that may take no target, over
+# "Submit 0" (Arena: FGsR_FGChOU 7:26.5, "Target up to one player."; IHPV6yRaFlk 35:30.0,
+# "Target up to one nonland permanent you control."). "Up to that many target
+# creatures" names its number in figures as `.title`'s `what` (Arena: SswBO8aOOgc 36:55.5,
+# "Target up to 2 creatures.").
 prompt-target =
     .title = Target { $what }.
     .unnamed = Choose a target.
@@ -521,7 +524,7 @@ prompt-may-shuffle =
 prompt-may-draw =
     .title = Draw a card?
 
-# Composed, as `prompt-may-draw`: no recording shows an exchange of life totals. `$yours` and
+# Composed: as `prompt-may-draw`. No recording shows an exchange of life totals. `$yours` and
 # `$theirs` are the two totals before the exchange.
 prompt-may-exchange-life =
     .title = Exchange life totals with your opponent?

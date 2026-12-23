@@ -221,6 +221,9 @@ struct Ctx {
     /// The announced value of X, where a prompt names a filter as it reads once X is known
     /// ("mana value 3 or less" for X = 3). Unset, X is written as the letter.
     x: Option<u8>,
+    /// Whether a prompt shows the cards a filter describes in their zone, so that the words
+    /// leave out whose zone it is.
+    zone_shown: bool,
     /// What X stands for where the ability being written said "X" for an amount, so that its
     /// paragraph ends ", where X is this creature's power" ([`Ctx::paragraph`]): "mana value X
     /// or less" of [`crate::StatValue::SourcePower`], or any number of
@@ -359,6 +362,7 @@ impl Ctx {
             in_graveyard: false,
             words: Words::NONE,
             x: None,
+            zone_shown: false,
             x_is: None,
             sacrificed: None,
             ability: None,

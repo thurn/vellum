@@ -143,6 +143,8 @@ impl Noun {
 /// One card that passes `filter`, with its article, as a prompt names what it takes: "an
 /// artifact, creature, enchantment, or land card", "an artifact card with mana value 1 or
 /// less". The text changes `words` are read through, as the ability that asks reads them.
+/// Whose card it is goes unsaid, because the prompt shows the zone: "a creature card" where the
+/// card reads "target creature card from your graveyard".
 pub fn render_card_filter(filter: Filter, words: &crate::words::Words) -> String {
     render_card_filter_with_x(filter, words, None)
 }
@@ -174,6 +176,7 @@ fn card_noun(filter: Filter, words: &crate::Words, x: Option<u8>) -> Noun {
     Ctx {
         words: *words,
         x,
+        zone_shown: true,
         ..Ctx::bare(crate::ability::AbilityKind::Spell)
     }
     .noun(filter, Kind::Card(None))
@@ -396,6 +399,8 @@ impl Ctx {
                 let owner = self.zone_owner(players);
                 noun.suffix(format!("in {owner} {}", zone_name(zone)));
             }
+            // The prompt shows the cards where they lie.
+            Kind::Card(None) if self.zone_shown => {}
             Kind::Card(None) => {
                 let owner = self.zone_owner(players);
                 noun.suffix(format!("in {owner} zones"));

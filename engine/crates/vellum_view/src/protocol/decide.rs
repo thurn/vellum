@@ -422,29 +422,27 @@ pub(crate) fn pending_target_spec<L: Layout>(
     Some((spec, shown.entry_words(entry)))
 }
 
-/// What a pick of one target names: a permanent with its article ("a creature"). "Up to one
-/// target" asks how many targets first (none or one), which the table folds into the pick: it
-/// names a permanent, a player or a card in a graveyard without an article, for the prompt's
-/// "Target up to one player." (`prompt-target`'s `.up-to-one`).
+/// What a pick of one target names, with its article: "a creature", "a player", "a spell".
+/// "Up to one target" asks how many targets first (none or one), which the table folds into
+/// the pick: it names its target without an article, for the prompt's "Target up to one
+/// player." (`prompt-target`'s `.up-to-one`). None for "any target", which has no noun.
 fn one_target_what<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     d: &Decision<L>,
 ) -> Option<String> {
     let (spec, words) = announced_target(t, obs)?;
-    if d.kind == DecisionKind::TargetCount {
-        match spec.kind {
-            TargetKind::Permanent | TargetKind::Player => {
-                render_optional_target_subject(spec, &words)
-            }
-            // The chooser shows the graveyard, so the words leave it out.
-            TargetKind::GraveyardCard => Some(render_optional_card_filter(spec.filter, &words)),
-            _ => None,
-        }
-    } else if d.prompt.part == Part::Pick && spec.kind == TargetKind::Permanent {
-        vellum_card::render::render_target_subject(spec, &words)
-    } else {
-        None
+    let optional = d.kind == DecisionKind::TargetCount;
+    if !optional && d.prompt.part != Part::Pick {
+        return None;
+    }
+    // The chooser shows the graveyard, so the words leave it out.
+    let card = spec.kind == TargetKind::GraveyardCard;
+    match (card, optional) {
+        (true, true) => Some(render_optional_card_filter(spec.filter, &words)),
+        (true, false) => Some(render_card_filter(spec.filter, &words)),
+        (false, true) => render_optional_target_subject(spec, &words),
+        (false, false) => vellum_card::render::render_target_subject(spec, &words),
     }
 }
 

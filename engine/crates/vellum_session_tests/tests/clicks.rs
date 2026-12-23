@@ -12,7 +12,7 @@ use vellum_cards::names::{
     COUNTERSPELL, ELITE_SPELLBINDER, GET_LOST, ISLAND, KAPPA_CANNONEER, LLANOWAR_ELVES, MANA_CRYPT,
     MANA_TITHE, OUST, PLAINS, REPRIEVE, SNAPCASTER_MAGE, STAFF_OF_THE_STORYTELLER, STOCK_UP,
     TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, THUNDERTRAP_TRAINER, TIME_SPIRAL, TUNDRA,
-    WIREWOOD_SYMBIOTE,
+    UNSTABLE_EXPERIMENT, WIREWOOD_SYMBIOTE,
 };
 use vellum_engine::card::Purpose;
 use vellum_engine::{Seat, TurnStep};
@@ -402,7 +402,7 @@ fn a_counter_aimed_at_a_lone_own_spell_is_asked_about() {
     assert_eq!(play.on(counterspell), None, "Counterspell is cast");
     assert!(play.decision().prompt.is(Purpose::Target));
     let open = format!(
-        "pick target: Choose a target.\n\
+        "pick target: Target a spell.\n\
          picked 0 of 1\n\
          warned #{crypt}\n\
          eligible #{crypt}\n\
@@ -480,7 +480,7 @@ fn a_lone_opposing_spell_is_targeted_unasked() {
     assert_eq!(
         exact.prompt(),
         format!(
-            "pick target: Choose a target.\n\
+            "pick target: Target a spell.\n\
              picked 0 of 1\n\
              eligible #{crypt}\n\
              cancel[Cancel] confirm(Submit 0)\n"
@@ -497,6 +497,27 @@ const SNAPCASTER: Scenario = Scenario::new("graveyard targets")
     .graveyard(P0, &[COUNTERSPELL, STOCK_UP])
     .library(P0, &[PLAINS; 6])
     .library(P1, &[PLAINS; 6]);
+
+/// A target that can only be a player is asked for as one, as Arena's "Target a player."
+/// (`0VsYGs88NXA` 30:48.0).
+#[test]
+fn a_player_target_is_named() {
+    let mut play = Play::scenario(
+        &Scenario::new("player target")
+            .at(3, P0, TurnStep::PrecombatMain)
+            .hand(P0, &[UNSTABLE_EXPERIMENT])
+            .battlefield(P0, &[ISLAND; 2])
+            .library(P0, &[PLAINS; 6])
+            .library(P1, &[PLAINS; 6]),
+    );
+    let spell = play.named(UNSTABLE_EXPERIMENT, ZoneName::Hand, Side::YOU)[0];
+    assert_eq!(play.on(spell), None, "Unstable Experiment is cast");
+    let asked = play.prompt();
+    assert!(
+        asked.starts_with("pick target: Target a player.\n"),
+        "{asked}"
+    );
+}
 
 /// Targets in a graveyard are laid out in a tray, in the order the decision offers them, and
 /// a click on one answers as a click on a permanent does.
@@ -519,7 +540,7 @@ fn a_target_in_a_graveyard_is_picked_from_a_tray() {
     assert_eq!(
         play.prompt(),
         format!(
-            "pick target: Choose a target.\n\
+            "pick target: Target an instant or sorcery card.\n\
              tray {}\n\
              picked 0 of 1\n\
              eligible {}\n\

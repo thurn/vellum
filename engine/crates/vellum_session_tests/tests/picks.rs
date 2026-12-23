@@ -594,7 +594,7 @@ fn triggered_may_target_opens_target_choice_with_decline() {
     assert_eq!(decision.prompt.purpose, Purpose::Target);
     assert_eq!(
         crate::common::english(&decision.prompt.title),
-        "Choose a target."
+        "Target an instant or sorcery card."
     );
     assert!(
         decision
