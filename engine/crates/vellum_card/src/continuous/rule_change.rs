@@ -15,6 +15,7 @@ mod assigns;
 mod blocked_by;
 mod cause;
 mod hand_size;
+mod named;
 mod spell_cost;
 mod when;
 mod words;
@@ -23,6 +24,7 @@ pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
 pub use cause::TriggerCause;
 pub use hand_size::HandSize;
+pub use named::Named;
 pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
 pub use when::When;
 use words::{combat_words, cost_words, library_top_words, player_words, spells};
@@ -470,6 +472,13 @@ pub enum Governed {
     ///
     /// [CR 704.5j]: https://yawgatog.com/resources/magic-rules/#R7045j
     LegendRule(Objects),
+    /// Removing the damage marked on this permanent as the cleanup step does ([CR 514.2]): "all
+    /// damage marked on permanents (including phased-out permanents) is removed". With
+    /// [`When::Never`], "Damage isn't removed from this creature during cleanup steps." It is
+    /// still removed as the creature regenerates (see CR 120.6). Ancient Adamantoise.
+    ///
+    /// [CR 514.2]: https://yawgatog.com/resources/magic-rules/#R5142
+    RemoveDamageInCleanup(Objects),
     /// "If a triggered ability of an Ally you control triggers, that ability triggers an
     /// additional time." ([CR 603.2d]): "An ability may state that a triggered ability triggers
     /// additional times. In this case, rather than simply determining that such an ability has
@@ -540,7 +549,8 @@ impl Governed {
             | Governed::StationsWith {
                 creatures: objects, ..
             }
-            | Governed::LegendRule(objects) => Some(objects),
+            | Governed::LegendRule(objects)
+            | Governed::RemoveDamageInCleanup(objects) => Some(objects),
             Governed::CastSpells(_)
             | Governed::SpellCap { .. }
             | Governed::CastNamed(_)
@@ -567,18 +577,6 @@ impl Governed {
             | Governed::SpendAsAnyColor(_) => None,
         }
     }
-}
-
-/// The sources a [`Governed::ActivateAbilities`] or [`Governed::CastNamed`] names, by their
-/// names.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Named {
-    /// Those with the card name the permanent with the ability chose as it entered
-    /// ([`Replacement::choose_as_enters`]), read from each source's copiable values: a copy
-    /// of a card of that name has it, and a face-down permanent has no name
-    /// ([CR 708.2a](https://yawgatog.com/resources/magic-rules/#R7082a)): it "becomes a 2/2
-    /// face-down creature with no text, no name, no subtypes, and no mana cost."
-    Chosen,
 }
 
 impl RuleChange {
@@ -632,6 +630,9 @@ impl RuleChange {
             }
             (Governed::LegendRule(_), _) => {
                 "with permanents that the legend rule doesn't apply to".to_owned()
+            }
+            (Governed::RemoveDamageInCleanup(_), _) => {
+                "with permanents that keep their damage in cleanup steps".to_owned()
             }
             (Governed::StationsWith { .. }, _) => {
                 "with creatures that station permanents using their toughness".to_owned()

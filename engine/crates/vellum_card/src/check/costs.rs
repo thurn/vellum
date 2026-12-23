@@ -39,6 +39,46 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
     Ok(())
 }
 
+/// Whether the terms of a cast offered as an effect resolves ([`crate::Effect::MayCast`]) are
+/// among those an offer can say: without paying the mana cost, mana of any type, and exile
+/// instead of a graveyard. The rest are of a permission that lasts ([`Malformed::OfferTerms`]).
+/// An offer `limited` to a mana value is of a free cast ([`Malformed::CastLimit`]).
+pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
+    if limited && !terms.free {
+        return Err(Malformed::CastLimit);
+    }
+    // Every term is named, so that a new one is accepted or refused here on purpose.
+    let CastTerms {
+        free: _,
+        any_mana: _,
+        exiled_instead: _,
+        costs_more,
+        lands_tapped,
+        played,
+        later_turns,
+        instead,
+        waterbends_mana_value,
+        during_your_turn,
+        only_if,
+        status,
+        worded_this_turn,
+    } = *terms;
+    if costs_more > 0
+        || lands_tapped
+        || played
+        || later_turns
+        || instead.is_some()
+        || waterbends_mana_value
+        || during_your_turn
+        || only_if.is_some()
+        || worded_this_turn
+        || !matches!(status, PermitStatus::None)
+    {
+        return Err(Malformed::OfferTerms);
+    }
+    Ok(())
+}
+
 /// Whether every part that pays for {X} ([`Measure::ForGenericX`]) stands beside a mana cost
 /// with {X} ([`Malformed::GenericX`]).
 pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {

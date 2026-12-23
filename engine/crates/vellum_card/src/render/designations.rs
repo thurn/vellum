@@ -203,7 +203,7 @@ impl Ctx {
                 Effect::MayCast {
                     player: Players::You,
                     card: Objects::Those,
-                    free: true,
+                    terms: CastTerms { free: true, .. },
                     free_below: None,
                     copy: false,
                     face: CastFace::Up,

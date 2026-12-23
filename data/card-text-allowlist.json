@@ -994,5 +994,23 @@
       "you",
       "your"
     ]
+  },
+  "Quistis Trepe": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "blue",
+      "magic"
+    ],
+    "extra": []
+  },
+  "Seifer Almasy": {
+    "reason": "wording",
+    "note": "The renderer prints no flavor words, which have no rules meaning (CR 207.2d).",
+    "missing": [
+      "cross",
+      "fire"
+    ],
+    "extra": []
   }
 }

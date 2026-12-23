@@ -3,8 +3,8 @@
 //! creatures as they last existed on the battlefield (CR 603.10a), and "all damage that would be
 //! dealt to you is dealt to enchanted creature instead" (CR 614.9) moves combat damage.
 
-use vellum_card::effect::build::{gain_life, permanents, you};
-use vellum_card::{Regeneration, Replacement, Stat};
+use vellum_card::effect::build::{gain_life, if_then, permanents, sequence, you};
+use vellum_card::{Amount, Condition, DamageMatch, Recipients, Regeneration, Replacement, Stat};
 
 use super::LAND;
 use super::cast::{Game, cast};
@@ -130,13 +130,83 @@ static CHASM: CardDef = vellum_card::definition::card(
             Players::You,
         ))])],
 );
+/// Damage "that would be dealt to you and other permanents you control".
+static YOURS: DamageMatch = DamageMatch {
+    to: Some(Recipients::Both(
+        Players::You,
+        Objects::Other(&permanents(Filter::Whose(&Players::You))),
+    )),
+    ..DamageMatch::ANY
+};
+/// "Damage isn't removed from this creature during cleanup steps. All damage that would be dealt
+/// to you and other permanents you control is dealt to this creature instead. Whenever this
+/// creature is dealt damage, you gain 1 life."
+static TURTLE: CardDef = vellum_card::definition::card(
+    "Test Turtle",
+    &[creature(
+        "Test Turtle",
+        0,
+        30,
+        &[
+            Ability::rule_change(&vellum_card::prelude::KEEPS_DAMAGE),
+            Ability::replacing(&Replacement::redirects_damage_matching(
+                &YOURS,
+                Objects::This,
+            )),
+            Ability::triggered(&Trigger::IS_DEALT_DAMAGE).effect(&gain_life(you(), 1)),
+        ],
+    )],
+);
+/// "Trample. Whenever this creature deals damage, you gain 1 life."
+static TRAMPLER: CardDef = vellum_card::definition::card(
+    "Test Trampler",
+    &[Face {
+        keywords: Keywords::TRAMPLE,
+        ..creature(
+            "Test Trampler",
+            6,
+            6,
+            &[Ability::triggered(&Trigger::DEALS_DAMAGE).effect(&gain_life(you(), 1))],
+        )
+    }],
+);
+/// "This deals 2 damage to each creature and each player."
+static SWEEP: CardDef = vellum_card::definition::card(
+    "Test Sweep",
+    &[Face {
+        has_mana_cost: true,
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&Effect::DealDamage {
+            to: Recipients::Both(Players::EachPlayer, permanents(CREATURE)),
+            amount: Amount::Fixed(2),
+        })],
+        ..Face::EMPTY
+    }],
+);
+/// "This deals 2 damage to each opponent. If a player is dealt damage this way, you gain 5 life."
+static SCORCH: CardDef = vellum_card::definition::card(
+    "Test Scorch",
+    &[Face {
+        has_mana_cost: true,
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sequence(&[
+            Effect::DealDamage {
+                to: Recipients::Players(Players::EachOpponent),
+                amount: Amount::Fixed(2),
+            },
+            if_then(Condition::Did, &gain_life(you(), 5)),
+        ]))],
+        ..Face::EMPTY
+    }],
+);
 static BEAR: CardDef =
     vellum_card::definition::card("Test Bear", &[creature("Test Bear", 2, 2, &[])]);
 static WALL: CardDef =
     vellum_card::definition::card("Test Wall", &[creature("Test Wall", 1, 2, &[])]);
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &BRUISER, &SCRAPPER, &HUNTER, &WRATH, &GUARD, &BEAR, &WALL, &TRICK, &CHASM,
+    &LAND, &BRUISER, &SCRAPPER, &HUNTER, &WRATH, &GUARD, &BEAR, &WALL, &TRICK, &CHASM, &TURTLE,
+    &TRAMPLER, &SWEEP, &SCORCH,
 ]);
 
 const DECK: &Decklist = &[
@@ -150,6 +220,10 @@ const DECK: &Decklist = &[
     (3, WALL.name),
     (1, TRICK.name),
     (1, CHASM.name),
+    (2, TURTLE.name),
+    (1, TRAMPLER.name),
+    (1, SWEEP.name),
+    (1, SCORCH.name),
 ];
 
 fn game() -> Game {
@@ -294,5 +368,108 @@ fn the_player_chooses_between_preventing_and_redirecting() {
         assert_eq!(g.s.player(g.them).life(), 20);
         let dealt = vellum_kernel::UnsignedNumber::to_u64(g.s.object(guard).damage());
         assert_eq!(dealt, if redirects { 2 } else { 0 });
+    }
+}
+
+fn marked(g: &Game, slot: Slot) -> u64 {
+    vellum_kernel::UnsignedNumber::to_u64(g.s.object(slot).damage())
+}
+
+/// Casts the sorcery `name` and passes until the main phase ends: `decide` runs the state-based
+/// actions and puts triggers on the stack.
+fn resolve(g: &mut Game, name: &str) {
+    let sorcery = g.give(g.me, name, Zone::Hand);
+    g.pick(cast(sorcery));
+    for _ in 0..12 {
+        g.decide();
+        if g.s.turn().step() != TurnStep::PrecombatMain {
+            return;
+        }
+        // Passes priority.
+        g.choose(Choice(0));
+    }
+    panic!("the main phase did not end");
+}
+
+/// One spell deals 2 damage each to you, the Turtle and two Bears: the Turtle is dealt 8 damage
+/// at one time, which triggers it once.
+#[test]
+fn one_sources_damage_to_several_is_dealt_to_the_turtle_as_one_amount() {
+    let mut g = game();
+    let turtle = on_battlefield(&mut g, true, TURTLE.name);
+    let bears = [BEAR.name; 2].map(|name| on_battlefield(&mut g, true, name));
+    let theirs = on_battlefield(&mut g, false, BEAR.name);
+    resolve(&mut g, SWEEP.name);
+    assert_eq!(marked(&g, turtle), 8);
+    for bear in bears {
+        assert!(g.s.object(bear).on_battlefield());
+    }
+    assert!(!g.s.object(theirs).on_battlefield());
+    assert_eq!(g.s.player(g.me).life(), 21);
+    assert_eq!(g.s.player(g.them).life(), 18);
+}
+
+/// A trampling attacker's damage to its blocker and to the player is one amount to the Turtle, so
+/// its own trigger on dealing damage triggers once too.
+#[test]
+fn trample_damage_to_the_turtle_is_one_amount() {
+    let mut g = game();
+    on_battlefield(&mut g, true, TRAMPLER.name);
+    let wall = on_battlefield(&mut g, false, WALL.name);
+    let turtle = on_battlefield(&mut g, false, TURTLE.name);
+    combat(&mut g, 1);
+    assert_eq!(marked(&g, turtle), 6);
+    assert!(g.s.object(wall).on_battlefield());
+    assert_eq!(g.s.player(g.me).life(), 21);
+    assert_eq!(g.s.player(g.them).life(), 21);
+}
+
+/// With two Turtles, each applies once to the same damage (see CR 614.5), and the one the player
+/// applies last is dealt it.
+#[test]
+fn the_player_orders_two_redirections() {
+    for first in [0, 1] {
+        let mut g = game();
+        on_battlefield(&mut g, true, BEAR.name);
+        let turtles = [TURTLE.name; 2].map(|name| on_battlefield(&mut g, false, name));
+        g.give(g.me, TRICK.name, Zone::Hand);
+        for _ in 0..60 {
+            let d = g.current();
+            if g.s.turn().step() == TurnStep::PostcombatMain {
+                break;
+            }
+            match d.kind {
+                DecisionKind::ChooseObject => g.pick(Opt::Object(turtles[first])),
+                DecisionKind::Attacker if d.len() > 1 => {
+                    let attack = (0..d.len() as u16)
+                        .map(Choice)
+                        .find(|&c| matches!(d.candidates.option(c), Some(Opt::Attack { .. })));
+                    match attack {
+                        Some(c) => g.choose(c),
+                        None => g.pick(Opt::Done),
+                    }
+                }
+                DecisionKind::Blocker => g.pick(Opt::Done),
+                _ => g.choose(Choice(0)),
+            }
+        }
+        assert_eq!(g.s.player(g.them).life(), 21);
+        assert_eq!(marked(&g, turtles[first]), 0);
+        assert_eq!(marked(&g, turtles[1 - first]), 2);
+    }
+}
+
+/// Damage a creature is dealt instead of a player is not dealt to a player.
+#[test]
+fn a_player_whose_damage_is_redirected_is_not_dealt_damage_this_way() {
+    for redirects in [false, true] {
+        let mut g = game();
+        if redirects {
+            on_battlefield(&mut g, false, GUARD.name);
+        }
+        resolve(&mut g, SCORCH.name);
+        let (mine, theirs) = if redirects { (20, 20) } else { (25, 18) };
+        assert_eq!(g.s.player(g.me).life(), mine);
+        assert_eq!(g.s.player(g.them).life(), theirs);
     }
 }

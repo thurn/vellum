@@ -25,6 +25,21 @@ fixed in the same session. Newest first.
   no otherwise. Guard: `vellum_cards`' `prompts.rs` fails any scenario that
   offers one card in place of one.
 
+- **Damage moved to a creature still counted as dealt to a player.** With Great
+  Power's "All damage that would be dealt to you is dealt to enchanted creature
+  instead" sent a spell's damage to the creature, but "if a player is dealt
+  damage this way" on that spell still held, because the damage instruction
+  looked at how much was dealt and not at what was dealt it. Guard:
+  `a_player_whose_damage_is_redirected_is_not_dealt_damage_this_way` in
+  `damage_totals.rs`.
+
+- **One spell's damage to several recipients was several events for one
+  creature.** While a creature was dealt damage in place of others, a spell that
+  damaged you and that creature triggered "whenever this creature is dealt
+  damage" once for each of them. The damage of one time is now replaced before
+  any is dealt, and one source's damage to one permanent is added up. Guard:
+  `one_sources_damage_to_several_is_dealt_to_the_turtle_as_one_amount`.
+
 - **A spell was called payable when its payment had no option.** A land with
   "{1}, {T}: Add {G} for each creature you control." beside one creature that
   sacrifices itself for mana could not pay {1}{G}, but casting legality and the

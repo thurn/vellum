@@ -327,6 +327,7 @@ impl crate::RuleChange {
             | Governed::Block(objects)
             | Governed::UntapInUntapStep(objects)
             | Governed::LegendRule(objects)
+            | Governed::RemoveDamageInCleanup(objects)
             | Governed::StationsWith {
                 creatures: objects, ..
             }

@@ -132,7 +132,7 @@ pub mod prelude {
         mana_value_is_x, power_at_least, power_at_most, toughness_at_least, toughness_at_most,
     };
     pub use crate::filter::{with_any_counter, with_counter};
-    pub use crate::phrases::{MAY_STAY_TAPPED, cant_gain_life};
+    pub use crate::phrases::{KEEPS_DAMAGE, MAY_STAY_TAPPED, cant_gain_life};
     pub use crate::phrases::{
         PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER,
         a_player_cast_at_least_last_turn, amass, assigns_combat_damage, attack_despite_defender,

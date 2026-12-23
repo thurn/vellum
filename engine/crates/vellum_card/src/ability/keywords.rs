@@ -77,7 +77,7 @@ pub(crate) static CASCADE: Effect = Effect::Sequence(&[
         when_found: &Effect::MayCast {
             player: Players::You,
             card: Objects::Those,
-            free: true,
+            terms: &crate::CastTerms::FREE,
             free_below: Some(Amount::ManaValue(Objects::This)),
             copy: false,
             face: crate::CastFace::Up,
@@ -438,7 +438,7 @@ impl Ability {
         const CAST_IT: Effect = Effect::MayCast {
             player: Players::You,
             card: Objects::This,
-            free: false,
+            terms: &crate::CastTerms::PLAIN,
             free_below: None,
             copy: false,
             face: crate::CastFace::Up,

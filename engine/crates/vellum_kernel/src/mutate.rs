@@ -230,6 +230,21 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// [`State::clear_damage`] but for the permanents in `kept`, whose own ability says that
+    /// "Damage isn't removed from this creature during cleanup steps." A phased-out permanent's
+    /// abilities do nothing, so its damage is always removed.
+    #[cold]
+    #[inline(never)]
+    pub fn clear_damage_except(&mut self, kept: crate::bitboard::Bitboard<L::Slot>) {
+        for i in 0..self.battlefield.len() {
+            let slot = self.battlefield.as_slice()[i];
+            if !kept.contains(slot) {
+                self.object_mut(slot).clear_damage();
+            }
+        }
+        self.clear_phased_out_damage();
+    }
+
     /// Clears damage from the permanents kept outside the battlefield list during phasing.
     #[cold]
     #[inline(never)]

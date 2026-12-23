@@ -517,7 +517,7 @@ pub enum Rewrite {
     ///
     /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
     PreventAndAddCounters(CounterKind),
-    /// Deals the damage ([`Replaced::DamageTo`]) to this permanent instead, a redirection effect
+    /// Deals the damage ([`Replaced::DamageTo`], [`Replaced::Damage`]) to this permanent instead, a redirection effect
     /// ([CR 614.9]): "Some effects replace damage dealt to one battle, creature, planeswalker, or
     /// player with the same damage dealt to another battle, creature, planeswalker, or player;
     /// such effects are called redirection effects." It is not prevention, so damage that can't

@@ -40,7 +40,7 @@ static MADNESS_CAST_EFFECT: Effect = sequence(&[
     Effect::MayCast {
         player: Players::OwnerOf(Objects::This),
         card: Objects::This,
-        free: false,
+        terms: &crate::CastTerms::PLAIN,
         free_below: None,
         copy: false,
         face: CastFace::Up,

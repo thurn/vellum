@@ -483,8 +483,11 @@ fn hidden_by_table(
     let top = hit(frame, centre).map(|i| &frame.resolved[i as usize]);
     // A buried copy is shown when the pile's visible top shows its face. A collapsed
     // battlefield row hides the pile count, so use the face and the deliberate overlap
-    // to distinguish a copy from a different card that the row hides.
-    let shown_by_pile = element.count == 0
+    // to distinguish a copy from a different card that the row hides. A crowded row also draws
+    // its cards one by one, each half over the one before it: ten Treasures made at once rest
+    // so, and each shows its near half beside the same face.
+    let overlapped_alone = element.count == 1 && element.state.has(OVERLAPPED);
+    let shown_by_pile = (element.count == 0 || overlapped_alone)
         && top.is_some_and(|top| {
             let same_face_in_collapsed_row = top.count == 1
                 && element.state.has(OVERLAPPED)

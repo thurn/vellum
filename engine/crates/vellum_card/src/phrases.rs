@@ -422,6 +422,14 @@ pub const MAY_STAY_TAPPED: RuleChange = RuleChange {
     when: When::Optionally,
 };
 
+/// "Damage isn't removed from this creature during cleanup steps.": the rule change of Ancient
+/// Adamantoise ([`Governed::RemoveDamageInCleanup`]), a static ability of the permanent itself.
+pub const KEEPS_DAMAGE: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::RemoveDamageInCleanup(Objects::This),
+    when: When::Never,
+};
+
 /// "[Players] can't gain life [duration]" from a resolving spell or ability: Skullcrack's
 /// "Players can't gain life this turn" ([`Duration::EndOfTurn`]), and Stigma Lasher's and
 /// Screaming Nemesis's "that player can't gain life for the rest of the game"

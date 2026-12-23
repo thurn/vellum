@@ -38,10 +38,15 @@ pub enum Unreplaced {
 /// cast, which a static ability never is.
 fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
     let permanents = |objects: Objects| {
+        // "Other permanents you control" leaves out the permanent with the ability.
         if let Objects::All {
             zone: Zone::Battlefield,
             ..
-        } = objects
+        }
+        | Objects::Other(&Objects::All {
+            zone: Zone::Battlefield,
+            ..
+        }) = objects
         {
             Ok(())
         } else {
@@ -252,7 +257,10 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 damage_recipients(matching.to)?;
                 mask = mask | ReplacementKind::Damage;
             }
-            (Replaced::Damage(matching), Rewrite::PlusAmount(_)) => {
+            (
+                Replaced::Damage(matching),
+                Rewrite::PlusAmount(_) | Rewrite::DealtTo(Objects::AttachedTo | Objects::This),
+            ) => {
                 damage_recipients(matching.to)?;
                 mask = mask | ReplacementKind::Damage;
             }

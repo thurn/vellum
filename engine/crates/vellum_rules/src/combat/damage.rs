@@ -34,9 +34,11 @@ use crate::{continuous, continuous::rule_change, interpret::choices, replacement
 
 mod as_counters;
 pub(crate) mod excess;
+mod gathered;
 mod in_combat;
 mod one_gain;
 
+pub(crate) use gathered::Gathered;
 pub(crate) use in_combat::dealt_in_combat;
 pub(crate) use one_gain::{OneGain, dealt_in_all};
 
@@ -168,62 +170,58 @@ pub(crate) fn dealt_stacked<L: Layout, const GAIN: bool>(
     shielded: bool,
     together: Option<&mut Prevented<L>>,
 ) -> Result<Gained<L>, Full> {
-    if per_token.is_zero() {
-        return Ok((L::Count::ZERO, to, shielded, None));
+    let replaced = replaced_stacked(
+        game, source, to, per_token, mult, combat, shielded, together,
+    )?;
+    if replaced.amount.is_zero() {
+        return Ok((L::Count::ZERO, replaced.to, replaced.shielded, None));
     }
-    let (source, to, amount, combat, shielded) = if game.state().has_prevention_shields()
-        || replacement::puts_counters(game.state(), game.table(), to)
-    {
-        let proposed = stacks::scale_damage::<L>(per_token, mult);
-        let replaced = replacement::damage(
-            game,
-            replacement::Damage {
-                source,
-                to,
-                amount: proposed,
-                combat,
-                preventable: true,
-                shielded,
-            },
-            together,
-        )?;
-        if replaced.amount.is_zero() {
-            return Ok((L::Count::ZERO, replaced.to, replaced.shielded, None));
-        }
-        (
-            replaced.source,
-            replaced.to,
-            replaced.amount,
-            replaced.combat,
-            replaced.shielded,
-        )
-    } else {
-        let replaced = replacement::damage(
-            game,
-            replacement::Damage {
-                source,
-                to,
-                amount: per_token,
-                combat,
-                preventable: true,
-                shielded,
-            },
-            together,
-        )?;
-        if replaced.amount.is_zero() {
-            return Ok((L::Count::ZERO, replaced.to, replaced.shielded, None));
-        }
-        let total = stacks::scale_damage::<L>(replaced.amount, mult);
-        (
-            replaced.source,
-            replaced.to,
-            total,
-            replaced.combat,
-            replaced.shielded,
-        )
+    let (amount, to, lifelink) = apply::<L, GAIN>(
+        game,
+        replaced.source,
+        replaced.to,
+        replaced.amount,
+        replaced.combat,
+    )?;
+    Ok((amount, to, replaced.shielded, lifelink))
+}
+
+/// The damage a stack of `mult` tokens deals once replacement and prevention effects applied to
+/// it, each token's damage `per_token`: in one amount where a shield or an ability counts all of
+/// it, and otherwise replaced for one token and multiplied.
+#[allow(clippy::too_many_arguments, reason = "the parts of one damage event")]
+fn replaced_stacked<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: ObjectRef<L>,
+    to: Recipient<L>,
+    per_token: L::Count,
+    mult: u64,
+    combat: bool,
+    shielded: bool,
+    together: Option<&mut Prevented<L>>,
+) -> Result<replacement::Damage<L>, Full> {
+    let whole = game.state().has_prevention_shields()
+        || replacement::puts_counters(game.state(), game.table(), to);
+    let proposal = replacement::Damage {
+        source,
+        to,
+        amount: if whole {
+            stacks::scale_damage::<L>(per_token, mult)
+        } else {
+            per_token
+        },
+        combat,
+        preventable: true,
+        shielded,
     };
-    let (amount, to, lifelink) = apply::<L, GAIN>(game, source, to, amount, combat)?;
-    Ok((amount, to, shielded, lifelink))
+    if proposal.amount.is_zero() {
+        return Ok(proposal);
+    }
+    let mut replaced = replacement::damage(game, proposal, together)?;
+    if !whole && !replaced.amount.is_zero() {
+        replaced.amount = stacks::scale_damage::<L>(replaced.amount, mult);
+    }
+    Ok(replaced)
 }
 
 /// Deals `amount` damage, already past its replacement and prevention effects, from `source`
@@ -520,8 +518,8 @@ pub(crate) fn source_abilities<L: Layout>(
 /// ([CR 120.2b](https://yawgatog.com/resources/magic-rules/#R1202b)), to each of the players
 /// in turn order, then to each of the permanents in the order they entered the battlefield.
 /// For "any target" ([`Recipients::Both`] of one target) only one of the two is there. The
-/// outcome is the permanents dealt damage and how much was dealt in all, and it did something
-/// only if it dealt damage to a player, as "If a player is dealt damage this way" asks.
+/// outcome is the permanents damage was dealt to or for and how much was dealt in all, and it did
+/// something only if it dealt damage to a player, not to a permanent instead, as "If a player is dealt damage this way" asks.
 ///
 /// An ability with no source, such as an emblem's, does nothing here
 /// ([`Resolution::needed_source`](crate::resolution::Resolution::needed_source)).
@@ -539,16 +537,17 @@ pub(crate) fn instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let (mut damaged, mut dealt) = (Bitboard::EMPTY, 0_u32);
-    let mut gain = OneGain::new(run.game().table);
+    let mut gain = OneGain::new(run.game());
+    let mut to_players = false;
     if let Some(players) = players {
         for player in run.in_turn_order(players) {
-            let (damage, _) = gain.deal(run.game(), source, Recipient::Player(player), amount)?;
+            let (damage, to) = gain.deal(run.game(), source, Recipient::Player(player), amount)?;
+            to_players |= !damage.is_zero() && matches!(to, Recipient::Player(_));
             dealt = dealt
                 .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
                 .ok_or(Full::here())?;
         }
     }
-    let to_players = dealt > 0;
     let mut excess = excess::Excess::new(run.game().table);
     if let Some(objects) = permanents {
         let mut left = run.permanents(objects);
@@ -556,7 +555,7 @@ pub(crate) fn instruction<L: Layout>(
         while let Some(permanent) = run.state().next_permanent(&mut left) {
             let to = Recipient::Permanent(permanent.into());
             let game = run.game();
-            let lethal = excess.lethal(game.state, game.table, source, to);
+            let lethal = gain.lethal(&excess, game, source, to);
             let (damage, to) = gain.deal(game, source, to, amount)?;
             excess.note(lethal, damage, to)?;
             dealt = dealt
@@ -564,7 +563,7 @@ pub(crate) fn instruction<L: Layout>(
                 .ok_or(Full::here())?;
         }
     }
-    gain.gain(run.game())?;
+    gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
     // "If a player is dealt damage this way": what it did is damage to a player, not to a
     // permanent.
@@ -628,7 +627,7 @@ fn divided<L: Layout>(
     };
     let mut damaged = Bitboard::EMPTY;
     let mut dealt = 0_u32;
-    let mut gain = OneGain::new(run.game().table);
+    let mut gain = OneGain::new(run.game());
     let mut excess = excess::Excess::new(run.game().table);
     for &(target, share) in allocated.as_slice() {
         let to = if let Some(player) = target.as_player() {
@@ -639,14 +638,14 @@ fn divided<L: Layout>(
             Recipient::Permanent(object)
         };
         let game = run.game();
-        let lethal = excess.lethal(game.state, game.table, source, to);
+        let lethal = gain.lethal(&excess, game, source, to);
         let (damage, to) = gain.deal(game, source, to, share)?;
         excess.note(lethal, damage, to)?;
         dealt = dealt
             .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
             .ok_or(Full::here())?;
     }
-    gain.gain(run.game())?;
+    gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
     Outcome::of(damaged, dealt)
 }

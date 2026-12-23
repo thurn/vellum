@@ -5,6 +5,7 @@
 //!
 //! Implements: CR 510, CR 702.2c, CR 702.4, CR 702.19b, CR 702.19d
 
+use super::damage::Gathered;
 use super::{banding, damage, stacks};
 use super::{blockers_of, has, in_combat_now};
 use vellum_kernel::stacks::TokenMultiplicity as _;
@@ -617,38 +618,51 @@ fn deal_keeping<L: Layout>(
     let shields = t.can(Capability::CounterReplacements);
     let mut prevented = Prevented::while_replacing(s);
     sink.together();
-    let dealt = assigned.iter().try_for_each(|a| {
-        let Some(to) = a.to else { return Ok(()) };
-        let game = &mut Game::new(s, t, sink);
-        let was = shields && crate::replacement::dealt_to_any_of(game.state(), t, to, shielded);
-        let (amount, to, now, lifelink) = damage::dealt_in_combat(
-            game,
-            a.source,
-            to,
-            a.amount,
-            a.source_mult.get(),
-            keeps_lifelink,
-            was,
-            prevented.as_mut(),
-        )?;
-        if shields
-            && now
-            && let Recipient::Permanent(r) = to
-        {
-            shielded.insert(r.slot);
-        }
-        tally.add(a.source, to, amount)?;
+    let mut note = |source: ObjectRef<L>, to, amount: L::Count, lifelink| {
+        tally.add(source, to, amount)?;
         if let Some(controller) = lifelink {
-            tally.lifelink(a.source, controller, amount)?;
+            tally.lifelink(source, controller, amount)?;
         }
         if batches
             && !amount.is_zero()
             && let Recipient::Player(player) = to
         {
-            dealt_to[player.index()].insert(a.source.slot);
+            dealt_to[player.index()].insert(source.slot);
         }
         Ok(())
-    });
+    };
+    // `prevented` is there while a permanent replaces damage, as every redirection does.
+    let gathered = (prevented.is_some())
+        .then(|| Gathered::while_redirecting(&Game::new(s, t, sink), true))
+        .flatten();
+    let dealt = if let Some(mut gathered) = gathered {
+        let each = (assigned.iter())
+            .filter_map(|a| Some((a.source, a.to?, a.amount, a.source_mult.get())));
+        gathered.deal_in_combat(&mut Game::new(s, t, sink), each, keeps_lifelink, note)
+    } else {
+        assigned.iter().try_for_each(|a| {
+            let Some(to) = a.to else { return Ok(()) };
+            let game = &mut Game::new(s, t, sink);
+            let was = shields && matches!(to, Recipient::Permanent(r) if shielded.contains(r.slot));
+            let (amount, to, now, lifelink) = damage::dealt_in_combat(
+                game,
+                a.source,
+                to,
+                a.amount,
+                a.source_mult.get(),
+                keeps_lifelink,
+                was,
+                prevented.as_mut(),
+            )?;
+            if shields
+                && now
+                && let Recipient::Permanent(r) = to
+            {
+                shielded.insert(r.slot);
+            }
+            note(a.source, to, amount, lifelink)
+        })
+    };
     let dealt = dealt.and_then(|()| tally.gain(&mut Game::new(s, t, sink)));
     sink.apart();
     dealt?;

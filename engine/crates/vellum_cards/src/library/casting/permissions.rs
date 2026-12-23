@@ -4,7 +4,7 @@
 //! another card.
 
 use vellum_card::{Castings, FaceIx};
-use vellum_engine::{TurnStep, Zone};
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
@@ -202,6 +202,133 @@ pub const UNTIL_ANOTHER: &[Scenario] =
             ]),
     ];
 
+const SEIFER: &str = names::SEIFER_ALMASY;
+const QUISTIS: &str = names::QUISTIS_TREPE;
+const RENO: &str = names::RENO_AND_RUDE;
+const BOLT: &str = names::LIGHTNING_BOLT;
+const DIVINATION: &str = names::DIVINATION;
+
+/// "You may cast target instant or sorcery card with mana value 3 or less from your graveyard
+/// without paying its mana cost. If that spell would be put into your graveyard, exile it
+/// instead" ([CR 614.1a](https://yawgatog.com/resources/magic-rules/#R6141a)): the spell is
+/// exiled as it resolves, and as it is countered.
+pub const OFFERED_FREE: &[Scenario] = &[
+    Scenario::new("Seifer Almasy casts a sorcery from the graveyard, which is then exiled")
+        .interaction(&[DIVINATION])
+        .battlefield(P0, &[SEIFER])
+        .graveyard(P0, &[DIVINATION])
+        .library(P0, &[names::ISLAND, names::ISLAND, names::ISLAND])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SEIFER),
+            Resolve,
+            advance_to(1, TurnStep::FirstStrikeDamage),
+            Resolve,
+            ME.chooses(DecisionKind::CastOffer, DIVINATION),
+            Resolve,
+            ME.has(Zone::Hand, names::ISLAND, 2),
+            ME.has(Zone::Exile, DIVINATION, 1),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(14),
+        ]),
+    Scenario::new("A spell Seifer Almasy casts from the graveyard is exiled when it is countered")
+        .interaction(&[DIVINATION, names::COUNTERSPELL])
+        .battlefield(P0, &[SEIFER])
+        .graveyard(P0, &[DIVINATION])
+        .library(P0, &[names::ISLAND, names::ISLAND, names::ISLAND])
+        .battlefield(P1, &[names::ISLAND, names::ISLAND])
+        .hand(P1, &[names::COUNTERSPELL])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(SEIFER),
+            Resolve,
+            advance_to(1, TurnStep::FirstStrikeDamage),
+            Resolve,
+            ME.chooses(DecisionKind::CastOffer, DIVINATION),
+            THEM.casts(names::COUNTERSPELL),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.has_cards(Zone::Hand, 0),
+            ME.has_cards(Zone::Graveyard, 0),
+            ME.has(Zone::Exile, DIVINATION, 1),
+        ]),
+];
+
+/// "You may cast target instant or sorcery card from a graveyard, and mana of any type can be
+/// spent to cast that spell" ([CR 609.4b](https://yawgatog.com/resources/magic-rules/#R6094b)):
+/// blue mana pays for the red spell, which goes to its owner's exile.
+pub const OFFERED_FOR_ANY_TYPE: &[Scenario] = &[
+    Scenario::new("Quistis Trepe casts an opponent's red instant with blue mana")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[names::ISLAND; 4])
+        .hand(P0, &[QUISTIS])
+        .graveyard(P1, &[BOLT])
+        .actions(&[
+            ME.casts(QUISTIS),
+            Resolve,
+            Resolve,
+            ME.chooses(DecisionKind::CastOffer, BOLT),
+            ME.targets_player(THEM),
+            ME.tapped(names::ISLAND, 4),
+            Resolve,
+            THEM.life(17),
+            THEM.has(Zone::Exile, BOLT, 1),
+        ]),
+    Scenario::new("Quistis Trepe casts nothing without the mana to pay for it")
+        .interaction(&[BOLT])
+        .battlefield(P0, &[names::ISLAND; 3])
+        .hand(P0, &[QUISTIS])
+        .graveyard(P1, &[BOLT])
+        .actions(&[
+            ME.casts(QUISTIS),
+            Resolve,
+            Resolve,
+            THEM.life(20),
+            THEM.has(Zone::Graveyard, BOLT, 1),
+        ]),
+];
+
+/// "Exile the top card of that player's library. Then you may sacrifice another creature or
+/// artifact. If you do, you may play the exiled card this turn, and mana of any type can be spent
+/// to cast it": the permission is about the exiled card, not the permanent sacrificed after it.
+pub const FOR_A_SACRIFICE: &[Scenario] = &[
+    Scenario::new("Reno and Rude play the exiled card with black mana after a sacrifice")
+        .battlefield(
+            P0,
+            &[RENO, names::GIANT_OCTOPUS, names::SWAMP, names::SWAMP],
+        )
+        .library(P1, &[CREATURE, names::PLAINS])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(RENO),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            ME.yes(),
+            ME.has(Zone::Graveyard, names::GIANT_OCTOPUS, 1),
+            THEM.has(Zone::Exile, CREATURE, 1),
+            advance_to(1, TurnStep::PostcombatMain),
+            ME.casts(CREATURE),
+            Resolve,
+            ME.controls(CREATURE, 1),
+        ]),
+    Scenario::new("Reno and Rude offer the sacrifice when no card was exiled")
+        .battlefield(P0, &[RENO, names::GIANT_OCTOPUS])
+        .library(P1, &[])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(RENO),
+            ME.done_attacking(),
+            advance_to(1, TurnStep::CombatDamage),
+            Resolve,
+            ME.yes(),
+            ME.has(Zone::Graveyard, names::GIANT_OCTOPUS, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect
 /// ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -210,4 +337,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (GWENOM, FOR_LIFE),
     (WEB_WATCH, FROM_EXILE),
     (FOES, UNTIL_ANOTHER),
+    (SEIFER, OFFERED_FREE),
+    (QUISTIS, OFFERED_FOR_ANY_TYPE),
+    (RENO, FOR_A_SACRIFICE),
 ];

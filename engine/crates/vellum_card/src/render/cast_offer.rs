@@ -3,27 +3,30 @@
 
 use super::filters::{Kind, zone_name};
 use super::{Ctx, EachObject};
-use crate::effect::{Amount, Condition, Effect, LibraryPosition, Objects, Players};
+use crate::effect::{Amount, CastTerms, Condition, Effect, LibraryPosition, Objects, Players};
 use crate::filter::Filter;
 
 /// How text names the one card an exile-until instruction stopped at.
 pub(super) const FOUND_CARD: &str = "that card";
 
 impl Ctx {
-    /// "You may cast [card]", without paying its mana cost where `free`, and only within the
-    /// mana value `free_below` sets.
+    /// "You may cast [card]" on `terms`, without paying its mana cost where they say so, and only
+    /// within the mana value `free_below` sets.
     pub(super) fn cast_offer(
         &mut self,
         player: Players,
         card: Objects,
-        free: bool,
+        terms: CastTerms,
         free_below: Option<Amount>,
     ) -> Vec<String> {
         self.may = true;
-        vec![self.clause(player, ("cast", "casts"), |c| {
+        let mut clauses = vec![self.clause(player, ("cast", "casts"), |c| {
             let mut cast = c.spell_offered(card);
-            if free {
+            if terms.free {
                 cast.push_str(" without paying its mana cost");
+            }
+            if terms.any_mana {
+                cast.push_str(", and mana of any type can be spent to cast that spell");
             }
             match free_below {
                 // "If that spell's mana value is 4 or less" (Beseech the Mirror): Oracle names
@@ -37,7 +40,34 @@ impl Ctx {
                 }
                 None => cast,
             }
-        })]
+        })];
+        if terms.exiled_instead {
+            let graveyard = if self.is_in_your_graveyard(card) {
+                "your"
+            } else {
+                "a"
+            };
+            clauses.push(format!(
+                "if that spell would be put into {graveyard} graveyard, exile it instead"
+            ));
+        }
+        clauses
+    }
+
+    /// Whether `card` is a target in your graveyard, so that the spell it becomes would be put
+    /// into yours too, rather than one in any graveyard.
+    fn is_in_your_graveyard(&self, card: Objects) -> bool {
+        const YOURS: Filter = Filter::Whose(&Players::You);
+        let Objects::Target(spec) = card else {
+            return false;
+        };
+        (self.targets.get(spec.index())).is_some_and(|target| {
+            if let Filter::All(parts) = target.filter {
+                parts.contains(&YOURS)
+            } else {
+                target.filter == YOURS
+            }
+        })
     }
 
     /// What is cast: one card by its name in the text, or of a group of cards one spell, "a
@@ -102,6 +132,30 @@ impl Ctx {
         ) = (previous, effect)
         {
             return Some(self.unless_cast(*card, then));
+        }
+        // "Exile the top card of that player's library. Then you may sacrifice another creature or
+        // artifact." What follows is about the exiled card, and the rest is done without one.
+        if let (
+            Some(Effect::Exile(_)),
+            &Effect::If {
+                condition: Condition::Did,
+                then:
+                    Effect::ForEachObject {
+                        objects: Objects::Those,
+                        effect: body,
+                    },
+                otherwise: Some(_),
+            },
+        ) = (previous, effect)
+        {
+            let saved = self.each.replace(EachObject {
+                yours: false,
+                reference: super::EXILED_CARD,
+            });
+            let mut clauses = self.effect(body);
+            self.each = saved;
+            super::clauses::prefix(&mut clauses, "then ");
+            return Some(clauses);
         }
         // "The owner of target creature puts it into their library second from the top or on the
         // bottom. You create a Clue token."

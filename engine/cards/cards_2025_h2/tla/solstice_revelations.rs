@@ -30,7 +30,7 @@ pub static CARD: CardDef = Printed::SolsticeRevelations
                 Effect::MayCast {
                     player: Players::You,
                     card: Objects::Each,
-                    free: true,
+                    terms: &CastTerms::FREE,
                     free_below: Some(MOUNTAINS),
                     copy: false,
                     face: CastFace::Up,

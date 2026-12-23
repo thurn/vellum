@@ -31,7 +31,7 @@ pub static CARD: CardDef = Printed::BoilingRockRioter
                 &Objects::ExiledWithThis,
                 Filter::All(&[Filter::Subtype(Subtype::Ally), Filter::Owned(&Players::You)]),
             ),
-            free: false,
+            terms: &CastTerms::PLAIN,
             free_below: None,
             copy: false,
             face: CastFace::Up,

@@ -4,7 +4,7 @@ use vellum_card::{CastFace, CastTerms, Duration, Effect, ManaCost, StackEffect, 
 
 use super::super::super::here;
 use super::super::super::operands::{fixed_object, objects_in, objects_of, valid_objects};
-use super::Kind;
+use super::{Kind, leak};
 
 /// Ward reads the cost on the ability. A change of targets can name only a spell
 /// or ability on the stack. When there is no other target, omit the instruction.
@@ -156,12 +156,13 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
 }
 
 /// A free cast becomes one that pays, and one that pays a free one. An offer that casts face
-/// down or is limited by the mana spent on X also casts face up, and flips that limit.
+/// down or is limited by the mana spent on X also casts face up, and flips that limit. A spell that would be exiled instead goes to the
+/// graveyard.
 pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     let Effect::MayCast {
         player,
         card,
-        free,
+        terms,
         free_below,
         copy,
         face,
@@ -170,10 +171,11 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
     else {
         return;
     };
-    let offer = |card, free, free_below, face, within_x| Effect::MayCast {
+    let terms = *terms;
+    let offer = |card, terms, free_below, face, within_x| Effect::MayCast {
         player,
         card,
-        free,
+        terms: leak(terms),
         free_below,
         copy,
         face,
@@ -181,29 +183,52 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
     };
     objects_of(
         card,
-        |other| offer(other, free, free_below, face, within_x),
+        |other| offer(other, terms, free_below, face, within_x),
         add,
     );
+    let paid = CastTerms {
+        free: !terms.free,
+        ..terms
+    };
     add(
         Kind::FreeCast,
-        format!("free: {}", !free),
-        offer(card, !free, None, face, within_x),
+        format!("free: {}", !terms.free),
+        offer(card, paid, None, face, within_x),
     );
+    for (name, terms) in other_terms(terms) {
+        add(
+            Kind::FreeCast,
+            name.to_owned(),
+            offer(card, terms, free_below, face, within_x),
+        );
+    }
+    if terms.exiled_instead {
+        let exiled_instead = false;
+        let stays = CastTerms {
+            exiled_instead,
+            ..terms
+        };
+        add(
+            Kind::FreeCast,
+            "not exiled instead".to_owned(),
+            offer(card, stays, free_below, face, within_x),
+        );
+    }
     if let Some(below) = free_below {
         for (name, below) in super::super::super::operands::amounts_matching(below, &|below| {
-            super::super::accepted(offer(card, free, Some(below), face, within_x))
+            super::super::accepted(offer(card, terms, Some(below), face, within_x))
         }) {
             add(
                 Kind::Amount,
                 format!("free below {name}"),
-                offer(card, free, Some(below), face, within_x),
+                offer(card, terms, Some(below), face, within_x),
             );
         }
     }
     if face != CastFace::Up || within_x {
-        let up = offer(card, free, free_below, CastFace::Up, within_x);
+        let up = offer(card, terms, free_below, CastFace::Up, within_x);
         add(Kind::FreeCast, "face: Up".to_owned(), up);
-        let limit = offer(card, free, free_below, face, !within_x);
+        let limit = offer(card, terms, free_below, face, !within_x);
         add(Kind::FreeCast, format!("within_x: {}", !within_x), limit);
     }
 }

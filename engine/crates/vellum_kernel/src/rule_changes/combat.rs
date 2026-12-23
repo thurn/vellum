@@ -151,6 +151,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CastFromLibraryTop { .. }
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_)
+        | Governed::RemoveDamageInCleanup(_)
         | Governed::StationsWith { .. } => Err(Unchecked::Rule),
     }
 }

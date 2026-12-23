@@ -162,7 +162,7 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
 
 /// `cost`, with its symbols paid by mana of any type where the permission `player` would cast
 /// the card in `slot` under says so (see CR 609.4b). A cast during a resolution uses that
-/// effect's permission instead.
+/// effect's terms instead.
 #[inline]
 pub(in crate::casting) fn permitted_cost<L: Layout>(
     s: &State<L>,
@@ -173,8 +173,11 @@ pub(in crate::casting) fn permitted_cost<L: Layout>(
     from: From,
     cost: PaymentCost<L>,
 ) -> PaymentCost<L> {
-    if !t.can(Capability::AnyTypeMana) || matches!(from, From::Resolution { .. }) {
+    if !t.can(Capability::AnyTypeMana) {
         return cost;
+    }
+    if let From::Resolution { any_mana, .. } = from {
+        return paid_so::<L>(any_mana, cost);
     }
     under_permission(s, t, player, slot, face, cost)
 }
@@ -190,6 +193,11 @@ fn under_permission<L: Layout>(
     cost: PaymentCost<L>,
 ) -> PaymentCost<L> {
     let any = start::permission(s, t, player, slot, face).is_some_and(|p| p.terms.any_mana);
+    paid_so::<L>(any, cost)
+}
+
+/// `cost`, paid by mana of any type where `any` says so.
+fn paid_so<L: Layout>(any: bool, cost: PaymentCost<L>) -> PaymentCost<L> {
     // A cost too large for the layout as generic mana is too large to pay in it.
     if any {
         costs::any_type::<L>(cost).unwrap_or(cost)

@@ -76,7 +76,7 @@ fn the_offer_for_the_matching_card_is_independent_of_the_exile() {
                         player: Players::ThatPlayer,
                         when_found: Effect::MayCast {
                             card: Objects::Those,
-                            free: false,
+                            terms: vellum_card::CastTerms { free: false, .. },
                             ..
                         },
                         ..

@@ -19,7 +19,7 @@ static DEFEATED: Effect = sequence(&[
     Effect::MayCast {
         player: Players::You,
         card: Objects::Those,
-        free: true,
+        terms: &crate::CastTerms::FREE,
         free_below: None,
         copy: false,
         face: CastFace::Transformed,

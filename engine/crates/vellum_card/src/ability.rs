@@ -254,6 +254,7 @@ const SHARES_PARAGRAPH: u8 = 1 << 0;
 const CONDITION_AT_TRIGGER_ONLY: u8 = 1 << 1;
 const ENLIST: u8 = 1 << 2;
 const X_NOT_ZERO: u8 = 1 << 3;
+const CANT_BE_COPIED: u8 = 1 << 4;
 
 /// The builders: one for each kind of ability.
 impl Ability {
@@ -617,6 +618,25 @@ impl Ability {
         );
         Ability {
             flags: self.flags | X_NOT_ZERO,
+            ..self
+        }
+    }
+
+    /// "This ability can't be copied", of an activated or triggered ability: an effect that copies
+    /// it makes no copy ([CR 101.2]): "When a rule or effect allows or directs something to
+    /// happen, and another effect states that it can't happen, the “can't” effect takes
+    /// precedence." It is still a legal target of an effect that copies abilities. Gogo, Master
+    /// of Mimicry.
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    #[must_use]
+    pub const fn cant_be_copied(self) -> Ability {
+        assert!(
+            matches!(self.kind, AbilityKind::Activated | AbilityKind::Triggered),
+            "only an activated or triggered ability goes on the stack, where one is copied"
+        );
+        Ability {
+            flags: self.flags | CANT_BE_COPIED,
             ..self
         }
     }

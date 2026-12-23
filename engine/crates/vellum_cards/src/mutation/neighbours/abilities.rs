@@ -461,6 +461,14 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     if ability.least_x() > 0 && changed.cost().mana.x > 0 {
         changed = changed.x_not_zero();
     }
+    if ability.refuses_copies()
+        && matches!(
+            changed.kind(),
+            AbilityKind::Activated | AbilityKind::Triggered
+        )
+    {
+        changed = changed.cant_be_copied();
+    }
     if ability.shares_paragraph() {
         changed = changed.in_paragraph_before();
     }

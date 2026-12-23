@@ -25,7 +25,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::additions::Addition;
 use crate::bitboard::Bitboard;
-use crate::card::{Prompt, Purpose, Stop};
+use crate::card::{Ability, Prompt, Purpose, Stop};
 use crate::casting;
 use crate::decision::Opt;
 use crate::fixed::Full;
@@ -141,7 +141,10 @@ pub(crate) fn instruction<L: Layout>(
     for place in 0..run.state().stack().len() {
         let original = run.state().stack()[place].clone();
         if place < 64 && abilities & (1 << place) != 0 {
-            copies.make_ability(run, place, &original)?;
+            // "This ability can't be copied": it was a legal target all the same.
+            if !(original.ability_in(run.game().table)).is_some_and(Ability::refuses_copies) {
+                copies.make_ability(run, place, &original)?;
+            }
             continue;
         }
         let Some(slot) = (original.spell())

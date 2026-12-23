@@ -680,16 +680,16 @@ impl Ctx {
         &mut self,
         player: Players,
         card: Objects,
-        free: bool,
+        terms: CastTerms,
         free_below: Option<Amount>,
         copy: bool,
         face: CastFace,
         within_x: bool,
     ) -> Vec<String> {
         if within_x || face != CastFace::Up {
-            return self.cast_face_down(player, card, free, face, within_x);
+            return self.cast_face_down(player, card, terms.free, face, within_x);
         }
-        let mut clauses = self.cast_offer(player, card, free, free_below);
+        let mut clauses = self.cast_offer(player, card, terms, free_below);
         if copy {
             let named = self.objects(card);
             for clause in &mut clauses {

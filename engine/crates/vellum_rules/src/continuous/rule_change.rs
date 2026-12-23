@@ -164,6 +164,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Block(_)
         | Governed::UntapInUntapStep(_)
         | Governed::LegendRule(_)
+        | Governed::RemoveDamageInCleanup(_)
         | Governed::StationsWith { .. }
         | Governed::BlockAnyNumber(_)
         | Governed::Attack { .. }

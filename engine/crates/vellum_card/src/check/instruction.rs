@@ -319,10 +319,8 @@ impl Scope<'_> {
                 Err(Malformed::TriggeredOn)
             }
             Effect::MayCast {
-                free: false,
-                free_below: Some(_),
-                ..
-            } => Err(Malformed::CastLimit),
+                terms, free_below, ..
+            } => super::costs::offered_terms(terms, free_below.is_some()),
             Effect::PermitCast {
                 duration: Duration::UntilYourNextTurn,
                 ..
@@ -607,7 +605,6 @@ impl Scope<'_> {
             | Effect::Attach { .. }
             | Effect::ChangeMana { .. }
             | Effect::GainFlashback(_)
-            | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }
             | Effect::WinGame(_)
             | Effect::TakeDesignation { .. }

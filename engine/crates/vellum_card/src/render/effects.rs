@@ -661,12 +661,12 @@ impl Ctx {
             Effect::MayCast {
                 player,
                 card,
-                free,
+                terms,
                 free_below,
                 copy,
                 face,
                 within_x,
-            } => self.may_cast(player, card, free, free_below, copy, face, within_x),
+            } => self.may_cast(player, card, *terms, free_below, copy, face, within_x),
             // Turns, later events and the game.
             Effect::Delay {
                 ability, object, ..
