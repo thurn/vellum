@@ -133,6 +133,22 @@ fn a_triggered_ability_is_found_by_its_lead_word_or_reminder_text() {
     ));
     assert!(!triggered("Atop the library."));
     assert!(!triggered("Flying"));
+    // Ward is a triggered ability even where no reminder text says "whenever".
+    assert!(triggered("Ward—Discard a card."));
+    assert!(triggered("Flying, ward {2}"));
+    assert!(!triggered("Equipped creature has ward {1}."));
+}
+
+#[test]
+fn a_ward_without_reminder_text_keeps_its_own_plate_beside_another_trigger() {
+    let name = "Sunset Saboteur";
+    let list = FaceList::from_records(&card_records_among([name], TokenMakers::NONE));
+    let says = |nth| {
+        let plate = list.plate(name, None, true, nth).expect("a trigger plate");
+        list.get(plate).unwrap().plate.as_ref().unwrap().rules.clone()
+    };
+    assert_eq!(says(0), "Ward—Discard a card.");
+    assert!(says(1).starts_with("Whenever this creature attacks"));
 }
 
 #[test]
