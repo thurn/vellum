@@ -250,7 +250,7 @@ def test_prevent_the_next_damage(
         ("samite alchemist", 0, "target"),  # "target creature you control"
         ("collector protector", 0, "target"),  # "you or this creature"
         ("decorated griffin", 0, "scope"),  # combat damage only
-        ("cephalid illusionist", 0, "amount"),  # "all", and to and by
+        ("cephalid illusionist", 0, "description"),  # both to and by a target
     ],
 )
 def test_prevent_damage_rejects_every_other_shape(
