@@ -1775,11 +1775,13 @@ Rules for cores:
   Before this rule, none of the 515 cloud builds longer than two minutes in the
   24 hours to 3:30 AM Pacific on 2026-12-23 averaged more than 2.1 cores.
 
-- Agent commands for a regression or a master-lag justiciar ticket go ahead of
-  other waiting agent commands, even ones that have waited two minutes. Tip
-  builds and landing gates still come first. Queue priority does not interrupt
-  running commands. While a command granted this priority runs, `ignite status`
-  names its ticket in the cores section.
+- Agent commands for a regression, a release train's repair or a master-lag
+  justiciar ticket go ahead of other waiting agent commands, even ones that have
+  waited two minutes. On December 23 the test runs of train 32's repair waited 9
+  minutes for cores in the queue of ordinary agents, while the train waited for
+  the repair. Tip builds and landing gates still come first. Queue priority does
+  not interrupt running commands. While a command granted this priority runs,
+  `ignite status` names its ticket in the cores section.
 
 - Three kinds of command are urgent and go ahead of every class, behind only tip
   builds: first the `agent` and `land` commands of an `incident` or `justiciar`
@@ -5429,6 +5431,13 @@ product catch that the gate left out is recorded as a displaced catch, so the
 generation forces it. On December 23 the gate of train 31's repair ran every
 client test and none of the checks that had failed on the train, so the next
 generation ran seven of those.
+
+The repair ticket and the brief that `ignite start` prints for it tell the
+worker to run only the checks that hold the train by hand
+(`ignite test <names>`) and then `ignite land`, because the gate runs the builds
+and lints on the repaired commit anyway. The worker of train 32's repair had
+fixed its checks by 9:18 AM Pacific on December 23, then ran every lint, format
+and source family by hand until 9:41 AM, and only then began to land.
 
 When a train ships, upkeep closes a repair ticket that is still open only if
 each of its checks has a pass at the shipped head or on a later landing on

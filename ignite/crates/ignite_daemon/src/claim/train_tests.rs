@@ -52,6 +52,8 @@ fn released_repairs_keep_their_work_and_follow_only_their_train() {
         "{}",
         reply.text
     );
+    let landing = "only the checks that hold the train, which the ticket names, then `ignite land`";
+    assert!(reply.text.contains(landing), "{}", reply.text);
     let leased = || {
         continuation::load(&lock(&world.claims.db), &"tree-01".parse().unwrap())
             .unwrap()
@@ -76,5 +78,7 @@ fn released_repairs_keep_their_work_and_follow_only_their_train() {
         reply.text
     );
     assert_eq!(leased(), Some(next));
-    assert!(start("Tq.2", "local_c").text.contains("at staging 8c1f2ab"));
+    let ordinary = start("Tq.2", "local_c").text;
+    assert!(ordinary.contains("at staging 8c1f2ab"), "{ordinary}");
+    assert!(!ordinary.contains(landing), "{ordinary}");
 }

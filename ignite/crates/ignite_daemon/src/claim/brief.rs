@@ -241,6 +241,12 @@ fn tree_lines(rows: &mut Vec<(&'static str, String)>, brief: &TicketBrief, tree:
                 short(&target.pin.head)
             ),
         ));
+        rows.push((
+            "checks",
+            "run `ignite test` on only the checks that hold the train, which the ticket names, \
+             then `ignite land`, whose gate runs the builds and lints"
+                .to_owned(),
+        ));
     }
 }
 

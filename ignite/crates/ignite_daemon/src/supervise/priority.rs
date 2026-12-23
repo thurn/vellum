@@ -24,6 +24,7 @@ use ignite_core::traits::{Clock, CommandSpec, Hub};
 use ignite_hub::upkeep::filing::SIGNATURE_KEY;
 use ignite_hub::upkeep::justiciar::MASTER_LAG_SUBJECT;
 use ignite_hub::upkeep::signature::Signature;
+use ignite_store::hub::train::repairs::LABEL as TRAIN_REPAIR;
 use ignite_store::{local::trees, mirror};
 use rusqlite::{Connection, OpenFlags};
 
@@ -198,8 +199,14 @@ impl AgentPriority {
     }
 }
 
+/// Whether `ticket` is a regression, the repair of the active release train or the justiciar's
+/// master-lag ticket. The commands of train 32's repair waited 9 minutes for cores behind other
+/// agents on December 23, 2026, while the train could not go on without it.
 fn holds_master(ticket: &Ticket, master_lag_signature: &str) -> bool {
-    ticket.labels.iter().any(|label| label == "regression")
+    ticket
+        .labels
+        .iter()
+        .any(|label| label == "regression" || label == TRAIN_REPAIR)
         || is_master_lag(ticket, master_lag_signature)
 }
 
@@ -300,6 +307,8 @@ mod tests {
         hub.insert_ticket(ticket(&[], &json!({})));
         assert_eq!(priority.place(&spec), placing(None, None));
         hub.insert_ticket(ticket(&["regression"], &json!({})));
+        assert_eq!(priority.place(&spec), placing(Some(fix()), None));
+        hub.insert_ticket(ticket(&[TRAIN_REPAIR], &json!({})));
         assert_eq!(priority.place(&spec), placing(Some(fix()), None));
         // Every justiciar ticket is an emergency; only a master-lag one holds master back.
         let emergency = Some(Urgency::Emergency);
