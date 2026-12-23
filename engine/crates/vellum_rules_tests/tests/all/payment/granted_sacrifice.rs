@@ -14,7 +14,7 @@ use crate::facade::state::{ManaPool, Zone};
 use crate::facade::{CardTable, Profile};
 use vellum_card::definition::Shape;
 use vellum_card::prelude::{creature_you_control, permanents};
-use vellum_card::{LayerSpec, Modification};
+use vellum_card::{Amount, Filter, LayerSpec, Modification, Objects, Players};
 
 /// "Creatures you control have '{T}: Add one mana of any color.'"
 static GRANT_RITE_ABILITIES: [Ability; 1] = [Ability::static_ability(&LayerSpec {
@@ -195,6 +195,72 @@ static PRICED_CRADLE: CardDef = CardDef {
     tokens: &[],
 };
 
+/// A land with "{T}: Add {R}." that has "{1}, {T}: Add {G} for each land you control.", as a
+/// station symbol gives a Planet: a mana ability with a mana price and a counted product, which
+/// only its own continuous effect gives. It counts lands, which no ability here sacrifices.
+static STATIONED_CRADLE: CardDef = CardDef {
+    name: "Test Stationed Cradle",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::LAND,
+        abilities: &[
+            Ability::tap_for_mana(ManaSet::one(ManaColor::Red)),
+            Ability::static_ability(&LayerSpec {
+                affected: Objects::This,
+                condition: None,
+                modifications: &[Modification::grant(0)],
+            }),
+        ],
+        grants: &[CRADLE_MANA],
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+const LANDS: Filter = Filter::All(&[Filter::Types(Types::LAND), Filter::Whose(&Players::You)]);
+
+const CRADLE_MANA: Ability = Ability::mana_of(
+    Cost::of(ManaCost::generic(1), &[CostPart::TAP]),
+    &[vellum_card::Term::counted(
+        ManaColor::Green,
+        Amount::Count(&permanents(LANDS)),
+    )],
+);
+
+/// "Creatures you control have '{1}, {T}: Add {G} for each land you control.'"
+static CREATURE_CRADLES: CardDef = CardDef {
+    name: "Test Creature Cradles",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &GRANT_RITE_ABILITIES,
+        grants: &[CRADLE_MANA],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+/// The mana solver uses a permanent once in a planned sequence, so a creature tapped for a
+/// granted priced ability could not also be sacrificed for its own mana: a card that grants one
+/// to other permanents is refused.
+#[test]
+fn a_table_refuses_a_priced_mana_ability_granted_to_others() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &CREATURE_CRADLES]);
+    let deck = vec![(20, LAND.name), (1, CREATURE_CRADLES.name)];
+    assert_eq!(
+        crate::facade::GameTable::new(
+            vellum_kernel::format::Format::CONSTRUCTED,
+            &CARDS,
+            [&deck, &deck],
+        )
+        .err(),
+        Some(crate::facade::table::TableError::Granted {
+            card: CREATURE_CRADLES.name
+        })
+    );
+}
+
 const CREATURES: [&str; 6] = [
     FREE_SAC_COLORLESS.name,
     FREE_SAC_RED.name,
@@ -310,7 +376,8 @@ fn verify_manual(
 }
 
 #[allow(clippy::too_many_lines)]
-fn run_generated_boards(with_priced_source: bool, seed: u64) {
+/// `cradle` is the land that makes a counted amount of mana for a price.
+fn run_generated_boards(with_priced_source: bool, cradle: &'static str, seed: u64) {
     static CARDS: CardTable = CardTable::new(&[
         &LAND,
         &ISLAND,
@@ -323,11 +390,12 @@ fn run_generated_boards(with_priced_source: bool, seed: u64) {
         &OWN_TAP_AND_TAP_SAC,
         &PRICED_SIGNET,
         &PRICED_CRADLE,
+        &STATIONED_CRADLE,
     ]);
     let mut deck = vec![
         (6, LAND.name),
         (6, ISLAND.name),
-        (4, PRICED_CRADLE.name),
+        (4, cradle),
         (2, GRANT_RITE.name),
         (6, FREE_SAC_COLORLESS.name),
         (6, FREE_SAC_RED.name),
@@ -430,7 +498,7 @@ fn run_generated_boards(with_priced_source: bool, seed: u64) {
         }
         let n_lands = rng.below(3) as usize;
         for _ in 0..n_lands {
-            let name = [LAND.name, ISLAND.name, PRICED_CRADLE.name][rng.below(3) as usize];
+            let name = [LAND.name, ISLAND.name, cradle][rng.below(3) as usize];
             if let Some(&slot) = s
                 .library(p)
                 .iter()
@@ -505,6 +573,7 @@ fn run_generated_boards(with_priced_source: bool, seed: u64) {
 /// payment, both on the plain class-accounting path and with priced sources in the deck.
 #[test]
 fn granted_tap_and_self_sacrifice_agree_with_reference_sequences() {
-    run_generated_boards(false, 0x6A47_5AC1);
-    run_generated_boards(true, 0x6A47_5AC2);
+    run_generated_boards(false, PRICED_CRADLE.name, 0x6A47_5AC1);
+    run_generated_boards(true, PRICED_CRADLE.name, 0x6A47_5AC2);
+    run_generated_boards(true, STATIONED_CRADLE.name, 0x6A47_5AC3);
 }

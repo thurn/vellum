@@ -17,9 +17,36 @@ impl Ctx {
         by: Assigns,
         when: &str,
     ) -> String {
-        // "Each creature", "each creature you control": the creatures a filter accepts, one at
-        // a time.
-        let creatures = if let Objects::All {
+        let creatures = self.one_at_a_time(creatures);
+        match by {
+            Assigns::Toughness => format!(
+                "{creatures} assigns combat damage equal to its toughness rather than its power{when}"
+            ),
+            Assigns::Nothing => format!("{creatures} assigns no combat damage{when}"),
+            Assigns::AsThoughUnblocked => format!(
+                "you may have {creatures} assign its combat damage as though it weren't blocked{when}"
+            ),
+        }
+    }
+
+    /// "Each creature you control with toughness greater than its power stations permanents using
+    /// its toughness rather than its power." ([`crate::Governed::StationsWith`]).
+    pub(super) fn stationing(&mut self, creatures: Objects, by: Assigns) -> String {
+        let creatures = self.one_at_a_time(creatures);
+        match by {
+            Assigns::Toughness => {
+                format!("{creatures} stations permanents using its toughness rather than its power")
+            }
+            Assigns::Nothing | Assigns::AsThoughUnblocked => {
+                "[unsupported way to station]".to_owned()
+            }
+        }
+    }
+
+    /// "Each creature", "each creature you control": the creatures a filter accepts, one at a
+    /// time.
+    fn one_at_a_time(&mut self, creatures: Objects) -> String {
+        if let Objects::All {
             zone: Zone::Battlefield,
             filter,
         } = creatures
@@ -30,15 +57,6 @@ impl Ctx {
             )
         } else {
             self.objects(creatures)
-        };
-        match by {
-            Assigns::Toughness => format!(
-                "{creatures} assigns combat damage equal to its toughness rather than its power{when}"
-            ),
-            Assigns::Nothing => format!("{creatures} assigns no combat damage{when}"),
-            Assigns::AsThoughUnblocked => format!(
-                "you may have {creatures} assign its combat damage as though it weren't blocked{when}"
-            ),
         }
     }
 }

@@ -3,9 +3,9 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, Comparison, Condition, CounterKind, FaceIx, Filter,
-    Governed, Modification, Objects, Players, Stat, StatValue, Subject, Subtype, TriggerEvent,
-    TurnStep, Types, Zone,
+    Ability, AbilityKind, Amount, Behavior, CardDef, Comparison, Condition, CounterKind, Duration,
+    Effect, FaceIx, Filter, Governed, LayerSpec, Modification, Objects, Players, Stat, StatValue,
+    Subject, Subtype, TriggerEvent, TurnStep, Types, Zone,
 };
 use vellum_scenario::{Action, GameFormat, P0, P1, P2, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM};
@@ -47,6 +47,9 @@ pub(in crate::derive) fn add(generator: &mut Generator<'_>) {
                 stimuli: vec![Stimulus::Try(ME.plays(names::PLAINS))],
             };
             generator.play_recipe(&opening);
+            for opening in symbol_openings(def, layer, threshold) {
+                generator.play_recipe(&opening);
+            }
         }
         if let Objects::All { filter, .. } = layer.affected
             && needs_commander(filter)
@@ -54,6 +57,92 @@ pub(in crate::derive) fn add(generator: &mut Generator<'_>) {
             commander(generator);
         }
     }
+}
+
+/// Activates each ability a station symbol grants with exactly its charge counters on the
+/// source, and shows that it is not there with one fewer. A scenario names a granted ability
+/// apart from the printed ones ([`Action::activate_granted`]). A mana ability is activated only
+/// to pay for something, so the openings that spend mana show it.
+fn symbol_openings(def: &'static CardDef, layer: &LayerSpec, threshold: u8) -> Vec<Opening> {
+    let face = def.front();
+    let grants = layer.modifications.iter().filter_map(|m| match m {
+        Modification::Grant(ix) => Some(ix.index()),
+        _ => None,
+    });
+    let place = Place::Battlefield(FaceIx::FRONT);
+    let mut out = Vec::new();
+    // The kth ability granted to a permanent that nothing else grants one.
+    for (k, ix) in grants.enumerate() {
+        if face.grants[ix].kind() != AbilityKind::Activated {
+            continue;
+        }
+        let Ok(k) = u8::try_from(k) else { continue };
+        let charged = |opening: &mut Opening, counters| {
+            let mine = &mut opening.start.setup.players[P0.index()];
+            let mut board = mine.permanents.to_vec();
+            for source in board.iter_mut().filter(|p| p.card == def.name) {
+                *source = source.counters(CounterKind::Charge, counters);
+            }
+            mine.permanents = Vec::leak(board);
+        };
+        let mut opening = Opening::new(def, place, format!("activate a symbol's ability {k}"));
+        charged(&mut opening, threshold);
+        // A creature that is no artifact: a cost may sacrifice it, and an effect may change it.
+        opening.permanent(P0, Prop::GreenCreature);
+        opening
+            .stimuli
+            .push(Stimulus::Try(Action::activate_granted(P0, def.name, k)));
+        let mut next_turn = Opening {
+            label: format!("{} until the next turn", opening.label),
+            start: opening.start,
+            place,
+            stimuli: opening.stimuli.clone(),
+        };
+        out.push(opening);
+        // What lasts until end of turn has ended.
+        if grants_until_end_of_turn(&face.grants[ix]) {
+            next_turn.stimuli.extend([
+                Stimulus::PassUntil(TURN + 1, TurnStep::Upkeep),
+                Stimulus::Keep,
+            ]);
+            out.push(next_turn);
+        }
+        // With no untapped creature its station ability can't be activated either, so the
+        // oracles can check that no nonmana ability can.
+        let mut below = Opening::new(def, place, format!("one counter below ability {k}"));
+        charged(&mut below, threshold - 1);
+        below.permanent(P0, Prop::GreenCreature);
+        let mine = &mut below.start.setup.players[P0.index()];
+        mine.permanents = Vec::leak(
+            mine.permanents
+                .iter()
+                .map(|&p| {
+                    let creature = (CARDS.get(p.card))
+                        .is_some_and(|c| c.front().types.contains(Types::CREATURE));
+                    if creature { p.tapped() } else { p }
+                })
+                .collect(),
+        );
+        below.stimuli.extend([
+            Stimulus::Act(ME.can_activate(def.name, false)),
+            Stimulus::Keep,
+        ]);
+        out.push(below);
+    }
+    out
+}
+
+/// Whether an instruction of `ability` changes objects until end of turn.
+fn grants_until_end_of_turn(ability: &Ability) -> bool {
+    matches!(ability.body(), Behavior::Data(effect) if effect.any(&|instruction| {
+        matches!(
+            instruction,
+            Effect::Modify {
+                duration: Duration::EndOfTurn,
+                ..
+            }
+        )
+    }))
 }
 
 fn needs_commander(filter: Filter) -> bool {

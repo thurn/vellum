@@ -17,6 +17,7 @@ from .casting_facts import FREE as FREE
 from .casting_facts import FACE_DOWN_WARD, casting_bit, casting_options
 from .xmage_rule_text import EFFECT_WORDS as EFFECT_WORDS, rule_text
 from .mana_symbols import (
+    STATION_SYMBOL,
     before_short_name,
     SELF_REFERENCE,
     SYMBOLS,
@@ -31,6 +32,8 @@ from .mana_symbols import (
 )
 from .payment_trace import CAST_CHOICES as CAST_CHOICES
 from .payment_trace import payment_position as payment_position
+from .trace_answers import as_their_own as as_their_own
+from .trace_answers import printed_mode as printed_mode
 from .scenario_names import named_cards as named_cards
 from .scenario_names import token_combat_facts as token_combat_facts
 from .ward_facts import counters_unless_mana
@@ -230,10 +233,22 @@ class Cards:
             return None
         return priced_ability_text(ability, self.paragraphs(self.written_on(card, how)))
 
-    def priced_made_text(self, source: str, made: list[Json]) -> str | None:
+    def priced_made_text(
+        self, source: str, made: list[Json], *, paid: bool = False
+    ) -> str | None:
+        """The text of the priced mana ability of `source` that made `made`. Where the trace
+        says a mana price was `paid`, that may be an ability `source` grants itself, as a
+        Planet's station symbol does: its own "{T}: Add {G}" makes the same mana for free.
+        """
         if source in self.modal_back:
             return None
-        return priced_made_text(self.abilities(source), self.paragraphs(source), made)
+        abilities = self.abilities(source)
+        paragraphs = self.paragraphs(source)
+        if paid:
+            for card, granted in self.grants:
+                if card == source:
+                    abilities = [*abilities, *granted]
+        return priced_made_text(abilities, paragraphs, made)
 
     def written_on(self, card: str, how: str) -> str:
         """The card whose Oracle text has the ability a scenario activates of `card` as
@@ -258,9 +273,10 @@ class Cards:
         return cast(str | None, self.faces[card][face].get("cast_condition"))
 
     def paragraphs(self, card: str) -> list[str]:
-        """The paragraphs of the Oracle text of every face of `card`."""
+        """The paragraphs of the Oracle text of every face of `card`, each without the station
+        symbol that may begin it ([`STATION_SYMBOL`])."""
         return [
-            p
+            STATION_SYMBOL.sub("", p)
             for face in self.faces.get(card, [])
             for p in self.oracle.get(cast(str, face["name"]), "").split("\n")
         ]
@@ -714,14 +730,6 @@ class Cards:
         )
 
 
-def printed_mode(answer: Json) -> int | None:
-    """The zero-based printed index of a mode, even if earlier modes were unaffordable."""
-    if answer.get("kind") != "Mode":
-        return None
-    pick = cast(Json, answer["pick"])
-    return cast(int, pick["n"]) if pick["pick"] == "Number" else None
-
-
 def made_by(name: str, mana: list[Json]) -> Json:
     """The first mana in `mana`, entries of the trace's `mana`, that the permanent `name`
     made, removed from the list so that a second permanent of the name finds its own."""
@@ -741,11 +749,3 @@ def setup_face(spec: Json) -> int:
     if index in (FACE_DOWN, FACE_DOWN_WARD):
         raise Unsupported(f"setting up {spec['card']} face down")
     return index
-
-
-def as_their_own(action: Json, decides_for: object) -> Json:
-    """`action` as the player it was decided for takes it (CR 724.5): neither oracle scripts
-    a controlling player, so both play the decision as the controlled player's."""
-    if decides_for is None or "player" not in action:
-        return action
-    return {**action, "player": decides_for}

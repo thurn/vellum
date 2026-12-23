@@ -52,6 +52,12 @@ pub enum StatValue {
     /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     SourcePower,
+    /// The object's own power: "with toughness greater than its power" (Tapestry Warden). The
+    /// object the filter tests answers it, so its reader passes no number for it, and a
+    /// negative power compares as one (see [CR 107.1b]).
+    ///
+    /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+    OwnPower,
     /// An amount that the filter's reader evaluates and passes in: Chalice of the Void's cast
     /// trigger "a spell with mana value equal to the number of charge counters on this
     /// artifact", Mockingbird's "with mana value less than or equal to the amount of mana spent
@@ -143,7 +149,7 @@ impl Filter {
             | Filter::Enchanted { .. }
             | Filter::Multicolored
             | Filter::Stat {
-                value: StatValue::Number(_),
+                value: StatValue::Number(_) | StatValue::OwnPower,
                 ..
             } => 0,
         }

@@ -33,6 +33,7 @@ mod locks;
 mod named;
 mod player;
 mod player_targets;
+mod stations;
 mod zone;
 
 use composed::accepts_composed;
@@ -47,6 +48,7 @@ pub(crate) use player::{
     unspent_mana,
 };
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
+pub use stations::stations_with_toughness;
 pub(crate) use zone::{prohibits_cast_from_zone, prohibits_enter_from_zone, prohibits_entry_move};
 
 /// Whether a rule change in force has `player` cast the spell `face` would be only when
@@ -162,6 +164,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::Block(_)
         | Governed::UntapInUntapStep(_)
         | Governed::LegendRule(_)
+        | Governed::StationsWith { .. }
         | Governed::BlockAnyNumber(_)
         | Governed::Attack { .. }
         | Governed::AttackOrBlock(_)

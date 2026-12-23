@@ -52,6 +52,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::Colors(_)
                 | CopyChange::AddSubtype(_)
                 | CopyChange::WithoutSupertypes(_)
+                | CopyChange::WithSupertypes(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
                 | CopyChange::AddKeywords(_) => name,

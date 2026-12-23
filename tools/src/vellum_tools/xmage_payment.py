@@ -366,7 +366,9 @@ class Payments:
         lines: list[str] = []
         for name, produced in _feeding_prices(taps, mana):
             made = made_by(name, list(produced))
-            priced = self.cards.priced_made_text(name, produced)
+            priced = self.cards.priced_made_text(
+                name, produced, paid=any("spent" in m for m in produced)
+            )
             # A recorded price was paid to the card's own ability, whatever types lands gain.
             if priced is not None and (
                 not land_types_change or any("spent" in m for m in produced)

@@ -43,6 +43,7 @@ impl Ctx {
                 let power = format!("{}'s power", self.this);
                 amount_phrase(cmp, &power)
             }
+            StatValue::OwnPower => amount_phrase(cmp, "its power"),
             StatValue::Amount(amount) if stat == Stat::ManaValue && cmp == Comparison::MoreThan => {
                 noun.suffix(self.mana_value_above(*amount));
                 return;
@@ -73,7 +74,9 @@ impl Ctx {
                 noun.suffix(format!("with mana value {} or greater", n + 1));
             }
             StatValue::Amount(amount) => noun.suffix(self.mana_value_above(*amount)),
-            StatValue::Number(_) | StatValue::X | StatValue::SourcePower => return false,
+            StatValue::Number(_) | StatValue::X | StatValue::SourcePower | StatValue::OwnPower => {
+                return false;
+            }
         }
         true
     }

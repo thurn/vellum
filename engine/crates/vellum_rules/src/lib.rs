@@ -315,6 +315,7 @@ pub use combat::{assigned as assigned_combat_damage, attack_refusal, preferred_d
 pub use continuous::combat_rules::defender_stops;
 pub use continuous::land_plays::land_plays_left;
 pub use continuous::layers::rederive;
+pub use continuous::rule_change::stations_with_toughness;
 pub use continuous::rule_change::{
     cant_gain_life, keeps_unspent_mana, protected_from_everything, stays_tapped_in_untap,
 };

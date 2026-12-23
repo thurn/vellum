@@ -59,8 +59,8 @@ pub use vellum_rules::{
     library_life_cost, mana_before_parts, mana_contribution, miracle_payable, next, next_in_step,
     next_within, observe, paused_events, payable_responses, phyrexian_least_life, pointless,
     position_key, preferred_damage, protected_from_everything, rederive, refusal, saga_chapters,
-    stays_tapped_in_untap, target_takes, target_tone, targets_together, view, waterbends,
-    wins_instead_of_drawing,
+    stations_with_toughness, stays_tapped_in_untap, target_takes, target_tone, targets_together,
+    view, waterbends, wins_instead_of_drawing,
 };
 
 /// Read-only queries for an omniscient snapshot.

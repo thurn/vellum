@@ -43,9 +43,9 @@ pub use cards::CardTable;
 pub use face_facts::FaceFacts;
 pub use layer_faces::LayerFace;
 pub use mana_abilities::{
-    has_dynamic_kinds, has_other_ability, is_costly, is_hand_mana, is_limited_mana_price,
-    is_planned, is_priced, is_sacrificed, is_simple, is_tap_for_mana, is_tap_with_mana_price,
-    is_untap_with_mana_price, removed_counter,
+    has_dynamic_kinds, has_other_ability, is_costly, is_granted_with_mana_price, is_hand_mana,
+    is_limited_mana_price, is_planned, is_priced, is_sacrificed, is_simple, is_tap_for_mana,
+    is_tap_with_mana_price, is_untap_with_mana_price, removed_counter,
 };
 pub use mana_face::{ManaFace, land_mana};
 
@@ -487,14 +487,14 @@ impl GameTable {
             })
             .collect();
         let (tally_reads, tally_layers) = capability::tallies_read(&defs);
-        let cast_filters = capability::cast_filters(&defs);
+        let history_filters = capability::history_filters(&defs);
         // The five first counts keep their own places through their capabilities; each other
         // count a card reads takes the lowest place left.
         let tallies = crate::trackers::Tallies::assign(
             |c| capabilities.contains(c),
             &tally_reads,
             tally_layers,
-            cast_filters,
+            history_filters,
             rule_changes.counting_spells(),
         );
         // The acts of bending are noted for a card that asks for them later in the turn, whether

@@ -404,8 +404,10 @@ fn declare_attacker<L: Layout>(
     // See CR 508.4: creatures put onto the battlefield attacking never "attacked"
     // for effects. Only a declaration pick records the turn's attack history.
     s.track(t, Tracker::AttackedThisTurn, attacker);
+    let active = s.turn().active();
+    s.note_attacker_kinds(t, active, attacker.slot())?;
     let count = stacks::attacker_count(s, attacker.slot())?;
-    s.count_by(t, Count::AttackersDeclared, s.turn().active(), count)
+    s.count_by(t, Count::AttackersDeclared, active, count)
 }
 
 /// Whether `blocker` may block `attacker`: an attacker attacking the blocker's controller, a

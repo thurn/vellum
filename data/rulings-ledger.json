@@ -15285,6 +15285,29 @@
       ]
     }
   ],
+  "Tapestry Warden": [
+    {
+      "published_at": "2025-07-25",
+      "hash": "9abf5cd74ed7",
+      "scenario": [
+        "With Tapestry Warden a 0/2 stations with its toughness"
+      ]
+    },
+    {
+      "published_at": "2025-07-25",
+      "hash": "c15dc4c0c86a",
+      "scenario": [
+        "A creature stations with its power once Tapestry Warden has left"
+      ]
+    },
+    {
+      "published_at": "2025-07-25",
+      "hash": "ab99b539a8b3",
+      "scenario": [
+        "A creature that died in response stations with its last known toughness"
+      ]
+    }
+  ],
   "Tarmogoyf": [
     {
       "published_at": "2024-06-07",

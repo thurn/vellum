@@ -1,0 +1,136 @@
+//! The creatures that station permanents using their toughness, as "Each creature you control
+//! with toughness greater than its power stations permanents using its toughness rather than its
+//! power." says.
+//!
+//! Implements: CR 702.184c
+
+use vellum_card::{Governed, Objects, Players, Stat, StatValue};
+use vellum_kernel::Number as _;
+use vellum_kernel::state::LastKnown;
+
+use super::{maker_of, object_rules, own_condition_holds};
+use crate::filter::{Evaluate, Filter};
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::state::{ObjectRef, RuleKind, Rules, State};
+use crate::table::GameTable;
+
+/// Whether `creature`, which a station cost tapped, stations with its toughness rather than its
+/// power ([CR 702.184c]): "Static abilities may modify the result of a station ability by causing it
+/// to use a characteristic other than the tapped creature's power to determine the number of
+/// counters placed on the permanent with the station ability."
+///
+/// Read as the ability resolves, so a permanent that said it when the ability was activated and
+/// has since left says nothing, while a creature that has left is read as it last existed (see CR
+/// 608.2h). One test while no card of the game says it.
+///
+/// [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
+#[inline]
+pub fn stations_with_toughness<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    creature: ObjectRef<L>,
+) -> bool {
+    let of_kind = t.rules_of(RuleKind::StationsWith);
+    !of_kind.is_empty() && says_toughness(s, t, creature, of_kind)
+}
+
+#[cold]
+#[inline(never)]
+fn says_toughness<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    creature: ObjectRef<L>,
+    of_kind: Rules,
+) -> bool {
+    let lost = s.any_abilities_lost();
+    s.permanents_with_derived().any(|(maker, d)| {
+        object_rules(s, t, maker).common(of_kind).iter().any(|id| {
+            let Governed::StationsWith {
+                creatures: Objects::All { filter, .. },
+                ..
+            } = t.rule(id).what
+            else {
+                unreachable!("a rule change of the kind that says how creatures station");
+            };
+            (!lost || maker_of(s, t, maker, id).is_some())
+                && own_condition_holds(s, t, maker, id)
+                && if s.is_current(creature) {
+                    filter.matches(s, t, creature.slot, d.controller, &s.words_of(maker))
+                } else {
+                    s.last_known(creature)
+                        .is_some_and(|row| accepts_row(filter, row, d.controller))
+                }
+        })
+    })
+}
+
+/// Whether `filter`, read for `you`, accepts a permanent as `row` says it last was. The card
+/// table admits only the filters a row answers ([`Filter::reads_last_known_row`]).
+fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool {
+    let known = &row.derived;
+    match filter {
+        Filter::Any | Filter::Whose(Players::EachPlayer) => true,
+        Filter::Types(types) => known.types.intersects(types),
+        Filter::Token => row.is_token(),
+        Filter::Whose(Players::You) => known.controller == you,
+        Filter::Whose(Players::EachOpponent) => known.controller != you,
+        Filter::Stat { stat, cmp, value } => {
+            let power = known.power.to_i64();
+            let have = if stat == Stat::Toughness {
+                known.toughness.to_i64()
+            } else {
+                power
+            };
+            let limit = if let StatValue::Number(n) = value {
+                n.into()
+            } else {
+                power
+            };
+            cmp.holds_wide(have, limit)
+        }
+        Filter::Not(filter) => !accepts_row(*filter, row, you),
+        Filter::All(filters) => filters.iter().all(|&f| accepts_row(f, row, you)),
+        Filter::AnyOf(filters) => filters.iter().any(|&f| accepts_row(f, row, you)),
+        Filter::Supertypes(_)
+        | Filter::Keywords(_)
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::Colored
+        | Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::Tapped
+        | Filter::AttackedThisTurn
+        | Filter::DealtDamageThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Commander
+        | Filter::Named(_)
+        | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
+        | Filter::AttachedTo(_)
+        | Filter::GreatestOfController(_)
+        | Filter::ManaCostIs(_)
+        | Filter::InZone(_)
+        | Filter::Attacking
+        | Filter::Unblocked
+        | Filter::EnteredThisTurn
+        | Filter::Renowned
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Saddled
+        | Filter::Blocking
+        | Filter::Blocked
+        | Filter::Chosen(_)
+        | Filter::Targets { .. }
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
+        | Filter::SharesColorWithThis
+        | Filter::SharesCreatureTypeWithThis => {
+            unreachable!("a filter the card table admits for a rule about stationing")
+        }
+    }
+}

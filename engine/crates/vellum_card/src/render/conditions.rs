@@ -128,6 +128,7 @@ impl Ctx {
             Condition::CastSpellThisTurn(players, filter) => {
                 self.cast_spell_this_turn(players, *filter, true)
             }
+            Condition::AttackedWith(players, filter) => self.attacked_with(players, *filter, true),
             Condition::MeldPair(partner) => {
                 let noun = self.noun(partner, Kind::Permanent);
                 format!(
@@ -350,6 +351,7 @@ impl Ctx {
             Condition::CastSpellThisTurn(players, filter) => {
                 self.cast_spell_this_turn(players, *filter, false)
             }
+            Condition::AttackedWith(players, filter) => self.attacked_with(players, *filter, false),
             Condition::Not(inner) => self.condition(*inner),
             Condition::Compare(left, comparison, right)
                 if let Some(inverted) = invert_comparison(comparison)

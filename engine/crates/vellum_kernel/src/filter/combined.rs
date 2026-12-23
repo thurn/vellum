@@ -75,8 +75,11 @@ pub(super) fn combined<L: Layout>(
         Filter::Stat { stat, cmp, value } => {
             let limit = match value {
                 StatValue::X => i64::try_from(wide).unwrap_or(i64::MAX),
-                StatValue::Number(_) | StatValue::SourcePower | StatValue::Amount(_) => {
-                    super::stat_value(value, x)
+                StatValue::Number(_)
+                | StatValue::SourcePower
+                | StatValue::OwnPower
+                | StatValue::Amount(_) => {
+                    super::stat_value(value, x, || s.filter_stat(t, slot, Stat::Power))
                 }
             };
             cmp.holds_wide(s.filter_stat(t, slot, stat), limit)

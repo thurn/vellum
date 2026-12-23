@@ -65,6 +65,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
+        | Condition::AttackedWith(..)
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -115,6 +116,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
+        | Condition::AttackedWith(..)
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -166,7 +168,8 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
-        | Condition::CastSpellThisTurn(..) => false,
+        | Condition::CastSpellThisTurn(..)
+        | Condition::AttackedWith(..) => false,
     }
 }
 
@@ -340,6 +343,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
+        | Condition::AttackedWith(..)
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -424,6 +428,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
+        | Condition::AttackedWith(..)
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)
@@ -743,6 +748,7 @@ pub fn holds<L: Layout>(
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
+        | Condition::AttackedWith(..)
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
         | Condition::MeldPair(_)

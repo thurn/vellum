@@ -144,7 +144,22 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
-        Condition::CastSpellThisTurn(who, filter) => cast_spell_parts(who, filter, rebuild, valid),
+        Condition::CastSpellThisTurn(who, filter) => history_parts(
+            who,
+            filter,
+            Condition::CastSpellThisTurn,
+            Scope::Stack,
+            rebuild,
+            valid,
+        ),
+        Condition::AttackedWith(who, filter) => history_parts(
+            who,
+            filter,
+            Condition::AttackedWith,
+            Scope::Battlefield,
+            rebuild,
+            valid,
+        ),
         _ => Vec::new(),
     }
 }
@@ -290,18 +305,22 @@ fn is_parts(
     out
 }
 
-/// The neighbours of "[who] cast a spell [filter] this turn": its players and its filter.
-fn cast_spell_parts(
+/// The neighbours of "[who] cast a spell [filter] this turn" and "[who] attacked with a
+/// [filter] this turn", which `condition` builds: its players and its filter, whose objects are
+/// in `scope`.
+fn history_parts(
     who: Players,
     filter: &'static Filter,
+    condition: fn(Players, &'static Filter) -> Condition,
+    scope: Scope,
     rebuild: &dyn Fn(Condition) -> Condition,
     valid: &dyn Fn(Condition) -> bool,
 ) -> Neighbours<Condition> {
-    let players = |p| Condition::CastSpellThisTurn(p, filter);
-    let spell = |f| Condition::CastSpellThisTurn(who, leak(f));
+    let players = |p| condition(p, filter);
+    let spell = |f| condition(who, leak(f));
     let mut out = player_condition(who, players, rebuild, valid);
     out.extend(
-        targets::filters_matching(*filter, Scope::Stack, &|f| valid(rebuild(spell(f))))
+        targets::filters_matching(*filter, scope, &|f| valid(rebuild(spell(f))))
             .into_iter()
             .map(|(name, f)| (name, spell(f))),
     );

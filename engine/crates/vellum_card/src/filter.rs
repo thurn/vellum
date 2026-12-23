@@ -323,6 +323,7 @@ pub enum Filter {
     SharesCreatureTypeWithThis,
 }
 
+mod last_known;
 mod queries;
 pub mod stat;
 

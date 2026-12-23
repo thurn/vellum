@@ -561,7 +561,8 @@ impl Scope<'_> {
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::CastSpellOfColor(players, _)
-            | Condition::CastSpellThisTurn(players, _) => self.players(players),
+            | Condition::CastSpellThisTurn(players, _)
+            | Condition::AttackedWith(players, _) => self.players(players),
             Condition::Paid(kind) => {
                 let casting = self.face.casting;
                 let mut i = 0;

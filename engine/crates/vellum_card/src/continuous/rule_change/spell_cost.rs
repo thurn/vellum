@@ -1,7 +1,8 @@
 //! What a rule change makes spells cost ([`SpellCost`]).
 
 use super::{Governed, RuleChange, When};
-use crate::effect::{Amount, Players};
+use crate::characteristics::Types;
+use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 
@@ -60,6 +61,14 @@ pub enum SpellCost {
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
     PerExtraTarget(&'static ManaCost),
 }
+
+/// Affinity for artifacts ([`crate::Ability::affinity`]): "This spell costs {1} less to cast
+/// for each artifact you control."
+pub static AFFINITY_FOR_ARTIFACTS: RuleChange =
+    RuleChange::costs_less_for_each(&Amount::Count(&Objects::All {
+        zone: crate::ids::Zone::Battlefield,
+        filter: Filter::All(&[Filter::Types(Types::ARTIFACT), Filter::Whose(&Players::You)]),
+    }));
 
 impl RuleChange {
     /// "[Spells] [players] cast cost ...": a change to what casting the spells `spells`

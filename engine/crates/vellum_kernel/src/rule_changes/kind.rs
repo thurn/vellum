@@ -3,7 +3,9 @@
 //!
 //! Implements: none. Classifies rule changes described by card definitions.
 
-use vellum_card::{AbilitySources, Filter, Governed, Named, Objects, Players, RuleChange, When};
+use vellum_card::{
+    AbilitySources, Assigns, Filter, Governed, Named, Objects, Players, RuleChange, When,
+};
 use vellum_card::{TurnStep, Zone};
 
 use super::{
@@ -291,6 +293,12 @@ pub enum RuleKind {
     ///
     /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     AttacksOthers,
+    /// The creatures a filter accepts station permanents using their toughness rather than their
+    /// power (see [CR 702.184c]). Asked of the permanents that say it as a station ability
+    /// resolves.
+    ///
+    /// [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
+    StationsWith,
 }
 
 impl RuleKind {
@@ -298,7 +306,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::AttacksOthers as usize + 1;
+    pub(super) const COUNT: usize = Self::StationsWith as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -398,6 +406,24 @@ impl RuleKind {
                     return Err(Unchecked::Filter);
                 }
                 for_controller(RuleKind::NoLegendRule)
+            }
+            // "Each creature you control ... stations permanents using its toughness": of a
+            // creature that may have left by the time the ability resolves.
+            (
+                Governed::StationsWith {
+                    creatures:
+                        Objects::All {
+                            zone: Zone::Battlefield,
+                            filter,
+                        },
+                    by: Assigns::Toughness,
+                },
+                When::AsUsual,
+            ) => {
+                if !filter.reads_last_known_row() {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::StationsWith)
             }
             // "Untap this artifact during each other player's untap step": of the permanent itself
             // or of the permanents a filter accepts, read for its controller.
@@ -591,7 +617,8 @@ impl RuleKind {
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::SpendAsAnyColor(_)
-                | Governed::LegendRule(_),
+                | Governed::LegendRule(_)
+                | Governed::StationsWith { .. },
                 _,
             ) => Err(Unchecked::Rule),
         }

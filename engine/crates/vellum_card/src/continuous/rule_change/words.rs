@@ -168,7 +168,8 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
         | Governed::SpendAsAnyColor(_)
-        | Governed::LegendRule(_) => unreachable!("a combat rule"),
+        | Governed::LegendRule(_)
+        | Governed::StationsWith { .. } => unreachable!("a combat rule"),
     }
 }
 

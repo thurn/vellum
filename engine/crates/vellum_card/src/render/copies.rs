@@ -33,6 +33,7 @@ impl Ctx {
                 | CopyChange::AddSubtype(_)
                 | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)
+                | CopyChange::WithSupertypes(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
                 | CopyChange::AddKeywords(_) => None,
@@ -144,6 +145,7 @@ impl Ctx {
             | CopyChange::AddSubtype(_)
             | CopyChange::Name(_)
             | CopyChange::WithoutSupertypes(_)
+            | CopyChange::WithSupertypes(_)
             | CopyChange::Has(_)
             | CopyChange::WithoutManaCost
             | CopyChange::AddKeywords(_) => None,
@@ -152,7 +154,8 @@ impl Ctx {
             .iter()
             .fold(crate::Supertypes::NONE, |all, change| match *change {
                 CopyChange::WithoutSupertypes(set) => all.union(set),
-                CopyChange::PowerToughness(..)
+                CopyChange::WithSupertypes(_)
+                | CopyChange::PowerToughness(..)
                 | CopyChange::Colors(_)
                 | CopyChange::AddSubtype(_)
                 | CopyChange::Name(_)
@@ -182,7 +185,10 @@ impl Ctx {
             except.push_str(" isn't legendary if the spell is legendary");
         }
         for &change in changes {
-            if matches!(change, CopyChange::AddKeywords(_)) {
+            if matches!(
+                change,
+                CopyChange::AddKeywords(_) | CopyChange::WithSupertypes(_)
+            ) {
                 except.push_str(", except ");
                 except.push_str(&self.copy_change(change, count != Amount::Fixed(1)));
             }
@@ -229,6 +235,9 @@ impl Ctx {
                 "it isn't legendary"
             }
             .to_owned(),
+            CopyChange::WithSupertypes(set) => {
+                format!("{is} {}", super::words::supertypes(set).join(" "))
+            }
             CopyChange::Colors(colors) => {
                 let words = super::words::colors(colors.read(&self.words));
                 format!("{is} {}", super::words::list(&words, "and"))
@@ -299,6 +308,7 @@ impl Ctx {
                     | CopyChange::Colors(_)
                     | CopyChange::Name(_)
                     | CopyChange::WithoutSupertypes(_)
+                    | CopyChange::WithSupertypes(_)
                     | CopyChange::Has(_)
                     | CopyChange::WithoutManaCost
                     | CopyChange::AddKeywords(_) => None,

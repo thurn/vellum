@@ -149,11 +149,11 @@ impl Capability {
         if face.grants.iter().any(|a| a.layer().is_some()) {
             found |= Capability::GrantsLayerEffect.bit();
         }
-        if face
-            .grants
-            .iter()
-            .any(|a| crate::table::is_simple(a) || crate::table::is_sacrificed(a))
-        {
+        if face.grants.iter().any(|a| {
+            crate::table::is_simple(a)
+                || crate::table::is_sacrificed(a)
+                || crate::table::is_granted_with_mana_price(a)
+        }) {
             found |= Capability::GrantsMana.bit();
         }
         for a in face.abilities.iter().chain(face.grants) {

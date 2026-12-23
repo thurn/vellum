@@ -203,6 +203,11 @@ kinds! {
         /// create one or more tokens each turn". Kept only in a game with
         /// [`Capability::FirstTokensEachTurn`].
         TokensCreated = "times tokens would have been created this turn" => None,
+        /// Which kinds of creature the player declared as attackers this turn, of those the
+        /// cards of the game ask about (`vellum_card`'s `Condition::AttackedWith`): one bit for
+        /// each filter, by the number the game's table gives it
+        /// ([`crate::trackers::Tallies::attack_filters`]).
+        AttackerKinds = "kinds of attacker declared this turn, one bit each" => None,
     }
 }
 

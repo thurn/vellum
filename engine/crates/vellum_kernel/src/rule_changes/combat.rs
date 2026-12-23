@@ -150,7 +150,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
         | Governed::SpendAsAnyColor(_)
-        | Governed::LegendRule(_) => Err(Unchecked::Rule),
+        | Governed::LegendRule(_)
+        | Governed::StationsWith { .. } => Err(Unchecked::Rule),
     }
 }
 

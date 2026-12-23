@@ -145,6 +145,10 @@ def limit_prefix(ability: Json) -> str:
     return f"{keyword} \u2014 " if keyword else ""
 
 
+#: A station symbol at the start of an Oracle paragraph, as "12+ | " (CR 722.2a). Both oracles
+#: write the ability it gives without it.
+STATION_SYMBOL: re.Pattern[str] = re.compile(r"\d+\+ \| ")
+
 #: A flavor word or ability word and its dash at the start of an Oracle paragraph, as
 #: "Search the Room — " (CR 207.2c): words without a mana symbol or colon.
 WORD_PREFIX: re.Pattern[str] = re.compile(r"[^{}:\u2014]+ \u2014 ")

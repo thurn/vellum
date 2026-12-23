@@ -5,8 +5,7 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    Ability, AbilityKind, Colors, CopyChange, Face, FaceIx, GrantIx, Modification, Supertypes,
-    Words,
+    Ability, AbilityKind, Colors, CopyChange, Face, FaceIx, GrantIx, Modification, Words,
 };
 
 pub mod additions;
@@ -16,6 +15,7 @@ mod mana_cost;
 mod meld;
 mod name;
 mod split;
+mod supertypes;
 
 use crate::event::{Listens, Replaces};
 use crate::fit::{Misfit, room};
@@ -286,8 +286,8 @@ impl<L: Layout> Copiable<L> {
     ///   instances can't be told apart ([`interchangeable`]),
     ///   wherever the first one is among the exceptions.
     /// - [`CopyChange::AddSubtype`] and [`CopyChange::AddKeywords`] add values already present.
-    /// - [`CopyChange::WithoutSupertypes`] removes supertypes the values already lack, and no
-    ///   exception adds one back.
+    /// - [`CopyChange::WithoutSupertypes`] and [`CopyChange::WithSupertypes`] say nothing new
+    ///   unless a later exception changed supertypes.
     /// - [`CopyChange::PowerToughness`], [`CopyChange::Name`] and [`CopyChange::Colors`] set a value, and the last
     ///   exception to set it wins ([CR 707.9b]): "The final set of values for that
     ///   characteristic becomes part of the copiable values of the copy." Setting it again to
@@ -305,8 +305,10 @@ impl<L: Layout> Copiable<L> {
         let grants = t.def(addition.card()).face(addition.face()).grants;
         addition.changes(t).iter().all(|change| match *change {
             CopyChange::Has(grant) => interchangeable(&grants[grant.index()]),
+            CopyChange::WithoutSupertypes(_) | CopyChange::WithSupertypes(_) => {
+                !self.changes_supertypes_after(place, t)
+            }
             CopyChange::AddSubtype(_)
-            | CopyChange::WithoutSupertypes(_)
             | CopyChange::WithoutManaCost
             | CopyChange::AddKeywords(_) => true,
             CopyChange::PowerToughness(..) | CopyChange::Name(_) => last,
@@ -437,32 +439,10 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::PowerToughness(..)
                 | CopyChange::Colors(_)
                 | CopyChange::WithoutSupertypes(_)
+                | CopyChange::WithSupertypes(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
                 | CopyChange::AddKeywords(_) => subtypes,
-            })
-    }
-
-    /// The supertypes of the face that is up without those the exceptions take away
-    /// ([CR 707.9b]): "Some copy effects modify a characteristic as part of the copying
-    /// process. The final set of values for that characteristic becomes part of the copiable
-    /// values of the copy." What layer 1 gives a copy ([`crate::State::copy_supertypes`]).
-    ///
-    /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
-    #[cold]
-    #[inline(never)]
-    pub fn excepted_supertypes(self, t: &GameTable) -> Supertypes {
-        (self.additions.iter())
-            .flat_map(|addition| addition.changes(t))
-            .fold(self.supertypes(t), |supertypes, change| match *change {
-                CopyChange::WithoutSupertypes(removed) => supertypes.minus(removed),
-                CopyChange::PowerToughness(..)
-                | CopyChange::Colors(_)
-                | CopyChange::AddSubtype(_)
-                | CopyChange::Name(_)
-                | CopyChange::Has(_)
-                | CopyChange::WithoutManaCost
-                | CopyChange::AddKeywords(_) => supertypes,
             })
     }
 
@@ -488,6 +468,7 @@ impl<L: Layout> Copiable<L> {
                         CopyChange::PowerToughness(..)
                         | CopyChange::Colors(_)
                         | CopyChange::WithoutSupertypes(_)
+                        | CopyChange::WithSupertypes(_)
                         | CopyChange::AddSubtype(_)
                         | CopyChange::Name(_)
                         | CopyChange::WithoutManaCost
@@ -730,6 +711,7 @@ impl<L: Layout> Copiable<L> {
                 | CopyChange::AddSubtype(_)
                 | CopyChange::Name(_)
                 | CopyChange::WithoutSupertypes(_)
+                | CopyChange::WithSupertypes(_)
                 | CopyChange::Has(_)
                 | CopyChange::WithoutManaCost
                 | CopyChange::AddKeywords(_) => pt,

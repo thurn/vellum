@@ -1,9 +1,8 @@
 //! Changes to the rules of the game rather than to objects' characteristics ([`RuleChange`]).
 
 use crate::ZoneSet;
-use crate::characteristics::Types;
 use crate::cost::CostKeyword;
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
@@ -24,7 +23,7 @@ pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
 pub use cause::TriggerCause;
 pub use hand_size::HandSize;
-pub use spell_cost::SpellCost;
+pub use spell_cost::{AFFINITY_FOR_ARTIFACTS, SpellCost};
 pub use when::When;
 use words::{combat_words, cost_words, library_top_words, player_words, spells};
 
@@ -435,6 +434,17 @@ pub enum Governed {
     ///
     /// [CR 510.1a]: https://yawgatog.com/resources/magic-rules/#R5101a
     AssignsCombatDamage { creatures: Objects, by: Assigns },
+    /// These creatures station permanents using their toughness rather than their power, as
+    /// [`Assigns::Toughness`] says ([CR 702.184c]): "Static abilities may modify the result of a
+    /// station ability by causing it to use a characteristic other than the tapped creature's
+    /// power to determine the number of counters placed on the permanent with the station
+    /// ability." Read for the creature a station cost tapped
+    /// as the ability resolves, from last known information if it has left. It does not change
+    /// which creatures may be tapped. Made with [`When::AsUsual`], for "you", of the creatures a
+    /// filter accepts. Tapestry Warden.
+    ///
+    /// [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
+    StationsWith { creatures: Objects, by: Assigns },
     /// Attacking and blocking with these creatures, as Pacifism's "Enchanted creature can't
     /// attack or block." and Blind-Spot Giant's "This creature can't attack or block unless you
     /// control another Giant." say. It is a restriction on attacking ([CR 508.1c]): "The active
@@ -527,6 +537,9 @@ impl Governed {
                 creatures: objects, ..
             }
             | Governed::AttackOrBlock(objects)
+            | Governed::StationsWith {
+                creatures: objects, ..
+            }
             | Governed::LegendRule(objects) => Some(objects),
             Governed::CastSpells(_)
             | Governed::SpellCap { .. }
@@ -555,14 +568,6 @@ impl Governed {
         }
     }
 }
-
-/// Affinity for artifacts ([`crate::Ability::affinity`]): "This spell costs {1} less to cast
-/// for each artifact you control."
-pub static AFFINITY_FOR_ARTIFACTS: RuleChange =
-    RuleChange::costs_less_for_each(&Amount::Count(&Objects::All {
-        zone: crate::ids::Zone::Battlefield,
-        filter: Filter::All(&[Filter::Types(Types::ARTIFACT), Filter::Whose(&Players::You)]),
-    }));
 
 /// The sources a [`Governed::ActivateAbilities`] or [`Governed::CastNamed`] names, by their
 /// names.
@@ -627,6 +632,9 @@ impl RuleChange {
             }
             (Governed::LegendRule(_), _) => {
                 "with permanents that the legend rule doesn't apply to".to_owned()
+            }
+            (Governed::StationsWith { .. }, _) => {
+                "with creatures that station permanents using their toughness".to_owned()
             }
             (Governed::BlockAnyNumber(_), _) => {
                 "with creatures that can block any number of creatures".to_owned()

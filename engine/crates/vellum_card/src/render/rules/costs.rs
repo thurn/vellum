@@ -299,6 +299,16 @@ impl Ctx {
                 "{{1}} less to {action} for each counter on {}",
                 self.objects(*objects)
             ),
+            // "This ability costs {3} less to activate if you attacked with a Spacecraft this
+            // turn.": a printed number under a condition, and nothing without it.
+            Amount::If {
+                condition,
+                then: Amount::Fixed(n),
+                otherwise: Amount::Fixed(0),
+            } => {
+                let condition = self.condition(*condition);
+                format!("{{{n}}} less to {action} if {condition}")
+            }
             other @ (Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany

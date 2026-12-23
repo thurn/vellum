@@ -40,6 +40,27 @@ impl Ctx {
         format!("{has_cast} cast {spell} this turn")
     }
 
+    /// "[You|an opponent] attacked with a [filter] this turn", "you didn't attack with a [filter]
+    /// this turn" ([`crate::Condition::AttackedWith`]).
+    pub(super) fn attacked_with(
+        &mut self,
+        players: Players,
+        filter: Filter,
+        positive: bool,
+    ) -> String {
+        let (who, _) = self.has_cast(players, positive);
+        // "No opponent attacked": the subject says the negative, as in "no opponent has cast".
+        let verb = if positive || who.starts_with("no ") {
+            "attacked"
+        } else {
+            "didn't attack"
+        };
+        let creature = self
+            .noun(filter, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        format!("{who} {verb} with {creature} this turn")
+    }
+
     /// Who cast something and the verb before "cast": "an opponent" and "has", "you" and
     /// "haven't".
     fn has_cast(&mut self, players: Players, positive: bool) -> (String, &'static str) {
