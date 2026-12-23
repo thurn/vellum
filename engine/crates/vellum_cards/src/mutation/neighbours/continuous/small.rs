@@ -2,7 +2,7 @@
 
 use vellum_card::{
     Ability, AbilitySources, Added, ChosenKind, DamageMatch, Filter, Governed, ManaChange,
-    ManaColor, PlayerRules, Recipients, Replaced, Rewrite, Tapped, Types, Zone,
+    ManaColor, PlayerRules, Recipients, Replaced, Rewrite, Tapped, TriggerCause, Types, Zone,
 };
 
 use super::{Kind, Neighbours, costs, filters, leak};
@@ -284,4 +284,22 @@ pub(super) fn chosen_kind(
         }
         _ => None,
     }
+}
+
+/// "If a triggered ability of [sources] triggers, that ability triggers an additional time":
+/// another source, or the other cause.
+pub(super) fn triggers_again(sources: Filter, cause: TriggerCause) -> Neighbours<Governed> {
+    let mut out: Neighbours<Governed> = filters(sources)
+        .into_iter()
+        .map(|(name, sources)| (name, Governed::TriggersAgain { sources, cause }))
+        .collect();
+    let cause = match cause {
+        TriggerCause::Any => TriggerCause::PermanentEntering,
+        TriggerCause::PermanentEntering => TriggerCause::Any,
+    };
+    out.push((
+        format!("cause {cause:?}"),
+        Governed::TriggersAgain { sources, cause },
+    ));
+    out
 }

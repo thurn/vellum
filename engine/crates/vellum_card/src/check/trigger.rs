@@ -72,7 +72,10 @@ pub(super) const fn check(ability: &Ability) -> Checked {
             || !matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
             || !matches!(
                 trigger.event,
-                TriggerEvent::Dies | TriggerEvent::Leaves | TriggerEvent::PutIntoGraveyard { .. }
+                TriggerEvent::Dies
+                    | TriggerEvent::DiesOrExiled
+                    | TriggerEvent::Leaves
+                    | TriggerEvent::PutIntoGraveyard { .. }
             ))
     {
         return Err(Malformed::BatchedTrigger);

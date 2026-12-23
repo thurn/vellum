@@ -313,7 +313,7 @@ fn trigger_positions(
             opening.cast(def, P0, names::GET_LOST);
             opening.aim(P0, def.name);
         }
-        TriggerEvent::Blocks
+        TriggerEvent::Blocks { .. }
             if has_effect(ability, &|e| {
                 matches!(
                     e,

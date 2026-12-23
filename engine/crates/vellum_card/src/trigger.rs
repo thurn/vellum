@@ -68,7 +68,10 @@ pub struct Trigger {
     /// triggered ability will trigger only once--the next time its trigger event
     /// occurs--unless it has a stated duration".
     pub delayed: bool,
-    /// Whether a delayed step trigger waits for the next turn's occurrence of that step.
+    /// Whether a delayed step trigger waits for the next turn's occurrence of that step, or
+    /// for [`Players::You`], for that step of its controller's next turn: the first turn of
+    /// theirs to begin after the one in which the ability was created
+    /// ([`Trigger::your_next_turn_step`]).
     pub next_turn: bool,
     /// Whether this delayed ability can trigger only in the extra turn an effect schedules.
     pub exact_turn: bool,
@@ -267,9 +270,17 @@ pub enum TriggerEvent {
     ///
     /// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
     Reflexive,
-    /// "Whenever [subject] blocks": once for each creature declared as a blocker, even if
-    /// it blocks several attackers (see CR 509.3a).
-    Blocks,
+    /// "Whenever [subject] blocks" when `what` is `None`: once for each creature declared as a
+    /// blocker, even if it blocks several attackers (see CR 509.3a). The object is the blocker.
+    /// With a filter, "blocks a [filter] creature": once for each attacking creature the filter
+    /// accepts ([CR 509.3b]): "An ability that reads “Whenever [a creature] blocks a creature,
+    /// . . .” triggers once for each attacking creature the creature with the ability blocks."
+    /// The attacker is read as blockers are declared, so one that gains or loses flying later
+    /// changes nothing. That attacker is the trigger's object ("that creature"), and the player
+    /// its controller. Skystinger's "blocks a creature with flying".
+    ///
+    /// [CR 509.3b]: https://yawgatog.com/resources/magic-rules/#R5093b
+    Blocks { what: Option<&'static Filter> },
     /// "Whenever [whose] become the monarch", "whenever [whose] take the initiative": each
     /// time a player takes the designation, even one who already held it (see CR 727.5).
     /// No subject. The player is the one who takes it.
@@ -315,9 +326,15 @@ pub enum TriggerEvent {
     ///
     /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     LeavesGraveyard,
-    /// "When [subject] dies or is put into exile." A synthetic delayed ability matches
-    /// the departure of the object it carries (see CR 701.66a). A printed ability such as
-    /// Kaya's Ghostform would need to look back at the source and its attachment.
+    /// "When [subject] dies or is put into exile": it goes from the battlefield to a graveyard
+    /// or to exile, and to no other zone. It is a leaves-the-battlefield ability, which looks
+    /// back in time ([CR 603.10a]): "Some zone-change triggers look back in time. These are
+    /// leaves-the-battlefield abilities". The object is the permanent and the player its
+    /// controller, as [`TriggerEvent::Leaves`] has them. Syr Vondam, Sunstar Exemplar's. A
+    /// delayed ability with it waits for the object it carries, as earthbend's does (see
+    /// CR 701.66a).
+    ///
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
     DiesOrExiled,
     /// "Whenever [subject] becomes blocked", an attacking creature, when `by` is `None`: once
     /// however many creatures block it ([CR 509.3c]): such an ability "generally triggers only
@@ -589,7 +606,7 @@ impl Trigger {
             && !self.delayed
     }
     /// "Whenever this blocks."
-    pub const BLOCKS: Trigger = Trigger::of(TriggerEvent::Blocks, Subject::This);
+    pub const BLOCKS: Trigger = Trigger::of(TriggerEvent::Blocks { what: None }, Subject::This);
     /// "Whenever this creature becomes blocked."
     pub const BECOMES_BLOCKED: Trigger =
         Trigger::of(TriggerEvent::BecomesBlocked { by: None }, Subject::This);

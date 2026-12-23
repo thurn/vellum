@@ -94,6 +94,11 @@ pub enum TargetedTrigger {
 /// opposing creature the filter accepts.
 #[derive(Clone, Copy, Debug)]
 pub enum BlockedTrigger {
+    /// "Blocks a [filter] creature": the blocker's side of each pair whose attacker the filter
+    /// accepts.
+    Blocks {
+        what: &'static Filter,
+    },
     BecomesBlocked {
         by: Option<&'static Filter>,
     },
@@ -111,7 +116,6 @@ pub enum EventlessTrigger {
     Miracle,
     Reflexive,
     Room,
-    DiesOrExiled,
 }
 
 /// A [`TriggerEvent`] grouped under the single [`EventKind`] that indexes it.
@@ -150,6 +154,9 @@ pub enum ClassifiedTrigger {
     },
     Dies,
     Leaves,
+    /// A permanent goes to a graveyard or to exile ([`TriggerEvent::DiesOrExiled`]). It is
+    /// indexed under departures, and the rules' matcher asks where the permanent goes.
+    DiesOrExiled,
     State(&'static Condition),
     Chapter {
         first: u8,
@@ -220,10 +227,13 @@ impl ClassifiedTrigger {
             TriggerEvent::EntersUntapped => Self::Enters(EntersTrigger::EntersUntapped),
             TriggerEvent::PlaysLand => Self::Enters(EntersTrigger::PlaysLand),
             TriggerEvent::Dies => Self::Dies,
-            TriggerEvent::DiesOrExiled => return Err(EventlessTrigger::DiesOrExiled),
+            TriggerEvent::DiesOrExiled => Self::DiesOrExiled,
             TriggerEvent::Leaves => Self::Leaves,
             TriggerEvent::Attacks => Self::Attack(AttackTrigger::Attacks),
-            TriggerEvent::Blocks => Self::Block,
+            TriggerEvent::Blocks { what: None } => Self::Block,
+            TriggerEvent::Blocks { what: Some(what) } => {
+                Self::Blocked(BlockedTrigger::Blocks { what })
+            }
             TriggerEvent::AbilityTriggers {
                 cause: vellum_card::Cause::Attacking,
             } => Self::Attack(AttackTrigger::AbilityTriggers),
@@ -330,7 +340,7 @@ impl ClassifiedTrigger {
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
             Self::CombatDamageBatch => EventKind::CombatDamageBatch,
             Self::Dies => EventKind::Dies,
-            Self::Leaves => EventKind::Leaves,
+            Self::Leaves | Self::DiesOrExiled => EventKind::Leaves,
             Self::State(_) => EventKind::State,
             Self::Chapter { .. } => EventKind::Chapter,
             Self::Blocked(_) => EventKind::Blocked,

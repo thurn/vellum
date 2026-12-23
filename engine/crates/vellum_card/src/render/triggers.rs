@@ -208,7 +208,7 @@ impl Ctx {
             | TriggerEvent::DiesOrExiled
             | TriggerEvent::Leaves
             | TriggerEvent::Attacks
-            | TriggerEvent::Blocks
+            | TriggerEvent::Blocks { .. }
             | TriggerEvent::BecomesTarget
             | TriggerEvent::BecomesTargetOfSpell
             | TriggerEvent::BecomesTargetOfSpellOrAbility
@@ -495,7 +495,7 @@ impl Ctx {
                         | TriggerEvent::AttacksWith(_)
                         | TriggerEvent::AttacksWithOther(_)
                         | TriggerEvent::AttacksAndIsntBlocked
-                        | TriggerEvent::Blocks
+                        | TriggerEvent::Blocks { .. }
                         | TriggerEvent::DealsDamage { .. }
                         | TriggerEvent::BecomesTargetOfSpell
                         | TriggerEvent::BecomesTargetOfSpellOrAbility
@@ -619,7 +619,7 @@ impl Ctx {
             | TriggerEvent::AttacksWith(_)
             | TriggerEvent::AttacksWithOther(_)
             | TriggerEvent::AttacksAndIsntBlocked
-            | TriggerEvent::Blocks
+            | TriggerEvent::Blocks { .. }
             | TriggerEvent::Mutates
             | TriggerEvent::PlayerAttacks(_)
             | TriggerEvent::TurnedFaceUp
@@ -710,6 +710,7 @@ impl Ctx {
             }
             TriggerEvent::Dies if trigger.batched => "die".to_owned(),
             TriggerEvent::Dies => "dies".to_owned(),
+            TriggerEvent::DiesOrExiled if trigger.batched => "die or are put into exile".to_owned(),
             TriggerEvent::DiesOrExiled => "dies or is put into exile".to_owned(),
             TriggerEvent::Leaves if trigger.batched => "leave the battlefield".to_owned(),
             TriggerEvent::Leaves => "leaves the battlefield".to_owned(),
@@ -725,7 +726,8 @@ impl Ctx {
             TriggerEvent::AttacksWith(declared) => Self::attacks_with_verb(declared),
             TriggerEvent::AttacksWithOther(filter) => self.attacks_with_other_verb(filter),
             TriggerEvent::AttacksAndIsntBlocked => "attacks and isn't blocked".to_owned(),
-            TriggerEvent::Blocks => "blocks".to_owned(),
+            TriggerEvent::Blocks { what: Some(what) } => self.blocks_what(what),
+            TriggerEvent::Blocks { what: None } => "blocks".to_owned(),
             TriggerEvent::BecomesBlocked { by } => self.blocked_by("becomes blocked", by),
             TriggerEvent::BlocksOrBecomesBlocked { by } => {
                 self.blocked_by("blocks or becomes blocked", by)

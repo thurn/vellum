@@ -542,7 +542,8 @@ fn references(which: Objects) -> Neighbours<Objects> {
             }
             out
         }
-        Objects::LastOfThose => vec![named(Objects::Those)],
+        // What the last instruction acted on, and not what the destroying did.
+        Objects::DestroyedBySpell | Objects::LastOfThose => vec![named(Objects::Those)],
         // If the ability carries its own source, naming the source changes
         // nothing. Name the object it is attached to instead.
         Objects::Carried | Objects::CarriedYouControl if CARRIES_SOURCE.get() => {

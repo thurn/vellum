@@ -50,7 +50,7 @@ pub(crate) use counters::{Placement, match_apart, match_batched_counters};
 pub(crate) use exploits::exploited;
 use fires::fires;
 pub(crate) use look_back::match_look_back;
-use look_back::{keep_last_known, look_back, look_back_kinds};
+use look_back::{Departure, keep_last_known, look_back, look_back_kinds};
 pub(crate) use mana::tapped_for_mana;
 pub(crate) use secondary::life_lost;
 pub(crate) use state::match_states;
@@ -507,7 +507,11 @@ pub(super) fn fire_through<L: Layout>(
             let again = if once {
                 0
             } else {
-                times::additional(s, t, &of)
+                // A land played enters too, but "whenever a player plays a land" is caused by
+                // the playing.
+                let entering = matches!(e, MatchedEvent::Enters { .. })
+                    && trigger.event != TriggerEvent::PlaysLand;
+                times::additional(s, t, &of, entering)
             };
             if L::Batch::SUPPORTED && t.batches() {
                 let Some(mut batch) = times::batch(s, t, trigger, of.source, e) else {
@@ -576,7 +580,7 @@ pub(crate) fn enqueue<L: Layout>(
     let again = if a.is_once_each_turn() {
         0
     } else {
-        times::additional(s, t, &pending.of)
+        times::additional(s, t, &pending.of, false)
     };
     for _ in 0..=again {
         queue(s, t, pending)?;

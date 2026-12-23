@@ -14,6 +14,7 @@ mod ability_sources;
 mod another_cost;
 mod assigns;
 mod blocked_by;
+mod cause;
 mod hand_size;
 mod spell_cost;
 mod when;
@@ -21,10 +22,11 @@ mod words;
 pub use ability_sources::AbilitySources;
 pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
+pub use cause::TriggerCause;
 pub use hand_size::HandSize;
 pub use spell_cost::SpellCost;
 pub use when::When;
-use words::{combat_words, cost_words, player_words, spells};
+use words::{combat_words, cost_words, library_top_words, player_words, spells};
 
 /// A change to a rule of the game rather than to an object's characteristics
 /// ([CR 613.11](https://yawgatog.com/resources/magic-rules/#R61311)): "Some continuous
@@ -466,10 +468,15 @@ pub enum Governed {
     /// permanent that says it, who must control the triggered ability too. Each permanent that
     /// says it adds one, so two make an ability trigger three times. A delayed triggered
     /// ability is not one its source has, so it is left alone. Made with [`When::AsUsual`] for
-    /// "you", as Katara, the Fearless says it.
+    /// "you", as Katara, the Fearless says it. `cause` says which triggers it is about: any, or
+    /// those a permanent entering the battlefield caused ([`TriggerCause`]), as Starfield
+    /// Vocalist says.
     ///
     /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
-    TriggersAgain { sources: Filter },
+    TriggersAgain {
+        sources: Filter,
+        cause: TriggerCause,
+    },
     /// "You may cast cards exiled with this creature": a permission to cast each card its linked
     /// abilities exiled ([CR 607.2a]), for as long as the card stays in exile, this permanent
     /// stays on the battlefield and the static ability's condition holds ([CR 601.3]): "A player
@@ -758,17 +765,7 @@ impl RuleChange {
                     pay_life,
                 },
                 _,
-            ) => {
-                format!(
-                    "able to cast {} from the top of their library{}",
-                    spells(filter),
-                    if pay_life {
-                        " for life equal to their mana values"
-                    } else {
-                        ""
-                    }
-                )
-            }
+            ) => library_top_words(filter, pay_life),
             (Governed::UntapDuringUntapStepOf { .. }, _) => {
                 "with permanents that untap during other players' untap steps".to_owned()
             }

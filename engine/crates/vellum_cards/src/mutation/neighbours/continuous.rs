@@ -23,7 +23,7 @@ use modifications::modifications_of;
 use same::{loses_what_it_cant_have, only_adds_noncreatures};
 use small::{
     activate_abilities, lands_from_the_other_zone, player_rule_neighbours, skipped_steps,
-    zone_governed,
+    triggers_again, zone_governed,
 };
 use spells::{
     ability_cost_neighbours, alternative_cost_neighbours, spell_cap_neighbours,
@@ -687,10 +687,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             change,
             nth,
         } => spell_cost_neighbours(spells, change, nth),
-        G::TriggersAgain { sources } => filters(sources)
-            .into_iter()
-            .map(|(name, sources)| (name, G::TriggersAgain { sources }))
-            .collect(),
+        G::TriggersAgain { sources, cause } => triggers_again(sources, cause),
         G::CastExiledWithThis { flash, any_mana } => vec![
             (
                 format!("flash {}", !flash),

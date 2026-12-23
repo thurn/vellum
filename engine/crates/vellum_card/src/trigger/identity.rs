@@ -46,6 +46,9 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::State(a) => {
                 matches!(other, TriggerEvent::State(b) if std::ptr::eq(*a, *b))
             }
+            TriggerEvent::Blocks { what: a } => {
+                matches!(other, TriggerEvent::Blocks { what: b } if a == b)
+            }
             TriggerEvent::BecomesBlocked { by: a } => {
                 matches!(other, TriggerEvent::BecomesBlocked { by: b } if a == b)
             }
@@ -71,7 +74,6 @@ impl PartialEq for TriggerEvent {
             | TriggerEvent::DiesOrExiled
             | TriggerEvent::Leaves
             | TriggerEvent::Attacks
-            | TriggerEvent::Blocks
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
@@ -133,7 +135,9 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::Room(room) => room.name.hash(h),
             TriggerEvent::Chapter { first, last } => (first, last).hash(h),
             TriggerEvent::PutIntoGraveyard { from } => from.hash(h),
-            TriggerEvent::BecomesBlocked { by } | TriggerEvent::BlocksOrBecomesBlocked { by } => {
+            TriggerEvent::Blocks { what: by }
+            | TriggerEvent::BecomesBlocked { by }
+            | TriggerEvent::BlocksOrBecomesBlocked { by } => {
                 by.hash(h);
             }
             TriggerEvent::LastCounterRemoved(kind) => kind.hash(h),
@@ -148,7 +152,6 @@ impl std::hash::Hash for TriggerEvent {
             | TriggerEvent::DiesOrExiled
             | TriggerEvent::Leaves
             | TriggerEvent::Attacks
-            | TriggerEvent::Blocks
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife

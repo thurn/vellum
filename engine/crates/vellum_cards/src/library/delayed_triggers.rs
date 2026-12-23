@@ -6,8 +6,10 @@ use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
+use crate::tokens::LANDER_TOKEN;
 use crate::{names, props};
 
+const LANDSEEKER: &str = names::KAV_LANDSEEKER;
 const TEFERI: &str = names::TEFERI_HERO_OF_DOMINARIA;
 
 /// A delayed ability an effect made triggers once
@@ -142,10 +144,84 @@ pub const RETURN_TO_OWNER: &[Scenario] =
             ]),
     ];
 
+/// "At the beginning of the end step on your next turn, sacrifice that token." The ability
+/// waits through this turn and the other player's, and does nothing to a token that has left
+/// ([CR 603.7c]).
+///
+/// [CR 603.7c]: https://yawgatog.com/resources/magic-rules/#R6037c
+const YOUR_NEXT_TURN: &[Scenario] = &[
+    Scenario::new("a delayed sacrifice waits for the end step of its controller's next turn")
+        .battlefield(P0, &[names::MOUNTAIN; 4])
+        .hand(P0, &[LANDSEEKER])
+        .library(P0, &[names::MOUNTAIN; 3])
+        .library(P1, &[names::MOUNTAIN; 3])
+        .actions(&[
+            ME.casts(LANDSEEKER),
+            Resolve,
+            Resolve,
+            ME.controls(LANDER_TOKEN, 1),
+            advance_to(1, TurnStep::End),
+            stack(0),
+            advance_to(2, TurnStep::End),
+            stack(0),
+            ME.controls(LANDER_TOKEN, 1),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(3, TurnStep::End),
+            stack(1),
+            Resolve,
+            ME.controls(LANDER_TOKEN, 0),
+        ]),
+    Scenario::new("an extra turn is its controller's next turn")
+        .interaction(&[names::TIME_WARP])
+        .battlefield(P0, &[names::MOUNTAIN; 4])
+        .permanents(P0, &[Permanent::new(names::ISLAND); 5])
+        .hand(P0, &[LANDSEEKER, names::TIME_WARP])
+        .library(P0, &[names::MOUNTAIN; 3])
+        .actions(&[
+            ME.casts(LANDSEEKER),
+            Resolve,
+            Resolve,
+            ME.casts(names::TIME_WARP),
+            ME.targets_player(ME),
+            Resolve,
+            advance_to(2, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(2, TurnStep::End),
+            stack(1),
+            Resolve,
+            ME.controls(LANDER_TOKEN, 0),
+        ]),
+    Scenario::new("a delayed sacrifice of a token that has left does nothing")
+        .battlefield(P0, &[names::MOUNTAIN; 6])
+        .hand(P0, &[LANDSEEKER])
+        .library(P0, &[names::MOUNTAIN; 4])
+        .library(P1, &[names::MOUNTAIN; 3])
+        .actions(&[
+            ME.casts(LANDSEEKER),
+            Resolve,
+            Resolve,
+            ME.activates(LANDER_TOKEN, 0),
+            Resolve,
+            ME.picks_up_to(names::MOUNTAIN),
+            ME.controls(LANDER_TOKEN, 0),
+            advance_to(3, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.done_attacking(),
+            advance_to(3, TurnStep::End),
+            stack(1),
+            Resolve,
+            ME.controls(LANDSEEKER, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::TEFERI_HERO_OF_DOMINARIA, SCENARIOS),
     (names::MANA_DRAIN, NEXT_MAIN_PHASE),
     (names::FLICKERWISP, RETURN_TO_OWNER),
+    (LANDSEEKER, YOUR_NEXT_TURN),
 ];

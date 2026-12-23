@@ -228,12 +228,16 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
             }
             recipes
         }
-        TriggerEvent::Dies | TriggerEvent::Leaves if matches!(event.subject, Subject::This) => {
+        TriggerEvent::Dies | TriggerEvent::DiesOrExiled | TriggerEvent::Leaves
+            if matches!(event.subject, Subject::This) =>
+        {
             vec![Recipe::RemoveSource, Recipe::Destroy(P1)]
         }
-        TriggerEvent::Dies | TriggerEvent::Leaves => on(event, |player| {
-            Recipe::Destroy(if player == P0 { P1 } else { P0 })
-        }),
+        TriggerEvent::Dies | TriggerEvent::DiesOrExiled | TriggerEvent::Leaves => {
+            on(event, |player| {
+                Recipe::Destroy(if player == P0 { P1 } else { P0 })
+            })
+        }
         // Attacking taps the attacker, and the untap step untaps the source tapped before it.
         // An attack is also what "attacks and isn't blocked" needs, which a branch with a
         // blocker available leaves unblocked: two blockers would only ask how the attacker
@@ -246,7 +250,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::AttacksAndIsntBlocked
         | TriggerEvent::BecomesTapped => on(event, Recipe::Attack),
         TriggerEvent::BecomesUntapped => vec![Recipe::BeginTurnWithTappedSource],
-        TriggerEvent::Blocks => vec![Recipe::Attack(P1)],
+        TriggerEvent::Blocks { .. } => vec![Recipe::Attack(P1)],
         // Two possible blockers, so a branch blocks with both and shows once-per-creature
         // apart from once-per-blocker.
         TriggerEvent::BecomesBlocked { .. } => vec![Recipe::AttackIntoBlockers],
@@ -341,7 +345,6 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         // another card.
         TriggerEvent::LosesLife
         | TriggerEvent::LeavesGraveyard
-        | TriggerEvent::DiesOrExiled
         | TriggerEvent::BecomesMonstrous
         | TriggerEvent::TurnedFaceUp
         | TriggerEvent::Transforms

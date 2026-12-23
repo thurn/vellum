@@ -62,6 +62,14 @@ impl Ctx {
         }
     }
 
+    /// "blocks a creature with flying": the filter an attacker it blocks must pass.
+    pub(super) fn blocks_what(&mut self, what: &crate::Filter) -> String {
+        let creature = self
+            .noun(*what, Kind::Permanent)
+            .indefinite(Kind::Permanent);
+        format!("blocks {creature}")
+    }
+
     /// A card arriving in or leaving a graveyard: "when this card is put into your graveyard
     /// from your library", "whenever an instant or sorcery card leaves your graveyard".
     pub(super) fn graveyard_trigger_text(&mut self, trigger: &Trigger) -> String {
@@ -178,6 +186,9 @@ impl Ctx {
     pub(super) fn whose_step(&mut self, trigger: &Trigger, step: &str) -> String {
         if trigger.exact_turn {
             return format!("that turn's {step}");
+        }
+        if trigger.next_turn && trigger.whose == Players::You {
+            return format!("the {step} on your next turn");
         }
         if trigger.next_turn {
             return format!("the next turn's {step}");

@@ -223,6 +223,7 @@ impl Scope<'_> {
             | Objects::Each
             | Objects::LastOfThose
             | Objects::Sacrificed
+            | Objects::DestroyedBySpell
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -451,6 +452,7 @@ impl Scope<'_> {
             | Objects::Those
             | Objects::LastOfThose
             | Objects::Sacrificed
+            | Objects::DestroyedBySpell
             | Objects::Paid(_)
             | Objects::ExiledWithThis
             | Objects::Pair

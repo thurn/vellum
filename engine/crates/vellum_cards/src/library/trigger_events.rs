@@ -7,11 +7,14 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::names::{
     BALDUVIAN_BEARS as BEARS, BITTER_WORK, BURRENTON_SHIELD_BEARERS as SHIELDS, CRAW_WURM,
-    DARK_RITUAL, EPHEMERATE, FATAL_FISSURE, FIRE_LORD_AZULA as AZULA, FIRE_LORD_ZUKO as ZUKO,
-    FIRE_SAGES, FIREBENDER_ASCENSION as ASCENSION, INKLING_SUMMONING as LESSON, ISLAND,
-    JEONG_JEONG_THE_DESERTER as JEONG, LIGHTNING_BOLT as BOLT, MOMENTARY_BLINK as BLINK, MOUNTAIN,
-    PLAINS, SWAMP, UNSUMMON,
+    DARK_RITUAL, DEATH_WARD, EPHEMERATE, FATAL_FISSURE, FIRE_LORD_AZULA as AZULA,
+    FIRE_LORD_ZUKO as ZUKO, FIRE_SAGES, FIREBENDER_ASCENSION as ASCENSION,
+    INKLING_SUMMONING as LESSON, ISLAND, JEONG_JEONG_THE_DESERTER as JEONG, LIGHTNING_BOLT as BOLT,
+    MOMENTARY_BLINK as BLINK, MOUNTAIN, PLAINS, SWAMP, SWORDS_TO_PLOWSHARES as SWORDS,
+    SYR_VONDAM_SUNSTAR_EXEMPLAR, UNSUMMON, WRATH_OF_GOD as WRATH,
 };
+
+const VONDAM: &str = SYR_VONDAM_SUNSTAR_EXEMPLAR;
 
 const DEATH: &[Scenario] =
     &[
@@ -244,6 +247,133 @@ const PLAYER: &[Scenario] = &[
         ]),
 ];
 
+/// "Dies or is put into exile" ([CR 603.10a]): a departure to a graveyard or to exile, and to no
+/// other zone, matched as the permanent last was on the battlefield. "While its power is 4 or
+/// greater" is asked then too, and never again.
+///
+/// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+const DIES_OR_EXILED: &[Scenario] = &[
+    Scenario::new(
+        "A creature that dies and one that is exiled each trigger, and one returned does not",
+    )
+    .interaction(&[BOLT, SWORDS, UNSUMMON])
+    .battlefield(P0, &[VONDAM, BEARS, BEARS, BEARS, MOUNTAIN, PLAINS, ISLAND])
+    .hand(P0, &[BOLT, SWORDS, UNSUMMON])
+    .actions(&[
+        ME.casts(BOLT),
+        ME.targets(BEARS),
+        Resolve,
+        stack(1),
+        Resolve,
+        ME.pt(VONDAM, 3, 3),
+        ME.life(21),
+        ME.casts(SWORDS),
+        ME.targets(BEARS),
+        Resolve,
+        stack(1),
+        Resolve,
+        ME.pt(VONDAM, 4, 4),
+        // Swords to Plowshares gives 2 life too.
+        ME.life(24),
+        ME.casts(UNSUMMON),
+        ME.targets(BEARS),
+        Resolve,
+        stack(0),
+        ME.life(24),
+    ]),
+    Scenario::new("Another creature's death is not its own, whatever its power")
+        .interaction(&[BOLT])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(VONDAM).counters(CounterKind::PlusOne, 2),
+                Permanent::new(BEARS),
+                Permanent::new(MOUNTAIN),
+            ],
+        )
+        .battlefield(P1, &[ASCENSION])
+        .hand(P0, &[BOLT])
+        .actions(&[
+            ME.casts(BOLT),
+            ME.targets(BEARS),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.pt(VONDAM, 5, 5),
+            THEM.controls(ASCENSION, 1),
+        ]),
+    Scenario::new("What it destroys can regenerate")
+        .interaction(&[SWORDS, DEATH_WARD])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(VONDAM).counters(CounterKind::PlusOne, 2),
+                Permanent::new(PLAINS),
+                Permanent::new(PLAINS),
+            ],
+        )
+        .battlefield(P1, &[CRAW_WURM, PLAINS])
+        // The second instant keeps its owner choosing while an ability is on the stack.
+        .hand(P0, &[SWORDS, SWORDS])
+        .hand(P1, &[DEATH_WARD])
+        .actions(&[
+            ME.casts(SWORDS),
+            ME.targets(VONDAM),
+            Resolve,
+            ME.target_count(1),
+            ME.passes(),
+            THEM.casts(DEATH_WARD),
+            Resolve,
+            Resolve,
+            THEM.controls(CRAW_WURM, 1),
+            THEM.tapped(CRAW_WURM, 1),
+        ]),
+    Scenario::new("Exiled with power 4, it triggers and destroys a permanent")
+        .interaction(&[SWORDS])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(VONDAM).counters(CounterKind::PlusOne, 2),
+                Permanent::new(PLAINS),
+            ],
+        )
+        .battlefield(P1, &[CRAW_WURM])
+        .hand(P0, &[SWORDS])
+        .actions(&[
+            ME.casts(SWORDS),
+            ME.targets(VONDAM),
+            Resolve,
+            ME.target_count(1),
+            stack(1),
+            Resolve,
+            THEM.has(Zone::Graveyard, CRAW_WURM, 1),
+            ME.has(Zone::Exile, VONDAM, 1),
+        ]),
+    Scenario::new("Creatures that die at once see each other, and power 3 destroys nothing")
+        .interaction(&[WRATH])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(VONDAM).counters(CounterKind::PlusOne, 1),
+                Permanent::new(BEARS),
+                Permanent::new(PLAINS),
+                Permanent::new(PLAINS),
+                Permanent::new(PLAINS),
+                Permanent::new(PLAINS),
+            ],
+        )
+        .battlefield(P1, &[ASCENSION])
+        .hand(P0, &[WRATH])
+        .actions(&[
+            ME.casts(WRATH),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.life(21),
+            THEM.controls(ASCENSION, 1),
+        ]),
+];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (FATAL_FISSURE, DEATH),
     (JEONG, NEXT),
@@ -251,4 +381,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ZUKO, FROM_EXILE),
     (ASCENSION, CAUSE),
     (BITTER_WORK, PLAYER),
+    (VONDAM, DIES_OR_EXILED),
 ];

@@ -107,11 +107,7 @@ pub(super) fn trigger_player(trigger: &Trigger, zones: ZoneSet) -> Option<Player
         match trigger.event {
             // These fire directly. In particular, exploited matches the exploiting object
             // and records the controller of the exploit ability without testing whose.
-            Event::Exploits
-            | Event::Miracle
-            | Event::Room(_)
-            | Event::Reflexive
-            | Event::DiesOrExiled => return None,
+            Event::Exploits | Event::Miracle | Event::Room(_) | Event::Reflexive => return None,
             // attack_trigger checks only MostLife, which a delayed listener cannot name.
             Event::Attacks => return (!trigger.delayed).then_some(MostLife),
             _ if listens_to(&trigger.whose(You), zones) == Err(Unmatched::Whose) => return None,

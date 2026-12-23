@@ -20,7 +20,7 @@ impl Ctx {
         let (
             &Effect::Choose {
                 player,
-                among: Objects::Matching(set, filter),
+                among: among @ Objects::Matching(set, filter),
                 optional,
                 hidden: false,
                 ..
@@ -38,6 +38,23 @@ impl Ctx {
         else {
             return None;
         };
+        // "Return a creature card put into a graveyard this way to the battlefield under your
+        // control" (Zero Point Ballad): a card that was on the battlefield returns there.
+        if *set == Objects::DestroyedBySpell && counters.is_none() {
+            let tapped = if tapped { " tapped" } else { "" };
+            let control = match under {
+                Some(Players::You) => " under your control",
+                _ => "",
+            };
+            self.may |= optional;
+            self.discarded = None;
+            self.those_named = None;
+            self.plural = false;
+            return Some(self.clause(player, ("return", "returns"), |c| {
+                let card = c.one_of(among);
+                format!("{card} to the battlefield{tapped}{control}")
+            }));
+        }
         // "Put a creature card exiled with this creature onto the battlefield under your
         // control" (Emperor of Bones): the pick is among the cards this object exiled, which
         // the text says as a phrase on the noun, not as "from among".

@@ -143,7 +143,7 @@ fn match_leaving_triggers<L: Layout>(
                             l.trigger,
                             AbilityRef { ability, ..of },
                             &words,
-                            object,
+                            Departure { object, to },
                             false,
                         )?;
                     }
@@ -195,6 +195,7 @@ fn match_batched_leaving<L: Layout>(
                 let player = s.controller(slot);
                 let object = s.object_ref(slot);
                 if !look_back_kinds(to, reason).any(|happened| happened == kind)
+                    || !goes_there(trigger, to)
                     || !crate::filter::is_for(&trigger.whose, player, controller)
                     || !subject.matches(object, || {
                         words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
@@ -441,6 +442,21 @@ pub(super) fn look_back_kinds(to: Zone, reason: Reason) -> impl Iterator<Item = 
     .filter_map(|(kind, happened)| happened.then_some(kind))
 }
 
+/// A permanent about to leave the battlefield, and the zone it goes to.
+#[derive(Clone, Copy)]
+pub(super) struct Departure<L: Layout> {
+    pub(super) object: ObjectRef<L>,
+    pub(super) to: Zone,
+}
+
+/// Whether a permanent that leaves for `to` is one `trigger`, matched as it leaves, is about: "dies
+/// or is put into exile" is indexed with the departures and hears only two of them.
+#[inline]
+fn goes_there(trigger: &Trigger, to: Zone) -> bool {
+    !matches!(trigger.event, TriggerEvent::DiesOrExiled)
+        || matches!(to, Zone::Graveyard | Zone::Exile)
+}
+
 /// Records the ability `of`, which looks back in time, if `left`, a permanent about to leave
 /// the battlefield, is its trigger's subject as it is now ([`MatchSubject`]; see CR 603.10a). `words`
 /// are those of its source. The trigger carries the permanent and the player who controls it,
@@ -455,7 +471,7 @@ pub(super) fn look_back<L: Layout>(
     trigger: &Trigger,
     mut of: AbilityRef<L, TriggeredAbility>,
     words: &Words,
-    left: ObjectRef<L>,
+    Departure { object: left, to }: Departure<L>,
     granted: bool,
 ) -> Result<(), Full> {
     // An exploit trigger is indexed under the sacrifice event too, but matches through
@@ -466,7 +482,7 @@ pub(super) fn look_back<L: Layout>(
             s.controller(left.slot),
             of.controller.seat(),
         );
-    if trigger.event == TriggerEvent::Exploits || !sacrificer_heard {
+    if trigger.event == TriggerEvent::Exploits || !sacrificer_heard || !goes_there(trigger, to) {
         return Ok(());
     }
     let subject = MatchSubject {

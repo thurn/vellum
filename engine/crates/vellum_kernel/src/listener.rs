@@ -106,7 +106,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         && !(trigger.delayed
             && !trigger.exact_turn
             && matches!(trigger.event, TriggerEvent::Step(_))
-            && trigger.whose == Players::EachPlayer)
+            && matches!(trigger.whose, Players::EachPlayer | Players::You))
     {
         return Err(Unmatched::Delayed);
     }
@@ -130,11 +130,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // A reflexive ability waits for no event: the instruction that names it makes it
         // trigger (see CR 603.12), so no object listens for it.
         Err(EventlessTrigger::Reflexive) if trigger.delayed => return Ok(None),
-        // The synthetic departure matches its carried object in `fire_on_leaving`.
-        // Printed abilities would need a look-back matcher for their battlefield subject.
-        Err(EventlessTrigger::Reflexive | EventlessTrigger::DiesOrExiled) => {
-            return Err(Unmatched::Delayed);
-        }
+        Err(EventlessTrigger::Reflexive) => return Err(Unmatched::Delayed),
         // A room ability waits for no event: venturing moves the venture marker into its room
         // and makes it trigger (see CR 309.4c), so no object listens for it.
         Err(EventlessTrigger::Room) => return Ok(None),
@@ -148,7 +144,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Untapped
         // Each blocking pair is an event of its own, so a filter may say which attacker.
         | ClassifiedTrigger::Blocked(_) => (About::Either, false),
-        ClassifiedTrigger::Dies | ClassifiedTrigger::Leaves => (About::Either, trigger.batched),
+        ClassifiedTrigger::Dies | ClassifiedTrigger::Leaves | ClassifiedTrigger::DiesOrExiled => {
+            (About::Either, trigger.batched)
+        },
         ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),
         ClassifiedTrigger::Attack(AttackTrigger::Attacks)
         | ClassifiedTrigger::Block
@@ -338,7 +336,13 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         EventKind::Dies | EventKind::Leaves if matches!(trigger.subject, Subject::Carried(_)) => {
             Ok(None)
         }
-        EventKind::Leaves if once && matches!(trigger.subject, Subject::This) => Ok(None),
+        EventKind::Leaves
+            if once
+                && trigger.event == TriggerEvent::Leaves
+                && matches!(trigger.subject, Subject::This) =>
+        {
+            Ok(None)
+        }
         // "Whenever a creature dies this turn": offered each permanent as it leaves, before it
         // moves (see CR 603.10a).
         EventKind::Dies | EventKind::Leaves

@@ -225,3 +225,16 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::InZone(_) => "some spells",
     }
 }
+
+/// "Able to cast [spells] from the top of their library", which may cost life instead of mana.
+pub(super) fn library_top_words(filter: Filter, pay_life: bool) -> String {
+    let price = if pay_life {
+        " for life equal to their mana values"
+    } else {
+        ""
+    };
+    format!(
+        "able to cast {} from the top of their library{price}",
+        spells(filter)
+    )
+}

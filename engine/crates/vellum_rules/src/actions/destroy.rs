@@ -13,6 +13,7 @@ use crate::layout::Layout;
 use crate::replacement;
 use crate::replacement::event::{self, Entry, Reason};
 use crate::state::{State, Zone};
+use crate::table::Capability;
 
 /// Destroys a permanent ([CR 701.8a](https://yawgatog.com/resources/magic-rules/#R7018a)):
 /// "To destroy a permanent, move it from the battlefield to its owner's graveyard." One that
@@ -80,5 +81,8 @@ pub(crate) fn instruction<L: Layout>(
     run.remember(permanents.slots())?;
     let found = run.with_piles(permanents.slots());
     destroy_all(run.game(), permanents, regeneration)?;
+    if run.game().table.can(Capability::ReadsDestroyed) {
+        run.keep_destroyed(found);
+    }
     Ok(run.left_the_battlefield(found))
 }

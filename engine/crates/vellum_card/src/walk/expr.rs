@@ -84,6 +84,7 @@ impl Objects {
             | Objects::Each
             | Objects::LastOfThose
             | Objects::Sacrificed
+            | Objects::DestroyedBySpell
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

@@ -6,7 +6,7 @@ use vellum_cards::names::{
     BARTER_IN_BLOOD, COLDSTEEL_HEART, CONVINCING_MIRAGE, EARTH_KINGDOM_SOLDIER,
     FERTILE_IMAGINATION, FOREST, FURY, GLIMMER_LENS, GRIZZLY_BEARS, HEI_BAI_SPIRIT_OF_BALANCE,
     ISLAND, JOO_DEE_ONE_OF_MANY, MOUNTAIN, MULTIVERSAL_PASSAGE, NYXATHID, ORNITHOPTER, PLAINS,
-    STUFFY_DOLL, SWAMP, TRINKET_MAGE, WETLAND_SAMBAR,
+    STUFFY_DOLL, SWAMP, TRINKET_MAGE, WETLAND_SAMBAR, ZERO_POINT_BALLAD,
 };
 use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario};
 use vellum_session::prompt::{ButtonId, Click, Purpose, ShapeBody};
@@ -231,4 +231,25 @@ fn a_target_prompt_says_any_number_only_without_a_printed_limit() {
         }
         assert_eq!(english(&play.decision().prompt.title), title);
     }
+}
+
+/// Two creature cards were destroyed, so one is picked from a tray whose title says what becomes
+/// of it.
+#[test]
+fn a_pick_among_destroyed_cards_says_where_the_card_goes() {
+    const BALLAD: Scenario = Scenario::new("return a destroyed card")
+        .battlefield(P0, &[SWAMP; 7])
+        .hand(P0, &[ZERO_POINT_BALLAD])
+        .battlefield(P1, &[GRIZZLY_BEARS, WETLAND_SAMBAR]);
+    let mut play = cast(&BALLAD);
+    while !play.decision().prompt.is(Purpose::Choose) {
+        play.choose(|c| matches!(c, Candidate::Number { n: 6 } | Candidate::Pass));
+    }
+    let prompt = &play.decision().prompt;
+    assert!(prompt.is(Purpose::Choose));
+    assert_eq!(
+        english(&prompt.title),
+        "Return a creature card to the battlefield."
+    );
+    assert!(play.prompt().contains("tray"), "{}", play.prompt());
 }

@@ -14,6 +14,9 @@ const WATERSKIN: &str = names::BENDERS_WATERSKIN;
 const BUMI: &str = names::BUMI_UNLEASHED;
 const MOMO: &str = names::MOMO_FRIENDLY_FLIER;
 const KATARA: &str = names::KATARA_THE_FEARLESS;
+const VOCALIST: &str = names::STARFIELD_VOCALIST;
+const WARDEN: &str = names::SOUL_WARDEN;
+const PRIDEMATE: &str = names::AJANIS_PRIDEMATE;
 const SERPENT: &str = names::SERPENT_OF_THE_PASS;
 const AZULA: &str = names::AZULA_CUNNING_USURPER;
 const WEFTWALKING: &str = names::WEFTWALKING;
@@ -185,6 +188,19 @@ pub const TRIGGERS_AGAIN: &[Scenario] = &[
             Resolve,
             ME.controls(ALLY, 2),
         ]),
+    Scenario::new("an Ally's dies ability triggers twice too")
+        .interaction(&[names::PRETENDING_POXBEARERS, names::LIGHTNING_BOLT])
+        .battlefield(P0, &[KATARA, names::PRETENDING_POXBEARERS, names::MOUNTAIN])
+        .hand(P0, &[names::LIGHTNING_BOLT])
+        .actions(&[
+            ME.casts(names::LIGHTNING_BOLT),
+            ME.targets(names::PRETENDING_POXBEARERS),
+            Resolve,
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.controls(ALLY, 2),
+        ]),
     Scenario::new("an opponent's Ally triggers once")
         .interaction(&[REINFORCEMENTS])
         .at(1, P1, TurnStep::PrecombatMain)
@@ -197,6 +213,74 @@ pub const TRIGGERS_AGAIN: &[Scenario] = &[
             stack(1),
             Resolve,
             THEM.controls(ALLY, 1),
+        ]),
+];
+
+/// "If a permanent entering the battlefield causes a triggered ability of a permanent you control
+/// to trigger, that ability triggers an additional time." ([CR 603.2d]). Any player's permanent
+/// entering counts, and a trigger with another cause triggers once.
+///
+/// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
+pub const ENTERING_TRIGGERS_AGAIN: &[Scenario] = &[
+    Scenario::new("an opponent's creature entering triggers an ability twice")
+        .interaction(&[WARDEN])
+        .at(1, P1, TurnStep::PrecombatMain)
+        .battlefield(P0, &[VOCALIST, WARDEN])
+        .battlefield(P1, &[WARDEN, names::FOREST, names::FOREST])
+        .hand(P1, &[GREEN])
+        .actions(&[
+            THEM.casts(GREEN),
+            Resolve,
+            stack(3),
+            Resolve,
+            Resolve,
+            Resolve,
+            ME.life(22),
+            THEM.life(21),
+        ]),
+    Scenario::new("each permanent that says so adds one trigger")
+        .interaction(&[WARDEN])
+        .battlefield(
+            P0,
+            &[VOCALIST, VOCALIST, WARDEN, names::FOREST, names::FOREST],
+        )
+        .hand(P0, &[GREEN])
+        .actions(&[
+            ME.casts(GREEN),
+            Resolve,
+            stack(3),
+            Resolve,
+            Resolve,
+            Resolve,
+            ME.life(23),
+        ]),
+    Scenario::new("a permanent that says so counts its own entering, and only entering")
+        .interaction(&[WARDEN, PRIDEMATE])
+        .battlefield(
+            P0,
+            &[
+                WARDEN,
+                PRIDEMATE,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+                names::ISLAND,
+            ],
+        )
+        .hand(P0, &[VOCALIST])
+        .actions(&[
+            ME.casts(VOCALIST),
+            Resolve,
+            stack(2),
+            Resolve,
+            // The life gained triggers the other creature once.
+            stack(2),
+            Resolve,
+            ME.pt(PRIDEMATE, 3, 3),
+            Resolve,
+            Resolve,
+            ME.life(22),
+            ME.pt(PRIDEMATE, 4, 4),
         ]),
 ];
 
@@ -405,6 +489,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (WEFTWALKING, FIRST_SPELL_FREE),
     (BALOTH, COMBAT_DAMAGE_UNPREVENTABLE),
     (KATARA, TRIGGERS_AGAIN),
+    (VOCALIST, ENTERING_TRIGGERS_AGAIN),
     (SERPENT, FLASH_WHILE_A_CONDITION_HOLDS),
     (AZULA, CASTS_WHAT_IT_EXILED),
 ];

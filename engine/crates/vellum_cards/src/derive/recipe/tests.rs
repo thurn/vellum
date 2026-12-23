@@ -9,7 +9,7 @@ fn every_event_has_a_recipe() {
         TriggerEvent::Dies,
         TriggerEvent::Leaves,
         TriggerEvent::Attacks,
-        TriggerEvent::Blocks,
+        TriggerEvent::Blocks { what: None },
         TriggerEvent::PlayerAttacks(vellum_card::Declared::ANY),
         Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
         Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER_OR_PLANESWALKER.event,

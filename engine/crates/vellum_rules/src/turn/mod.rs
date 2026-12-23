@@ -110,7 +110,7 @@ fn take_turn<L: Layout>(
     untaps: &[ObjectRef<L>],
 ) -> Result<(), Full> {
     if !s.delayed().is_empty() {
-        crate::stack::delayed_triggers::end_turn(s);
+        crate::stack::delayed_triggers::end_turn(s, t);
     }
     // See CR 502.2: it is read of the turn that is ending, whose counts `begin_turn` clears.
     let day_night = if t.can(Capability::DayNight) {

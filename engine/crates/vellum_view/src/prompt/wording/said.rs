@@ -274,6 +274,19 @@ impl Holes<'_> {
                     Msg::prompt_exile_cost_unnamed(),
                 ))
             }
+            // Composed: a pick among the cards an effect put into graveyards, of the one that
+            // returns, titled with what the instruction says.
+            Purpose::Choose
+                if matches!(zone, Some(Zone::Graveyard))
+                    && matches!(to, Place::Battlefield)
+                    && most <= 1 =>
+            {
+                Said::picks(named(
+                    what,
+                    |what| Msg::prompt_choose_return(what),
+                    Msg::prompt_choose_return_unnamed(),
+                ))
+            }
             Purpose::Choose => Said {
                 subtitle: match (zone, what) {
                     // The search has already found these cards. Name the destination

@@ -76,9 +76,20 @@ CHOOSE_AS_TARGETS = ("Bolster", "Populate")
 
 def choose_as_targets(cards: Cards, source: str) -> bool:
     """Whether XMage takes a `Purpose::Choose` pick resolving `source` from the target queue."""
+    return (
+        any(i["kind"] in CHOOSE_AS_TARGETS for i in cards.instructions(source))
+        or any(not i.get("optional") for i in cards.hand_exile_choices(source))
+        or chooses_destroyed(cards, source)
+    )
+
+
+def chooses_destroyed(cards: Cards, source: str) -> bool:
+    """Whether resolving `source` picks one of the cards it destroyed, which XMage takes from
+    the target queue."""
     return any(
-        i["kind"] in CHOOSE_AS_TARGETS for i in cards.instructions(source)
-    ) or any(not i.get("optional") for i in cards.hand_exile_choices(source))
+        i["kind"] == "Choose" and i.get("objects") == "DestroyedBySpell"
+        for i in cards.instructions(source)
+    )
 
 
 def choice_command(
@@ -87,9 +98,9 @@ def choice_command(
     """The queue XMage takes a choice of a card from."""
     if purpose == "choose" and not choose_as_targets(exporter.cards, source or ""):
         return "setChoice"
-    targets = exporter.cards.choices_as_targets(source or "") and kind in (
-        "ChooseObject",
-        "ChooseUpTo",
+    targets = kind in ("ChooseObject", "ChooseUpTo") and (
+        exporter.cards.choices_as_targets(source or "")
+        or chooses_destroyed(exporter.cards, source or "")
     )
     return "addTarget" if targets else "setChoice"
 

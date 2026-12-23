@@ -74,6 +74,7 @@ impl Ctx {
             .to_owned(),
             Objects::LastOfThose => "that card".to_owned(),
             Objects::Sacrificed => self.sacrificed_noun(),
+            Objects::DestroyedBySpell => "the cards put into a graveyard this way".to_owned(),
             // "For each of those cards, pay 4 life or put the card on top of your library."
             Objects::Each => self
                 .each
@@ -217,6 +218,7 @@ impl Ctx {
             | Objects::Each
             | Objects::LastOfThose
             | Objects::Sacrificed
+            | Objects::DestroyedBySpell
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -306,6 +308,7 @@ impl Ctx {
             | Objects::ThisIn(_)
             | Objects::Granter
             | Objects::Sacrificed
+            | Objects::DestroyedBySpell
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)
@@ -336,6 +339,7 @@ impl Ctx {
             | Objects::InZoneOf { .. }
             | Objects::CardsIn { .. }
             | Objects::ExiledWithThis
+            | Objects::DestroyedBySpell
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Matching(..)

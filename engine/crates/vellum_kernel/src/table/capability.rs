@@ -623,6 +623,10 @@ vellum_card::bit_kinds! {
         /// keeps a flag of each player's for the turn
         /// ([`crate::trackers::Count::TokensCreated`]).
         FirstTokensEachTurn = 155,
+        /// An effect names the cards its destroying put into a graveyard after other
+        /// instructions (`vellum_card`'s `Objects::DestroyedBySpell`), so a resolution keeps
+        /// them.
+        ReadsDestroyed = 156,
     }
     numbers below Capabilities::BITS;
 }

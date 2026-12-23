@@ -608,6 +608,7 @@ const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::Those
         | Objects::LastOfThose
         | Objects::Sacrificed
+        | Objects::DestroyedBySpell
         | Objects::Each
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)

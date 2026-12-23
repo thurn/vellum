@@ -112,8 +112,41 @@ fn a_delayed_trigger_with_a_duration_waits_for_its_event_in_the_state() {
 }
 
 #[test]
-fn synthetic_departure_is_refused_in_card_abilities() {
-    let printed = Trigger::of(TriggerEvent::DiesOrExiled, Subject::AttachedTo);
+fn a_death_or_exile_is_a_departure() {
+    let creature = Filter::Types(Types::CREATURE);
+    for subject in [
+        Subject::This,
+        Subject::AttachedTo,
+        Subject::Another(creature),
+    ] {
+        let printed = Trigger::of(TriggerEvent::DiesOrExiled, subject);
+        assert_eq!(listens_to(&printed, B), Ok(Some(EventKind::Leaves)));
+    }
+    // A delayed one waits for the object it carries, and for no source of its own.
+    let carried = Trigger::of(TriggerEvent::DiesOrExiled, Subject::Carried(creature)).next();
+    assert_eq!(listens_to(&carried, B), Ok(None));
+    let own = Trigger::of(TriggerEvent::DiesOrExiled, Subject::This).next();
+    assert_eq!(listens_to(&own, B), Err(Unmatched::Delayed));
+}
+
+#[test]
+fn a_block_of_a_named_creature_is_read_of_each_pair() {
+    const FLIER: &Filter = &Filter::Keywords(vellum_card::Keywords::FLYING);
+    assert_eq!(listens_to(&Trigger::BLOCKS, B), Ok(Some(EventKind::Block)));
+    assert_eq!(
+        listens_to(&Trigger::blocks_a(FLIER), B),
+        Ok(Some(EventKind::Blocked))
+    );
+}
+
+#[test]
+fn your_next_turn_is_waited_for_by_a_delayed_ability_only() {
+    let next = Trigger::your_next_turn_step(TurnStep::End);
+    assert_eq!(listens_to(&next, B), Ok(None));
+    let printed = Trigger {
+        delayed: false,
+        ..next
+    };
     assert_eq!(listens_to(&printed, B), Err(Unmatched::Delayed));
 }
 
