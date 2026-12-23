@@ -11,9 +11,9 @@ use super::{CardHandling, side};
 /// offers. The cards shown share an owner and a zone, so the first in candidate order says
 /// whose they are and where they lie.
 pub fn shown<L: Layout>(d: &Decision<L>) -> Option<L::Slot> {
-    // For a copy choice, the object set names the entering card. The choices are
-    // the permanents already on the battlefield.
-    let about = (d.prompt.purpose != Purpose::EnterAsCopy)
+    // For a copy choice or an Aura's choice of what it enchants, the object set names the
+    // entering card. The cards to show are the candidates.
+    let about = (!matches!(d.prompt.purpose, Purpose::EnterAsCopy | Purpose::Enchant))
         .then(|| d.about.min(|slot| slot))
         .flatten();
     about.or_else(|| match &d.candidates {

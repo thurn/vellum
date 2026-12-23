@@ -70,7 +70,7 @@ pub(crate) fn enchants<L: Layout>(
         return Ok(Enchants::Nothing);
     }
     let controller = super::entering::entering_player(s, slot, entry.controller);
-    let prompt = Prompt::new(Purpose::Choose).most(1);
+    let prompt = Prompt::new(Purpose::Enchant).most(1);
     let mut options = Default::default();
     let decision = if players.is_empty() {
         Decision::objects(controller, DecisionKind::ChooseObject, objects, prompt)
@@ -82,7 +82,8 @@ pub(crate) fn enchants<L: Layout>(
             out.push(Opt::Object(host))
         })?;
         Decision::options(controller, DecisionKind::ChooseObject, options, prompt)
-    };
+    }
+    .about(Bitboard::single(slot));
     let choice = answer(s, sink, &decision)?;
     let host = if players.is_empty() {
         decision.candidates.object(choice).map(Attachment::Object)

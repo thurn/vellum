@@ -256,8 +256,11 @@ impl DecisionVisitor for CheckPrompt<'_> {
                 assert!(!d.about.is_empty(), "nothing to pick among or aim: {at}");
             }
             (Shape::YesNo | Shape::Mode, _) => {}
-            (Shape::Pick, Part::Pick) if d.prompt.purpose == Purpose::EnterAsCopy => {
-                // The entering object supplies the prompt's name. Only other objects can be copied.
+            (Shape::Pick, Part::Pick)
+                if matches!(d.prompt.purpose, Purpose::EnterAsCopy | Purpose::Enchant) =>
+            {
+                // The entering object supplies the prompt's name. Only other objects can be
+                // copied or enchanted.
                 assert_eq!(d.about.count(), 1, "missing entering object: {at}");
                 assert!(
                     (offered(d) & d.about).is_empty(),

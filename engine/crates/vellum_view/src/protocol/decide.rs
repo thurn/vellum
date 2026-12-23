@@ -80,10 +80,12 @@ pub(super) fn decision_view<L: Layout>(
     let asker = match (&item, resolving) {
         // A question about a card that asks for itself names it: the card a permanent enters as
         // a copy of, the commander that may go to the command zone, or an entering card
-        // choosing a value even when another spell puts it onto the battlefield.
+        // choosing a value or what it enchants even when another spell or ability puts it
+        // onto the battlefield.
         _ if matches!(
             d.prompt.purpose,
             Purpose::EnterAsCopy
+                | Purpose::Enchant
                 | Purpose::CommandZone
                 | Purpose::ChoosePlayer
                 | Purpose::BasicLandType

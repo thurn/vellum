@@ -163,6 +163,13 @@ prompt-choose-from-exile = Choose { $what }.
 prompt-enter-as-copy =
     .title = Select object to copy.
 
+# Composed: no recording shows an Aura entering other than from its own spell. The words follow
+# "Choose a creature to be your Ring-bearer." (vh8OpGnYC1U 35:12.0). `$source` is the Aura, and
+# `.unnamed` is for one whose name the player may not see.
+prompt-enchant =
+    .title = Choose what { $source } enchants.
+    .unnamed = Choose what to enchant.
+
 # Arena: GMOLhMTuijg 6:26.0 ("Discard up to one card?", with "Decline").
 prompt-discard-up-to =
     .title =

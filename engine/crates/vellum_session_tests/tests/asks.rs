@@ -628,6 +628,24 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
     }
 }
 
+/// An Aura returning from exile asks what it enchants under its own name. The ability on the
+/// stack beside the prompt belongs to another card.
+#[test]
+fn a_returning_aura_names_itself_when_it_asks_what_it_enchants() {
+    let (_, scenarios) = (vellum_cards::scenarios().iter())
+        .find(|(card, _)| *card == names::AANGS_ICEBERG)
+        .expect("Aang's Iceberg has scenarios");
+    let titles: BTreeSet<String> = decisions(scenarios)
+        .into_iter()
+        .filter(|decision| decision.prompt.is(Purpose::Enchant))
+        .map(|decision| english(&decision.prompt.title))
+        .collect();
+    assert_eq!(
+        titles,
+        BTreeSet::from(["Choose what Holy Strength enchants.".to_owned()])
+    );
+}
+
 #[test]
 fn the_observer_does_not_see_handling_for_a_graveyard_exile_cost() {
     use vellum_engine::{Choice, DecisionKind, Zone};

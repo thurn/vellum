@@ -2704,6 +2704,12 @@ recordings do not show them.
 - **Words: choosing among opponents.** With several opponents, the avatar
   chooser offers only opponents. It asks "Choose an opponent." With one opponent
   the choice is automatic.
+- **Words: choosing what an entering Aura enchants.** When an Aura enters the
+  battlefield without being cast, as one returning from exile does, its
+  controller picks what it enchants on the table. The title names the Aura:
+  "Choose what {source} enchants.", or "Choose what to enchant." where the
+  player may not see its name. Arena's Ring asks "Choose a creature to be your
+  Ring-bearer." and the player picks it on the table (vh8OpGnYC1U 35:12.0).
 - **Words: keeping permanents tapped.** The active player picks which
   highlighted permanents to keep tapped on the battlefield under "Keep
   permanents tapped." The button says "Submit" and the number picked. "Submit 0"

@@ -687,6 +687,7 @@ impl ChosenKind {
             | Purpose::RingBearer
             | Purpose::Choose
             | Purpose::EnterAsCopy
+            | Purpose::Enchant
             | Purpose::Discard
             | Purpose::Cleanup
             | Purpose::PutOnBottom
