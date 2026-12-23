@@ -396,11 +396,12 @@ fn a_product_without_measurements_waits_for_the_fallback() {
 }
 
 /// A build over outputs already in its tree, as after a cloud checkout unpacks a build pack,
-/// rebuilds only what changed, so without measurements it needs a quarter of the tree ceiling
-/// free, half of [`START_BYTES`], not half the ceiling. A cold build on the same disk waits.
+/// rebuilds only what changed. Without measurements, and over outputs that hold little, it needs
+/// an eighth of the tree ceiling free, a quarter of [`START_BYTES`], not half the ceiling. A
+/// cold build on the same disk waits.
 #[test]
-fn a_build_over_present_outputs_needs_a_quarter_of_the_ceiling() {
-    let room = FakeRoom::new(&[Some(START_BYTES / 2)]);
+fn a_build_over_small_present_outputs_needs_an_eighth_of_the_ceiling() {
+    let room = FakeRoom::new(&[Some(START_BYTES / 4)]);
     let f = with_room("room-warm-fallback", false, &room);
     f.manager.hold_other_build();
     fs::create_dir_all(f.dir.join("target")).unwrap();
@@ -409,7 +410,7 @@ fn a_build_over_present_outputs_needs_a_quarter_of_the_ceiling() {
     assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
     assert_eq!(room.pauses(), 0);
 
-    let cold = FakeRoom::new(&[Some(START_BYTES / 2), Some(START_BYTES)]);
+    let cold = FakeRoom::new(&[Some(START_BYTES / 4), Some(START_BYTES)]);
     let f = with_room("room-cold-fallback", false, &cold);
     f.manager.hold_other_build();
     let result = f.manager.ensure(&tree(), "tests", &[]);
@@ -537,7 +538,7 @@ fn a_lone_tree_below_disk_threshold_reclaims_outputs_and_proceeds_or_fails_at_on
     let cache_file = incremental.join("cache.bin");
     fs::write(&cache_file, vec![b'x'; 4096]).unwrap();
 
-    let room = FakeRoom::new(&[Some(10 * GB), Some(25 * GB)]);
+    let room = FakeRoom::new(&[Some(5 * GB), Some(25 * GB)]);
     let git = fixture("room-lone-reclaim-inputs", false).git;
     let mut f = manager_in(lease.path.clone(), git, false);
     let manager = Arc::try_unwrap(f.manager).ok().unwrap();

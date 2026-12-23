@@ -333,9 +333,10 @@ impl BuildManager {
         let product = own.map_or("the express build", |(request, _)| request.product.as_str());
         let present = own.map(|(request, _)| self.outputs_present(&request.tree, product));
         let (cold, warm) = (present == Some(false), present == Some(true));
-        let mut waiting = None;
+        // Read once: the outputs do not change while their build waits.
+        let held = self.held_for_fallback(own.filter(|_| warm));
+        let (mut waiting, mut cleanup_attempt) = (None, None);
         let mut retries = self.cleanup_retries(product, cleanup.map(|(trees, _)| trees));
-        let mut cleanup_attempt = None;
         let mut idle = IdleCleanup::default();
         let result = loop {
             if stopped() {
@@ -347,7 +348,7 @@ impl BuildManager {
             let free = probe.available(&root);
             crate::steps::waited::observe_free_bytes(free);
             let mut state = super::lock(&self.state);
-            let estimate = Self::estimate(&state, own, present, fallback);
+            let estimate = Self::estimate(&state, own, present, held, fallback);
             let admit = |state: &mut super::State| {
                 if let Some(own) = own {
                     state.reserve(own, estimate, root.clone(), free, cold);
@@ -617,7 +618,7 @@ fn estimate_source(estimate: Estimate, product: &str, warm: bool) -> String {
     estimate.measured.map_or_else(
         || {
             if warm {
-                "a quarter of the tree ceiling, as its outputs are present".to_owned()
+                "by the size of the outputs already present".to_owned()
             } else {
                 "half the tree ceiling".to_owned()
             }

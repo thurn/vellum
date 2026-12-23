@@ -1524,15 +1524,18 @@ Rules for trees:
   scratch space counts. Only builds that ran with no other build beside them are
   measured, and a build that starts with its output directories empty is
   estimated only from other such cold builds. A product with fewer than two
-  measurements uses half a tree ceiling, or a quarter when its output
-  directories already hold outputs, as after a cloud checkout unpacks a build
-  pack. A cloud container starts with no measurements, and its gates build
-  several products at once, so none of its builds is ever measured. On
-  2026-12-10 and 2026-12-11 its gates waited for disk space with 30 to 40 GB
-  free, because two warm builds each reserved half the 40 GB ceiling, while the
-  lowest free space any cloud gate reached was 8 GB. The local database's
-  `build_growth` table keeps eight measurements per product, with the commit
-  measured.
+  measurements uses half a tree ceiling. When its output directories already
+  hold outputs, as after a cloud checkout unpacks a build pack, it uses twice
+  what they hold, at least an eighth and at most a quarter of the ceiling. Until
+  2026-12-23 it always used the quarter, so a landing's two Clippy builds needed
+  20 GB free to run together, though they added 5.4 GB in all in a container
+  where they compiled 214 crates. A cloud container starts with no measurements,
+  and its gates build several products at once, so none of its builds is ever
+  measured. On 2026-12-10 and 2026-12-11 its gates waited for disk space with 30
+  to 40 GB free, because two warm builds each reserved half the 40 GB ceiling,
+  while the lowest free space any cloud gate reached was 8 GB. The local
+  database's `build_growth` table keeps eight measurements per product, with the
+  commit measured.
 - An admitted build reserves its estimate until it ends, succeeds or fails or is
   stopped, and a build needs its own estimate free beyond what the other
   admitted builds may still write. A build that lacks room waits, checking again
@@ -1908,11 +1911,13 @@ Rules for cores:
   time, under the verb's ticket, session and tree. At each moment the time goes
   to the innermost wait, so the causes add up to the time spent waiting. The
   causes are `cores`, `tree-copy`, `tree-cleanup`, `lease-build`, `build-slot`,
-  `disk-space`, `shared-build`, `build-outputs`, `landing-tree`, `lock` and
-  `other` (`steps::waited::cause`). The host records actual waits while managing
-  a build. The verb process's mirrored “building” status is excluded from wait
-  totals so that time spent compiling does not appear under `other`.
-  `shared-build` is time spent waiting for the result of the same build.
+  `disk-space`, `shared-build`, `build-outputs`, `landing-tree`, `landing-turn`,
+  `lock` and `other` (`steps::waited::cause`). The host records actual waits
+  while managing a build. The verb process's mirrored “building” status is
+  excluded from wait totals so that time spent compiling does not appear under
+  `other`. `landing-tree` includes a wait for the `staging` lease while another
+  landing pushes, and `landing-turn` is a wait for it during another landing's
+  turn. `shared-build` is time spent waiting for the result of the same build.
   `build-outputs` is time spent waiting for another build to free overlapping
   output directories before a different build can run. `lease-build` is the
   latter wait when speculative prebuilding holds the outputs. Older records use
@@ -3276,8 +3281,9 @@ The steps, in order:
    `staging` lease, confirm the tip, write the landing record and push. If the
    tip moves or the remote rejects the push, repeat the replay and its checks on
    the new candidate, with up to 20 attempts. A landing that has lost two passes
-   this way takes a turn (see [A landing's turn](#a-landings-turn)). A conflict
-   exits with code 3 and lists the files.
+   this way, or one when its recheck is short, takes a turn (see
+   [A landing's turn](#a-landings-turn)). A conflict exits with code 3 and lists
+   the files.
 5. Tell the hub, record the commits and the files they touch on the ticket with
    the agent's note, close the ticket, and release the ticket tree parked at its
    own `HEAD`, which is what its builds match: the pushed commit exists only in
@@ -3313,7 +3319,22 @@ to a moved tip or a lost lease takes a turn: its next pass takes the lease
 before it replays, and holds it through the recheck and the push. The recheck
 runs the same checks as in any pass.
 
-A landing gated on the exact tip takes a turn by the same rules (see
+A landing by verdict takes its turn after one lost pass when the checks of its
+last recheck ran for at most 4 minutes and the lease is free when the next pass
+begins. When another landing holds the lease or waits for it with as many lost
+passes, the pass rechecks without the lease, as before, and the landing waits
+for its turn after the second loss. From 8:00 to 9:30 AM Pacific on 2026-12-23,
+six cloud landings by verdict lost 12 passes, 3,394 seconds, to a moved tip. In
+a simulation of landings that push as often as in that window, one that queued
+for a turn after its first loss made the others wait 10 to 30% longer for the
+lease, which cost as much as the passes it saved. Taking the turn only when the
+lease is free kept their waits within a tenth of what they were.
+
+A recheck answers each check whose inputs did not change since the last pass
+from that pass's result. So when the commits that moved the tip touch none of
+its checks' inputs, the next pass builds nothing and pushes at once.
+
+A landing gated on the exact tip takes turns too, with limits of its own (see
 [Changes to Ignite's own source](#changes-to-ignites-own-source)): the pass
 takes the lease before it rebases, and holds it through the gate and the push.
 Only a pass that carries over every family the exact tip is not for may be a
@@ -3359,11 +3380,12 @@ about every two minutes.
   landings waited for both.
 - When a turn reaches its limit, the commands of its checks are stopped, the
   lease is given back, and the landing goes on as before. It takes another turn
-  after two more lost passes, and that one is longer, up to 15 minutes. What the
-  checks had passed is kept: the next pass runs only the checks that had not
-  finished or whose inputs changed since. In a cloud container that includes the
-  tests that the stopped command had passed. The time of that next pass is not
-  used as a measure, because it repeats only part of the work.
+  after two more lost passes, however short its rechecks were. For a landing
+  gated on the exact tip that turn is longer, up to 15 minutes. What the checks
+  had passed is kept: the next pass runs only the checks that had not finished
+  or whose inputs changed since. In a cloud container that includes the tests
+  that the stopped command had passed. The time of that next pass is not used as
+  a measure, because it repeats only part of the work.
 - The lease is also given back when a check fails, before the failure is
   compared with `staging`; when the rebase conflicts; when no landing tree is
   free within 30 seconds; and when the landing is stopped. When its process

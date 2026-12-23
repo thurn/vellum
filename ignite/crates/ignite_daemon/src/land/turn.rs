@@ -8,7 +8,14 @@
 //! minutes, so a longer recheck nearly always lost.
 //!
 //! So a landing that has lost [`LOST_PASSES`] passes takes the lease before its next replay and
-//! holds it through the recheck and the push. Its recheck builds only what the commits since its
+//! holds it through the recheck and the push. One whose last recheck took at most
+//! [`SHORT_RECHECK_S`] does so after a single lost pass. From 8:00 to 9:30 AM Pacific on
+//! 2026-12-23, six cloud landings by verdict lost 12 passes, 3,394 seconds, and most of those
+//! rechecks took under 4 minutes. It takes this early turn only when the lease is free: in a
+//! simulation of that window, landings that queued for one made each other wait 10 to 30%
+//! longer for the lease, while a landing that rechecks meanwhile loses nothing by asking.
+//!
+//! A turn's recheck builds only what the commits since its
 //! last one changed, in the landing tree of that pass, which it keeps ([`KeptTree`]). Landings
 //! that wait each keep one tree at most, and the one whose turn it is already has its own, so
 //! they cannot block each other.
@@ -38,8 +45,8 @@
 //!
 //! The turn ends, and the lease is free again, at its limit, when a check fails, when
 //! no landing tree is free within [`TREE_WAIT_S`], and whenever the landing ends. A landing whose
-//! turn ended without a push goes on as before it, and has another turn after losing
-//! [`LOST_PASSES`] more passes.
+//! turn ended without a push goes on as before it, and has another turn after losing as many
+//! passes again.
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, RecvTimeoutError};
@@ -61,12 +68,18 @@ use crate::checks::GateRun;
 use crate::server::Context;
 use crate::steps;
 
-/// The passes a landing loses before it takes a turn, unless [`Turns::fits`].
+/// The passes a landing loses before it takes a turn, unless [`Turns::lost_passes`] says fewer.
 const LOST_PASSES: u32 = 2;
 
 /// How long a ticket's lost passes count for its next `ignite land`: long enough to resolve a
 /// conflict in.
 const REMEMBERED_S: f64 = 60.0 * 60.0;
+
+/// The passes a landing loses before it takes a turn that is known to be short enough.
+const LOST_PASSES_SHORT: u32 = 1;
+
+/// The longest a recheck may have taken for the next one to count as short.
+const SHORT_RECHECK_S: f64 = 4.0 * 60.0;
 
 /// How long a turn may last. Every other landing waits for it, so it must end even when the
 /// recheck does not. An incremental recheck took 4 minutes in the landing described above, and
@@ -169,6 +182,8 @@ pub(super) struct Turns {
     measured: Option<Measured>,
     /// The seconds of the longest pass measured, by this `ignite land` or the ticket's last one.
     longest_s: f64,
+    /// How many seconds the checks of the last recheck of a landing by verdict ran.
+    recheck_s: Option<f64>,
     /// Whether a turn was cut off at its limit and no pass has completed since. The next one
     /// finds the checks that the turn finished in the result cache, so its time says nothing.
     cut_off: bool,
@@ -200,9 +215,29 @@ impl Turns {
         self.began.is_none() && self.passes > 0
     }
 
-    /// Whether this pass is the last before a turn, so that its landing tree is kept for it.
+    /// The passes to lose before a turn: fewer when the last recheck was short, or for a
+    /// landing on the exact tip whose passes fit in a turn ([`Turns::fits`]).
+    fn lost_passes(&self) -> u32 {
+        let short = self.recheck_s.is_some_and(|s| s <= SHORT_RECHECK_S);
+        if short || self.fits() {
+            LOST_PASSES_SHORT
+        } else {
+            LOST_PASSES
+        }
+    }
+
+    /// Notes that the checks of this pass's recheck ran for `seconds`. The recheck after a turn
+    /// that was cut off repeats only what the turn did not finish, so its time is no measure.
+    pub(super) fn note_recheck(&mut self, seconds: f64) {
+        if !std::mem::take(&mut self.cut_off) {
+            self.recheck_s = Some(seconds);
+        }
+    }
+
+    /// Whether the next pass is a turn if this one is lost, so that its landing tree is kept
+    /// for it. Ask after [`Turns::note_recheck`].
     pub(super) fn keeps_tree(&self) -> bool {
-        !self.has_turn() && self.since_turn >= LOST_PASSES
+        !self.has_turn() && self.since_turn >= self.lost_passes()
     }
 
     /// Ends the turn, if there is one, and frees the lease.
@@ -260,6 +295,7 @@ impl Turns {
             seconds: known.clamp(self.limit_s, LONGEST_TURN_S),
             same: true,
         });
+        self.recheck_s = self.recheck_s.map(|seconds| seconds.max(self.limit_s));
         self.cut_off = true;
         format!(
             "this landing's turn ended after {:.0} minutes, before its {work} did",
@@ -361,9 +397,10 @@ impl Landing {
         }
     }
 
-    /// Begins a pass of the push loop. A landing that has lost [`LOST_PASSES`] passes since it
-    /// began, or since its last turn, or one pass when [`Turns::fits`], first takes the lease
-    /// for its turn, which `timeline` notes.
+    /// Begins a pass of the push loop. A landing that has lost enough passes since it began, or
+    /// since its last turn (see [`Turns::lost_passes`]), first takes the lease for its turn,
+    /// which `timeline` notes. After a short recheck and fewer than [`LOST_PASSES`] lost passes
+    /// it does so only if the lease is free.
     /// When `limit` says that this pass may not be a turn, the next one that may be is.
     pub(super) fn begin_pass(
         &self,
@@ -380,8 +417,7 @@ impl Landing {
         }
         turns.passes += 1;
         turns.began = Some(ctx.clock.now());
-        let needed = if turns.fits() { 1 } else { LOST_PASSES };
-        if turns.since_turn < needed {
+        if turns.since_turn < turns.lost_passes() {
             turns.since_turn += 1;
             return Ok(());
         }
@@ -393,8 +429,17 @@ impl Landing {
                 return Ok(());
             }
         };
+        let lost = turns.passes - 1;
+        let lease = if turns.since_turn < LOST_PASSES && !turns.fits() {
+            let Some(lease) = Self::acquire_free_turn(ctx, holder, ticket, lost)? else {
+                turns.since_turn += 1;
+                return Ok(());
+            };
+            lease
+        } else {
+            self.acquire(ctx, holder, ticket, lost, true)?
+        };
         turns.since_turn = 0;
-        let lease = self.acquire(ctx, holder, ticket, turns.passes - 1, true)?;
         let began = ctx.clock.now();
         let until = began.plus_seconds(limit_s);
         turns.began = Some(began);
@@ -447,6 +492,32 @@ mod tests {
         assert_eq!(after(901.0, true).limit(), Limit::TooShort(901.0));
         // The whole gate takes longer than the families that a turn judges.
         assert_eq!(after(2000.0, false).limit(), Limit::Lasts(900.0));
+    }
+
+    #[test]
+    fn a_recheck_of_four_minutes_needs_one_lost_pass_and_a_longer_one_two() {
+        let mut turns = Turns::default();
+        assert_eq!(turns.lost_passes(), 2);
+        turns.note_recheck(240.0);
+        assert_eq!(turns.lost_passes(), 1);
+        turns.note_recheck(241.0);
+        assert_eq!(turns.lost_passes(), 2);
+    }
+
+    #[test]
+    fn a_short_recheck_that_outlasts_its_turn_counts_as_long() {
+        let mut turns = Turns {
+            limit_s: TURN_LIMIT_S,
+            ..Turns::default()
+        };
+        turns.note_recheck(60.0);
+        turns.over_limit("recheck");
+        assert_eq!(turns.lost_passes(), 2);
+        // The next recheck repeats only what the turn did not finish.
+        turns.note_recheck(5.0);
+        assert_eq!(turns.lost_passes(), 2);
+        turns.note_recheck(60.0);
+        assert_eq!(turns.lost_passes(), 1);
     }
 
     #[test]

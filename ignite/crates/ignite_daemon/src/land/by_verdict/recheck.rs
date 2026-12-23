@@ -136,7 +136,6 @@ impl Landing {
     ) -> Result<Result<Vec<CheckVerdict>, String>, Stop> {
         let holder = format!("{holder}:replay");
         let kept = turns.kept.take();
-        let keep = turns.keeps_tree() || self.trees.lends_only_tree();
         let limit_s = if turns.has_turn() {
             turn::TREE_WAIT_S
         } else {
@@ -150,6 +149,7 @@ impl Landing {
                     if let Some(kept) = kept {
                         kept.leased_again(&tree);
                     }
+                    let started = ctx.clock.now();
                     let verdicts = self.gate.run_checks_and_families(
                         ctx,
                         &tree,
@@ -159,7 +159,8 @@ impl Landing {
                         options,
                     );
                     let tree = KeptTree::new(self.trees.clone(), tree, candidate.head.clone());
-                    Some((verdicts, tree))
+                    let seconds = ctx.clock.now().seconds_since(started);
+                    Some((verdicts, seconds, tree))
                 });
             if steps::stop_requested() {
                 return Err(stopped());
@@ -179,7 +180,9 @@ impl Landing {
                 recheck,
                 &self.tree_wait_timeout(limit_s),
             )),
-            Some(Some((verdicts, tree))) => {
+            Some(Some((verdicts, seconds, tree))) => {
+                turns.note_recheck(seconds);
+                let keep = turns.keeps_tree() || self.trees.lends_only_tree();
                 if keep && all_passed(&recheck.judged(&verdicts), &verdicts) {
                     turns.kept = Some(tree);
                 }

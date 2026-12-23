@@ -116,6 +116,8 @@ pub fn cause(what: &str, cores: bool) -> &'static str {
         "disk-space"
     } else if has("lease, which another landing holds") {
         "landing-tree"
+    } else if has(" lease: it is the turn of ") {
+        "landing-turn"
     } else if has("lock") {
         "lock"
     } else {
@@ -507,6 +509,10 @@ mod tests {
             (
                 "the landing-2 lease, which another landing holds",
                 "landing-tree",
+            ),
+            (
+                "the staging lease: it is the turn of t.9, which has lost 2 passes",
+                "landing-turn",
             ),
             ("land-1 to release the idle job lock", "lock"),
             ("something new", "other"),
