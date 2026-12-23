@@ -3544,6 +3544,24 @@
     },
     {
       "kind": "settled",
+      "name": "Void",
+      "rule": "Void uses the usual spell, ability and target presentation. The ability word appears on the card and in the ability's text, and the table has no separate Void mark.",
+      "arena": {
+        "does": "A void ability goes on the stack as any other does, with the ability word in its text: Hylderblade's trigger attaches it this way. Arena's card frame draws a small struck-through circle at the card's left edge, which is part of its frame artwork and which Vellum's own frames do not have.",
+        "evidence": [
+          {
+            "recording": "lD1ugQMKlDo",
+            "time": "1:12:52.0"
+          },
+          {
+            "recording": "lD1ugQMKlDo",
+            "time": "1:15:08.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Web-slinging",
       "rule": "As a web-slinging cost is paid, a white web is at once over the tapped creature that is returned. The creature whitens and flies out of the web to its owner's hand, and the web stays where the creature was until its threads come apart, about a second later. A double-faced creature shows its front face as it leaves. A token fades out under the web, and nothing flies. The spell is on the stack before that, and wears a golden web badge in its top-left corner until it leaves the stack. It is the same from both seats. Baseline graphics have the glow of any other return to a hand in place of the web.",
       "arena": {

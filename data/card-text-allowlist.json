@@ -961,5 +961,13 @@
       "control",
       "owner"
     ]
+  },
+  "Hymn of the Faller": {
+    "reason": "wording",
+    "note": "\"Draw another card\" after the card just drawn is one more card, which the renderer calls \"a card\".",
+    "missing": [
+      "another"
+    ],
+    "extra": []
   }
 }

@@ -1476,6 +1476,13 @@ restore the old behavior.
   44:53.5, 3SEgIYXJgdQ 44:58.5, tovCPHl-gOM 15:54.0, I3Te0m1bBFw 39:49.4,
   IEXcjBn3BXk 51:34.5, IEXcjBn3BXk 51:35.3, MnhyzykajXw 36:19.5, 5UHzpVvUkfI
   58:15, 3sEoP_s4DQE 46:55.5, EyXrltZ1IBE 34:26.5, IHPV6yRaFlk 56:44.3).
+- **Void.** Void uses the usual spell, ability and target presentation. The
+  ability word appears on the card and in the ability's text, and the table has
+  no separate Void mark. A void ability goes on the stack as any other does,
+  with the ability word in its text: Hylderblade's trigger attaches it this way.
+  Arena's card frame draws a small struck-through circle at the card's left
+  edge, which is part of its frame artwork and which Vellum's own frames do not
+  have (lD1ugQMKlDo 1:12:52.0, lD1ugQMKlDo 1:15:08.0).
 - **Web-slinging.** As a web-slinging cost is paid, a white web is at once over
   the tapped creature that is returned. The creature whitens and flies out of
   the web to its owner's hand, and the web stays where the creature was until

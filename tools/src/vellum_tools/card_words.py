@@ -51,6 +51,11 @@ EVERY_OPPONENT = "every-opponent"
 
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str]] = [
+    # A void spell's "[X]. Void — [Y] instead if [void]." renders as "If [void], [Y].
+    # Otherwise, [X].". A spell's paragraphs are one, so the ability word is mid-text. Both
+    # rewrites are tied to void, so no other "otherwise" is read away.
+    (r"\. ?void ?— ?", ". "),
+    (r"(\ba spell was warped this turn, .*?\. )otherwise,", r"\1instead"),
     # A condition made of filler alone: without it, what follows always happens.
     (
         r"\b(if|when) (?:you|they|(?:that|the|a) player|its controller) do(?:es)?\b",

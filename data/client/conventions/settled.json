@@ -259,6 +259,11 @@
       "at": "end",
       "shows": "text \"(Disruptor Flute) Choose a card name.\""
     },
+    "Void": {
+      "recording": "hylderblade/a-void-trigger-waits-on-the-stack-after-a-creature-dies",
+      "at": "end",
+      "shows": "card \"Hylderblade\" stack"
+    },
     "Revolt": {
       "recording": "revolt-fatal-push",
       "at": "end",
