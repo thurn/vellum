@@ -55,6 +55,17 @@ pub enum Objects {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     Sacrificed,
+    /// "[Cards] put into a graveyard this way" of an effect that destroyed permanents, however
+    /// many instructions have followed: the cards that a destroy instruction of this resolution
+    /// put into a graveyard ([CR 400.7j]): "If an effect causes an object to move to a public
+    /// zone, other parts of that effect can find that object." A permanent that stayed, one a
+    /// replacement effect sent elsewhere and a token are none of them, nor is a card that has
+    /// left the graveyard since. [`Objects::Those`] names what the last instruction alone did.
+    /// Zero Point Ballad's "return a creature card put into a graveyard this way to the
+    /// battlefield", after "You lose X life."
+    ///
+    /// [CR 400.7j]: https://yawgatog.com/resources/magic-rules/#R4007j
+    DestroyedBySpell,
     /// "That card", "it": the one object an [`crate::Effect::ForEachObject`] is being done for,
     /// as [`Players::ThatPlayer`] is the player of an [`crate::Effect::ForEachPlayer`]. Nothing
     /// outside one.
@@ -242,6 +253,7 @@ impl Objects {
             | Objects::Each
             | Objects::LastOfThose
             | Objects::Sacrificed
+            | Objects::DestroyedBySpell
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -401,6 +413,7 @@ impl Objects {
             | Objects::Each
             | Objects::LastOfThose
             | Objects::Sacrificed
+            | Objects::DestroyedBySpell
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

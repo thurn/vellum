@@ -7,7 +7,7 @@
 
 use std::num::NonZeroU16;
 
-use vellum_card::{Amount, Condition, Objects};
+use vellum_card::{Amount, Condition, Objects, Players, Trigger};
 
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityIx, TriggerEvent};
@@ -53,11 +53,26 @@ pub(crate) fn source_of<L: Layout>(
 /// Drops unfired abilities whose stated turn has ended.
 /// Under [CR 603.7b]: "A delayed triggered ability will trigger only once—the next time its
 /// trigger event occurs—unless it has a stated duration, such as “this turn.”"
+/// One that waits for its controller's next turn outlasts the turns of the other players before
+/// it ([`waits_for_your_turn`]).
 ///
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
-pub(crate) fn end_turn<L: Layout>(s: &mut State<L>) {
-    let ending = s.turn().number();
-    s.retain_delayed(|d| d.turn.is_none_or(|turn| turn.get() > ending));
+pub(crate) fn end_turn<L: Layout>(s: &mut State<L>, t: &GameTable) {
+    let (ending, active) = (s.turn().number(), s.turn().active());
+    s.retain_delayed(|d| {
+        d.turn.is_none_or(|turn| turn.get() > ending)
+            || (d.of.controller.seat() != active
+                && trigger::ability(t, &d.of)
+                    .trigger()
+                    .is_some_and(waits_for_your_turn))
+    });
+}
+
+/// Whether a delayed ability's turn ([`DelayedTrigger::turn`]) is the earliest that may be its
+/// controller's next one, and not the only turn it can trigger in: which turn that is depends
+/// on the turns taken and skipped before it.
+fn waits_for_your_turn(trigger: &Trigger) -> bool {
+    trigger.next_turn && trigger.whose == Players::You
 }
 
 /// [`Effect::Delay`](vellum_card::Effect::Delay): "[When], [effect]", said by a resolving
@@ -304,6 +319,8 @@ pub(crate) fn fire_on_leaving<L: Layout>(
             if matches!(trigger.subject, vellum_card::Subject::Carried(_)) {
                 d.info.object == Some(object)
                     && (trigger.event == TriggerEvent::Leaves
+                        || (matches!(to, Zone::Graveyard | Zone::Exile)
+                            && trigger.event == TriggerEvent::DiesOrExiled)
                         || (to == Zone::Graveyard && trigger.event == TriggerEvent::Dies))
             } else {
                 d.of.source == Some(object) && trigger.is_this(TriggerEvent::Leaves)
@@ -327,13 +344,13 @@ pub(crate) fn fire_step<L: Layout>(
     let turn = s.turn().number();
     s.fire_delayed(|d| match trigger::ability(t, &d.of).trigger() {
         Some(trigger) if trigger.delayed => {
-            d.turn.is_none_or(|due| turn == due.get())
-                && matches!(
-                    vellum_kernel::listener::ClassifiedTrigger::classify(trigger.event),
-                    Ok(vellum_kernel::listener::ClassifiedTrigger::Step(kind))
-                        if trigger::begins(kind, step, || false)
-                )
-                && is_for(&trigger.whose, active, d.of.controller.seat())
+            d.turn.is_none_or(|due| {
+                turn == due.get() || (turn > due.get() && waits_for_your_turn(trigger))
+            }) && matches!(
+                vellum_kernel::listener::ClassifiedTrigger::classify(trigger.event),
+                Ok(vellum_kernel::listener::ClassifiedTrigger::Step(kind))
+                    if trigger::begins(kind, step, || false)
+            ) && is_for(&trigger.whose, active, d.of.controller.seat())
         }
         _ => unreachable!("a delayed trigger's ability is a delayed one"),
     })

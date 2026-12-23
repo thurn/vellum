@@ -52,7 +52,8 @@ fn subject_in<L: Layout, M: Layout>(subject: usize) -> usize {
 pub struct DelayedTrigger<L: Layout = Small> {
     pub of: AbilityRef<L, TriggeredAbility>,
     pub info: TriggerInfo<L>,
-    /// The only turn in which the event can fire this ability, if specified.
+    /// The only turn in which the event can fire this ability, if specified. For one that waits
+    /// for its controller's next turn, the earliest turn that may be it.
     pub turn: Option<NonZeroU16>,
 }
 

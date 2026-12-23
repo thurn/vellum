@@ -97,7 +97,7 @@ fn blocking_modify_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
                     && matches!(t.subject, Subject::This)
                     && matches!(
                         t.event,
-                        TriggerEvent::Blocks | TriggerEvent::BlocksOrBecomesBlocked { .. }
+                        TriggerEvent::Blocks { .. } | TriggerEvent::BlocksOrBecomesBlocked { .. }
                     )
             })
         });

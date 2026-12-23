@@ -91,7 +91,7 @@ impl Scope<'_> {
         {
             return Err(Malformed::Rules);
         }
-        if let Governed::TriggersAgain { sources } = rule.what {
+        if let Governed::TriggersAgain { sources, .. } = rule.what {
             return self.filter(&sources);
         }
         // Strive's increase is a spell's own: its static ability works only on the stack.

@@ -119,7 +119,7 @@ pub(super) fn queue_batched_zone_trigger<L: Layout>(
     let again = if t.can(Capability::AbilityUsedThisTurn) && a.is_once_each_turn() {
         0
     } else {
-        super::times::additional(s, t, &of)
+        super::times::additional(s, t, &of, false)
     };
     for _ in 0..=again {
         s.queue_trigger(pending)?;

@@ -76,6 +76,12 @@ impl Ctx {
                 let kind = Kind::of_zone(zone);
                 format!("another {}", self.noun(filter, kind).singular(kind))
             }
+            // "A creature card put into a graveyard this way".
+            Objects::Matching(&Objects::DestroyedBySpell, filter) => {
+                let card = Kind::Card(None);
+                let noun = self.noun(filter, card).indefinite(card);
+                format!("{noun} put into a graveyard this way")
+            }
             // "A creature card from among the top ten cards of your library".
             Objects::Matching(objects, filter) => {
                 let kind = Kind::of_matching(*objects);
@@ -94,6 +100,7 @@ impl Ctx {
             | Objects::Each
             | Objects::LastOfThose
             | Objects::Sacrificed
+            | Objects::DestroyedBySpell
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)

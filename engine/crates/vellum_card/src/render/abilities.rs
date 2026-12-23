@@ -276,7 +276,7 @@ impl Ctx {
                 ))
             // "Whenever this creature blocks, it gets +1/+1 until end of turn."
             || (matches!(trigger.subject, Subject::This)
-                && matches!(trigger.event, TriggerEvent::Blocks))
+                && matches!(trigger.event, TriggerEvent::Blocks { what: None }))
             // "When this creature enters, if tribute wasn't paid, it gains haste until end of
             // turn."
             || (matches!(trigger.subject, Subject::This)

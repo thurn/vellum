@@ -415,7 +415,7 @@ impl RuleKind {
             ) => for_controller(RuleKind::UntapsInOthersStep),
             // "If a triggered ability of an Ally you control triggers, ...": the filter is of a
             // permanent, read for the controller of the one that says it.
-            (Governed::TriggersAgain { sources }, When::AsUsual) => {
+            (Governed::TriggersAgain { sources, .. }, When::AsUsual) => {
                 if !of_a_permanent(sources) {
                     return Err(Unchecked::Filter);
                 }

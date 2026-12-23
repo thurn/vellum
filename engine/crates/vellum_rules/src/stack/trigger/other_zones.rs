@@ -7,7 +7,8 @@
 //! Implements: none. Matches triggers under the rules declared by its parent module.
 
 use super::{
-    ability, away, away_controllers, keep_last_known, look_back, look_back_kinds, of_permanent,
+    Departure, ability, away, away_controllers, keep_last_known, look_back, look_back_kinds,
+    of_permanent,
 };
 use crate::card::{FaceAbility, FaceIx, Trigger, Words};
 use crate::fixed::Full;
@@ -198,7 +199,7 @@ pub(super) fn look_back_granted<L: Layout>(
                 let ability = TriggeredAbility::of(FaceAbility::Grant(index));
                 let of = of_permanent(s, slot, row.card, face, ability);
                 let words = s.grant_words(row);
-                look_back(s, t, l.trigger, of, &words, object, true)?;
+                look_back(s, t, l.trigger, of, &words, Departure { object, to }, true)?;
             }
         }
         keep_last_known(s, object, waiting)?;
@@ -242,7 +243,7 @@ pub(super) fn look_back_merged<L: Layout>(
                         l.trigger,
                         AbilityRef { ability, ..of },
                         &words,
-                        object,
+                        Departure { object, to },
                         false,
                     )?;
                 }
@@ -327,7 +328,15 @@ pub(super) fn look_back_away<L: Layout>(
                                 ability,
                                 controller,
                             };
-                            look_back(s, t, l.trigger, of, &words, object, false)?;
+                            look_back(
+                                s,
+                                t,
+                                l.trigger,
+                                of,
+                                &words,
+                                Departure { object, to },
+                                false,
+                            )?;
                         }
                     }
                 }

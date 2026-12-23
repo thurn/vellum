@@ -8,7 +8,7 @@ use vellum_kernel::Number as _;
 use vellum_kernel::listener::{AttackTrigger, ClassifiedTrigger};
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
-use super::look_back::{keep_last_known, look_back, look_back_kinds};
+use super::look_back::{Departure, keep_last_known, look_back, look_back_kinds};
 use super::subject::MatchSubject;
 use super::{ability, fires, times};
 use crate::card::Words;
@@ -179,7 +179,15 @@ pub(super) fn match_leaving<L: Layout>(
                 look_back_kinds(to, reason).any(|kind| kind == classified.kind())
             });
             if heard && trigger.until.is_some() && matches!(trigger.subject, Subject::A(_)) {
-                look_back(s, t, trigger, of, &Words::NONE, object, false)?;
+                look_back(
+                    s,
+                    t,
+                    trigger,
+                    of,
+                    &Words::NONE,
+                    Departure { object, to },
+                    false,
+                )?;
             }
         }
         keep_last_known(s, object, waiting)?;

@@ -6,6 +6,7 @@
 //! ([CR 201.5a](https://yawgatog.com/resources/magic-rules/#R2015a)).
 
 use vellum_card::Zone;
+use vellum_engine::DecisionKind;
 use vellum_scenario::{P0, P1, Scenario};
 use vellum_scenario_types::{Action, ME, Resolve, THEM};
 
@@ -14,6 +15,7 @@ use crate::{names, props};
 const PATH: &str = names::PATH_TO_REDEMPTION;
 const DESTINY: &str = names::AVATAR_DESTINY;
 const BOOMERANG: &str = names::TRUSTY_BOOMERANG;
+const BALLAD: &str = names::ZERO_POINT_BALLAD;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const WATCHWOLF: &str = props::GREEN_WHITE_CREATURE.card;
 const BOUNCE: &str = props::REMOVAL.card;
@@ -174,10 +176,48 @@ const GRANTER: &[Scenario] = &[
         ]),
 ];
 
+/// "Destroy all creatures with toughness X or less. You lose X life. If X is 6 or more, return a
+/// creature card put into a graveyard this way to the battlefield under your control." The life
+/// lost between does not hide what the destroying did ([CR 400.7j]), and a token destroyed is no
+/// card.
+///
+/// [CR 400.7j]: https://yawgatog.com/resources/magic-rules/#R4007j
+const DESTROYED: &[Scenario] = &[
+    Scenario::new("a card destroyed two instructions before returns under your control")
+        .battlefield(P0, &[names::SWAMP; 7])
+        .graveyard(P0, &[BEARS])
+        .hand(P0, &[BALLAD])
+        .battlefield(P1, &[WATCHWOLF, BEARS])
+        .actions(&[
+            ME.casts(BALLAD),
+            ME.x(6),
+            Resolve,
+            // The card already in a graveyard is not a choice.
+            ME.deciding(DecisionKind::ChooseObject, 2),
+            ME.picks(WATCHWOLF),
+            ME.life(14),
+            ME.controls(WATCHWOLF, 1),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    Scenario::new("with X less than 6 no destroyed card returns, and a bigger creature stays")
+        .battlefield(P0, &[names::SWAMP; 3])
+        .hand(P0, &[BALLAD])
+        .battlefield(P1, &[WATCHWOLF, BEARS])
+        .actions(&[
+            ME.casts(BALLAD),
+            ME.x(2),
+            Resolve,
+            ME.life(18),
+            THEM.controls(WATCHWOLF, 1),
+            THEM.has(Zone::Graveyard, BEARS, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (PATH, SACRIFICED),
     (DESTINY, ITS_CARD),
     (BOOMERANG, GRANTER),
+    (BALLAD, DESTROYED),
 ];

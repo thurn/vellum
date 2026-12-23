@@ -6,7 +6,8 @@ use super::{BEAR, LAND, begin, put, resolve_all};
 use crate::Other as _;
 use crate::facade::bitboard::Bitboard;
 use crate::facade::card::{
-    Ability, CardDef, Face, Subject, Subtype, Subtypes, Trigger, TriggerEvent, Types,
+    Ability, CardDef, Face, Filter, Keywords, Subject, Subtype, Subtypes, Trigger, TriggerEvent,
+    Types,
 };
 use crate::facade::game::Game;
 use crate::facade::replacement::event::{self, Entry, EventKind, Reason, Recipient, Sink};
@@ -38,6 +39,34 @@ static BLOCKER: CardDef = vellum_card::definition::card(
     }],
 );
 
+/// "Whenever this creature blocks a creature with flying, you gain 1 life."
+static LOOKOUT: CardDef = vellum_card::definition::card(
+    "Test Lookout",
+    &[Face {
+        types: Types::CREATURE,
+        power: Some(0),
+        toughness: Some(5),
+        abilities: &[
+            Ability::triggered(&Trigger::blocks_a(&Filter::Keywords(Keywords::FLYING)))
+                .effect(&gain_life(you(), 1)),
+        ],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static WINGED: CardDef = vellum_card::definition::card(
+    "Test Winged",
+    &[Face {
+        types: Types::CREATURE,
+        keywords: Keywords::FLYING,
+        power: Some(1),
+        toughness: Some(1),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 static STRIKER: CardDef = vellum_card::definition::card(
     "Test Striker",
     &[Face {
@@ -63,15 +92,19 @@ static WALKER: CardDef = vellum_card::definition::card(
         .loyalty(4)],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &EQUIPMENT, &BLOCKER, &STRIKER, &WALKER]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &BEAR, &EQUIPMENT, &BLOCKER, &STRIKER, &WALKER, &LOOKOUT, &WINGED,
+]);
 
 const DECK: &Decklist = &[
-    (32, LAND.name),
+    (29, LAND.name),
     (4, BEAR.name),
     (1, EQUIPMENT.name),
     (1, BLOCKER.name),
     (1, STRIKER.name),
     (1, WALKER.name),
+    (1, LOOKOUT.name),
+    (2, WINGED.name),
 ];
 
 fn game() -> (GameTable, State, Seat, Scratch) {
@@ -155,6 +188,32 @@ fn one_blocker_triggers_once_when_it_blocks_two_attackers() {
     resolve_all(&t, &mut s, &mut x);
     assert_eq!(s.player(me).life(), 20);
     assert_eq!(s.player(them).life(), 21);
+}
+
+/// See CR 509.3b: "triggers once for each attacking creature the creature with the ability blocks."
+#[test]
+fn a_block_of_a_named_creature_triggers_once_for_each() {
+    let (t, mut s, me, mut x) = game();
+    let them = me.other();
+    let blocker = put(&t, &mut s, &mut x, them, LOOKOUT.name);
+    let blocker = s.permanent_at(blocker).unwrap();
+    s.declare_blocker(blocker);
+    let mut fliers = Vec::new();
+    for name in [WINGED.name, BEAR.name, WINGED.name] {
+        let attacker = put(&t, &mut s, &mut x, me, name);
+        let attacker = s.permanent_at(attacker).unwrap();
+        s.declare_attacker(attacker, them);
+        s.block(blocker, attacker).unwrap();
+        if name == WINGED.name {
+            fliers.push(Some(attacker.into()));
+        }
+    }
+    crate::facade::combat::finish_blocks(&mut s, &t, &mut Sink::off()).unwrap();
+
+    let named: Vec<_> = s.triggers().iter().map(|t| t.info.object).collect();
+    assert_eq!(named, fliers);
+    resolve_all(&t, &mut s, &mut x);
+    assert_eq!(s.player(them).life(), 22);
 }
 
 #[test]

@@ -94,6 +94,8 @@ impl<L: Layout> std::hash::Hash for Link<L> {
 pub enum LinkKind {
     /// A card in exile is "exiled with" the source ([`Memo::ExiledWith`]).
     ExiledWith,
+    /// A card in exile until the source leaves the battlefield ([`Memo::ExiledUntil`]).
+    ExiledUntil,
     /// A permanent was put onto the battlefield with the source
     /// ([`Memo::PutOntoBattlefieldWith`]).
     PutOntoBattlefieldWith,
@@ -107,6 +109,7 @@ impl LinkKind {
     fn kinds(self) -> u32 {
         match self {
             LinkKind::ExiledWith => Kinds::EXILED_WITH,
+            LinkKind::ExiledUntil => Kinds::EXILED_UNTIL,
             LinkKind::PutOntoBattlefieldWith => Kinds::PUT_WITH,
             LinkKind::Convoked => Kinds::CONVOKED,
         }
@@ -120,6 +123,7 @@ impl<L: Layout> Memo<L> {
         let link = Link::to(source);
         match kind {
             LinkKind::ExiledWith => Memo::ExiledWith(link),
+            LinkKind::ExiledUntil => Memo::ExiledUntil(link),
             LinkKind::PutOntoBattlefieldWith => Memo::PutOntoBattlefieldWith(link),
             LinkKind::Convoked => Memo::Convoked(link),
         }
@@ -137,6 +141,14 @@ impl<L: Layout> crate::state::State<L> {
     #[inline]
     pub fn linked(&self, kind: LinkKind, source: ObjectRef<L>) -> Bitboard<L::Slot> {
         (self.memos).remembering(kind.kinds(), Memo::linked(kind, source))
+    }
+
+    /// The cards in exile that an ability of `source` exiled, for good or until `source` leaves
+    /// the battlefield: "each card exiled with this artifact" (see
+    /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)).
+    #[inline]
+    pub fn exiled_with(&self, source: ObjectRef<L>) -> Bitboard<L::Slot> {
+        self.linked(LinkKind::ExiledWith, source) | self.linked(LinkKind::ExiledUntil, source)
     }
 
     /// Ends the links to an earlier object in `slot` that would read as links to the new

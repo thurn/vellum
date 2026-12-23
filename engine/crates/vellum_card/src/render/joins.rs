@@ -344,6 +344,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::Each
                         | Objects::LastOfThose
                         | Objects::Sacrificed
+                        | Objects::DestroyedBySpell
                         | Objects::TriggeredOn
                         | Objects::TriggeredOnIn(_)
                         | Objects::ThisIn(_)
@@ -532,6 +533,17 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
             Effect::AddCounters {
                 objects: Objects::This,
                 count: Amount::Fixed(1),
+                ..
+            }
+        ) | (
+            // "Put a +1/+1 counter on Syr Vondam and you gain 1 life."
+            Effect::AddCounters {
+                objects: Objects::This,
+                count: Amount::Fixed(1),
+                ..
+            },
+            Effect::GainLife {
+                player: Players::You,
                 ..
             }
         ) | (

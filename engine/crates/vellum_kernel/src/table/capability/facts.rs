@@ -221,6 +221,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Objects(Objects::Convoked) => Capability::ReadsConvokers.bit(),
         Node::Objects(Objects::RevealedBy(_)) => Capability::ReadsRevealed.bit(),
         Node::Objects(Objects::Paid(_) | Objects::Sacrificed) => Capability::ReadsPaid.bit(),
+        Node::Objects(Objects::DestroyedBySpell) => Capability::ReadsDestroyed.bit(),
         Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),
         Node::Objects(Objects::DrawnThisTurn(_)) => Capability::DrawnMemo.bit(),

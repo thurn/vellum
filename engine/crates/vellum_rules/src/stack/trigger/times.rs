@@ -12,7 +12,7 @@ use crate::replacement::event::{MatchedEvent, Recipient};
 use crate::state::{AbilityRef, RuleKind, TriggeredAbility, Zone};
 use crate::state::{ObjectRef, State};
 use crate::table::GameTable;
-use vellum_card::{DamageTaker, Governed};
+use vellum_card::{DamageTaker, Governed, TriggerCause};
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
 /// How many times a trigger that fires on `e` triggers: for a draw event, as many as the cards it
@@ -95,7 +95,8 @@ fn members<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> u64 {
 /// times it should trigger, then that ability triggers that many times." Each permanent that
 /// says so adds one. Its filter is read of the source, which is still where it was as an ability
 /// that looks back in time is matched, so permanents that leave together count each other. One
-/// test in a game with no such card.
+/// test in a game with no such card. `entering` says that a permanent entering the battlefield
+/// caused it, which some of them ask ([`TriggerCause::PermanentEntering`]).
 ///
 /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
 #[inline]
@@ -103,11 +104,12 @@ pub(super) fn additional<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     of: &AbilityRef<L, TriggeredAbility>,
+    entering: bool,
 ) -> u64 {
     if t.rules_of(RuleKind::TriggersAgain).is_empty() {
         return 0;
     }
-    said_to_trigger_again(s, t, of)
+    said_to_trigger_again(s, t, of, entering)
 }
 
 #[cold]
@@ -116,6 +118,7 @@ fn said_to_trigger_again<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     of: &AbilityRef<L, TriggeredAbility>,
+    entering: bool,
 ) -> u64 {
     let Some(source) = of.source.filter(|&source| s.is_current(source)) else {
         return 0;
@@ -125,10 +128,15 @@ fn said_to_trigger_again<L: Layout>(
     }
     let mut again = 0u64;
     for (maker, id, you) in makers(s, t, RuleKind::TriggersAgain) {
-        let Governed::TriggersAgain { sources } = t.rule(id).what else {
+        let Governed::TriggersAgain { sources, cause } = t.rule(id).what else {
             unreachable!("a rule change of the kind that has abilities trigger again");
         };
-        if of.controller.seat() == you
+        let caused = match cause {
+            TriggerCause::Any => true,
+            TriggerCause::PermanentEntering => entering,
+        };
+        if caused
+            && of.controller.seat() == you
             && sources.matches(s, t, source.slot, you, &s.words_of(maker))
         {
             again = again.saturating_add(s.multiplicity(maker));

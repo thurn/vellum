@@ -619,6 +619,10 @@ vellum_card::bit_kinds! {
         /// the Trackers store keeps a flag of each player's for the turn
         /// ([`crate::trackers::TurnFlag::SpellWarped`]).
         SpellsWarped = 154,
+        /// An effect names the cards its destroying put into a graveyard after other
+        /// instructions (`vellum_card`'s `Objects::DestroyedBySpell`), so a resolution keeps
+        /// them.
+        ReadsDestroyed = 155,
     }
     numbers below Capabilities::BITS;
 }

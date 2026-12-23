@@ -50,6 +50,7 @@ fn static_target<L: Layout>(
         | Objects::Each
         | Objects::LastOfThose
         | Objects::Sacrificed
+        | Objects::DestroyedBySpell
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::ThisIn(_)

@@ -114,7 +114,8 @@ fn blocking_trigger_extra_turn(
                         && matches!(t.subject, Subject::This)
                         && matches!(
                             t.event,
-                            TriggerEvent::Blocks | TriggerEvent::BlocksOrBecomesBlocked { .. }
+                            TriggerEvent::Blocks { .. }
+                                | TriggerEvent::BlocksOrBecomesBlocked { .. }
                         )
                 })
         });

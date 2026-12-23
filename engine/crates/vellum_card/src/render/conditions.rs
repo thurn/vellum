@@ -222,6 +222,7 @@ impl Ctx {
             | Objects::Each
             | Objects::LastOfThose
             | Objects::Sacrificed
+            | Objects::DestroyedBySpell
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -445,6 +446,11 @@ impl Ctx {
         match left {
             Amount::Counters(objects, kind) => {
                 Some(self.counter_condition(objects, kind, comparison, n))
+            }
+            // "If X is 6 or more", "while its power is 4 or greater".
+            Amount::X if comparison == Comparison::AtLeast => Some(format!("X is {n} or more")),
+            Amount::Power(_) | Amount::Toughness(_) if comparison == Comparison::AtLeast => {
+                Some(format!("{} is {n} or greater", self.amount(left)))
             }
             // "If Hellkite Hatchling devoured a creature" (see CR 702.82b).
             Amount::Devoured(objects) if n == 1 && comparison == Comparison::AtLeast => {
@@ -687,6 +693,7 @@ fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::Each
         | Objects::LastOfThose
         | Objects::Sacrificed
+        | Objects::DestroyedBySpell
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::ThisIn(_)

@@ -309,7 +309,9 @@ impl crate::RuleChange {
             }
             Governed::CastSpells(filter)
             | Governed::CastFromLibraryTop { spells: filter, .. }
-            | Governed::TriggersAgain { sources: filter }
+            | Governed::TriggersAgain {
+                sources: filter, ..
+            }
             | Governed::CastFromZone { spells: filter, .. }
             | Governed::EnterFromZone {
                 objects: filter, ..

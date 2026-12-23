@@ -520,6 +520,16 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.sacrificed = sacrificed;
     }
 
+    /// Keeps the cards among `destroyed` that reached a graveyard for the rest of the effect
+    /// ([`Objects::DestroyedBySpell`]). A token there is no card (see CR 111.6).
+    pub(crate) fn keep_destroyed(&mut self, destroyed: Bitboard<L::Slot>) {
+        let s = &*self.game.state;
+        self.registers.destroyed |= destroyed.filter(|slot| {
+            let object = s.object(slot);
+            object.zone() == Zone::Graveyard && !object.is_token()
+        });
+    }
+
     /// `objects` with the other cards of each merged or melded permanent among them: what an
     /// instruction that moves them finds once they have moved (see [CR 713.8c]): "If an effect
     /// can find the new object that a melded permanent becomes as it leaves the battlefield, it

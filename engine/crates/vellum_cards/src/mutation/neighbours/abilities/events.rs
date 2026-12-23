@@ -35,6 +35,7 @@ fn damage_event(event: TriggerEvent) -> TriggerEvent {
 }
 
 /// The neighbouring event of a trigger's, or `None` for an event that has none.
+#[allow(clippy::too_many_lines)] // One match, an arm per trigger event.
 pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
     use TriggerEvent as Event;
     // Choose an event with the same kind of subject, and prefer adjacent timing for
@@ -51,7 +52,10 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // A permanent sacrificed becomes one that died however it did.
         Event::Leaves | Event::BecomesTarget | Event::Attacks | Event::Sacrifices => Event::Dies,
         // Blocking instead, attacking whether blocked or not, or attacking without another matcher.
-        Event::Blocks | Event::AttacksAndIsntBlocked | Event::AttacksWithOther(_) => Event::Attacks,
+        Event::Blocks { what: None }
+        | Event::AttacksAndIsntBlocked | Event::AttacksWithOther(_) => Event::Attacks,
+        // Once for each such attacker, or once for a block of any.
+        Event::Blocks { what: Some(_) } => Event::Blocks { what: None },
         // Once per creature, or once for each opposing creature.
         Event::BecomesBlocked { by: Some(_) } | Event::BlocksOrBecomesBlocked { by: None } => {
             Event::BecomesBlocked { by: None }
@@ -161,6 +165,8 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         }
         // At the next end step instead of immediately after the instruction.
         Event::Reflexive => Event::Step(TurnStep::End),
+        // Without the exile.
+        Event::DiesOrExiled if !trigger.delayed => Event::Dies,
         Event::Room(_) | Event::DiesOrExiled => return None,
     })
 }

@@ -186,6 +186,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) revealed: Option<PerPlayer<L, Bitboard<L::Slot>>>,
     /// What the last instruction to sacrifice anything sacrificed, until the resolution ends.
     pub(crate) sacrificed: Sacrificed<L>,
+    /// The cards the destroy instructions of this resolution have put into a graveyard
+    /// ([`Objects::DestroyedBySpell`]), kept in a game with a card that reads them.
+    pub(crate) destroyed: Bitboard<L::Slot>,
 }
 
 impl<L: Layout> Default for Registers<L> {
@@ -202,6 +205,7 @@ impl<L: Layout> Default for Registers<L> {
             chosen: None,
             revealed: None,
             sacrificed: Sacrificed::default(),
+            destroyed: Bitboard::EMPTY,
         }
     }
 }
@@ -381,6 +385,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::Each
             | Objects::LastOfThose
             | Objects::Sacrificed
+            | Objects::DestroyedBySpell
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -489,6 +494,10 @@ impl<L: Layout> Scene<'_, L> {
             .map_or(Bitboard::EMPTY, Bitboard::single),
             Objects::Those => self.registers.outcome.objects,
             Objects::Sacrificed => self.registers.sacrificed.objects,
+            Objects::DestroyedBySpell => self
+                .registers
+                .destroyed
+                .filter(|slot| s.object(slot).zone() == Zone::Graveyard),
             Objects::Each => self
                 .registers
                 .each
@@ -511,8 +520,9 @@ impl<L: Layout> Scene<'_, L> {
             Objects::ThisIn(zone) => self.this_in(zone),
             // See CR 607.2a: cards exiled with or put onto the battlefield with this object,
             // whether or not this object is still current (see CR 400.7).
-            Objects::ExiledWithThis => (self.subject.of.source)
-                .map_or(Bitboard::EMPTY, |s0| s.linked(LinkKind::ExiledWith, s0)),
+            Objects::ExiledWithThis => {
+                (self.subject.of.source).map_or(Bitboard::EMPTY, |s0| s.exiled_with(s0))
+            }
             Objects::PutOntoBattlefieldWithThis => (self.subject.of.source)
                 .map_or(Bitboard::EMPTY, |s0| {
                     s.linked(LinkKind::PutOntoBattlefieldWith, s0)

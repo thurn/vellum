@@ -30,8 +30,8 @@ pub(super) struct Pair<L: Layout> {
 /// creature, even if it's blocked by multiple creatures", so it reads only the attacker's first
 /// pair. A "becomes blocked by a creature" ability ([CR 509.3d]) "triggers once for each
 /// creature that blocks the specified creature", so a filter reads every pair. The "blocks"
-/// half follows [CR 509.3b]: a "blocks a creature" ability "triggers once for each attacking
-/// creature the creature with the ability blocks."
+/// half and a "blocks a [filter] creature" ability follow [CR 509.3b]: a "blocks a creature"
+/// ability "triggers once for each attacking creature the creature with the ability blocks."
 ///
 /// [CR 509.3b]: https://yawgatog.com/resources/magic-rules/#R5093b
 /// [CR 509.3c]: https://yawgatog.com/resources/magic-rules/#R5093c
@@ -63,6 +63,12 @@ pub(super) fn blocked<L: Layout>(
                 });
             }
             (by, pair.blocker, false)
+        }
+        BlockedTrigger::Blocks { what } => {
+            if !subject.matches(pair.blocker, &words) {
+                return None;
+            }
+            (Some(what), pair.attacker, false)
         }
         // Matched on an unblocked attacker's own event ([`unblocked`]), never on a pair.
         BlockedTrigger::Unblocked => return None,

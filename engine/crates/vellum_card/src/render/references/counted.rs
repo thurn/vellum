@@ -4,6 +4,8 @@
 use super::super::Ctx;
 use super::super::filters::{Kind, zone_name};
 use crate::effect::Objects;
+use crate::filter::Filter;
+use crate::ids::Zone;
 
 impl Ctx {
     /// One of the objects counted, without its article: "creature you control".
@@ -39,6 +41,11 @@ impl Ctx {
             // sentence that names this object, so it is "it".
             // "For each card of the chosen type revealed this way": the cards the instruction
             // before revealed.
+            // "For each card put into a graveyard this way": those of the cards the instruction
+            // before moved that reached one.
+            Objects::Matching(&Objects::Those, Filter::InZone(Zone::Graveyard)) => {
+                "card put into a graveyard this way".to_owned()
+            }
             Objects::Matching(&Objects::Those, filter) => {
                 let card = Kind::Card(None);
                 format!(
@@ -57,6 +64,7 @@ impl Ctx {
             | Objects::Each
             | Objects::LastOfThose
             | Objects::Sacrificed
+            | Objects::DestroyedBySpell
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)

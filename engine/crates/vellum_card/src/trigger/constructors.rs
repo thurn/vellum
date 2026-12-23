@@ -156,6 +156,12 @@ impl Trigger {
         Trigger::of(TriggerEvent::Draws(Draws::Each), Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever this creature blocks a [filter] creature", once for each such attacker
+    /// ([`TriggerEvent::Blocks`]), as on Skystinger.
+    pub const fn blocks_a(what: &'static Filter) -> Trigger {
+        Trigger::of(TriggerEvent::Blocks { what: Some(what) }, Subject::This)
+    }
+
     /// "Whenever this creature becomes blocked by a [filter] creature", once for each such
     /// blocker ([`TriggerEvent::BecomesBlocked`]), as on Acolyte of the Inferno and Gloom Sower.
     pub const fn becomes_blocked_by(by: &'static Filter) -> Trigger {
@@ -259,6 +265,19 @@ impl Trigger {
         Trigger {
             next_turn: true,
             ..Trigger::step(step, Players::EachPlayer).next()
+        }
+    }
+
+    /// "At the beginning of the [step] on your next turn": a delayed ability that waits through
+    /// the rest of this turn, though it is its controller's, and every other player's turn. It
+    /// ends unused if that turn never reaches the step ([CR 603.7b]): "A delayed triggered
+    /// ability will trigger only once—the next time its trigger event occurs". Kav Landseeker's.
+    ///
+    /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
+    pub const fn your_next_turn_step(step: TurnStep) -> Trigger {
+        Trigger {
+            next_turn: true,
+            ..Trigger::step(step, Players::You).next()
         }
     }
 
