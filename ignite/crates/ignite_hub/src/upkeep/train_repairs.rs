@@ -602,11 +602,16 @@ fn fields(train: &Record, repair: &Repair, hold: Option<settled::Hold>) -> Ticke
              train as this repair.\n\n{unanswered}"
         )
     };
+    let landing = if label == repairs::LABEL {
+        LANDING_NOTE
+    } else {
+        ""
+    };
     let waiting = hold
         .filter(|_| label == repairs::LABEL)
         .map_or_else(String::new, held_note);
     let body = format!(
-        "The release train at {} is blocked by {subject}. {action}\n\n{checks}{detail}{unanswered}{waiting}",
+        "The release train at {} is blocked by {subject}. {action}\n\n{checks}{detail}{unanswered}{landing}{waiting}",
         train.pin.head,
     );
     let context = json!({"base": train.expected_master, "repair": repair});
@@ -624,6 +629,16 @@ fn fields(train: &Record, repair: &Repair, hold: Option<settled::Hold>) -> Ticke
         ..TicketFields::default()
     }
 }
+
+/// Which checks a repair's worker runs by hand, because the train waits for them and then for the
+/// landing. The worker of train 32's repair had fixed every check that held the train by 9:18 AM
+/// Pacific on December 23, 2026, and then ran every lint, format and source family by hand until
+/// 9:41 AM before it began to land.
+const LANDING_NOTE: &str = "\n\nBefore you land, run only the checks that hold the train: \
+     `ignite test <names>` with the checks named above, without any that a comment here says are \
+     switched off. Once they pass, commit and run `ignite land` at once. Its gate runs the \
+     builds, lints and formatting on the repaired commit, so do not run those or any other \
+     family by hand first.";
 
 /// What a repair's worker does while the generation is still verifying. The ticket is filed at
 /// the first failure, but the hub accepts the repair only once every verdict is in (see

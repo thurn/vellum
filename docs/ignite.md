@@ -5456,6 +5456,13 @@ generation forces it. On December 23 the gate of train 31's repair ran every
 client test and none of the checks that had failed on the train, so the next
 generation ran seven of those.
 
+The repair ticket and the brief that `ignite start` prints for it tell the
+worker to run only the checks that hold the train by hand
+(`ignite test <names>`) and then `ignite land`, because the gate runs the builds
+and lints on the repaired commit anyway. The worker of train 32's repair had
+fixed its checks by 9:18 AM Pacific on December 23, then ran every lint, format
+and source family by hand until 9:41 AM, and only then began to land.
+
 When a train ships, upkeep closes a repair ticket that is still open only if
 each of its checks has a pass at the shipped head or on a later landing on
 `staging`, or is switched off. It turns any other ticket into an ordinary

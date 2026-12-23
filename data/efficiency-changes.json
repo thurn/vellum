@@ -3360,5 +3360,10 @@
     "label": "`just client corpus --update` with several cards records only those cards, not the whole catalog. On December 23, 17 cards took 14 seconds on jarvis, and the earlier command had not finished recording after 16 minutes.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A release train's repair ticket and its brief tell the worker to run only the checks that hold the train and then land. On December 23 the worker of train 32's repair ran every lint, format and source family by hand for 22 minutes before landing.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

@@ -305,6 +305,18 @@ fn train_failures_share_the_confirmed_landing_owner_and_leave_staging_regression
 
     let loaded = ticket(&conn, &owner);
     assert_eq!(loaded.priority, 0);
+    // The ticket names the checks to run by hand, then says to land and what the landing runs.
+    let steps = [
+        "unit:one, unit:two",
+        "run only the checks that hold the train: `ignite test <names>`",
+        "run `ignite land` at once",
+        "Its gate runs the builds, lints and formatting",
+    ]
+    .map(|step| {
+        let at = loaded.body.find(step);
+        at.unwrap_or_else(|| panic!("{step}: {}", loaded.body))
+    });
+    assert!(steps.is_sorted(), "{}", loaded.body);
     let context = &loaded.metadata["release_train"];
     assert_eq!(context["base"], "aaaa");
     assert_eq!(

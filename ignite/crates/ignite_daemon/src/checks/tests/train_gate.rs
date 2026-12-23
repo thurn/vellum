@@ -4,7 +4,8 @@
 use super::*;
 use ignite_core::protocol::hub::TrainGate;
 
-/// `lint` and `suite` are both in the always set, but `suite` runs what `binary` compiles.
+/// `lint`, `clip` and `suite` are all in the always set. `clip` is a lint whose verdict is a
+/// build, as clippy's is, but `suite` runs what `binary` compiles.
 /// `unit` names the stage in its command, so a gate and a train store its results apart.
 const MANIFEST: &str = r#"
 [product.binary]
@@ -19,6 +20,17 @@ adapter = "jsonl"
 platforms = "any"
 always = true
 list = "lister --lint"
+run = "runner {checks}"
+inputs = ["src"]
+
+[family.clip]
+kind = "regression"
+adapter = "jsonl"
+platforms = "any"
+always = true
+builds = true
+needs = ["binary"]
+list = "lister --clip"
 run = "runner {checks}"
 inputs = ["src"]
 
@@ -42,6 +54,7 @@ inputs = ["src"]
 "#;
 
 const LISTING: &str = r#"{"check":"lint:style"}
+{"check":"clip:workspace"}
 {"check":"suite:slow"}
 {"check":"unit:broken"}
 {"check":"unit:displaced"}
@@ -118,7 +131,15 @@ fn a_repairs_gate_runs_lints_the_failed_checks_and_the_witnesses() {
     let world = fixture(Some(repair()));
     let gated = land(&world);
     assert!(gated.run.passed(), "{gated:?}");
-    assert_eq!(ran(&gated), ["lint:style", "unit:broken", "unit:displaced"]);
+    assert_eq!(
+        ran(&gated),
+        [
+            "clip:workspace",
+            "lint:style",
+            "unit:broken",
+            "unit:displaced"
+        ]
+    );
     let text = verbs::render(&verbs::gate_lines(&gated));
     assert!(text.contains("left to the next generation"), "{text}");
     assert!(text.contains("suite"), "{text}");
@@ -133,7 +154,10 @@ fn an_adaptations_gate_also_runs_the_checks_that_cover_the_conflicted_files() {
     }));
     let gated = land(&world);
     assert!(gated.run.passed(), "{gated:?}");
-    assert_eq!(ran(&gated), ["lint:style", "unit:broken", "unit:reader"]);
+    assert_eq!(
+        ran(&gated),
+        ["clip:workspace", "lint:style", "unit:broken", "unit:reader"]
+    );
 }
 
 #[test]
@@ -173,5 +197,13 @@ fn a_failed_check_that_is_gone_does_not_hold_the_repair() {
     gate.failed.push(name("unit:deleted"));
     let gated = land(&fixture(Some(gate)));
     assert!(gated.run.passed(), "{gated:?}");
-    assert_eq!(ran(&gated), ["lint:style", "unit:broken", "unit:displaced"]);
+    assert_eq!(
+        ran(&gated),
+        [
+            "clip:workspace",
+            "lint:style",
+            "unit:broken",
+            "unit:displaced"
+        ]
+    );
 }
