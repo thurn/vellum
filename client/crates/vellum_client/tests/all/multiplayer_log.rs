@@ -24,6 +24,7 @@ use vellum_shell::{Dirs, Profile};
 use vellum_test_relay::TestRelay;
 
 use super::telemetry::{data_dir, events_named, logs_on, unreachable};
+use crate::close::isolated;
 
 /// Only a hang reaches this.
 const WAIT: Duration = Duration::from_secs(60);
@@ -200,6 +201,11 @@ fn secrets(invite: &str, keys: &[[u8; 32]]) -> Vec<String> {
 
 #[test]
 fn both_apps_record_a_join_and_one_that_nothing_answers() {
+    // The journal is one per process and keeps only its latest records. Other tests would add
+    // records to it and push out this test's, so the records could not be found by position.
+    if !isolated("multiplayer_log::both_apps_record_a_join_and_one_that_nothing_answers") {
+        return;
+    }
     let relay = TestRelay::start();
     let mut host = App::new(relay.network(), DIAL, JOIN);
     let open = OpenRoom {
