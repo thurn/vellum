@@ -184,13 +184,7 @@ pub const UNATTACKING: &[Scenario] = &[Scenario::new(
 )
 .battlefield(
     P0,
-    &[
-        BEARS,
-        GRIMOIRE,
-        names::FOREST,
-        names::FOREST,
-        names::FOREST,
-    ],
+    &[BEARS, GRIMOIRE, names::FOREST, names::FOREST, names::FOREST],
 )
 .hand(P0, &[BEARS])
 .actions(&[
