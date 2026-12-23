@@ -68,7 +68,7 @@ pub(super) fn number_in_dock(
     if blocked {
         return None;
     }
-    let mut cancel = fit_payment_label(slots, slots.button(cancel), above.width);
+    let mut cancel = fit_label(slots, slots.button(cancel), above.width);
     cancel.anchor = Some(Anchor::Point(Vec2::new(right, above.y), Vec2::X));
     Some((stepper, cancel))
 }
@@ -117,7 +117,7 @@ pub(super) fn cancel_in_dock(
         .any(|card| intersection(place, card).is_some());
     (cancel_width >= slots.metrics.button_min_width && !blocked).then(|| {
         buttons.remove(index);
-        let button = fit_payment_label(slots, slots.button(cancel), cancel_width);
+        let button = fit_label(slots, slots.button(cancel), cancel_width);
         (button, cancel_width + gap)
     })
 }
@@ -131,7 +131,7 @@ fn right_of(bounds: Rect, obstacles: impl IntoIterator<Item = Rect>, gap: f32) -
     rect(x, bounds.y, bounds.right() - x, bounds.height)
 }
 
-fn fit_payment_label(slots: &PromptSlots, mut button: Element, width: f32) -> Element {
+fn fit_label(slots: &PromptSlots, mut button: Element, width: f32) -> Element {
     button.style.width = Some(width);
     button.style.padding = [0.0, space::S, 0.0, space::S];
     button.style.fit_least = slots.text_points;
@@ -179,7 +179,7 @@ pub(super) fn narrow_amount(slots: &PromptSlots, more: &mut Element, by: f32) {
         && let Some(amount) = stepper.children.iter_mut().find(|button| button.primary)
         && let Some(width) = amount.style.width
     {
-        *amount = fit_payment_label(slots, std::mem::replace(amount, holder()), width - by);
+        *amount = fit_label(slots, std::mem::replace(amount, holder()), width - by);
     }
 }
 
@@ -225,6 +225,27 @@ pub(super) fn number_below_stack(
             [inset(rect(left, top, width, height), 0.0)],
         )
         .map(|(_, bounds)| bounds)
+}
+
+/// The strip over the dock, `strip`, narrowed to the room right of the viewer's permanents that
+/// cross it, so that the buttons stay stacked over the dock beside a row that reaches only a
+/// little way under them. Unchanged where no permanent crosses it, or where the room is narrower
+/// than a button's least width.
+pub(super) fn strip_beside_rows(slots: &PromptSlots, strip: Rect) -> Rect {
+    let Some(scene) = slots.scene else {
+        return strip;
+    };
+    let rows = scene.group(Group::YourRows);
+    if !rows.iter().any(|&card| intersection(strip, card).is_some()) {
+        return strip;
+    }
+    let obstacles = rows.into_iter().chain(scene.viewer_controls_bounds());
+    let beside = right_of(strip, obstacles, slots.metrics.gap);
+    if beside.width < slots.metrics.button_min_width {
+        strip
+    } else {
+        beside
+    }
 }
 
 /// Like `middle_shifted` at the room's right end, but narrower than `width`: as wide as the
@@ -285,7 +306,8 @@ pub(super) fn left_middle(
 /// The box the stacked controls `more` take in place `slot` of the candidates that
 /// `stacked_middles` lists after the strip, `placed`: narrowed where they would cover the life
 /// orb (`clear_of_orb`), and with their words wrapped wherever they were narrowed, here or in
-/// the last four places, which fit the room beside the cards.
+/// the last four places, which fit the room beside the cards. In a strip already narrowed
+/// (`strip_beside_rows`), each label shrinks to its button, and wraps only if it must.
 pub(super) fn fit(
     slots: &PromptSlots,
     slot: usize,
@@ -302,6 +324,11 @@ pub(super) fn fit(
     } else if slot >= 7 || narrowed.is_some() {
         let placed = narrowed.unwrap_or(placed);
         wrap_buttons(more, placed.width, slots.metrics.button_text);
+    } else if buttons_only && slot == 0 && placed.width < original_width {
+        more.style.width = Some(placed.width);
+        for button in &mut more.children {
+            *button = fit_label(slots, std::mem::replace(button, holder()), placed.width);
+        }
     } else if buttons_only {
         more.style.max_width = Some(placed.width);
     }

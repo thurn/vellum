@@ -205,7 +205,9 @@ pub fn turn_action(
 /// - Its other buttons, and a number's steps, are stacked over the dock. While the prompt holds
 ///   cards up and puts no button forward, they stand on the dock's line instead, so that they
 ///   stay clear of the cards the tray lays out over the viewer's rows (`table::phone::tray`).
-/// - Where the raised dock or the stacked buttons would stand over a permanent of the viewer's
+/// - Where a permanent of the viewer's back row reaches a little way under the stacked buttons,
+///   they are narrowed to the room right of it (`narrow::strip_beside_rows`).
+/// - Where the raised dock or the stacked buttons would still stand over a permanent of the viewer's
 ///   back row, which they would leave without a square to press, they stand in the middle band
 ///   instead, if they fit there clear of every card and the phase icon: the dock at the band's
 ///   right end, and the stacked buttons there, beside the dock, or at the band's left end.
@@ -382,10 +384,15 @@ fn place_floating_more(
                 least,
             ));
             candidates[10] = empty_dock.filter(|foot| *foot > over).map(strip);
+            let over_dock = if buttons_only {
+                narrow::strip_beside_rows(slots, strip(over))
+            } else {
+                strip(over)
+            };
             let (index, bounds) = slots.place(
                 "stacked prompt controls",
                 "prompt.stacked",
-                strip(over),
+                over_dock,
                 candidates,
             );
             // The lowered strip is fitted as the strip is, not as a place on the middle band.

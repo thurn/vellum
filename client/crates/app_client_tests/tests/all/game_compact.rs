@@ -240,6 +240,47 @@ fn stacked_buttons_stand_in_the_middle_band_when_a_permanent_lies_under_them() {
     assert!(keep_clear(frame, &context).is_empty());
 }
 
+/// Four tapped lands reach a few points under where the second button stands above the first.
+/// It is narrowed to the room beside them, and does not leave for the middle of the screen.
+#[test]
+fn stacked_buttons_narrow_beside_a_land_that_reaches_a_little_way_under_them() {
+    let mut view = ViewBuilder::new();
+    for land in ["Forest", "Plains", "Island", "Swamp"] {
+        let card = view.card(ZoneName::Battlefield, Side::YOU, land);
+        card.types = vec![CardType::Land];
+        card.tapped = true;
+    }
+    let mut asked = prompt("Choose attackers.");
+    asked.buttons = vec![
+        super::flat_layer::prompt_button(ButtonId::Cancel, "No Attacks", false),
+        super::flat_layer::prompt_button(ButtonId::Confirm, "All Attack", true),
+    ];
+    let Input::Update(mut update) = deciding(asked) else {
+        unreachable!("`deciding` gives an update")
+    };
+    let built = view.build();
+    update.view.objects = built.objects;
+    update.view.stack = built.stack;
+    update.view.battlefield = built.battlefield;
+    update.view.players = built.players;
+    let mut client = compact(393.0, 759.0);
+    client.handle(Input::Update(update));
+    let frame = client.frame(0);
+    let [none, all] =
+        ["No Attacks", "All Attack"].map(|name| edges(frame, find(frame, Role::Button, name)));
+    let land = edges(frame, find(frame, Role::Card, "Swamp"));
+    // Edges are (left, top, right, bottom).
+    assert!(
+        (0.0..10.0).contains(&(all.1 - none.3)),
+        "{none:?} is apart from {all:?}"
+    );
+    assert!(
+        none.1 < land.3 && none.0 >= land.2,
+        "{none:?} covers {land:?}"
+    );
+    assert!(none.2 - none.0 >= 84.0 && (none.2 - all.2).abs() < 1.0);
+}
+
 /// On a phone held sideways, a shared deck's piles take the left of the middle band and the
 /// stack its right, so that beside wide rows of lands no place on the band has room for two prompt
 /// buttons. With no button in the dock, they stand in its row, below the stack.
