@@ -21,12 +21,14 @@ pub(crate) fn permissions<L: Layout>(
     kind: RuleKind,
 ) -> Rules {
     let in_force = s.rules_for(player).common(t.rules_of(kind));
-    if in_force.iter().all(|id| t.rule_condition(id).is_none()) {
+    // A rule change whose makers have different conditions is read of each maker.
+    let unconditional = |id| t.rule_condition(id).is_none() && !t.rule_conditions_differ(id);
+    if in_force.iter().all(unconditional) {
         return in_force;
     }
     (in_force.iter())
         .filter(|&id| {
-            t.rule_condition(id).is_none()
+            unconditional(id)
                 || makers(s, t, kind).any(|(_, made, controller)| {
                     made == id && filter::is_for(&t.rule(id).players, player, controller)
                 })

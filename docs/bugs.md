@@ -57,6 +57,7 @@ fixed in the same session. Newest first.
   `vellum_cards/src/library/references.rs`, played by XMage and Forge too. No
   type yet forces each amount read of the triggering spell to say what it reads
   once the spell has left.
+
 - **Some pairs of cards could not be in the same game.** A game with June,
   Bounty Hunter and Secret Tunnel, or with Tiger-Dillo and The Lion-Turtle,
   failed to build. Each pair writes the same rule change on a different

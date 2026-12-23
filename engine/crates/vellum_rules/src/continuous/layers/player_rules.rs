@@ -210,7 +210,7 @@ fn player_rules_of<L: Layout>(
         // ([`crate::continuous::rule_change::permissions`]).
         let mut asked_later = false;
         if let Some(condition) = ability.condition() {
-            asked_later = t.rule_condition(id).is_some();
+            asked_later = t.rule_condition(id).is_some() || t.rule_conditions_differ(id);
             if !asked_later && !super::apply::holds_after_layers(s, t, i, condition) {
                 continue;
             }
