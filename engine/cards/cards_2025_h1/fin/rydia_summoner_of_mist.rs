@@ -38,6 +38,7 @@ pub static CARD: CardDef = Printed::RydiaSummonerOfMist
                     attacking: None,
                     counters: Some((CounterKind::Finality, 1)),
                     changed: &[],
+                    attacking_if: None,
                 }),
                 modify(
                     those(),

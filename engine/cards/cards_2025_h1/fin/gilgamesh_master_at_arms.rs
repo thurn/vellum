@@ -49,7 +49,7 @@ pub static CARD: CardDef = Printed::GilgameshMasterAtArms
             may_choose(
                 you(),
                 Objects::Matching(&Objects::Carried, Filter::Subtype(Subtype::Equipment)),
-                Prompt::new(Purpose::Attach).most(1),
+                Prompt::new(Purpose::AttachWhich).most(1),
             ),
             for_each_object(
                 those(),

@@ -523,7 +523,7 @@ impl Ctx {
                     ..
                 },
             ) if matches!(choose.to, PutTo::Battlefield { .. }) => {
-                let kind = Kind::Permanent;
+                let kind = super::filters::Kind::Permanent;
                 let noun = self.noun(choose.filter, kind).plural(kind);
                 let lead = format!("you put one or more {noun} onto the battlefield this way");
                 self.reflexive_led(&lead, *ability, false)

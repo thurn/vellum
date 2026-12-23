@@ -29,7 +29,7 @@ pub static CARD: CardDef = Printed::ZackFair
                 choose(
                     you(),
                     Objects::WasAttachedToThis(&Filter::Subtype(Subtype::Equipment)),
-                    Prompt::new(Purpose::Attach).most(1),
+                    Prompt::new(Purpose::AttachWhich).most(1),
                 ),
                 attach(those(), target()),
             ])),

@@ -152,7 +152,7 @@ impl ChosenKind {
             | Purpose::Crew
             | Purpose::Saddle
             | Purpose::Station
-            | Purpose::Attach
+            | Purpose::AttachWhich
             | Purpose::AttachTo
             | Purpose::Waterbend
             | Purpose::Convoke
