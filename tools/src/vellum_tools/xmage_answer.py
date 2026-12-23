@@ -532,14 +532,8 @@ def queue_answer(
             # Vellum answered silently because there is no target. XMage's `canChoose` then
             # says no even for "up to one", so XMage drops the trigger without asking.
             pass
-        elif (
-            "for each opponent," in exporter.faces.oracle.get(source or "", "").lower()
-        ):
-            # XMage's targets, one for each opponent, stop by themselves once each has one,
-            # and ask nothing where no opponent has a candidate. Only a choice of none is
-            # told to it.
-            if n == 0 and "purpose" not in action:
-                exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
+        elif xmage_piles.one_per_opponent(exporter, who, source, n, action):
+            pass
         # XMage removes the target of "up to X target" when X is 0, so it asks nothing.
         elif n == 0 and (most > 0 or exporter.announced_x != 0):
             exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
