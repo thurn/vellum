@@ -7,7 +7,7 @@
 //! When The Spot dies, put him on the bottom of his owner's library. If you do, return the exiled
 //! cards to their owners' hands.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

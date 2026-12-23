@@ -5,7 +5,7 @@
 //! When Mysterio enters, create a 3/3 blue Illusion Villain creature token for each nontoken
 //! Villain you control. Exile those tokens when Mysterio leaves the battlefield.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

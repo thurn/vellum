@@ -6,7 +6,7 @@
 //! Whenever you cast a creature spell with mana value equal to Jackal's power, copy that spell,
 //! except the copy isn't legendary. Then put a +1/+1 counter on Jackal. (The copy becomes a token.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

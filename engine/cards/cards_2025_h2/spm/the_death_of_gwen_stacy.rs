@@ -7,7 +7,7 @@
 //! II — Each player may discard a card. Each player who doesn't loses 3 life.
 //! III — Exile any number of target players' graveyards.
 // End of the generated card header.
-// Provisional (oracle-gap, ui): `just set debt` says what is left to settle.
+// Provisional (oracle-gap): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

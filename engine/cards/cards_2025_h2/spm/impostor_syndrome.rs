@@ -5,7 +5,7 @@
 //! Whenever a nontoken creature you control deals combat damage to a player, create a token that's
 //! a copy of it, except it isn't legendary.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

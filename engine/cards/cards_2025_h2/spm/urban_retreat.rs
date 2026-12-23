@@ -7,7 +7,7 @@
 //! {2}, Return a tapped creature you control to its owner's hand: Put this card from your hand onto
 //! the battlefield. Activate only as a sorcery.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

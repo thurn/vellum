@@ -6,7 +6,7 @@
 //! At the beginning of your end step, untap Hydro-Man. Until your next turn, he becomes a land and
 //! gains "{T}: Add {U}." (He's not a creature during that time.)
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

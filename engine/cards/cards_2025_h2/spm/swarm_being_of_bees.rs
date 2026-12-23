@@ -7,7 +7,7 @@
 //! Mayhem {B} (You may cast this card from your graveyard for {B} if you discarded it this turn.
 //! Timing rules still apply.)
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

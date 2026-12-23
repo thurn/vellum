@@ -13,7 +13,7 @@
 //! cast a spell for its web-slinging cost if you also return a tapped creature you control to its
 //! owner's hand.)
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
