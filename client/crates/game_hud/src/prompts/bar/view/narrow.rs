@@ -328,14 +328,14 @@ fn clear_of_orb(slots: &PromptSlots, placed: Rect, buttons_only: bool) -> Option
     })
 }
 
-/// Keeps labels readable in a narrowed stack `width` wide, with room for two lines: the words
-/// wrap and shrink to two thirds of `text_size`.
+/// Keeps labels readable in a narrowed stack `width` wide: the words shrink to two thirds of
+/// `text_size` and wrap onto up to three lines, which a long card name needs.
 fn wrap_buttons(more: &mut Element, width: f32, text_size: f32) {
     more.style.width = Some(width);
     for button in &mut more.children {
         button.style.fit = false;
-        button.style.text.size = text_size * (2.0 / 3.0); // scene-literals: 3.0 gives two readable lines room in the button.
-        *button = std::mem::replace(button, holder()).line_clamp(2);
+        button.style.text.size = text_size * (2.0 / 3.0); // scene-literals: 3.0 gives the wrapped lines room in the button.
+        *button = std::mem::replace(button, holder()).line_clamp(3);
     }
 }
 
@@ -379,7 +379,7 @@ pub(super) fn fit_dock(
     if let Some(button) = dock.children.first_mut() {
         button.style.width = Some(width - pass_on_width);
         button.style.fit = false;
-        button.style.text.size = slots.metrics.button_text * (2.0 / 3.0); // scene-literals: 3.0 gives two readable lines room in the button.
+        button.style.text.size = slots.metrics.button_text * (2.0 / 3.0); // scene-literals: 3.0 gives the wrapped lines room in the button.
         *button = std::mem::replace(button, holder()).line_clamp(2);
     }
     Rect {
