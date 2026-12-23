@@ -5113,19 +5113,18 @@ macOS round listed for 35 minutes and read records for 9 more, and ran its first
 check 45 minutes after the cut.
 
 Each train round logs its slowest families and steps for each part of the
-listing, and its wall time by phase (listing,
-selecting, cache lookups, planning, running, recording and posting) beside its
-figures, in the round's `verb.log`. To choose its obligations a round reads each
-family's check records from the hub, which takes minutes for a family of
-hundreds of thousands of checks. Each round runs in a process of its own, so the
-daemon keeps the records it read in `tip-records/` in its home, and the next
-round within an hour, including the first round after a recut on the same head,
-reads them from there. A failure does not stop independent checks. A train
-promotes only when, for every platform in the roster, the listing is complete
-and every obligation has a passing result for its exact name, input and platform
-under the current policy. The hub reuses only matching evidence and never
-promotes a guessed prefix. Missing results and infrastructure failures retry or
-escalate on the same head.
+listing, and its wall time by phase (listing, selecting, cache lookups,
+planning, running, recording and posting) beside its figures, in the round's
+`verb.log`. To choose its obligations a round reads each family's check records
+from the hub, which takes minutes for a family of hundreds of thousands of
+checks. Each round runs in a process of its own, so the daemon keeps the records
+it read in `tip-records/` in its home, and the next round within an hour,
+including the first round after a recut on the same head, reads them from there.
+A failure does not stop independent checks. A train promotes only when, for
+every platform in the roster, the listing is complete and every obligation has a
+passing result for its exact name, input and platform under the current policy.
+The hub reuses only matching evidence and never promotes a guessed prefix.
+Missing results and infrastructure failures retry or escalate on the same head.
 
 Portable checks do not have to run on the host that owns them. With
 `[train] helpers` set (`["multivac", "cygnus"]`), the owner of each portable
