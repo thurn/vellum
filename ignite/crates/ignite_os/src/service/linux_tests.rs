@@ -74,6 +74,8 @@ fn installing_the_daemon_writes_enables_and_restarts_its_unit() {
     assert!(text.contains("Restart=always\n"), "{text}");
     // A restart of the daemon leaves the supervised commands it started running.
     assert!(text.contains("KillMode=process\n"), "{text}");
+    // One process that runs out of memory does not stop the daemon.
+    assert!(text.contains("OOMPolicy=continue\n"), "{text}");
     assert!(text.contains("WantedBy=default.target\n"), "{text}");
     // A session's own token never reaches the unit.
     assert!(!text.contains("secret"), "{text}");

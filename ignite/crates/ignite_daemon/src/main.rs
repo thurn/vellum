@@ -354,6 +354,20 @@ fn raise_process_priority() {
     }
 }
 
+/// Limits the memory that all of Ignite's commands use together, before any of them starts.
+fn limit_command_memory() {
+    if let Err(error) = ignite_os::confine::limit_all_runs() {
+        eprintln!("ignite: Ignite's commands have no memory limit together: {error}");
+    }
+}
+
+/// The limits a daemon sets for itself and for the commands it will start.
+fn set_process_limits() {
+    raise_open_file_limit();
+    raise_process_priority();
+    limit_command_memory();
+}
+
 /// The hidden `ignite hub` subcommand, which the hub's login service runs from `bin/current`:
 /// serves the hub at the addresses in `IGNITE_HUB_LISTEN` and `IGNITE_HUB_PUBLIC_LISTEN`, and
 /// runs its upkeep, until the process ends. It does nothing else, so it starts in well under a
@@ -437,8 +451,7 @@ pub fn run_daemon(cwd: &Path) -> i32 {
     // First of all, while this image has started no child of its own: the children it has were
     // started by the image an `exec` restart replaced, and nothing else would ever reap them.
     crate::update::reap_inherited();
-    raise_open_file_limit();
-    raise_process_priority();
+    set_process_limits();
     let home = Home::from_env();
     // First, before anything this build could fail at: records the start, and goes back to the
     // last-good build if this one crash-loops.

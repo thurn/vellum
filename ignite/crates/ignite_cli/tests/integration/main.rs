@@ -16,5 +16,7 @@ mod fixture;
 mod restart;
 mod supervise;
 mod supervise_cleanup;
+#[cfg(target_os = "linux")]
+mod supervise_memory;
 mod ticket_cli;
 mod wrap;

@@ -245,6 +245,28 @@ fn a_run_has_a_hang_limit_unless_asked_for_another() {
 }
 
 #[test]
+fn a_command_that_ran_out_of_memory_is_reported_as_that() {
+    let dir = temp_runs("out-of-memory");
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join("out-of-memory"), "out of memory: why").unwrap();
+    let result = RunResult {
+        exit: None,
+        output: dir.join(OUTPUT),
+        usage: Usage::default(),
+        hung: false,
+    };
+    let reply = render(&strings(&["cargo", "test"]), &result);
+    fs::remove_dir_all(&dir).unwrap();
+    assert_eq!(reply.exit, Exit::CheckFailed);
+    assert!(
+        reply.text.contains("ran out of memory, and was ended"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(reply.json.unwrap()["out_of_memory"], "out of memory: why");
+}
+
+#[test]
 fn a_command_ended_as_hung_is_reported_as_failed() {
     let result = RunResult {
         exit: None,

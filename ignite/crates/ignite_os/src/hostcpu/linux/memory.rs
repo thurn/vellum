@@ -1,7 +1,10 @@
-//! Memory headroom within the process's visible cgroup v2 hierarchy.
+//! Memory headroom within the process's visible cgroup v2 hierarchy, and within the slice that
+//! holds the commands Ignite runs.
 
 use std::fs;
 use std::path::{Component, Path, PathBuf};
+
+use crate::confine::runs_slice;
 
 const MIB: u64 = 1024 * 1024;
 
@@ -10,9 +13,28 @@ pub(super) fn available_mb(host_kib: u64) -> u64 {
         .ok()
         .zip(fs::read_to_string("/proc/self/mountinfo").ok())
         .and_then(|(cgroup, mounts)| {
-            headroom_bytes(&cgroup, &mounts, |path| fs::read_to_string(path).ok())
+            commands_and_own_headroom(&cgroup, &mounts, |path| fs::read_to_string(path).ok())
         });
     headroom.map_or(host_kib / 1024, |bytes| (bytes / MIB).min(host_kib / 1024))
+}
+
+/// The smaller of this process's headroom and that of the slice its commands run in, which is not
+/// among this process's own cgroups. Without the slice, the daemon would start commands into a
+/// slice that is already full whenever the rest of the machine had memory free.
+fn commands_and_own_headroom(
+    cgroup: &str,
+    mounts: &str,
+    read: impl Fn(&Path) -> Option<String>,
+) -> Option<u64> {
+    let runs = cgroup
+        .lines()
+        .find_map(|line| line.strip_prefix("0::"))
+        .and_then(|own| runs_slice(Path::new(own)))
+        .and_then(|slice| headroom_bytes(&format!("0::{}", slice.display()), mounts, &read));
+    [headroom_bytes(cgroup, mounts, &read), runs]
+        .into_iter()
+        .flatten()
+        .min()
 }
 
 fn headroom_bytes(
@@ -125,6 +147,24 @@ mod tests {
         ];
         assert_eq!(fixture(GROUP, MOUNTS, &files), Some(1000));
         assert_eq!(fixture(GROUP, MOUNTS, &files[2..]), Some(1000));
+    }
+
+    #[test]
+    fn a_full_slice_of_commands_leaves_no_headroom() {
+        let manager = "/user.slice/user@1000.service";
+        let slice = format!("/sys/fs/cgroup{manager}/ignite.slice");
+        let files = [
+            (format!("{slice}/memory.max"), "26000"),
+            (format!("{slice}/memory.current"), "25000"),
+        ];
+        let own = format!("0::{manager}/app.slice/ignite-daemon.service\n");
+        let headroom = commands_and_own_headroom(&own, MOUNTS, |path| {
+            files
+                .iter()
+                .find(|(name, _)| path == Path::new(name))
+                .map(|(_, value)| (*value).to_owned())
+        });
+        assert_eq!(headroom, Some(1000));
     }
 
     #[test]

@@ -18,6 +18,8 @@
 //! - `output.log`: the command's standard output and standard error, interleaved.
 //! - `result.json`: written by the supervisor, by rename, once the command has exited
 //!   ([`ResultFile`]).
+//! - `out-of-memory`: written by the supervisor, before the result, when the command ran out of
+//!   memory (see `memory`).
 //! - `collected`: written by the daemon once it has taken the result, so a restarted daemon
 //!   skips the run.
 //! - `output.keep`: written by whoever judged the run failed, flaky or incomplete ([`keep`]), so
@@ -64,6 +66,7 @@ mod grants;
 mod hang;
 mod jobserver;
 mod measure;
+mod memory;
 pub(crate) mod peaks;
 pub mod priority;
 mod requests;
@@ -79,6 +82,9 @@ pub(crate) use hang::HANG_ON_OUTPUT_IDLE;
 use hang::{Watchdog, signal_group};
 use jobserver::{Jobserver, read_cores};
 use measure::wait_measured;
+pub use memory::MEMORY_LIMIT_MB;
+use memory::MemoryLimit;
+pub(crate) use memory::out_of_memory;
 use peaks::Peaks;
 use priority::AgentPriority;
 use requests::RunIndex;
@@ -574,7 +580,14 @@ fn supervise_run(spec_file: &Path) -> io::Result<()> {
         .jobserver
         .as_deref()
         .and_then(|cores_file| open_jobserver(&spec, cores_file, dir, &output));
-    let group = start_command(&spec, jobserver.as_ref().map(Jobserver::env), &output, dir);
+    let memory = MemoryLimit::open(&spec, dir);
+    let group = start_command(
+        &spec,
+        jobserver.as_ref().map(Jobserver::env),
+        memory.as_ref(),
+        &output,
+        dir,
+    );
     // Dropping the sender stops the thread that keeps the jobserver at the grant's size.
     let _follow = jobserver
         .zip(spec.jobserver.clone())
@@ -612,6 +625,9 @@ fn supervise_run(spec_file: &Path) -> io::Result<()> {
     };
     let measured = group.and_then(wait_measured);
     let hung = watchdog.is_some_and(Watchdog::finish);
+    if let Some(why) = memory.and_then(|memory| memory.finish(dir)) {
+        let _ = writeln!(&output, "\nignite: {why}");
+    }
     let (exit, usage) = match measured {
         Ok((status, usage)) => (exit_code(status), usage),
         Err(error) => {
@@ -722,6 +738,7 @@ fn open_jobserver(
 fn start_command(
     spec: &SpecFile,
     jobserver: Option<(String, String)>,
+    memory: Option<&MemoryLimit>,
     output: &File,
     dir: &Path,
 ) -> io::Result<Group> {
@@ -736,6 +753,7 @@ fn start_command(
         .envs(spec.env.iter().map(|(name, value)| (name, value)))
         .env_remove(HANG_ON_OUTPUT_IDLE)
         .env_remove(STOP_AFTER_TIMEOUTS)
+        .env_remove(MEMORY_LIMIT_MB)
         .stdin(Stdio::null())
         .stdout(output.try_clone()?)
         .stderr(output.try_clone()?);
@@ -745,6 +763,9 @@ fn start_command(
             Some(jobs) => command.env("CARGO_BUILD_JOBS", jobs.to_string()),
             None => command.env_remove("CARGO_BUILD_JOBS"),
         };
+    }
+    if let Some(memory) = memory {
+        memory.admit(&mut command);
     }
     let group = Native.spawn_group(&mut command)?;
     fs::write(dir.join(GROUP), group.id.to_string())?;

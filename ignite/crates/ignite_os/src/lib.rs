@@ -6,6 +6,7 @@
 //! This is the only crate where `unsafe` is allowed.
 
 pub mod clones;
+pub mod confine;
 pub mod files;
 pub mod hostcpu;
 pub mod ipc;

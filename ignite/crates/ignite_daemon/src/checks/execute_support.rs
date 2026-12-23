@@ -102,5 +102,8 @@ pub(super) fn nextest_reported(output: &RunResult, checks: &[Keyed]) -> Vec<Repo
 /// What an incomplete check's report says, or why its command ended before the check did.
 pub(super) fn said(report: Option<&Reported>, output: &RunResult) -> Option<String> {
     let stopped = || supervise::stopped_by_timeouts(&output.output).filter(|_| output.hung);
-    report.and_then(|r| r.message.clone()).or_else(stopped)
+    report
+        .and_then(|r| r.message.clone())
+        .or_else(stopped)
+        .or_else(|| supervise::out_of_memory(&output.output))
 }

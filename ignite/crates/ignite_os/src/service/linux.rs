@@ -382,6 +382,9 @@ fn service_unit(
     // supervisor, verb process and command on the machine, which are meant to outlive it. The
     // monitor's detached processes, such as the justiciar it starts, outlive its oneshot run
     // the same way.
+    //
+    // `OOMPolicy=continue`: when the kernel ends one of the unit's processes for want of memory,
+    // the others go on. The default, `stop`, ends the unit.
     format!(
         "# Written by `ignite install`; running it again replaces this file.\n\
          [Unit]\n\
@@ -390,6 +393,7 @@ fn service_unit(
          [Service]\n\
          ExecStart={}\n\
          KillMode=process\n\
+         OOMPolicy=continue\n\
          {variables}{kind}{install}",
         command.join(" ")
     )

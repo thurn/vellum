@@ -1980,7 +1980,54 @@ Rules for cores:
 
 The daemon also records each command's peak memory, and delays a command whose
 usual peak (the median of its last nine runs) is more than the free memory,
-while something else runs.
+while something else runs. For a command that starts process groups of its own,
+as cargo-nextest does for each test, the recorded peak leaves those out.
+
+### Memory limits on Linux
+
+On a Linux machine with a systemd user manager, each command that a supervisor
+starts runs in a systemd scope (a control group for processes that systemd did
+not start) with memory limits. The scopes are in `ignite.slice`, which has
+limits of its own. The daemon sets those each time it starts, and gives the
+scheduler the smaller of the machine's free memory and the slice's.
+
+| Limit                    | Memory               | Swap               | On cygnus (31.2 GiB) |
+| ------------------------ | -------------------- | ------------------ | -------------------- |
+| One command              | 2/3 of the machine's | 1/8 of its limit   | 20.8 GiB             |
+| All of Ignite's commands | 5/6 of the machine's | 1/16 of the memory | 26.0 GiB             |
+
+The reasons for these sizes:
+
+- One command may use the same share of the memory as of the cores. The largest
+  peak recorded on cygnus by December 23, 2026 was 6.9 GB, so ordinary work is
+  far below the limit. On December 19 a test program grew to between 16 and 27
+  GB on each run. All commands then shared one limit of 26 GB, and the kernel
+  also ended compilers and Ignite's own processes.
+- The sixth that no command can use is for the daemon, the hub connection, ssh
+  and the desktop. Cygnus ran with a limit of 26 GB on all of Ignite's work from
+  December 6.
+- The swap is small because a machine that swaps heavily stops answering long
+  before its memory runs out.
+
+When a command reaches its limit, or holds the most when the slice reaches its
+own, the kernel ends everything in its scope, including processes that left its
+process group. The supervisor is outside the scope, so it writes the result,
+which has no exit code. The run directory's `out-of-memory` file and the last
+line of the output say what happened. `ignite run` prints it, and so does a
+check that did not finish because of it. A worker's turn has the same limits,
+but there the kernel ends only the largest process, so the worker sees that its
+command was killed and goes on.
+
+A command runs without these limits where no scope can be made, such as in a
+cloud container, on macOS and on Windows. The supervisor's log says so on Linux.
+
+These limits do not protect a machine from a fault in the kernel. On December
+23, 2026 cygnus stopped answering after `kswapd0`, the kernel thread that frees
+memory, crashed at 7:46 AM. The machine still had 10 GB available at 8:00 AM.
+`journalctl -k -b -1` shows such a crash as `BUG:` or `Oops:`. Look for it
+before you search for a command that used too much memory.
+
+### Restarts and shared resources
 
 A daemon that restarts while commands run registers their cores and resources
 again, so an exclusive resource is not handed out twice.

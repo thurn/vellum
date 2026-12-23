@@ -362,9 +362,11 @@ fn render(command: &[String], result: &RunResult) -> Reply {
     } else {
         shown
     };
+    let out_of_memory = super::out_of_memory(&result.output);
     let status = match (result.hung, result.exit) {
         (true, _) => "hung, and was ended at its hang limit".to_owned(),
         (_, Some(code)) => format!("exit {code}"),
+        (_, None) if out_of_memory.is_some() => "ran out of memory, and was ended".to_owned(),
         (_, None) => "ended by a signal".to_owned(),
     };
     let (verdict, exit) = if result.exit == Some(0) && !result.hung {
@@ -388,6 +390,7 @@ fn render(command: &[String], result: &RunResult) -> Reply {
             "exit": result.exit,
             "output": result.output,
             "usage": result.usage,
+            "out_of_memory": out_of_memory,
         })),
         handle: None,
     }
