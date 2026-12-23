@@ -15,8 +15,11 @@ const EXPEND4: Trigger = Trigger::expends(Players::You, 4);
 
 pub static CARD: CardDef = Printed::HoardersOverflow
     .abilities(&[
-        Ability::triggered(&const { Trigger::ENTERS.also(&EXPEND4) })
-            .effect(&add_counters(this(), CounterKind::Stash, 1)),
+        Ability::triggered(&const { Trigger::ENTERS.also(&EXPEND4) }).effect(&add_counters(
+            this(),
+            CounterKind::Stash,
+            1,
+        )),
         Ability::activated(Cost::of(mana("{1}{R}"), &[CostPart::SACRIFICE])).effect(&sequence(&[
             Effect::Discard {
                 player: you(),

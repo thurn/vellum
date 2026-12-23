@@ -11,9 +11,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ThreeTreeMascot
     .keywords(Keywords::CHANGELING)
-    .abilities(&[
-        Ability::mana(Cost::mana(mana("{1}")), ManaSet::any_color(1)).once_each_turn(),
-    ])
+    .abilities(&[Ability::mana(Cost::mana(mana("{1}")), ManaSet::any_color(1)).once_each_turn()])
     .card();
 
 #[cfg(feature = "scenarios")]
