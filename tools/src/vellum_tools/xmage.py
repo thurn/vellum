@@ -627,7 +627,7 @@ class Exporter:
         )
         if objects is not None:
             if no_mana:
-                self.lines.extend(xmage_answer.object_only_payment(who, objects))
+                self.lines.extend(xmage_exile.object_only_payment(who, objects))
                 self.payments.as_made = True
             else:
                 self.emit(self.payments.for_cast(who, objects))
