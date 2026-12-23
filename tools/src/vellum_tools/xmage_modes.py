@@ -1,0 +1,42 @@
+"""XMage answers for the modes of a spell or ability, which `Exporter.queue_modes` queues in
+printed order once they are all chosen."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, cast
+
+from .card_facts import Json, printed_mode
+
+if TYPE_CHECKING:
+    from .xmage import Exporter
+    from .xmage_trace import Position
+
+
+def answered(exporter: Exporter, who: str, action: Json, p: Position) -> bool:
+    """Keeps a mode chosen, or queues them all when the player chooses no more. Returns
+    whether the action was either."""
+    pick = cast(Json, action["pick"])
+    mode = printed_mode(action)
+    if mode is not None:
+        # XMage numbers only the modes that haven't been chosen, where the ability says so.
+        gone = cast("list[int]", action.get("modes_gone", p.modes_gone))
+        exporter.modes.append((who, mode - sum(1 for g in gone if g < mode)))
+        max_modes = action.get("mode_max")
+        if max_modes is None:
+            max_modes = p.mode_max
+        if isinstance(max_modes, int) and p.mode_pawprints:
+            # XMage asks for modes until the budget of pawprints is spent, however many were
+            # chosen, so count what is left of it as that many modes more.
+            spent = sum(p.mode_pawprints[picked] for _, picked in exporter.modes)
+            exporter.mode_max = len(exporter.modes) + max_modes - spent
+        elif isinstance(max_modes, int):
+            # XMage asks for a spree's modes until told to stop, even after the last one.
+            exporter.mode_max = max(exporter.mode_max, max_modes + bool(p.mode_costs))
+        return True
+    if action.get("kind") == "Mode" and pick["pick"] == "Pass":
+        if p.mode_pawprints and not exporter.modes:
+            # A budget of pawprints may be spent on no mode at all, which XMage asks about too.
+            exporter.emit(f"setModeChoice({who}, TestPlayer.MODE_SKIP);")
+        exporter.queue_modes(skip=True)
+        return True
+    return False
