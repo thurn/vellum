@@ -125,7 +125,12 @@ impl<L: Layout> State<L> {
         let seats = self.seated().union(self.seating.left());
         let mut passed = PlayerSet::NOBODY;
         let order = Seat::ALL.into_iter().filter(|&seat| seats.contains(seat));
-        for seat in order.clone().chain(order).skip_while(|&seat| seat != last).skip(1) {
+        for seat in order
+            .clone()
+            .chain(order)
+            .skip_while(|&seat| seat != last)
+            .skip(1)
+        {
             if seat == next {
                 break;
             }
