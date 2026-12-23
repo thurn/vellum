@@ -3965,5 +3965,5 @@ def test_a_blocker_after_a_tapped_one_of_its_name_is_named_by_index() -> None:
         return {"players": [{"battlefield": []}, {"battlefield": battlefield}]}
 
     name = "Wetland Sambar"
-    assert xmage_trace.blocking_name(setup(True, False), 1, name) == f"{name}:1"
-    assert xmage_trace.blocking_name(setup(False, True), 1, name) == name
+    assert xmage_trample.blocking_name(setup(True, False), 1, name) == f"{name}:1"
+    assert xmage_trample.blocking_name(setup(False, True), 1, name) == name

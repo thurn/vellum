@@ -96,3 +96,16 @@ def division_amounts(
             "a damage division without one attacker and distinct scripted blockers"
         )
     return [by_name[blocker] for blocker in ordered]
+
+
+def blocking_name(setup: Json, seat: int, card: str) -> str:
+    """XMage blocks with the first of a name, even tapped (CR 509.1a): index past it."""
+    tapped = [
+        cast(bool, p["tapped"])
+        for player in cast(list[Json], setup.get("players", []))[seat : seat + 1]
+        for p in cast(list[Json], player["battlefield"])
+        if p["card"] == card
+    ]
+    if not tapped or not tapped[0] or all(tapped):
+        return card
+    return f"{card}:{tapped.index(False)}"

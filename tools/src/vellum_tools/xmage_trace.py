@@ -13,7 +13,7 @@ from .card_facts import ESCAPE, Cards, Json, Unsupported, as_their_own
 from . import xmage_commander
 from .xmage_commander import PLAYERS
 from .xmage_java import REPEATED, Faces, java_string
-from .xmage_trample import division_amounts, queued_amount
+from .xmage_trample import blocking_name, division_amounts, queued_amount
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -762,19 +762,6 @@ class Combat:
             raise Unsupported("exact combat damage among more than two creatures")
         joined = ", ".join(map(str, amounts))
         export.emit(f"setChoiceAmount({who}, {joined});")
-
-
-def blocking_name(setup: Json, seat: int, card: str) -> str:
-    """XMage blocks with the first of a name, even tapped (CR 509.1a): index past it."""
-    tapped = [
-        cast(bool, p["tapped"])
-        for player in cast(list[Json], setup.get("players", []))[seat : seat + 1]
-        for p in cast(list[Json], player["battlefield"])
-        if p["card"] == card
-    ]
-    if not tapped or not tapped[0] or all(tapped):
-        return card
-    return f"{card}:{tapped.index(False)}"
 
 
 def resolved_above(
