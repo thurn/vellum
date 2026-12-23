@@ -5,6 +5,7 @@
 //! Target creature gets -3/-0 until end of turn. Then if that creature's power is 0 or less,
 //! destroy it.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
