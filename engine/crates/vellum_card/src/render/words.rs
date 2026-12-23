@@ -154,6 +154,14 @@ pub(super) fn capitalized(text: &str) -> String {
 /// `text` with its first letter in lower case, as a clause inside a sentence starts. A word
 /// that starts with two capitals ("X") or a symbol is left as it is.
 pub(super) fn uncapitalized(text: &str) -> String {
+    // A subtype keeps its capital: "Birds you control".
+    let word = text.split([' ', ',']).next().unwrap_or_default();
+    if crate::characteristics::Subtype::ALL
+        .iter()
+        .any(|subtype| word == subtype.name() || word == plural(subtype.name()))
+    {
+        return text.to_owned();
+    }
     let mut chars = text.chars();
     match (chars.next(), chars.next()) {
         (Some(first), Some(second)) if first.is_uppercase() && second.is_lowercase() => first
@@ -439,6 +447,13 @@ pub(super) fn keywords(keywords: Keywords) -> Vec<String> {
     };
     names.sort_by_key(rank);
     names
+}
+
+/// The name of a keyword an effect offers as a choice, as a button says it: "Double strike".
+pub fn render_keyword(keyword: Keywords) -> String {
+    (keywords(keyword).first())
+        .map(|name| capitalized(name))
+        .unwrap_or_default()
 }
 
 /// A power or toughness change as Oracle prints it, a zero taking the other number's sign:

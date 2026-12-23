@@ -9,7 +9,7 @@ pub(super) use parts::drawn_card;
 
 use super::Ctx;
 use super::designations::roman;
-use super::filters::{Kind, names_noncreatures};
+use super::filters::{Kind, need_not_be_creature};
 use super::words::step_name;
 use crate::continuous::Duration;
 use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players, PutOnto};
@@ -687,7 +687,7 @@ impl Ctx {
                     && matches!(
                         trigger.subject,
                         Subject::A(filter) | Subject::Another(filter)
-                            if names_noncreatures(&filter) == Some(true)
+                            if need_not_be_creature(&filter)
                     ) =>
             {
                 "is put into a graveyard from the battlefield".to_owned()

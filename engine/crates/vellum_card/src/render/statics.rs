@@ -215,6 +215,32 @@ impl Ctx {
         }
     }
 
+    /// A static ability and a rule change about the same object under the same condition,
+    /// which Oracle text says as one sentence: "As long as [condition], this creature gets
+    /// +1/+0 and can't be blocked."
+    pub(super) fn conditional_layer_and_rule(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let (layer, rule) = before.layer().zip(ability.rule())?;
+        let condition = layer.condition?;
+        if ability.condition() != Some(&condition) || layer.affected != Objects::This {
+            return None;
+        }
+        self.begin(&[], None);
+        let who = self.modified_objects(layer.affected);
+        let second = self.rule_change(rule);
+        let rest = second
+            .strip_prefix(&who)
+            .filter(|rest| rest.starts_with(' '))?;
+        let condition = self.condition(condition);
+        let first = self.layered(layer);
+        Some(super::words::sentence(&format!(
+            "as long as {condition}, {first} and{rest}"
+        )))
+    }
+
     /// `text` of a static ability with the condition it holds under: "as long as you control an
     /// artifact, this creature has flying", and "it" where the condition names the object first.
     fn while_condition(&mut self, ability: &Ability, condition: Condition, text: &str) -> String {

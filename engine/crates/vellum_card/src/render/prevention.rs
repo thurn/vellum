@@ -24,6 +24,15 @@ impl Ctx {
                 self.this_word()
             )];
         }
+        if let Amount::Times(n, &Amount::Count(&Objects::Carried)) = amount
+            && self.carries_exiled()
+        {
+            let to = self.recipients(to);
+            return vec![format!(
+                "{} deals {n} damage to {to} for each of those cards that are still exiled",
+                self.this_word()
+            )];
+        }
         if let Amount::Count(objects) = amount
             && to == Recipients::Players(Players::DefendingPlayer)
         {

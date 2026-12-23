@@ -570,6 +570,14 @@ impl Ctx {
                 let things = self.untapped_things(*chosen);
                 vec![self.clause(player, ("tap", "taps"), |_| things)]
             }
+            // "you may sacrifice three other nonland permanents".
+            Effect::MayPay { player, cost }
+                if let [CostPart::Chosen(CostAction::Sacrifice, chosen)] = cost.parts() =>
+            {
+                self.may = true;
+                let things = self.sacrificed_things(*chosen);
+                vec![self.clause(player, ("sacrifice", "sacrifices"), |_| things)]
+            }
             Effect::MayPay { player, cost } => {
                 self.may = true;
                 vec![self.clause(player, ("pay", "pays"), |_| super::costs::paid(cost))]
@@ -614,9 +622,11 @@ impl Ctx {
             Effect::AddManaOfOneColor { player, amount } => {
                 self.add_mana_with_color_choice(player, amount, "of any one color")
             }
-            Effect::AddManaInAnyCombination { player, amount } => {
-                self.add_mana_with_color_choice(player, amount, "in any combination of colors")
-            }
+            Effect::AddManaInAnyCombination {
+                player,
+                amount,
+                colors,
+            } => self.add_mana_in_combination(player, amount, colors),
             Effect::UntapUpTo {
                 player,
                 count,
@@ -646,6 +656,7 @@ impl Ctx {
                 duration,
             } => vec![self.become_copy(objects, of, except, duration)],
             // Continuous effects, permissions and rule changes.
+            Effect::ModifyByChoice(by) => vec![self.modify_by_choice(&by)],
             Effect::Modify {
                 objects,
                 modifications,

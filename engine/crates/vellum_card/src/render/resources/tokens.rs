@@ -1,10 +1,10 @@
 //! Templates for token creation: predefined tokens, tokens with extra adjectives, and tokens
 //! whose power and toughness come from an `Amount` ("an X/X ... where X is ...").
 
-use super::super::Ctx;
 use super::super::words::{self, with_article};
+use super::super::{Attached, Ctx};
 use crate::ability::Ability;
-use crate::characteristics::{Keywords, Types};
+use crate::characteristics::{Keywords, Subtype, Supertypes, Types};
 use crate::definition::{CardDef, Face};
 use crate::effect::Amount;
 
@@ -138,8 +138,19 @@ impl Ctx {
                 format!("{named} token{with}"),
                 format!("{named} tokens{with}"),
             )
-        } else if subtypes.is_empty() {
-            self.named_tokens(token, face, adjectives)
+        } else if subtypes.is_empty()
+            // A token named by the effect, not by its subtypes (CR 111.4). A Role is made by
+            // its own instruction, which says its name.
+            || !token.name.ends_with(" Token")
+                && !face.subtypes.read(&self.words).contains(Subtype::Role)
+        {
+            let (one, many) = self.named_tokens(token, face, subtypes, adjectives);
+            // "Create [name], a legendary colorless Equipment artifact token with ...".
+            if face.supertypes.contains(Supertypes::LEGENDARY) && count == Amount::Fixed(1) {
+                let unnamed = one.replacen(&format!(" named {}", token.name), "", 1);
+                return format!("{}, {}", token.name, with_article(&unnamed));
+            }
+            (one, many)
         } else {
             (
                 format!("{adjectives}{subtypes} token"),
@@ -158,20 +169,43 @@ impl Ctx {
         }
         self.count_of(count, &one, &many)
     }
-    /// A token with no subtype is named by the effect: "a colorless artifact token named
-    /// Munitions with "..."". The singular and the plural, without an article or a count.
-    fn named_tokens(&mut self, token: &CardDef, face: &Face, adjectives: &str) -> (String, String) {
+    /// A token without power and toughness that the effect names: "a colorless artifact token
+    /// named [name] with "..."", with its subtypes before its card types. The singular and the
+    /// plural, without an article or a count.
+    fn named_tokens(
+        &mut self,
+        token: &CardDef,
+        face: &Face,
+        subtypes: &str,
+        adjectives: &str,
+    ) -> (String, String) {
         let colors = words::colors_in_pair_order(face.defined_colors());
         let colors = if colors.is_empty() {
             "colorless".to_owned()
         } else {
             words::list(&colors, "and")
         };
-        let types = words::types(face.types.minus(Types::KINDRED)).join(" ");
+        let mut types = words::types(face.types.minus(Types::KINDRED)).join(" ");
+        if !subtypes.is_empty() {
+            types = format!("{subtypes} {types}");
+        }
         let spell_this = std::mem::replace(&mut self.this, "this token".to_owned());
+        // "Equipped creature" in a quoted ability is the token's, not the creating card's.
+        let attached = self.attached;
+        if face.subtypes.read(&self.words).contains(Subtype::Equipment) {
+            self.attached = Attached::Equipment;
+        }
         let mut abilities = words::keywords(face.keywords);
         abilities.extend(self.token_abilities(face));
-        self.this = spell_this;
+        (self.this, self.attached) = (spell_this, attached);
+        // A quotation that the list goes on after has no period.
+        if let Some((_, before)) = abilities.split_last_mut() {
+            for quoted in before {
+                if let Some(open) = quoted.strip_suffix(".\"") {
+                    *quoted = format!("{open}\"");
+                }
+            }
+        }
         let with = if abilities.is_empty() {
             String::new()
         } else {

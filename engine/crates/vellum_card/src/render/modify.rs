@@ -206,6 +206,28 @@ impl Ctx {
         ))
     }
 
+    /// "[Objects] gains your choice of double strike or trample until end of turn": an
+    /// [`Effect::ModifyByChoice`](crate::Effect::ModifyByChoice).
+    pub(super) fn modify_by_choice(&mut self, by: &crate::effect::ByChoice) -> String {
+        let verb = if self.is_plural(by.objects) {
+            "gain"
+        } else {
+            "gains"
+        };
+        let offered: Vec<String> = (by.choices.iter())
+            .filter_map(|choice| {
+                let Modification::AddKeywords(set) = choice else {
+                    return None;
+                };
+                Some(list(&keywords(*set), "and"))
+            })
+            .collect();
+        let objects = self.objects(by.objects);
+        let choices = list(&offered, "or");
+        let after = super::words::duration_suffix(by.duration, &self.this);
+        format!("{objects} {verb} your choice of {choices}{after}")
+    }
+
     /// What a resolving spell's continuous effect does, its parts in one sentence with its
     /// subject once ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)).
     pub(super) fn modify(&mut self, objects: Objects, modifications: &[Modification]) -> String {
@@ -265,8 +287,8 @@ impl Ctx {
             if at < said || self.said_by_keyword_grant(modification, modifications) {
                 continue;
             }
-            let becomes = if plural { "become" } else { "becomes" };
-            if let Some((types, count)) = self.added_types(&modifications[at..], becomes, plural) {
+            if let Some((types, count)) = self.becomes_types(objects, &modifications[at..], plural)
+            {
                 predicates.push(types);
                 said = at + count;
                 continue;

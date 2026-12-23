@@ -109,6 +109,17 @@ impl Ctx {
             let whose = self.possessive(player);
             return format!("that many cards from the top of {whose} library");
         }
+        // "Look at twice X cards from the top of your library".
+        if let Amount::Times(2, &Amount::X) = count {
+            let whose = self.possessive(player);
+            return format!("twice X cards from the top of {whose} library");
+        }
+        // A counted number is said after the library, as X.
+        if let Amount::Count(_) = count {
+            let whose = self.possessive(player);
+            let amount = self.amount(count);
+            return format!("the top X cards of {whose} library, where X is {amount}");
+        }
         let cards = match count {
             Amount::Fixed(1) => "card".to_owned(),
             Amount::Fixed(n) => format!("{} cards", number(n)),

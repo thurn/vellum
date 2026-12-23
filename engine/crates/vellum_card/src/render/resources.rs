@@ -338,6 +338,40 @@ impl Ctx {
         })]
     }
 
+    /// "Add {R} or {G} for each Raccoon you control", "add two mana in any combination of {R}
+    /// and/or {G}" or, of all five colors, "in any combination of colors".
+    pub(super) fn add_mana_in_combination(
+        &mut self,
+        player: Players,
+        amount: Amount,
+        colors: crate::Colors,
+    ) -> Vec<String> {
+        if colors.0 == 0b1_1111 {
+            let words = "in any combination of colors";
+            return self.add_mana_with_color_choice(player, amount, words);
+        }
+        let symbols: Vec<String> = (ManaColor::ALL.iter().enumerate())
+            .filter(|&(i, _)| colors.0 & (1 << i) != 0)
+            .map(|(_, &color)| symbol(color).to_owned())
+            .collect();
+        if let Amount::Count(objects) = amount {
+            vec![self.clause(player, ("add", "adds"), |c| {
+                let each = c.one_of_counted(*objects);
+                format!("{} for each {each}", list(&symbols, "or"))
+            })]
+        } else if let Amount::Fixed(n) = amount {
+            let words = format!(
+                "{} mana in any combination of {}",
+                number(n),
+                list(&symbols, "and/or")
+            );
+            vec![self.clause(player, ("add", "adds"), |_| words)]
+        } else {
+            let words = format!("in any combination of {}", list(&symbols, "and/or"));
+            self.add_mana_with_color_choice(player, amount, &words)
+        }
+    }
+
     /// "Add one mana of any color", the kinds a mana ability's activator chooses from.
     pub(super) fn add_mana(&mut self, player: Players, mana: crate::ManaSet) -> Vec<String> {
         vec![self.clause(player, ("add", "adds"), |_| mana_set(mana))]

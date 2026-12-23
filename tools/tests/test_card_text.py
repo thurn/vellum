@@ -271,6 +271,17 @@ def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
             "Enchanted creature doesn't untap during its controller's untap step.",
             "Enchanted creature doesn't untap during your untap step.",
         ),
+        (
+            "{T}: Choose a color. Add an amount of mana of that color equal to the number "
+            "of creatures you control.",
+            "{T}: Add X mana of any one color, where X is the number of creatures you "
+            "control.",
+        ),
+        (
+            "Mill four cards. You may put a land card from among the cards milled this way "
+            "into your hand.",
+            "Mill four cards. You may put a land card from among them into your hand.",
+        ),
     ],
 )
 def test_two_wordings_of_one_instruction_have_the_same_words(

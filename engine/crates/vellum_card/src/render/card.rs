@@ -8,6 +8,7 @@ pub(super) use casting::dashed_cost;
 use super::Ctx;
 use super::abilities::{mode_of_shared, part_of_keyword, permissions_using, sentences};
 use super::effects::says_nothing;
+use super::identity::ATTACHED_IDENTITY;
 use super::words::{capitalized, keywords, list, mana_set, mana_text};
 use crate::CastingIx;
 use crate::ability::{Ability, AbilityKind, Behavior};
@@ -94,6 +95,31 @@ fn with_flavor_word(face: &Face, index: usize, text: String) -> String {
     }
 }
 
+/// Whether `ability` is the intrinsic "{T}: Add [mana]" of the basic land types in `lost_bits`,
+/// which changes with the subtype ([CR 305.6]).
+///
+/// [CR 305.6]: https://yawgatog.com/resources/magic-rules/#R3056
+fn adds_lost_intrinsic_mana(ability: &Ability, lost_bits: u8) -> bool {
+    ability.kind() == AbilityKind::Mana
+        && ability.only_if_you_control().is_none()
+        && ability.spend().is_none()
+        && ability.produces().amount == 1
+        && ability.produces().colors == lost_bits
+}
+
+/// The line of that ability for the types gained instead.
+fn intrinsic_line(ctx: &mut Ctx, ability: &Ability, gained_bits: u8) -> String {
+    let gained = ManaSet {
+        colors: gained_bits,
+        amount: 1,
+    };
+    format!(
+        "{}: Add {}.",
+        ctx.cost_text(ability.cost()),
+        mana_set(gained)
+    )
+}
+
 fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Castings>) -> String {
     if def.shape == crate::definition::Shape::Designation(crate::PlayerDesignation::CitysBlessing) {
         return "You have the city's blessing for the rest of the game.".to_owned();
@@ -126,7 +152,21 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
     let read_basics = crate::characteristics::BasicLandTypes::of(face.subtypes.read(words));
     let lost_bits = printed_basics.minus(read_basics).mana().intrinsic_mana();
     let gained_bits = read_basics.minus(printed_basics).mana().intrinsic_mana();
+    // How many of the next abilities the last line already says.
+    let mut said = 0;
     for (index, ability) in face.abilities.iter().enumerate() {
+        if said > 0 {
+            said -= 1;
+            previous = Some(ability);
+            continue;
+        }
+        if let Some(text) = ctx.attached_identity(&face.abilities[index..]) {
+            lines.push(with_flavor_word(face, index, text));
+            said = ATTACHED_IDENTITY - 1;
+            mana = None;
+            previous = Some(ability);
+            continue;
+        }
         if !printed(ability)
             || overloaded.contains(&index)
             || combined && ability.forbids_spending_mana()
@@ -140,24 +180,9 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
             previous = Some(ability);
             continue;
         }
-        // A basic land type's intrinsic "{T}: Add [mana]" changes with its subtype ([CR 305.6]).
-        if lost_bits != 0
-            && ability.kind() == AbilityKind::Mana
-            && ability.only_if_you_control().is_none()
-            && ability.spend().is_none()
-            && ability.produces().amount == 1
-            && ability.produces().colors == lost_bits
-        {
+        if lost_bits != 0 && adds_lost_intrinsic_mana(ability, lost_bits) {
             if gained_bits != 0 {
-                let gained = ManaSet {
-                    colors: gained_bits,
-                    amount: 1,
-                };
-                lines.push(format!(
-                    "{}: Add {}.",
-                    ctx.cost_text(ability.cost()),
-                    mana_set(gained)
-                ));
+                lines.push(intrinsic_line(&mut ctx, ability, gained_bits));
             }
             mana = None;
             previous = Some(ability);
@@ -172,10 +197,12 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
             continue;
         }
         mana = (ability.kind() == AbilityKind::Mana).then(|| ability.produces());
-        let shared = match previous {
-            Some(before) if ability.shares_paragraph() => Some(before),
-            _ => None,
-        };
+        if previous.is_some_and(|one| under_one_condition(&mut ctx, face, one, ability, &mut lines))
+        {
+            previous = Some(ability);
+            continue;
+        }
+        let shared = previous.filter(|_| ability.shares_paragraph());
         match (
             shared.and_then(|before| merged(&mut ctx, before, ability)),
             lines.last_mut(),
@@ -196,6 +223,26 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
     }
     append_closing_paragraphs(&mut ctx, face, &mut lines, combined || trailing_haste, fuse);
     lines.join("\n")
+}
+
+/// Rewrites the last paragraph, which says `before`, to say `ability` too, when both hold
+/// under one condition ([`Ctx::conditional_layer_and_rule`]). The ability word stays in front.
+fn under_one_condition(
+    ctx: &mut Ctx,
+    face: &Face,
+    before: &Ability,
+    ability: &Ability,
+    lines: &mut [String],
+) -> bool {
+    let at = face.abilities.iter().position(|a| std::ptr::eq(a, before));
+    let (Some(at), Some(last)) = (at, lines.last_mut()) else {
+        return false;
+    };
+    let Some(both) = ctx.conditional_layer_and_rule(before, ability) else {
+        return false;
+    };
+    *last = with_flavor_word(face, at, both);
+    true
 }
 
 /// The keywords a Saga creature prints after its chapters: all but those that say how it is
