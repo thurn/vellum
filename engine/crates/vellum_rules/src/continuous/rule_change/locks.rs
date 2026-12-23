@@ -195,11 +195,11 @@ fn lock<L: Layout>(s: &State<L>, t: &GameTable, rules: Rules, player: Seat) -> L
     let mut of_makers = Rules::NONE;
     for id in rules.without(of_types).iter() {
         let rule = t.rule(id);
-        let Governed::ActivateAbilities {
-            sources: AbilitySources::Matching(sources),
-            ..
-        } = rule.what
-        else {
+        let Governed::ActivateAbilities { sources, .. } = rule.what else {
+            continue;
+        };
+        let AbilitySources::Matching(sources) = sources else {
+            of_makers = of_makers.with(id);
             continue;
         };
         if !matches!(rule.players, Players::EachPlayer) || reads_its_maker(sources) {
@@ -228,17 +228,24 @@ fn locked_by_makers<L: Layout>(
     for (maker, d) in s.permanents_with_derived() {
         for id in player_rules_of(s, t, maker).common(rules).iter() {
             let rule = t.rule(id);
-            let Governed::ActivateAbilities {
-                sources: AbilitySources::Matching(sources),
-                ..
-            } = rule.what
-            else {
+            let Governed::ActivateAbilities { sources, .. } = rule.what else {
                 continue;
             };
             let applies = matches!(rule.players, Players::EachPlayer)
                 || filter::is_for(&rule.players, player, d.controller);
             if applies && (!lost || maker_of(s, t, maker, id).is_some()) {
-                out |= matching(s, t, sources, d.controller, &s.words_of(maker));
+                match sources {
+                    AbilitySources::Matching(sources) => {
+                        out |= matching(s, t, sources, d.controller, &s.words_of(maker));
+                    }
+                    // "Enchanted permanent['s] ... activated abilities can't be activated."
+                    AbilitySources::AttachedTo => {
+                        if let Some(host) = s.object(maker).attached_to() {
+                            out.insert(host);
+                        }
+                    }
+                    AbilitySources::Named(_) | AbilitySources::Any => {}
+                }
             }
         }
     }

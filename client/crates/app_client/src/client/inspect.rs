@@ -9,7 +9,7 @@
 
 use game_table::table::Table;
 use glam::Vec2;
-use vellum_protocol::protocol::{ObjectId, PlayerDesignation, PlayerView, Side};
+use vellum_protocol::protocol::{ObjectId, PlayerView, Side};
 
 use super::Client;
 use app_screens::screens::Screen;
@@ -104,6 +104,7 @@ fn has_protection(view: Option<&PlayerView>, side: Side) -> bool {
         view.players
             .at(side)
             .designations
-            .contains(&PlayerDesignation::ProtectionFromEverything)
+            .iter()
+            .any(|designation| designation.protects())
     })
 }

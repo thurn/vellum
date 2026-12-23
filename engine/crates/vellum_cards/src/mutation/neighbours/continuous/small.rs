@@ -37,6 +37,17 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
     let unspent = unspent
         .filter(|&(_, rule, _)| changes == rule)
         .map(|(name, _, changed)| (name, Governed::Player(changed)));
+    // Less than protection from opponents: no protection from the damage they deal.
+    let from_opponents = (changes == PlayerRules::PROTECTION_FROM_OPPONENTS).then(|| {
+        [
+            ("hexproof", PlayerRules::HEXPROOF),
+            (
+                "protection from everything",
+                PlayerRules::PROTECTION_FROM_EVERYTHING,
+            ),
+        ]
+        .map(|(name, rule)| (name.to_owned(), Governed::Player(rule)))
+    });
     bits.into_iter()
         .enumerate()
         .filter(|&(_, bit)| changes.contains(bit))
@@ -53,6 +64,7 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
             )
         })
         .chain(unspent)
+        .chain(from_opponents.into_iter().flatten())
         .collect()
 }
 
@@ -225,6 +237,16 @@ pub(super) fn activate_abilities(
             mana_abilities: !mana_abilities,
         },
     )];
+    // Those of every permanent rather than of the one it is attached to.
+    if sources == AbilitySources::AttachedTo {
+        out.push((
+            "of every permanent".to_owned(),
+            Governed::ActivateAbilities {
+                sources: AbilitySources::Matching(Filter::Any),
+                mana_abilities,
+            },
+        ));
+    }
     if let AbilitySources::Matching(filter) = sources {
         out.extend(filters(filter).into_iter().map(|(name, f)| {
             (

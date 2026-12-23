@@ -98,8 +98,14 @@ impl Ctx {
                 );
             }
             Governed::UntapInUntapStep(objects) => {
+                // An Aura may be on another player's permanent, "this creature" is always yours.
+                let whose = if objects == Objects::AttachedTo {
+                    "its controller's"
+                } else {
+                    "your"
+                };
                 return format!(
-                    "{} doesn't untap during your untap step",
+                    "{} doesn't untap during {whose} untap step",
                     self.objects(objects)
                 );
             }
@@ -315,6 +321,13 @@ impl Ctx {
             Governed::CastFromLibraryTop { spells, pay_life } => {
                 return self.cast_from_library_top(rule.players, spells, pay_life);
             }
+            Governed::CastFromGraveyard {
+                spells,
+                parts,
+                enters_with,
+            } => {
+                return self.cast_from_graveyard(rule.players, spells, parts, enters_with);
+            }
             Governed::AlternativeCost { .. } => return self.alternative_cost(rule, &who),
             Governed::KeyedCost {
                 spells,
@@ -449,6 +462,7 @@ impl Ctx {
             | Governed::TriggersAgain { .. }
             | Governed::CastExiledWithThis { .. }
             | Governed::CastFromLibraryTop { .. }
+            | Governed::CastFromGraveyard { .. }
             | Governed::SpendAsAnyColor(_)
             | Governed::LegendRule(_)
             | Governed::RemoveDamageInCleanup(_)

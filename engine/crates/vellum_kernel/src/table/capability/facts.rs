@@ -458,6 +458,10 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
         Capability::LibraryTop,
     );
     found |= Capabilities::when(
+        matches!(rule.what, Governed::CastFromGraveyard { .. }),
+        Capability::CastsFromGraveyard,
+    );
+    found |= Capabilities::when(
         matches!(rule.what, Governed::CastExiledWithThis { .. }),
         Capability::CastsExiled,
     ) | Capabilities::when(

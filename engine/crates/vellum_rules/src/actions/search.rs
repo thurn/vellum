@@ -267,7 +267,8 @@ pub(crate) fn instruction<L: Layout>(
         let (game, resolution) = run.resolving();
         let restriction = match found {
             Found::RevealOneOfEachToHand => Purpose::SearchPair,
-            Found::DifferentNamesOpponentSplit { .. } => Purpose::SearchDifferentNames,
+            Found::DifferentNamesOpponentSplit { .. }
+            | Found::DifferentNamesOntoBattlefieldTapped => Purpose::SearchDifferentNames,
             Found::OntoBattlefieldTappedWithoutShuffle
             | Found::ToHand
             | Found::ItToHand
@@ -319,7 +320,7 @@ pub(crate) fn instruction<L: Layout>(
                 all |= cards;
                 continue;
             }
-            Found::OntoBattlefieldTapped => {
+            Found::OntoBattlefieldTapped | Found::DifferentNamesOntoBattlefieldTapped => {
                 zones::put_onto_battlefield_tapped(game, player, cards)?;
             }
             Found::Split { first, rest } => split(game, resolution, player, cards, first, rest)?,
@@ -455,6 +456,7 @@ pub(crate) fn zones_instruction<L: Layout>(
     let place = match found {
         Found::Exile | Found::ExileFaceDown => prompt::Place::Exile,
         Found::DifferentNamesOpponentSplit { .. }
+        | Found::DifferentNamesOntoBattlefieldTapped
         | Found::RevealOneOfEachToHand
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
         Found::ToHand
@@ -479,6 +481,7 @@ pub(crate) fn zones_instruction<L: Layout>(
     }
     match found {
         Found::DifferentNamesOpponentSplit { .. }
+        | Found::DifferentNamesOntoBattlefieldTapped
         | Found::RevealOneOfEachToHand
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
         Found::Exile => zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?,

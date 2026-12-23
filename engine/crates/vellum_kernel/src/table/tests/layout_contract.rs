@@ -347,6 +347,7 @@ fn store_bits() {
         (PlayerRules::keeps_unspent_mana(ManaColor::Colorless), 21),
         (PlayerRules::unspent_mana_becomes(ManaColor::White), 22),
         (PlayerRules::unspent_mana_becomes(ManaColor::Colorless), 27),
+        (PlayerRules::PROTECTION_FROM_OPPONENTS, 28),
     ];
     for (rule, bit) in player_rules {
         assert_eq!(rule.bits(), 1 << bit, "{rule:?}");

@@ -587,6 +587,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::CastExiledWithThis { .. }
         | Governed::AttacksOthersIfAble(_)
         | Governed::CastFromLibraryTop { .. }
+        | Governed::CastFromGraveyard { .. }
         | Governed::BlocksIfAble { .. }
         | Governed::AssignsCombatDamage { .. } => ToneAcc::None,
     }

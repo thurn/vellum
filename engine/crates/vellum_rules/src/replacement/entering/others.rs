@@ -103,7 +103,11 @@ pub(super) fn count<L: Layout>(n: u32) -> Result<L::Count, Full> {
 /// Adds `n` counters of `kind` to what `entry` enters with: to [`Entry::counters`] if they are
 /// of its kind or it has none, else to [`Entry::additional`]. [`Full`] for a third kind, which
 /// no card of the game gives yet.
-fn add<L: Layout>(entry: &mut Entry<L>, kind: CounterKind, n: L::Count) -> Result<(), Full> {
+pub(super) fn add<L: Layout>(
+    entry: &mut Entry<L>,
+    kind: CounterKind,
+    n: L::Count,
+) -> Result<(), Full> {
     for place in [&mut entry.counters, &mut entry.additional] {
         match place {
             Some((k, have)) if *k == kind => {

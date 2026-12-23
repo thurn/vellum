@@ -82,6 +82,15 @@ fixed in the same session. Newest first.
   any is dealt, and one source's damage to one permanent is added up. Guard:
   `one_sources_damage_to_several_is_dealt_to_the_turtle_as_one_amount`.
 
+- **An Aura's "enchanted creature doesn't untap" did nothing.** A creature
+  enchanted with Watery Grasp untapped in its controller's untap step, and the
+  Aura was the permanent the rule kept tapped: the untap step asked each
+  permanent for the rules its own abilities make and never looked at what is
+  attached to it. It now reads an attached permanent's rule as the bans on
+  attacking and blocking do (`static_untap_lock`). Guard: "the abilities of a
+  permanent stuck in Summoner's Sanctum can't be activated", which passes
+  through that untap step.
+
 - **A spell was called payable when its payment had no option.** A land with
   "{1}, {T}: Add {G} for each creature you control." beside one creature that
   sacrifices itself for mana could not pay {1}{G}, but casting legality and the

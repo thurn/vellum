@@ -110,6 +110,7 @@ impl Effect {
                         | Found::OntoBattlefieldTapped
                         | Found::OntoBattlefieldTappedWithoutShuffle
                         | Found::DifferentNamesOpponentSplit { .. }
+                        | Found::DifferentNamesOntoBattlefieldTapped
                 )
                     && !requires_basic(filter)
             }

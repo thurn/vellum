@@ -228,8 +228,7 @@ fn untap_all<L: Layout, const RESTRICTED: bool>(
             && let Some(permanent) = s.permanent_at(slot)
             && (!RESTRICTED
                 || !(skipped.contains(slot)
-                    || stays_tapped
-                        && rule_change::own_rule_holds(s, t, slot, RuleKind::StaysTapped)))
+                    || stays_tapped && rule_change::static_untap_lock(s, t, slot)))
         {
             event::untap(s, t, sink, permanent)?;
         }

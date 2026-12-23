@@ -388,7 +388,7 @@ fn resolve_linear<L: Layout>(
             if let Some(ap) = affected_players {
                 for p in s.players_in_turn_order(ap) {
                     if !rule_change::life_can_change(s, t, p)
-                        || rule_change::protected_from_everything(s, t, p)
+                        || rule_change::protected_from(s, t, p, || Some(entry.controller()))
                         || lifelink_controller == Some(p)
                     {
                         continue;

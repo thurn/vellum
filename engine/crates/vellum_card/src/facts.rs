@@ -494,7 +494,8 @@ impl Effect {
                             | Found::ThatCardOntoBattlefield
                             | Found::OntoBattlefieldTapped
                             | Found::OntoBattlefieldTappedWithoutShuffle
-                            | Found::DifferentNamesOpponentSplit { .. },
+                            | Found::DifferentNamesOpponentSplit { .. }
+                            | Found::DifferentNamesOntoBattlefieldTapped,
                         ..
                     }
                     | Effect::SearchZones {
@@ -502,7 +503,8 @@ impl Effect {
                             | Found::ThatCardOntoBattlefield
                             | Found::OntoBattlefieldTapped
                             | Found::OntoBattlefieldTappedWithoutShuffle
-                            | Found::DifferentNamesOpponentSplit { .. },
+                            | Found::DifferentNamesOpponentSplit { .. }
+                            | Found::DifferentNamesOntoBattlefieldTapped,
                         ..
                     }
             )

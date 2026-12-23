@@ -92,10 +92,54 @@ pub const TRIGGERED_SEARCH: &[Scenario] =
             ]),
     ];
 
+const HORIZON: &str = names::REACH_THE_HORIZON;
+
+/// "Up to two basic land cards and/or Town cards with different names": the second card found
+/// shares no name with the first ([CR 201.2b]), and one card may be found alone
+/// (see CR 701.23b).
+///
+/// [CR 201.2b]: https://yawgatog.com/resources/magic-rules/#R2012b
+pub const DIFFERENT_NAMES: &[Scenario] = &[
+    Scenario::new("Reach the Horizon finds a basic land and a Town with different names")
+        .interaction(&[names::ADVENTURERS_INN])
+        .hand(P0, &[HORIZON])
+        .battlefield(P0, &[names::FOREST; 4])
+        .library(
+            P0,
+            &[
+                names::PLAINS,
+                names::PLAINS,
+                names::ADVENTURERS_INN,
+                props::NONBASIC_LAND.card,
+            ],
+        )
+        .actions(&[
+            ME.casts(HORIZON),
+            Resolve,
+            ME.picks_up_to(names::PLAINS),
+            ME.picks_up_to(names::ADVENTURERS_INN),
+            ME.tapped(names::PLAINS, 1),
+            ME.tapped(names::ADVENTURERS_INN, 1),
+            ME.has_cards(Zone::Library, 2),
+        ]),
+    Scenario::new("Reach the Horizon finds one of two lands with one name")
+        .hand(P0, &[HORIZON])
+        .battlefield(P0, &[names::FOREST; 4])
+        .library(P0, &[names::PLAINS, names::PLAINS, names::PLAINS])
+        .actions(&[
+            ME.casts(HORIZON),
+            Resolve,
+            ME.picks_up_to(names::PLAINS),
+            ME.controls(names::PLAINS, 1),
+            ME.has_cards(Zone::Library, 2),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::TRINKET_MAGE, FIND_AND_REVEAL),
     (names::WINDS_OF_ABANDON, SCENARIOS),
     (names::LILIANAS_SHADE, TRIGGERED_SEARCH),
+    (HORIZON, DIFFERENT_NAMES),
 ];

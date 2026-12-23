@@ -21,6 +21,9 @@ use super::{
     face_name, name, side,
 };
 
+mod triggers;
+pub(super) use triggers::trigger;
+
 /// A division's remaining recipients in announcement order. The decision's object set alone
 /// loses that order and cannot name players.
 pub fn division_targets<L: Layout>(obs: Observation<'_, L>) -> Option<Vec<Subject>> {
@@ -679,7 +682,9 @@ fn cast_candidate<L: Layout>(
             });
             Some(Msg::prompt_candidate_without_paying(others))
         } else {
-            casting_options(options)
+            let words = casting_options(options);
+            casting_costs.extend(super::costs::graveyard_life(t, obs, slot));
+            words
         }
     } else {
         None
@@ -777,23 +782,6 @@ pub(super) fn activate<S: SlotId>(slot: S, ability: ObjectAbility) -> Candidate 
         granted,
         merged,
     }
-}
-
-/// Putting the waiting trigger at `index` on the stack.
-pub(super) fn trigger<L: Layout>(
-    t: &GameTable,
-    obs: Observation<'_, L>,
-    index: L::Index,
-) -> (Msg, Candidate) {
-    let trigger = obs.triggers()[Into::<usize>::into(index)];
-    (
-        Msg::prompt_candidate_trigger(t.def(trigger.of.card).face_name(trigger.of.face)),
-        Candidate::Trigger {
-            index: index.into(),
-            source: trigger.of.source.map(|r| ObjectId::of(r.slot)),
-            ability: trigger.of.ability.number(),
-        },
-    )
 }
 
 /// Mana symbols by [`ManaColor`] index.

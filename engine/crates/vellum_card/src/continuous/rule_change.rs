@@ -1,7 +1,8 @@
 //! Changes to the rules of the game rather than to objects' characteristics ([`RuleChange`]).
 
+use crate::CounterKind;
 use crate::ZoneSet;
-use crate::cost::CostKeyword;
+use crate::cost::{CostKeyword, CostPart};
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -10,6 +11,7 @@ use crate::mana::ManaCost;
 use super::PlayerRules;
 
 mod ability_sources;
+mod about;
 mod another_cost;
 mod assigns;
 mod blocked_by;
@@ -399,6 +401,29 @@ pub enum Governed {
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
     CastFromLibraryTop { spells: Filter, pay_life: bool },
+    /// "You may cast [filter] spells from your graveyard": each player it applies to may cast the
+    /// cards in their graveyard whose face the filter accepts, with their normal timing and
+    /// costs, as often as they can pay ([CR 601.3]): "A player can begin to cast a spell only if
+    /// a rule or effect allows that player to cast it and no rule or effect prohibits that player
+    /// from casting it." Made with [`When::AsUsual`]. Hades, Sorcerer of Eld says it of every
+    /// spell during your turn.
+    ///
+    /// With `parts`, "by paying [parts] in addition to paying their other costs", an additional
+    /// cost ([CR 118.8]): "Some spells and abilities have additional costs." Only life is checked
+    /// ([CR 119.4]): "If a cost or effect allows a player to pay an amount of life greater than
+    /// 0, the player may do so only if their life total is greater than or equal to the amount of
+    /// the payment." With `enters_with`, "If you cast a spell this way, that [permanent] enters
+    /// with a [kind] counter on it." Noctis, Prince of Lucis has both. A player who may cast the
+    /// card from there in another way as well does so rather than pay `parts`.
+    ///
+    /// [CR 118.8]: https://yawgatog.com/resources/magic-rules/#R1188
+    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    CastFromGraveyard {
+        spells: Filter,
+        parts: &'static [CostPart],
+        enters_with: Option<CounterKind>,
+    },
     /// Blocking these attacking creatures, as "This creature can't be blocked." and Kappa
     /// Cannoneer's "It can't be blocked this turn." say ([CR 509.1b]): "The defending player
     /// checks each creature they control to see whether it's affected by any restrictions
@@ -507,76 +532,6 @@ pub enum Governed {
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     CastExiledWithThis { flash: bool, any_mana: bool },
-}
-
-impl Governed {
-    /// The objects this is about, if it names some: "this creature" of "This creature can't
-    /// block.", "target creature" of "Target creature must be blocked this turn if able."
-    pub const fn about(&self) -> Option<Objects> {
-        match *self {
-            Governed::ActivateLoyaltyAbilities(objects)
-            | Governed::Block(objects)
-            | Governed::UntapInUntapStep(objects)
-            | Governed::UntapDuringUntapStepOf { objects, .. }
-            | Governed::BlockAnyNumber(objects)
-            | Governed::Attack {
-                attackers: objects, ..
-            }
-            | Governed::Counter(objects)
-            | Governed::MustBlock(objects)
-            | Governed::MustBeBlocked(objects)
-            | Governed::BeBlocked(objects)
-            | Governed::BlockedBy {
-                attackers: objects, ..
-            }
-            | Governed::AssignsCombatDamage {
-                creatures: objects, ..
-            }
-            | Governed::BlocksOnly {
-                blockers: objects, ..
-            }
-            | Governed::BlocksIfAble {
-                blockers: objects, ..
-            }
-            | Governed::AttackDespiteDefender(objects)
-            | Governed::MustAttack(objects)
-            | Governed::AttacksPlayerIfAble(objects)
-            | Governed::AttacksOthersIfAble(objects)
-            | Governed::Alone {
-                creatures: objects, ..
-            }
-            | Governed::AttackOrBlock(objects)
-            | Governed::StationsWith {
-                creatures: objects, ..
-            }
-            | Governed::LegendRule(objects)
-            | Governed::RemoveDamageInCleanup(objects) => Some(objects),
-            Governed::CastSpells(_)
-            | Governed::SpellCap { .. }
-            | Governed::CastNamed(_)
-            | Governed::CastFromZone { .. }
-            | Governed::EnterFromZone { .. }
-            | Governed::TakeStep(_)
-            | Governed::ActivateAbilities { .. }
-            | Governed::CounterAny
-            | Governed::PreventDamage { .. }
-            | Governed::SpellCosts { .. }
-            | Governed::AbilityCosts(_)
-            | Governed::AlternativeCost { .. }
-            | Governed::KeyedCost { .. }
-            | Governed::Player(_)
-            | Governed::Goaded
-            | Governed::CombatLimit { .. }
-            | Governed::AttackCost(_)
-            | Governed::MaximumHandSize(_)
-            | Governed::ExtraLandPlays(_)
-            | Governed::PlayLandsFrom(_)
-            | Governed::CastFromLibraryTop { .. }
-            | Governed::TriggersAgain { .. }
-            | Governed::CastExiledWithThis { .. }
-            | Governed::SpendAsAnyColor(_) => None,
-        }
-    }
 }
 
 impl RuleChange {
@@ -775,6 +730,9 @@ impl RuleChange {
                 },
                 _,
             ) => library_top_words(filter, pay_life),
+            (Governed::CastFromGraveyard { spells: filter, .. }, _) => {
+                format!("able to cast {} from their graveyard", spells(filter))
+            }
             (Governed::UntapDuringUntapStepOf { .. }, _) => {
                 "with permanents that untap during other players' untap steps".to_owned()
             }

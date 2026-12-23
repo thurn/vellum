@@ -44,6 +44,9 @@ impl Ctx {
                 format!("{} was spent to cast it", super::words::mana_text(cost))
             }
             Condition::Compare(left, comparison, right) => self.compare(left, comparison, right),
+            Condition::Is(objects, Filter::AttackedThisTurn) => {
+                format!("{} attacked this turn", self.objects(objects))
+            }
             Condition::Is(objects, filter) => self.is_condition(objects, filter),
             Condition::EnteredThisTurn(objects) => {
                 format!("{} entered this turn", self.objects(objects))
@@ -275,6 +278,9 @@ impl Ctx {
             Condition::Paid(kind) => self.paid_condition(kind, false),
             Condition::SpentMana(cost) => {
                 format!("{} wasn't spent to cast it", super::words::mana_text(cost))
+            }
+            Condition::Is(objects, Filter::AttackedThisTurn) => {
+                format!("{} didn't attack this turn", self.objects(objects))
             }
             Condition::Is(objects, filter) => {
                 let what = self.objects(objects);

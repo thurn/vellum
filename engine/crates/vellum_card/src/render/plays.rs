@@ -1,0 +1,93 @@
+//! Templates for the static abilities that let a player play cards from another zone: "you may
+//! cast artifact spells from your graveyard by paying 3 life in addition to paying their other
+//! costs", "you may play cards from your graveyard", "you may play the top card of your library".
+
+use super::Ctx;
+use super::abilities::sentences;
+use super::filters::Kind;
+use super::words::{list, with_article};
+use crate::CounterKind;
+use crate::ability::Ability;
+use crate::continuous::{Governed, RuleChange, When};
+use crate::cost::{Cost, CostPart};
+use crate::effect::Players;
+use crate::filter::Filter;
+use crate::ids::Zone;
+use crate::mana::ManaCost;
+
+impl Ctx {
+    /// "You may cast artifact spells from your graveyard", with what a cast this way costs beside
+    /// the spell's other costs and the counter its permanent enters with.
+    pub(super) fn cast_from_graveyard(
+        &mut self,
+        players: Players,
+        spells: Filter,
+        parts: &'static [CostPart],
+        enters_with: Option<CounterKind>,
+    ) -> String {
+        let who = self.player(players);
+        let whose = self.possessive(players);
+        let noun = self.noun(spells, Kind::Spell).every(Kind::Spell, true);
+        let mut text = format!("{who} may cast {noun} from {whose} graveyard");
+        if !parts.is_empty() {
+            let paying = self.cost_gerunds(Cost::of(ManaCost::NONE, parts));
+            text = format!(
+                "{text} by {} in addition to paying their other costs",
+                list(&paying, "and")
+            );
+        }
+        if let Some(kind) = enters_with {
+            let permanent = self.noun(spells, Kind::Permanent).singular(Kind::Permanent);
+            let counter = with_article(kind.name());
+            text = format!(
+                "{text}. If {who} cast a spell this way, that {permanent} enters with {counter} \
+                 counter on it"
+            );
+        }
+        text
+    }
+
+    /// A permission to play lands from a zone and one to cast every spell from there, under one
+    /// condition, said together: "During your turn, you may play cards from your graveyard.", "As
+    /// long as this Vehicle attacked this turn, you may play the top card of your library." To
+    /// play a card is to play it as a land or to cast it as a spell (see
+    /// [CR 701.18a](https://yawgatog.com/resources/magic-rules/#R70118a)).
+    pub(super) fn plays_from_zone(
+        &mut self,
+        before: &Ability,
+        ability: &Ability,
+    ) -> Option<String> {
+        let of = |ability: &Ability| match *ability.rule()? {
+            RuleChange {
+                players: Players::You,
+                what,
+                when: When::AsUsual,
+            } => Some(what),
+            _ => None,
+        };
+        let played = match (of(before)?, of(ability)?) {
+            (
+                Governed::PlayLandsFrom(Zone::Graveyard),
+                Governed::CastFromGraveyard {
+                    spells: Filter::Any,
+                    parts: [],
+                    enters_with: None,
+                },
+            ) => "cards from your graveyard",
+            (
+                Governed::PlayLandsFrom(Zone::Library),
+                Governed::CastFromLibraryTop {
+                    spells: Filter::Any,
+                    pay_life: false,
+                },
+            ) => "the top card of your library",
+            _ => return None,
+        };
+        if before.condition() != ability.condition() {
+            return None;
+        }
+        let text = format!("you may play {played}");
+        let clause = self.under_condition(ability, text);
+        Some(sentences(&[clause]))
+    }
+}

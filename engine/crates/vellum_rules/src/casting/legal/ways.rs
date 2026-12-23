@@ -450,14 +450,15 @@ fn graveyard_permits<L: Layout>(
     (t.can(Capability::GraveyardCasts)
         && self_graveyard_permission(s, t, player, slot, face).is_some())
         || (t.can(Capability::CastsFromGraveyard)
-            && graveyard::permitter(
+            && graveyard::permits(
                 s,
                 t,
                 player,
+                slot,
                 face,
+                costs,
                 x_range_start(face, costs, t.keyed_grants(), false).unwrap_or(0),
-            )
-            .is_some())
+            ))
 }
 
 /// A player announces fuse during casting. [CR 702.102a]: "If a player casts a split card
@@ -593,7 +594,7 @@ pub fn castable_from_graveyard<L: Layout>(
             copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
                 def.face_ixs().any(|f| {
                     let face = def.face(f);
-                    face.playable() && graveyard::permitter(s, t, player, face, 0).is_some()
+                    face.playable() && graveyard::allows(s, t, player, face, 0)
                 })
             })
         });
@@ -640,7 +641,7 @@ pub(in crate::casting) fn only_for_mayhem<'t, L: Layout>(
         || flashback::granted_cost(s, t, player, slot).is_some()
         || t.can(Capability::CastsFromGraveyard)
             && graveyard::sources(s, t, player).contains(slot)
-            && graveyard::permitter(s, t, player, face, 0).is_some();
+            && graveyard::allows(s, t, player, face, 0);
     (!otherwise && castable_from_graveyard(s, t, player).contains(slot))
         .then_some((player, face, cost))
 }

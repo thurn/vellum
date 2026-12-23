@@ -6,7 +6,7 @@ use glam::Vec2;
 use kit_base::atlas::Tier;
 use kit_frame::frame::{AnchorBox, Band, FrameBuilder, Vfx};
 use kit_fx::effects::vfx::{StateLoop, unit_hash, write_state_loop};
-use vellum_protocol::protocol::{PlayerDesignation, Side};
+use vellum_protocol::protocol::Side;
 
 use super::Draws;
 use crate::art::{orb, protection};
@@ -31,7 +31,8 @@ impl Shields {
                 view.players
                     .at(side)
                     .designations
-                    .contains(&PlayerDesignation::ProtectionFromEverything)
+                    .iter()
+                    .any(|designation| designation.protects())
             });
             if !protected {
                 since.set(None);

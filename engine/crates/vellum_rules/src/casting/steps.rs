@@ -133,6 +133,9 @@ pub(crate) fn begin_cast<L: Layout>(
         && !own_cost
         && !super::legal::use_self_graveyard_permission(s, t, player, slot, face)
         && t.can(Capability::CastsFromGraveyard);
+    // The rule change that lets the player cast it from there, if one does, says what more it
+    // costs and how its permanent enters, so it is noted on the spell.
+    let by_rule = graveyard::rule_to_cast(s, t, player, option, from_graveyard_permission);
     if cfg!(debug_assertions) {
         hit_graveyard_cast_coverage(s, t, slot, face, costs, from, escaped);
         flashback::hit_granted(s, t, slot, permission);
@@ -175,6 +178,7 @@ pub(crate) fn begin_cast<L: Layout>(
         offered.begin_on_spell(s, spell)?;
     }
     super::exiled::begin_on_spell(s, spell, card, any_type)?;
+    graveyard::begin(s, spell, card, by_rule)?;
     if for_life {
         super::life_for_mana::begin(s, spell)?;
     }
@@ -536,11 +540,8 @@ pub(super) fn finish<L: Layout>(
     {
         counts::note_played(s, t, c.player, spell.slot, c.from);
     }
-    if c.from_graveyard_permission()
-        && let StackItem::Spell { card, face, .. } = top(s).item
-    {
-        let x = top(s).x;
-        graveyard::use_permission(s, t, c.player, t.def(card).face(face), x.to_u8_saturating())?;
+    if c.from_graveyard_permission() {
+        graveyard::use_permission(s, t, sink, c.player)?;
     }
     if !c.replicates.is_zero() {
         replicate::record_paid(s, t, c.replicates)?;

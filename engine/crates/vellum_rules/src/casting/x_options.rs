@@ -54,15 +54,7 @@ pub(super) fn x_options<L: Layout>(
     let payability = Payability::of(s, t, entry);
     let pay_at = |x: u64, raise: i64| -> Result<bool, Full> {
         if c.from_graveyard_permission()
-            && let StackItem::Spell { card, face, .. } = entry.item
-            && graveyard::permitter(
-                s,
-                t,
-                c.player,
-                t.def(card).face(face),
-                u8::try_from(x).unwrap_or(u8::MAX),
-            )
-            .is_none()
+            && !graveyard::still_permits(s, t, c.player, entry, u8::try_from(x).unwrap_or(u8::MAX))
         {
             return Ok(false);
         }

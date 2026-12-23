@@ -78,6 +78,15 @@ impl PlayerState {
 }
 
 impl ObjectView {
+    /// Whether the [`ObjectView::cost`] to cast it holds life beside its mana, as that of a card
+    /// a permission lets its owner cast from their graveyard for "{2}, 3 life" does.
+    #[must_use]
+    pub fn costs_life(&self) -> bool {
+        self.cost
+            .as_ref()
+            .is_some_and(|cost| cost.ends_with(" life"))
+    }
+
     /// A face-up, nameless card in `zone` that `side` owns and controls, with nothing on it.
     pub fn neutral(slot: ObjectId, zone: ZoneName, side: Side) -> Self {
         Self::hidden(slot, zone, side, side)

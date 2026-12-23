@@ -11,7 +11,8 @@ use super::{GameTable, Layout, RuleKind, Rules, Seat, State};
 /// Whether a rule prevents the spell or ability from targeting `player`. Hexproof
 /// ([CR 702.11c]) means "You can’t be the target of spells or abilities your opponents
 /// control." Its color variants only apply to matching spells or ability sources
-/// (see CR 702.11d). Protection from everything blocks every source (see CR 702.16j).
+/// (see CR 702.11d). Protection from each opponent
+/// stops what an opponent controls (see CR 702.16k). Protection from everything blocks every source (see CR 702.16j).
 /// The same table mask gates these rules for games that use none of them.
 ///
 /// [CR 702.11c]: https://yawgatog.com/resources/magic-rules/#R70211c
@@ -78,7 +79,8 @@ fn blocks<L: Layout>(
     // "This permanent or player can't be the target of spells or abilities."
     changes.intersects(PlayerRules::PROTECTION_FROM_EVERYTHING.union(PlayerRules::SHROUD))
         || (s.opponents_of(player).contains(you)
-            && (changes.contains(PlayerRules::HEXPROOF)
+            && (changes
+                .intersects(PlayerRules::HEXPROOF.union(PlayerRules::PROTECTION_FROM_OPPONENTS))
                 || (!changes.hexproof_colors().is_empty()
                     && changes.hexproof_colors().intersects(colors()))))
 }

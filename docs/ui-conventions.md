@@ -1875,6 +1875,11 @@ recordings do not show them.
   "Keep watching" returns to the table without prompts while the other players'
   turns play on, and "Leave" concedes the session. When the game ends, the
   ordinary game-over screen names the winner.
+- **A player protected from their opponents.** Protection from each of your
+  opponents (Absolute Virtue) shows the gold shield that protection from
+  everything does around the player's life orb. Inspecting the life total shows
+  "Protection from Opponents" and a reminder that nothing their opponents
+  control can target, damage or enchant the player.
 - **A player waited for.** When a player's app loses its link to a game that
   several people's apps play, the game waits at that player's decisions, and
   every other player sees "Waiting for <name>" in a tooltip's label next to that
@@ -2093,6 +2098,9 @@ recordings do not show them.
   cast: Arena's recording of Omniscience shows the free spells on the stack like
   any other (hLEgbzXzmhM 22:13, 22:32), with no prompt and no cost on the card,
   and does not show the casting player's own prompt.
+- **Casting from the graveyard for life.** A card in your graveyard that costs
+  life beside its mana cost, as Noctis, Prince of Lucis lets you cast artifacts,
+  shows both where its mana cost is: "{2}, 3 life".
 - **Casting while searching a library.** When a library search offers a spell to
   cast, the candidate buttons offer the cast alongside the cards the search can
   find and Done. After the cast, the search continues.

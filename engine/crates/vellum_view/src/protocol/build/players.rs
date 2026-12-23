@@ -89,6 +89,10 @@ pub(super) fn player_state<L: Layout>(
             .then_some(PlayerDesignation::ProtectionFromEverything)
             .into_iter()
             .chain(
+                vellum_engine::protected_from_opponents(obs.shown(), t, p)
+                    .then_some(PlayerDesignation::ProtectionFromOpponents),
+            )
+            .chain(
                 vellum_engine::cant_gain_life(obs.shown(), t, p)
                     .then_some(PlayerDesignation::CantGainLife),
             )

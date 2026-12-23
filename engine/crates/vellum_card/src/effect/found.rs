@@ -11,6 +11,10 @@ pub enum Found {
     /// Reveal cards with different names. An opponent chooses the indicated number
     /// for the graveyard and the rest enter tapped before the shuffle.
     DifferentNamesOpponentSplit { to_graveyard: u8 },
+    /// "Search your library for up to [count] [filter] cards with different names, put them onto
+    /// the battlefield tapped, then shuffle." Two cards have different names when they have none
+    /// in common (see CR 201.2b). One card may be found, or none (see CR 701.23b).
+    DifferentNamesOntoBattlefieldTapped,
     /// The following instruction handles the shuffle, even if the search found nothing.
     OntoBattlefieldTappedWithoutShuffle,
     /// "Put that card into your hand", without revealing it

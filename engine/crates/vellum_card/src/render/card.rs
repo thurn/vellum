@@ -180,7 +180,8 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
             shared.and_then(|before| merged(&mut ctx, before, ability)),
             lines.last_mut(),
         ) {
-            (Some(text), Some(last)) => *last = text,
+            // The first of the two may begin with a flavor word, which begins them both.
+            (Some(text), Some(last)) => *last = with_flavor_word(face, index - 1, text),
             (None, Some(last)) if shared.is_some() => {
                 last.push(' ');
                 last.push_str(&ctx.paragraph(ability));
@@ -650,13 +651,22 @@ fn merged(ctx: &mut Ctx, before: &Ability, ability: &Ability) -> Option<String> 
         if let Some(text) = ctx.combat_only_with(before, ability) {
             return Some(text);
         }
+        if let Some(text) = ctx.plays_from_zone(before, ability) {
+            return Some(text);
+        }
         let first = ctx.paragraph(before);
-        let second = ctx.paragraph(ability);
-        return Some(format!(
-            "{} and {}",
-            first.trim_end_matches('.'),
-            super::words::uncapitalized(&second)
-        ));
+        let first = first.trim_end_matches('.');
+        let second = super::words::uncapitalized(&ctx.paragraph(ability));
+        // "Enchanted permanent doesn't untap ... and its activated abilities can't be activated."
+        let second = match second.split_once("'s ") {
+            Some((whose, rest))
+                if super::words::uncapitalized(first).starts_with(&format!("{whose} ")) =>
+            {
+                format!("its {rest}")
+            }
+            _ => second,
+        };
+        return Some(format!("{first} and {second}"));
     }
     if let Some(text) = (ctx.layer_and_rule(before, ability))
         .or_else(|| ctx.enters_tapped_with_counters(before, ability))

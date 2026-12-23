@@ -15,7 +15,9 @@ impl GameTable {
     }
 
     /// The condition of the static ability that makes the rule change `id` for its own
-    /// permanent, if it has one: its "as long as".
+    /// permanent, if it has one: its "as long as". Of a rule change for players, only a condition
+    /// that whoever reads the permission must ask (`reads_as_asked`): the layers have applied
+    /// any other.
     #[inline]
     pub fn rule_condition(&self, id: RuleId) -> Option<&'static Condition> {
         self.rule_changes.condition(id)

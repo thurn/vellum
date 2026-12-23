@@ -315,6 +315,19 @@ impl crate::RuleChange {
                     amount.walk(visit);
                 }
             }
+            Governed::CastFromGraveyard {
+                spells,
+                parts,
+                enters_with,
+            } => {
+                spells.walk(visit);
+                for part in *parts {
+                    part.walk(visit);
+                }
+                if let Some(kind) = enters_with {
+                    visit(Node::PlacedCounter(*kind));
+                }
+            }
             Governed::CastSpells(filter)
             | Governed::CastFromLibraryTop { spells: filter, .. }
             | Governed::TriggersAgain {

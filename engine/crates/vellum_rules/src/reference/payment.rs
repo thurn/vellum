@@ -194,12 +194,20 @@ pub(super) fn mana_locked<L: Layout>(
                     Some(&RuleChange {
                         players,
                         what: Governed::ActivateAbilities {
-                            sources: AbilitySources::Matching(sources),
+                            sources,
                             mana_abilities: true,
                         },
                         when: When::Never,
                     }) if filter::is_for(&players, player, controller)
-                        && sources.matches(s, t, slot, controller, &s.words_of(maker))
+                        && match sources {
+                            AbilitySources::Matching(sources) => {
+                                sources.matches(s, t, slot, controller, &s.words_of(maker))
+                            }
+                            AbilitySources::AttachedTo => {
+                                s.object(maker).attached_to() == Some(slot)
+                            }
+                            AbilitySources::Named(_) | AbilitySources::Any => false,
+                        }
                 )
         })
     })

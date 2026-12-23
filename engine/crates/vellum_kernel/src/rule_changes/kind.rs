@@ -4,7 +4,7 @@
 //! Implements: none. Classifies rule changes described by card definitions.
 
 use vellum_card::{
-    AbilitySources, Assigns, Filter, Governed, Named, Objects, Players, RuleChange, When,
+    AbilitySources, Assigns, CostPart, Filter, Governed, Named, Objects, Players, RuleChange, When,
 };
 use vellum_card::{TurnStep, Zone};
 
@@ -302,6 +302,12 @@ pub enum RuleKind {
     ///
     /// [CR 702.184c]: https://yawgatog.com/resources/magic-rules/#R702184c
     StationsWith,
+    /// The players this applies to may cast the cards in their graveyard that the rule's filter
+    /// accepts (see [CR 601.3]): "A player can begin to cast a spell only if a rule or effect
+    /// allows that player to cast it".
+    ///
+    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    CastFromGraveyard,
 }
 
 impl RuleKind {
@@ -309,7 +315,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::StationsWith as usize + 1;
+    pub(super) const COUNT: usize = Self::CastFromGraveyard as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -512,6 +518,19 @@ impl RuleKind {
                     RuleKind::CantActivateFiltered
                 })
             }
+            // "Its activated abilities can't be activated", of the permanent an Aura is attached
+            // to: read, as a filter is, of the permanent that makes the change.
+            (
+                Governed::ActivateAbilities {
+                    sources: AbilitySources::AttachedTo,
+                    mana_abilities,
+                },
+                When::Never,
+            ) => for_players(if mana_abilities {
+                RuleKind::CantActivateMana
+            } else {
+                RuleKind::CantActivateFiltered
+            }),
             (Governed::AbilityCosts(cost), when) => {
                 of_ability_cost(cost, when).and_then(for_players)
             }
@@ -592,6 +611,16 @@ impl RuleKind {
                 }
                 for_players(RuleKind::CastFromLibraryTop)
             }
+            // The life is paid beside the spell's own cost, and no other part is.
+            (Governed::CastFromGraveyard { spells, parts, .. }, When::AsUsual) => {
+                if !of_a_spells_characteristics(spells) {
+                    return Err(Unchecked::Filter);
+                }
+                if !matches!(parts, [] | [CostPart::Life(_)]) {
+                    return Err(Unchecked::Rule);
+                }
+                for_players(RuleKind::CastFromGraveyard)
+            }
             // A change to players said with a time, other permanents' loyalty abilities, attacks
             // or blocks, a restriction to the timing the rules have already, a change to when a
             // creature attacks or blocks, mana abilities or the timing of named sources'
@@ -624,6 +653,7 @@ impl RuleKind {
                 | Governed::TriggersAgain { .. }
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastFromLibraryTop { .. }
+                | Governed::CastFromGraveyard { .. }
                 | Governed::SpendAsAnyColor(_)
                 | Governed::LegendRule(_)
                 | Governed::RemoveDamageInCleanup(_)
