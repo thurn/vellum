@@ -10,6 +10,7 @@
 //! III — Ecliptic Growl — Draw a card if you control the creature with the greatest power or tied
 //! for the greatest power.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

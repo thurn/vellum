@@ -6,6 +6,7 @@
 //! additional +1/+1 counter on it for each Dog and/or Wolf you control.
 //! {T}: Add one mana of any color.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

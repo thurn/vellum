@@ -16,6 +16,7 @@
 //! II — Add {G}{G}.
 //! III — Other creatures you control get +2/+2 and gain trample until end of turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
