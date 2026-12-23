@@ -6,7 +6,7 @@
 //! Sandman can't be blocked by creatures with power 2 or less.
 //! {3}{G}{G}: Return this card and target land card from your graveyard to the battlefield tapped.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

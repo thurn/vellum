@@ -6,7 +6,7 @@
 //! graveyard, except his name is Superior Spider-Man and he's a 4/4 Spider Human Hero in addition
 //! to his other types. When you do, exile that card.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

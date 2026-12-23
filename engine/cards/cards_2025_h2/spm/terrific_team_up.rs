@@ -6,7 +6,7 @@
 //! One or two target creatures you control each get +1/+0 until end of turn. They each deal damage
 //! equal to their power to target creature an opponent controls.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

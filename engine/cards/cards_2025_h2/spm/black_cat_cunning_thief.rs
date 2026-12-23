@@ -7,7 +7,7 @@
 //! the exiled cards for as long as they remain exiled. Mana of any type can be spent to cast spells
 //! this way.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

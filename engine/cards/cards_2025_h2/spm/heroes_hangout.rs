@@ -8,7 +8,7 @@
 //! • Patrol Night — One or two target creatures each get +1/+0 and gain first strike until end of
 //! turn.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

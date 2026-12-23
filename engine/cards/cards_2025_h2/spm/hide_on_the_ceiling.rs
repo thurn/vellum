@@ -5,7 +5,7 @@
 //! Exile X target artifacts and/or creatures. Return the exiled cards to the battlefield under
 //! their owners' control at the beginning of the next end step.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! {2}, {T}, Remove a film counter from this artifact: Copy target activated or triggered ability
 //! you control. You may choose new targets for the copy.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

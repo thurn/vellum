@@ -6,7 +6,7 @@
 //! turn, you may play those cards.
 //! {T}: Add two mana in any combination of colors. Spend this mana only to cast spells from exile.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -8,7 +8,7 @@
 //! II — Add {R}{R}{R}.
 //! III — This Saga deals 5 damage to each opponent.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

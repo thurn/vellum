@@ -7,7 +7,7 @@
 //! Spells and abilities can't be countered.
 //! Damage can't be prevented.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
