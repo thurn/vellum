@@ -84,6 +84,26 @@ pub fn private_file_bytes(path: &Path) -> Option<u64> {
     u64::try_from(i64::from_ne_bytes(reply.bytes)).ok()
 }
 
+/// The machine's physical memory, from the `hw.memsize` sysctl.
+pub fn total_memory_bytes() -> io::Result<u64> {
+    let mut bytes = 0_u64;
+    let mut size = size_of::<u64>();
+    // SAFETY: The name is NUL-terminated, and `bytes` is writable for the `size` bytes given.
+    let result = unsafe {
+        libc::sysctlbyname(
+            c"hw.memsize".as_ptr(),
+            (&raw mut bytes).cast(),
+            &raw mut size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    if result != 0 {
+        return Err(io::Error::last_os_error());
+    }
+    Ok(bytes)
+}
+
 /// When the machine last started, in milliseconds since the Unix epoch, from
 /// `sysctl -n kern.boottime`.
 pub fn booted_at_millis() -> io::Result<i64> {
@@ -117,6 +137,11 @@ fn parse_df(text: &str) -> Option<DiskSpace> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn reads_the_physical_memory() {
+        assert!(total_memory_bytes().unwrap() > 1 << 30);
+    }
 
     #[test]
     fn reads_the_boot_time_in_milliseconds() {

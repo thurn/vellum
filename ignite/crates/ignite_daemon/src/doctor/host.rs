@@ -71,12 +71,7 @@ impl Host for NativeHost {
     }
 
     fn memory_mb(&self) -> u64 {
-        #[cfg(any(windows, target_os = "linux"))]
-        let bytes = ignite_os::system::total_memory_bytes().ok();
-        #[cfg(target_os = "macos")]
-        let bytes = command_output("sysctl", &["-n", "hw.memsize"])
-            .and_then(|text| text.parse::<u64>().ok());
-        bytes.map_or(0, |bytes| bytes / (1024 * 1024))
+        ignite_os::system::total_memory_bytes().map_or(0, |bytes| bytes / (1024 * 1024))
     }
 
     fn disk_free_gb(&self, path: &Path) -> Option<u64> {

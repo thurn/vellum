@@ -30,7 +30,10 @@ pub use fiemap::private_file_bytes;
 #[cfg(target_os = "linux")]
 pub use linux::{total_memory_bytes, used_memory_bytes};
 #[cfg(target_os = "macos")]
-pub use macos::{ApfsVolume, NativeVolumeSystem, VolumeSystem, mount_points, private_file_bytes};
+pub use macos::{
+    ApfsVolume, NativeVolumeSystem, VolumeSystem, mount_points, private_file_bytes,
+    total_memory_bytes,
+};
 #[cfg(any(target_os = "linux", target_os = "macos"))]
 pub use native::{booted_at_millis, disk_space};
 #[cfg(unix)]
