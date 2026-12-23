@@ -646,6 +646,7 @@ fn begin_activity(
                 .and_then(|tree| tree.ticket)
                 .and_then(|ticket| ignite_core::ids::TicketId::new(ticket).ok()),
             session: ctx.session.clone(),
+            sweep_cores: None,
             tree: ctx.tree.clone(),
             tree_path: ctx
                 .tree

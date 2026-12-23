@@ -9,8 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 
 use ignite_core::ids::TreeId;
-use ignite_core::protocol::Class;
-use ignite_core::traits::{BuildFor, BuildResult, Reserve};
+use ignite_core::traits::{BuildFor, BuildResult};
 
 use super::flight::{STOP_RECHECK, is_prebuild};
 use super::store::Change;
@@ -90,7 +89,7 @@ impl Pending {
                     && other.work == owner
                     && !other.activity.as_ref().is_some_and(|a| a.cancelled())
                     && other.plan.reserve == plan.reserve
-                    && other.plan.scheduled_reserve == plan.scheduled_reserve
+                    && other.plan.sweep_cores == plan.sweep_cores
                     && compatible(plan, &other.plan)
             })
             .map(|other| other.plan.clone())
@@ -158,8 +157,7 @@ impl BuildManager {
                 continue;
             }
             plan.reserve = who.reserve;
-            plan.scheduled_reserve =
-                who.class == Class::Idle && who.reserve == Some(Reserve::TipRound);
+            plan.sweep_cores = who.sweep();
             if self.whole_current(tree, product) || self.is_current(&plan) {
                 continue;
             }
@@ -252,7 +250,7 @@ impl BuildManager {
             return None;
         }
         combined.reserve = plan.reserve;
-        combined.scheduled_reserve = plan.scheduled_reserve;
+        combined.sweep_cores = plan.sweep_cores;
         Some(Group {
             combined,
             members,

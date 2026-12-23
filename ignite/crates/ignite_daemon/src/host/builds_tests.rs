@@ -66,6 +66,7 @@ fn a_finished_verb_releases_its_build_reservation_without_starting_a_command() {
             session: None,
             retry_failure: false,
             reserve: None,
+            sweep_cores: None,
         },
     };
     let wait_for = |handle: &Handle, call: &Build, prefix: &str| {

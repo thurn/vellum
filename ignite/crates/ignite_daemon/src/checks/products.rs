@@ -55,6 +55,7 @@ pub(super) fn build_for(options: &RunOptions, family: Option<&str>) -> BuildRequ
             session: options.session.clone(),
             retry_failure: options.rerun,
             reserve: options.reserve,
+            sweep_cores: crate::steps::sweep_cores(),
             family: family.map(str::to_owned),
         },
     }

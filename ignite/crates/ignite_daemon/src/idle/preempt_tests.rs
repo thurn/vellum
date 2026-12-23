@@ -326,6 +326,7 @@ impl crate::idle::Rerun for TwoProducts {
             session: None,
             retry_failure: true,
             reserve: Some(ignite_core::traits::Reserve::Audit),
+            sweep_cores: None,
             family: Some(family.to_owned()),
         };
         for product in ["heavy", "env"] {

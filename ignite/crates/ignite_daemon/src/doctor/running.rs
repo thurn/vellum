@@ -78,6 +78,7 @@ mod tests {
                 class: Some(Class::Land),
                 ticket: Some(TicketId::new("Tqtj2").unwrap()),
                 session: None,
+                sweep_cores: None,
                 tree: Some(TreeId::new("tree-04").unwrap()),
                 tree_path: None,
                 caller_processes: std::collections::BTreeSet::new(),

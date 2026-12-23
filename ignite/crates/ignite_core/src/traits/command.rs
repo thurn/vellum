@@ -65,8 +65,20 @@ pub struct BuildFor {
     pub retry_failure: bool,
     /// The reserve the build's command may draw on, as the command it is made for may.
     pub reserve: Option<Reserve>,
+    /// The most cores the build of an overdue scheduled sweep may use; one when unset. Other
+    /// builds ignore it (see [`BuildFor::sweep`]).
+    pub sweep_cores: Option<u32>,
     /// The check family whose checks or listing need the build, when one family asked for it.
     /// A tip round charges the build's time to that family. The daemon never sends it to a
     /// verb process: a build that a verb process asks for has none.
     pub family: Option<String>,
+}
+
+impl BuildFor {
+    /// The most cores the build may use when it is for an overdue scheduled sweep: `idle` work
+    /// that runs on the tip reserve. `None` for any other build.
+    pub fn sweep(&self) -> Option<u32> {
+        (self.class == Class::Idle && self.reserve == Some(Reserve::TipRound))
+            .then(|| self.sweep_cores.unwrap_or(1))
+    }
 }

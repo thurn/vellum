@@ -18,6 +18,9 @@ pub struct BuildWho {
     /// Sent only when set, like `retry_failure`.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub reserve: Option<Reserve>,
+    /// Sent only when set, like `retry_failure`. An older daemon builds on one core.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sweep_cores: Option<u32>,
 }
 
 impl From<&BuildFor> for BuildWho {
@@ -28,6 +31,7 @@ impl From<&BuildFor> for BuildWho {
             session: who.session.clone(),
             retry_failure: who.retry_failure,
             reserve: who.reserve,
+            sweep_cores: who.sweep_cores,
         }
     }
 }
@@ -40,6 +44,7 @@ impl From<BuildWho> for BuildFor {
             session: who.session,
             retry_failure: who.retry_failure,
             reserve: who.reserve,
+            sweep_cores: who.sweep_cores,
             family: None,
         }
     }

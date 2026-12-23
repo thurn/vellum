@@ -51,7 +51,7 @@ impl Checks {
                 ctx,
                 tree,
                 &job.schedule.family,
-                reserve,
+                reserve.then(|| job.cores(ctx.clock.now())),
                 job.rotation.then_some(&job.selected),
             )
         } else {
@@ -128,16 +128,18 @@ impl Checks {
         family: &str,
         reserve: bool,
     ) -> Result<(u32, u32, Option<CheckName>, Option<String>)> {
-        let sweep = self.run_selection(ctx, tree, family, reserve, None)?;
+        let sweep = self.run_selection(ctx, tree, family, reserve.then_some(1), None)?;
         Ok((sweep.passed, sweep.total, sweep.failed, sweep.incomplete))
     }
 
+    /// `reserve` is the most cores of the tip reserve each command and build may use, or `None`
+    /// for a sweep that runs as idle work.
     fn run_selection(
         &self,
         ctx: &Context,
         tree: &TreeId,
         family: &str,
-        reserve: bool,
+        reserve: Option<u32>,
         selected: Option<&Vec<CheckName>>,
     ) -> Result<Sweep> {
         let (checks, open) = self.open_for(ctx, tree, RunStage::TipAfter)?;
@@ -163,15 +165,19 @@ impl Checks {
             ));
         };
         let mut ctx = ctx.clone();
-        if reserve {
-            ctx.launcher = Arc::new(Reserved(ctx.launcher.clone()));
+        if let Some(cores) = reserve {
+            crate::steps::set_sweep_cores(cores);
+            ctx.launcher = Arc::new(Reserved {
+                launcher: ctx.launcher.clone(),
+                cores,
+            });
         }
         let states = checks.check_states(family)?;
         let options = RunOptions {
             verb: "native".into(),
             class: Class::Idle,
             stage: RunStage::TipAfter,
-            reserve: reserve.then_some(Reserve::TipRound),
+            reserve: reserve.map(|_| Reserve::TipRound),
             // The adapter must validate the local measurement for this commit.
             rerun: declaration.schedule_commit,
             ticket: None,
@@ -374,29 +380,34 @@ fn diagnostic(failure: &Failure) -> String {
         .unwrap_or_default()
 }
 
-/// A late platform check gets one of the cores available to tip rounds.
+/// A late platform check gets up to `cores` of the cores available to tip rounds.
 /// A new candidate's build still gets first use of that reserve.
-struct Reserved(Arc<dyn Launcher>);
+struct Reserved {
+    launcher: Arc<dyn Launcher>,
+    cores: u32,
+}
 
-fn one_core(spec: &CommandSpec) -> CommandSpec {
-    CommandSpec {
-        cores: 1,
-        grows: false,
-        reserve: Some(Reserve::TipRound),
-        class: Class::Tip,
-        ..spec.clone()
+impl Reserved {
+    fn spec(&self, spec: &CommandSpec) -> CommandSpec {
+        CommandSpec {
+            cores: spec.cores.min(self.cores),
+            grows: spec.grows && self.cores > 1,
+            reserve: Some(Reserve::TipRound),
+            class: Class::Tip,
+            ..spec.clone()
+        }
     }
 }
 
 impl Launcher for Reserved {
     fn run(&self, spec: &CommandSpec) -> RunResult {
-        self.0.run(&one_core(spec))
+        self.launcher.run(&self.spec(spec))
     }
     fn run_with_output(&self, spec: &CommandSpec, output: &dyn Fn(&Path)) -> RunResult {
-        self.0.run_with_output(&one_core(spec), output)
+        self.launcher.run_with_output(&self.spec(spec), output)
     }
     fn run_until(&self, spec: &CommandSpec, cancelled: &(dyn Fn() -> bool + Sync)) -> RunResult {
-        self.0.run_until(&one_core(spec), cancelled)
+        self.launcher.run_until(&self.spec(spec), cancelled)
     }
 }
 

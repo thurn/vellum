@@ -316,6 +316,7 @@ impl Process {
             class: None,
             ticket,
             session: ctx.session.clone(),
+            sweep_cores: None,
             tree: ctx.tree.clone(),
             tree_path: ctx
                 .tree

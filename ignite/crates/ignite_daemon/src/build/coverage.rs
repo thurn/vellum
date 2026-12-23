@@ -177,7 +177,7 @@ impl BuildManager {
             return None;
         }
         narrow.reserve = plan.reserve;
-        narrow.scheduled_reserve = plan.scheduled_reserve;
+        narrow.sweep_cores = plan.sweep_cores;
         self.equivalent_features(&narrow).then_some(narrow)
     }
 
@@ -199,7 +199,7 @@ impl BuildManager {
             return false;
         }
         candidate.reserve = plan.reserve;
-        candidate.scheduled_reserve = plan.scheduled_reserve;
+        candidate.sweep_cores = plan.sweep_cores;
         self.equivalent_features(&candidate)
             && self.outputs_present(&req.tree, &req.product)
             && plan.product.outputs.iter().all(|dir| {

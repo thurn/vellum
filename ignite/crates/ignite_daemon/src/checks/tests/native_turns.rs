@@ -9,7 +9,7 @@ use crate::main::NativeSweep;
 use ignite_core::fakes::FakeClock;
 use ignite_core::protocol::hub::MachineRegister;
 use ignite_core::tipround::native::{
-    Coverage, REPAIR_AFTER_S, RESERVE_AFTER_S, Request, Schedule, TURN_S,
+    Coverage, REPAIR_AFTER_S, REPAIR_CORES, RESERVE_AFTER_S, Request, Schedule, TURN_S,
 };
 use ignite_core::tipround::shared::Policy;
 use ignite_store::hub::{candidate_round, fleet, open_in_memory, tip_coverage::native};
@@ -318,7 +318,7 @@ fn two_overdue_families_retry_in_turn_when_a_landing_releases_the_only_tree() {
         assert_eq!(row.verified, Some(f.tip()));
     }
     for command in world.launcher.runs.lock().unwrap().iter() {
-        assert_eq!(command.cores, 1);
+        assert!((1..=REPAIR_CORES).contains(&command.cores));
         assert_eq!(command.reserve, Some(Reserve::TipRound));
     }
 }
@@ -455,4 +455,50 @@ fn a_failed_listing_moves_the_sweep_to_master() {
 
     let retry = claim(&mut hub, "def5678", row.next_try);
     assert_eq!(retry.target, Commit::new("def5678").ok());
+}
+
+/// On cygnus in December 2026, a `client-windows-test` sweep that was a day overdue ran every
+/// build and command on one core, and its 90-minute turn ended just after the fourth suite had
+/// compiled. Past its repair deadline, a sweep now gets more cores for both.
+#[test]
+fn a_sweep_past_its_repair_deadline_runs_and_builds_on_more_cores() {
+    let manifest = r#"
+[product.binary]
+build = "make binary"
+inputs = ["src"]
+outputs = ["out"]
+[family.matrix]
+kind = "regression"
+adapter = "jsonl"
+platforms = ["macos"]
+native_tier = "scheduled"
+needs = ["binary"]
+list = "lister matrix"
+run = "runner {checks}"
+inputs = ["src"]
+"#;
+    let cores = |seconds: f64| {
+        let mut world = world(manifest, &[], FakeHistory::default());
+        *world.launcher.listing.lock().unwrap() = r#"{"check":"matrix:a"}"#.into();
+        world.ctx.config.candidate.enabled = true;
+        world.ctx.config.gate.zero_extra_builds = true;
+        let ctx = at(&world, seconds);
+        let mut job = Coverage::new(schedule("matrix"), Timestamp::EPOCH);
+        job.target = Some(Commit::new("abc1234").unwrap());
+        let steps = crate::steps::Steps::new(ctx.clock.clone());
+        let kind = crate::steps::Kind::Verb(NativeSweep::NAME.into());
+        let activity = steps.begin(kind, crate::steps::Work::default());
+        let _entered = activity.enter();
+        let report = world
+            .checks
+            .native_report(&ctx, &tree(), &job, true)
+            .unwrap();
+        assert_eq!(counts(&report), (1, 1, true), "{report:?}");
+        let runs = world.launcher.runs.lock().unwrap();
+        let of = |name: &str| runs.iter().find(|s| s.args[0] == name).unwrap().cores;
+        let build = world.builds.requests_for().pop().unwrap().1.sweep();
+        (of("lister"), of("runner"), build)
+    };
+    assert_eq!(cores(REPAIR_AFTER_S - 1.), (1, 1, Some(1)));
+    assert_eq!(cores(REPAIR_AFTER_S), (1, REPAIR_CORES, Some(REPAIR_CORES)));
 }

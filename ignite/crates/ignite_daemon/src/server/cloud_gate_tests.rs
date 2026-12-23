@@ -218,6 +218,7 @@ fn finish_gate(machine: &Machine, socket: &str, handle: Handle) -> Reply {
             session: None,
             retry_failure: false,
             reserve: None,
+            sweep_cores: None,
         },
     };
     loop {

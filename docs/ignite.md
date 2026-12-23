@@ -5732,6 +5732,12 @@ work.
   minutes. Before this, the turn after one that passed a suite was 30 minutes
   again: it spent 23 of them on builds and discarded the start of the next
   suite.
+- A sweep that starts a turn a day overdue may use up to four cores for each
+  build and command, where a sweep that is less late gets one. It takes what is
+  idle in the tip reserve at once, and waits for shared cores for the rest. In
+  December 2026 a `client-windows-test` turn on cygnus started in a tree without
+  earlier builds. On one core it spent 87 minutes before its fourth suite ran a
+  first test, and it was stopped three minutes later.
 - When a host's Linux sweep is a day overdue, no fleet Linux machine is active
   and the cloud can take work, upkeep files a `machine:cloud` ticket for that
   one family, if `[pool.cloud] skips` does not name it and `[pool.cloud] offers`

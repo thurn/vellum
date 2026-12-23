@@ -666,6 +666,7 @@ fn a_repeated_build_answers_once_and_leases_are_kept_by_their_owner() {
             session: None,
             retry_failure: false,
             reserve: None,
+            sweep_cores: None,
         },
     };
     loop {

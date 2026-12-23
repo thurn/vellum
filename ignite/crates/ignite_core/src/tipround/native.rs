@@ -20,6 +20,11 @@ pub const TURN_S: f64 = 1800.0;
 /// stored, so the sweep stayed stalled and a day overdue. A turn this long lets a command that
 /// starts within its first 50 minutes run to its hang limit and store its verdicts.
 pub const STALLED_TURN_S: f64 = 3.0 * TURN_S;
+/// The most cores each command and build of a sweep past its repair deadline may use
+/// ([`Coverage::cores`]). On cygnus in December 2026 a `client-windows-test` sweep in a tree
+/// without earlier builds needed 87 minutes on one core before the fourth of its five suites
+/// ran its first test, so not even a [`STALLED_TURN_S`] turn finished that suite.
+pub const REPAIR_CORES: u32 = 4;
 /// How long a native-sweep stall ticket that a worker closed may stay closed while the sweep
 /// is still overdue: one turn for the fix to be tried, plus two hours for the sweep to finish.
 pub const STALL_GRACE_S: f64 = TURN_S + 2.0 * 3600.0;
@@ -183,6 +188,11 @@ impl Coverage {
     }
     pub fn repair(&self, now: Timestamp) -> bool {
         self.overdue(now) >= REPAIR_AFTER_S
+    }
+    /// The most cores each command and build of an attempt that starts `now` on the tip reserve
+    /// may use: one, or [`REPAIR_CORES`] past the repair deadline.
+    pub fn cores(&self, now: Timestamp) -> u32 {
+        if self.repair(now) { REPAIR_CORES } else { 1 }
     }
     /// Whether the sweep goes ahead of the host's other due sweeps: it is past its repair
     /// deadline and its latest attempt made progress. A repair sweep that keeps failing to

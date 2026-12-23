@@ -479,6 +479,7 @@ fn tip_for() -> ignite_core::traits::BuildFor {
         session: None,
         retry_failure: false,
         reserve: Some(Reserve::TipRound),
+        sweep_cores: None,
         family: None,
     }
 }

@@ -210,6 +210,7 @@ fn build_files() -> Vec<String> {
                 session: Some(SessionId::new("local_c8470108").unwrap()),
                 retry_failure: false,
                 reserve: None,
+                sweep_cores: None,
             },
         },
         &[

@@ -255,6 +255,7 @@ impl Builds for RemoteBuilds {
             session: steps::session(),
             retry_failure: false,
             reserve: None,
+            sweep_cores: None,
             family: None,
         };
         self.ensure_for(tree, product, packages, &who)
@@ -289,6 +290,7 @@ impl Builds for RemoteBuilds {
             session: steps::session(),
             retry_failure: true,
             reserve: None,
+            sweep_cores: None,
             family: None,
         };
         Ok(self.ask_build(tree, product, &[], &who, Some(crates.to_owned()), &[]))
@@ -665,6 +667,7 @@ mod tests {
             session: None,
             retry_failure: false,
             reserve: None,
+            sweep_cores: None,
             family: Some("portable".into()),
         };
         let peer = BuildFor {

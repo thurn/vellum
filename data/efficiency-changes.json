@@ -3175,5 +3175,10 @@
     "label": "The scheduled `client-corpus` sweep takes more cores as they free up, where it recorded and replayed all 44 card crates on one core for over five hours and could not finish within its day.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A scheduled sweep that is a day overdue uses up to four cores for its builds and commands. On one core a `client-windows-test` turn spent 90 minutes on builds that the next turn had to repeat.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

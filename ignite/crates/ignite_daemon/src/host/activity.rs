@@ -54,6 +54,7 @@ impl Host {
             class: None,
             ticket: None,
             session: row.session.as_deref().and_then(|s| SessionId::new(s).ok()),
+            sweep_cores: None,
             tree_path: tree
                 .as_ref()
                 .and_then(|tree| crate::trees::root::recorded_path(&lock(&self.db), tree)),

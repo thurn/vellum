@@ -273,8 +273,9 @@ struct Plan {
     reads_crates: bool,
     /// The reserve the build's command may draw on ([`BuildFor::reserve`]).
     reserve: Option<Reserve>,
-    /// The single core allocated to an overdue platform sweep also bounds its builds.
-    scheduled_reserve: bool,
+    /// The cores allocated to an overdue platform sweep also bound its builds
+    /// ([`BuildFor::sweep`]).
+    sweep_cores: Option<u32>,
 }
 
 fn lock<T>(mutex: &Mutex<T>) -> MutexGuard<'_, T> {
@@ -397,7 +398,7 @@ impl BuildManager {
             exclude,
             reads_crates,
             reserve: None,
-            scheduled_reserve: false,
+            sweep_cores: None,
         })
     }
 
@@ -432,15 +433,15 @@ impl BuildManager {
             env,
             // A build runs in the class of the work that asked for it and is charged to its
             // ticket: a landing's builds are `land` work, tip verification's are `tip` work.
-            class: if plan.scheduled_reserve {
+            class: if plan.sweep_cores.is_some() {
                 Class::Tip
             } else {
                 crate::steps::class().unwrap_or(self.settings.class)
             },
-            cores: if plan.scheduled_reserve { 1 } else { cores },
+            cores: plan.sweep_cores.map_or(cores, |most| cores.min(most)),
             resources: Vec::new(),
             // A compiling build grows only where a jobserver can pass the growth to Cargo.
-            grows: !plan.scheduled_reserve
+            grows: plan.sweep_cores.is_none_or(|most| most > 1)
                 && crate::supervise::grows_here(plan.product.grows, plan.product.uses_build_slot()),
             tree: Some(plan.request.tree.clone()),
             ticket: crate::steps::ticket(),
@@ -645,7 +646,7 @@ impl Builds for BuildManager {
     }
 
     fn ensure(&self, tree: &TreeId, product: &str, packages: &[String]) -> BuildResult {
-        self.ensure_retrying(tree, product, packages, false, None, false)
+        self.ensure_retrying(tree, product, packages, false, None, None)
     }
 
     /// The class, ticket and session come from the calling thread's activity (see `spec`); the
@@ -664,7 +665,7 @@ impl Builds for BuildManager {
             packages,
             who.retry_failure,
             who.reserve,
-            who.class == Class::Idle && who.reserve == Some(Reserve::TipRound),
+            who.sweep(),
         )
     }
 

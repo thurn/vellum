@@ -99,6 +99,8 @@ pub struct Work {
     pub class: Option<Class>,
     pub ticket: Option<TicketId>,
     pub session: Option<SessionId>,
+    /// The most cores each build of a scheduled sweep on the tip reserve may use.
+    pub sweep_cores: Option<u32>,
     pub tree: Option<TreeId>,
     /// The tree's directory. Two daemons in one process (as in tests) can each have a tree of
     /// the same name; the directory tells them apart.
@@ -739,6 +741,18 @@ pub fn session() -> Option<SessionId> {
 pub fn set_class(class: Class) {
     if let Some(activity) = current() {
         activity.update(|work| work.class = Some(class));
+    }
+}
+
+/// The most cores each build of the calling thread's scheduled sweep may use, if it said.
+pub fn sweep_cores() -> Option<u32> {
+    current().and_then(|activity| activity.work().sweep_cores)
+}
+
+/// Records the most cores each build of the calling thread's scheduled sweep may use.
+pub fn set_sweep_cores(cores: u32) {
+    if let Some(activity) = current() {
+        activity.update(|work| work.sweep_cores = Some(cores));
     }
 }
 

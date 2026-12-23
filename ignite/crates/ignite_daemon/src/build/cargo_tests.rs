@@ -375,27 +375,34 @@ fn a_workspace_in_each_directory_gives_the_arguments_of_before() {
     );
 }
 
+/// The request comes from the sweep's own process, so its core count crosses the host protocol.
 #[test]
-fn an_overdue_native_sweep_does_not_take_the_candidate_build_reserve() {
-    let f = fixture("native-sweep", false);
-    let who = BuildFor {
-        class: Class::Idle,
-        ticket: None,
-        session: None,
-        retry_failure: false,
-        reserve: Some(Reserve::TipRound),
-        family: Some("native".into()),
-    };
-    let result = f.manager.ensure_for(&tree(), "tests", &names(&["b"]), &who);
-    assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
-    f.launcher.with(|launched| {
-        assert!(!launched.runs.is_empty());
-        for spec in &launched.runs {
-            assert_eq!(spec.reserve, Some(Reserve::TipRound));
-            assert_eq!(spec.cores, 1);
-            assert!(!spec.grows);
-        }
-    });
+fn an_overdue_native_sweep_builds_on_no_more_cores_than_it_was_given() {
+    use ignite_core::protocol::host::BuildWho;
+    for (sweep_cores, cores) in [(None, 1), (Some(3), 3)] {
+        let f = fixture(&format!("native-sweep-{cores}"), false);
+        let who = BuildFor {
+            class: Class::Idle,
+            ticket: None,
+            session: None,
+            retry_failure: false,
+            reserve: Some(Reserve::TipRound),
+            sweep_cores,
+            family: None,
+        };
+        let sent = serde_json::to_string(&BuildWho::from(&who)).unwrap();
+        let who = serde_json::from_str::<BuildWho>(&sent).unwrap().into();
+        let result = f.manager.ensure_for(&tree(), "tests", &names(&["b"]), &who);
+        assert!(matches!(result, BuildResult::Built { .. }), "{result:?}");
+        f.launcher.with(|launched| {
+            let build = launched.runs.iter().rfind(|r| r.args[1] == "test").unwrap();
+            assert_eq!((build.cores, build.class), (cores, Class::Tip));
+            for spec in &launched.runs {
+                assert_eq!(spec.reserve, Some(Reserve::TipRound));
+                assert!(cores > 1 || !spec.grows);
+            }
+        });
+    }
 }
 
 fn subset(f: &Fixture, name: &'static str) -> thread::JoinHandle<BuildResult> {
@@ -632,6 +639,7 @@ fn staged_disjoint_requests_run_once_without_waiting_on_another_build() {
         session: None,
         retry_failure: false,
         reserve: Some(Reserve::TipRound),
+        sweep_cores: None,
         family: None,
     };
     let requests = vec![
@@ -674,10 +682,12 @@ fn incompatible_staged_requests_stay_separate_and_respect_remembered_failures() 
         session: None,
         retry_failure: false,
         reserve: Some(Reserve::TipRound),
+        sweep_cores: None,
         family: None,
     };
     let plain = BuildFor {
         reserve: None,
+        sweep_cores: None,
         ..tip.clone()
     };
     let _guard = f.manager.stage_pending(
@@ -744,6 +754,7 @@ fn failed_staged_union_preserves_individual_failure_ownership() {
         session: None,
         retry_failure: false,
         reserve: Some(Reserve::TipRound),
+        sweep_cores: None,
         family: None,
     };
     let _guard = f.manager.stage_pending(

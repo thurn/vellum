@@ -20,7 +20,7 @@ impl BuildManager {
         packages: &[String],
         retry_failure: bool,
         reserve: Option<ignite_core::traits::Reserve>,
-        scheduled_reserve: bool,
+        sweep_cores: Option<u32>,
     ) -> BuildResult {
         // A tree whose lease is copying another tree's build has its target directories replaced.
         self.run_before_compiling(tree, product);
@@ -31,7 +31,7 @@ impl BuildManager {
         let plan = match self.plan(tree, product, packages) {
             Ok(plan) => Plan {
                 reserve,
-                scheduled_reserve,
+                sweep_cores,
                 ..plan
             },
             Err(error) => {
@@ -72,7 +72,7 @@ impl BuildManager {
                 Ok(whole) => self.build(
                     &Plan {
                         reserve,
-                        scheduled_reserve,
+                        sweep_cores,
                         ..whole
                     },
                     retry_failure,

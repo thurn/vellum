@@ -263,6 +263,7 @@ fn a_verb_runs_to_the_end_across_dropped_calls_and_its_reply_lands_in_the_row() 
                     session: None,
                     retry_failure: false,
                     reserve: None,
+                    sweep_cores: None,
                     family: None,
                 };
                 let tree = TreeId::new("tree-01").unwrap();
@@ -450,6 +451,7 @@ fn a_verb_that_stops_itself_stops_waiting_for_a_build() {
                             session: None,
                             retry_failure: false,
                             reserve: None,
+                            sweep_cores: None,
                             family: None,
                         };
                         let _ = done.send(ctx.builds.ensure_for(&wanted, "rust-tests", &[], &who));

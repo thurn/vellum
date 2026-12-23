@@ -670,6 +670,7 @@ mod tests {
             session: None,
             retry_failure: false,
             reserve: None,
+            sweep_cores: None,
             family: family.map(str::to_owned),
         };
 
