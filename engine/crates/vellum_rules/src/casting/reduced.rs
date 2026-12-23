@@ -57,6 +57,7 @@ use vellum_kernel::memos::Link;
 use super::costs::{Payability, total_cost};
 use super::parts;
 use super::steps::top;
+use super::targets::costs as target_costs;
 
 /// A reduced cost: its keyword and the part that chooses its object.
 pub(super) type Reduced = (ReducingKeyword, &'static Chosen);
@@ -249,6 +250,37 @@ fn choices<L: Layout>(
         }
     }
     Ok(able)
+}
+
+/// Whether the spell `entry`, cast with the X it has, can be paid for once some permanent is
+/// chosen for its reduced cost: what the choice of X reads, since X is announced first (see
+/// CR 601.2b). `raise` is what its targets add to the cost. False for any other spell.
+#[cold]
+#[inline(never)]
+pub(super) fn pays<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+    raise: i64,
+) -> Result<bool, Full> {
+    let Some(reduced) = of_entry(t, entry) else {
+        return Ok(false);
+    };
+    let (keyword, _) = reduced;
+    let spell = entry.spell().expect("a spell").slot;
+    for candidate in candidates(s, t, c.player, spell, reduced).sorted(|slot| slot) {
+        let with = reduced_by(s, t, c, keyword, candidate)?;
+        let mut cost = total_cost(s, t, entry, &with)?;
+        if raise != 0 {
+            cost.generic = target_costs::add(cost.generic, raise);
+        }
+        let kept = kept_slot(s, t, keyword, candidate);
+        if (Payability::of(s, t, entry).excluding(kept)).covers(s, t, &with, entry, cost)? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
 }
 
 /// The question of [`CastStep::Reduced`], asked right after the way to cast is chosen and

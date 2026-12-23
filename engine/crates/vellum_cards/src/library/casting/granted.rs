@@ -2,10 +2,8 @@
 //! spell of a player, harmonize and suspend for one card, a next spell that can't be countered,
 //! and several spells cast one after another as an ability resolves.
 
-use vellum_engine::TurnStep;
-use vellum_engine::Zone;
 use vellum_engine::card::{Castings, FaceIx};
-use vellum_engine::DecisionKind;
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
@@ -139,12 +137,22 @@ pub const SUSPEND: &[Scenario] = &[
             Resolve,
             ME.controls(BEARS, 1),
             ME.has(Zone::Exile, BEARS, 1),
+            ME.done_attacking(),
             advance_to(3, TurnStep::Upkeep),
             Resolve,
+            advance_to(3, TurnStep::PrecombatMain),
+            ME.passes(),
+            ME.done_attacking(),
             advance_to(5, TurnStep::Upkeep),
             Resolve,
+            advance_to(5, TurnStep::PrecombatMain),
+            ME.passes(),
+            ME.done_attacking(),
             advance_to(7, TurnStep::Upkeep),
             Resolve,
+            advance_to(7, TurnStep::PrecombatMain),
+            ME.passes(),
+            ME.done_attacking(),
             advance_to(9, TurnStep::Upkeep),
             Resolve,
             Resolve,
@@ -180,7 +188,6 @@ pub const PROTECTED: &[Scenario] = &[Scenario::new(
     ME.targets_player(THEM),
     ME.passes(),
     THEM.casts(COUNTER),
-    THEM.targets(BOLT),
     Resolve,
     stack(1),
     Resolve,
@@ -189,7 +196,6 @@ pub const PROTECTED: &[Scenario] = &[Scenario::new(
     ME.targets_player(THEM),
     ME.passes(),
     THEM.casts(COUNTER),
-    THEM.targets(BOLT),
     Resolve,
     stack(0),
     THEM.life(17),
@@ -204,8 +210,6 @@ pub const ANY_NUMBER: &[Scenario] = &[
         .library(P1, &[BEARS, BOLT, names::ISLAND, names::ISLAND])
         .actions(&[
             ME.attacks_with(KOTIS),
-            ME.done_attacking(),
-            Resolve,
             ME.chooses(DecisionKind::CastOffer, BEARS),
             ME.chooses(DecisionKind::CastOffer, BOLT),
             ME.targets_player(THEM),
@@ -220,8 +224,6 @@ pub const ANY_NUMBER: &[Scenario] = &[
         .library(P1, &[BEARS, BOLT, names::ISLAND, names::ISLAND])
         .actions(&[
             ME.attacks_with(KOTIS),
-            ME.done_attacking(),
-            Resolve,
             ME.chooses(DecisionKind::CastOffer, BOLT),
             ME.targets_player(THEM),
             ME.answers(DecisionKind::CastOffer, Pick::Pass),

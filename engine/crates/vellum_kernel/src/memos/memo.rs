@@ -433,7 +433,8 @@ impl<L: Layout> Memo<L> {
     /// Whether an object in `zone` may remember it: one in [`Memo::zone`], and for the memo
     /// of a spell cast face down that turns face up as it is used, a spell on the stack too.
     /// A spell cast for its sneak cost remembers what the creature it returned was attacking,
-    /// as a card in hand does for ninjutsu.
+    /// as a card in hand does for ninjutsu. A card in exile remembers that an effect gave it
+    /// suspend.
     #[inline]
     pub(super) fn held_in(self, zone: Zone) -> bool {
         zone == self.zone()
@@ -448,6 +449,7 @@ impl<L: Layout> Memo<L> {
                     | Memo::CostAttackedPlayer(_)
                     | Memo::CostAttackedPlaneswalker(_)
             ) && zone == Zone::Stack)
+            || (zone == Zone::Exile && self == Memo::Marks(ObjectMarks::SUSPEND))
     }
 
     /// Whether the layers read it: a static ability may apply only while a cost was paid,

@@ -1254,5 +1254,19 @@
       "1",
       "up"
     ]
+  },
+  "Kotis, the Fangkeeper": {
+    "reason": "wording",
+    "note": "\"That many cards from the top\" is the top X cards, where X is the amount of damage dealt, and the X of the second sentence is the same amount.",
+    "missing": [
+      "amount",
+      "dealt",
+      "less"
+    ],
+    "extra": [
+      "many",
+      "most",
+      "x"
+    ]
   }
 }

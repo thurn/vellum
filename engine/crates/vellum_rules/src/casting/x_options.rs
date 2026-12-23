@@ -69,7 +69,11 @@ pub(super) fn x_options<L: Layout>(
         if raise != 0 {
             cost = target_costs::raised(cost, raise);
         }
-        payability.covers(s, t, c, &probe, cost)
+        if payability.covers(s, t, c, &probe, cost)? {
+            return Ok(true);
+        }
+        // Emerge's and harmonize's object is chosen after X and reduces the cost too.
+        Ok(t.can(Capability::UsesPermanentToCast) && super::reduced::pays(s, t, c, &probe, raise)?)
     };
 
     if t.can(Capability::XTargets)

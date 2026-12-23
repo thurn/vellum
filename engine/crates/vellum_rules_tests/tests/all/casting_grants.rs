@@ -218,11 +218,25 @@ fn cast_now(g: &mut Game, slot: Slot) {
     }
 }
 
+/// Casts the counterspell in `slot` at `spell`.
+fn cast_at(g: &mut Game, slot: Slot, spell: Slot) {
+    g.pick(cast(slot));
+    if g.current().kind == DecisionKind::Target {
+        g.pick_object(spell);
+    }
+}
+
+/// Passes priority once, for whoever has it, even a player who can do nothing else.
+fn pass(g: &mut Game) {
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    g.choose(Choice(0));
+}
+
 /// Passes until the entry on top of the stack has resolved.
 fn resolve_top(g: &mut Game) {
     let height = g.s.stack().len();
     while g.s.stack().len() >= height {
-        g.pick(Opt::Pass);
+        pass(g);
     }
 }
 
@@ -236,12 +250,13 @@ fn a_spell_countered_in_response_to_its_cast_trigger_is_still_copied() {
     let counter = g.give(them, COUNTER.name, Zone::Hand);
     cast_now(&mut g, drain);
     assert_eq!(g.s.stack().len(), 2, "the drain and the trigger");
-    g.pick(Opt::Pass);
+    pass(&mut g);
     cast_now(&mut g, counter);
     resolve_top(&mut g);
     assert_eq!(g.s.stack().len(), 1, "the drain was countered");
-    resolve_top(&mut g);
+    g.pass_both();
     assert_eq!(g.s.stack().len(), 1, "the trigger resolved into a copy");
+    assert!(g.s.stack()[0].spell().is_some());
     resolve_top(&mut g);
     assert_eq!(life(&g, them), 19);
 }
@@ -260,21 +275,21 @@ fn the_mark_protects_one_spell_of_its_player_alone() {
     resolve_top(&mut g);
     // My spell takes the mark, and theirs, cast after it, has none.
     cast_now(&mut g, mine[0]);
-    g.pick(Opt::Pass);
-    cast_now(&mut g, counters[0]);
+    pass(&mut g);
+    cast_at(&mut g, counters[0], mine[0]);
     resolve_top(&mut g);
     assert_eq!(g.s.stack().len(), 1, "the marked spell is still there");
-    g.pick(Opt::Pass);
+    pass(&mut g);
     cast_now(&mut g, theirs);
-    g.pick(Opt::Pass);
-    cast_now(&mut g, my_counter);
+    pass(&mut g);
+    cast_at(&mut g, my_counter, theirs);
     resolve_top(&mut g);
     resolve_top(&mut g);
     assert_eq!((life(&g, me), life(&g, them)), (20, 19));
     // The mark went with the first spell.
     cast_now(&mut g, mine[1]);
-    g.pick(Opt::Pass);
-    cast_now(&mut g, counters[1]);
+    pass(&mut g);
+    cast_at(&mut g, counters[1], mine[1]);
     resolve_top(&mut g);
     assert!(g.s.stack().is_empty());
     assert_eq!(life(&g, them), 19);
@@ -304,7 +319,7 @@ fn an_opponents_spells_are_not_given_convoke() {
     let drain = g.give(them, DEAR_DRAIN.name, Zone::Hand);
     g.give(them, GOLEM.name, Zone::Battlefield);
     g.give(them, GOLEM.name, Zone::Battlefield);
-    g.pick(Opt::Pass);
+    pass(&mut g);
     assert!(!g.offers_cast(drain));
 }
 
@@ -360,15 +375,18 @@ fn a_card_that_prints_suspend_gains_no_second_one() {
         resolve_top(&mut g);
         assert_eq!(g.s.object(exiled).zone(), Zone::Exile);
         assert_eq!(g.s.marks(exiled).contains(ObjectMarks::SUSPEND), gains);
-        // One upkeep trigger takes one counter off.
+        // Once my next upkeep is over, one trigger has taken one counter off.
         for _ in 0..200 {
-            if (g.s.turn().active(), g.s.turn().step()) == (me, TurnStep::Upkeep) {
+            if g.s.turn().active() == me && g.s.turn().number() > 1 {
                 break;
             }
+            g.decide();
             g.choose(Choice(0));
         }
-        assert_eq!(g.s.stack().len(), 1, "one instance of suspend");
-        resolve_top(&mut g);
+        while g.s.turn().step() != TurnStep::PrecombatMain {
+            g.decide();
+            g.choose(Choice(0));
+        }
         let left = g.s.counters_of(exiled, CounterKind::Time);
         assert_eq!(vellum_kernel::Number::to_i64(left), 1);
     }
