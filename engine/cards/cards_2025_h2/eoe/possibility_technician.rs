@@ -11,10 +11,7 @@
 
 use crate::prelude::*;
 
-const KAVU: Filter = Filter::All(&[
-    Filter::Subtype(Subtype::Kavu),
-    Filter::Whose(&Players::You),
-]);
+const KAVU: Filter = Filter::All(&[Filter::Subtype(Subtype::Kavu), Filter::Whose(&Players::You)]);
 
 const THIS_OR_ANOTHER_KAVU: Trigger = Trigger::of(
     vellum_card::TriggerEvent::Enters,

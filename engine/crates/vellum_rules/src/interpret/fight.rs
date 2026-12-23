@@ -118,7 +118,7 @@ fn count<L: Layout>(amount: i64) -> Result<L::Count, Full> {
 ///
 /// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
 /// [`Effect::DealDamageFrom`](vellum_card::Effect::DealDamageFrom): each permanent in `from`
-/// deals damage to `to` ([CR 120.2b]): "Damage may be dealt as an effect of a spell or
+/// deals damage to `to` (see [CR 120.2b]): "Damage may be dealt as an effect of a spell or
 /// ability." One permanent alone is the bite most cards print.
 ///
 /// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
@@ -176,13 +176,12 @@ pub(crate) fn deal_from<L: Layout>(
 }
 
 /// [`deal_from`] to players, or to players and permanents. Each source's damage is dealt to all
-/// of them and gains its controller life once for its lifelink ([CR 702.15e]): "If a source
-/// with lifelink deals damage to multiple players and/or permanents at the same time, ... that
-/// source's controller gains life once". A source that has left the battlefield, as the
-/// enchanted creature lethal damage was dealt to has, still deals its damage as it last
-/// existed ([CR 608.2h]): "the effect uses the object's last known information."
+/// of them and gains its controller life once for its lifelink (see [CR 702.15b]). A source
+/// that has left the battlefield, as the enchanted creature lethal damage was dealt to has,
+/// still deals its damage as it last existed (see [CR 608.2h]): "the effect uses the object's
+/// last known information."
 ///
-/// [CR 702.15e]: https://yawgatog.com/resources/magic-rules/#R70215e
+/// [CR 702.15b]: https://yawgatog.com/resources/magic-rules/#R70215b
 /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 #[cold]
 #[inline(never)]

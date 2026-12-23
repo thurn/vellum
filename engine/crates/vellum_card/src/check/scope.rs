@@ -743,3 +743,13 @@ const fn mode_count_fits(modal: &crate::Modal) -> bool {
     // "Choose one or both —" and "Choose one or more —" are the ranges whose wording renders.
     count.min == 1 && count.max as usize == modes && !modal.repeat && !modal.tiered
 }
+
+impl Scope<'_> {
+    /// A permission's terms, and the condition it asks of the game.
+    pub(super) const fn permitted(self, terms: &crate::CastTerms) -> Checked {
+        match terms.only_if {
+            Some(condition) => both(super::cast_terms(terms), self.condition(condition)),
+            None => super::cast_terms(terms),
+        }
+    }
+}

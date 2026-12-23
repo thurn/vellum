@@ -1,6 +1,5 @@
 //! Building each candidate answer of a decision, with its label.
 
-use vellum_card::Keywords;
 use vellum_engine::card::{
     AbilityKind, CastingIx, Castings, ChosenKind, CostAction, FaceAbility, FaceIx, ManaColor,
     ManaCost, ObjectAbility, Types,
@@ -169,7 +168,7 @@ pub fn catalog_label<L: Layout>(
     if d.prompt.purpose == vellum_card::Purpose::Parity
         && let Opt::Number(n) = o
     {
-        return Some(parity_label(
+        return Some(super::parity::label(
             t,
             obs,
             vellum_engine::UnsignedNumber::to_u8_saturating(n),
@@ -180,34 +179,6 @@ pub fn catalog_label<L: Layout>(
     };
     ChosenValue::<L>::of_number(kind, vellum_engine::UnsignedNumber::to_u8_saturating(n))
         .map(|value| value.name(t))
-}
-
-/// "Odd: 2 of yours, 1 of theirs": the parity numbered `n` and how many creatures on the
-/// battlefield with a mana value of it would be destroyed, the viewer's and everyone else's,
-/// which is what choosing it is about. An indestructible creature is not destroyed
-/// (see CR 702.12b).
-fn parity_label<L: Layout>(t: &GameTable, obs: Observation<'_, L>, n: u8) -> String {
-    let even = n == 1;
-    let (mut yours, mut theirs) = (0_u64, 0_u64);
-    for &slot in obs.battlefield() {
-        let s = obs.shown();
-        if !s.types(t, slot).intersects(Types::CREATURE)
-            || s.mana_value(t, slot).is_multiple_of(2) != even
-            || s.keywords(t, slot).intersects(Keywords::INDESTRUCTIBLE)
-        {
-            continue;
-        }
-        let count = if obs.controller(slot) == obs.viewer() {
-            &mut yours
-        } else {
-            &mut theirs
-        };
-        *count = count.saturating_add(s.multiplicity(slot));
-    }
-    let number = |n: u64| Arg::Number(i64::try_from(n).unwrap_or(i64::MAX));
-    let parity = vellum_engine::chosen::PARITIES[usize::from(n)];
-    let label = Msg::prompt_parity_option(parity, number(yours), number(theirs));
-    crate::english().format(&label)
 }
 
 pub(super) fn candidate<L: Layout>(

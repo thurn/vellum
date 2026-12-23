@@ -274,7 +274,7 @@ fn compared_with<L: Layout>(
     carried: Option<Seat>,
 ) -> Option<u64> {
     // "Defending player's graveyard" reads the player the attack trigger recorded as it went
-    // on the stack (see CR 508.5): "that player" stays the one the creature was attacking.
+    // on the stack (see CR 508.5), and stays the one the creature was attacking.
     if let Some(player) = carried
         && spec.filter.reads_defending_player()
     {

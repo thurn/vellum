@@ -386,9 +386,8 @@ impl Filter {
         }
     }
 
-    /// Whether it asks for "defending player's" objects ([`Players::DefendingPlayer`]), which
-    /// only a target of an attack trigger may: the reader passes the player the trigger
-    /// recorded, plus one, as X.
+    /// Whether it asks for "defending player's" objects ([`Players::DefendingPlayer`]), as only
+    /// an attack trigger's target may: the reader passes the recorded player, plus one, as X.
     pub fn reads_defending_player(&self) -> bool {
         if let Filter::All(filters) | Filter::AnyOf(filters) = self {
             return filters.iter().any(Filter::reads_defending_player);
