@@ -859,5 +859,12 @@
     "scenario": "generated 9: target the source with removal from hand",
     "cr": "CR 608.2c (https://yawgatog.com/resources/magic-rules/#R6082c): \"The controller of the spell or ability follows its instructions in the order written. However, replacement effects may modify these actions. In some cases, later text on the card may modify the meaning of earlier text (for example, 'Destroy target creature. It can't be regenerated' or 'Counter target spell. If that spell is countered this way, put it on top of its owner's library instead of into its owner's graveyard.') Don't just apply effects step by step without thinking in these cases--read the whole text and apply the rules of English to the text.\"",
     "reason": "XMage's MoltenManInfernoIncarnate gives the leaves-the-battlefield ability SacrificeEffect, which makes a targeted player sacrifice. The ability has no target, so nobody sacrifices a land; the printed ability tells its controller to."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Iron Spider, Stark Upgrade",
+    "scenario": "One counter among your artifacts can't pay for the draw",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "reason": "XMage offers the ability with one +1/+1 counter among the artifacts. Its RemoveCounterCost.canPay only asks whether an artifact can be chosen, never how many counters the artifacts have."
   }
 ]
