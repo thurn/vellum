@@ -81,14 +81,14 @@ decision unless it has evidence the previous round lacked, and it records that
 evidence beside the reversal.
 
 The scheduled ticket's body is the vizier's whole instruction, its policy. It is
-one document of at most about 5,000 words. Every change rewrites it whole, so that
-it never holds two rules that disagree. By December 2026 it had grown by one
-dated order at a time to 21 orders and 34 KB. Three of the orders each claimed
-the top priority, and several named epics that had closed. The operator changes
-it with the `/vizier` skill, and a change applies from the next round with
-nothing to land. Where this document and the body disagree, the body wins: this
-document says why the role exists and why it is shaped this way, and the body
-says what a round does.
+one document of at most about 5,000 words. Every change rewrites it whole, so
+that it never holds two rules that disagree. By December 2026 it had grown by
+one dated order at a time to 21 orders and 34 KB. Three of the orders each
+claimed the top priority, and several named epics that had closed. The operator
+changes it with the `/vizier` skill, and a change applies from the next round
+with nothing to land. Where this document and the body disagree, the body wins:
+this document says why the role exists and why it is shaped this way, and the
+body says what a round does.
 
 ## Authority
 
