@@ -624,3 +624,64 @@ fn a_creature_sacrificed_for_the_price_is_not_counted() {
         verify_plans(&s, &t, p, cost, expected, &format!("{creatures} creatures"));
     }
 }
+
+/// "{1}, {T}: Add {G} for each creature you control." counts the creatures left when it is
+/// activated: one sacrificed for the {R} that pays its price is not among them. Four
+/// creatures, the {C} in the pool and one that can tap make five mana, never six.
+#[test]
+fn a_sacrifice_for_the_price_leaves_one_fewer_to_count() {
+    static CARDS: CardTable =
+        CardTable::new(&[&GRANT_RITE, &FREE_SAC_RED, &TAP_SAC_ANY, &PRICED_CRADLE]);
+    let deck = [
+        (15, GRANT_RITE.name),
+        (15, FREE_SAC_RED.name),
+        (15, TAP_SAC_ANY.name),
+        (15, PRICED_CRADLE.name),
+    ];
+    let t = crate::facade::GameTable::new(
+        vellum_kernel::format::Format::CONSTRUCTED,
+        &CARDS,
+        [&deck, &deck],
+    )
+    .unwrap();
+    let mut s = crate::facade::State::new(&t, 1, Profile::EXACT).unwrap();
+    super::super::begin(&t, &mut s);
+    let p = s.turn().starting_player();
+    let mut tapped = 0;
+    for name in [
+        GRANT_RITE.name,
+        FREE_SAC_RED.name,
+        TAP_SAC_ANY.name,
+        TAP_SAC_ANY.name,
+        TAP_SAC_ANY.name,
+        PRICED_CRADLE.name,
+    ] {
+        let slot = *(s.library(p).iter())
+            .find(|&&sl| !s.object(sl).on_battlefield() && s.definition_name(&t, sl) == name)
+            .expect("the card is in the library");
+        s.board().place(slot, Zone::Battlefield).unwrap();
+        // All but one creature are tapped.
+        if name == FREE_SAC_RED.name || (name == TAP_SAC_ANY.name && tapped < 2) {
+            s.board().set_tapped(slot, true);
+            tapped += usize::from(name == TAP_SAC_ANY.name);
+        }
+    }
+    let mut pool = ManaPool::default();
+    pool[ManaColor::Colorless] = 1;
+    s.board().set_mana(p, pool);
+    crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
+
+    for (generic, payable) in [(2, true), (3, false)] {
+        let cost = ManaCost::new(generic, [0, 1, 0, 0, 1, 1]);
+        assert_eq!(
+            mana::payable(&s, &t, p, cost, Bitboard::EMPTY, Paying::NOTHING).unwrap(),
+            payable,
+            "payable, generic {generic}"
+        );
+        assert_eq!(
+            crate::facade::reference::reference_sequences(&s, &t, p, cost),
+            Some(payable),
+            "reference, generic {generic}"
+        );
+    }
+}
