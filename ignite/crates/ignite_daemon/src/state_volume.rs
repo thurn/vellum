@@ -24,6 +24,25 @@ pub(crate) fn is_low(space: DiskSpace) -> bool {
         || space.available < LOW_FLOOR_BYTES
 }
 
+/// The worker ceiling given the space on the volume of the Ignite home: zero under
+/// [`LOW_FLOOR_BYTES`], so no ordinary worker starts on a machine whose commands and landings
+/// would fail with `No space left on device`. Regression and justiciar tickets bypass the
+/// ceiling, so one can still come to free the space. The 10% of [`is_low`] only files a fault,
+/// because a large volume at 10% still has plenty of room to work in. A volume that cannot be
+/// measured changes nothing.
+fn ceiling_with_space(ceiling: u32, space: Option<DiskSpace>) -> u32 {
+    if space.is_some_and(|space| space.available < LOW_FLOOR_BYTES) {
+        0
+    } else {
+        ceiling
+    }
+}
+
+/// [`ceiling_with_space`] measured on this machine.
+pub(crate) fn worker_ceiling(ceiling: u32, home: &Path) -> u32 {
+    ceiling_with_space(ceiling, ignite_os::system::disk_space(home).ok())
+}
+
 /// Bytes available on the volume of `home`, when `trees` is on a different volume. When both
 /// share one, the trees' figure already says it.
 pub(crate) fn free_bytes_if_separate(
@@ -119,6 +138,17 @@ mod tests {
             total: 0,
             available: 0
         }));
+    }
+
+    #[test]
+    fn a_state_volume_under_the_floor_starts_no_ordinary_workers() {
+        // multivac on 2026-12-22: 170 MiB available of 600 GiB, with 63 GiB on the trees' volume.
+        assert_eq!(ceiling_with_space(20, Some(space(600, 170 << 20))), 0);
+        // Under 10% files a fault, but work goes on.
+        let low = space(600, LOW_FLOOR_BYTES);
+        assert!(is_low(low));
+        assert_eq!(ceiling_with_space(20, Some(low)), 20);
+        assert_eq!(ceiling_with_space(20, None), 20);
     }
 
     #[test]

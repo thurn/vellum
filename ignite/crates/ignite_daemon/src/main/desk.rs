@@ -412,6 +412,8 @@ pub struct DaemonHost {
     pub trees: Trees,
     pub scheduler: Arc<Scheduler>,
     pub worker_ceiling: u32,
+    /// The Ignite home, whose volume must have room before an ordinary worker starts.
+    pub home: PathBuf,
     /// When the build queue can admit work again after its latest long wait.
     pub queue_recovery: Mutex<QueueRecovery>,
     pub claims: Arc<Claims>,
@@ -472,7 +474,7 @@ impl Host for DaemonHost {
         let ceiling = if self.scheduler.rush_busy() {
             0
         } else {
-            self.worker_ceiling
+            crate::state_volume::worker_ceiling(self.worker_ceiling, &self.home)
         };
         (ceiling, pressed, free)
     }

@@ -9070,6 +9070,11 @@ For ordinary tickets, worker room is the smallest of three limits:
   available memory, the other limits apply. A footprint is the median peak of
   the last 20 measured worker turns on the machine, with a 2,000 MB default.
 
+The worker ceiling is zero while the volume that holds the Ignite home has less
+than 5 GiB available, even when the build trees are on another volume with room,
+because every command and landing writes its records there. `ignite doctor`
+reports the shortage as `state disk`.
+
 Worker room is zero under memory pressure. The daemon uses that condition when
 free memory falls below 1,024 MB or swap grows by at least 256 MB within a
 minute. A regression or justiciar ticket can bypass ordinary worker room while

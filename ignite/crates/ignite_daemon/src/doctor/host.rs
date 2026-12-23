@@ -136,7 +136,8 @@ pub(super) fn state_disk_finding(host: &dyn Host, home: &Path) -> super::Finding
         super::Finding::warning(
             "state disk",
             text,
-            "free space on the volume holding Ignite's home",
+            "free space on the volume holding Ignite's home: under 5 GiB, no ordinary worker starts \
+             here",
         )
     } else {
         super::Finding::ok("state disk", text)
