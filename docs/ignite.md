@@ -5632,8 +5632,8 @@ then, so those trains recorded no culprit and reverted nothing, although each
 repair but train 27's took longer than the 30-minute window.
 
 That search cannot start until the canonical host's round is over, so a machine
-that takes portable batches begins it earlier. When no batch is free and the
-hub has failures from the round still under way, the machine searches for their
+that takes portable batches begins it earlier. When no batch is free and the hub
+has failures from the round still under way, the machine searches for their
 culprits. Each helper starts with a different family, and gives way before its
 next probe when a batch is free or the train moves. It reports no culprit. Its
 listings and results are stored at the hub, and the canonical host's search,
