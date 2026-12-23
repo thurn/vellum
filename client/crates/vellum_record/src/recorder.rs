@@ -210,9 +210,10 @@ impl Recorder for Cli {
         for spec in &cards {
             for moment in spec.moments() {
                 let name = format!("{}/{}", spec.slug, moment.name);
-                let selected = listed
-                    .as_ref()
-                    .map_or_else(|| self.selection.moment(&name), |names| names.contains(&name));
+                let selected = listed.as_ref().map_or_else(
+                    || self.selection.moment(&name),
+                    |names| names.contains(&name),
+                );
                 if selected && !copies.copy(&name) {
                     jobs.extend(View::ALL.map(|view| Job::Moment(&spec.slug, moment, view)));
                 }

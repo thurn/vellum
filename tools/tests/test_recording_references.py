@@ -101,12 +101,12 @@ def test_only_a_stale_generated_name_passes_both_validators(
 ) -> None:
     from vellum_tools.ignite import client_validation
 
-    root = tree(tmp_path)
-    data = root / "data/client"
+    root: Path = tree(tmp_path)
+    data: Path = root / "data/client"
     (data / "fixtures.json").write_text('{"fixtures":[{"name":"opening-hand"}]}')
     monkeypatch.setattr(refs.paths, "DATA", data)
-    current = "alpha/generated-2-new-words"
-    recorded = root / "recordings.bin"
+    current: str = "alpha/generated-2-new-words"
+    recorded: Path = root / "recordings.bin"
     recorded.write_bytes(encode([(current, 0, "[]"), ("opening-hand", 0, "[]")]))
     monkeypatch.setattr(client_validation, "recordings", lambda _: recorded)
     monkeypatch.setattr(refs, "generated_names", lambda *_: {current, "opening-hand"})

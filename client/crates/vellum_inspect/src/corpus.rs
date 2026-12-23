@@ -41,7 +41,9 @@ pub fn names(root: &Path) -> Result<BTreeSet<String>, String> {
 fn generated_card(name: &str) -> Option<&str> {
     let (card, moment) = name.split_once('/')?;
     let number = moment.strip_prefix("generated-")?;
-    number.starts_with(|c: char| c.is_ascii_digit()).then_some(card)
+    number
+        .starts_with(|c: char| c.is_ascii_digit())
+        .then_some(card)
 }
 
 /// The names to use for the `listed` names when `available` names the current recordings, and the
@@ -55,15 +57,25 @@ pub fn stand_ins<'a>(
 ) -> (BTreeSet<String>, Vec<String>) {
     let available: BTreeSet<&str> = available.into_iter().collect();
     let (stale, mut names): (Vec<String>, BTreeSet<String>) = {
-        let is_stale = |name: &String| {
-            generated_card(name).is_some() && !available.contains(name.as_str())
-        };
+        let is_stale =
+            |name: &String| generated_card(name).is_some() && !available.contains(name.as_str());
         (
-            listed.iter().filter(|name| is_stale(name)).cloned().collect(),
-            listed.iter().filter(|name| !is_stale(name)).cloned().collect(),
+            listed
+                .iter()
+                .filter(|name| is_stale(name))
+                .cloned()
+                .collect(),
+            listed
+                .iter()
+                .filter(|name| !is_stale(name))
+                .cloned()
+                .collect(),
         )
     };
-    let cards: BTreeSet<&str> = stale.iter().filter_map(|name| generated_card(name)).collect();
+    let cards: BTreeSet<&str> = stale
+        .iter()
+        .filter_map(|name| generated_card(name))
+        .collect();
     names.extend(
         available
             .iter()
@@ -103,7 +115,10 @@ pub fn stale_warning(stale: &[String]) -> Option<String> {
     if stale.is_empty() {
         return None;
     }
-    let cards: BTreeSet<&str> = stale.iter().filter_map(|name| generated_card(name)).collect();
+    let cards: BTreeSet<&str> = stale
+        .iter()
+        .filter_map(|name| generated_card(name))
+        .collect();
     Some(format!(
         "{PATH} has {} stale generated names, so their cards' current generated recordings \
          stand in; update with `{}`",
@@ -626,10 +641,18 @@ pub mod internal_tests {
         let played = [
             (
                 "island",
-                owned(&["generated-1-new-words", "generated-2-more", "play", "unlisted"]),
+                owned(&[
+                    "generated-1-new-words",
+                    "generated-2-more",
+                    "play",
+                    "unlisted",
+                ]),
             ),
             ("opt", owned(&["cast"])),
-            ("swamp", owned(&["generated-1-kept", "generated-2-unlisted"])),
+            (
+                "swamp",
+                owned(&["generated-1-kept", "generated-2-unlisted"]),
+            ),
         ];
         let mut elsewhere = listed.clone();
         elsewhere.insert("forest/generated-1-not-played".to_owned());
