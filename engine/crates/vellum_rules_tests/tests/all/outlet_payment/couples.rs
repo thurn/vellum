@@ -78,7 +78,7 @@ fn payments_that_tap_two_creatures_agree_with_the_reference_on_60_seeded_boards(
     )
     .unwrap();
     let mut rng = SplitMix64::new(0x00C0_0B1E);
-    let mut cast = 0;
+    let mut spells = 0;
     let mut through_couples = 0;
     for board in 0..60 {
         let mut s = State::new(&t, board + 1, Profile::EXACT).unwrap();
@@ -140,7 +140,7 @@ fn payments_that_tap_two_creatures_agree_with_the_reference_on_60_seeded_boards(
             });
             assert_eq!(offer.is_some(), expected, "{payment:?}: {ctx}");
             let Some(i) = offer else { continue };
-            cast += 1;
+            spells += 1;
             crate::facade::apply(
                 &mut s,
                 &t,
@@ -162,7 +162,7 @@ fn payments_that_tap_two_creatures_agree_with_the_reference_on_60_seeded_boards(
             });
         }
     }
-    assert!(cast > 20, "too few spells were cast: {cast}");
+    assert!(spells > 20, "too few spells were cast: {spells}");
     assert!(
         through_couples > 10,
         "too few costs needed a Couple: {through_couples}"
