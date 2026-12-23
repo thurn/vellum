@@ -155,7 +155,7 @@ pub(in crate::derive) fn unavailable(
     (holds(start, available(true)) && holds(bare, available(false))).then(|| available(false))
 }
 
-fn zones(start: &Scenario) -> ([Vec<Permanent>; 2], [Vec<&'static str>; 2]) {
+pub(super) fn zones(start: &Scenario) -> ([Vec<Permanent>; 2], [Vec<&'static str>; 2]) {
     let players = &start.setup.players;
     (
         [0, 1].map(|i| players[i].permanents.to_vec()),
@@ -165,7 +165,7 @@ fn zones(start: &Scenario) -> ([Vec<Permanent>; 2], [Vec<&'static str>; 2]) {
 
 /// `start` with these permanents and graveyards, each card they add among its interaction
 /// cards.
-fn with_zones(
+pub(super) fn with_zones(
     start: &Scenario,
     battlefield: [Vec<Permanent>; 2],
     graveyards: [Vec<&'static str>; 2],

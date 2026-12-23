@@ -15,6 +15,7 @@ use vellum_scenario_types::ME;
 use super::has_effect;
 use super::sequences::{add_mana_lands, find_safe_permanent};
 use crate::derive::play::{Stimulus, direct_action};
+use crate::derive::position::apart::opponents_artifact_apart;
 use crate::derive::position::{Place, TURN};
 use crate::derive::recipe::{Opening, matches};
 use crate::{CARDS, names, props};
@@ -142,6 +143,7 @@ fn untap_openings(def: &'static CardDef, out: &mut Vec<Opening>) {
             ensure_tapped(&mut opening, P0, sub_card);
             opening.admit(def, sub_card);
         }
+        opening.start = opponents_artifact_apart(def, ability, &opening.start);
         opening.stimuli.push(Stimulus::Try(action));
         if let [target] = ability.targets()
             && target.kind == TargetKind::Permanent

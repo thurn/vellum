@@ -316,13 +316,17 @@ fn append_main_phase_targeted_openings(
             place,
             format!("pay exact targeted cost for ability {index}"),
         );
-        let exact_lands = if is_early {
+        let mut exact_lands = if is_early {
             let combined = add_mana_costs(def.front().cost, fixed);
             lands_for_mana_spent(ManaCost { x: 0, ..combined }, ManaCost::NONE)
                 .unwrap_or_else(|| lands.to_vec())
         } else {
             lands.to_vec()
         };
+        if is_early && sacrifices_any_land(ability) {
+            // The lands left after paying are a tapped and an untapped one of each name.
+            exact_lands.push(Permanent::new(names::PLAINS));
+        }
         exact.fund(def, &exact_lands);
         prepare_non_stack_targets(&mut exact, def, place, ability);
         exact.stimuli.push(Stimulus::Try(activate));
@@ -461,6 +465,14 @@ pub(super) fn prepare_non_stack_targets(
             out.graveyard_target(def, target.filter);
         }
     }
+}
+
+/// Whether the cost of `ability` sacrifices a land, of whatever type.
+fn sacrifices_any_land(ability: &Ability) -> bool {
+    ability.cost().parts().iter().any(|part| {
+        matches!(part, CostPart::Chosen(CostAction::Sacrifice, chosen)
+            if chosen.filter == Filter::Types(Types::LAND))
+    })
 }
 
 fn tap_source(out: &mut Opening, def: &CardDef) {

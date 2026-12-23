@@ -2,8 +2,8 @@
 
 use vellum_card::{
     Ability, AbilityKind, Amount, Behavior, CardDef, Condition, CostAction, CounterKind, Effect,
-    FaceIx, Filter, ManaColor, ManaCost, Measure, Objects, Span, Subject, Tally, TargetKind,
-    TriggerEvent, Types,
+    FaceIx, Filter, Keywords, ManaColor, ManaCost, ManaSet, Measure, Objects, Span, Subject, Tally,
+    TargetKind, TriggerEvent, Types,
 };
 use vellum_engine::{CardTable, DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick};
@@ -56,7 +56,7 @@ pub(super) fn append_extra_token_product_openings(
             if color == ManaColor::Colorless
                 && let Some((spender, spender_ix)) = colorless_ability_spender(cards, def)
             {
-                let created = created_token_count(def, token);
+                let activations = created_token_count(def, token, spender) + own_colorless(def);
                 let label = format!("create {} and activate a colorless ability", token.name);
                 let double = taps_and_sacrifices(ability);
                 let lands = |cost| maker_lands(cost, double, color);
@@ -68,7 +68,7 @@ pub(super) fn append_extra_token_product_openings(
                     if double {
                         reflect(&mut out, def);
                     }
-                    for _ in 0..created {
+                    for _ in 0..activations {
                         out.stimuli
                             .push(Stimulus::Try(Action::activate(P0, spender, spender_ix)));
                     }
@@ -155,8 +155,21 @@ fn colorless_ability_spender(cards: &CardTable, def: &CardDef) -> Option<(&'stat
     })
 }
 
-/// How many copies of `token` player 0 expects `make_token` to create.
-fn created_token_count(def: &CardDef, token: &CardDef) -> u8 {
+/// How many {C} the card adds beside its tokens. A token that enters tapped untaps in player
+/// 0's next untap step, and so does the land that made it, as Hall of Tagsin does.
+fn own_colorless(def: &CardDef) -> u8 {
+    let makes = |a: &Ability| {
+        a.kind() == AbilityKind::Mana
+            && a.cost().mana.is_zero()
+            && a.produces() == ManaSet::one(ManaColor::Colorless)
+    };
+    let front = def.front();
+    u8::from(front.types.contains(Types::LAND) && front.abilities.iter().any(makes))
+}
+
+/// How many copies of `token` player 0 expects `make_token` to create, with the creature
+/// `spender` on their side.
+fn created_token_count(def: &CardDef, token: &CardDef, spender: &str) -> u8 {
     let count = std::cell::Cell::new(1u8);
     for face in def.faces {
         for ability in face.abilities {
@@ -177,6 +190,13 @@ fn created_token_count(def: &CardDef, token: &CardDef) -> u8 {
                 }
                 false
             });
+            // "For each other creature you control": the one `make_token` adds, and `spender`.
+            let creature = |card: &CardDef| card.front().types.contains(Types::CREATURE);
+            if needs_other_creature_count(ability, token)
+                && CARDS.get(spender).is_some_and(creature)
+            {
+                count.set(2);
+            }
         }
     }
     count.get()
@@ -261,21 +281,29 @@ fn append_token_activation_contrasts(def: &'static CardDef, openings: &mut Vec<O
                 && ability.cost().does(CostAction::Tap)
                 && let Some(mut extra) = lands_for_mana_spent(price, ManaCost::NONE)
             {
-                extra.push(Permanent::new(names::ICY_MANIPULATOR));
-                extra.push(Permanent::new(names::PLAINS));
+                // One activation taps one token, so several artifacts need Kill Switch.
+                let several = token_face.types.contains(Types::ARTIFACT)
+                    && def.name != names::KILL_SWITCH
+                    && makes_several(def, token);
+                let (tapper, price) = if several {
+                    (names::KILL_SWITCH, 2)
+                } else {
+                    (names::ICY_MANIPULATOR, 1)
+                };
+                extra.push(Permanent::new(tapper));
+                extra.extend(vec![Permanent::new(names::PLAINS); price]);
                 let label = format!(
                     "create {}, tap it, and verify ability {index} cannot activate",
                     token.name
                 );
                 let lands = |cost| maker_lands(cost, false, ManaColor::White);
                 if let Some(mut out) = make_token(def, token, label, &lands, 0, &extra) {
-                    out.admit(def, names::ICY_MANIPULATOR);
-                    out.stimuli.push(Stimulus::Try(Action::activate(
-                        P0,
-                        names::ICY_MANIPULATOR,
-                        0,
-                    )));
-                    out.aim(P0, token.name);
+                    out.admit(def, tapper);
+                    out.stimuli
+                        .push(Stimulus::Try(Action::activate(P0, tapper, 0)));
+                    if !several {
+                        out.aim(P0, token.name);
+                    }
                     out.stimuli
                         .push(Stimulus::Act(ME.can_activate(token.name, false)));
                     out.stimuli.push(Stimulus::Keep);
@@ -285,6 +313,26 @@ fn append_token_activation_contrasts(def: &'static CardDef, openings: &mut Vec<O
             append_token_no_target_opening(def, token, index, ability, openings);
         }
     }
+}
+
+/// Whether the card may make more than one `token` before player 0 can tap one: an effect that
+/// makes any number but one, or a combat damage trigger of a creature with double strike.
+fn makes_several(def: &CardDef, token: &CardDef) -> bool {
+    def.faces.iter().any(|face| {
+        face.abilities.iter().any(|ability| {
+            let Behavior::Data(effect) = ability.body() else {
+                return false;
+            };
+            let deals_twice = face.keywords.contains(Keywords::DOUBLE_STRIKE)
+                && ability
+                    .trigger()
+                    .is_some_and(|t| matches!(t.event, TriggerEvent::DealsDamage { .. }));
+            effect.any(&|e| {
+                matches!(e, Effect::CreateTokens { token: made, count, .. }
+                    if made.name == token.name && (deals_twice || *count != Amount::Fixed(1)))
+            })
+        })
+    })
 }
 
 fn append_token_no_target_opening(

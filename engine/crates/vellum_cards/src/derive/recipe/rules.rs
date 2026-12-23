@@ -67,7 +67,7 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                         out.extend(defender_openings(def, place));
                     }
                     Governed::SpellCap { spells, limit } => {
-                        out.extend(spell_cap_openings(def, place, spells, limit));
+                        out.extend(spell_cap_openings(def, place, rule.players, spells, limit));
                     }
                     Governed::MustAttack(objects) if objects != Objects::AttachedTo => {
                         out.extend(open_recipe(def, place, Recipe::Attack(P0)));
@@ -318,12 +318,13 @@ fn add_lands_for(out: &mut Opening, player: Seat, card: &'static str, copies: us
 }
 
 /// Exercise `Governed::SpellCap { spells, limit }` for both players: cast `limit` matching
-/// spells and assert the next copy in hand cannot be cast (distinguishing `limit - 1`,
-/// `limit + 1`, and `RulePlayers`). For a filtered cap, also cast `limit + 1` nonmatching
-/// spells for P0.
+/// spells and assert whether the next copy in hand can be cast, which only a player who isn't
+/// among `capped` can do (distinguishing `limit - 1`, `limit + 1`, and `RulePlayers`). For a
+/// filtered cap, also cast `limit + 1` nonmatching spells for P0.
 fn spell_cap_openings(
     def: &'static CardDef,
     place: Place,
+    capped: Players,
     spells: Filter,
     limit: u8,
 ) -> Vec<Opening> {
@@ -352,7 +353,7 @@ fn spell_cap_openings(
                 player,
                 zone: Zone::Hand,
                 card,
-                available: false,
+                available: !super::players(capped).contains(&player),
             })));
         opening.stimuli.push(Stimulus::Keep);
         out.push(opening);
