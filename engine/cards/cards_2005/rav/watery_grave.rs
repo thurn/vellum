@@ -1,0 +1,17 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Watery Grave
+//! Land — Island Swamp
+//!
+//! ({T}: Add {U} or {B}.)
+//! As this land enters, you may pay 2 life. If you don't, it enters tapped.
+// End of the generated card header.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::WateryGrave
+    .abilities(&[
+        Ability::replacing(&Replacement::enters_tapped_unless_pay_life(2)),
+        Ability::tap_for_mana(ManaSet::one(ManaColor::Blue)),
+        Ability::tap_for_mana(ManaSet::one(ManaColor::Black)),
+    ])
+    .card();
