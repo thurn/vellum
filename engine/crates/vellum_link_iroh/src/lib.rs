@@ -56,6 +56,10 @@ pub enum Network {
     /// list), with the endpoint bound only on IPv4 loopback and port mapping off. A test points
     /// them at loopback, so that the endpoint sends nothing beyond the machine.
     LoopbackRelays(Vec<String>),
+    /// The relays at these URLs, indexed as in [`Network::LoopbackRelays`], with no IP transport
+    /// and port mapping off, so every packet of a connection crosses a relay. Two such endpoints
+    /// are like two players whose networks block a direct path.
+    RelayOnly(Vec<String>),
     /// No relays, bound only on IPv4 loopback. A host binds this port (0 for any free one, which
     /// [`IrohHost::port`] then reports), and a guest dials the host at this port.
     Loopback(u16),
@@ -148,7 +152,7 @@ impl IrohHost {
             let relays = relay_urls(&network)?;
             let port = match network {
                 Network::Loopback(port) => port,
-                Network::Relays | Network::LoopbackRelays(_) => 0,
+                Network::Relays | Network::LoopbackRelays(_) | Network::RelayOnly(_) => 0,
             };
             let endpoint = bind(identity, &network, &relays, port).await?;
             let relay = if relays.is_empty() {
@@ -262,7 +266,7 @@ pub(crate) fn relay_urls(network: &Network) -> Result<Vec<RelayUrl>, LinkError> 
     };
     match network {
         Network::Relays => RELAYS.iter().map(|url| parse(url)).collect(),
-        Network::LoopbackRelays(urls) => urls.iter().map(|url| parse(url)).collect(),
+        Network::LoopbackRelays(urls) | Network::RelayOnly(urls) => urls.iter().map(|url| parse(url)).collect(),
         Network::Loopback(_) => Ok(Vec::new()),
     }
 }
@@ -293,6 +297,7 @@ pub(crate) async fn bind(
     let builder = match network {
         Network::Relays => builder,
         Network::LoopbackRelays(_) | Network::Loopback(_) => local_only(builder, local_port)?,
+        Network::RelayOnly(_) => relay_only(builder),
     };
     builder.bind().await.map_err(io_error)
 }
@@ -309,6 +314,20 @@ fn local_only(
         .clear_ip_transports()
         .bind_addr((Ipv4Addr::LOCALHOST, local_port))
         .map_err(io_error)
+}
+
+/// `builder` with no IP transport and no port mapping. Its network report keeps the HTTPS probes,
+/// from which iroh picks a home relay: [`NetReportConfig::minimal`] turns them off, and then
+/// [`Endpoint::online`] never returns.
+fn relay_only(builder: iroh::endpoint::Builder) -> iroh::endpoint::Builder {
+    builder
+        .portmapper_config(PortmapperConfig::Disabled)
+        .net_report_config(
+            NetReportConfig::default()
+                .https_probes(true)
+                .captive_portal_check(false),
+        )
+        .clear_ip_transports()
 }
 
 pub(crate) fn wait<T: Send>(

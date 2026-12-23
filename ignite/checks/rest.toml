@@ -18,8 +18,8 @@
 #   (`CARGO_PROFILE_RELEASE_DEBUG_ASSERTIONS`, `CARGO_PROFILE_RELEASE_OVERFLOW_CHECKS`): a debug
 #   build plays too few games and a plain release build skips the invariants. Their results never
 #   block anything; a failure is a bug found, not a commit to blame.
-# - The package vellum_link_iroh is left out of every other family because the cold build of its
-#   iroh dependency alone can outlast a fast check. Here it is one build (`iroh-tests`), cached
+# - The packages vellum_link_iroh and vellum_test_relay (the relay its tests run) are left out of
+#   every other family because the cold build of their iroh dependencies alone can outlast a fast check. Here it is one build (`iroh-tests`), cached
 #   with the other test binaries, and the checks hold no cores while it builds.
 
 # The champion benchmark's instruction count (the sum of `lucca_counts`' `decide` group) against
@@ -260,12 +260,12 @@ inputs = [
 ]
 
 # The multiplayer link over iroh: building `vellum_link_iroh` and playing its tests over loopback
-# with the relays off. It is a family of its own, and every other Rust build product excludes the
-# package, because a cold build of the iroh dependency alone outlasted the old fast check's whole
+# with the relays off or through the relay on loopback in `vellum_test_relay`. It is a family of
+# its own, and every other Rust build product excludes both packages, because a cold build of the iroh dependency alone outlasted the old fast check's whole
 # budget. The one test that dials n0's relays is ignored, so this family never needs the internet.
 #
-# `inputs` names `crate:vellum_link_iroh` rather than `crate-closure`: the family lists and runs
-# only `vellum_link_iroh`, whereas `crate-closure` expands in listing hashes and scope checks to
+# `inputs` names `crate:vellum_link_iroh` and `crate:vellum_test_relay` rather than
+# `crate-closure`: the family lists and runs only `vellum_link_iroh`, whereas `crate-closure` expands in listing hashes and scope checks to
 # every package in every workspace reached by `engine/`, causing unrelated engine and client
 # edits to miss the kept listing and rebuild `iroh-tests`.
 [family.iroh]
@@ -285,7 +285,7 @@ list = "cargo nextest list --locked -p vellum_link_iroh --cargo-message-format j
 # listing and builds nothing to list (docs/ignite.md, "Declaring a family").
 listing_ignores_comments = true
 run = "cargo nextest run --locked --cargo-quiet -p vellum_link_iroh --profile ignite --no-fail-fast --status-level=fail --final-status-level=fail --message-format libtest-json-plus"
-inputs = ["crate:vellum_link_iroh", "Cargo.toml", ".config/nextest.toml"]
+inputs = ["crate:vellum_link_iroh", "crate:vellum_test_relay", "Cargo.toml", ".config/nextest.toml"]
 
 # Every test of Ignite's own workspace, as `ignite:<binary id>::<test>`. The workspace shares
 # nothing with the game's, so only a change under `ignite/` (or to `ignite.toml`) selects these
@@ -472,7 +472,12 @@ inputs = [
 [product.iroh-tests]
 build = "cargo nextest run --no-run --locked --cargo-quiet -p vellum_link_iroh"
 dir = "engine"
-inputs = ["engine/.cargo/config.toml", "crate:vellum_link_iroh", "Cargo.toml"]
+inputs = [
+  "engine/.cargo/config.toml",
+  "crate:vellum_link_iroh",
+  "crate:vellum_test_relay",
+  "Cargo.toml",
+]
 outputs = ["target", "engine/target/debug"]
 
 # The integration test binaries the fuzz runner selects, optimized with debug assertions and

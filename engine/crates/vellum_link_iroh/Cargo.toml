@@ -25,5 +25,7 @@ tempfile = "3"
 iroh = { version = "1.7.0", default-features = false, features = ["tls-ring", "portmapper"] }
 
 [dev-dependencies]
+# The relay on loopback that carries the relay-only tests.
+vellum_test_relay = { path = "../vellum_test_relay" }
 # Give dependencies shared with the other Rust tests the same features in this build.
 vellum_workspace_hack = { path = "../vellum_workspace_hack" }

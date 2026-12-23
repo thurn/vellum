@@ -137,9 +137,10 @@ RUN_TARGET: Path = (
 )
 
 
-# The package every engine Rust build leaves out: a cold build of its iroh dependency is slow, so
-# it has a check family of its own (`iroh` in ignite/checks/rest.toml).
-NIGHTLY_PACKAGE = "vellum_link_iroh"
+# The packages every engine Rust build leaves out: a cold build of their iroh dependencies is slow,
+# so the iroh transport and the test relay it dev-depends on have a check family of their own
+# (`iroh` in ignite/checks/rest.toml).
+NIGHTLY_PACKAGES = ("vellum_link_iroh", "vellum_test_relay")
 
 
 # The CLI and scenario binaries select `vellum_workspace_hack` to match the dependency features

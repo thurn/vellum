@@ -9,7 +9,7 @@ with the same flags as the clippy run, so the run compiles nothing the product b
 
 Every family but card-text and card-scenarios has one check per workspace package, `<family>:<package>`, whose
 own input is `crate:<package>` (or, for formatting, the package's directory). The package with
-a family of its own, `vellum_link_iroh`, is in none of them: its iroh dependency's cold build
+a family of its own, `vellum_link_iroh` and `vellum_test_relay`, are in none of them: a cold build
 alone outlasts a check.
 """
 
@@ -37,10 +37,10 @@ from . import Listed, Result, listed, report
 if TYPE_CHECKING:
     from .. import card_store, render_diff
 
-# The package the families leave out: its iroh dependency's cold build alone outlasts a check.
-LEFT_OUT: str = paths.NIGHTLY_PACKAGE
+# The packages the families leave out: their iroh dependencies' cold build alone outlasts a check.
+LEFT_OUT: tuple[str, ...] = paths.NIGHTLY_PACKAGES
 # Clippy also checks packages that the default test build leaves out, but `LEFT_OUT`.
-SCOPE: list[str] = workspace.side_scope(paths.ENGINE, exclude=(LEFT_OUT,))
+SCOPE: list[str] = workspace.side_scope(paths.ENGINE, exclude=LEFT_OUT)
 
 # Clippy's own target and build directory, relative to the side's directory (`engine/` or
 # `client/`; `paths.CLIPPY_TARGET` says why). Cargo reads a `--config` path relative to the
@@ -209,7 +209,7 @@ def parse_packages(
     found: list[Package] = []
     for package in cast(list[dict[str, object]], json.loads(metadata)["packages"]):
         name = str(package["name"])
-        if name == LEFT_OUT:
+        if name in LEFT_OUT:
             continue
         manifest = Path(str(package["manifest_path"])).parent
         if not manifest.is_relative_to(checkout / under):

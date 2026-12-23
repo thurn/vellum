@@ -70,7 +70,7 @@ impl IrohLink {
             Network::Loopback(port) => {
                 EndpointAddr::new(key).with_ip_addr(SocketAddr::from((Ipv4Addr::LOCALHOST, *port)))
             }
-            Network::Relays | Network::LoopbackRelays(_) => {
+            Network::Relays | Network::LoopbackRelays(_) | Network::RelayOnly(_) => {
                 let relay = relays.get(usize::from(invite.relay)).ok_or_else(|| {
                     LinkError::Refused(
                         "This invite names a relay this version of Vellum doesn't know.".into(),
@@ -150,7 +150,7 @@ async fn dial_addr(
 
 /// Dial the peer whose public key is `key` to probe for an open lobby, within `limits`.
 ///
-/// On [`Network::Relays`] and [`Network::LoopbackRelays`], tries `preferred_relay` first if it
+/// On any network with relays, tries `preferred_relay` first if it
 /// names a relay in the network's list, then falls back across the remaining relays in parallel
 /// and returns the first connection that succeeds along with its working relay index. On
 /// [`Network::Loopback`], dials that loopback port directly and returns relay index `0`.

@@ -1,0 +1,27 @@
+[package]
+name = "vellum_test_relay"
+version = "0.1.0"
+description = "A relay on this machine that carries the multiplayer link in tests, with no direct path"
+edition.workspace = true
+license.workspace = true
+publish = false
+
+[lints]
+workspace = true
+
+# Only ever a dev-dependency: a shipped crate has no relay server to run.
+[dependencies]
+# The `Network` that points an endpoint at this relay.
+vellum_link_iroh = { path = "../vellum_link_iroh" }
+# The relay server n0 runs, in place of a stand-in that would not behave as a player's relay does.
+iroh-relay = { version = "1.7.0", default-features = false, features = ["server", "tls-ring"] }
+# Runs the server's tasks behind the blocking `TestRelay`.
+tokio = { version = "1", features = ["rt-multi-thread"] }
+
+[lib]
+test = false
+doctest = false
+
+[dev-dependencies]
+# Give dependencies shared with the other Rust tests the same features in this build.
+vellum_workspace_hack = { path = "../vellum_workspace_hack" }

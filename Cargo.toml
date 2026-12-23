@@ -280,6 +280,8 @@ opt-level = 1
 opt-level = 1
 [profile.dev.package.vellum_test_files]
 opt-level = 1
+[profile.dev.package.vellum_test_relay]
+opt-level = 1
 [profile.dev.package.vellum_threads]
 opt-level = 1
 [profile.dev.package.vellum_view]
@@ -485,6 +487,8 @@ debug = "line-tables-only"
 [profile.test.package.vellum_shell]
 debug = "line-tables-only"
 [profile.test.package.vellum_test_files]
+debug = "line-tables-only"
+[profile.test.package.vellum_test_relay]
 debug = "line-tables-only"
 [profile.test.package.vellum_threads]
 debug = "line-tables-only"
