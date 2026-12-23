@@ -58,7 +58,7 @@ from .card_facts import (
 )
 from . import xmage_counters, xmage_start
 from .xmage_start import declined_transforms, life_setup
-from .xmage_take import activated_take, flush_look_take, refuse_unfinished_take
+from .xmage_take import activated_take, flush_look_take, settle_unfinished
 from .xmage_exile import asked_costs
 from .xmage_payment import (
     REPEATED,
@@ -298,7 +298,7 @@ class Exporter:
         flush_look_take(self)
         if self.surveil is not None:
             raise Unsupported("an unfinished surveil choice")
-        refuse_unfinished_take(self, trace)
+        settle_unfinished(self, trace)
         xmage_guards.refuse_unanswered_scry(trace)
         self.stop()
 

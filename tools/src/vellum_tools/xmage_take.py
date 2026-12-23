@@ -141,15 +141,19 @@ def activated_take(exporter: Exporter, card: str, how: str, index: int) -> None:
         exporter.rolled_takes.add(card)
 
 
-def refuse_unfinished_take(exporter: Exporter, trace: list[Position]) -> None:
-    """Refuses a scenario that ends with a look at the top of a library unfinished: XMage
-    would still ask the hand pick, or the order of the rest on the bottom, and its strict
-    mode fails a question nothing answers. A die roll can skip the look altogether."""
+def settle_unfinished(exporter: Exporter, trace: list[Position]) -> None:
+    """Settles what XMage would still ask of a scenario that ends inside a decision, since its
+    strict mode fails a question nothing answers. It refuses one that ends with a look at the
+    top of a library unfinished (a die roll can skip the look altogether). A search, as a
+    fetch land's where only its cost is checked, finds nothing, as CR 701.23b allows."""
     if exporter.take_pending not in (None, *exporter.rolled_takes):
         raise Unsupported(f"{exporter.take_pending} putting cards into a hand unasked")
     last = trace[-1] if trace else None
     if last is not None and last.kind == "ChooseObject" and last.purpose == "arrange":
         raise Unsupported("a look at the top of a library left unordered at the end")
+    if last is not None and last.kind == "ChooseUpTo" and last.purpose == "search":
+        who = exporter.player(last.decider)
+        exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
 
 
 def keep_by_power(exporter: Exporter, who: str, card: str | None, p: Position) -> None:

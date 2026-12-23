@@ -432,7 +432,11 @@ def queue_answer(
     ):
         # XMage reads this resolution choice from the choice queue.
         exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
-    elif exporter.cards.scries(resolving) and kind == "ChooseUpTo":
+    elif kind == "ChooseUpTo" and (
+        # A granted ability's scry is named for the card that grants it, whose own
+        # abilities don't say it scries, so the decision's purpose says it too.
+        purpose == "scry" or exporter.cards.scries(resolving)
+    ):
         if exporter.scry is None:
             exporter.scry = (who, [], [])
         if card is not None:
