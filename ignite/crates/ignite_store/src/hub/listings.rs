@@ -12,9 +12,15 @@ use crate::Result;
 /// took 6.1 GB. A machine computes and publishes a missing listing again.
 pub const KEPT: i64 = 3;
 
-/// Limit both the old listings and the unreferenced texts per upkeep pass. Dropping from
-/// eight to three frees about 4 GB, too much to delete while holding the writer lock once.
+/// The most old listings, and the most unreferenced texts, that one transaction deletes. A text
+/// can be 26 MB, so a larger batch would hold the writer lock too long.
 const DELETE_BATCH: i64 = 4;
+
+/// The most batches one call of [`prune`] runs, each in its own transaction. Upkeep makes at
+/// most one pass a minute. With one batch a pass it deleted under 240 listings an hour while
+/// machines stored about 250, so the listings doubled to 8,382 and the database to 37 GB in the
+/// two days before December 23, 2026. 25 batches delete up to 6,000 an hour.
+const DELETE_BATCHES: usize = 25;
 
 /// The listing stored for `family` under `hash`, if any.
 pub fn get(conn: &Connection, family: &str, hash: &str) -> Result<Option<String>> {
@@ -66,10 +72,25 @@ pub fn put(
     Ok(())
 }
 
-/// Delete one batch of old listings and one batch of texts that no listing references.
-/// Return the number of listings deleted. Upkeep repeats this until each machine has at
-/// most [`KEPT`] listings of each family.
+/// Deletes listings beyond the newest [`KEPT`] of each machine and family, and texts that no
+/// listing references, in up to [`DELETE_BATCHES`] batches. Returns the number of listings
+/// deleted. Another writer waits for one batch at most, and what is left goes on the next pass.
 pub fn prune(conn: &Connection) -> Result<u64> {
+    let mut deleted = 0;
+    for _ in 0..DELETE_BATCHES {
+        let (listings, texts) = prune_batch(conn)?;
+        deleted += listings as u64;
+        let full = DELETE_BATCH as usize;
+        if listings < full && texts < full {
+            break;
+        }
+    }
+    Ok(deleted)
+}
+
+/// Deletes one batch of old listings and one batch of unreferenced texts in one transaction,
+/// and returns how many of each it deleted.
+fn prune_batch(conn: &Connection) -> Result<(usize, usize)> {
     let tx = Transaction::new_unchecked(conn, TransactionBehavior::Immediate)?;
     let forgotten = tx.execute(
         "DELETE FROM listings WHERE rowid IN (
@@ -80,7 +101,7 @@ pub fn prune(conn: &Connection) -> Result<u64> {
            WHERE newest > ?1 ORDER BY newest DESC LIMIT ?2)",
         params![KEPT, DELETE_BATCH],
     )?;
-    tx.execute(
+    let texts = tx.execute(
         "DELETE FROM listing_texts WHERE digest IN (
            SELECT t.digest FROM listing_texts t WHERE NOT EXISTS
              (SELECT 1 FROM listings l WHERE l.digest = t.digest)
@@ -88,7 +109,7 @@ pub fn prune(conn: &Connection) -> Result<u64> {
         [DELETE_BATCH],
     )?;
     tx.commit()?;
-    Ok(forgotten as u64)
+    Ok((forgotten, texts))
 }
 
 #[cfg(test)]
@@ -160,7 +181,7 @@ mod tests {
     }
 
     #[test]
-    fn prune_reaches_three_listings_per_family_over_several_passes() {
+    fn prune_batches_reach_three_listings_per_family() {
         let conn = open_in_memory().unwrap();
         let at = "2026-11-02T00:00:00.000Z";
         for n in 0..DELETE_BATCH + 4 {
@@ -176,10 +197,10 @@ mod tests {
         }
         put(&conn, "other", "h0", "[0]", "m-1", at).unwrap();
 
-        assert_eq!(prune(&conn).unwrap(), DELETE_BATCH as u64);
+        assert_eq!(prune_batch(&conn).unwrap().0, DELETE_BATCH as usize);
         assert_eq!(texts(&conn), 5);
-        assert_eq!(prune(&conn).unwrap(), 1);
-        assert_eq!(prune(&conn).unwrap(), 0);
+        assert_eq!(prune_batch(&conn).unwrap().0, 1);
+        assert_eq!(prune_batch(&conn).unwrap().0, 0);
         assert_eq!(texts(&conn), 4);
         assert_eq!(get(&conn, "other", "h0").unwrap().as_deref(), Some("[0]"));
         for n in 0..DELETE_BATCH + 4 {
@@ -196,11 +217,28 @@ mod tests {
         for n in 0..DELETE_BATCH + 2 {
             put(&conn, "unit", "h", &format!("[{n}]"), "m-1", "t").unwrap();
         }
-        assert_eq!(prune(&conn).unwrap(), 0);
+        assert_eq!(prune_batch(&conn).unwrap().0, 0);
         assert_eq!(texts(&conn), 2);
-        assert_eq!(prune(&conn).unwrap(), 0);
+        assert_eq!(prune_batch(&conn).unwrap().0, 0);
         assert_eq!(texts(&conn), 1);
         assert!(get(&conn, "unit", "h").unwrap().is_some());
+    }
+
+    #[test]
+    fn one_prune_deletes_more_listings_than_arrive_between_passes() {
+        let conn = open_in_memory().unwrap();
+        // About ten times the busiest hour measured, divided into passes a minute apart.
+        let arrivals = 50;
+        for n in 0..KEPT + arrivals {
+            let at = format!("2026-11-02T00:{:02}:{:02}.000Z", n / 60, n % 60);
+            let text = format!("[{n}]");
+            put(&conn, "unit", &format!("h{n}"), &text, "m-1", &at).unwrap();
+        }
+        assert_eq!(prune(&conn).unwrap(), arrivals as u64);
+        assert_eq!(texts(&conn), KEPT);
+        for n in arrivals..KEPT + arrivals {
+            assert!(contains(&conn, "unit", &format!("h{n}")).unwrap());
+        }
     }
 
     #[test]
