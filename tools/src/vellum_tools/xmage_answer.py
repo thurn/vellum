@@ -590,7 +590,9 @@ def queue_answer(
         exporter.emit(f"setChoice({who}, {java_string(name)});")
     elif purpose_of(action, p) == "parity" and what == "Named":
         # XMage asks "Odd or even?" (`chooseUse`), yes for odd.
-        exporter.emit(f"setChoice({who}, {'true' if pick['name'] == 'Odd' else 'false'});")
+        exporter.emit(
+            f"setChoice({who}, {'true' if pick['name'] == 'Odd' else 'false'});"
+        )
     elif purpose_of(action, p) in ("basic-land-type", "card-type") and what == "Named":
         xmage_commander.queue_looked_at_opponent(exporter, who, source)
         exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
