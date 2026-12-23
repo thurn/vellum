@@ -31,6 +31,7 @@ pub(crate) mod battles;
 mod blocks;
 pub mod damage;
 pub(super) mod defenders;
+mod departed;
 mod evasion;
 mod finish;
 mod prune;
@@ -41,8 +42,11 @@ pub(crate) use assignment::damage_may_ask;
 pub use assignment::first_strike_step;
 pub use assignment::{assigned, assigner, combat_damage_shares, preferred_damage};
 pub use assignment::{begin_damage, divide};
-pub(crate) use assignment::{division_decision, exact_decision};
+pub(crate) use assignment::{division_decision, exact_decision, settle_damage, settle_exact};
+use blocks::blocks_declared;
+pub use blocks::finish_blocks;
 pub use defenders::blocking_player;
+pub(crate) use departed::{pass_over, settle_attack, settle_blocks, settle_choice, settle_payment};
 use finish::finish_attack;
 pub(crate) use prune::prune;
 
@@ -728,59 +732,6 @@ pub fn block_attacker<L: Layout>(
         blocker: None,
         done,
     });
-    Ok(())
-}
-
-/// Finishes the block declaration, and says what was declared: each blocker and the creature it
-/// blocks, in the order the blockers entered the battlefield, as one group ([CR 509.1]: "First, the
-/// defending player declares blockers. This turn-based action doesn't use the stack."). Once
-/// the declaration is complete ([CR 509.1i]), "Any abilities that trigger on blockers being
-/// declared trigger." Only games with a listener for blocks look for those triggers.
-///
-/// With more than one defending player, each declares in turn (see CR 802.4): finishing one
-/// player's declaration opens the next one's, and only the last finishes the declaration.
-///
-/// When [`Capability::CombatRequirements`] is set, banding spreads declared blocks to other band
-/// members here (see [CR 702.22h]), after the declaration has been checked against requirements
-/// and restrictions ([CR 509.1b], [CR 509.1c]).
-///
-/// [CR 509.1]: https://yawgatog.com/resources/magic-rules/#R5091
-/// [CR 509.1b]: https://yawgatog.com/resources/magic-rules/#R5091b
-/// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
-/// [CR 509.1i]: https://yawgatog.com/resources/magic-rules/#R5091i
-/// [CR 702.22h]: https://yawgatog.com/resources/magic-rules/#R70222h
-pub fn finish_blocks<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-) -> Result<(), Full> {
-    let done = defenders::done(s);
-    s.settle_question();
-    if s.defending_players().count() > 1 && defenders::ask_next(s, t, done) {
-        return Ok(());
-    }
-    if t.can(Capability::BlockDeclarationRules) {
-        block_declaration_rules(s, t)?;
-    }
-    if sink.records() {
-        blocks::note_blocks(s, sink);
-    }
-    Ok(())
-}
-
-/// Runs the optional steps after the declaration, spreading blocks before matching triggers.
-#[cold]
-#[inline(never)]
-fn block_declaration_rules<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
-    if t.can(Capability::Banding) && t.can(Capability::CombatRequirements) {
-        banding::spread_blocks(s)?;
-    }
-    if t.listens_anywhere().hears(EventKind::Block) {
-        blocks::match_blocks(s, t)?;
-    }
-    if t.listens_anywhere().hears(EventKind::Blocked) {
-        blocks::raise_blocked_pairs(s, t)?;
-    }
     Ok(())
 }
 

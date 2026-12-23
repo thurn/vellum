@@ -6,6 +6,21 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **Conceding during a cast, a combat declaration or a resolution crashed the
+  game.** In a game of three to six players, a player conceded while a question
+  was open: choosing a target, a blocker, how to divide combat damage, or what
+  their resolving spell asked. Their objects left the game, but the question
+  still named them. Another player conceding could do the same, by taking the
+  last option or by changing which option a recorded answer named. A player who
+  left was also still counted among those who had passed, so the stack could
+  resolve before everyone passed. Leaving now settles every kind of question
+  (`engine/crates/vellum_rules/src/game/leave/question.rs`), and a paused
+  resolution starts over and keeps the answers that still mean the same. Guard:
+  the `match` there is exhaustive, so a new kind of question must say what
+  leaving does to it, and `a_player_leaves_at_each_open_question` in
+  `engine/crates/vellum_search/tests/all/commander.rs` has players concede at
+  every kind that random Commander games reach.
+
 - **A player who conceded at their own cleanup discard crashed the game.** In a
   Commander game of four, the active player conceded as they were asked to
   discard down to seven cards. Their hand left the game with them, but the

@@ -65,6 +65,36 @@ pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable) -> bool {
     false
 }
 
+/// The question after that of exerting `attacker`, if one is left: the next attacker's.
+#[cold]
+#[inline(never)]
+pub(super) fn after_exert<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attacker: L::Slot,
+) -> Option<Pending<L>> {
+    match next(s, t, Some(attacker)) {
+        Some(attacker) => Some(Pending::Exert { attacker }),
+        None => {
+            next_enlist(s, t, None, 0).map(|(attacker, seen)| Pending::Enlist { attacker, seen })
+        }
+    }
+}
+
+/// The enlist question after the `seen`-th of `attacker`, if one is left: that attacker's next,
+/// or the next attacker's.
+#[cold]
+#[inline(never)]
+pub(super) fn after_enlist<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    attacker: L::Slot,
+    seen: u8,
+) -> Option<Pending<L>> {
+    next_enlist(s, t, Some(attacker), seen.saturating_add(1))
+        .map(|(attacker, seen)| Pending::Enlist { attacker, seen })
+}
+
 /// The question of [`Pending::Exert`]: whether the active player exerts `attacker`.
 #[cold]
 #[inline(never)]
@@ -111,12 +141,8 @@ fn answer_in_group<L: Layout>(
     if yes {
         exert(s, t, attacker)?;
     }
-    if let Some(attacker) = next(s, t, Some(attacker)) {
-        s.ask(Pending::Exert { attacker });
-        return Ok(());
-    }
-    if let Some((attacker, seen)) = next_enlist(s, t, None, 0) {
-        s.ask(Pending::Enlist { attacker, seen });
+    if let Some(question) = after_exert(s, t, attacker) {
+        s.ask(question);
         return Ok(());
     }
     super::finish::pay_then_announce(s, t, sink)
@@ -251,11 +277,8 @@ fn enlist_answer_in_group<L: Layout>(
     if let Some(enlisted) = chosen {
         enlist(s, t, sink, attacker, seen, enlisted)?;
     }
-    if let Some((next_attacker, next_seen)) = next_enlist(s, t, Some(attacker), seen + 1) {
-        s.ask(Pending::Enlist {
-            attacker: next_attacker,
-            seen: next_seen,
-        });
+    if let Some(question) = after_enlist(s, t, attacker, seen) {
+        s.ask(question);
         return Ok(());
     }
     super::finish::pay_then_announce(s, t, sink)

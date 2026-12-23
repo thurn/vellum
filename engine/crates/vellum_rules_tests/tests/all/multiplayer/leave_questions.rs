@@ -1,18 +1,25 @@
-//! A player who leaves a game that goes on (CR 800.4) while they are asked a question their
-//! own cards were the only answers to: the cleanup discard and the legend rule. Each game
-//! seats four players, P0 to P3, and P0 is the active player who leaves.
+//! A player who leaves a game that goes on (CR 800.4) while a question is open: one they are
+//! asked, or one about their cards that another player is asked. A question that nobody can
+//! answer any more is closed, and any other stays open without the options that left. Each
+//! game seats four players, P0 to P3, and P0 is the active player.
 
 use crate::LAND;
-use crate::facade::card::{CardDef, Face, Supertypes, Types};
+use crate::facade::card::{
+    Ability, CardDef, Cost, CostPart, Face, Keywords, ManaCost, ManaSet, Supertypes, TargetSpec,
+    Types,
+};
+use crate::facade::filter::Filter;
 use crate::facade::ids::Seat;
 use crate::facade::replacement::event::Event;
 use crate::facade::state::{TurnStep, Zone, ZoneKey};
 use crate::facade::{
-    CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Profile, Replay,
+    CardTable, Choice, Decision, DecisionKind, Decklist, GameTable, Large, Opt, Profile, Replay,
     Scratch, State, Step, apply, concede, next,
 };
-use vellum_card::Purpose;
+use vellum_card::effect::build::{destroy, sacrifice_chosen, target};
+use vellum_card::{Players, Purpose};
 use vellum_kernel::format::Format;
+use vellum_kernel::state::{CastStep, Pending};
 
 static LEGEND: CardDef = CardDef {
     name: "Test Legend",
@@ -25,9 +32,129 @@ static LEGEND: CardDef = CardDef {
     tokens: &[],
 };
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &LEGEND]);
+const fn card(name: &'static str, faces: &'static [Face]) -> CardDef {
+    CardDef {
+        name,
+        shape: vellum_card::definition::Shape::Single,
+        faces,
+        tokens: &[],
+    }
+}
 
-const DECK: &Decklist = &[(30, "Test Land"), (10, "Test Legend")];
+/// A 2/2 with haste, `keywords` and `abilities`.
+const fn body(keywords: Keywords, abilities: &'static [Ability]) -> Face {
+    Face {
+        types: Types::CREATURE,
+        power: Some(2),
+        toughness: Some(2),
+        keywords: Keywords::HASTE.union(keywords),
+        abilities,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }
+}
+
+static BEAR: CardDef = card("Test Bear", &[body(Keywords::NONE, &[])]);
+static WOLF: CardDef = card("Test Wolf", &[body(Keywords::NONE, &[])]);
+static OWL: CardDef = card("Test Owl", &[body(Keywords::NONE, &[])]);
+/// "You may exert this creature as it attacks."
+static EXERTER: CardDef = card(
+    "Test Exerter",
+    &[body(Keywords::NONE, &[Ability::exert(None)])],
+);
+static BANDER: CardDef = card("Test Bander", &[body(Keywords::BANDING, &[])]);
+
+/// A free instant: "Destroy target creature."
+static KILL: CardDef = card(
+    "Test Kill",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .targeting(&[TargetSpec::creature()])
+            .effect(&destroy(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A free sorcery: "Each player sacrifices a creature of their choice."
+static EDICT: CardDef = card(
+    "Test Edict",
+    &[Face {
+        types: Types::SORCERY,
+        abilities: &[Ability::spell().effect(&sacrifice_chosen(
+            Players::EachPlayer,
+            Filter::Types(Types::CREATURE),
+            1,
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Sacrifice this artifact: Add one mana of any color. Activate only as an instant."
+static PETAL: CardDef = card(
+    "Test Petal",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::SACRIFICE]),
+            ManaSet::any_color(1),
+        )
+        .as_an_instant()],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Sacrifice a creature: Add one mana of any color. Activate only as an instant."
+static ALTAR: CardDef = card(
+    "Test Altar",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana(
+            Cost::of_parts(&[CostPart::sacrifice(Filter::Types(Types::CREATURE))]),
+            ManaSet::any_color(1),
+        )
+        .as_an_instant()],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A legendary creature costing {1}{W}.
+static COMMANDER: CardDef = card(
+    "Test Commander",
+    &[Face {
+        supertypes: Supertypes::LEGENDARY,
+        cost: ManaCost::new(1, [1, 0, 0, 0, 0, 0]),
+        ..body(Keywords::NONE, &[])
+    }],
+);
+
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &LEGEND, &BEAR, &WOLF, &OWL, &EXERTER, &KILL, &EDICT, &PETAL, &ALTAR, &COMMANDER,
+]);
+static BAND_CARDS: CardTable = CardTable::new(&[&LAND, &BEAR, &WOLF, &BANDER]);
+
+const DECK: &Decklist = &[
+    (30, "Test Land"),
+    (10, "Test Legend"),
+    (4, "Test Bear"),
+    (4, "Test Wolf"),
+    (4, "Test Owl"),
+    (4, "Test Exerter"),
+    (2, "Test Kill"),
+    (2, "Test Edict"),
+    (2, "Test Petal"),
+    (2, "Test Altar"),
+];
+const BAND_DECK: &Decklist = &[
+    (30, "Test Land"),
+    (10, "Test Bear"),
+    (10, "Test Wolf"),
+    (10, "Test Bander"),
+];
 
 struct Table {
     t: GameTable,
@@ -38,10 +165,23 @@ struct Table {
 impl Table {
     /// A game of four at P0's postcombat main phase, P0 holding priority.
     fn new() -> Table {
+        Table::at(TurnStep::PostcombatMain)
+    }
+
+    /// A game of four at `step` of P0's first turn.
+    fn at(step: TurnStep) -> Table {
+        Table::with(&CARDS, DECK, step)
+    }
+
+    fn with(cards: &'static CardTable, deck: &Decklist, step: TurnStep) -> Table {
         let sideboards: [&Decklist; 4] = [&[]; 4];
-        let t = GameTable::for_seats(Format::CONSTRUCTED, &CARDS, &[DECK; 4], &sideboards).unwrap();
+        let t = GameTable::for_seats(Format::CONSTRUCTED, cards, &[deck; 4], &sideboards).unwrap();
+        Table::deal(t, step)
+    }
+
+    fn deal(t: GameTable, step: TurnStep) -> Table {
         let mut s = State::<Large>::deal(&t, 3, Profile::EXACT).unwrap();
-        s.board().begin_at(1, Seat::P0, TurnStep::PostcombatMain);
+        s.board().begin_at(1, Seat::P0, step);
         Table {
             t,
             s,
@@ -168,4 +308,343 @@ fn a_legend_rule_choice_stands_when_the_next_player_asked_leaves() {
     g.concede(Seat::P1);
     assert_ne!(g.decide().prompt.purpose, Purpose::LegendRule);
     assert_eq!(g.s.battlefield().len(), 1, "P0 keeps one of their two");
+}
+
+/// The questions the tests below stop at.
+impl Table {
+    /// Answers decisions until `at` accepts the open one, and returns it. Each player acts
+    /// when they can: they cast, activate, attack and block with the first option there is.
+    fn reach(&mut self, at: impl Fn(&Pending<Large>, &Decision<Large>) -> bool) -> Decision<Large> {
+        for _ in 0..100 {
+            let d = self.decide();
+            if at(self.s.pending(), &d) {
+                return d;
+            }
+            let idle = matches!(d.candidates.option(Choice(0)), Some(Opt::Pass | Opt::Done));
+            self.answer(u16::from(idle && d.len() > 1));
+        }
+        panic!("the question never came up: {:?}", self.s.pending());
+    }
+
+    fn answer(&mut self, c: u16) {
+        apply(&mut self.s, &self.t, &mut self.x, &mut Replay, Choice(c));
+    }
+
+    /// Plays on into the next turn, with no decision for `left` and none without an answer.
+    fn plays_on_without(&mut self, left: Seat) {
+        for _ in 0..200 {
+            let d = self.decide();
+            assert!(!d.is_empty(), "{d:?}");
+            assert_ne!(d.decider, left, "{d:?}");
+            if self.s.turn().number() > 1 {
+                return;
+            }
+            self.answer_first();
+        }
+        panic!("the next turn never began: {:?}", self.s.pending());
+    }
+
+    fn controls(&self, player: Seat) -> usize {
+        (self.s.battlefield().iter())
+            .filter(|&&slot| self.s.controller(slot) == player)
+            .count()
+    }
+}
+
+/// CR 800.4a: the caster of a spell leaves as they choose its target. The spell leaves with
+/// them, and nothing is destroyed.
+#[test]
+fn the_caster_leaves_while_choosing_a_target() {
+    let mut g = Table::new();
+    g.put(Seat::P0, "Test Kill", 1, Zone::Hand);
+    g.put(Seat::P1, "Test Bear", 1, Zone::Battlefield);
+    g.put(Seat::P2, "Test Bear", 1, Zone::Battlefield);
+    let d = g.reach(
+        |p, _| matches!(p, Pending::Casting(c) if matches!(c.step, CastStep::Target { .. })),
+    );
+    assert_eq!(d.player, Seat::P0);
+    g.concede(Seat::P0);
+    assert!(g.s.stack().is_empty());
+    assert_eq!((g.controls(Seat::P1), g.controls(Seat::P2)), (1, 1));
+    g.plays_on_without(Seat::P0);
+}
+
+/// CR 800.4a: another player leaves as a spell's target is chosen. The question stays open
+/// without their creature, and with no creature left the spell goes back to its owner's hand
+/// (CR 601.2).
+#[test]
+fn another_player_leaves_while_a_target_is_chosen() {
+    for others in 0..=2 {
+        let mut g = Table::new();
+        g.put(Seat::P0, "Test Kill", 1, Zone::Hand);
+        g.put(Seat::P1, "Test Bear", 1, Zone::Battlefield);
+        g.put(Seat::P1, "Test Wolf", 1, Zone::Battlefield);
+        for name in ["Test Bear", "Test Wolf"].into_iter().take(others) {
+            g.put(Seat::P2, name, 1, Zone::Battlefield);
+        }
+        let d = g.reach(|p, _| matches!(p, Pending::Casting(_)));
+        assert_eq!(d.len(), 2 + others);
+        g.concede(Seat::P1);
+        if others == 0 {
+            assert!(g.s.stack().is_empty());
+            assert_eq!(g.s.zone(ZoneKey::Of(Seat::P0, Zone::Hand)).count(), 1);
+        } else {
+            assert!(matches!(g.s.pending(), Pending::Casting(_)));
+            assert_eq!(g.s.stack().len(), 1);
+        }
+        g.plays_on_without(Seat::P1);
+        assert_eq!(g.controls(Seat::P2), others.saturating_sub(1));
+    }
+}
+
+/// P0 casts an edict, each player having two different creatures to choose between.
+fn edict() -> Table {
+    let mut g = Table::new();
+    g.put(Seat::P0, "Test Edict", 1, Zone::Hand);
+    for player in [Seat::P0, Seat::P1, Seat::P2, Seat::P3] {
+        for name in ["Test Bear", "Test Wolf", "Test Owl"] {
+            g.put(player, name, 1, Zone::Battlefield);
+        }
+    }
+    g
+}
+
+/// CR 800.4a: the controller of a resolving spell leaves as they answer its question. The
+/// spell is gone, so nobody sacrifices anything.
+#[test]
+fn the_controller_leaves_while_their_spell_resolves() {
+    let mut g = edict();
+    let d = g.reach(|p, _| matches!(p, Pending::Resolving(_)));
+    assert_eq!(d.player, Seat::P0);
+    g.concede(Seat::P0);
+    assert!(g.s.stack().is_empty());
+    g.plays_on_without(Seat::P0);
+    for player in [Seat::P1, Seat::P2, Seat::P3] {
+        assert_eq!(g.controls(player), 3);
+    }
+}
+
+/// CR 800.4a: the third player asked by a resolving spell leaves. The first two are not asked
+/// again, the fourth is asked next, and each remaining player loses the creature they chose.
+#[test]
+fn a_resolving_spells_answers_stand_when_another_player_leaves() {
+    let mut g = edict();
+    let asks = |player| {
+        move |p: &Pending<Large>, d: &Decision<Large>| {
+            matches!(p, Pending::Resolving(_)) && d.player == player
+        }
+    };
+    let mut chosen = Vec::new();
+    for player in [Seat::P0, Seat::P1] {
+        let d = g.reach(asks(player));
+        chosen.push(d.candidates.object(Choice(1)).expect("a creature"));
+        g.answer(1);
+    }
+    g.reach(asks(Seat::P2));
+    g.concede(Seat::P2);
+    let d = g.decide();
+    assert_eq!(d.player, Seat::P3, "{d:?}");
+    chosen.push(d.candidates.object(Choice(1)).expect("a creature"));
+    g.answer(1);
+    g.decide();
+    for player in [Seat::P0, Seat::P1, Seat::P3] {
+        assert_eq!(g.controls(player), 2);
+    }
+    for slot in chosen {
+        assert_eq!(g.s.object(slot).zone(), Zone::Graveyard);
+    }
+    g.plays_on_without(Seat::P2);
+}
+
+/// CR 800.4j: the active player leaves as they choose what a creature attacks. Their creatures
+/// leave, and the turn goes on. When the player it would attack first leaves instead, the
+/// creature attacks one of the others.
+#[test]
+fn a_player_leaves_while_an_attack_target_is_chosen() {
+    for leaver in [Seat::P0, Seat::P1] {
+        let mut g = Table::at(TurnStep::BeginningOfCombat);
+        g.put(Seat::P0, "Test Bear", 1, Zone::Battlefield);
+        let d = g.reach(|_, d| d.kind == DecisionKind::AttackTarget);
+        assert_eq!(d.len(), 3);
+        g.concede(leaver);
+        if leaver == Seat::P1 {
+            let d = g.decide();
+            assert_eq!((d.kind, d.len()), (DecisionKind::AttackTarget, 2));
+            let options: Vec<_> = d.candidates.options().collect();
+            assert!(!options.contains(&Opt::AttackPlayer(Seat::P1)));
+        }
+        g.plays_on_without(leaver);
+    }
+}
+
+/// CR 800.4a: P2 leaves with P1 already gone, as P0 chooses what a creature attacks. It
+/// attacks P3, the one player left to attack.
+#[test]
+fn a_creature_attacks_the_last_player_left() {
+    let mut g = Table::at(TurnStep::BeginningOfCombat);
+    g.put(Seat::P0, "Test Bear", 1, Zone::Battlefield);
+    g.concede(Seat::P2);
+    g.reach(|_, d| d.kind == DecisionKind::AttackTarget);
+    g.concede(Seat::P1);
+    let life = g.s.player(Seat::P3).life();
+    g.plays_on_without(Seat::P1);
+    assert_ne!(
+        g.s.player(Seat::P3).life(),
+        life,
+        "the Bear dealt P3 damage"
+    );
+}
+
+/// P0 attacks P1 with a Bear and a Wolf, and P1 has creatures to block with.
+fn attack(cards: &'static CardTable, deck: &Decklist, blockers: [&str; 2]) -> Table {
+    let mut g = Table::with(cards, deck, TurnStep::BeginningOfCombat);
+    g.put(Seat::P0, "Test Bear", 1, Zone::Battlefield);
+    g.put(Seat::P0, "Test Wolf", 1, Zone::Battlefield);
+    for name in blockers {
+        g.put(Seat::P1, name, 1, Zone::Battlefield);
+    }
+    g
+}
+
+/// CR 800.4a: the defending player leaves as they choose a blocker, or what it blocks. The
+/// attacking player leaving instead takes the attackers along.
+#[test]
+fn a_player_leaves_while_blockers_are_declared() {
+    for kind in [DecisionKind::Blocker, DecisionKind::BlockTarget] {
+        for leaver in [Seat::P0, Seat::P1] {
+            let mut g = attack(&CARDS, DECK, ["Test Bear", "Test Wolf"]);
+            assert_eq!(g.reach(|_, d| d.kind == kind).player, Seat::P1);
+            g.concede(leaver);
+            let d = g.decide();
+            assert!(
+                !matches!(d.kind, DecisionKind::Blocker | DecisionKind::BlockTarget),
+                "{d:?}"
+            );
+            g.plays_on_without(leaver);
+        }
+    }
+}
+
+/// CR 802.4: P1 leaves as they declare blockers, and P2, attacked too, declares next.
+#[test]
+fn the_next_defending_player_declares_blockers() {
+    let mut g = attack(&CARDS, DECK, ["Test Bear", "Test Wolf"]);
+    g.put(Seat::P2, "Test Owl", 1, Zone::Battlefield);
+    g.reach(|_, d| d.kind == DecisionKind::AttackTarget);
+    g.answer(0);
+    g.reach(|_, d| d.kind == DecisionKind::AttackTarget);
+    g.answer(1);
+    assert_eq!(
+        g.reach(|_, d| d.kind == DecisionKind::Blocker).player,
+        Seat::P1
+    );
+    g.concede(Seat::P1);
+    let d = g.decide();
+    assert_eq!((d.kind, d.player), (DecisionKind::Blocker, Seat::P2));
+    g.plays_on_without(Seat::P1);
+}
+
+/// P1's two creatures both block the Bear, so P0 divides its damage.
+fn double_block(g: &mut Table) {
+    let mut first = None;
+    while first.is_none_or(|(_, blocks)| blocks < 2) {
+        let d = g.reach(|_, d| d.kind == DecisionKind::BlockTarget);
+        let (attacker, blocks) =
+            first.unwrap_or((d.candidates.object(Choice(0)).expect("an attacker"), 0));
+        let place = (0..2)
+            .find(|&i| d.candidates.object(Choice(i)) == Some(attacker))
+            .expect("the attacker blocked first");
+        g.answer(place);
+        first = Some((attacker, blocks + 1));
+    }
+}
+
+/// CR 800.4a: the player dividing an attacker's damage leaves, or the player whose creatures
+/// block it does. No damage is left to divide.
+#[test]
+fn a_player_leaves_while_combat_damage_is_divided() {
+    for leaver in [Seat::P0, Seat::P1] {
+        let mut g = attack(&CARDS, DECK, ["Test Bear", "Test Wolf"]);
+        double_block(&mut g);
+        let d = g.reach(|p, _| matches!(p, Pending::CombatDamage { .. }));
+        assert_eq!(d.player, Seat::P0);
+        g.concede(leaver);
+        assert_ne!(g.decide().kind, DecisionKind::DamageDivision);
+        g.plays_on_without(leaver);
+    }
+}
+
+/// CR 800.4a: the same in a combat with banding, whose damage is divided by exact amounts.
+#[test]
+fn a_player_leaves_while_exact_combat_damage_is_divided() {
+    for leaver in [Seat::P0, Seat::P1] {
+        let mut g = attack(&BAND_CARDS, BAND_DECK, ["Test Bander", "Test Wolf"]);
+        double_block(&mut g);
+        g.reach(|p, _| matches!(p, Pending::ExactCombatDamage(_)));
+        g.concede(leaver);
+        assert_ne!(g.decide().kind, DecisionKind::DamageDivision);
+        g.plays_on_without(leaver);
+    }
+}
+
+/// CR 701.43d: the active player leaves as they are asked whether to exert an attacker.
+#[test]
+fn the_active_player_leaves_while_asked_to_exert() {
+    let mut g = Table::at(TurnStep::BeginningOfCombat);
+    g.put(Seat::P0, "Test Exerter", 2, Zone::Battlefield);
+    let d = g.reach(|p, _| matches!(p, Pending::Exert { .. }));
+    assert_eq!(d.player, Seat::P0);
+    g.concede(Seat::P0);
+    g.plays_on_without(Seat::P0);
+}
+
+/// CR 605.3b: a player leaves as they choose the color of a mana ability, or what to
+/// sacrifice for one. The ability is not activated.
+#[test]
+fn a_player_leaves_while_activating_a_mana_ability() {
+    for source in ["Test Petal", "Test Altar"] {
+        let mut g = Table::new();
+        g.put(Seat::P0, source, 1, Zone::Battlefield);
+        g.put(Seat::P0, "Test Bear", 1, Zone::Battlefield);
+        g.put(Seat::P0, "Test Wolf", 1, Zone::Battlefield);
+        let d = g.reach(|p, _| matches!(p, Pending::ManaColor { .. } | Pending::Outlet { .. }));
+        assert_eq!(d.player, Seat::P0);
+        g.concede(Seat::P0);
+        assert_eq!(*g.s.pending(), Pending::None);
+        g.plays_on_without(Seat::P0);
+    }
+}
+
+/// CR 903.9a: a commander's owner leaves as they are asked whether to put it into the command
+/// zone. Another player whose commander died with it is still asked.
+#[test]
+fn a_player_leaves_while_asked_about_their_commander() {
+    let t = GameTable::with_commanders(
+        Format::COMMANDER,
+        &CARDS,
+        &[&[(99, "Test Land")] as &Decklist; 4],
+        &[&[(1, "Test Commander")] as &Decklist; 4],
+        &[],
+    )
+    .unwrap();
+    for other in [false, true] {
+        let mut g = Table::deal(t.clone(), TurnStep::PostcombatMain);
+        let mut dying = vec![Seat::P0];
+        dying.extend(other.then_some(Seat::P1));
+        for player in dying {
+            let commander = crate::fixture_slots(g.s.commanders_of(player))
+                .next()
+                .unwrap();
+            g.s.board().place(commander, Zone::Battlefield).unwrap();
+            g.s.board().place(commander, Zone::Graveyard).unwrap();
+        }
+        crate::facade::rederive(&mut g.s, &g.t).unwrap();
+        let d = g.reach(|p, _| matches!(p, Pending::CommandZone { .. }));
+        assert_eq!(d.player, Seat::P0);
+        g.concede(Seat::P0);
+        let d = g.decide();
+        assert_eq!(d.prompt.purpose == Purpose::CommandZone, other, "{d:?}");
+        assert_ne!(d.player, Seat::P0);
+        g.plays_on_without(Seat::P0);
+    }
 }

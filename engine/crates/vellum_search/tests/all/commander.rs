@@ -3,15 +3,15 @@
 //! more games from the seed `VELLUM_FUZZ_FIRST_SEED` names (0 if unset); `just fuzz <n>` does
 //! that in an optimized build that keeps debug assertions on.
 
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
 
 use crate::common::{GameSeed, agents_for, games, play_seats, seeds};
 use vellum_card_names::decks::{COMMANDER_DECKS, named};
 use vellum_cards::decks::pool_deck;
 use vellum_cards::{CARDS, names};
 use vellum_engine::{
-    Decision, DecisionKind, Decklist, Format, GameTable, Large, Observation, Outcome, Profile,
-    SameState, Scratch, StallReason, State,
+    Choice, Decision, DecisionKind, Decklist, Format, GameTable, Large, Observation, Outcome,
+    Profile, Replay, SameState, Scratch, Seat, StallReason, State, Step, apply, concede, next,
 };
 
 const SEATS: usize = 4;
@@ -187,4 +187,107 @@ fn four_seat_commander_combat_with_propaganda_checks_references() {
         saw_propaganda_attack,
         "expected a four-seat DeclareAttackers decision while Propaganda defends"
     );
+}
+
+/// Has `leaver` concede at the open decision of a copy of `s`, and answers the next 40
+/// decisions of the others at random. A panic in the engine fails the test, as does a decision
+/// with no candidates or one asked of the player who left.
+fn plays_on_without(t: &GameTable, s: &State<Large>, leaver: Seat, seed: u64) {
+    let mut s = s.clone();
+    let mut x = Scratch::<Large>::new();
+    let mut rng = vellum_engine::rng::SplitMix64::new(seed);
+    concede(&mut s, t, &mut x, leaver);
+    for _ in 0..40 {
+        let Step::Decide(d) = next(&mut s, t, &mut x, &mut Replay) else {
+            break;
+        };
+        assert!(!d.is_empty(), "a decision with no candidates: {d:?}");
+        assert_ne!(d.decider, leaver, "a decision for the player who left");
+        if let Err(v) = vellum_engine::check_references(&s, t) {
+            panic!("a reference: {v:?}");
+        }
+        let c = Choice::at(rng.below(d.len() as u64));
+        apply(&mut s, t, &mut x, &mut Replay, c);
+    }
+    assert!(
+        !matches!(
+            s.outcome(),
+            Some(Outcome::Stalled(
+                StallReason::Capacity | StallReason::StateBasedIterations
+            ))
+        ),
+        "stalled: {:?}",
+        x.capacity_stall()
+    );
+}
+
+/// Names the position when the engine panics after a concession.
+struct Leaving(String);
+
+impl Drop for Leaving {
+    fn drop(&mut self) {
+        if std::thread::panicking() {
+            eprintln!("the panic came after {}", self.0);
+        }
+    }
+}
+
+/// In seeded four-seat Commander games, the player asked, and then the next player in turn
+/// order, concedes at each kind of open question, and the game goes on without them
+/// (CR 800.4). Each kind is tried `tries` times a game.
+fn players_leave_at_each_question(seeds: std::ops::Range<u64>, tries: u32) {
+    let mut reached: BTreeMap<String, u32> = BTreeMap::new();
+    for seed in seeds {
+        let t = commander_table(seed);
+        let mut tried: HashMap<String, u32> = HashMap::new();
+        let mut kinds = HashMap::new();
+        fuzz_commander(&t, seed, &mut kinds, |s, d| {
+            let pending = format!("{:?}", s.pending());
+            let question = pending
+                .split(|c: char| !c.is_alphanumeric())
+                .next()
+                .unwrap_or_default();
+            let kind = format!("{question} {:?} {:?}", d.kind, d.prompt.purpose);
+            let count = tried.entry(kind.clone()).or_default();
+            *count += 1;
+            // The first times, and then ever more rarely, so that later turns are tried too.
+            if *count > tries && !count.is_power_of_two() {
+                return;
+            }
+            *reached.entry(kind.clone()).or_default() += 1;
+            for leaver in [d.decider, s.next_player(d.decider)] {
+                let _at = Leaving(format!(
+                    "{leaver:?} conceded at {kind} ({:?}'s), occurrence {count} in seed {seed}",
+                    d.decider
+                ));
+                plays_on_without(&t, s, leaver, seed ^ u64::from(*count));
+            }
+        });
+    }
+    if std::env::var_os("VELLUM_FUZZ_GAMES").is_some() {
+        println!("{reached:#?}");
+    }
+    for question in [
+        "Casting",
+        "Resolving",
+        "DeclareAttackers",
+        "DeclareBlockers",
+    ] {
+        assert!(
+            reached.keys().any(|kind| kind.starts_with(question)),
+            "no {question} question came up: {reached:?}"
+        );
+    }
+}
+
+#[test]
+fn a_player_leaves_at_each_open_question() {
+    players_leave_at_each_question(0..2, 2);
+}
+
+/// [`a_player_leaves_at_each_open_question`] in more games, and more often in each.
+#[test]
+#[ignore = "random four-seat Commander games: `just fuzz` plays them"]
+fn players_leave_long_commander_games() {
+    players_leave_at_each_question(seeds(games(8)), 20);
 }

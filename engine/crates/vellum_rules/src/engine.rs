@@ -46,8 +46,13 @@ use questions::{only_idle, perform_machine};
 /// game." Their opponent, the one player left, wins
 /// (see [CR 104.2a](https://yawgatog.com/resources/magic-rules/#R1042a)): "A player still in the
 /// game wins the game if that player's opponents have all left the game."
+///
+/// A game of more than two goes on without them ([`crate::game::leave`]). A resolution or step
+/// that was paused at a question runs again from its start, since what it did before the
+/// question may differ without them. It keeps the answers that still have the same meaning.
 pub fn concede<L: Layout>(s: &mut State<L>, t: &GameTable, x: &mut Scratch<L>, player: Seat) {
     if s.outcome().is_none() {
+        let answers = resolve::restarted::answers(s, t, x);
         x.events.enter(|_| Cause::Player {
             player,
             entry: None,
@@ -60,6 +65,28 @@ pub fn concede<L: Layout>(s: &mut State<L>, t: &GameTable, x: &mut Scratch<L>, p
             crate::replacement::event::LossCause::Concede,
         );
         x.events.leave();
+        if s.outcome().is_none() && s.pending().paused().is_some() {
+            let ran = answers.and_then(|answers| restart(s, t, x, answers));
+            stall_if_full(ran, s, x);
+        }
+    }
+}
+
+/// Runs a paused resolution or step again from its start, once a player has left the game.
+#[cold]
+#[inline(never)]
+fn restart<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    answers: resolve::restarted::Answered<L>,
+) -> Result<(), Full> {
+    layers::refresh(s, t, &mut x.events)?;
+    let a = &mut crate::decision::Replay;
+    if matches!(s.pending(), Pending::Resolving(_)) {
+        resolve::restarted::resolve(s, t, x, a, answers)
+    } else {
+        paused_step::step_actions(s, t, x, a)
     }
 }
 
