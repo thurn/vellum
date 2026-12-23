@@ -3620,4 +3620,4 @@ def test_crewing_ends_with_an_optional_skip() -> None:
         'setChoice(playerA, "Ox");',
         "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);",
     ]
-    assert taken == {id(pick)}
+    assert taken == {id(pick), id(forced)}
