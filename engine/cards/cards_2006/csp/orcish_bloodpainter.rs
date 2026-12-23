@@ -1,0 +1,18 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Orcish Bloodpainter {2}{R}
+//! Creature — Orc Shaman, 2/1
+//!
+//! {T}, Sacrifice a creature: This creature deals 1 damage to any target.
+// End of the generated card header.
+// Phase draft ee825549103d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::OrcishBloodpainter
+    .abilities(&[Ability::activated(Cost::of_parts(&[
+        CostPart::TAP,
+        CostPart::sacrifice(Filter::Types(Types::CREATURE)),
+    ]))
+    .target(&TargetSpec::any_target())
+    .effect(&deal_damage_to_any_target(1))])
+    .card();
