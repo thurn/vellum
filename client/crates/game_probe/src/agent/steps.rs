@@ -479,12 +479,8 @@ fn hidden_by_table(
 
     // Both the pile and the moving batch use the card at the same point.
     let moving = element.state.has(StateBits::MOVING);
-    let top = if element.count == 0 || moving {
-        let centre = Vec2::new(rect.x + 0.5 * rect.width, rect.y + 0.5 * rect.height);
-        hit(frame, centre).map(|i| &frame.resolved[i as usize])
-    } else {
-        None
-    };
+    let centre = Vec2::new(rect.x + 0.5 * rect.width, rect.y + 0.5 * rect.height);
+    let top = hit(frame, centre).map(|i| &frame.resolved[i as usize]);
     // A buried copy is shown when the pile's visible top shows its face. A collapsed
     // battlefield row hides the pile count, so use the face and the deliberate overlap
     // to distinguish a copy from a different card that the row hides.
@@ -510,7 +506,20 @@ fn hidden_by_table(
                 && top.place == element.place
                 && top.opacity > audit.transparent
         });
+    // Several tokens made at once land on one pile one after another. The copy arriving on
+    // the pile covers the card there for a moment and shows the same face.
+    let shown_by_arrival = !moving
+        && element.face.is_some()
+        && top.is_some_and(|top| {
+            top.state.has(StateBits::MOVING)
+                && top.role == Role::Card
+                && top.place == element.place
+                && top.face == element.face
+                && top.opacity > audit.transparent
+                && frame.name(top.name) == frame.name(element.name)
+        });
     if !shown_by_pile
+        && !shown_by_arrival
         && !shown_by_batch
         && visibility
             .coverage
