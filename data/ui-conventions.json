@@ -1707,6 +1707,32 @@
     },
     {
       "kind": "settled",
+      "name": "An expend trigger",
+      "rule": "An expend trigger goes on the stack above the spell whose payment crossed the number, with the usual trigger presentation, and resolves before that spell.",
+      "arena": {
+        "does": "As the opponent's lands pay for a spell, the ability rises from its creature and lands on the stack over that spell, which turns aside beneath it. It reads \"Whenever you expend 4, ...\" and shows no count of the mana spent. The change to the creature appears before the spell resolves. This was seen with Bakersbane Duo three times and with Bark-Knuckle Boxer.",
+        "evidence": [
+          {
+            "recording": "sPb-ekv9d1c",
+            "time": "1:15:43.0"
+          },
+          {
+            "recording": "yL8aHeztXdY",
+            "time": "50:28.0"
+          },
+          {
+            "recording": "fsCskc9PJC4",
+            "time": "34:48.0"
+          },
+          {
+            "recording": "fsCskc9PJC4",
+            "time": "41:11.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "An opponent's spell returned to hand",
       "rule": "It breaks up in place on the stack over 0.5 to 1 s; it does not fly or flip toward their hand.",
       "reports": [
@@ -2096,7 +2122,7 @@
     {
       "kind": "settled",
       "name": "Choosing how to cast",
-      "rule": "A card or permanent with more than one way to cast or use it opens \"Choose One\" with one face per option and a Cancel button. Kicker says \"Choose options.\" and the other casting and payment choices shown here say \"Click an option below to select it.\" The alternate casting face has \"Cast With\" over \"Kicker\", \"Dash\", \"Warp\", \"Impending\", \"Evoke\" or \"Alternate Cost\", with mana symbols when the option has a mana cost. The ordinary cast and the two distinct Adventure faces have no such caption. An alternative cost without a keyword appears in the rules text of the copy that pays it. A spell already on the stack stays dimmed beside the chooser, which can be put aside with View Battlefield. An artifact that can pay by improvising or making mana opens the same chooser during payment. The left option reads \"Pay With\" over \"Improvise\", and the right shows the mana the artifact makes. A permanent with two or more activated abilities, a mana ability among them, shows them in their card's order on every click, with an unusable ability dimmed and unpressable. A planeswalker shows each loyalty ability with its cost, the one it cannot pay dimmed. A level 1 Class shows its two level abilities in order. At level 2, clicking an eligible Class activates its remaining level directly.",
+      "rule": "A card or permanent with more than one way to cast or use it opens \"Choose One\" with one face per option and a Cancel button. Kicker and gift say \"Choose options.\" and the other casting and payment choices shown here say \"Click an option below to select it.\" The alternate casting face has \"Cast With\" over \"Kicker\", \"Dash\", \"Warp\", \"Impending\", \"Evoke\" or \"Alternate Cost\", with mana symbols when the option has a mana cost. The ordinary cast and the two distinct Adventure faces have no such caption. An alternative cost without a keyword appears in the rules text of the copy that pays it. A spell already on the stack stays dimmed beside the chooser, which can be put aside with View Battlefield. An artifact that can pay by improvising or making mana opens the same chooser during payment. The left option reads \"Pay With\" over \"Improvise\", and the right shows the mana the artifact makes. A permanent with two or more activated abilities, a mana ability among them, shows them in their card's order on every click, with an unusable ability dimmed and unpressable. A planeswalker shows each loyalty ability with its cost, the one it cannot pay dimmed. A level 1 Class shows its two level abilities in order. At level 2, clicking an eligible Class activates its remaining level directly.",
       "twice": "mode",
       "reports": [
         "by-lzl",
@@ -2540,6 +2566,40 @@
           {
             "recording": "Z7v8MeRXmR0",
             "time": "10:43.9"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "Gift",
+      "rule": "A spell with gift opens \"Choose One\" over \"Choose options.\" with two copies of the spell side by side. The left copy has no caption, and its text box leaves out the gift line. The right copy has its whole text, under a caption in the card's own words, such as \"Gift a Food\". A click on a copy casts it. When only the cast without the gift is possible, a click on the card casts it with no choice. When only the cast with the gift is possible, the choice still opens, with the left copy dimmed. On the stack, a spell whose gift was promised shows its whole text, has a blue glow round its edge, and wears a golden parcel badge in its top-left corner. One whose gift was not promised has the gift line of its text dimmed. Both players see the same. The opponent gets the gift before the spell does anything else.",
+      "arena": {
+        "does": "Nocturnal Hunger, Crumb and Get It and Consumed by Greed open the choice. The gift caption stands alone, without \"Cast With\" over it. The copy with the gift is ringed in blue light with food, or for a card with purple light and ribbons, and so is the spell on the stack after it is chosen. A golden badge of a gift stands at the top-left corner of the right copy and of the spell on the stack, promised or not. Nocturnal Hunger cast without the gift shows \"Gift a Food\" in faint grey, and its caster loses 2 life. As Crumb and Get It resolves, the opponent's Food appears about 0.1 s after the spell leaves the stack, while the creature's new power and toughness are still changing. In each case the player on the near side casts the spell.",
+        "evidence": [
+          {
+            "recording": "yL8aHeztXdY",
+            "time": "20:15.7"
+          },
+          {
+            "recording": "yL8aHeztXdY",
+            "time": "20:17.0"
+          },
+          {
+            "recording": "sPb-ekv9d1c",
+            "time": "21:07.0"
+          },
+          {
+            "recording": "sPb-ekv9d1c",
+            "time": "21:09.0"
+          },
+          {
+            "recording": "sPb-ekv9d1c",
+            "time": "21:10.0"
+          },
+          {
+            "recording": "fsCskc9PJC4",
+            "time": "20:16.5"
           }
         ]
       }
@@ -4183,11 +4243,6 @@
     },
     {
       "kind": "not-seen",
-      "name": "An expend trigger",
-      "rule": "An expend trigger goes on the stack after the spell whose payment crossed the number, with the usual trigger presentation."
-    },
-    {
-      "kind": "not-seen",
       "name": "An independent non-targeted choice mark",
       "rule": "The open sacrifice prompt in SswBO8aOOgc 46:22–46:37 shows eligibility outlines, but does not distinguish an independent looping choice mark from ordinary selection feedback. Vellum keeps its chooser marks."
     },
@@ -4586,11 +4641,6 @@
       "kind": "not-seen",
       "name": "FPS monitor",
       "rule": "Settings can show a read-only panel at the top left of the native client. It reports current FPS, the lowest frame rate implied by a frame gap in the last minute, the app’s target, the display link’s rate when available, and the graphics tier being drawn, Enhanced or Baseline, in the words of Settings' Quality Level. When the renderer cannot draw Enhanced, Settings disables the choice and shows \"Enhanced unavailable\"."
-    },
-    {
-      "kind": "not-seen",
-      "name": "Gift",
-      "rule": "A gift is offered as kicker is, in the \"Cast With\" chooser under the caption \"Gift\". A promised gift shows on the spell and the permanent with the paid-cost badge, as a kicked one does. No recording shows gift."
     },
     {
       "kind": "not-seen",

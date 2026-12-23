@@ -65,6 +65,13 @@ impl From<&CandidateView> for Offered {
     }
 }
 
+impl Offered {
+    /// Whether it casts a spell with its gift promised.
+    fn gives(&self) -> bool {
+        (self.casting.iter().flatten()).any(|cost| cost.kind == CastingName::Gift)
+    }
+}
+
 /// A way to use a card, on the choice among them.
 #[derive(Clone, Debug)]
 pub enum Way {
@@ -251,6 +258,9 @@ impl Mode {
         // card beside the action's, as a card with two ways to cast does; a cast with a named
         // cost shows that cost's caption below.
         let has_special = keywords.iter().any(|keyword| keyword.is_special_action());
+        // The dimmed face that promises no gift stands beside the one that does without a label,
+        // as it does when it can be cast.
+        let gives = offered.iter().any(|o| o.gives());
         let displays = ways
             .iter()
             .zip(&buttons)
@@ -265,10 +275,10 @@ impl Mode {
                         offered.land
                             || (has_special && offered.casting.as_ref().is_some_and(Vec::is_empty))
                     }
-                    Way::UnusableFace { .. } => has_keyword,
+                    Way::UnusableFace { .. } => has_keyword || gives,
                     Way::Unusable { .. } => false,
                 };
-                if level.is_some() || way.keyword().is_some() || (has_keyword && face) {
+                if level.is_some() || way.keyword().is_some() || ((has_keyword || gives) && face) {
                     return Some(WayDisplay {
                         button: button.id,
                         captions: way.keyword().map(keyword_caption).into_iter().collect(),
@@ -396,7 +406,7 @@ impl Mode {
                 caption
                     .casting
                     .as_ref()
-                    .is_some_and(|cost| cost.kind == CastingName::Kicker)
+                    .is_some_and(|cost| matches!(cost.kind, CastingName::Kicker | CastingName::Gift))
             })
         {
             view.subtitle = Msg::prompt_way_options();

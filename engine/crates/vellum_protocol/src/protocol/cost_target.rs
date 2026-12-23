@@ -44,6 +44,9 @@ pub enum PaidCost {
     /// A spell whose conspire cost was paid
     /// ([CR 702.78a](https://yawgatog.com/resources/magic-rules/#R70278a)).
     Conspire,
+    /// A spell whose gift was promised
+    /// ([CR 702.174k](https://yawgatog.com/resources/magic-rules/#R702174k)).
+    Gift,
 }
 
 /// A player or an object, as a target or a recipient of damage.

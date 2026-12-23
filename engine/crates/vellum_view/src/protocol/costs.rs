@@ -126,6 +126,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 CastingOption::Mutate { cost, .. } => Msg::prompt_candidate_with_mutate(mana(cost)),
                 CastingOption::Buyback(cost) => Msg::prompt_candidate_with_buyback(mana(cost)),
                 CastingOption::Squad(cost) => Msg::prompt_candidate_with_squad(mana(cost)),
+                CastingOption::Gift => Msg::prompt_candidate_with_gift(),
                 CastingOption::Conspire => Msg::prompt_candidate_with_conspire(),
                 CastingOption::Keyed { keyword, cost } => match keyword {
                     CostKeyword::Spectacle => Msg::prompt_candidate_with_spectacle(mana(cost)),
@@ -159,7 +160,6 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::Bargain
-                | CastingOption::Gift
                 | CastingOption::Casualty(_)
                 | CastingOption::Evidence(_)
                 | CastingOption::Additional { .. }

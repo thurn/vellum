@@ -156,6 +156,7 @@ impl Priority {
         for card in &mut cards {
             card.ways = without_redundant_payment(decision, &card.ways);
             card.ways = in_face_order(table, decision, card.slot, std::mem::take(&mut card.ways));
+            card.ways = with_declined_gift(decision, std::mem::take(&mut card.ways));
             card.taps = default_taps(decision, &card.ways);
         }
         // Either of two interchangeable cards uses the one the engine offers for both.
@@ -333,6 +334,38 @@ impl Priority {
             aim: None,
         };
     }
+}
+
+/// The ways of a spell that can be cast only with its gift promised, as where only the promise
+/// gives it a legal target, after the face that promises none, dimmed: so a click opens the
+/// choice, and the player sees that the cast promises a gift. Any other ways are as they were.
+/// A spell that can be cast only without the promise has one way, and a click casts it.
+fn with_declined_gift(decision: &DecisionView, mut ways: Vec<Way>) -> Vec<Way> {
+    let cast = |way: &Way| match *way {
+        Way::Offered { index, .. } => {
+            let candidate = &decision.candidates[usize::from(index)];
+            match &candidate.option {
+                Candidate::Cast {
+                    face,
+                    casting_costs,
+                    ..
+                } => {
+                    let gives = (casting_costs.iter()).any(|c| c.kind == CastingName::Gift);
+                    Some((*face, gives, candidate.label.clone()))
+                }
+                _ => None,
+            }
+        }
+        Way::Unusable { .. } | Way::UnusableFace { .. } => None,
+    };
+    let promised = (ways.iter().enumerate())
+        .find_map(|(at, way)| cast(way).filter(|(_, gives, _)| *gives).map(|c| (at, c)));
+    if let Some((at, (face, _, label))) = promised
+        && !(ways.iter().filter_map(cast)).any(|(other, gives, _)| other == face && !gives)
+    {
+        ways.insert(at, Way::UnusableFace { face, label });
+    }
+    ways
 }
 
 /// The permanents that paying for a card with `ways` taps, by the engine's default plan at the

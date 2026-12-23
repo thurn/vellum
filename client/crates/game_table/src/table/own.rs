@@ -345,6 +345,21 @@ pub(super) fn stack_rim(
     }
 }
 
+/// Rings a spell on the stack whose gift was promised with the blue light Arena gives it
+/// (`sPb-ekv9d1c 21:09.0`), without the food and ribbons Arena hangs on the card, in both
+/// tiers.
+pub(super) fn promised_gift(
+    (look, own): (&Look, &Own),
+    (now, band): (u64, PaintBand),
+    builder: &mut FrameBuilder,
+) {
+    let opacity = look.pose.opacity.clamp(0.0, 1.0);
+    if opacity > 0.0 {
+        let light = (now, band.records(Band::Glows), opacity);
+        stack_rim(color::GIFT, (look, own), light, builder);
+    }
+}
+
 /// `tint` moved a share `by` of the way to white, keeping its alpha.
 fn mix_white(tint: [u8; 4], by: f32) -> [u8; 4] {
     #[expect(

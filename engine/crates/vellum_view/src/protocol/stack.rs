@@ -45,6 +45,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             CastingOption::Evoke { .. } => Some(PaidCost::Evoke),
             CastingOption::Replicate(_) => Some(PaidCost::Replicate),
             CastingOption::Squad(_) => Some(PaidCost::Squad),
+            CastingOption::Gift => Some(PaidCost::Gift),
             CastingOption::Conspire => Some(PaidCost::Conspire),
             CastingOption::Keyed { keyword, .. } => Some(match keyword {
                 CostKeyword::Spectacle => PaidCost::Spectacle,
@@ -87,7 +88,6 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
             | CastingOption::Retrace
             | CastingOption::FromGraveyard { .. }
             | CastingOption::Bargain
-            | CastingOption::Gift
             | CastingOption::Casualty(_)
             | CastingOption::Evidence(_)
             | CastingOption::Additional { .. }

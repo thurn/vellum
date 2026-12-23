@@ -164,6 +164,18 @@ impl<'a> Changed<'a> {
     }
 }
 
+/// Whether `rules` says the lines of `printed` in their order with at least one left out.
+fn leaves_out_lines(printed: &str, rules: &str) -> bool {
+    let mut said = rules.lines().peekable();
+    let mut left_out = false;
+    for line in printed.lines() {
+        if said.next_if_eq(&line).is_none() {
+            left_out = true;
+        }
+    }
+    left_out && said.peek().is_none()
+}
+
 /// The stack items the table can draw, including an ability that emerges and
 /// resolves within one script. The feed needs its source record even when the
 /// ability never appears on a resting stack. An item may occur twice.
@@ -447,7 +459,8 @@ impl FaceList {
                 type_line,
                 rules: candidate.text.as_deref(),
                 cost,
-                mode: None,
+                // A face that leaves a line out prints only the rest in its rules box.
+                mode: (candidate.text.is_some()).then_some(ModeDisplay::Chooser),
                 declared_x: None,
             },
         ))
@@ -523,10 +536,12 @@ impl FaceList {
         if let Some(rules) = rules {
             // The view supplies the announced instructions. Keep the whole printed list
             // alongside them for the stack. Spree prints a plus sign instead of a bullet.
+            // A spell whose gift was not promised says its printed lines but one.
             let stack_modes = mode == Some(ModeDisplay::Stack)
                 && printed.text.rules.as_deref().is_some_and(|text| {
                     text.lines()
                         .any(|line| line.starts_with("• ") || line.starts_with("+ "))
+                        || leaves_out_lines(text, rules)
                 });
             if !stack_modes {
                 printed.text.rules = Some(rules.to_owned());

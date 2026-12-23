@@ -244,6 +244,16 @@
       "at": "end",
       "shows": "text \"Choose options.\""
     },
+    "Gift": {
+      "recording": "gift-chooser",
+      "at": "end",
+      "shows": "text \"Gift a Food\""
+    },
+    "An expend trigger": {
+      "recording": "bark-knuckle-boxer/gains-indestructible-until-end-of-turn-on-expend-4",
+      "at": "1750ms",
+      "shows": "The expend 4 ability is on the stack above Wetland Sambar."
+    },
     "A conditional alternative cost": {
       "recording": "ways-force-of-negation",
       "at": "end",

@@ -33,7 +33,7 @@ use kit_frame::frame::{Band, Draw, FrameBuilder, RECORDS_PER_OBJECT, Sprite};
 use kit_text::text::{Block, Glyphs, PlacedGlyph, Text, TypeStyle, glyph_key};
 use kit_ui::input::{GlyphCell, IconCell};
 use kit_ui::widgets::icons::{
-    AIRBEND, BOOK, CHAIN, EARTHBEND, LOCK, LOCK_SIDE, MAYHEM, MONSTROUS, SADDLED, SHIELD, STUN,
+    AIRBEND, BOOK, CHAIN, EARTHBEND, GIFT, LOCK, LOCK_SIDE, MAYHEM, MONSTROUS, SADDLED, SHIELD, STUN,
     WARP, WEB,
 };
 
@@ -111,6 +111,7 @@ pub struct Badges {
     web: Option<Sprite>,
     airbend: Option<Sprite>,
     mayhem: Option<Sprite>,
+    gift: Option<Sprite>,
     earthbend: Option<Sprite>,
     monstrous: Option<Sprite>,
     saddled: Option<Sprite>,
@@ -217,6 +218,7 @@ impl Badges {
             (WEB, &mut self.web),
             (AIRBEND, &mut self.airbend),
             (MAYHEM, &mut self.mayhem),
+            (GIFT, &mut self.gift),
             (EARTHBEND, &mut self.earthbend),
             (MONSTROUS, &mut self.monstrous),
             (SADDLED, &mut self.saddled),
@@ -380,6 +382,7 @@ impl Badges {
                 (ZoneName::Graveyard, _) if object.cost.is_some() => Some(self.mayhem),
                 (ZoneName::Stack, _) if cast_for == Some(PaidCost::WebSlinging) => Some(self.web),
                 (ZoneName::Stack, _) if cast_for == Some(PaidCost::Mayhem) => Some(self.mayhem),
+                (ZoneName::Stack, _) if cast_for == Some(PaidCost::Gift) => Some(self.gift),
                 _ => None,
             };
             match icon {

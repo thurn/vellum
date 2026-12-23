@@ -12,6 +12,14 @@ use crate::cost::CastingOption;
 use crate::definition::Face;
 use crate::render::words::sentence;
 
+/// The gift that `face` offers, as its gift line names it: "a Food" of "Gift a Food (...)".
+/// None for a face without gift.
+pub fn render_gift(face: &Face) -> Option<String> {
+    let line = Ctx::bare(crate::ability::AbilityKind::Spell).gift_line(face)?;
+    let (offer, _) = line.split_once(" (")?;
+    offer.strip_prefix("Gift ").map(str::to_owned)
+}
+
 impl Ctx {
     /// The gift line of `face`, if it lists [`CastingOption::Gift`] and gift's second ability.
     #[expect(

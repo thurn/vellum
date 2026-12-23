@@ -17,7 +17,8 @@
     "casting-aftermath": "card \"Cut\"",
     "casting-buyback": "card \"Capsize\"",
     "casting-plot": "card \"Slickshot Show-Off\"",
-    "ways-dual-kicker": "card \"Wastescape Battlemage\""
+    "ways-dual-kicker": "card \"Wastescape Battlemage\"",
+    "gift-chooser": "card \"Nocturnal Hunger\""
   },
   "fixtures": [
     {
@@ -1693,6 +1694,31 @@
       "until": "first priority decision for seat 0",
       "where": ["ways to play Wastescape Battlemage"],
       "clicks": ["Wastescape Battlemage"]
+    },
+    {
+      "name": "gift-chooser",
+      "board": "gift-chooser",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Nocturnal Hunger"],
+      "clicks": ["Nocturnal Hunger"]
+    },
+    {
+      "name": "gift-promised-stack-opponent",
+      "board": "gift-promised-stack-opponent",
+      "until": "first priority decision for seat 0",
+      "where": ["opponent's spell on the stack", "targeted spell on the stack"]
+    },
+    {
+      "name": "gift-declined-stack",
+      "board": "gift-declined-stack",
+      "until": "first priority decision for seat 1",
+      "where": ["targeted spell on the stack"]
+    },
+    {
+      "name": "gift-promised-resolves",
+      "board": "gift-promised-resolves",
+      "until": "first priority decision for seat 0",
+      "where": ["they control 1 Food Token"]
     },
     {
       "name": "casting-aftermath",

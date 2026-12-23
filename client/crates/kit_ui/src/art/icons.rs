@@ -6,7 +6,7 @@ use kit_base::atlas::artwork::{Artwork, Fill, Outline, Shape};
 use crate::widgets::icons::{
     ACCESSIBILITY, AIRBEND, AMETHYST, BOOK, BUG, BUTTON_SIDE, CARDS, CARET_RIGHT, CARET_SIDE,
     CHAIN, CHIP, CLOSE, CROWN, D20, D20_SIDE, EARTHBEND, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE,
-    GEAR, GLINT, GLOBE, INFO, KEYBOARD, LINK, LOCK, LOCK_SIDE, LOG, MAYHEM, MENU, MINUS, MONITOR,
+    GEAR, GIFT, GLINT, GLOBE, INFO, KEYBOARD, LINK, LOCK, LOCK_SIDE, LOG, MAYHEM, MENU, MINUS, MONITOR,
     MONSTROUS, PASS_ON, PERSON, PHASE_SIDE, PHASES, PLAY, PLUS, SADDLED, SCROLL_ARROWS,
     SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP,
     WEB, WHOLE, WRENCH,
@@ -189,7 +189,7 @@ const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork
 }
 
 /// The widgets' icons, in ID order.
-const WIDGETS: [Artwork; 73] = [
+const WIDGETS: [Artwork; 74] = [
     // `Gear`, game/Corner.tsx: filled even-odd, its hole left empty (`.gear`, table.css).
     button(
         GEAR,
@@ -791,5 +791,19 @@ const WIDGETS: [Artwork; 73] = [
         &[filled(
             "M2.6 11 L0.8 4.2 L4.4 6.6 L5.4 1.4 L8 5.4 L10.6 1.4 L11.6 6.6 L15.2 4.2 L13.4 11 Z M3 12.4 H13 L12.6 14.6 H3.4 Z",
         )],
+    ),
+    // A parcel with a bow, the corner badge of a spell whose gift was promised
+    // (`table::badges`).
+    mark(
+        GIFT,
+        &[
+            filled(
+                "M1 5.2 H7.2 V8.2 H1 Z M8.8 5.2 H15 V8.2 H8.8 Z M2 9.2 H7.2 V15 H2 Z M8.8 9.2 H14 V15 H8.8 Z",
+            ),
+            stroked(
+                "M8 4.6 C6.6 0.8 2.6 0.8 3.4 3 C3.9 4.3 6.4 4.6 8 4.6 C9.6 4.6 12.1 4.3 12.6 3 C13.4 0.8 9.4 0.8 8 4.6",
+                1.4,
+            ),
+        ],
     ),
 ];

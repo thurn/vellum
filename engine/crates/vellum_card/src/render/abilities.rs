@@ -28,6 +28,7 @@ mod entry;
 mod exert;
 mod firebending;
 mod gift;
+pub use gift::render_gift;
 mod granted;
 mod graveyard_returns;
 mod growth;

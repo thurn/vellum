@@ -101,6 +101,8 @@ pub mod color {
     pub const SICKNESS_SMOKE: [u8; 4] = [170, 184, 204, 255];
     /// The water round a stack item with a waterbend cost.
     pub const WATER: [u8; 4] = [104, 168, 226, 255];
+    /// The light round a spell on the stack whose gift was promised.
+    pub const GIFT: [u8; 4] = [64, 96, 255, 255];
     /// The field round a permanent whose station ability is on the stack.
     pub const STATION: [u8; 4] = [84, 158, 255, 255];
     /// A token's coin: the `--mark` of `.mark-token` in the same file.

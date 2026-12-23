@@ -775,6 +775,15 @@ restore the old behavior.
   table puts two exalted cards on the stack about a second apart before "Choose
   blockers." appears (krskVfn2v5Q 32:38.0, krskVfn2v5Q 40:59.0, IACoyoys7w8
   21:19.0, IACoyoys7w8 25:24.5, IACoyoys7w8 25:25.5).
+- **An expend trigger.** An expend trigger goes on the stack above the spell
+  whose payment crossed the number, with the usual trigger presentation, and
+  resolves before that spell. As the opponent's lands pay for a spell, the
+  ability rises from its creature and lands on the stack over that spell, which
+  turns aside beneath it. It reads "Whenever you expend 4, ..." and shows no
+  count of the mana spent. The change to the creature appears before the spell
+  resolves. This was seen with Bakersbane Duo three times and with Bark-Knuckle
+  Boxer (sPb-ekv9d1c 1:15:43.0, yL8aHeztXdY 50:28.0, fsCskc9PJC4 34:48.0,
+  fsCskc9PJC4 41:11.0).
 - **An opponent's spell returned to hand.** It breaks up in place on the stack
   over 0.5 to 1 s; it does not fly or flip toward their hand (by-e0l). Seen for
   Remand on the opponent's spells (3sEoP_s4DQE 45:32.0, 3sEoP_s4DQE 56:19.5,
@@ -921,47 +930,47 @@ restore the old behavior.
   GMOLhMTuijg 10:56.0, pA-b71DMGcs 26:20.5).
 - **Choosing how to cast.** A card or permanent with more than one way to cast
   or use it opens "Choose One" with one face per option and a Cancel button.
-  Kicker says "Choose options." and the other casting and payment choices shown
-  here say "Click an option below to select it." The alternate casting face has
-  "Cast With" over "Kicker", "Dash", "Warp", "Impending", "Evoke" or "Alternate
-  Cost", with mana symbols when the option has a mana cost. The ordinary cast
-  and the two distinct Adventure faces have no such caption. An alternative cost
-  without a keyword appears in the rules text of the copy that pays it. A spell
-  already on the stack stays dimmed beside the chooser, which can be put aside
-  with View Battlefield. An artifact that can pay by improvising or making mana
-  opens the same chooser during payment. The left option reads "Pay With" over
-  "Improvise", and the right shows the mana the artifact makes. A permanent with
-  two or more activated abilities, a mana ability among them, shows them in
-  their card's order on every click, with an unusable ability dimmed and
-  unpressable. A planeswalker shows each loyalty ability with its cost, the one
-  it cannot pay dimmed. A level 1 Class shows its two level abilities in order.
-  At level 2, clicking an eligible Class activates its remaining level directly
-  (by-lzl, by-9fb). Brazen Borrower, Bonecrusher Giant and Force of Will open it
-  from hand, Wasteland on the battlefield. Liliana of the Veil at 3 loyalty
-  shows its +1 and −2 outlined and its −6 dimmed. Kicker and Warp show the mana
-  symbols beside their keyword. Wastescape Battlemage shows the ordinary cast
-  and one copy for each affordable single kicker, with the cost of that kicker
-  over its copy. Its opponent sees the spell and then the cast trigger above it.
-  Dash and Impending show the symbols on the modified face instead, and the
-  Evoke example exiles a card. Vault of Whispers offers both Improvise and its
-  mana ability during payment. The opponent sees the resulting cast without
-  being shown the chooser. Stormchaser's Talent at level 1 shows each level as
-  an ability face with the cost and rules of that level. Its level 2 option is
-  outlined and level 3 is dimmed. The same Class at level 2 activates level 3
-  directly. A land with a mana ability and a second ability (Wasteland, Ugin's
-  Labyrinth) and a creature whose mana ability taps an artifact (Urza, Lord High
-  Artificer) open it with the mana ability as one face. Ugin, Eye of the Storms
-  shows +2, 0 and −11 (SN9QFe2kM4Y 42:44.2, 3sEoP_s4DQE 50:44.3, 3sEoP_s4DQE
-  46:50.2, MnhyzykajXw 35:43, 2VW6ZzmS8U4 6:24.5, TbrYIs2juCw 1:10:20.5,
-  FHDdnadkX70 10:59.0, FHDdnadkX70 36:54.5, f3lG55afpgI 14:33.0, mO8wiR8IHXU
-  24:56.66, jD7VqaT8VC8 35:23.5, FHDdnadkX70 41:38, RwKoGGUmw2k 54:21,
-  3sEoP_s4DQE 31:59, EyXrltZ1IBE 4:56.0, 6aai5sMxV1o 4:23.9, rjPyWNcNT_Y
-  17:27.15, 3SEgIYXJgdQ 8:28.0, sybcO8S7x6A 3:45.0, EyXrltZ1IBE 15:38.5,
-  hLEgbzXzmhM 9:15.0, MnhyzykajXw 31:19.7, IHPV6yRaFlk 26:50.7, SswBO8aOOgc
-  22:20.7, FGsR_FGChOU 7:08.2, hLEgbzXzmhM 9:19.4, EyXrltZ1IBE 4:05.6,
-  TbrYIs2juCw 55:26.45, 3sEoP_s4DQE 26:32.3). The cards a `mode` prompt is about
-  are the one thing on screen twice: the duplicate audit allows them while it is
-  open.
+  Kicker and gift say "Choose options." and the other casting and payment
+  choices shown here say "Click an option below to select it." The alternate
+  casting face has "Cast With" over "Kicker", "Dash", "Warp", "Impending",
+  "Evoke" or "Alternate Cost", with mana symbols when the option has a mana
+  cost. The ordinary cast and the two distinct Adventure faces have no such
+  caption. An alternative cost without a keyword appears in the rules text of
+  the copy that pays it. A spell already on the stack stays dimmed beside the
+  chooser, which can be put aside with View Battlefield. An artifact that can
+  pay by improvising or making mana opens the same chooser during payment. The
+  left option reads "Pay With" over "Improvise", and the right shows the mana
+  the artifact makes. A permanent with two or more activated abilities, a mana
+  ability among them, shows them in their card's order on every click, with an
+  unusable ability dimmed and unpressable. A planeswalker shows each loyalty
+  ability with its cost, the one it cannot pay dimmed. A level 1 Class shows its
+  two level abilities in order. At level 2, clicking an eligible Class activates
+  its remaining level directly (by-lzl, by-9fb). Brazen Borrower, Bonecrusher
+  Giant and Force of Will open it from hand, Wasteland on the battlefield.
+  Liliana of the Veil at 3 loyalty shows its +1 and −2 outlined and its −6
+  dimmed. Kicker and Warp show the mana symbols beside their keyword. Wastescape
+  Battlemage shows the ordinary cast and one copy for each affordable single
+  kicker, with the cost of that kicker over its copy. Its opponent sees the
+  spell and then the cast trigger above it. Dash and Impending show the symbols
+  on the modified face instead, and the Evoke example exiles a card. Vault of
+  Whispers offers both Improvise and its mana ability during payment. The
+  opponent sees the resulting cast without being shown the chooser.
+  Stormchaser's Talent at level 1 shows each level as an ability face with the
+  cost and rules of that level. Its level 2 option is outlined and level 3 is
+  dimmed. The same Class at level 2 activates level 3 directly. A land with a
+  mana ability and a second ability (Wasteland, Ugin's Labyrinth) and a creature
+  whose mana ability taps an artifact (Urza, Lord High Artificer) open it with
+  the mana ability as one face. Ugin, Eye of the Storms shows +2, 0 and −11
+  (SN9QFe2kM4Y 42:44.2, 3sEoP_s4DQE 50:44.3, 3sEoP_s4DQE 46:50.2, MnhyzykajXw
+  35:43, 2VW6ZzmS8U4 6:24.5, TbrYIs2juCw 1:10:20.5, FHDdnadkX70 10:59.0,
+  FHDdnadkX70 36:54.5, f3lG55afpgI 14:33.0, mO8wiR8IHXU 24:56.66, jD7VqaT8VC8
+  35:23.5, FHDdnadkX70 41:38, RwKoGGUmw2k 54:21, 3sEoP_s4DQE 31:59, EyXrltZ1IBE
+  4:56.0, 6aai5sMxV1o 4:23.9, rjPyWNcNT_Y 17:27.15, 3SEgIYXJgdQ 8:28.0,
+  sybcO8S7x6A 3:45.0, EyXrltZ1IBE 15:38.5, hLEgbzXzmhM 9:15.0, MnhyzykajXw
+  31:19.7, IHPV6yRaFlk 26:50.7, SswBO8aOOgc 22:20.7, FGsR_FGChOU 7:08.2,
+  hLEgbzXzmhM 9:19.4, EyXrltZ1IBE 4:05.6, TbrYIs2juCw 55:26.45, 3sEoP_s4DQE
+  26:32.3). The cards a `mode` prompt is about are the one thing on screen
+  twice: the duplicate audit allows them while it is open.
 - **Choosing modes.** The caster chooses modes from copies of the spell, each
   showing one mode in printed order. Unavailable modes stay visible and dimmed.
   A chosen mode stays available when repeats are allowed, and the lower-left row
@@ -1094,6 +1103,29 @@ restore the old behavior.
   ring the plate's place on the stack for about 0.9 s, over whichever ability is
   next (Z7v8MeRXmR0 9:25.5, Z7v8MeRXmR0 9:27.0, Z7v8MeRXmR0 9:52.0, Z7v8MeRXmR0
   10:42.5, Z7v8MeRXmR0 10:43.9).
+- **Gift.** A spell with gift opens "Choose One" over "Choose options." with two
+  copies of the spell side by side. The left copy has no caption, and its text
+  box leaves out the gift line. The right copy has its whole text, under a
+  caption in the card's own words, such as "Gift a Food". A click on a copy
+  casts it. When only the cast without the gift is possible, a click on the card
+  casts it with no choice. When only the cast with the gift is possible, the
+  choice still opens, with the left copy dimmed. On the stack, a spell whose
+  gift was promised shows its whole text, has a blue glow round its edge, and
+  wears a golden parcel badge in its top-left corner. One whose gift was not
+  promised has the gift line of its text dimmed. Both players see the same. The
+  opponent gets the gift before the spell does anything else. Nocturnal Hunger,
+  Crumb and Get It and Consumed by Greed open the choice. The gift caption
+  stands alone, without "Cast With" over it. The copy with the gift is ringed in
+  blue light with food, or for a card with purple light and ribbons, and so is
+  the spell on the stack after it is chosen. A golden badge of a gift stands at
+  the top-left corner of the right copy and of the spell on the stack, promised
+  or not. Nocturnal Hunger cast without the gift shows "Gift a Food" in faint
+  grey, and its caster loses 2 life. As Crumb and Get It resolves, the
+  opponent's Food appears about 0.1 s after the spell leaves the stack, while
+  the creature's new power and toughness are still changing. In each case the
+  player on the near side casts the spell (yL8aHeztXdY 20:15.7, yL8aHeztXdY
+  20:17.0, sPb-ekv9d1c 21:07.0, sPb-ekv9d1c 21:09.0, sPb-ekv9d1c 21:10.0,
+  fsCskc9PJC4 20:16.5).
 - **Hover inspection.** A hovered card in hand rises upright and grows in place,
   with no inspector beside it: about 0.3 of the table's height wide, its foot on
   the bottom edge, less where it would cover a card a prompt asks you to pick.
@@ -1975,8 +2007,6 @@ recordings do not show them.
   count on Submit, which this one is built from, and Delirium's count in the
   card preview is the model for the line (krskVfn2v5Q 40:37.0, 3SEgIYXJgdQ
   36:25.5).
-- **An expend trigger.** An expend trigger goes on the stack after the spell
-  whose payment crossed the number, with the usual trigger presentation.
 - **An independent non-targeted choice mark.** The open sacrifice prompt in
   SswBO8aOOgc 46:22–46:37 shows eligibility outlines, but does not distinguish
   an independent looping choice mark from ordinary selection feedback. Vellum
@@ -2337,9 +2367,6 @@ recordings do not show them.
   available, and the graphics tier being drawn, Enhanced or Baseline, in the
   words of Settings' Quality Level. When the renderer cannot draw Enhanced,
   Settings disables the choice and shows "Enhanced unavailable".
-- **Gift.** A gift is offered as kicker is, in the "Cast With" chooser under the
-  caption "Gift". A promised gift shows on the spell and the permanent with the
-  paid-cost badge, as a kicked one does. No recording shows gift.
 - **Hand cards put on the bottom.** The split prompt is headed "Put cards on the
   bottom." The player orders any cards they put on the bottom and can press Done
   with all their cards in hand. The opponent resolves the spell and draws cards.

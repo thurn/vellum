@@ -50,7 +50,12 @@ fn cast_name(kind: CastingName) -> Option<Msg> {
 /// Words above an alternate face, where Arena labels the casting option.
 pub(in crate::prompt) fn cast_caption(cost: &CastingCost) -> Option<WayCaption> {
     Some(WayCaption {
-        heading: Msg::prompt_way_cast_with(),
+        // Arena writes "Gift a Food" with no heading over it (`yL8aHeztXdY 20:15.7`).
+        heading: if cost.kind == CastingName::Gift {
+            Msg::default()
+        } else {
+            Msg::prompt_way_cast_with()
+        },
         name: cast_name(cost.kind)?,
         casting: Some(cost.clone()),
     })
