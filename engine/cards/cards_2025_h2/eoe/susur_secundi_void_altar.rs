@@ -9,7 +9,7 @@
 //! 12+ | {1}{B}, {T}, Pay 2 life, Sacrifice a creature: Draw cards equal to the sacrificed
 //! creature's power. Activate only as a sorcery.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Invasive Maneuvers deals 3 damage to target creature. It deals 5 damage instead if you control a
 //! Spacecraft.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -8,7 +8,7 @@
 //! Spacecraft. Station only as a sorcery. It's an artifact creature at 7+.)
 //! 7+ | Flying
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

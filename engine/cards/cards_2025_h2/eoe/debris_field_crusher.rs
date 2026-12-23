@@ -8,7 +8,7 @@
 //! 8+ | Flying
 //! {1}{R}: This Spacecraft gets +2/+0 until end of turn.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

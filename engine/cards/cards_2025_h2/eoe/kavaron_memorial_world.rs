@@ -9,7 +9,7 @@
 //! 12+ | {1}{R}, {T}, Sacrifice a land: Create a 2/2 colorless Robot artifact creature token, then
 //! creatures you control get +1/+0 and gain haste until end of turn.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Kavaron, Memorial World

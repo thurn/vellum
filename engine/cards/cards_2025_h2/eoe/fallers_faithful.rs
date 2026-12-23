@@ -5,7 +5,7 @@
 //! When this creature enters, destroy up to one other target creature. If that creature wasn't
 //! dealt damage this turn, its controller draws two cards.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! ({T}: Add {R} or {W}.)
 //! As this land enters, you may pay 2 life. If you don't, it enters tapped.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

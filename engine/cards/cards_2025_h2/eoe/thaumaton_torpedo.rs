@@ -5,7 +5,7 @@
 //! {6}, {T}, Sacrifice this artifact: Destroy target nonland permanent. This ability costs {3} less
 //! to activate if you attacked with a Spacecraft this turn.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

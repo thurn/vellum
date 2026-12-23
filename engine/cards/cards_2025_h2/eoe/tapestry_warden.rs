@@ -8,7 +8,7 @@
 //! Each creature you control with toughness greater than its power stations permanents using its
 //! toughness rather than its power.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

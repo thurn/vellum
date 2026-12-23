@@ -8,7 +8,7 @@
 //! 20+ | {T}: Add X mana of any one color, where X is the number of charge counters on The Eternity
 //! Elevator.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

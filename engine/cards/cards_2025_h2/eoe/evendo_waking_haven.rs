@@ -8,7 +8,7 @@
 //! Planet. Station only as a sorcery.)
 //! 12+ | {G}, {T}: Add {G} for each creature you control.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
