@@ -122,6 +122,10 @@ impl<L: Layout> State<L> {
                     | Modification::GrantRetrace
                     | Modification::GrantMayhem
                     | Modification::AddEveryBasicLandType
+                    | Modification::GrantFlashback { .. }
+                    | Modification::SetName(_)
+                    | Modification::ControlBy(_)
+                    | Modification::SetBasePower(_)
                     | Modification::AddEveryCreatureType
                     | Modification::GrantOthers
                     | Modification::Lend(_) => {}

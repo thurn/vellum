@@ -165,6 +165,22 @@ impl<L: Layout> State<L> {
         self.grants.lent = lent;
     }
 
+    /// The cards whose triggered abilities the row `row` of the table of grants lends: none for
+    /// a row that grants an ability or lends only activated ones. The rules match each card's
+    /// triggered abilities as abilities of the permanents that have the row.
+    pub fn lends_triggers(&self, t: &GameTable, row: GrantRow<L>) -> Bitboard<L::Slot> {
+        let Some((lender, spec)) = row.lender().zip(lent_spec(t, row)) else {
+            return Bitboard::EMPTY;
+        };
+        if !spec.which.triggered() {
+            return Bitboard::EMPTY;
+        }
+        let (pool, filter) = self.lent_pool(lender, spec.from);
+        let you = self.controller(lender);
+        let words = self.words_of(lender);
+        pool.filter(|slot| filter.matches(self, t, slot, you, &words))
+    }
+
     fn lent_pool(&self, lender: L::Slot, from: LentFrom) -> (Bitboard<L::Slot>, Filter) {
         match from {
             LentFrom::ExiledWithThis(filter) => (
@@ -172,6 +188,10 @@ impl<L: Layout> State<L> {
                 filter,
             ),
             LentFrom::Graveyards(filter) => (self.in_zone(Zone::Graveyard), filter),
+            LentFrom::LastChosen => (
+                self.linked(LinkKind::LastChosen, self.object_ref(lender)),
+                Filter::Any,
+            ),
         }
     }
 
@@ -193,6 +213,10 @@ impl<L: Layout> State<L> {
                     Lends::Activated => {
                         matches!(ability.kind(), AbilityKind::Activated | AbilityKind::Mana)
                     }
+                    Lends::ActivatedAndTriggered => matches!(
+                        ability.kind(),
+                        AbilityKind::Activated | AbilityKind::Mana | AbilityKind::Triggered
+                    ),
                 };
                 if matches {
                     let index = AbilityIx::new(u8::try_from(i).expect("abilities under 256"));

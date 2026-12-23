@@ -533,6 +533,7 @@ fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::SacrificeChosen { .. }
         | Effect::ChooseAtRandom(_)
+        | Effect::ChooseFor(_)
         | Effect::LookAt { .. }
         | Effect::ChooseValue { .. }
         | Effect::Counter(_)

@@ -969,5 +969,19 @@
       "another"
     ],
     "extra": []
+  },
+  "Honest Work": {
+    "reason": "wording",
+    "note": "Oracle joins the two instructions with \"and\" and says \"it\" for the creature; the renderer says them as two sentences and names the enchanted creature again. Same creature, same order.",
+    "diff": [
+      "Honest Work: when ~ enters , tap enchanted creature [-and-] {+.+} remove all counters from [-it-] {+enchanted creature+} ."
+    ]
+  },
+  "Iroh, Tea Master": {
+    "reason": "wording",
+    "note": "Oracle puts the counter \"on that token\" before the count and says \"permanent you own that your opponents control\"; the renderer says \"on it\" after the count and \"you own an opponent controls\". Same token, and the same permanents counted.",
+    "diff": [
+      "Iroh, Tea Master: at the beginning of combat on your turn , you may have target opponent gain control of target permanent you control . when you do , create a 1/1 white Ally creature token . put a +1/+1 counter [-on that token-] for each permanent you own [-that your opponents control-] {+an opponent controls on it+} ."
+    ]
   }
 }

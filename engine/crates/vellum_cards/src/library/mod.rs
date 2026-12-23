@@ -57,6 +57,7 @@ pub mod mana_triggers;
 pub mod modal_triggers;
 pub mod modified;
 pub mod multiplayer;
+pub mod one_object;
 pub mod paid;
 pub mod references;
 pub mod replacement;
@@ -148,6 +149,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     modal_triggers::BY_CARD,
     modified::BY_CARD,
     multiplayer::BY_CARD,
+    one_object::BY_CARD,
     paid::BY_CARD,
     references::BY_CARD,
     replacement::BY_CARD,

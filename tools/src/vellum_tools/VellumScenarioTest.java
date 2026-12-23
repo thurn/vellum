@@ -1530,14 +1530,24 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
 
     /**
      * Whether `permanent` goes by `name` in a scenario: its own name, or for a face-down
-     * permanent, which has none (CR 708.2a), its card's.
+     * permanent, which has none (CR 708.2a), or one whose name an effect set (CR 612.8), its
+     * card's.
      */
-    private boolean named(Permanent permanent, String name) {
+    private static boolean named(Permanent permanent, String name) {
         if (permanent.getName().equals(name)) {
             return true;
         }
         Card card = currentGame.getCard(permanent.getId());
-        return permanent.isFaceDown(currentGame) && card != null && card.getName().equals(name);
+        return (permanent.isFaceDown(currentGame) || NAMES_SET.contains(permanent.getName()))
+                && card != null && card.getName().equals(name);
+    }
+
+    /** The names that effects of the scenarios set, which no permanent has printed. */
+    private static final Set<String> NAMES_SET = new HashSet<>();
+
+    /** Says that an effect of this scenario gives a permanent the name `name`. */
+    protected static void nameSetByEffect(String name) {
+        NAMES_SET.add(name);
     }
 
     /** The permanents named `name` that `controller` controls, in the order they entered. */
@@ -1573,6 +1583,17 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 .filter(p -> p.isOwnedBy(owner.getId()) && (name == null || named(p, name)))
                 .count();
         Assert.assertEquals("(Battlefield) " + owner.getName() + " owns " + name, count, found);
+    }
+
+    /** XMage's own count reads only the name a permanent has now. */
+    @Override
+    public void assertPermanentCount(Player player, String cardName, int count) throws AssertionError {
+        if (NAMES_SET.isEmpty()) {
+            super.assertPermanentCount(player, cardName, count);
+        } else {
+            Assert.assertEquals("(Battlefield) " + player.getName() + " controls " + cardName, count,
+                    controlled(player, cardName).size());
+        }
     }
 
     protected void assertTappedControlled(Player controller, String name, int count) {
@@ -1692,7 +1713,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         Stream<? extends MageObject> objects = zone == Zone.BATTLEFIELD
                 ? currentGame.getBattlefield().getAllActivePermanents(player.getId()).stream()
                         .filter(p -> name == null ? p.isFaceDown(currentGame)
-                                : !p.isFaceDown(currentGame) && p.getName().equals(name))
+                                : !p.isFaceDown(currentGame) && named(p, name))
                 : player.getGraveyard().getCards(currentGame).stream().filter(card -> card.getName().equals(name));
         return objects.skip(index).findFirst().orElseThrow(() -> new AssertionError(
                 player.getName() + " has no " + (name == null ? "face-down permanent" : name)

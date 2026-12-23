@@ -1,5 +1,6 @@
 //! Records what an oracle exporter needs about the position before each scripted action.
 
+use vellum_card::FlashbackCost;
 use vellum_engine::card::{Keywords, Prompt, Purpose, Types};
 use vellum_engine::chance::Random;
 use vellum_engine::event::Event;
@@ -105,6 +106,31 @@ impl<L: Layout> Runner<L> {
         events
     }
 
+    /// The cards in graveyards an effect gives flashback now, for a while or as a static ability
+    /// says, and the costs of those whose flashback cost is not their mana cost.
+    fn flashback_cards(&self) -> (Vec<&'static str>, Vec<(&'static str, String)>) {
+        let mut costs = Vec::new();
+        let state = &self.s;
+        let mut cards: Vec<_> = (state.cast_permissions())
+            .filter(|p| p.terms.is_flashback())
+            .map(|p| self.name(p.card.slot))
+            .collect();
+        for player in state.players().in_seat_order() {
+            let graveyard = state.zone(ZoneKey::Of(player, Zone::Graveyard));
+            for slot in graveyard.sorted(|slot| slot) {
+                match vellum_engine::granted_flashback(state, &self.t, player, slot) {
+                    Some(FlashbackCost::Generic(n)) => {
+                        costs.push((self.name(slot), format!("{{{n}}}")));
+                    }
+                    Some(FlashbackCost::ItsManaCost) => {}
+                    None => continue,
+                }
+                cards.push(self.name(slot));
+            }
+        }
+        (cards, costs)
+    }
+
     /// The position an action begins from, for [`super::trace`]. It takes the coin flips, taps and
     /// mana since the last position from the recorded events.
     pub(super) fn describe_position(&mut self, step: &Step<L>) -> Position {
@@ -146,11 +172,9 @@ impl<L: Layout> Runner<L> {
             }
             _ => None,
         };
-        let flashback = self
-            .s
-            .cast_permissions()
-            .filter(|p| p.terms.is_flashback())
-            .map(|p| self.name(p.card.slot))
+        let (flashback, flashback_costs) = self.flashback_cards();
+        let renamed = (self.s.battlefield().iter())
+            .filter_map(|&slot| Some((self.name(slot), self.s.name_set(&self.t, slot)?)))
             .collect();
         let (face_down, morphed) = self.face_down_names();
         let creatures = self.creature_counts(step);
@@ -163,8 +187,10 @@ impl<L: Layout> Runner<L> {
             automatic_takes,
             creatures,
             flashback,
+            flashback_costs,
             face_down,
             morphed,
+            renamed,
             turn: turn.number(),
             step: turn.step(),
             active: turn.active(),

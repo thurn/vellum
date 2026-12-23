@@ -606,6 +606,7 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
         };
         lines.push(words.format(&label));
     }
+    lines.extend(object.copy_name.clone());
     lines.extend(object.type_line.clone());
     if let Some(rules) = &object.text {
         lines.extend(rules.lines().filter(|l| !l.is_empty()).map(str::to_owned));

@@ -1,6 +1,9 @@
 //! Neighbours of [`Modification`]s in continuous effects.
 
-use vellum_card::{Amount, ChosenKind, CounterKind, Modification, Replacement, Rewrite, Zone};
+use vellum_card::{
+    Amount, ChosenKind, CounterKind, FlashbackCost, Lends, Lent, Modification, Replacement,
+    Rewrite, Zone,
+};
 
 use super::super::{Kind, Neighbours, costs, here, leak, operands};
 
@@ -55,6 +58,28 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
                 add(M::SetBasePt(p, leak(t)));
             }
         }
+        M::SetBasePower(p) => {
+            for (_, p) in operands::amounts(*p) {
+                add(M::SetBasePower(leak(p)));
+            }
+        }
+        M::ControlBy(player) => {
+            for (_, player) in operands::players(*player) {
+                add(M::ControlBy(leak(player)));
+            }
+        }
+        M::GrantFlashback { cost } => {
+            let other = match cost {
+                FlashbackCost::ItsManaCost => FlashbackCost::Generic(0),
+                FlashbackCost::Generic(n) => FlashbackCost::Generic(n + 1),
+            };
+            add(M::GrantFlashback { cost: other });
+        }
+        // Without the triggered abilities.
+        M::Lend(lent) if lent.which.triggered() => add(M::Lend(leak(Lent {
+            which: Lends::Activated,
+            ..*lent
+        }))),
         M::ModifyPtBy {
             power,
             toughness,

@@ -160,7 +160,10 @@ impl Inputs {
             if spec.modifications.iter().any(|m| {
                 matches!(
                     m,
-                    Modification::Lend(lent) if matches!(lent.from, LentFrom::ExiledWithThis(_))
+                    Modification::Lend(lent) if matches!(
+                        lent.from,
+                        LentFrom::ExiledWithThis(_) | LentFrom::LastChosen
+                    )
                 )
             }) {
                 inputs = inputs.union(Inputs::LINKED);

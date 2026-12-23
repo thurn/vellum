@@ -110,9 +110,9 @@ impl<L: Layout> Scene<'_, L> {
             }
             // A face-down permanent has no name (see CR 708.2a), so it adds none.
             Quality::Name => {
-                let named = slots.filter(|slot| !self.s.copiable(slot).name(self.t).is_empty());
+                let named = slots.filter(|slot| !self.s.permanent_name(self.t, slot).is_empty());
                 let n = party::different_values::<L, _>(named, |slot| {
-                    self.s.copiable(slot).name(self.t)
+                    self.s.permanent_name(self.t, slot)
                 });
                 i64::try_from(n).unwrap_or(i64::MAX)
             }

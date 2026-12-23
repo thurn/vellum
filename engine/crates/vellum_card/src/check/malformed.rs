@@ -52,6 +52,10 @@ pub enum Malformed {
     /// said by anything but a static ability of the permanent about itself: the index names
     /// an ability of the face it is printed on.
     Lost,
+    /// [`Modification::SetName`] outside a static ability with no condition that affects its
+    /// own permanent or the one it is attached to, or [`Modification::ControlBy`] outside a
+    /// resolving effect.
+    NameOrControl,
     /// A battlefield entry under the control of players that may be several ("each player",
     /// "each other player"): a permanent has one controller. [`crate::PutOnto::under`] reads
     /// [`crate::Players::EachOpponent`] as "an opponent", whom the controller chooses.
@@ -395,6 +399,9 @@ impl Malformed {
             }
             Malformed::Lost => {
                 "`Modification::LoseAbility(ix)` belongs in a static ability whose `LayerSpec` affects `Objects::This`, and its index must name one of the face's own `.abilities(...)`"
+            }
+            Malformed::NameOrControl => {
+                "`Modification::SetName` belongs in a static ability with no condition whose `LayerSpec` affects `Objects::This` or `Objects::AttachedTo`, and `Modification::ControlBy` in an `Effect::Modify`"
             }
             Malformed::Under => {
                 "the controller named by `PutOnto::under` or `return_transformed_under(...)` may be several players: name one player, or wrap the instruction in `for_each_player(...)` and put it under `Players::ThatPlayer`"

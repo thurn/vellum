@@ -1919,5 +1919,47 @@
     "card": "Wrath of the Skies",
     "scenario": "With X = 0 and no energy, cards and tokens with mana value 0 are destroyed",
     "gap": "XMage's test setup applies Mox Diamond's replacement effect to a Mox Diamond that starts on the battlefield. Its controller holds no card, so XMage puts the card into the graveyard and still leaves a permanent on the battlefield that Wrath of the Skies can't destroy."
+  },
+  {
+    "oracle": "forge",
+    "card": "Iroh, Grand Lotus",
+    "scenario": "A sorcery card is cast from the graveyard for its mana cost, then exiled",
+    "gap": "Forge's harness finds the flashback spell of a card an effect gave flashback and cannot play it, so the exporter refuses every such cast."
+  },
+  {
+    "oracle": "forge",
+    "card": "Iroh, Grand Lotus",
+    "scenario": "A Lesson card is cast from the graveyard for one mana, then exiled",
+    "gap": "Forge's harness finds the flashback spell of a card an effect gave flashback and cannot play it, so the exporter refuses every such cast."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Koh, the Face Stealer",
+    "scenario": "Koh activates the chosen card's ability as its own",
+    "gap": "The scenario starts with a card exiled with a permanent, and activates an ability lent to that permanent. The exporters can set up neither the link nor the lent ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Koh, the Face Stealer",
+    "scenario": "Koh activates the chosen card's ability as its own",
+    "gap": "The scenario starts with a card exiled with a permanent, and activates an ability lent to that permanent. The exporters can set up neither the link nor the lent ability."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Honest Work",
+    "scenario": "Two legendary creatures given one name leave their controller with one",
+    "gap": "XMage's test player picks a permanent by its name, and both creatures of the legend rule's choice are named Humble Merchant. The exporter refuses a pick it cannot tell apart."
+  },
+  {
+    "oracle": "forge",
+    "card": "Iroh, Tea Master",
+    "scenario": "Iroh gives an opponent a land and gets an Ally with a counter for it",
+    "gap": "Forge puts Iroh's beginning-of-combat trigger, which the scenario's setup leads straight into, on the stack without asking the harness for its targets, so the harness refuses the script's answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Iroh, Tea Master",
+    "scenario": "Iroh's controller keeps everything and gets no Ally",
+    "gap": "Forge puts Iroh's beginning-of-combat trigger, which the scenario's setup leads straight into, on the stack without asking the harness for its targets, so the harness refuses the script's answer."
   }
 ]

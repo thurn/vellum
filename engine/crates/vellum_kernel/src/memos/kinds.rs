@@ -13,6 +13,7 @@ pub(super) struct Kinds(pub(super) u32);
 
 impl Kinds {
     pub(super) const X: u32 = 1 << 0;
+    /// Shared by [`Memo::ExiledWith`] and [`Memo::LastChosenBy`], both of a card in exile.
     pub(super) const EXILED_WITH: u32 = 1 << 9;
     pub(super) const EXILED_UNTIL: u32 = 1 << 10;
     pub(super) const CHOSEN: u32 = 1 << 11;

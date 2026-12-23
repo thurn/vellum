@@ -9,6 +9,8 @@ use super::{
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
     waterbend, x_range_start,
 };
+use crate::continuous::rule_change;
+use crate::state::RuleKind;
 use vellum_kernel::layout::PaymentCost;
 
 /// Whether `cost` can be paid with restricted mana, objects (see CR 702.66a, see CR 702.51a),
@@ -167,19 +169,20 @@ pub(in crate::casting) fn permitted_cost<L: Layout>(
     if !t.can(Capability::AnyTypeMana) || matches!(from, From::Resolution { .. }) {
         return cost;
     }
-    under_permission(s, player, slot, face, cost)
+    under_permission(s, t, player, slot, face, cost)
 }
 
 #[cold]
 #[inline(never)]
 fn under_permission<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     player: Seat,
     slot: L::Slot,
     face: FaceIx,
     cost: PaymentCost<L>,
 ) -> PaymentCost<L> {
-    let any = start::permission(s, player, slot, face).is_some_and(|p| p.terms.any_mana);
+    let any = start::permission(s, t, player, slot, face).is_some_and(|p| p.terms.any_mana);
     // A cost too large for the layout as generic mana is too large to pay in it.
     if any {
         costs::any_type::<L>(cost).unwrap_or(cost)
@@ -301,6 +304,41 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
             } else {
                 delve::pays_without_mana(s, t, player, slot, face, costs, cost)
             }
+        })
+    })
+}
+
+/// At the minimum X, a mana-value discount may still be unavailable (see CR 202.3e).
+/// Try larger values only through the last point where a rule can lower the total cost.
+#[cold]
+#[inline(never)]
+pub(super) fn higher_x_is_payable<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    face: &Face,
+    least: u8,
+    can_pay: impl Fn(u64) -> bool,
+) -> bool {
+    if t.rules_of(RuleKind::SpellCost).is_empty() {
+        return false;
+    }
+    let last_drop = now
+        .spell_costs
+        .get_or_init(|| rule_change::SpellCosts::of(s, t, now.player))
+        .last_x_cost_drop(t, face);
+    let limited = t.can(Capability::DynamicCastLimit);
+    last_drop.is_some_and(|last| {
+        (u64::from(least) + 1..=last).any(|x| {
+            if (limited && rule_change::prohibits_cast_at_x(s, t, now.player, face, x, &now.probe))
+                || !can_pay(x)
+            {
+                return false;
+            }
+            if std::mem::size_of::<L::Count>() == 1 && x > u64::from(u8::MAX) {
+                now.probe.mark_incomplete();
+            }
+            true
         })
     })
 }

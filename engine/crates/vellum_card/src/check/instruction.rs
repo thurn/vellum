@@ -1,5 +1,6 @@
 //! Checks that apply to one instruction and the operands it reads.
 
+use super::costs::{may_pay_cost, ward_cost_ok};
 use super::{Checked, Malformed, Scope, both};
 use crate::PutOnto;
 use crate::ability::AbilityKind;
@@ -57,77 +58,6 @@ const fn die_table(sides: u8, results: &[crate::DieResult]) -> Result<(), Malfor
     } else {
         Err(Malformed::DieTable)
     }
-}
-
-/// Whether an [`Effect::MayPay`] offers a cost the engine can ask for as it resolves
-/// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana,
-/// N of the payer's own counters with no mana, collecting evidence N with no mana, or tapping N
-/// permanents with no mana.
-const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
-    use crate::cost::CostPart;
-    let no_mana = super::no_mana(cost);
-    match cost.parts() {
-        [] => Ok(()),
-        [CostPart::Life(n)] if *n > 0 && cost.mana.x == 0 => Ok(()),
-        [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
-        [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
-        [
-            CostPart::Chosen(
-                crate::cost::CostAction::Tap,
-                crate::cost::Chosen {
-                    zone: Zone::Battlefield,
-                    other: false,
-                    measure: crate::cost::Measure::Count(1..),
-                    ..
-                },
-            ),
-        ] if no_mana => Ok(()),
-        _ => Err(Malformed::MayPayCost),
-    }
-}
-
-/// Whether `ability` is ward with a cost its effect can ask for ([`Malformed::WardCost`]).
-const fn ward_cost_ok(ability: &crate::Ability) -> bool {
-    use crate::cost::{Chosen, CostAction, CostPart, Measure};
-    let is_ward = matches!(
-        ability.trigger(),
-        Some(crate::Trigger {
-            event: crate::TriggerEvent::BecomesTargetOfSpellOrAbility,
-            ..
-        })
-    );
-    let cost = ability.cost();
-    let no_mana = super::no_mana(cost);
-    is_ward
-        && cost.mana.x == 0
-        && match cost.parts() {
-            [] => !no_mana,
-            [CostPart::Life(n)] => *n > 0,
-            [
-                CostPart::Chosen(
-                    CostAction::Discard,
-                    Chosen {
-                        zone: Zone::Hand,
-                        other: false,
-                        measure: Measure::Count(1),
-                        ..
-                    },
-                ),
-            ] => no_mana,
-            [
-                CostPart::Chosen(
-                    CostAction::Sacrifice,
-                    Chosen {
-                        zone: Zone::Battlefield,
-                        other: false,
-                        measure: Measure::Count(n),
-                        ..
-                    },
-                ),
-            ] => no_mana && *n > 0,
-            // "Ward—Waterbend {4}".
-            _ => cost.waterbends().is_some(),
-        }
 }
 
 /// Whether a [`crate::StackEffect::ChangeTargets`] of `of` changes what `ability` targets on
@@ -585,6 +515,7 @@ impl Scope<'_> {
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }
             | Effect::Counter(_)

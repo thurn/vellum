@@ -82,6 +82,15 @@ impl Ctx {
                 let noun = self.noun(filter, card).indefinite(card);
                 format!("{noun} put into a graveyard this way")
             }
+            // "A creature card exiled with Koh".
+            Objects::Matching(&Objects::ExiledWithThis, filter) => {
+                let kind = Kind::Card(None);
+                format!(
+                    "{} exiled with {}",
+                    self.noun(filter, kind).indefinite(kind),
+                    self.this
+                )
+            }
             // "A creature card from among the top ten cards of your library".
             Objects::Matching(objects, filter) => {
                 let kind = Kind::of_matching(*objects);

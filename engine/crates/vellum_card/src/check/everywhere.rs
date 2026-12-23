@@ -5,7 +5,7 @@ use crate::continuous::{LayerSpec, Modification};
 use crate::effect::{Condition, Players};
 
 /// Whether every one of `modifications` changes card types, subtypes or colors, grants
-/// keywords, or grants escape, retrace or mayhem from a graveyard: the changes an effect on
+/// keywords, or grants escape, retrace, mayhem or flashback from a graveyard: the changes an effect on
 /// objects in every zone may make ([`Malformed::Everywhere`]).
 const fn reaches_every_zone(modifications: &[Modification]) -> bool {
     let mut i = 0;
@@ -31,6 +31,7 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
                 | Modification::GrantMayhem
+                | Modification::GrantFlashback { .. }
                 | Modification::AddEveryCreatureType
                 | Modification::GrantOthers
         ) {
@@ -42,14 +43,17 @@ const fn reaches_every_zone(modifications: &[Modification]) -> bool {
 }
 
 /// Whether every one of `modifications` grants a way to cast a card from a graveyard: escape,
-/// retrace or mayhem, which the casting rules read of the card as it could be cast, so a condition on
+/// retrace, mayhem or flashback, which the casting rules read of the card as it could be cast, so a condition on
 /// them is read then too.
 const fn grants_graveyard_casts(modifications: &[Modification]) -> bool {
     let mut i = 0;
     while i < modifications.len() {
         if !matches!(
             modifications[i],
-            Modification::GrantEscape | Modification::GrantRetrace | Modification::GrantMayhem
+            Modification::GrantEscape
+                | Modification::GrantRetrace
+                | Modification::GrantMayhem
+                | Modification::GrantFlashback { .. }
         ) {
             return false;
         }

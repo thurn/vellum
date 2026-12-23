@@ -10,6 +10,7 @@ from typing import TYPE_CHECKING, cast
 
 from .card_facts import Cards, Json, Unsupported
 from .mana_symbols import NUMBER_WORDS
+from .xmage_java import ORDER
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -350,6 +351,17 @@ def casts_once_each_turn(oracle: str) -> bool:
     asks whether to use the ability before the ability offers the cast. A declined cast is the
     no to that first question, and an accepted one needs a yes to each."""
     return CASTS_ONCE_EACH_TURN.search(oracle) is not None
+
+
+def refuse_repeated_phase(trace: Sequence[Position]) -> None:
+    """Refuses a trace that comes back to an earlier step of the same turn. XMage addresses
+    commands by turn and step, so a repeated phase cannot be told from its earlier occurrence.
+    """
+    for before, after in zip(trace, trace[1:]):
+        if before.turn == after.turn and ORDER.index(after.step) < ORDER.index(
+            before.step
+        ):
+            raise Unsupported("a repeated phase in the same turn")
 
 
 def is_random(exporter: Exporter) -> bool:

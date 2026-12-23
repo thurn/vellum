@@ -4,7 +4,7 @@
 //!
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
-use vellum_card::{Amount, CounterKind, Effect, Place, Players, Zone};
+use vellum_card::{Amount, CounterKind, Effect, Modification, Place, Players, Zone};
 use vellum_kernel::Number as _;
 
 use crate::actions::sacrifice;
@@ -155,6 +155,29 @@ pub(super) fn instruction<L: Layout>(
             let prompt = Prompt::new(Purpose::Graft).most(u16::try_from(index).unwrap_or(0));
             (prompt, onto)
         }
+        // "You may have target opponent gain control of target permanent you control" is no
+        // choice once either target is illegal (see CR 608.2d).
+        Effect::Modify {
+            objects,
+            modifications: &[Modification::ControlBy(to)],
+            ..
+        }
+        | Effect::Sequence(
+            &[
+                Effect::Modify {
+                    objects,
+                    modifications: &[Modification::ControlBy(to)],
+                    ..
+                },
+                ..,
+            ],
+        ) => {
+            let given = run.permanents(objects).slots();
+            if given.is_empty() || run.one(*to).is_none() {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, given)
+        }
         Effect::Sequence(_)
         | Effect::RollDie(vellum_card::Roll { .. })
         | Effect::If { .. }
@@ -168,6 +191,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::KeepByPowerSacrificeRest { .. }
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::ChooseAtRandom(_)
+        | Effect::ChooseFor(_)
         | Effect::LookAt { .. }
         | Effect::ChooseValue { .. }
         | Effect::Counter(_)

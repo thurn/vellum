@@ -237,6 +237,12 @@ impl Ctx {
                 format!("control of {}", c.objects(objects))
             });
         }
+        // "Target opponent gains control of target permanent you control", for the same reason.
+        if let [Modification::ControlBy(player)] = modifications {
+            return self.clause(**player, ("gain", "gains"), |c| {
+                format!("control of {}", c.objects(objects))
+            });
+        }
         let plural = self.is_plural(objects);
         let who = self.modified_objects(objects);
         let becoming = becomes_one_thing(modifications);
@@ -373,6 +379,10 @@ impl Ctx {
                 | Modification::GrantEscape
                 | Modification::GrantRetrace
                 | Modification::GrantMayhem
+                | Modification::GrantFlashback { .. }
+                | Modification::SetName(_)
+                | Modification::ControlBy(_)
+                | Modification::SetBasePower(_)
                 | Modification::Lend(_)
                 | Modification::AddEveryBasicLandType
                 | Modification::GrantOthers
@@ -444,6 +454,10 @@ impl Ctx {
                 | Modification::GrantRetrace
                 | Modification::GrantMayhem
                 | Modification::AddEveryBasicLandType
+                | Modification::GrantFlashback { .. }
+                | Modification::SetName(_)
+                | Modification::ControlBy(_)
+                | Modification::SetBasePower(_)
                 | Modification::AddEveryCreatureType
                 | Modification::GrantOthers
                 | Modification::Lend(_) => {}
@@ -547,6 +561,18 @@ impl Ctx {
             }
             Modification::GrantOthers => {
                 format!("{} this card's other abilities", verb("gains", "gain"))
+            }
+            Modification::GrantFlashback { cost } => {
+                format!("{} {}", verb("gains", "gain"), super::lent::flashback(cost))
+            }
+            Modification::SetName(name) => format!("{} named {name}", verb("is", "are")),
+            Modification::ControlBy(player) => {
+                return Said::Clause(self.clause(*player, ("gain", "gains"), |c| {
+                    format!("control of {}", c.objects(objects))
+                }));
+            }
+            Modification::SetBasePower(power) => {
+                format!("{} {}", verb("has", "have"), self.base_power(*power))
             }
             Modification::Lend(lent) => format!("{} {}", verb("has", "have"), self.lent(lent)),
             Modification::ModifyPt(p, t) => format!("{} {}", verb("gets", "get"), pt_change(p, t)),

@@ -550,6 +550,7 @@ fn discards_of<L: Layout>(
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::SacrificeChosen { .. }
         | Effect::ChooseAtRandom(_)
+        | Effect::ChooseFor(_)
         | Effect::LookAt { .. }
         | Effect::ChooseValue { .. }
         | Effect::Counter(_)

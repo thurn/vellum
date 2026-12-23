@@ -1,8 +1,9 @@
-//! Whether a cost has no mana, whether its parts and terms go with its mana, and whether a rule
-//! change is one a definition may hold.
+//! Whether a cost has no mana, whether its parts and terms go with its mana, whether an optional
+//! payment or ward can ask for it, and whether a rule change is one a definition may hold.
 
 use super::{Checked, Malformed};
-use crate::cost::{Chosen, CostPart, Measure};
+use crate::cost::{Chosen, CostAction, CostPart, Measure};
+use crate::ids::Zone;
 use crate::{CastTerms, Cost, Face, ManaCost};
 
 /// Whether a cost asks for no mana. [`crate::ManaCost::is_zero`] is not for a `const fn`.
@@ -107,4 +108,73 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
     } else {
         true
     }
+}
+
+/// Whether an [`crate::Effect::MayPay`] offers a cost the engine can ask for as it resolves
+/// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana,
+/// N of the payer's own counters with no mana, collecting evidence N with no mana, or tapping N
+/// permanents with no mana.
+pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
+    let no_mana = no_mana(cost);
+    match cost.parts() {
+        [] => Ok(()),
+        [CostPart::Life(n)] if *n > 0 && cost.mana.x == 0 => Ok(()),
+        [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
+        [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
+        [
+            CostPart::Chosen(
+                CostAction::Tap,
+                Chosen {
+                    zone: Zone::Battlefield,
+                    other: false,
+                    measure: Measure::Count(1..),
+                    ..
+                },
+            ),
+        ] if no_mana => Ok(()),
+        _ => Err(Malformed::MayPayCost),
+    }
+}
+
+/// Whether `ability` is ward with a cost its effect can ask for ([`Malformed::WardCost`]).
+pub(super) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
+    let is_ward = matches!(
+        ability.trigger(),
+        Some(crate::Trigger {
+            event: crate::TriggerEvent::BecomesTargetOfSpellOrAbility,
+            ..
+        })
+    );
+    let cost = ability.cost();
+    let no_mana = no_mana(cost);
+    is_ward
+        && cost.mana.x == 0
+        && match cost.parts() {
+            [] => !no_mana,
+            [CostPart::Life(n)] => *n > 0,
+            [
+                CostPart::Chosen(
+                    CostAction::Discard,
+                    Chosen {
+                        zone: Zone::Hand,
+                        other: false,
+                        measure: Measure::Count(1),
+                        ..
+                    },
+                ),
+            ] => no_mana,
+            [
+                CostPart::Chosen(
+                    CostAction::Sacrifice,
+                    Chosen {
+                        zone: Zone::Battlefield,
+                        other: false,
+                        measure: Measure::Count(n),
+                        ..
+                    },
+                ),
+            ] => no_mana && *n > 0,
+            // "Ward—Waterbend {4}".
+            _ => cost.waterbends().is_some(),
+        }
 }

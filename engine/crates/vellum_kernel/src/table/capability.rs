@@ -111,6 +111,11 @@ vellum_card::bit_kinds! {
         /// definition, so trigger matching looks at the exceptions of copies (`vellum_rules`'
         /// `trigger`).
         GivesTriggers = 14,
+        /// A card lends a permanent the triggered abilities of other cards
+        /// ([`vellum_card::Lends::ActivatedAndTriggered`]). Trigger matching then reads the lent
+        /// rows of the table of grants too, for every kind of event a card of the game listens to
+        /// ([`super::GameTable::listens_granted`]), since any card may lend.
+        LendsTriggers = 158,
         /// An ability copies its spell ([`Effect::CopySpell`] of [`Objects::This`]) or reads its
         /// mana value from the stack. A spell that leaves while such an ability waits or is on
         /// the stack keeps the information the ability uses
@@ -347,6 +352,9 @@ vellum_card::bit_kinds! {
         /// the resolution names ([`vellum_card::Filter::OneOf`]), so the interpreter reads those
         /// parts of a filter.
         SameName = 80,
+        /// A card sets the name of a permanent ([`vellum_card::Modification::SetName`]), so reading
+        /// a permanent's name looks for such an ability ([`crate::State::name_set`]).
+        SetsNames = 157,
         /// A card asks whether a player has cast a spell this game, as Once Upon a Time's "If this
         /// spell is the first spell you've cast this game", so the Trackers store keeps a flag of
         /// each player's that the turn does not clear ([`crate::trackers::GameFlag`]).

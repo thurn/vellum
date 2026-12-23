@@ -124,6 +124,8 @@ fn numbers() {
         (Capability::UntilAnotherExiled, 150),
         (Capability::NonlandLeft, 153),
         (Capability::SpellsWarped, 154),
+        (Capability::SetsNames, 157),
+        (Capability::LendsTriggers, 158),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
@@ -222,6 +224,7 @@ fn numbers() {
             },
             48,
         ),
+        (Memo::LastChosenBy(link), 49),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

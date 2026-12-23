@@ -8,6 +8,20 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
+    /// "For each charge counter on this artifact", as mana is counted by counters: "Add {C}
+    /// for each charge counter on this artifact" (Everflowing Chalice).
+    pub(in crate::render) fn for_each_counter(
+        &mut self,
+        on: Objects,
+        counter: crate::CounterKind,
+    ) -> String {
+        format!(
+            "for each {} counter on {}",
+            counter.name(),
+            self.each_of(on)
+        )
+    }
+
     /// One of the objects counted, without its article: "creature you control".
     pub(in crate::render) fn one_of_counted(&mut self, objects: Objects) -> String {
         match objects {

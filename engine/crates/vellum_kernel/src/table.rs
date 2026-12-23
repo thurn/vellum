@@ -408,7 +408,11 @@ impl GameTable {
                     .filter(|l| !l.zones.without(ZoneSet::BATTLEFIELD).is_empty()),
             );
         }
-        let (here, away, granted) = (here.finish(), away.finish(), granted.finish());
+        let (here, away, mut granted) = (here.finish(), away.finish(), granted.finish());
+        // Any card of the game may lend a permanent its triggered abilities.
+        if capabilities.contains(Capability::LendsTriggers) {
+            granted.all |= here.all;
+        }
         let listens_granted = granted.all;
         let zones_away = away.zones.iter().fold(ZoneSet::NONE, |a, &b| a.union(b));
         let listens_away = away.all | given | granted.all;

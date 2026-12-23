@@ -1,5 +1,5 @@
 //! The ways to cast a card from a graveyard that an effect grants it: escape, retrace and
-//! mayhem.
+//! mayhem. Granted flashback is a casting permission instead ([`flashback::granted_cost`]).
 //!
 //! Implements: none. Reads what effects grant for the casting permissions of its parent module.
 
@@ -9,6 +9,7 @@ use vellum_kernel::reference::Graveyard;
 
 use crate::bitboard::Bitboard;
 use crate::ids::Seat;
+use crate::keywords::flashback;
 use crate::layout::Layout;
 use crate::state::{State, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
@@ -74,8 +75,8 @@ fn mayhem_is_open<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, slot: L:
         })
 }
 
-/// The cards in `player`'s graveyard that an effect gives escape, retrace or mayhem they may
-/// use.
+/// The cards in `player`'s graveyard that an effect gives escape, retrace or flashback, or
+/// mayhem they may use.
 #[cold]
 #[inline(never)]
 pub(super) fn sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
@@ -83,6 +84,7 @@ pub(super) fn sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> B
         [Granted::Escape, Granted::Retrace, Granted::Mayhem]
             .into_iter()
             .any(|granted| has(s, t, player, slot, granted))
+            || flashback::granted_cost(s, t, player, slot).is_some()
     })
 }
 

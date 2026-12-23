@@ -87,6 +87,7 @@ impl Effect {
             | Effect::ChangeText { .. }
             | Effect::Choose { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseFor(_)
             | Effect::ChooseCards { .. }
             | Effect::ChooseValue { .. }
             | Effect::ControlPlayer(..)

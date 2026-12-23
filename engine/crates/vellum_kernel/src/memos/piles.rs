@@ -36,6 +36,7 @@ impl<L: Layout> State<L> {
                 Memo::Paid(_)
                 | Memo::X(_)
                 | Memo::ExiledWith(_)
+                | Memo::LastChosenBy(_)
                 | Memo::ExiledUntil(_)
                 | Memo::Chosen(_)
                 | Memo::Really(_)

@@ -114,7 +114,7 @@ pub(crate) fn begin_cast<L: Layout>(
     // a graveyard (see CR 702.81a, see CR 118.9a), so a flashback permission the card also has does
     // nothing to it.
     let permission = if resolving.is_none() && !own_cost {
-        start::permission(s, player, slot, face)
+        start::permission(s, t, player, slot, face)
     } else {
         None
     };
@@ -135,6 +135,7 @@ pub(crate) fn begin_cast<L: Layout>(
         && t.can(Capability::CastsFromGraveyard);
     if cfg!(debug_assertions) {
         hit_graveyard_cast_coverage(s, t, slot, face, costs, from, escaped);
+        flashback::hit_granted(s, t, slot, permission);
     }
     // CR 702.37c: "Put it onto the stack (as a face-down spell with the same characteristics)".
     // CR 708.4: "Objects that are cast face down are turned face down before they are put

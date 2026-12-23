@@ -4,16 +4,15 @@
 use super::super::Ctx;
 use super::super::filters::zone_name;
 use crate::ids::Zone;
-use crate::trigger::{Subject, TriggerEvent};
+use crate::trigger::TriggerEvent;
 
 impl Ctx {
     /// The object of the trigger, where it went: "that card from your graveyard".
     pub(super) fn triggered_on_in(&self, zone: Zone) -> String {
-        // "When this creature dies, put it on the bottom of its owner's library."
+        // "When this creature dies, put it on the bottom of its owner's library", and "whenever
+        // another nontoken creature dies, you may exile it": the card it became.
         if zone == Zone::Graveyard
-            && self.trigger.is_some_and(|trigger| {
-                trigger.event == TriggerEvent::Dies && matches!(trigger.subject, Subject::This)
-            })
+            && (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::Dies)
         {
             return "it".to_owned();
         }

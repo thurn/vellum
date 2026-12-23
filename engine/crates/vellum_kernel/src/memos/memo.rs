@@ -308,6 +308,10 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     ModeChosen { ability: u8, mode: ModeIx },
+    /// The card in exile is the last one chosen for the object the link names
+    /// ([`vellum_card::Effect::ChooseFor`]), whose "last chosen card" it is while both stay
+    /// where they are. An object has one such card ([`State::choose_last`]).
+    LastChosenBy(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -317,7 +321,7 @@ impl<L: Layout> Memo<L> {
         match self {
             Memo::Paid(paid) => Kinds::paid(paid),
             Memo::X(_) | Memo::Kicked(_) | Memo::Devoured(_) => Kinds::X,
-            Memo::ExiledWith(_) => Kinds::EXILED_WITH,
+            Memo::ExiledWith(_) | Memo::LastChosenBy(_) => Kinds::EXILED_WITH,
             Memo::ExiledUntil(_) => Kinds::EXILED_UNTIL,
             Memo::Chosen(_) | Memo::ModeChosen { .. } => Kinds::CHOSEN,
             Memo::Really(_) => Kinds::REALLY,
@@ -393,7 +397,10 @@ impl<L: Layout> Memo<L> {
             | Memo::ReducedWith(_)
             | Memo::Holds(_)
             | Memo::TributePaid => Zone::Battlefield,
-            Memo::ExiledWith(_) | Memo::ExiledUntil(_) | Memo::ExiledFromPileOf(_) => Zone::Exile,
+            Memo::ExiledWith(_)
+            | Memo::LastChosenBy(_)
+            | Memo::ExiledUntil(_)
+            | Memo::ExiledFromPileOf(_) => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
             Memo::DiscardedOn { .. } => Zone::Graveyard,
             Memo::Modes(_) | Memo::ColorsSpent(_) | Memo::Spliced(_) => Zone::Stack,
@@ -440,6 +447,7 @@ impl<L: Layout> Memo<L> {
             Memo::Marks(marks) => marks.intersects(ObjectMarks::LAYER_INPUTS),
             Memo::X(_)
             | Memo::ExiledWith(_)
+            | Memo::LastChosenBy(_)
             | Memo::ExiledUntil(_)
             | Memo::Chosen(_)
             | Memo::Really(_)
@@ -529,6 +537,7 @@ impl<L: Layout> Memo<L> {
             | Memo::TributePaid => None,
             Memo::Prepared(copy) => copy,
             Memo::ExiledWith(link)
+            | Memo::LastChosenBy(link)
             | Memo::PutOntoBattlefieldWith(link)
             | Memo::ExiledUntil(link)
             | Memo::ExiledFromPileOf(link)
@@ -562,6 +571,7 @@ impl<L: Layout> Memo<L> {
             // as a token, ceased to exist: an ability of it may still be on the stack
             // (see CR 113.7a).
             Memo::ExiledWith(_)
+            | Memo::LastChosenBy(_)
             | Memo::PutOntoBattlefieldWith(_)
             | Memo::Convoked(_)
             | Memo::Really(_)
@@ -616,6 +626,7 @@ impl<L: Layout> Memo<L> {
             Memo::Paid(paid) => Memo::Paid(paid),
             Memo::X(x) => Memo::X(number(x)),
             Memo::ExiledWith(link) => Memo::ExiledWith(link.relayout()),
+            Memo::LastChosenBy(link) => Memo::LastChosenBy(link.relayout()),
             Memo::ExiledUntil(by) => Memo::ExiledUntil(by.relayout()),
             Memo::Chosen(value) => Memo::Chosen(value.relayout()),
             Memo::Really(card) => Memo::Really(crate::relayout::card(card)),

@@ -168,9 +168,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::SacrificeChosen { .. } | Effect::KeepByPowerSacrificeRest { .. } | Effect::KeepByTypeSacrificeRest { .. } => {
             sacrifice::neighbours(*effect, &mut add);
         }
-        Effect::ChooseAtRandom(among) => {
-            objects_of(among, Effect::ChooseAtRandom, &mut add);
-        }
+        Effect::ChooseFor(o) => objects_of(o, Effect::ChooseFor, &mut add),
+        Effect::ChooseAtRandom(o) => objects_of(o, Effect::ChooseAtRandom, &mut add),
         Effect::ExchangeLife { with } => modify::exchange_life(with, &mut add),
         Effect::LookAt { player, cards } => {
             for (name, player) in chooser(player) {

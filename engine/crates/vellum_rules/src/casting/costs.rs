@@ -498,7 +498,7 @@ pub fn cost_from_exile<L: Layout>(
         return None;
     }
     let printed = face.cost.map_generic(u64::from);
-    let base = if let Some(permit) = super::start::permission(s, player, slot, FaceIx::FRONT) {
+    let base = if let Some(permit) = super::start::permission(s, t, player, slot, FaceIx::FRONT) {
         let terms = permit.terms;
         if terms.status != PermitStatus::None {
             return None;

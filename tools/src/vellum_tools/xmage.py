@@ -239,13 +239,9 @@ class Exporter:
         self.arrange()
         raw = cast(list[Json], self.entry["trace"])
         trace = [Position.of(t) for t in raw]
-        for before, after in zip(trace, trace[1:]):
-            if before.turn == after.turn and ORDER.index(after.step) < ORDER.index(
-                before.step
-            ):
-                # XMage addresses commands by turn and step, so a repeated phase cannot be
-                # distinguished from its earlier occurrence.
-                raise Unsupported("a repeated phase in the same turn")
+        for name in sorted({name for p in trace for _, name in p.renamed}):
+            self.emit(f"nameSetByEffect({java_string(name)});")
+        xmage_guards.refuse_repeated_phase(trace)
         if (
             trace
             and trace[0].stack

@@ -70,6 +70,11 @@ fn match_states_out_of_line<L: Layout>(s: &mut State<L>, t: &GameTable) -> Resul
             none_would_trigger(s, t);
         }
     }
+    if t.can(Capability::LendsTriggers) {
+        for (of, trigger) in super::other_zones::lent(s, t, kind)? {
+            state_trigger_of(s, t, of, &trigger, None)?;
+        }
+    }
     if t.listens_away().hears(kind) {
         for &slot in s.in_game_order(t, away(s, t))?.iter() {
             let zone = s.object(slot).zone();

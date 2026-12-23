@@ -119,8 +119,8 @@ def printed_flashback(ex: Exporter, action: Json, p: Position) -> None:
 
 
 def flashback(ex: Exporter, action: Json, p: Position, face: str) -> None:
-    """Casts a card with flashback for its mana cost (Snapcaster Mage) from its owner's
-    graveyard, which XMage activates as the card's "Flashback {cost}" ability. A split card's
+    """Casts a card with flashback for its mana cost (Snapcaster Mage), or for the cost the
+    effect that granted it says (Iroh, Grand Lotus's Lesson cards), from its owner's graveyard, which XMage activates as the card's "Flashback {cost}" ability. A split card's
     `face` is the half cast, whose own cost names the ability. Its targets follow in the
     target queue. Onto a stack, it is unsupported: the ability that granted flashback
     resolved in the same Vellum action as what put it there, where XMage's commands resolve
@@ -131,7 +131,8 @@ def flashback(ex: Exporter, action: Json, p: Position, face: str) -> None:
         raise Unsupported(f"flashback of {card} with a casting option")
     if p.stack:
         raise Unsupported(f"flashback of {card} onto a stack")
-    text = java_string(f"Flashback {ex.faces.mana_cost[face]}")
+    cost = p.flashback_costs.get(card, ex.faces.mana_cost[face])
+    text = java_string(f"Flashback {cost}")
     ex.prepare(who, p, starts=True)
     ex.pay(who, p, None)
     ex.emit(f"activateAbility({ex.at(p)}, {who}, {text});")

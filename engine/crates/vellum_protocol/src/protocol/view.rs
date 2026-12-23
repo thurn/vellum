@@ -444,7 +444,7 @@ pub struct ObjectView {
     /// toughness. The plaque compares `pt` with those numbers before counters and other effects.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_pt: Option<[i8; 2]>,
-    /// The name a copy effect's exception gives, which the title shows instead of `name`'s.
+    /// The name a copy's exception or an effect gives, which the title shows, not `name`'s.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_name: Option<String>,
     /// On the battlefield: the keyword abilities it has after continuous effects, printed and

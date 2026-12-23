@@ -1,6 +1,6 @@
 //! Object selection by [`vellum_card::Effect::Choose`] and [`vellum_card::Effect::ChooseAtRandom`].
 //! These instructions find the candidates and pass the selected object to the next instruction
-//! in an [`Outcome`]. Player choices are asked through [`super::choices`].
+//! in an [`Outcome`], and [`vellum_card::Effect::ChooseFor`] has the source remember it. Player choices are asked through [`super::choices`].
 //!
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
@@ -14,6 +14,7 @@ use crate::interpret::choices::{hidden_pick, may_pick, pick};
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::Event;
+use crate::state::Zone;
 
 /// [`vellum_card::Effect::Choose`] asks the player to pick an object while applying the effect
 /// (see [CR 608.2d]): "the player announces these while applying the effect." An ordinary
@@ -137,4 +138,32 @@ pub(super) fn at_random_instruction<L: Layout>(
     let chosen = crate::chance::pick_at_random(game.state, game.table, game.sink, candidates)?;
     let chosen = crate::zones::tokens::stack::split_one(game.state, game.sink, chosen)?;
     Ok(Outcome::acted_on(run.state(), Bitboard::single(chosen)))
+}
+
+/// [`vellum_card::Effect::ChooseFor`] makes the card `card` names the last one chosen for the
+/// object the ability is on ([`vellum_kernel::State::choose_last`]), which another ability of
+/// that object reads (see [CR 607.2d]): "The second ability refers only to a choice made as a
+/// result of the first ability." A source that has left its zone since is gone, so nothing can
+/// refer to the choice, and a card that is no longer in exile is no longer a card exiled with
+/// it. The outcome is the card.
+///
+/// [CR 607.2d]: https://yawgatog.com/resources/magic-rules/#R6072d
+#[cold]
+#[inline(never)]
+pub(super) fn remember_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    card: Objects,
+) -> Result<Outcome<L>, Full> {
+    let Some(source) = run.resolution().needed_source() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let Some(card) = run.scene().objects(card).sole() else {
+        return Ok(Outcome::NOTHING);
+    };
+    let state = &mut *run.game().state;
+    if state.current(source).is_none() || state.object(card).zone() != Zone::Exile {
+        return Ok(Outcome::NOTHING);
+    }
+    state.choose_last(card, source)?;
+    Ok(Outcome::acted_on(run.state(), Bitboard::single(card)))
 }

@@ -7,6 +7,7 @@
 mod filtering;
 mod land_types;
 mod members;
+mod positions;
 mod reads;
 
 use vellum_kernel::derive::Rederive;
@@ -23,6 +24,7 @@ use crate::layout::Layout;
 use crate::state::{AbilityMask, Derived, GrantRow, GrantSource, LayerChange};
 use crate::table::GameTable;
 use filtering::{devotion, greatest_mana_value, passes};
+use positions::Positions;
 
 pub(crate) use filtering::filter_reads;
 pub(super) use members::{emblem_members, holds_after_layers, holds_from_base, static_members};
@@ -130,34 +132,6 @@ fn for_each_member<L: Layout>(
     Ok(())
 }
 
-/// A set of battlefield positions below [`Positions::MAX`], read lowest first.
-#[derive(Default)]
-struct Positions([u64; 4]);
-
-impl Positions {
-    const MAX: usize = 256;
-
-    fn insert(&mut self, i: usize) {
-        self.0[i >> 6] |= 1 << (i & 63);
-    }
-}
-
-impl Iterator for Positions {
-    type Item = usize;
-
-    #[inline]
-    fn next(&mut self) -> Option<usize> {
-        let (w, word) = self
-            .0
-            .iter_mut()
-            .enumerate()
-            .find(|(_, word)| **word != 0)?;
-        let bit = word.trailing_zeros() as usize;
-        *word &= *word - 1;
-        Some(w * 64 + bit)
-    }
-}
-
 /// Adds `row` to the table of grants, for an effect that grants an ability as its layer 6
 /// change applies, and gives its bit to each permanent in `members` (see [CR 613.1f]):
 /// "Layer 6: Ability-adding effects, keyword counters, ability-removing effects, and effects
@@ -242,6 +216,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::DefinedPower(_)
         | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
+        | LayerChange::SetBasePower(_)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
         | LayerChange::SetSubtype(_)
@@ -251,6 +226,7 @@ pub(super) fn settle<L: Layout>(
         | LayerChange::GrantRetrace
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
+        | LayerChange::GrantFlashback
         | LayerChange::AddEveryCreatureType
         | LayerChange::Lend { .. }) => Ok(change),
     }
@@ -316,6 +292,7 @@ fn read<L: Layout>(
         Modification::SetBasePt(power, toughness) => {
             LayerChange::SetBasePt(number(power)?, number(toughness)?)
         }
+        Modification::SetBasePower(power) => LayerChange::SetBasePower(number(power)?),
         // "Gets -X/-X" lowers by what the amount reads (see CR 613.4c).
         Modification::ModifyPtBy {
             power,
@@ -355,6 +332,9 @@ fn read<L: Layout>(
         | Modification::GrantRetrace
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
+        | Modification::GrantFlashback { .. }
+        | Modification::SetName(_)
+        | Modification::ControlBy(_)
         | Modification::AddEveryCreatureType
         | Modification::GrantOthers
         | Modification::Lend(_) => {
@@ -404,6 +384,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::DefinedPower(_)
         | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
+        | LayerChange::SetBasePower(_)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
         | LayerChange::Read { .. }
@@ -414,6 +395,7 @@ pub(super) fn apply<L: Layout>(
         | LayerChange::GrantRetrace
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
+        | LayerChange::GrantFlashback
         | LayerChange::AddEveryCreatureType
         | LayerChange::Lend { .. } => {}
     }
@@ -500,8 +482,11 @@ fn modify<L: Layout>(
         // effects, and effects that say an object can't have an ability are applied."
         LayerChange::AddKeywords(k) => d.keywords = d.keywords.union(k),
         LayerChange::AddProtection(colors) => d.protection = d.protection.union(colors),
-        // Escape (see CR 702.138a), retrace and mayhem work only from a graveyard.
-        LayerChange::GrantEscape | LayerChange::GrantRetrace | LayerChange::GrantMayhem => {}
+        // Escape (see CR 702.138a), retrace, mayhem and flashback work only from a graveyard.
+        LayerChange::GrantEscape
+        | LayerChange::GrantRetrace
+        | LayerChange::GrantMayhem
+        | LayerChange::GrantFlashback => {}
         LayerChange::Grant(..) | LayerChange::Lend { .. } => {
             unreachable!("applied by `apply_to_members`")
         }
@@ -527,7 +512,7 @@ fn modify<L: Layout>(
         }
         // CR 613.4a: "Layer 7a: Effects from characteristic-defining abilities that define
         // power and/or toughness are applied."
-        LayerChange::DefinedPower(power) => d.power = power,
+        LayerChange::DefinedPower(power) | LayerChange::SetBasePower(power) => d.power = power,
         // The same for a definition of the toughness alone: the power keeps its value.
         LayerChange::DefinedToughness(toughness) => d.toughness = toughness,
         // The same in layer 7a, and CR 613.4b: "Layer 7b: Effects that set power and/or

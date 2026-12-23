@@ -43,7 +43,7 @@ impl<L: Layout> Scene<'_, L> {
         // The partner its copiable values name.
         let (with, _) = s.copiable(source).shape(t).meld_pair()?;
         let named = s.permanents().slots().filter(|slot| {
-            slot != source && owns_and_controls(s, you, slot) && s.copiable(slot).name(t) == with
+            slot != source && owns_and_controls(s, you, slot) && s.has_name(t, slot, with)
         });
         let other = s.next_permanent(&mut s.permanents_in(self.passing(named, partner)))?;
         Some((source, other.slot()))

@@ -23,16 +23,6 @@ mod zones;
 pub(super) use aggregate::with_different;
 
 impl Ctx {
-    /// "For each charge counter on this artifact", as mana is counted by counters: "Add {C}
-    /// for each charge counter on this artifact" (Everflowing Chalice).
-    pub(super) fn for_each_counter(&mut self, on: Objects, counter: crate::CounterKind) -> String {
-        format!(
-            "for each {} counter on {}",
-            counter.name(),
-            self.each_of(on)
-        )
-    }
-
     /// The `n`th target: its phrase the first time it is said, `None` after.
     pub(super) fn target(&mut self, n: SpecIx) -> Option<String> {
         let spec = *self.targets.get(n.index())?;

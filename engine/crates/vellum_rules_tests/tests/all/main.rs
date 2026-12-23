@@ -143,6 +143,7 @@ mod from_among;
 mod game;
 mod game_locks;
 mod gift;
+mod granted_flashback;
 mod granted_keyed_costs;
 mod granted_triggers;
 mod granted_upkeep;

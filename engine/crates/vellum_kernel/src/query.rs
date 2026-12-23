@@ -23,6 +23,7 @@ use crate::state::{StackEntry, State};
 use crate::table::{Capability, GameTable};
 
 pub(crate) mod defined_power;
+mod names;
 pub mod zone_characteristics;
 
 pub use crate::copiable::{Copiable, DefinitionKey};
@@ -101,11 +102,14 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// The name among the copiable values of the permanent in `slot` ([`Copiable::name`]): its
-    /// face's, which only a copy effect's exception changes, so an object with no copy effect
-    /// costs one test more than its face.
+    /// The name of the permanent in `slot`: the one an effect sets ([`State::name_set`]), or else
+    /// the one among its copiable values ([`Copiable::name`]), which is its face's unless a copy
+    /// effect's exception changes it. A game with neither costs two tests more than its face.
     #[inline]
     pub fn permanent_name(&self, t: &GameTable, slot: L::Slot) -> &'static str {
+        if let Some(set) = self.name_set(t, slot) {
+            return set;
+        }
         let o = self.object(slot);
         if o.flags.has(Flag::Copy) {
             self.copiable(slot).name(t)
@@ -114,9 +118,13 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Whether the object in `slot` has the card name `name` (from its copiable values).
+    /// Whether the object in `slot` has the card name `name`: the one a continuous effect sets
+    /// ([`State::name_set`]), or else one of its copiable values.
     #[inline]
     pub fn has_name(&self, t: &GameTable, slot: L::Slot, name: &str) -> bool {
+        if let Some(set) = self.name_set(t, slot) {
+            return set == name;
+        }
         let o = self.object(slot);
         if o.on_battlefield() && !o.flags.has(Flag::Copy) {
             t.def(o.card).face_name(o.face) == name

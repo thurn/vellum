@@ -12,7 +12,11 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         Effect::If { then, .. } => subject_of(then),
         Effect::Repeat { body, .. } => subject_of(body),
         Effect::SearchZones { searcher, .. } => Some(searcher),
-        Effect::RollDie(crate::Roll { player, .. }) => Some(*player),
+        Effect::RollDie(crate::Roll { player, .. })
+        | Effect::Modify {
+            modifications: &[crate::Modification::ControlBy(player)],
+            ..
+        } => Some(*player),
         Effect::KeepByPowerSacrificeRest { players, .. }
         | Effect::KeepByTypeSacrificeRest { players, .. } => Some(players),
         Effect::Choose { player, .. }
@@ -79,6 +83,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
         | Effect::ChooseAtRandom(_)
+        | Effect::ChooseFor(_)
         | Effect::Counter(_)
         | Effect::CopySpell { .. }
         | Effect::CounterInto { .. }

@@ -86,7 +86,7 @@ pub(super) fn cast<L: Layout>(
     if zone == Zone::Exile
         && !def
             .face_ixs()
-            .any(|face| start::permission(s, player, slot, face).is_some())
+            .any(|face| start::permission(s, t, player, slot, face).is_some())
         && super::super::exiled::permission(s, t, player, slot).is_none()
     {
         return Ok(Some(Refusal::Timing { by: None }));
@@ -116,7 +116,7 @@ pub(super) fn cast<L: Layout>(
             continue;
         }
         let ways = if ways.on_adventure && f == FaceIx::BACK {
-            ways.back(s, player, slot)
+            ways.back(s, t, player, slot)
         } else {
             ways
         };
@@ -292,7 +292,7 @@ fn foretold_refusal<L: Layout, const TARGETS: bool>(
 ) -> Option<Refusal<L>> {
     let player = now.player;
     let mut most = Some(Refusal::Timing { by: None });
-    if !start::foretold(s, player, slot, f) {
+    if !start::foretold(s, t, player, slot, f) {
         return most;
     }
     for costs in foretold_sets(face, |condition| {

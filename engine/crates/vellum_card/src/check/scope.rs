@@ -193,15 +193,12 @@ impl Scope<'_> {
             {
                 return Err(Malformed::OffBattlefieldSelfStatic);
             }
-            // An ability lost by its place on the face is checked against the face.
+            // An ability lost by its place on the face, and a name set, are checked against the
+            // face and the layer.
             let checked = if let Modification::LoseAbility(ability) = modification {
-                if matches!(layer.affected, Objects::This)
-                    && ability.index() < self.face.abilities.len()
-                {
-                    Ok(())
-                } else {
-                    Err(Malformed::Lost)
-                }
+                self.loses(layer, *ability)
+            } else if let Modification::SetName(name) = modification {
+                super::modifications::names(layer, name)
             } else {
                 self.modification(modification)
             };

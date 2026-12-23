@@ -15,7 +15,7 @@ use vellum_messages::{Arg, Msg};
 use crate::script::Subject;
 
 use super::ObjectId;
-use super::costs::{casting_options, cost_text, for_life, option_cost};
+use super::costs::{casting_options, cost_text, for_life, granted_flashback, option_cost};
 use super::{
     Candidate, CandidateView, CastingCost, CastingName, HandKeyword, Side, ability_order,
     face_name, name, side,
@@ -632,18 +632,14 @@ fn cast_candidate<L: Layout>(
     } else if let Some(card) = obs.card(slot) {
         let face = t.def(card).face(face);
         let options = costs.paid(face, t.keyed_grants());
-        // A flashback permission refers to this incarnation of the card. Escape uses
-        // its own cost instead even when a flashback permission also exists.
-        let flashback = !costs.pays_escape(face)
-            && obs.cast_permissions().any(|p| {
-                p.card.slot == slot && p.terms.player == obs.viewer() && p.terms.is_flashback()
-            });
-        if flashback {
+        let flashback = granted_flashback(t, obs, slot, face, costs);
+        if let Some(cost) = flashback {
             casting_costs.push(CastingCost {
                 kind: CastingName::Flashback,
-                mana: mana_text(face.cost),
+                mana: mana_text(cost),
             });
         }
+        let flashback = flashback.is_some();
         let options = options.inspect(|&option| {
             casting_costs.push(option_cost(option));
         });

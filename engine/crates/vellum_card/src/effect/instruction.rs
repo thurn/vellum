@@ -96,11 +96,11 @@ pub enum Effect {
         kind: ChosenKind,
         among: Option<&'static Filter>,
     },
-    /// One object chosen uniformly at random among `[objects]` as the instruction is reached,
-    /// which the instruction after acts on as [`Objects::Those`]: "a creature card at random
-    /// from your graveyard". With none to choose among, nothing is chosen
-    /// ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)).
+    /// One of `[objects]`, chosen uniformly at random, for the next instruction to act on as
+    /// [`Objects::Those`]: "a creature card at random from your graveyard" (see CR 609.3).
     ChooseAtRandom(Objects),
+    /// Makes [`Objects`] the source's "last chosen card" ([`crate::LentFrom::LastChosen`]).
+    ChooseFor(Objects),
     /// "[Player] looks at [cards]", cards of a hidden zone
     /// ([CR 400.2](https://yawgatog.com/resources/magic-rules/#R4002)): "Hidden zones are
     /// zones in which not all players can be expected to see the cards' faces." The player

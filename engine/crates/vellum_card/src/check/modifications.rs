@@ -1,7 +1,7 @@
 //! What the card table refuses of a continuous effect's modifications: those of a resolving
 //! effect, and those every continuous effect checks.
 
-use super::{Checked, Malformed, Scope, both};
+use super::{Checked, LayerSpec, Malformed, Scope, both};
 use crate::Keywords;
 use crate::continuous::{
     BlockedBy, Governed, MODIFY_PARTS, ManaChange, Modification, RuleChange, SpellCost, When,
@@ -206,6 +206,8 @@ impl Scope<'_> {
                         Err(Malformed::Lost)
                     }
                 }
+                // The player who gains control is named as the effect begins.
+                Modification::ControlBy(player) => self.players(player),
                 Modification::Control
                 | Modification::AddTypes(_)
                 | Modification::AddSupertypes(_)
@@ -231,6 +233,9 @@ impl Scope<'_> {
                 | Modification::GrantRetrace
                 | Modification::GrantMayhem
                 | Modification::AddEveryBasicLandType
+                | Modification::GrantFlashback { .. }
+                | Modification::SetName(_)
+                | Modification::SetBasePower(_)
                 | Modification::AddEveryCreatureType
                 | Modification::Lend(_) => self.modification(&modifications[i]),
             };
@@ -268,6 +273,11 @@ impl Scope<'_> {
             | Modification::ModifyPtBy {
                 power, toughness, ..
             } => both(self.amount(power), self.amount(toughness)),
+            Modification::SetBasePower(power) => self.amount(power),
+            // Only a resolving effect names the player who gains control, and only a static
+            // ability sets a name: [`Scope::resolved_modifications`] and [`Scope::layer`] admit
+            // each where it belongs.
+            Modification::ControlBy(_) | Modification::SetName(_) => Err(Malformed::NameOrControl),
             // A resolving effect names an ability of its own permanent's face only of that
             // permanent (`resolved_modifications`).
             Modification::LoseAbility(_) => Err(Malformed::Lost),
@@ -280,6 +290,7 @@ impl Scope<'_> {
                 crate::LentFrom::ExiledWithThis(filter) | crate::LentFrom::Graveyards(filter) => {
                     self.filter(filter)
                 }
+                crate::LentFrom::LastChosen => Ok(()),
             },
             Modification::Control
             | Modification::AddTypes(_)
@@ -311,8 +322,35 @@ impl Scope<'_> {
             | Modification::GrantRetrace
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
+            | Modification::GrantFlashback { .. }
             | Modification::AddEveryCreatureType => Ok(()),
             Modification::Chosen { .. } => Err(Malformed::ChosenColor),
+        }
+    }
+}
+
+/// Whether a static ability may set the name `name`. The state reads a name through the
+/// permanents themselves ([`Modification::SetName`]), so one ability says it of its own
+/// permanent or of what it is attached to, always.
+pub(super) const fn names(layer: &LayerSpec, name: &str) -> Checked {
+    if matches!(layer.affected, Objects::This | Objects::AttachedTo)
+        && layer.condition.is_none()
+        && !name.is_empty()
+    {
+        Ok(())
+    } else {
+        Err(Malformed::NameOrControl)
+    }
+}
+
+impl Scope<'_> {
+    /// Whether a static ability may say its permanent loses `ability`: only of itself, and only
+    /// an ability its own face has.
+    pub(super) const fn loses(self, layer: &LayerSpec, ability: crate::AbilityIx) -> Checked {
+        if matches!(layer.affected, Objects::This) && ability.index() < self.face.abilities.len() {
+            Ok(())
+        } else {
+            Err(Malformed::Lost)
         }
     }
 }

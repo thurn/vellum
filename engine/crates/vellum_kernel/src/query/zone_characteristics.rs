@@ -28,8 +28,8 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    Colors, Condition, FaceIx, Filter, Layer, LayerSpec, Modification, Objects, Players, Subtype,
-    Supertypes, Types, Words, Zone,
+    Colors, Condition, FaceIx, Filter, FlashbackCost, Layer, LayerSpec, Modification, Objects,
+    Players, Subtype, Supertypes, Types, Words, Zone,
 };
 
 use crate::chosen::ChosenValue;
@@ -207,11 +207,14 @@ impl<L: Layout> State<L> {
                 record(None, Some(Layer::Color), so_far);
                 colors_pending = false;
             }
-            // Escape, retrace and mayhem are abilities, read by `escape_from`, `retrace_from`
-            // and `mayhem_from`: no characteristic here.
+            // Escape, retrace, mayhem and flashback are abilities, read by `escape_from`,
+            // `retrace_from`, `mayhem_from` and `flashback_from`: no characteristic here.
             if matches!(
                 change,
-                LayerChange::GrantEscape | LayerChange::GrantRetrace | LayerChange::GrantMayhem
+                LayerChange::GrantEscape
+                    | LayerChange::GrantRetrace
+                    | LayerChange::GrantMayhem
+                    | LayerChange::GrantFlashback
             ) {
                 continue;
             }
@@ -352,7 +355,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn escape_from(&self, t: &GameTable, card: CardIn<Graveyard, L>) -> Option<Reach<L>> {
-        self.granted_from(t, card.slot(), Modification::GrantEscape)
+        self.granted_from(t, card.slot(), |m| m == Modification::GrantEscape)
     }
 
     /// The first effect that gives this graveyard card retrace now (see [CR 702.81a]): "Retrace is a
@@ -367,7 +370,7 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn retrace_from(&self, t: &GameTable, card: CardIn<Graveyard, L>) -> Option<Reach<L>> {
-        self.granted_from(t, card.slot(), Modification::GrantRetrace)
+        self.granted_from(t, card.slot(), |m| m == Modification::GrantRetrace)
     }
 
     /// The first effect that gives this graveyard card mayhem now, for a mayhem cost equal to
@@ -377,11 +380,34 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     pub fn mayhem_from(&self, t: &GameTable, card: CardIn<Graveyard, L>) -> Option<Reach<L>> {
-        self.granted_from(t, card.slot(), Modification::GrantMayhem)
+        self.granted_from(t, card.slot(), |m| m == Modification::GrantMayhem)
     }
 
-    /// The first effect that grants the card in `slot` the ability `granted` says (escape,
-    /// retrace or mayhem) now. The part's modification is compared as printed, before anything is
+    /// The first effect that gives this graveyard card flashback now, and the flashback cost
+    /// (see [CR 702.34a]): "It represents two static abilities: one that functions while the card
+    /// is in a player’s graveyard and another that functions while the card is on the stack."
+    /// Read as [`State::retrace_from`] is, with the effect's condition, as Iroh, Grand Lotus's
+    /// "During your turn", read now.
+    ///
+    /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
+    #[cold]
+    #[inline(never)]
+    pub fn flashback_from(
+        &self,
+        t: &GameTable,
+        card: CardIn<Graveyard, L>,
+    ) -> Option<(Reach<L>, FlashbackCost)> {
+        let grants = |m| matches!(m, Modification::GrantFlashback { .. });
+        let reach = self.granted_from(t, card.slot(), grants)?;
+        let part = self.reach_spec(t, reach).modifications[usize::from(reach.part)];
+        let Modification::GrantFlashback { cost } = part else {
+            unreachable!("the part that grants flashback");
+        };
+        Some((reach, cost))
+    }
+
+    /// The first effect that grants the card in `slot` the ability `granted` accepts (escape,
+    /// retrace, mayhem or flashback) now. The part's modification is tested as printed, before anything is
     /// resolved, so a game with effects of other kinds reads little. The effect's condition,
     /// the only kind the card table admits on such an effect, asks whose turn it is, of the
     /// controller of the effect's source (see [CR 109.5]): "For a static ability, this is the
@@ -392,12 +418,12 @@ impl<L: Layout> State<L> {
         &self,
         t: &GameTable,
         slot: L::Slot,
-        granted: Modification,
+        granted: impl Fn(Modification) -> bool,
     ) -> Option<Reach<L>> {
         let mut so_far = None;
         self.elsewhere.iter().copied().find(|&reach| {
             let spec = self.reach_spec(t, reach);
-            if spec.modifications[usize::from(reach.part)] != granted {
+            if !granted(spec.modifications[usize::from(reach.part)]) {
                 return false;
             }
             let you = self.controller(reach.source);
@@ -544,6 +570,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::DefinedPower(_)
         | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
+        | LayerChange::SetBasePower(_)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
         | LayerChange::Read { .. }
@@ -552,6 +579,7 @@ fn apply(t: &GameTable, so_far: &mut SoFar, change: LayerChange) {
         | LayerChange::GrantEscape
         | LayerChange::GrantRetrace
         | LayerChange::GrantMayhem
+        | LayerChange::GrantFlashback
         | LayerChange::Lend { .. } => {
             unreachable!("the card table admits only changes of types, colors and keywords here")
         }
@@ -575,6 +603,7 @@ pub fn reaches<L: Layout>(change: LayerChange<L>) -> bool {
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
             | LayerChange::GrantMayhem
+            | LayerChange::GrantFlashback
             | LayerChange::AddEveryCreatureType
     )
 }

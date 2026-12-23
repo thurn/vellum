@@ -18,7 +18,7 @@ use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
 use crate::replacement::event::{EventKind, Reason};
 use crate::state::{AbilityMask, AbilityRef, Flag, State, TriggeredAbility, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 use vellum_card::PlayerDesignation;
 use vellum_kernel::listener;
 
@@ -129,7 +129,7 @@ pub(super) fn match_granted<L: Layout>(
         }
     }
     if listening == 0 {
-        return Ok(());
+        return match_lent(s, t, k, visit);
     }
     for i in 0..s.battlefield().len() {
         let slot = s.battlefield()[i];
@@ -144,6 +144,72 @@ pub(super) fn match_granted<L: Layout>(
             let ability = TriggeredAbility::of(FaceAbility::Grant(index));
             let of = of_permanent(s, slot, row.card, face, ability);
             visit(s, l.trigger, of, Some(s.grant_words(row)))?;
+        }
+    }
+    match_lent(s, t, k, visit)
+}
+
+/// A triggered ability a permanent is lent, and its trigger ([`lent`]).
+type LentTrigger<L> = (AbilityRef<L, TriggeredAbility>, Trigger);
+
+/// The triggered abilities of kind `k` that lending effects give the permanents on the
+/// battlefield ([`State::lends_triggers`]), as abilities of those permanents: Koh, the Face
+/// Stealer "has all activated and triggered abilities of the last chosen card". They come in the
+/// order [`State::abilities`] lists them for each permanent, after those that
+/// [`match_granted`] visits. The ability is named by its card, face and place, as one of a card
+/// under a merged permanent is, and its source is the permanent (see [CR 201.5]): "Text that
+/// refers to the object it’s on by name means just that particular object".
+///
+/// Out of line: only a game with a card that lends triggered abilities looks
+/// ([`Capability::LendsTriggers`]).
+///
+/// [CR 201.5]: https://yawgatog.com/resources/magic-rules/#R2015
+#[cold]
+#[inline(never)]
+pub(super) fn lent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    k: EventKind,
+) -> Result<Vec<LentTrigger<L>>, Full> {
+    let mut found = Vec::new();
+    let rows: Vec<_> = (s.grant_rows().iter().enumerate())
+        .map(|(i, &row)| (i, s.lends_triggers(t, row)))
+        .filter(|(_, donors)| !donors.is_empty())
+        .collect();
+    if rows.is_empty() {
+        return Ok(found);
+    }
+    for (i, &slot) in s.battlefield().iter().enumerate() {
+        let granted = s.layer_results()[i].granted;
+        for &(row, donors) in rows.iter().filter(|&&(row, _)| granted.has_row(row)) {
+            debug_assert!(row < L::AbilityMask::WIDTH);
+            for &donor in s.in_game_order(t, donors)?.iter() {
+                let (card, face) = s.definition(donor).record(t);
+                for l in t.listeners(card, face, k) {
+                    let ability = TriggeredAbility::own(l.ability);
+                    found.push((of_permanent(s, slot, card, face, ability), *l.trigger));
+                }
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// Visits the triggered abilities of kind `k` that lending effects give ([`lent`]).
+fn match_lent<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    k: EventKind,
+    visit: &mut impl FnMut(
+        &mut State<L>,
+        &Trigger,
+        AbilityRef<L, TriggeredAbility>,
+        Option<Words>,
+    ) -> Result<(), Full>,
+) -> Result<(), Full> {
+    if t.can(Capability::LendsTriggers) {
+        for (of, trigger) in lent(s, t, k)? {
+            visit(s, &trigger, of, Some(Words::NONE))?;
         }
     }
     Ok(())
@@ -180,7 +246,13 @@ pub(super) fn look_back_granted<L: Layout>(
                 listening |= 1 << i;
             }
         }
-        if listening == 0 {
+        let mut lending = Vec::new();
+        if t.can(Capability::LendsTriggers) {
+            for kind in look_back_kinds(to, reason) {
+                lending.extend(lent(s, t, kind)?);
+            }
+        }
+        if listening == 0 && lending.is_empty() {
             continue;
         }
         let object = s.object_ref(left);
@@ -201,6 +273,17 @@ pub(super) fn look_back_granted<L: Layout>(
                 let words = s.grant_words(row);
                 look_back(s, t, l.trigger, of, &words, Departure { object, to }, true)?;
             }
+        }
+        for (of, trigger) in lending.iter().filter(|(_, trigger)| !trigger.batched) {
+            look_back(
+                s,
+                t,
+                trigger,
+                *of,
+                &Words::NONE,
+                Departure { object, to },
+                true,
+            )?;
         }
         keep_last_known(s, object, waiting)?;
     }

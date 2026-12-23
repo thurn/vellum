@@ -8,6 +8,7 @@ use crate::bitboard::Bitboard;
 use crate::card::{CardDef, CastingOption, Castings, Face, FaceIx, ManaCost, OptionKind};
 use crate::continuous::{rule_change, spell_cost};
 use crate::ids::Seat;
+use crate::keywords::flashback;
 use crate::layout::Layout;
 use crate::state::ZoneKey;
 use crate::state::{RuleKind, State, Zone};
@@ -16,7 +17,7 @@ use crate::table::{Capability, GameTable};
 use super::super::costs::{From, option_sets, x_range_start};
 use super::super::start;
 use super::super::{commander, graveyard, land};
-use super::{Situation, copies, library_top};
+use super::{copies, library_top};
 
 mod granted;
 mod printed;
@@ -116,7 +117,7 @@ impl Ways {
         match from {
             From::Resolution { free, only } => Self::plain(free, only),
             From::Priority | From::PriorityFree => {
-                let permission = start::permission(s, player, slot, FaceIx::FRONT);
+                let permission = start::permission(s, t, player, slot, FaceIx::FRONT);
                 // CR 702.138a: escape "functions while the card with escape is in a player's
                 // graveyard". A card in a shared graveyard is in each player's, so either may
                 // cast it ([`State::holds`]).
@@ -174,8 +175,14 @@ impl Ways {
     /// The permission from resolving the Adventure does not allow the Adventure face.
     #[cold]
     #[inline(never)]
-    pub(super) fn back<L: Layout>(self, s: &State<L>, player: Seat, slot: L::Slot) -> Self {
-        let permission = start::permission(s, player, slot, FaceIx::BACK);
+    pub(super) fn back<L: Layout>(
+        self,
+        s: &State<L>,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Self {
+        let permission = start::permission(s, t, player, slot, FaceIx::BACK);
         let foretold = permission.is_some_and(|p| p.terms.status == PermitStatus::Foretold);
         Self {
             plain: permission.is_some() && !foretold,
@@ -628,44 +635,10 @@ pub(in crate::casting) fn only_for_mayhem<'t, L: Layout>(
         .any(|p| p.terms.player == player && p.card.slot == slot)
         || granted(Granted::Escape)
         || granted(Granted::Retrace)
+        || flashback::granted_cost(s, t, player, slot).is_some()
         || t.can(Capability::CastsFromGraveyard)
             && graveyard::sources(s, t, player).contains(slot)
             && graveyard::permitter(s, t, player, face, 0).is_some();
     (!otherwise && castable_from_graveyard(s, t, player).contains(slot))
         .then_some((player, face, cost))
-}
-
-/// At the minimum X, a mana-value discount may still be unavailable (see CR 202.3e).
-/// Try larger values only through the last point where a rule can lower the total cost.
-#[cold]
-#[inline(never)]
-pub(super) fn higher_x_is_payable<L: Layout, const TARGETS: bool>(
-    s: &State<L>,
-    t: &GameTable,
-    now: &Situation<L, TARGETS>,
-    face: &Face,
-    least: u8,
-    can_pay: impl Fn(u64) -> bool,
-) -> bool {
-    if t.rules_of(RuleKind::SpellCost).is_empty() {
-        return false;
-    }
-    let last_drop = now
-        .spell_costs
-        .get_or_init(|| rule_change::SpellCosts::of(s, t, now.player))
-        .last_x_cost_drop(t, face);
-    let limited = t.can(Capability::DynamicCastLimit);
-    last_drop.is_some_and(|last| {
-        (u64::from(least) + 1..=last).any(|x| {
-            if (limited && rule_change::prohibits_cast_at_x(s, t, now.player, face, x, &now.probe))
-                || !can_pay(x)
-            {
-                return false;
-            }
-            if std::mem::size_of::<L::Count>() == 1 && x > u64::from(u8::MAX) {
-                now.probe.mark_incomplete();
-            }
-            true
-        })
-    })
 }

@@ -207,6 +207,7 @@ impl Effect {
                 Operands::of_players(player).filter(chosen_for(cost))
             }
             Effect::ChooseAtRandom(objects)
+            | Effect::ChooseFor(objects)
             | Effect::ForEachObject { objects, .. }
             | Effect::Counter(objects)
             | Effect::CounterInto {

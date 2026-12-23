@@ -2,7 +2,7 @@
 //! resolving spell or ability creates: each is an entry of the Effects store
 //! (`vellum_kernel`'s contract, "Stores"), which the layers and the rules read by kind.
 //!
-//! Implements: CR 611.2a, CR 701.12a, CR 701.12b
+//! Implements: CR 611.2a
 
 use std::cmp::Ordering::{Equal, Greater, Less};
 
@@ -17,6 +17,7 @@ pub(crate) mod ability_cost;
 pub(crate) mod arrival_timestamps;
 mod bound;
 pub mod combat_rules;
+mod control;
 mod grants;
 pub(crate) mod land_plays;
 pub mod layers;
@@ -24,6 +25,9 @@ pub mod rule_change;
 pub(crate) mod spell_cost;
 pub(crate) mod text;
 pub(crate) mod turns;
+
+pub(crate) use control::exchange_instruction;
+pub use control::gain_control;
 
 use crate::PlayerSet;
 use crate::additions::Addition;
@@ -120,35 +124,6 @@ pub fn change_rule<L: Layout>(
     Ok(())
 }
 
-/// The controller of what is resolving gains control of a permanent
-/// (see [CR 613.1b](https://yawgatog.com/resources/magic-rules/#R6131b)): a layer-2 effect.
-/// It has not been under its new controller's control since their most recent turn began
-/// (see [CR 302.6](https://yawgatog.com/resources/magic-rules/#R3026)). Nothing changes for a
-/// controller who has left the game (see [CR 800.4b]): "If an object would change to the
-/// control of a player who has left the game, it doesn't."
-///
-/// [CR 800.4b]: https://yawgatog.com/resources/magic-rules/#R8004b
-pub fn gain_control<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &Resolution<'_, L>,
-    permanent: Permanent<L>,
-    duration: Duration,
-) -> Result<(), Full> {
-    let object = permanent.into();
-    let player = resolution.entry.controller();
-    if game.state.has_departures() && !game.state.players().contains(player) {
-        return Ok(());
-    }
-    let control = Continuous::Layer(permanent, LayerChange::Control(player));
-    start(game, resolution, control, duration)?;
-    game.state.set_summoning_sick(permanent, true);
-    // See CR 702.30a: a permanent with echo now owes its echo cost to its new controller.
-    if game.table.can(Capability::Echo) {
-        crate::keywords::echo::came_under_control(game.state, game.table, permanent)?;
-    }
-    game.settle(Event::GainControl { object, player })
-}
-
 /// "Gets +X/+X" or "gets -X/-X" of a resolving effect, its amounts read as it begins (see
 /// CR 608.2h), each then raising or lowering as its sign says. [`Full`] for a change past
 /// the power and toughness `L` holds.
@@ -166,6 +141,17 @@ fn settle_pt_by<L: Layout>(
     );
     let number = |n: i64| L::Pt::try_from_i64(n).ok_or(Full::here());
     Ok(LayerChange::ModifyPt(number(power)?, number(toughness)?))
+}
+
+/// A base power or toughness of a resolving effect, settled as the effect begins
+/// (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "If an effect requires
+/// information from the game (such as the number of creatures on the battlefield), the answer
+/// is determined only once, when the effect is applied." [`Full`] for a number past the power
+/// and toughness `L` holds.
+fn settle_base<L: Layout>(run: &mut Run<'_, '_, L>, amount: &Amount) -> Result<L::Pt, Stop> {
+    use vellum_kernel::Number as _;
+    let amount = run.scene().amount(*amount)?.to_i64();
+    Ok(L::Pt::try_from_i64(amount).ok_or(Full::here())?)
 }
 
 /// [`Effect::Modify`](vellum_card::Effect::Modify): "[Objects] get, gain or become
@@ -201,12 +187,8 @@ pub(crate) fn instruction<L: Layout>(
     let permanents = run.permanents(objects);
     // "Gain control of": each permanent's own effect, which says it has a new controller
     // (see CR 302.6).
-    if modifications.contains(&Modification::Control) {
-        let mut left = permanents;
-        while let Some(permanent) = run.state().next_permanent(&mut left) {
-            let (game, resolution) = run.resolving();
-            gain_control(game, resolution, permanent, duration)?;
-        }
+    if !control::change_control(run, permanents, modifications, duration)? {
+        return Ok(Outcome::NOTHING);
     }
     let mut changes = [LayerChange::SwitchPt; MODIFY_PARTS];
     let mut parts = 0;
@@ -216,7 +198,7 @@ pub(crate) fn instruction<L: Layout>(
     };
     for &modification in modifications {
         let change = match modification {
-            Modification::Control => continue,
+            Modification::Control | Modification::ControlBy(_) => continue,
             Modification::Grant(index) => grants::resolving_grant(run, index, words),
             Modification::GrantOthers => {
                 for change in grants::others_of_the_card(run, words) {
@@ -225,18 +207,11 @@ pub(crate) fn instruction<L: Layout>(
                 }
                 continue;
             }
-            // A base power and toughness are settled as the effect begins
-            // (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "If an
-            // effect requires information from the game (such as the number of creatures on
-            // the battlefield), the answer is determined only once, when the effect is
-            // applied."
             Modification::SetBasePt(power, toughness) => {
-                use vellum_kernel::Number as _;
-                let scene = run.scene();
-                let number = |amount: &Amount| {
-                    L::Pt::try_from_i64(scene.amount(*amount)?.to_i64()).ok_or(Full::here())
-                };
-                LayerChange::SetBasePt(number(power)?, number(toughness)?)
+                LayerChange::SetBasePt(settle_base(run, power)?, settle_base(run, toughness)?)
+            }
+            Modification::SetBasePower(power) => {
+                LayerChange::SetBasePower(settle_base(run, power)?)
             }
             // "Gets +1/+1 for each [object]" and "gets -X/-X" are settled as the effect begins
             // too (see CR 608.2h), each amount then raising or lowering as its sign says.
@@ -281,6 +256,8 @@ pub(crate) fn instruction<L: Layout>(
             | Modification::GrantRetrace
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
+            | Modification::GrantFlashback { .. }
+            | Modification::SetName(_)
             | Modification::AddEveryCreatureType
             | Modification::Lend(_)) => {
                 // The definition check refuses `Modification::Chosen` in a resolving effect.
@@ -373,67 +350,6 @@ fn start_and_report_pt<L: Layout>(
     Ok(())
 }
 
-/// [`Effect::ExchangeControl`](vellum_card::Effect::ExchangeControl): "exchange control of
-/// [first] and [second]". The outcome is the two permanents, if they were exchanged.
-///
-/// [CR 701.12a](https://yawgatog.com/resources/magic-rules/#R70112a): "When such a spell or
-/// ability resolves, if the entire exchange can't be completed, no part of the exchange
-/// occurs." A side that names no permanent, as a target that has become illegal or has left
-/// the battlefield names none, exchanges nothing.
-///
-/// [CR 701.12b](https://yawgatog.com/resources/magic-rules/#R70112b): "When control of two
-/// permanents is exchanged, if those permanents are controlled by different players, each of
-/// those players simultaneously gains control of the permanent that was controlled by the
-/// other player. If, on the other hand, those permanents are controlled by the same player,
-/// the exchange effect does nothing." The two changes of control are layer-2 effects that
-/// begin together, with one timestamp, and last for the rest of the game
-/// ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a): "If no duration is
-/// stated, it lasts until the end of the game."). Neither permanent has been under its new
-/// controller's control since their most recent turn began
-/// (see [CR 302.6](https://yawgatog.com/resources/magic-rules/#R3026)).
-pub(crate) fn exchange_instruction<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    first: Objects,
-    second: Objects,
-) -> Result<Outcome<L>, Full> {
-    let (Some(a), Some(b)) = (
-        run.permanents(first).slots().sole(),
-        run.permanents(second).slots().sole(),
-    ) else {
-        return Ok(Outcome::NOTHING);
-    };
-    let (game, resolution) = run.resolving();
-    let (Some(a), Some(b)) = (game.state.permanent_at(a), game.state.permanent_at(b)) else {
-        unreachable!("the permanents an instruction names are on the battlefield");
-    };
-    let (a_controller, b_controller) = (
-        game.state.controller(a.slot()),
-        game.state.controller(b.slot()),
-    );
-    if a == b || a_controller == b_controller {
-        return Ok(Outcome::NOTHING);
-    }
-    let exchange = [
-        Continuous::Layer(a, LayerChange::Control(b_controller)),
-        Continuous::Layer(b, LayerChange::Control(a_controller)),
-    ];
-    (game.state).start_effects(resolution.entry.card(), &exchange, Duration::Indefinite)?;
-    layers::refresh(game.state, game.table, game.sink)?;
-    for (permanent, player) in [(a, b_controller), (b, a_controller)] {
-        let permanent =
-            (game.state.permanent(permanent.into())).expect("a permanent changing control");
-        game.state.set_summoning_sick(permanent, true);
-        if game.table.can(Capability::Echo) {
-            crate::keywords::echo::came_under_control(game.state, game.table, permanent)?;
-        }
-        let object = permanent.into();
-        game.settle(Event::GainControl { object, player })?;
-    }
-    let mut exchanged = Bitboard::single(a.slot());
-    exchanged.insert(b.slot());
-    Ok(Outcome::acted_on(game.state, exchanged))
-}
-
 /// The spells among `objects` get `modifications` for `duration`, an effect that lasts while
 /// its controller controls the spell or the permanent it becomes, as suspend gives a creature
 /// spell haste (see [CR 702.62a]): "If you cast a creature spell this way, it gains haste until
@@ -468,6 +384,7 @@ fn on_spells<L: Layout>(
             let simple = !matches!(
                 modification,
                 Modification::SetBasePt(..)
+                    | Modification::SetBasePower(_)
                     | Modification::ModifyPtBy { .. }
                     | Modification::AddProtection(Protection::ChosenColor)
                     | Modification::Chosen { .. }

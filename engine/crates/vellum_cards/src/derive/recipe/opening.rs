@@ -1,8 +1,8 @@
 //! Setup and legal game actions for each event recipe.
 
 use vellum_card::{
-    Behavior, CardDef, CastingOption, Castings, CounterKind, DamageTaker, Effect, FaceIx, Filter,
-    Seat, Subject, TargetKind, Trigger, Types,
+    Behavior, CardDef, CastingOption, Castings, DamageTaker, Effect, FaceIx, Filter, Seat, Subject,
+    Trigger, Types,
 };
 use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
@@ -13,6 +13,7 @@ use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place, TURN, preamble, printed, start};
 use crate::{CARDS, names, props, scenario_names};
 
+mod chapters;
 mod mana;
 mod mana_control;
 mod unblocked;
@@ -203,34 +204,6 @@ pub(in crate::derive) fn source_name(def: &CardDef, place: Place) -> &'static st
     }
 }
 
-/// Cross a single chapter threshold using the turn-based action at precombat main.
-fn chapter_opening(def: &'static CardDef, place: Place, chapter: u8) -> Option<Opening> {
-    let Place::Battlefield(face) = place else {
-        return None;
-    };
-    let mut out = Opening::new(def, place, format!("reach chapter {chapter}"));
-    out.start = out.start.at(TURN, P0, TurnStep::Draw);
-    let setup = &mut out.start.setup.players[P0.index()];
-    let mut permanents = setup.permanents.to_vec();
-    let saga = permanents.iter_mut().find(|p| p.card == def.name)?;
-    *saga = saga.counters(CounterKind::Lore, chapter - 1);
-    setup.permanents = Vec::leak(permanents);
-    out.stimuli = vec![Stimulus::PassUntil(TURN, TurnStep::PrecombatMain)];
-    for ability in def.face(face).abilities {
-        if ability
-            .chapter_numbers()
-            .is_some_and(|(first, last)| (first..=last).contains(&chapter))
-        {
-            for target in ability.targets() {
-                if target.kind == TargetKind::GraveyardCard {
-                    out.graveyard_target(def, target.filter);
-                }
-            }
-        }
-    }
-    Some(out)
-}
-
 #[allow(clippy::too_many_lines)]
 pub(in crate::derive) fn open_recipe(
     def: &'static CardDef,
@@ -255,7 +228,7 @@ pub(in crate::derive) fn open_recipe(
         Recipe::TapLandForMana(filter, minimum) => {
             return mana::threshold_replacement(def, place, filter, minimum);
         }
-        Recipe::Chapter(chapter) => return chapter_opening(def, place, chapter),
+        Recipe::Chapter(chapter) => return chapters::chapter_opening(def, place, chapter),
         Recipe::ClassLevel(level) => return super::designation::reach_level(def, place, level),
         Recipe::ActivateWithGraveyardTarget(index, filter) => {
             let mut out = new("activate with another graveyard target");
@@ -635,6 +608,7 @@ pub(in crate::derive) fn open_recipe(
         Recipe::Escape => new("cast a spell with granted escape").granted_escape(),
         Recipe::Retrace => new("cast a permanent card with granted retrace").granted_retrace(),
         Recipe::Mayhem => new("discard a card and cast it with granted mayhem").granted_mayhem(),
+        Recipe::Flashback(of) => new("cast with granted flashback").granted_flashback(def, of)?,
         Recipe::PermitFromGraveyard(ability) => super::permits::from_graveyard(def, place, ability),
         Recipe::PermitFromExile => super::permits::from_exile(def, place, false),
         Recipe::PermitFromExileNextTurn => super::permits::from_exile(def, place, true),

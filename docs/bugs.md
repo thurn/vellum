@@ -289,6 +289,15 @@ fixed in the same session. Newest first.
   kills a different creature first and checks that only the chosen creature's
   death lets the player earthbend.
 
+- **A creature card in a graveyard could be cast when an effect gave it
+  flashback.** Flashback allows only a cast whose spell is an instant or
+  sorcery. The rules that cast the card asked that, but the list of cards
+  castable from a graveyard asked only whether flashback was granted, and a card
+  on that list with no permission of its own was offered as a plain cast. Both
+  now ask `keywords::flashback::granted`. The test
+  `only_instants_and_sorceries_of_its_controller_have_it_in_their_turn` checks a
+  creature card beside an instant card.
+
 - **Enduring Scalelord triggered only once when one spell put +1/+1 counters on
   several creatures.** Its ruling says that it triggers once for each of those
   creatures. A "whenever one or more counters are put on a creature" trigger was

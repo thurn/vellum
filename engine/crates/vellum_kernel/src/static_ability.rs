@@ -61,8 +61,8 @@ pub enum Unapplied {
     /// "Power is equal to [amount]" or "toughness is equal to [amount]"
     /// ([`Modification::DefinePt`]) said by anything but a characteristic-defining ability:
     /// by a static ability of another permanent or one with a condition, or by a resolving
-    /// spell or ability. Either sets a power or toughness alone in layer 7b, which the engine
-    /// has only as a base power and toughness together ([`Modification::SetBasePt`]).
+    /// spell or ability. Either sets a power or toughness alone in layer 7b, which
+    /// [`Modification::SetBasePower`] says of a power.
     SetPower,
     /// A power or base power and toughness is an amount the layers do not read as they
     /// apply: anything but a number, a count of permanents by their characteristics and
@@ -253,7 +253,8 @@ fn defines(spec: &LayerSpec) -> Result<(), Unapplied> {
 
 /// The amounts the part at `part` of a static ability's continuous effect reads as its
 /// layer applies: the power, the toughness or both of a [`Modification::DefinePt`], or the
-/// power and toughness of a [`Modification::SetBasePt`] or a [`Modification::ModifyPtBy`].
+/// power and toughness of a [`Modification::SetBasePt`] or a [`Modification::ModifyPtBy`], or
+/// the power of a [`Modification::SetBasePower`].
 ///
 /// # Panics
 ///
@@ -271,16 +272,12 @@ pub fn amounts_of(
 /// affects ([`read_amounts`]), so that the part changes each permanent its own way and is
 /// read once for each.
 pub fn reads_each(spec: &LayerSpec, part: u8) -> bool {
-    let modification = &spec.modifications[usize::from(part)];
-    if let Modification::SetBasePt(power, toughness)
-    | Modification::ModifyPtBy {
-        power, toughness, ..
-    } = modification
-    {
-        reads_member(power) || reads_member(toughness)
-    } else {
-        false
-    }
+    let part = spec.modifications[usize::from(part)];
+    // A characteristic-defining ability is of one permanent and reads no other.
+    !matches!(part, Modification::DefinePt { .. })
+        && (part.pt_amounts()).is_some_and(|(power, toughness)| {
+            [power, toughness].into_iter().flatten().any(reads_member)
+        })
 }
 
 /// Whether `amount` is "its mana value" or "its creature types", said of each permanent a
@@ -549,11 +546,14 @@ fn read_layer_amount(modification: Modification) -> bool {
     let Some((power, toughness)) = modification.pt_amounts() else {
         return false;
     };
-    !matches!(modification, Modification::SetBasePt(..))
-        || !matches!(
-            (power, toughness),
-            (Some(Amount::Fixed(_)), Some(Amount::Fixed(_)))
-        )
+    let settled = matches!(
+        modification,
+        Modification::SetBasePt(..) | Modification::SetBasePower(_)
+    ) && [power, toughness]
+        .into_iter()
+        .flatten()
+        .all(|amount| matches!(amount, Amount::Fixed(_)));
+    !settled
 }
 
 #[cfg(test)]

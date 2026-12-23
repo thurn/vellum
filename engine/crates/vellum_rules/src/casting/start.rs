@@ -23,6 +23,7 @@ use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run, no_primitive};
+use crate::keywords::flashback;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Cause, StackIx};
 use crate::resolution::Resolution;
@@ -452,9 +453,11 @@ fn waterbent_mana_value<L: Layout>(game: &Game<'_, L>, object: ObjectRef<L>) -> 
     u8::try_from(value).unwrap_or(u8::MAX)
 }
 
-/// The permission that lets `player` cast the card in `slot`, if one does.
+/// The permission that lets `player` cast the card in `slot`, if one does: an entry of the
+/// Effects store on the card, or the flashback a static ability gives it ([`flashback::granted`]).
 pub(crate) fn permission<L: Layout>(
     s: &State<L>,
+    t: &GameTable,
     player: Seat,
     slot: L::Slot,
     face: FaceIx,
@@ -470,6 +473,7 @@ pub(crate) fn permission<L: Layout>(
         Some(p) if p.terms.status == PermitStatus::Plotted => {
             plotted_permission(s, player, slot, face)
         }
+        None if s.reaches_elsewhere() => flashback::granted(s, t, player, slot, face),
         found => found,
     }
 }
@@ -502,8 +506,14 @@ fn plotted_permission<L: Layout>(
 /// which allows only its foretell cost (see [CR 702.143a]).
 ///
 /// [CR 702.143a]: https://yawgatog.com/resources/magic-rules/#R702143a
-pub(crate) fn foretold<L: Layout>(s: &State<L>, player: Seat, slot: L::Slot, face: FaceIx) -> bool {
-    permission(s, player, slot, face).is_some_and(|p| p.terms.status == PermitStatus::Foretold)
+pub(crate) fn foretold<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+) -> bool {
+    permission(s, t, player, slot, face).is_some_and(|p| p.terms.status == PermitStatus::Foretold)
 }
 
 /// Starts, on `spell`, the terms of the permission it was cast under: its

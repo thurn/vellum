@@ -163,6 +163,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::DefinedPower(_)
         | LayerChange::DefinedToughness(_)
         | LayerChange::SetBasePt(..)
+        | LayerChange::SetBasePower(_)
         | LayerChange::ModifyPt(..)
         | LayerChange::SwitchPt
         | LayerChange::SetSubtype(_)
@@ -172,6 +173,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
         | LayerChange::GrantRetrace
         | LayerChange::GrantMayhem
         | LayerChange::AddEveryBasicLandType
+        | LayerChange::GrantFlashback
         | LayerChange::AddEveryCreatureType
         | LayerChange::Lend { .. } => return Characteristics::NONE,
     };

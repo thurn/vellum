@@ -230,6 +230,16 @@ impl Capability {
                 if (spec.modifications.iter()).any(|m| matches!(m, Modification::Lend(_))) {
                     found |= Capability::Grants.bit() | Capability::GrantsMana.bit();
                 }
+                for modification in spec.modifications {
+                    if modification.sets_name().is_some() {
+                        found |= Capability::SetsNames.bit();
+                    }
+                    if let Modification::Lend(lent) = modification
+                        && lent.which.triggered()
+                    {
+                        found |= Capability::LendsTriggers.bit();
+                    }
+                }
                 found |= keyword_grants(spec.modifications);
             }
             if let Some(restriction) = a.spend() {

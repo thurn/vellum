@@ -631,7 +631,7 @@ fn legend_group<L: Layout>(
     slot: L::Slot,
 ) -> Bitboard<L::Slot> {
     // The name of a permanent is its face up's (see CR 712.6c, 712.6d), or the one its copy
-    // effect's exception gives it (see CR 707.9b).
+    // effect's exception gives it (see CR 707.9b), or the one an effect set (see CR 612.8).
     let name_of = s.permanent_name(t, slot);
     legendary[s.controller(slot).index()].filter(|other| s.permanent_name(t, other) == name_of)
 }

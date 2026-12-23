@@ -2,19 +2,20 @@
 //! and layered modifications cards create.
 
 use crate::characteristics::{BasicLandTypes, Colors, Keywords, Subtype, Subtypes, Types};
-use crate::effect::{Amount, Condition, Objects};
-use crate::filter::Filter;
+use crate::effect::{Amount, Condition, Objects, Players};
 use crate::index::{AbilityIx, GrantIx};
 use crate::words::{ColorWords, LandTypeWords, SubtypeWord, Words};
 
 mod ability_cost;
 mod duration;
+mod lent;
 mod mana_change;
 mod player_rules;
 mod rule_change;
 
 pub use ability_cost::AbilityCost;
 pub use duration::{Duration, SourceBound};
+pub use lent::{Lends, Lent, LentFrom};
 pub use mana_change::{Added, ManaChange, Tapped};
 pub use player_rules::{PlayerRules, UnspentMana};
 pub use rule_change::{
@@ -312,6 +313,50 @@ pub enum Modification {
     /// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
     /// [CR 201.5]: https://yawgatog.com/resources/magic-rules/#R2015
     GrantOthers,
+    /// Layer 3: "is ... named [name]" ([CR 612.8]): "Some cards create a continuous effect that
+    /// sets the name of an object. This changes the text that represents the object’s name.
+    /// That object loses any names it had and has only the specified name." Honest Work names
+    /// the enchanted creature Humble Merchant. Only a static ability with no condition says it,
+    /// of its own permanent or of the one it is attached to; [`Modification::sets_name`] is
+    /// what the state reads a name through.
+    ///
+    /// [CR 612.8]: https://yawgatog.com/resources/magic-rules/#R6128
+    SetName(&'static str),
+    /// Layer 2: "[player] gains control of" ([CR 613.1b]): "Layer 2: Control-changing effects
+    /// are applied." The player named gains control, where [`Modification::Control`] gives it to
+    /// the ability's controller: Iroh, Tea Master has a target opponent gain control of a
+    /// permanent. Only a resolving spell or ability says it.
+    ///
+    /// [CR 613.1b]: https://yawgatog.com/resources/magic-rules/#R6131b
+    ControlBy(&'static Players),
+    /// Layer 7b: "has base power [power]", its base toughness unchanged ([CR 613.4b]): "Effects
+    /// that set power and/or toughness to a specific number or value are applied." The amount
+    /// is read as [`Modification::SetBasePt`]'s are. Turtle-Duck's ability says it.
+    ///
+    /// [CR 613.4b]: https://yawgatog.com/resources/magic-rules/#R6134b
+    SetBasePower(&'static Amount),
+    /// Layer 6: "has flashback", of a card in a graveyard ([CR 702.34a]): "'Flashback [cost]'
+    /// means 'You may cast this card from your graveyard if the resulting spell is an instant or
+    /// sorcery spell by paying [cost] rather than paying its mana cost'". Like
+    /// [`Modification::GrantRetrace`], only an effect on [`crate::Objects::Everywhere`] reaches
+    /// it. Iroh, Grand Lotus gives it. [`crate::Effect::GainFlashback`] is the effect of a
+    /// resolving spell or ability that gives a card flashback for a while.
+    ///
+    /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
+    GrantFlashback {
+        /// The flashback cost.
+        cost: FlashbackCost,
+    },
+}
+
+/// The cost of a flashback an effect grants ([`Modification::GrantFlashback`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum FlashbackCost {
+    /// "The flashback cost is equal to that card's mana cost."
+    ItsManaCost,
+    /// "Flashback {N}", a cost of generic mana, as Iroh, Grand Lotus's "flashback {1}": the
+    /// only fixed cost that effects of static abilities say.
+    Generic(u8),
 }
 
 // Two amounts and their signs fit beside the tag in the room the other variants already
@@ -357,37 +402,16 @@ impl PtSigns {
     }
 }
 
-/// Which abilities a lending effect ([`Modification::Lend`]) gives to the affected permanents
-/// and which cards they come from.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub struct Lent {
-    /// Which cards lend their abilities.
-    pub from: LentFrom,
-    /// Which abilities of each lending card are lent.
-    pub which: Lends,
-}
-
-/// Which cards a lending effect ([`Lent`]) takes abilities from.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum LentFrom {
-    /// The cards exiled with the permanent the lending static ability is on (see [CR 607.2a])
-    /// that the filter accepts.
-    ///
-    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
-    ExiledWithThis(Filter),
-    /// The cards in all graveyards that the filter accepts.
-    Graveyards(Filter),
-}
-
-/// Which kinds of abilities of each lending card a lending effect ([`Lent`]) gives.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Lends {
-    /// Every activated ability, including activated mana abilities and level up, and no
-    /// static or triggered ability.
-    Activated,
-}
-
 impl Modification {
+    /// The name it gives the object it affects, if it sets one ([`Modification::SetName`]).
+    pub const fn sets_name(&self) -> Option<&'static str> {
+        if let Modification::SetName(name) = self {
+            Some(name)
+        } else {
+            None
+        }
+    }
+
     /// The subtypes this modification can give a permanent or name in a keyword.
     pub(crate) fn granted_subtypes(&self) -> Option<Subtypes> {
         // "Islandwalk" asks whether a land the defending player controls is an Island
@@ -434,6 +458,10 @@ impl Modification {
             | Modification::GrantEscape
             | Modification::GrantRetrace
             | Modification::GrantMayhem
+            | Modification::GrantFlashback { .. }
+            | Modification::SetName(_)
+            | Modification::ControlBy(_)
+            | Modification::SetBasePower(_)
             | Modification::AddEveryCreatureType
             | Modification::GrantOthers
             | Modification::Lend(_) => None,
@@ -474,6 +502,10 @@ impl Modification {
             | Modification::GrantRetrace
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
+            | Modification::GrantFlashback { .. }
+            | Modification::SetName(_)
+            | Modification::ControlBy(_)
+            | Modification::SetBasePower(_)
             | Modification::AddEveryCreatureType
             | Modification::GrantOthers
             | Modification::Lend(_) => false,
@@ -489,6 +521,7 @@ impl Modification {
             | Modification::ModifyPtBy {
                 power, toughness, ..
             } => Some((Some(power), Some(toughness))),
+            Modification::SetBasePower(power) => Some((Some(power), None)),
             Modification::Control
             | Modification::AddTypes(_)
             | Modification::AddSupertypes(_)
@@ -513,6 +546,9 @@ impl Modification {
             | Modification::GrantRetrace
             | Modification::GrantMayhem
             | Modification::AddEveryBasicLandType
+            | Modification::GrantFlashback { .. }
+            | Modification::SetName(_)
+            | Modification::ControlBy(_)
             | Modification::AddEveryCreatureType
             | Modification::GrantOthers
             | Modification::Lend(_) => None,

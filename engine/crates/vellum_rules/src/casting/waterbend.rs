@@ -212,7 +212,7 @@ pub(super) fn card_pays<L: Layout>(
 ) -> bool {
     let mut most = printed(t, face, costs, x).unwrap_or(0);
     if increase > 0 {
-        let permission = start::permission(s, player, slot, face_index);
+        let permission = start::permission(s, t, player, slot, face_index);
         most = most.saturating_add(permission.map_or(0, |p| p.terms.waterbend()));
     }
     if most == 0 {

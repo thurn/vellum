@@ -6,8 +6,9 @@ from __future__ import annotations
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Cards, Json, Unsupported
+from .xmage_automatic import AutomaticTake
 from .xmage_java import java_string
-from .xmage_trace import AutomaticTake, Position
+from .xmage_trace import Position
 
 if TYPE_CHECKING:
     from .xmage import Exporter

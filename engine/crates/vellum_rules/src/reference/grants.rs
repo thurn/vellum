@@ -205,6 +205,10 @@ fn collect_lent<L: Layout>(
     let (pool, filter) = match spec.from {
         LentFrom::ExiledWithThis(f) => (s.linked(LinkKind::ExiledWith, s.object_ref(from)), f),
         LentFrom::Graveyards(f) => (s.in_zone(Zone::Graveyard), f),
+        LentFrom::LastChosen => (
+            s.linked(LinkKind::LastChosen, s.object_ref(from)),
+            vellum_card::Filter::Any,
+        ),
     };
     let matching = pool.filter(|c| filter.matches(s, t, c, you, words));
     let ordered = s.in_game_order(t, matching).ok()?;
@@ -216,6 +220,10 @@ fn collect_lent<L: Layout>(
             };
             let matches_kind = match spec.which {
                 Lends::Activated => matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana),
+                Lends::ActivatedAndTriggered => matches!(
+                    a.kind(),
+                    AbilityKind::Activated | AbilityKind::Mana | AbilityKind::Triggered
+                ),
             };
             if matches_kind {
                 out.push((l_card.index(), l_face.get(), i.index()));

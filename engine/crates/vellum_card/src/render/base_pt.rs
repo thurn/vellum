@@ -1,0 +1,35 @@
+//! A base power, or a base power and toughness, that an effect sets.
+
+use super::Ctx;
+use crate::effect::Amount;
+
+impl Ctx {
+    /// "Base power 4", or the amount in words when it is not a number
+    /// ([CR 613.4b](https://yawgatog.com/resources/magic-rules/#R6134b)).
+    pub(super) fn base_power(&mut self, power: Amount) -> String {
+        if let Amount::Fixed(p) = power {
+            format!("base power {p}")
+        } else {
+            format!("base power equal to {}", self.amount(power))
+        }
+    }
+
+    /// "Base power and toughness 1/1", or the amounts in words when either is not a number
+    /// ([CR 613.4b](https://yawgatog.com/resources/magic-rules/#R6134b)).
+    pub(super) fn base_pt(&mut self, power: Amount, toughness: Amount) -> String {
+        match (power, toughness) {
+            (Amount::Fixed(p), Amount::Fixed(t)) => format!("base power and toughness {p}/{t}"),
+            // "Base power and toughness X/X".
+            (Amount::X, Amount::X) => "base power and toughness X/X".to_owned(),
+            (p, t) if p == t => format!(
+                "base power and base toughness each equal to {}",
+                self.amount(p)
+            ),
+            (p, t) => format!(
+                "base power {} and base toughness {}",
+                self.amount(p),
+                self.amount(t)
+            ),
+        }
+    }
+}

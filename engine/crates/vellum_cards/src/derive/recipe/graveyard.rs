@@ -2,8 +2,8 @@
 
 use vellum_card::{
     AbilityKind, Amount, CardDef, CastingOption, Castings, Comparison, Condition, FaceIx, Filter,
-    ManaCost, Modification, Node, Objects, Players, Subject, TargetKind, Trigger, TriggerEvent,
-    Types,
+    LayerSpec, ManaCost, Modification, Node, Objects, Players, Subject, TargetKind, Trigger,
+    TriggerEvent, Types,
 };
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Scenario};
@@ -15,18 +15,24 @@ use crate::derive::position::{LAST_TURN, Place, with_filter_partners};
 use crate::{CARDS, names, props};
 
 /// The recipes of a static ability's parts that give cards in a graveyard a way to be cast
-/// from there: escape, retrace and mayhem.
+/// from there: escape, retrace, mayhem and flashback.
 #[expect(
     clippy::wildcard_enum_match_arm,
     reason = "every other modification grants no way to cast"
 )]
-pub(super) fn graveyard_grants(modifications: &[Modification]) -> impl Iterator<Item = Recipe> {
-    modifications
+pub(super) fn graveyard_grants(layer: &LayerSpec) -> impl Iterator<Item = Recipe> {
+    let affected = layer.affected;
+    layer
+        .modifications
         .iter()
-        .filter_map(|modification| match modification {
+        .filter_map(move |modification| match modification {
             Modification::GrantEscape => Some(Recipe::Escape),
             Modification::GrantRetrace => Some(Recipe::Retrace),
             Modification::GrantMayhem => Some(Recipe::Mayhem),
+            Modification::GrantFlashback { .. } => match affected {
+                Objects::Everywhere(filter) => Some(Recipe::Flashback(filter)),
+                _ => None,
+            },
             _ => None,
         })
 }
@@ -109,6 +115,29 @@ impl Opening {
             }),
         ]);
         self
+    }
+
+    /// P0 casts from their graveyard an instant or sorcery card that `filter` accepts and that
+    /// has no target, with the flashback the source grants it: one of the props if any will do.
+    pub(super) fn granted_flashback(mut self, def: &CardDef, filter: Filter) -> Option<Self> {
+        let castable = |def: &CardDef| {
+            let front = def.front();
+            def.faces.len() == 1
+                && front.types.intersects(Types::INSTANT.union(Types::SORCERY))
+                && front.casting.is_empty()
+                && front.abilities.iter().all(|a| a.targets().is_empty())
+                && matches(filter, def, P0, Zone::Graveyard)
+        };
+        let props = props::ALL.iter().filter_map(|prop| CARDS.get(prop.card));
+        let card = props
+            .chain(CARDS.cards().iter().copied())
+            .find(|def| castable(def))?
+            .name;
+        self.admit(def, card);
+        self.start.setup.players[P0.index()].graveyard = Vec::leak(vec![card]);
+        self.stimuli
+            .push(Stimulus::CastFrom(P0, card, Zone::Graveyard));
+        Some(self)
     }
 
     /// Add props of different types until the controller's graveyard meets the threshold.

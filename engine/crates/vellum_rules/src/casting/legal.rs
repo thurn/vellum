@@ -54,13 +54,13 @@ pub use library_top::library_life_cost;
 pub(super) use library_top::{costs_life, face_costs_life};
 pub(super) use payment::permitted_cost;
 use payment::{
-    pays_fallback, pays_with_any_type, pays_without_itself, pays_without_spending_mana,
-    phyrexian_cast_symbols,
+    higher_x_is_payable, pays_fallback, pays_with_any_type, pays_without_itself,
+    pays_without_spending_mana, phyrexian_cast_symbols,
 };
 use refusal::keep_furthest;
 pub(crate) use refusal::refusal;
 pub use ways::castable_from_graveyard;
-use ways::{Ways, cast_sources, higher_x_is_payable};
+use ways::{Ways, cast_sources};
 pub(super) use ways::{
     hit_granted, only_for_mayhem, use_self_graveyard_permission, uses_self_cast_permission,
 };
@@ -447,7 +447,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
                 continue;
             }
             let (ways, from) = if ways.on_adventure && f == FaceIx::BACK {
-                let back = ways.back(s, player, slot);
+                let back = ways.back(s, t, player, slot);
                 (back, back.from(from))
             } else {
                 (ways, from)
@@ -654,7 +654,7 @@ fn foretold_options<L: Layout, const TARGETS: bool>(
     out: &mut L::Queue<Opt<L>, OPTIONS>,
 ) -> Result<(), Full> {
     let player = now.player;
-    if !super::start::foretold(s, player, slot, face) {
+    if !super::start::foretold(s, t, player, slot, face) {
         return Ok(());
     }
     let def_face = s.copiable(slot).turned(t, face).face(t);
@@ -706,7 +706,7 @@ pub fn phyrexian_least_life<L: Layout>(
         Opt::Cast { slot, face, costs } => {
             let mut ways = Ways::of(s, t, player, slot, From::Priority);
             if ways.on_adventure && face == FaceIx::BACK {
-                ways = ways.back(s, player, slot);
+                ways = ways.back(s, t, player, slot);
             }
             let free = costs.is_free() || ways.free;
             let now = Situation::<L, false>::of(player);

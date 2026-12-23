@@ -101,6 +101,8 @@ pub enum LinkKind {
     PutOntoBattlefieldWith,
     /// A creature tapped to convoke the spell, or the permanent it became ([`Memo::Convoked`]).
     Convoked,
+    /// The card in exile last chosen for the source ([`Memo::LastChosenBy`]).
+    LastChosen,
 }
 
 impl LinkKind {
@@ -108,7 +110,7 @@ impl LinkKind {
     #[inline]
     fn kinds(self) -> u32 {
         match self {
-            LinkKind::ExiledWith => Kinds::EXILED_WITH,
+            LinkKind::ExiledWith | LinkKind::LastChosen => Kinds::EXILED_WITH,
             LinkKind::ExiledUntil => Kinds::EXILED_UNTIL,
             LinkKind::PutOntoBattlefieldWith => Kinds::PUT_WITH,
             LinkKind::Convoked => Kinds::CONVOKED,
@@ -126,6 +128,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::ExiledUntil => Memo::ExiledUntil(link),
             LinkKind::PutOntoBattlefieldWith => Memo::PutOntoBattlefieldWith(link),
             LinkKind::Convoked => Memo::Convoked(link),
+            LinkKind::LastChosen => Memo::LastChosenBy(link),
         }
     }
 }
@@ -149,6 +152,28 @@ impl<L: Layout> crate::state::State<L> {
     #[inline]
     pub fn exiled_with(&self, source: ObjectRef<L>) -> Bitboard<L::Slot> {
         self.linked(LinkKind::ExiledWith, source) | self.linked(LinkKind::ExiledUntil, source)
+    }
+
+    /// Makes the card in `card`, which is in exile, the last one chosen for `source`, in place
+    /// of the one before ([`Memo::LastChosenBy`]). The layer results are stale if a lending
+    /// ability reads it ([`vellum_card::LentFrom::LastChosen`]).
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn choose_last(
+        &mut self,
+        card: L::Slot,
+        source: ObjectRef<L>,
+    ) -> Result<(), crate::fixed::Full> {
+        let memo = Memo::linked(LinkKind::LastChosen, source);
+        let done = (self.memos).end(|e| {
+            e.memo != memo && !(e.slot == card && matches!(e.memo, Memo::LastChosenBy(_)))
+        });
+        self.settle_ended(done);
+        self.remember(card, memo)
     }
 
     /// Ends the links to an earlier object in `slot` that would read as links to the new
@@ -177,6 +202,7 @@ impl<L: Layout> crate::state::State<L> {
         let incarnation = self.object(slot).incarnation;
         let done = self.memos.end(|e| match e.memo {
             Memo::ExiledWith(link)
+            | Memo::LastChosenBy(link)
             | Memo::PutOntoBattlefieldWith(link)
             | Memo::ExiledUntil(link)
             | Memo::ExiledFromPileOf(link)

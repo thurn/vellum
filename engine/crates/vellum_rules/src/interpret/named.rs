@@ -262,7 +262,12 @@ impl<L: Layout> Scene<'_, L> {
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     fn shares_a_name(&self, slot: L::Slot, others: Objects) -> bool {
-        let names = self.s.copiable(slot).names(self.t);
+        // A name an effect sets is the only one the object has (see CR 612.8).
+        let set = self.s.name_set(self.t, slot);
+        let names = set.map_or_else(
+            || self.s.copiable(slot).names(self.t),
+            |name| [Some(name), None],
+        );
         let shares = |other: Copiable<L>| {
             names
                 .into_iter()
@@ -270,7 +275,10 @@ impl<L: Layout> Scene<'_, L> {
                 .any(|name| other.has_name(self.t, name))
         };
         self.objects(others)
-            .any(|other| shares(self.s.copiable(other)))
+            .any(|other| match self.s.name_set(self.t, other) {
+                Some(name) => names.contains(&Some(name)),
+                None => shares(self.s.copiable(other)),
+            })
             || self
                 .moved(others)
                 .filter_map(|known| known.copiable)

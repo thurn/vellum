@@ -53,6 +53,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::KeepByTypeSacrificeRest { .. }
         | Effect::SacrificeChosen { .. }
         | Effect::ChooseAtRandom(_)
+        | Effect::ChooseFor(_)
         | Effect::Transform(_)
         | Effect::Flip(_)
         | Effect::Reveal(_)

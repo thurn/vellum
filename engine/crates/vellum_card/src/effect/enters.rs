@@ -127,6 +127,7 @@ impl Effect {
             | Effect::SacrificeChosen { .. }
             | Effect::ChooseValue { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             // A player takes the cards they dig for into their hand (`Taken`).
             | Effect::Dig { .. }

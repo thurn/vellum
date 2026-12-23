@@ -182,6 +182,14 @@ pub struct Position {
     /// casts them with their flashback ability, which a permission to cast a card from its
     /// graveyard is not.
     pub flashback: Vec<&'static str>,
+    /// The flashback cost of each of [`Position::flashback`] whose cost is not its card's mana
+    /// cost, as Iroh, Grand Lotus gives Lesson cards flashback {1}: an oracle's ability says it.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub flashback_costs: Vec<(&'static str, String)>,
+    /// The permanents here whose name an effect set, by their cards' names, each with the name it
+    /// has now (CR 612.8): an oracle names them so.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub renamed: Vec<(&'static str, &'static str)>,
     /// The face-down permanents here, by their cards' names: an oracle names them otherwise,
     /// as they have no name (CR 708.2a).
     pub face_down: Vec<&'static str>,

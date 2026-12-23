@@ -44,7 +44,8 @@ pub fn learn_names(names: &mut Names, view: &PlayerView) {
         // A name already known is kept, so that a view of a large board copies only the names
         // it changes. An empty name (a face-down copy's) names nothing, as the web's
         // `if (o.name)` has it, so the card is still "a card".
-        if let Some(name) = &object.name
+        // The name an effect or a copy's exception gives is the only one a permanent has then.
+        if let Some(name) = object.copy_name.as_ref().or(object.name.as_ref())
             && !name.is_empty()
             && names.get(&object.slot) != Some(name)
         {

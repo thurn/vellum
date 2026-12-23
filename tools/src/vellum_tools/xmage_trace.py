@@ -12,6 +12,7 @@ from typing import TYPE_CHECKING, cast
 from .card_facts import ESCAPE, Cards, Json, Unsupported, as_their_own
 from . import xmage_commander
 from .xmage_commander import PLAYERS
+from .xmage_automatic import AutomaticTake
 from .xmage_java import REPEATED, Faces, java_string
 from .xmage_trample import blocking_name, division_amounts, queued_amount
 
@@ -41,23 +42,6 @@ FORCED_TARGETS = ("put-back",)
 # The purposes of the picks of creatures a spell's convoke taps, or artifacts its improvise
 # taps (CR 702.51a, CR 702.126a).
 TAPPED_FOR_A_SPELL = ("convoke", "improvise")
-
-
-@dataclass(frozen=True)
-class AutomaticTake:
-    source: str
-    player: int
-    cards: list[str]
-    after_forced: int
-
-    @staticmethod
-    def of(record: Json) -> AutomaticTake:
-        return AutomaticTake(
-            source=cast(str, record["source"]),
-            player=cast(int, record["player"]),
-            cards=cast(list[str], record["cards"]),
-            after_forced=cast(int, record["after_forced"]),
-        )
 
 
 def priced_mana(t: Json) -> list[Json]:
@@ -122,6 +106,10 @@ class Position:
     automatic_takes: list[AutomaticTake] = field(default_factory=list)
     # At a choice of blockers: each creature's `card`, `trample` and `lethal` damage.
     combatants: list[Json] = field(default_factory=list)
+    # Each flashback cost that is not its card's mana cost.
+    flashback_costs: dict[str, str] = field(default_factory=dict)
+    # Each renamed permanent's printed name and its name now.
+    renamed: list[tuple[str, str]] = field(default_factory=list)
 
     def supported_castings(self, action: Json) -> int:
         """The casting options, if XMage can offer the cast before payment."""
@@ -193,10 +181,14 @@ class Position:
         return lines
 
     def object_name(self, card: str) -> str:
-        """How XMage's test commands name the object `card` picks: a face-down permanent, which
-        has no name, as XMage's stand-in for one."""
+        """How XMage's test commands name the object `card` picks: a face-down permanent by
+        XMage's stand-in for no name, and a renamed one by its name now."""
         if card in self.face_down:
             return "[face_down_creature]"
+        if (name := dict(self.renamed).get(card)) is not None:
+            if [n for _, n in self.renamed].count(name) > 1:
+                raise Unsupported("a pick among permanents an effect gave one name")
+            return name
         return card
 
     def stack_ability(self, source: str) -> str:
@@ -271,6 +263,8 @@ class Position:
                 for f in cast(list[Json], t["forced"])
             ],
             flashback=cast(list[str], t.get("flashback", [])),
+            renamed=cast(list[tuple[str, str]], t.get("renamed", [])),
+            flashback_costs=dict(cast(list[list[str]], t.get("flashback_costs", []))),
             face_down=cast(list[str], t.get("face_down", [])),
             creatures=cast(list[int], t.get("creatures", [1] * 6)),
             kept=cast("Json | None", t.get("kept")),

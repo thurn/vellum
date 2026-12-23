@@ -3313,6 +3313,57 @@ def test_printed_flashback_cast_activates_flashback_ability(
     ]
 
 
+@pytest.mark.parametrize(
+    ("costs", "expected"),
+    [([], "Flashback {3}"), ([["Introduction to Prophecy", "{1}"]], "Flashback {1}")],
+)
+def test_granted_flashback_activates_the_ability_with_the_cost_it_was_granted(
+    costs: list[list[str]], expected: str
+) -> None:
+    card = "Introduction to Prophecy"
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [
+            {"action": "Cast", "player": 0, "card": card, "face": 0, "costs": 0}
+        ],
+        "cards": {card: {"faces": [{"name": card, "casting": []}]}},
+    }
+    faces = xmage_java.Faces(
+        back={},
+        land_back={},
+        loyalty={},
+        defense={},
+        mana_cost={card: "{3}"},
+        sagas=set(),
+        oracle={card: "Scry 2, then draw a card."},
+        toughness={},
+    )
+    export = xmage_java.Export(card=card, scenario="flashback", method="flashback")
+    writer = xmage.Exporter(entry, faces, export)
+    pos = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "Priority",
+            "purpose": "priority",
+            "stack": [],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+            "flashback": [card],
+            "flashback_costs": costs,
+        }
+    )
+    writer.trace = [pos]
+    writer.index = 0
+    writer.cast(cast(list[card_facts.Json], entry["actions"])[0], pos)
+    assert export.body == [
+        "waitStackResolved(1, PhaseStep.PRECOMBAT_MAIN, playerA);",
+        f'activateAbility(1, PhaseStep.PRECOMBAT_MAIN, playerA, "{expected}");',
+    ]
+
+
 def test_printed_flashback_rejects_extra_casting_option_and_ability_stack() -> None:
     card = "Rite of the Moth"
     entry: card_facts.Json = {

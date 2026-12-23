@@ -3,15 +3,49 @@
 //! ("{W}, {T}, Remove a story counter"). Each is a message from
 //! `data/words/en-US/prompts-candidates.ftl`; mana symbols and loyalty costs are passed as text.
 
+use vellum_card::FlashbackCost;
 use vellum_engine::card::{
-    CastingOption, Colors, Cost, CostAction, CostKeyword, CostPart, ManaCost, Measure,
-    ReducingKeyword, RewritingKeyword,
+    CastingOption, Castings, Colors, Cost, CostAction, CostKeyword, CostPart, Face, ManaCost,
+    Measure, ReducingKeyword, RewritingKeyword,
 };
 use vellum_engine::filter::Filter;
+use vellum_engine::{GameTable, Layout, Observation};
 use vellum_messages::{Arg, Msg};
 
 use super::candidates::mana_text;
 use super::{CastingCost, CastingName};
+
+/// The flashback cost that casting the card in `slot` as `face` with `costs` pays, if an effect
+/// gave the card flashback: a permission on this incarnation of the card, or a static ability.
+/// None for a cast with escape, retrace or a cost the face lists for a cast from a graveyard,
+/// each its own way to cast the card even when an effect also gave it flashback.
+pub(super) fn granted_flashback<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> Option<ManaCost> {
+    if costs.pays_escape(face)
+        || costs.retraces()
+        || costs
+            .paid(face, t.keyed_grants())
+            .any(CastingOption::from_graveyard)
+    {
+        return None;
+    }
+    let permitted = obs
+        .cast_permissions()
+        .any(|p| p.card.slot == slot && p.terms.player == obs.viewer() && p.terms.is_flashback());
+    if permitted {
+        return Some(face.cost);
+    }
+    let cost = vellum_engine::granted_flashback(obs.shown(), t, obs.viewer(), slot)?;
+    Some(match cost {
+        FlashbackCost::ItsManaCost => face.cost,
+        FlashbackCost::Generic(n) => ManaCost::generic(n),
+    })
+}
 
 /// `parts` joined by `join`, first to last, or None when there are none.
 fn chain(parts: Vec<Msg>, join: fn(Msg, Msg) -> Msg) -> Option<Msg> {

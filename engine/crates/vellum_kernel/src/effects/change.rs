@@ -137,6 +137,12 @@ pub enum LayerChange<L: Layout = Small> {
     /// five together, in addition to a land's own types. Last, for the same reason as
     /// [`LayerChange::SetSubtype`].
     AddEveryBasicLandType,
+    /// Layer 6: "has flashback", of a card in a graveyard ([`Modification::GrantFlashback`]). It
+    /// changes nothing of a permanent, as [`LayerChange::GrantEscape`] doesn't.
+    GrantFlashback,
+    /// Layer 7b: "has base power [power]" ([`Modification::SetBasePower`]), the number settled:
+    /// the base toughness stays.
+    SetBasePower(L::Pt),
 }
 
 /// The outcome of resolving a [`Modification`] into a [`LayerChange`].
@@ -199,6 +205,13 @@ impl<L: Layout> LayerChange<L> {
                     L::Pt::try_from_i64(toughness.into()).ok_or(Full::here())?,
                 )
             }
+            Modification::SetBasePower(&Amount::Fixed(power)) => {
+                LayerChange::SetBasePower(L::Pt::try_from_i64(power.into()).ok_or(Full::here())?)
+            }
+            // No layer result holds a name: the state reads the ability that sets one as a name
+            // is asked for ([`crate::State::name_set`]). And only a resolving effect, which
+            // finds the player itself, names who gains control.
+            Modification::SetName(_) | Modification::ControlBy(_) => return Ok(Resolved::Skip),
             Modification::Chosen { kind, set } => {
                 let Some(value) = chosen() else {
                     return Ok(Resolved::Skip);
@@ -239,6 +252,7 @@ impl<L: Layout> LayerChange<L> {
             // Read as the layers apply: an amount or a lending static ability.
             Modification::DefinePt { .. }
             | Modification::SetBasePt(..)
+            | Modification::SetBasePower(_)
             | Modification::ModifyPtBy { .. }
             | Modification::Lend(_) => {
                 return Ok(Resolved::ReadInLayers);
@@ -262,6 +276,7 @@ impl<L: Layout> LayerChange<L> {
             Modification::GrantEscape => LayerChange::GrantEscape,
             Modification::GrantRetrace => LayerChange::GrantRetrace,
             Modification::GrantMayhem => LayerChange::GrantMayhem,
+            Modification::GrantFlashback { .. } => LayerChange::GrantFlashback,
             Modification::AddEveryCreatureType => LayerChange::AddEveryCreatureType,
             Modification::AddEveryBasicLandType => LayerChange::AddEveryBasicLandType,
         }))
@@ -290,6 +305,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
             | LayerChange::GrantMayhem
+            | LayerChange::GrantFlashback
             | LayerChange::Lend { .. }
             | LayerChange::LoseAllAbilities
             | LayerChange::LoseAbility(_)
@@ -298,7 +314,7 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::DefinedPower(_)
             | LayerChange::DefinedToughness(_)
             | LayerChange::DefinedPt(..) => Layer::PtDefining,
-            LayerChange::SetBasePt(..) => Layer::PtSetting,
+            LayerChange::SetBasePt(..) | LayerChange::SetBasePower(_) => Layer::PtSetting,
             LayerChange::ModifyPt(..) => Layer::PtModifying,
             LayerChange::SwitchPt => Layer::PtSwitching,
             LayerChange::Read { layer, .. } => layer,
@@ -310,7 +326,9 @@ impl<L: Layout> LayerChange<L> {
     /// Whether this change's numbers fit layout `M`.
     pub(crate) fn fits<M: Layout>(self) -> Result<(), Misfit> {
         match self {
-            LayerChange::DefinedPower(p) => fits_number::<M::Pt>("effect power", p.to_i64()),
+            LayerChange::DefinedPower(p) | LayerChange::SetBasePower(p) => {
+                fits_number::<M::Pt>("effect power", p.to_i64())
+            }
             LayerChange::DefinedToughness(t) => {
                 fits_number::<M::Pt>("effect toughness", t.to_i64())
             }
@@ -343,6 +361,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantRetrace
             | LayerChange::GrantMayhem
             | LayerChange::AddEveryBasicLandType
+            | LayerChange::GrantFlashback
             | LayerChange::AddEveryCreatureType
             | LayerChange::Lend { .. } => Ok(()),
         }
@@ -371,6 +390,8 @@ impl<L: Layout> LayerChange<L> {
             LayerChange::DefinedToughness(t) => LayerChange::DefinedToughness(number(t)),
             LayerChange::SetBasePt(p, t) => LayerChange::SetBasePt(number(p), number(t)),
             LayerChange::ModifyPt(p, t) => LayerChange::ModifyPt(number(p), number(t)),
+            LayerChange::SetBasePower(p) => LayerChange::SetBasePower(number(p)),
+            LayerChange::GrantFlashback => LayerChange::GrantFlashback,
             LayerChange::SwitchPt => LayerChange::SwitchPt,
             LayerChange::Read {
                 layer,
@@ -437,6 +458,7 @@ impl<L: Layout> LayerChange<L> {
                     | LayerChange::GrantRetrace
                     | LayerChange::GrantMayhem
                     | LayerChange::AddEveryBasicLandType
+                    | LayerChange::GrantFlashback
                     | LayerChange::AddEveryCreatureType
                     | LayerChange::Lend { .. }
                     | LayerChange::AddColors(_)
@@ -481,6 +503,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::GrantEscape
             | LayerChange::GrantRetrace
             | LayerChange::GrantMayhem
+            | LayerChange::GrantFlashback
             | LayerChange::Lend { .. } => Characteristics::ADDS_ABILITIES,
             LayerChange::LoseAllAbilities | LayerChange::LoseAbility(_) => {
                 Characteristics::REMOVES_ABILITIES
@@ -495,6 +518,7 @@ impl<L: Layout> LayerChange<L> {
             | LayerChange::DefinedToughness(_)
             | LayerChange::DefinedPt(..)
             | LayerChange::SetBasePt(..)
+            | LayerChange::SetBasePower(_)
             | LayerChange::ModifyPt(..)
             | LayerChange::SwitchPt
             | LayerChange::Read { .. } => Characteristics::PT,
@@ -535,6 +559,10 @@ pub fn read_layer(modification: Modification) -> Layer {
         | Modification::GrantRetrace
         | Modification::GrantMayhem
         | Modification::AddEveryBasicLandType
+        | Modification::GrantFlashback { .. }
+        | Modification::SetName(_)
+        | Modification::ControlBy(_)
+        | Modification::SetBasePower(_)
         | Modification::AddEveryCreatureType
         | Modification::GrantOthers
         | Modification::Lend(_) => Layer::PtSetting,

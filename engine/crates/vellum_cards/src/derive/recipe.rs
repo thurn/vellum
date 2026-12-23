@@ -6,9 +6,9 @@ use std::cell::RefCell;
 use vellum_card::mana::Kinds;
 use vellum_card::{
     Ability, AbilityCost, AbilityKind, AbilitySources, Act, Amount, Behavior, CardDef, CastNumber,
-    ChosenKind, Comparison, Condition, CounterKind, DealtTo, Designation, Draws, Effect, Filter,
-    Governed, ManaChange, Objects, Players, Replaced, Rewrite, Seat, SpellCost, Subject, Taken,
-    TargetKind, Trigger, TriggerEvent,
+    Comparison, Condition, CounterKind, DealtTo, Designation, Draws, Effect, Filter, Governed,
+    ManaChange, Objects, Players, Replaced, Rewrite, Seat, Subject, Taken, TargetKind, Trigger,
+    TriggerEvent,
 };
 use vellum_engine::{TurnStep, Zone};
 use vellum_scenario::{P0, P1};
@@ -24,6 +24,7 @@ mod counter_payments;
 mod delayed;
 mod designation;
 mod graveyard;
+mod named_costs;
 mod opening;
 mod permanents;
 mod permits;
@@ -41,6 +42,7 @@ pub(super) use counter_payments::counter_payment_setup;
 pub(super) use delayed::next_delayed_step;
 use graveyard::{graveyard, graveyard_grants, graveyard_recipe};
 pub(super) use graveyard::{graveyard_casting_option_openings, with_trigger_graveyard_targets};
+use named_costs::named_cost_recipes;
 pub(super) use opening::{
     Opening, cast_partner, late_mana_openings, priced_mana_openings, product_openings, source_name,
     spent_kind_openings, spent_mana_openings, token_activation_openings, unblocked_return_openings,
@@ -108,6 +110,9 @@ pub(in crate::derive) enum Recipe {
     Escape,
     Retrace,
     Mayhem,
+    /// The player casts an instant or sorcery card the filter accepts from their graveyard with
+    /// the flashback the source grants it.
+    Flashback(Filter),
     PermitFromGraveyard(Option<u8>),
     PermitFromExile,
     /// The card's controller uses a permission for a card it exiled in their next turn.
@@ -528,46 +533,6 @@ fn conditional_dig_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Re
     }
 }
 
-/// Exercises a named cost after the spell enters and its controller chooses the name.
-fn named_cost_recipes(abilities: &[Ability], recipes: &mut Vec<Recipe>) {
-    if !abilities.iter().any(|ability| {
-        ability.replacement().is_some_and(|replacement| {
-            matches!(
-                replacement.rewrite,
-                Rewrite::Choose(ChosenKind::CardName, None)
-            )
-        })
-    }) {
-        return;
-    }
-    for rule in abilities.iter().filter_map(Ability::rule) {
-        if let Governed::SpellCosts {
-            spells: Filter::Chosen(ChosenKind::CardName),
-            change,
-            ..
-        } = rule.what
-        {
-            let extra = match change {
-                SpellCost::More(n) | SpellCost::AtLeast(n) => n,
-                SpellCost::Less(_)
-                | SpellCost::LessBy(_)
-                | SpellCost::LessMana(_)
-                | SpellCost::MoreBy(_)
-                | SpellCost::PerExtraTarget(_) => 0,
-            };
-            for &player in players(rule.players) {
-                for named in [true, false] {
-                    recipes.push(Recipe::CastAfterNaming {
-                        player,
-                        extra,
-                        named,
-                    });
-                }
-            }
-        }
-    }
-}
-
 fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Recipe>) {
     // Toxic gives poison counters only when its creature deals combat damage to a player
     // (CR 702.164c), which an unblocked branch of an attack by player 0 does.
@@ -628,7 +593,7 @@ fn rule_and_layer_recipes(ability: &Ability, place: Place, recipes: &mut Vec<Rec
         }
     }
     if let Some(layer) = ability.layer() {
-        recipes.extend(graveyard_grants(layer.modifications));
+        recipes.extend(graveyard_grants(layer));
         match layer.condition {
             Some(Condition::Compare(
                 Amount::Life(whose) | Amount::Fewest(whose, &Amount::Life(Players::You)),

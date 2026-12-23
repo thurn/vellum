@@ -55,12 +55,12 @@ pub use vellum_rules::{
     castable_from_exile, castable_from_graveyard, check_references, check_state_based_actions,
     choosing_emerge_sacrifice, chosen_cost_being_paid, concede, converge_x, cost_alternatives,
     cost_being_cast, cost_from_exile, cost_in_hand, custom_body, decision as compute_decision,
-    defender_stops, flashback_paid, interchangeable, keeps_unspent_mana, land_plays_left,
-    library_life_cost, mana_before_parts, mana_contribution, miracle_payable, next, next_in_step,
-    next_within, observe, paused_events, payable_responses, phyrexian_least_life, pointless,
-    position_key, preferred_damage, protected_from_everything, rederive, refusal, saga_chapters,
-    stations_with_toughness, stays_tapped_in_untap, target_takes, target_tone, targets_together,
-    view, waterbends, wins_instead_of_drawing,
+    defender_stops, flashback_paid, granted_flashback, interchangeable, keeps_unspent_mana,
+    land_plays_left, library_life_cost, mana_before_parts, mana_contribution, miracle_payable,
+    next, next_in_step, next_within, observe, paused_events, payable_responses,
+    phyrexian_least_life, pointless, position_key, preferred_damage, protected_from_everything,
+    rederive, refusal, saga_chapters, stations_with_toughness, stays_tapped_in_untap, target_takes,
+    target_tone, targets_together, view, waterbends, wins_instead_of_drawing,
 };
 
 /// Read-only queries for an omniscient snapshot.

@@ -75,8 +75,9 @@ pub(super) fn copy<L: Layout>(
     Some([power, toughness])
 }
 
-/// The name a face-up copy has in place of the copied card's
-/// ([`vellum_card::CopyChange::Name`]): Superior Spider-Man keeps his own whatever he copies.
+/// The name a permanent has in place of its card's: the one an effect set
+/// ([`vellum_card::Modification::SetName`]), as Honest Work names a creature Humble Merchant, or
+/// a face-up copy's own ([`vellum_card::CopyChange::Name`]), as Superior Spider-Man keeps his.
 pub(super) fn copy_name<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -86,5 +87,7 @@ pub(super) fn copy_name<L: Layout>(
     if !matches!(object.zone(), Zone::Battlefield | Zone::Stack) {
         return None;
     }
-    obs.copiable(slot)?.excepted_name(t).map(str::to_owned)
+    (obs.shown().name_set(t, slot))
+        .or_else(|| obs.copiable(slot)?.excepted_name(t))
+        .map(str::to_owned)
 }

@@ -2,8 +2,8 @@
 //!
 //! Implements: CR 702.34a
 
-use vellum_card::Objects;
-use vellum_kernel::reference::Spell;
+use vellum_card::{FaceIx, FlashbackCost, Objects};
+use vellum_kernel::reference::{Graveyard, Spell};
 
 use crate::casting::start;
 use crate::fixed::Full;
@@ -12,7 +12,10 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::resolution::Resolution;
-use crate::state::{Continuous, Duration, MoveReplacement, ObjectRef, Permission, State};
+use crate::state::{
+    Continuous, Duration, MoveReplacement, ObjectRef, Permission, Permitted, State,
+};
+use crate::table::GameTable;
 
 /// The card in `object`'s slot gains flashback until end of turn, its flashback cost
 /// equal to its mana cost, for `player`
@@ -44,6 +47,103 @@ pub fn grant<L: Layout>(
         replacement: Some(MoveReplacement::Flashback),
     };
     start::permit(game, resolution, object, terms, Duration::EndOfTurn)
+}
+
+/// The permission to cast the card in `slot` as `face` that a flashback a static ability grants
+/// it gives `player` now ([`vellum_card::Modification::GrantFlashback`]), as Iroh, Grand Lotus
+/// gives the instant and sorcery cards in its controller's graveyard during their turn
+/// ([CR 702.34a](https://yawgatog.com/resources/magic-rules/#R70234a)): "'Flashback [cost]' means
+/// 'You may cast this card from your graveyard if the resulting spell is an instant or sorcery
+/// spell by paying [cost] rather than paying its mana cost'". It is read as the permission
+/// [`grant`] starts is, so everything that asks how a card may be cast treats the two alike: a
+/// flashback cost that is the card's mana cost has the same terms, and one of generic mana
+/// replaces the mana cost with that much ([`Permission::free`] and [`Permission::increase`]).
+/// A card two effects give flashback has the first one's.
+///
+/// Out of line: only a game with an effect that reaches cards off the battlefield asks.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the card would be cast as, whose types say if the spell may be cast"
+)]
+pub(crate) fn granted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: FaceIx,
+) -> Option<Permitted<L>> {
+    let (terms, source, _) = granted_by(s, t, player, slot)?;
+    let def = s.card_def(t, slot)?;
+    if usize::from(face.get()) >= def.faces.len() || !def.face(face).is_instant_or_sorcery() {
+        return None;
+    }
+    Some(Permitted {
+        card: s.object_ref(slot),
+        terms,
+        duration: Duration::Indefinite,
+        source,
+    })
+}
+
+/// The flashback cost a static ability gives the card in `slot`, which `player` may cast for
+/// it now, or none ([`granted`]). A card in a graveyard has only its front face's
+/// characteristics (see CR 712.6a), so a front face that is no instant or sorcery gives none.
+pub fn granted_cost<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> Option<FlashbackCost> {
+    granted(s, t, player, slot, FaceIx::FRONT)?;
+    granted_by(s, t, player, slot).map(|(_, _, cost)| cost)
+}
+
+/// The terms of [`granted`], the card whose ability grants them, and the flashback cost.
+fn granted_by<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> Option<(Permission, L::Card, FlashbackCost)> {
+    if !s.reaches_elsewhere() || !s.holds(player, slot) {
+        return None;
+    }
+    let card = s.card_in(s.object_ref(slot), Graveyard)?;
+    let (reach, cost) = s.flashback_from(t, card)?;
+    let (free, increase) = match cost {
+        FlashbackCost::ItsManaCost => (false, 0),
+        FlashbackCost::Generic(n) => (true, n),
+    };
+    let terms = Permission {
+        increase,
+        free,
+        replacement: Some(MoveReplacement::Flashback),
+        ..Permission::new(player)
+    };
+    Some((terms, s.definition(reach.source).record(t).0, cost))
+}
+
+/// Notes that the static ability that gives the card in `slot` flashback did what it says, as
+/// the card is cast under `permission` for it ([`crate::coverage`]).
+#[allow(
+    clippy::disallowed_methods,
+    reason = "marks the flashback ability covered, by its place on the granting permanent's face"
+)]
+pub(crate) fn hit_granted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    permission: Option<Permitted<L>>,
+) {
+    if permission.is_some_and(|p| p.terms.is_flashback())
+        && let Some(card) = s.card_in(s.object_ref(slot), Graveyard)
+        && let Some((reach, _)) = s.flashback_from(t, card)
+    {
+        let face = s.definition(reach.source).face(t);
+        crate::coverage::hit(&face.abilities[usize::from(reach.ability)]);
+    }
 }
 
 /// Starts on `spell`, just cast for a flashback cost printed on its card

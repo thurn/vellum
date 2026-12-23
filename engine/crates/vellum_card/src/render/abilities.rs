@@ -385,10 +385,9 @@ impl Ctx {
         format!("each {each} in your starting deck {has}")
     }
 
-    /// What a static ability's continuous effect does to its affected objects
-    /// ([CR 611.3](https://yawgatog.com/resources/magic-rules/#R6113)).
-    pub(super) fn layered(&mut self, layer: &LayerSpec) -> String {
-        let (who, plural) = if let Objects::Other(&Objects::All {
+    /// The objects `layer` affects, as the subject of its sentence, and whether they are plural.
+    fn layered_subject(&mut self, layer: &LayerSpec) -> (String, bool) {
+        if let Objects::Other(&Objects::All {
             zone: Zone::Battlefield,
             filter,
         }) = layer.affected
@@ -430,14 +429,47 @@ impl Ctx {
             // sorcery cards in your hand have retrace" do.
             let card = Kind::Card(Some(zone));
             (self.noun(filter, card).plural(card), true)
+        } else if let Objects::Everywhere(filter) = layer.affected
+            && let Some(zone) = super::filters::zone_of(filter)
+            && matches!(layer.modifications, [Modification::GrantFlashback { .. }])
+        {
+            // "Each non-Lesson instant and sorcery card in your graveyard has flashback", as
+            // Iroh, Grand Lotus says.
+            let card = Kind::Card(Some(zone));
+            let each = self.noun(filter, card).every(card, false);
+            (format!("each {each}"), false)
         } else {
             (
                 self.modified_objects(layer.affected),
                 self.is_plural(layer.affected),
             )
-        };
+        }
+    }
+
+    /// What a static ability's continuous effect does to its affected objects
+    /// ([CR 611.3](https://yawgatog.com/resources/magic-rules/#R6113)).
+    pub(super) fn layered(&mut self, layer: &LayerSpec) -> String {
+        let (who, plural) = self.layered_subject(layer);
         if let Some(text) = self.becomes_artifact_creature(layer) {
             return text;
+        }
+        // "Enchanted creature loses all abilities and is a Citizen with base power and toughness
+        // 1/1 and "{T}: Add {C}" named Humble Merchant", as Honest Work says.
+        if let [
+            Modification::LoseAllAbilities,
+            Modification::SetSubtypeWord(word),
+            Modification::SetBasePt(power, toughness),
+            Modification::Grant(ix),
+            Modification::SetName(name),
+        ] = layer.modifications
+        {
+            let kind = with_article(word.read(&self.words).name());
+            let base = self.base_pt(**power, **toughness);
+            // The quoted ability is inside the sentence, so it ends with no period of its own.
+            let granted = self.granted(*ix).replace(".\"", "\"");
+            return format!(
+                "{who} loses all abilities and is {kind} with {base} and {granted} named {name}"
+            );
         }
         let mut clauses = Vec::new();
         let mut predicates = Vec::<String>::new();
@@ -586,6 +618,16 @@ impl Ctx {
             Modification::GrantRetrace => format!("{has} retrace"),
             Modification::GrantMayhem => format!("{has} {GRANTED_MAYHEM}"),
             Modification::GrantOthers => format!("{has} this card's other abilities"),
+            Modification::GrantFlashback { cost } => {
+                format!("{has} {}", super::lent::flashback(cost))
+            }
+            Modification::SetName(name) => format!("{is} named {name}"),
+            Modification::ControlBy(player) => {
+                return Part::Clause(
+                    self.clause(*player, ("control", "controls"), |_| who.to_owned()),
+                );
+            }
+            Modification::SetBasePower(power) => format!("{has} {}", self.base_power(*power)),
             Modification::Lend(lent) => format!("{has} {}", self.lent(lent)),
             // "Creatures you control are every creature type", as Maskwood Nexus says.
             Modification::AddEveryCreatureType => format!("{is} every creature type"),
@@ -637,44 +679,6 @@ impl Ctx {
                 format!("{has} {its} power and toughness switched")
             }
         })
-    }
-
-    /// "All activated abilities of all creature cards exiled with this artifact" or "all
-    /// activated abilities of all creature cards in all graveyards" ([`crate::Modification::Lend`]).
-    pub(super) fn lent(&mut self, lent: &crate::Lent) -> String {
-        let which = match lent.which {
-            crate::Lends::Activated => "all activated abilities",
-        };
-        let kind = Kind::Card(None);
-        match lent.from {
-            crate::LentFrom::ExiledWithThis(filter) => {
-                let cards = self.noun(filter, kind).plural(kind);
-                format!("{which} of all {cards} exiled with {}", self.this)
-            }
-            crate::LentFrom::Graveyards(filter) => {
-                let cards = self.noun(filter, kind).plural(kind);
-                format!("{which} of all {cards} in all graveyards")
-            }
-        }
-    }
-
-    /// "Base power and toughness 1/1", or the amounts in words when either is not a number
-    /// ([CR 613.4b](https://yawgatog.com/resources/magic-rules/#R6134b)).
-    pub(super) fn base_pt(&mut self, power: Amount, toughness: Amount) -> String {
-        match (power, toughness) {
-            (Amount::Fixed(p), Amount::Fixed(t)) => format!("base power and toughness {p}/{t}"),
-            // "Base power and toughness X/X".
-            (Amount::X, Amount::X) => "base power and toughness X/X".to_owned(),
-            (p, t) if p == t => format!(
-                "base power and base toughness each equal to {}",
-                self.amount(p)
-            ),
-            (p, t) => format!(
-                "base power {} and base toughness {}",
-                self.amount(p),
-                self.amount(t)
-            ),
-        }
     }
 
     /// The ability at `ix` of the face being rendered, in quotation marks, as "loses" names

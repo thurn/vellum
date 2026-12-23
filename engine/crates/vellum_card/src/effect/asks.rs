@@ -166,6 +166,7 @@ impl Effect {
             | Effect::Flip(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
+            | Effect::ChooseFor(_)
             | Effect::PutIntoLibrary { .. }
             | Effect::GainFlashback(_)
             | Effect::PermitCast { .. }
@@ -275,6 +276,7 @@ impl Effect {
             | Effect::ForEachObject { .. }
             | Effect::Repeat { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }
             | Effect::Counter(_)

@@ -328,6 +328,7 @@ impl Effect {
             | Effect::KeepByPowerSacrificeRest { .. }
             | Effect::KeepByTypeSacrificeRest { .. }
             | Effect::ChooseAtRandom(_)
+            | Effect::ChooseFor(_)
             | Effect::LookAt { .. }
             | Effect::ChooseValue { .. }
             | Effect::ManifestDread(_)
@@ -484,6 +485,10 @@ fn modifications_tone(modifications: &[Modification]) -> ToneAcc {
             | Modification::AddEveryCreatureType
             | Modification::GrantRetrace
             | Modification::GrantMayhem
+            | Modification::GrantFlashback { .. }
+            | Modification::SetName(_)
+            | Modification::ControlBy(_)
+            | Modification::SetBasePower(_)
             | Modification::AddSupertypes(_) => ToneAcc::None,
         };
         acc = acc.merge(tone);
