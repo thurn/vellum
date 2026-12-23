@@ -8,7 +8,7 @@ use vellum_card::{Castings, FaceIx, TurnStep, Zone};
 use vellum_scenario::{Action, Assertion, P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
-use crate::names;
+use crate::{names, props};
 
 const GOBLINOIDS: &str = names::RAGING_GOBLINOIDS;
 const THRILL: &str = names::THRILL_OF_POSSIBILITY;
@@ -103,7 +103,7 @@ pub const GRANTED_SCENARIOS: &[Scenario] = &[
         .hand(P0, &[NOTHING, BEARS])
         // A card nobody discarded lies beside it. XMage records discards only once some card
         // has mayhem, which Green Goblin gives this one before the discard.
-        .graveyard(P0, &[names::LLANOWAR_ELVES])
+        .graveyard(P0, &[props::VANILLA.card])
         .permanents(P0, GOBLIN)
         .actions(&[
             ME.casts(NOTHING),
@@ -149,7 +149,7 @@ pub const REDUCTION_SCENARIOS: &[Scenario] = &[
     Scenario::new("Green Goblin takes no more than two generic mana from a cost")
         .interaction(&[NOTHING])
         .hand(P0, &[NOTHING, names::HILL_GIANT])
-        .graveyard(P0, &[names::LLANOWAR_ELVES])
+        .graveyard(P0, &[props::VANILLA.card])
         .permanents(
             P0,
             &[

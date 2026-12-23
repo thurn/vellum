@@ -239,7 +239,7 @@ pub const ELDEST_REBORN_LEAVES: &[Scenario] = &[STOCKED
 /// Karn exiles P1's creature, restarts the game with it under P0, and P0 leaves.
 pub const KARN_LEAVER: &[Scenario] = &[STOCKED
     .titled("a player who leaves a game Karn restarted has the permanents it gave them exiled")
-    .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+    .interaction(&[ADELINE, URZA, REKI])
     .permanents(
         P0,
         &[Permanent::new(names::KARN_LIBERATED).counters(CounterKind::Loyalty, 17)],
@@ -295,7 +295,7 @@ const RAGAVAN: &str = names::RAGAVAN_NIMBLE_PILFERER;
 /// damage is left.
 pub const KARN_RESETS: &[Scenario] = &[STOCKED
     .titled("Karn's restart resets commander tax and commander damage")
-    .interaction(&[ADELINE, URZA, REKI])
+    .interaction(&[URZA, REKI, RAGAVAN])
     .command_zone(P0, &[])
     .commander(P0, RAGAVAN)
     .command_zone(P0, &[RAGAVAN])
