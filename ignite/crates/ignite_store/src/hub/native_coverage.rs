@@ -239,6 +239,10 @@ fn dispatch(
         Request::Claim { master, yielding } => {
             return claim(conn, owned, master, yielding.as_deref(), now, night_end);
         }
+        Request::ClaimOverdue { master, yielding } => {
+            let overdue = owned.filter(|row| row.reserve(now));
+            return claim(conn, overdue, master, Some(yielding), now, night_end);
+        }
         Request::Report { .. } => accept(conn, owned, request, now)?,
     }
     Ok(Reply::default())

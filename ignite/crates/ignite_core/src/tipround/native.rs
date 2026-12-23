@@ -294,6 +294,10 @@ pub enum Request {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         yielding: Option<String>,
     },
+    /// Asks for a due sweep late enough to run from the tip reserve ([`Coverage::reserve`]),
+    /// while the sweep of `yielding` runs as idle work. An ordinary claim would also offer a
+    /// sweep that is no later than the running one.
+    ClaimOverdue { master: Commit, yielding: String },
     Report {
         family: String,
         platform: Os,

@@ -2,6 +2,8 @@
 //! internal verb so a landing or tip round can stop it and reclaim the last tree.
 //! A sweep past its repair deadline holds a spare tree that nothing stops, or else the last
 //! tree ahead of idle work, and a one-check sweep that late keeps it past its turn.
+//! A sweep that is not overdue runs as idle work, in the same internal verb, and stops as soon
+//! as an overdue one is due.
 use super::{Arc, Checks, Context, Duration, Error, MachineTrees, Parts, Result, Server, thread};
 use crate::idle::{AUDIT_HOLDER, LANDING_HOLDER, OVERDUE_HOLDER, REPAIR_HOLDER, ServerJobs};
 use crate::land::env::LandTrees;
@@ -61,6 +63,10 @@ pub(crate) struct NativeSweep {
 impl NativeSweep {
     pub(crate) const NAME: &'static str = "native-sweep";
 
+    /// The verb's second argument when its sweep runs as idle work. A sweep on the tip reserve
+    /// has only its assignment.
+    const IDLE: &'static str = "idle";
+
     pub(crate) fn new(checks: Arc<Checks>, trees: Arc<dyn LandTrees>) -> Self {
         Self {
             checks,
@@ -74,8 +80,7 @@ impl NativeSweep {
         // attempt whose commands are still running, and starting another sweep beside it
         // would spend a second reserved core. After its turn, it yields to another due family.
         if let Some((handle, request)) = server.running_internal(Self::NAME) {
-            let running =
-                request.and_then(|r| r.args.first().and_then(|a| serde_json::from_str(a).ok()));
+            let running = request.and_then(|r| Self::assignment(&r));
             if self.queued().is_some() {
                 return Ok(());
             }
@@ -84,7 +89,8 @@ impl NativeSweep {
                 .by_handle(&handle)
                 .and_then(|activity| activity.timing().1)
                 .map(|(_, began)| began);
-            let Some(claim) = running.and_then(|job| Self::yielding(ctx, &job, step).transpose())
+            let Some(claim) = running
+                .and_then(|(job, reserve)| Self::yielding(ctx, &job, step, reserve).transpose())
             else {
                 return Ok(());
             };
@@ -106,19 +112,37 @@ impl NativeSweep {
             })?
         };
         let Some(job) = reply.job else { return Ok(()) };
-        if !reply.reserve {
-            return self.execute(ctx, &job, false);
+        // Idle work also runs in the verb. Run by this loop itself, it could not be stopped,
+        // and no overdue sweep started until it ended: on cygnus in December 2026 one that
+        // waited for cores kept four day-overdue sweeps from starting for 53 minutes.
+        let request = Self::request(ctx, &job, reply.reserve);
+        server.start_internal(self.clone(), request);
+        Ok(())
+    }
+
+    pub(crate) fn request(ctx: &Context, job: &Coverage, reserve: bool) -> Request {
+        let mut args = vec![serde_json::to_string(job).expect("native assignment serializes")];
+        if !reserve {
+            args.push(Self::IDLE.into());
         }
-        let request = Request {
+        Request {
             verb: Self::NAME.into(),
-            args: vec![serde_json::to_string(&job).expect("native assignment serializes")],
+            args,
             cwd: ctx.repo.clone(),
             session: None,
             wait_s: 0,
             pid: None,
+        }
+    }
+
+    /// The sweep that `request` runs, and whether it runs from the tip reserve.
+    pub(crate) fn assignment(request: &Request) -> Option<(Coverage, bool)> {
+        let (job, reserve) = match request.args.as_slice() {
+            [job] => (job, true),
+            [job, idle] if idle == Self::IDLE => (job, false),
+            _ => return None,
         };
-        server.start_internal(self.clone(), request);
-        Ok(())
+        Some((serde_json::from_str(job).ok()?, reserve))
     }
 
     fn queued(&self) -> std::sync::MutexGuard<'_, Option<native::Reply>> {
@@ -139,18 +163,31 @@ impl NativeSweep {
     /// ([`native::STALLED_TURN_S`]), so a command longer than an ordinary turn can finish.
     /// `step` is when the sweep's current build or command began: one that was under way when
     /// the turn ended finishes first (see [`Coverage::yields`]).
+    /// A sweep that runs as idle work (`reserve` is false) may wait for cores for as long as
+    /// the machine is busy, so even inside its turn it makes way for an overdue family.
     pub(crate) fn yielding(
         ctx: &Context,
         running: &Coverage,
         step: Option<Timestamp>,
+        reserve: bool,
     ) -> Result<Option<native::Request>> {
         let now = ctx.clock.now();
-        if !running.yields(now, step) || (running.repair(now) && running.total == 1) {
+        let keeps = !running.yields(now, step) || (running.repair(now) && running.total == 1);
+        if keeps && reserve {
             return Ok(None);
         }
-        Ok(Some(native::Request::Claim {
-            master: ctx.git.tip(&ctx.config.repository.master)?,
-            yielding: Some(running.schedule.family.clone()),
+        let master = ctx.git.tip(&ctx.config.repository.master)?;
+        let family = running.schedule.family.clone();
+        Ok(Some(if keeps {
+            native::Request::ClaimOverdue {
+                master,
+                yielding: family,
+            }
+        } else {
+            native::Request::Claim {
+                master,
+                yielding: Some(family),
+            }
         }))
     }
 
@@ -230,16 +267,13 @@ impl Verb for NativeSweep {
     }
 
     fn run(&self, ctx: &Context, request: &Request) -> Reply {
-        let [assignment] = request.args.as_slice() else {
+        let Some((job, reserve)) = Self::assignment(request) else {
             return Reply::text(Exit::Usage, "expected a native assignment");
-        };
-        let Ok(job) = serde_json::from_str::<Coverage>(assignment) else {
-            return Reply::text(Exit::Usage, "invalid native assignment");
         };
         crate::steps::set_class(Class::Idle);
         let mut ctx = ctx.clone();
         crate::manifests::refresh_schedule_policy(&mut ctx);
-        match self.execute(&ctx, &job, true) {
+        match self.execute(&ctx, &job, reserve) {
             Ok(()) => Reply::text(Exit::Success, format!("reported {}", job.schedule.family)),
             Err(error) => error_reply(&error),
         }

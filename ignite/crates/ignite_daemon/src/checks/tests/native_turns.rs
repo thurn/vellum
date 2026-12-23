@@ -164,7 +164,7 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
     // Inside its turn, the running sweep keeps the slot. A later deadline arrives.
     let running = &first;
     assert!(
-        NativeSweep::yielding(&at(start + TURN_S - 1.), running, None)
+        NativeSweep::yielding(&at(start + TURN_S - 1.), running, None, true)
             .unwrap()
             .is_none()
     );
@@ -174,7 +174,7 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
     let turn = start + TURN_S;
     // A command under way when the turn ends finishes first, and the next one is stopped.
     let yields = |began: f64| {
-        NativeSweep::yielding(&at(turn), running, Some(due.plus_seconds(began))).unwrap()
+        NativeSweep::yielding(&at(turn), running, Some(due.plus_seconds(began)), true).unwrap()
     };
     assert!(yields(turn - 420.).is_none());
     let yielded = yields(turn).unwrap();
@@ -186,7 +186,7 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
         ..running.clone()
     };
     assert!(
-        NativeSweep::yielding(&at(REPAIR_AFTER_S), &single, None)
+        NativeSweep::yielding(&at(REPAIR_AFTER_S), &single, None, true)
             .unwrap()
             .is_none()
     );
@@ -195,7 +195,7 @@ fn an_interrupted_matrix_yields_its_turn_to_a_later_deadline_and_resumes_on_its_
         ..running.clone()
     };
     assert!(
-        NativeSweep::yielding(&at(REPAIR_AFTER_S), &matrix, None)
+        NativeSweep::yielding(&at(REPAIR_AFTER_S), &matrix, None, true)
             .unwrap()
             .is_some()
     );
@@ -501,4 +501,54 @@ inputs = ["src"]
     };
     assert_eq!(cores(REPAIR_AFTER_S - 1.), (1, 1, Some(1)));
     assert_eq!(cores(REPAIR_AFTER_S), (1, REPAIR_CORES, Some(REPAIR_CORES)));
+}
+
+/// On cygnus in December 2026 a sweep that was not overdue ran as idle work inside the loop
+/// that starts sweeps. It waited for cores for 53 minutes, and four sweeps a day overdue could
+/// not start. Idle work now makes way inside its turn, but only for an overdue sweep.
+#[test]
+fn a_sweep_running_as_idle_work_makes_way_for_an_overdue_one() {
+    let world = turns_world();
+    let pin = Commit::new("abc1234").unwrap();
+    world.git.set_tip("master", pin.clone());
+    let mut hub = hub(&world);
+    let policy = Policy::from_config(&world.ctx.config);
+    let machine = &world.ctx.machine;
+    // `matrix` is due from the start. `daily` joins later, so it is the less late of the two.
+    let joined = RESERVE_AFTER_S - 120.;
+    let both = [schedule("matrix"), schedule("daily")];
+    let at_s = |seconds: f64| Timestamp::EPOCH.plus_seconds(seconds);
+    candidate_round::publish_schedules(&hub, &policy, &both, at_s(joined)).unwrap();
+    let claim = Request::Claim {
+        master: pin.clone(),
+        yielding: Some("matrix".into()),
+    };
+    let reply = native::apply(&mut hub, machine, &claim, at_s(joined)).unwrap();
+    assert!(!reply.reserve);
+    let ctx = at(&world, joined);
+    let request = NativeSweep::request(&ctx, &reply.job.unwrap(), reply.reserve);
+    let (idle, reserve) = NativeSweep::assignment(&request).unwrap();
+    assert_eq!((idle.schedule.family.as_str(), reserve), ("daily", false));
+
+    let mut asks = |seconds: f64| {
+        let ctx = at(&world, seconds);
+        let step = Some(at_s(joined));
+        // On the tip reserve, the same sweep would keep its turn.
+        assert_eq!(
+            NativeSweep::yielding(&ctx, &idle, step, true).unwrap(),
+            None
+        );
+        let ask = NativeSweep::yielding(&ctx, &idle, step, false)
+            .unwrap()
+            .unwrap();
+        native::apply(&mut hub, machine, &ask, at_s(seconds)).unwrap()
+    };
+    // `matrix` is due but not yet overdue, so the idle sweep keeps running.
+    assert_eq!(asks(RESERVE_AFTER_S - 1.).job, None);
+    let overdue = asks(RESERVE_AFTER_S);
+    assert!(overdue.reserve);
+    let job = overdue.job.unwrap();
+    assert_eq!(job.schedule.family, "matrix");
+    let request = NativeSweep::request(&ctx, &job, true);
+    assert_eq!(NativeSweep::assignment(&request), Some((job, true)));
 }

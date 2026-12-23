@@ -5776,9 +5776,10 @@ work.
   or check command that is under way when a turn ends also finishes before the
   sweep is stopped, up to 90 minutes after the turn began. The sweep yields when
   its next command starts, so a matrix of short commands gives way within a few
-  minutes. Before this, the turn after one that passed a suite was 30 minutes
-  again: it spent 23 of them on builds and discarded the start of the next
-  suite.
+  minutes. A sweep less than six hours late runs as idle work and may wait long
+  for cores, so it is stopped as soon as a sweep past that limit is due. Before
+  this, the turn after one that passed a suite was 30 minutes again: it spent 23
+  of them on builds and discarded the start of the next suite.
 - A sweep that starts a turn a day overdue may use up to four cores for each
   build and command, where a sweep that is less late gets one. It takes what is
   idle in the tip reserve at once, and waits for shared cores for the rest. In
