@@ -89,6 +89,15 @@ impl Judged {
         self.add(Rule::Reachable, layer + if moving { 0 } else { cards });
         self.add(Rule::Duplicate, frame.resolved.len());
         self.add(Rule::TextFits, frame.lines.len());
+        self.add(
+            Rule::WholeLabels,
+            (frame.lines.iter())
+                .filter(|line| {
+                    let element = &frame.resolved[line.element as usize];
+                    element.role == Role::Button && element.place == Place::Layer
+                })
+                .count(),
+        );
         self.add(Rule::TextOverlap, frame.lines.len());
         // "Drawn" judges each glyph and icon record of the flat layer, and each element whose
         // glyphs or icon had no cell.

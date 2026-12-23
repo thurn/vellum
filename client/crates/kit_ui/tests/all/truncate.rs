@@ -109,3 +109,12 @@ fn text_without_truncation_takes_every_line() {
     let frame = shown(text(LONG).name("rules"));
     assert!(lines(&frame).len() > 2);
 }
+
+#[test]
+fn a_line_says_whether_its_text_was_cut() {
+    let cut = shown(text(LONG).name("rules").line_clamp(2));
+    assert!(cut.lines.iter().all(|line| line.cut), "{:?}", cut.lines);
+    let whole = shown(text("Lands").name("rules").line_clamp(2));
+    assert_eq!(whole.lines.len(), 1);
+    assert!(!whole.lines[0].cut);
+}

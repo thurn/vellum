@@ -25,23 +25,57 @@ pub(super) fn buttons(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element>
     let sides = shown_rows(prompt, input)?;
     let (slot, y, height) = place(input)?;
     let gap = space::S;
-    let count = sides.len() as f32;
-    let width = (slot.width - gap * (count - 1.0)) / count;
-    let mut group = row()
-        .name("lands buttons")
-        .gap(gap)
-        .children(sides.into_iter().map(|side| {
-            let label = if side == Side::YOU {
+    let labels: Vec<String> = sides
+        .iter()
+        .map(|side| {
+            input.words.format(&if *side == Side::YOU {
                 Msg::hud_viewer_lands()
             } else {
                 Msg::hud_viewer_opponent_lands(Msg::hud_notices_opponent())
-            };
-            let widget = button(&input.words.format(&label)).on_press(Message::ViewLands(side));
-            fitted(widget, width, height, input)
-        }));
+            })
+        })
+        .collect();
+    let checks = &input.profile.data().checks;
+    let widths = widths(&labels, slot.width, gap, checks.target_points);
+    let shared = labels.len() > 1;
+    let mut group = row().name("lands buttons").gap(gap).children(
+        (sides.into_iter().zip(&labels).zip(widths)).map(|((side, label), width)| {
+            let widget = button(label).on_press(Message::ViewLands(side));
+            let mut widget = fitted(widget, width, height, input);
+            if let (true, Some(least)) = (shared, checks.text_points) {
+                // "Opponent's" fits its part of the slot only at the profile's least type
+                // size, so a larger text size does not enlarge it.
+                widget.style.text.size = least / input.font_scale.max(1.0);
+                widget.style.padding = [0.0, space::S, 0.0, space::S];
+            }
+            widget
+        }),
+    );
     group.anchor = Some(Anchor::Point(Vec2::new(slot.x, y), Vec2::ZERO));
     group.layer_depth = LayerDepth::AboveCards;
     Some(group)
+}
+
+/// The widths of buttons showing `labels` that share `room` with `gap` between them. A label
+/// wraps between words, so each button takes a part in proportion to its label's longest word,
+/// and at least `least`, the size of a touch target.
+fn widths(labels: &[String], room: f32, gap: f32, least: f32) -> Vec<f32> {
+    let longest = |label: &String| {
+        (label.split_whitespace())
+            .map(|word| word.chars().count())
+            .max()
+            .unwrap_or(0) as f32
+    };
+    let free = room - gap * (labels.len() as f32 - 1.0);
+    let spare = free - least * labels.len() as f32;
+    let total: f32 = labels.iter().map(longest).sum();
+    let over: Vec<f32> = (labels.iter())
+        .map(|label| (free * longest(label) / total.max(1.0) - least).max(0.0))
+        .collect();
+    let wanted: f32 = over.iter().sum();
+    over.into_iter()
+        .map(|over| least + spare * over / wanted.max(f32::EPSILON))
+        .collect()
 }
 
 /// The rows whose buttons stand in the chooser toggle's slot, if any do.

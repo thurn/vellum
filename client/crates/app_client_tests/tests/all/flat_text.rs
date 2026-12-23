@@ -1,11 +1,16 @@
 //! Text in the prompt, including mana symbols and glyphs drawn while the display scale changes.
 
 use app_client::Input;
+use game_table::table::Table;
 use glam::Vec2;
-use kit_frame::frame::{Frame, Material, Role};
-use kit_probe::agent::checks::text_fits;
+use kit_frame::frame::{Frame, FrameBuilder, Material, Role};
+use kit_probe::agent::Rule;
+use kit_probe::agent::checks::{text_fits, whole_labels};
+use kit_ui::element::{Element, row, text};
 use kit_ui::input::Input as DeviceInput;
-use kit_ui::input::{AssetReady, GlyphCell, Insets, Size};
+use kit_ui::input::{AssetReady, GlyphCell, Insets, Size, Tier};
+use kit_ui::layout::Layer;
+use kit_ui::widgets::button;
 
 use crate::flat_layer::{client, deciding, prompt};
 
@@ -166,4 +171,35 @@ fn a_prompt_title_moves_out_of_a_band_outside_the_safe_area() {
         !faults.iter().any(|fault| fault.message.contains("Surveil")),
         "{faults:?}"
     );
+}
+
+/// A button whose label ends with an ellipsis does not say what it does, so "whole labels"
+/// faults it once however many lines it has. A label that fits, and a text cut the same way, pass.
+#[test]
+fn a_buttons_cut_label_fails_whole_labels() {
+    let faults = |element: Element| {
+        let mut layer = Layer::new();
+        layer.show(Some(row().name("prompt").child(element)));
+        let mut frame = Frame::with_capacity(16, 16, 1024);
+        let card = crate::test_data::data().card.size();
+        let mut builder = FrameBuilder::new(&mut frame, Tier::Baseline, card);
+        let table = Table::new(
+            crate::test_data::data(),
+            game_table::table::Window::default(),
+        );
+        layer.write(&mut builder, &table.camera().screen_plane(), true);
+        whole_labels(builder.finish(), &crate::flat_layer::context())
+    };
+    let fitted = |label: &str, width: f32| {
+        let mut button = button(label).min_width(0.0).width(width).height(60.0);
+        button.style.fit = false;
+        button.line_clamp(2)
+    };
+    let cut = faults(fitted("Return to the opponent's lands", 90.0));
+    assert_eq!(cut.len(), 1, "{cut:?}");
+    assert_eq!(cut[0].rule, Rule::WholeLabels);
+    assert!(cut[0].message.contains("cut short"), "{}", cut[0].message);
+    assert_eq!(faults(fitted("Lands", 200.0)), Vec::new());
+    let words = "A player name that is much too long for its place";
+    assert_eq!(faults(text(words).width(90.0).ellipsis()), Vec::new());
 }

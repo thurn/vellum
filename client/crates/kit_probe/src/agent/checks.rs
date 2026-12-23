@@ -18,7 +18,7 @@ use kit_scene::hit::{Scratch, bounds, intersection, is_within, visible_bounds};
 use kit_ui::input::{Rect, Size};
 
 pub use super::reachable::{ReachableReuse, reachable, reachable_with};
-pub use super::text_fits::text_fits;
+pub use super::text_fits::{text_fits, whole_labels};
 
 /// Every check that needs one frame, in the doc's order.
 #[must_use]
@@ -56,6 +56,7 @@ pub fn check_with(frame: &Frame, context: &Context, reuse: &mut ReachableReuse<'
     }
     faults.extend(duplicates(frame, context));
     faults.extend(text_fits(frame, context));
+    faults.extend(whole_labels(frame, context));
     faults.extend(super::text_overlap::text_overlap(frame, context));
     faults.extend(super::covers::covers(frame, context));
     faults.extend(drawn(frame, context));

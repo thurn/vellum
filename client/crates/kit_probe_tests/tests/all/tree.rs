@@ -183,7 +183,7 @@ fn painted_over_and_text_overlap_share_the_covering_panel_rule() {
                 ..rectangle(1, u32::MAX, Role::Text, None, Vec2::new(20.0, 20.0))
             },
         );
-        builder.line(first, box_rect, 14.0, 34.0, "First");
+        builder.line(first, box_rect, 14.0, 34.0, false, "First");
         let second = builder.resolved(
             "second",
             Resolved {
@@ -191,7 +191,7 @@ fn painted_over_and_text_overlap_share_the_covering_panel_rule() {
                 ..rectangle(2, u32::MAX, Role::Text, None, Vec2::new(20.0, 20.0))
             },
         );
-        builder.line(second, box_rect, 14.0, 34.0, "Second");
+        builder.line(second, box_rect, 14.0, 34.0, false, "Second");
         let panel = builder.resolved(
             "panel",
             Resolved {

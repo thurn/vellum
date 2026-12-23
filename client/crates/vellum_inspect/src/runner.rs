@@ -356,6 +356,13 @@ fn run_with(
     outcomes.into_iter().flatten().collect()
 }
 
+/// Whether `test` is held to `rule`. The pseudo-locales' words are made longer than any real
+/// ones, and a button may cut them with an ellipsis, so only English labels must be whole.
+fn audited(test: &Test, rule: Rule) -> bool {
+    stress::audited(&test.recording, rule)
+        && (rule != Rule::WholeLabels || test.locale == Locale::English)
+}
+
 /// Plays one test.
 fn play(test: Test, mode: Mode, owned: bool, check_page: impl FnOnce(Page) -> Checked) -> Outcome {
     let started = Instant::now();
@@ -386,13 +393,13 @@ fn play(test: Test, mode: Mode, owned: bool, check_page: impl FnOnce(Page) -> Ch
         Ok(checked) => {
             let mut judged = checked.judged;
             for rule in Rule::ALL {
-                if !stress::audited(&test.recording, rule) {
+                if !audited(&test, rule) {
                     judged.0[rule.index()] = Count::default();
                 }
             }
             (
                 (checked.faults.into_iter())
-                    .filter(|fault| stress::audited(&test.recording, fault.rule))
+                    .filter(|fault| audited(&test, fault.rule))
                     .collect(),
                 checked.frames,
                 checked.visibility_only_frames,

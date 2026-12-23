@@ -611,6 +611,7 @@ impl Layer {
                 rect,
                 block.base.style.size,
                 origin.y + line.baseline,
+                block.shown.is_some(),
                 line.words(&words),
             );
         }

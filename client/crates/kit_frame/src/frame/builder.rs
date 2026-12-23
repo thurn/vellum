@@ -327,9 +327,17 @@ impl<'a> FrameBuilder<'a> {
     }
 
     /// Adds a line of the text of the resolved element at `element`, whose type is `size`
-    /// points, whose baseline is at `baseline` on screen and which shows `words`. The words
-    /// are kept only while the frame is `looking`.
-    pub fn line(&mut self, element: u32, rect: Rect, size: f32, baseline: f32, words: &str) {
+    /// points, whose baseline is at `baseline` on screen and which shows `words`. `cut` says that
+    /// the text was cut to fit its box. The words are kept only while the frame is `looking`.
+    pub fn line(
+        &mut self,
+        element: u32,
+        rect: Rect,
+        size: f32,
+        baseline: f32,
+        cut: bool,
+        words: &str,
+    ) {
         let words = if self.frame.looking {
             let start = index(self.frame.names.len());
             self.frame.names.push_str(words);
@@ -345,6 +353,7 @@ impl<'a> FrameBuilder<'a> {
             rect,
             size,
             baseline,
+            cut,
             words,
         });
     }

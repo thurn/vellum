@@ -522,6 +522,9 @@ pub struct TextLine {
     pub size: f32,
     /// The y of its baseline on screen, in logical points.
     pub baseline: f32,
+    /// Whether it belongs to a text that was cut to fit its box, so that some of its words are
+    /// not shown.
+    pub cut: bool,
     /// Its words in `Frame::names`, while `Frame::looking`, and empty otherwise.
     pub words: NameRef,
 }

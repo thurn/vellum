@@ -1,6 +1,7 @@
 //! The "text fits" interface check (docs/vellum-3d.md, "Interface checks"): a line of text
 //! cut off by its box, by the window's edge or by what the system draws over the window's edges
-//! cannot be read.
+//! cannot be read. The "whole labels" check beside it finds the words that a button's label lost
+//! to an ellipsis.
 
 use super::checks::{fault, subject};
 use super::fault::{Context, Fault, Rule};
@@ -66,6 +67,35 @@ pub fn text_fits(frame: &Frame, context: &Context) -> Vec<Fault> {
                 ),
                 vec![subject],
             ))
+        })
+        .collect()
+}
+
+/// Whole labels: no button seen on the flat layer shows a label that was cut to fit it, since
+/// "Opp…" does not say what pressing the button does. Other text may end with an ellipsis, as a
+/// long player name does. The interface tests leave this check out in the pseudo-locales, whose
+/// words are longer than the buttons allow for.
+#[must_use]
+pub fn whole_labels(frame: &Frame, context: &Context) -> Vec<Fault> {
+    let mut last = None;
+    (frame.lines.iter())
+        .filter(|line| {
+            let element = &frame.resolved[line.element as usize];
+            line.cut
+                && element.role == Role::Button
+                && element.place == Place::Layer
+                && opaque(frame, context, line.element)
+        })
+        // The lines of one label follow each other.
+        .filter(move |line| last.replace(line.element) != Some(line.element))
+        .map(|line| {
+            let subject = subject(frame, line.element);
+            fault(
+                Rule::WholeLabels,
+                context,
+                format!("the label of {} is cut short", subject.describe()),
+                vec![subject],
+            )
         })
         .collect()
 }

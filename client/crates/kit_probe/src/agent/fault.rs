@@ -27,6 +27,7 @@ pub enum Rule {
     Reachable,
     Duplicate,
     TextFits,
+    WholeLabels,
     TextOverlap,
     Drawn,
     Named,
@@ -47,13 +48,14 @@ pub enum Rule {
 
 impl Rule {
     /// Every rule, in the doc's order.
-    pub const ALL: [Self; 21] = [
+    pub const ALL: [Self; 22] = [
         Self::OnScreen,
         Self::Overlap,
         Self::Reachable,
         Self::Navigable,
         Self::Duplicate,
         Self::TextFits,
+        Self::WholeLabels,
         Self::TextOverlap,
         Self::Drawn,
         Self::Named,
@@ -89,6 +91,7 @@ impl Rule {
             Self::Reachable => "reachable",
             Self::Duplicate => "duplicate",
             Self::TextFits => "text-fits",
+            Self::WholeLabels => "whole-labels",
             Self::TextOverlap => "text-overlap",
             Self::Drawn => "drawn",
             Self::Named => "named",
