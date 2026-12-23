@@ -589,14 +589,15 @@ fn resolved_filter_what<L: Layout>(
     resolving: Option<&StackEntry<L>>,
 ) -> Option<String> {
     d.filter.zip(resolving).and_then(|(ix, e)| {
-        let filter = e.ability_in(t)?.filter_at(ix)?;
+        let ability = e.ability_in(t)?;
+        let filter = ability.filter_at(ix)?;
         let words = obs.shown().entry_words(e);
         if d.prompt.purpose == Purpose::Sacrifice {
             render_cost_permanents(
                 vellum_card::Chosen {
                     zone: Zone::Battlefield,
                     filter,
-                    other: false,
+                    other: sacrifices_another(ability, filter),
                     measure: Measure::Count(u8::try_from(d.prompt.most.max(1)).unwrap_or(u8::MAX)),
                 },
                 &words,
@@ -614,6 +615,21 @@ fn resolved_filter_what<L: Layout>(
                 Some(render_card_filter_with_x(filter, &words, x))
             }
         }
+    })
+}
+
+/// Whether the ability has a player sacrifice "another" of what `filter` accepts, so that
+/// its question says "another creature" and not "a creature".
+fn sacrifices_another(ability: &vellum_card::Ability, filter: Filter) -> bool {
+    let Behavior::Data(effect) = ability.body() else {
+        return false;
+    };
+    effect.any(&|instruction| {
+        matches!(
+            instruction,
+            Effect::SacrificeChosen { filter: sacrificed, other: true, .. }
+                if *sacrificed == filter
+        )
     })
 }
 

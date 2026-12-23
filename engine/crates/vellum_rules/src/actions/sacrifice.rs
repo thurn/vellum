@@ -166,7 +166,10 @@ pub(crate) fn chosen_instruction<L: Layout>(
         while theirs.count() < count {
             let left = u16::try_from(count - theirs.count()).unwrap_or(u16::MAX);
             let prompt = Prompt::new(Purpose::Sacrifice).most(left);
-            let slot = choices::pick(game, resolution, player, candidates & !theirs, prompt)?;
+            // The question names what is sacrificed: "Sacrifice an artifact or creature."
+            let slot = resolution.described_by(filter, |resolution| {
+                choices::pick(game, resolution, player, candidates & !theirs, prompt)
+            })?;
             theirs.insert(slot);
         }
         chosen |= theirs;
