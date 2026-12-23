@@ -60,7 +60,7 @@ use payment::{
 use refusal::keep_furthest;
 pub(crate) use refusal::refusal;
 pub use ways::castable_from_graveyard;
-use ways::{Ways, cast_sources};
+use ways::{Ways, cast_sources, free_at_instant_speed};
 pub(super) use ways::{
     hit_granted, only_for_mayhem, use_self_graveyard_permission, uses_self_cast_permission,
 };
@@ -578,40 +578,6 @@ fn free_options<L: Layout, const TARGETS: bool>(
         }
     }
     Ok(())
-}
-
-/// Retains candidates whose timing is legal through a free alternative cost. Not marked cold:
-/// while a rule that frees spells at instant speed is in force, every priority comes here.
-#[inline(never)]
-#[allow(
-    clippy::disallowed_methods,
-    reason = "reads each face the card may be cast as"
-)]
-fn free_at_instant_speed<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    cards: Bitboard<L::Slot>,
-) -> Bitboard<L::Slot> {
-    // The rules that free a spell at instant speed, read once for all the cards.
-    let instant = ways::instant_free_rules(s, t, player);
-    if instant.is_empty() {
-        return Bitboard::EMPTY;
-    }
-    cards.filter(|slot| {
-        copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
-            def.face_ixs().any(|f| {
-                let face = def.face(f);
-                face.playable()
-                    // No rule frees a land, which is never cast (see CR 305.9): "If an object is
-                    // both a land and another card type, it can be played only as a land. It
-                    // can't be cast as a spell."
-                    && !face.types.contains(Types::LAND)
-                    && cast_condition_holds(s, t, player, slot, face)
-                    && ways::freed_by(s, t, player, slot, face, instant)
-            })
-        })
-    })
 }
 
 /// Appends the casts of `face` for its alternative cost `only`, with any of the face's

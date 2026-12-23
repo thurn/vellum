@@ -18,6 +18,7 @@ use vellum_kernel::rule_changes::Rules;
 use super::super::costs::{From, option_sets, x_range_start};
 use super::super::start;
 use super::super::{commander, graveyard, land};
+use super::cast_condition::cast_condition_holds;
 use super::{copies, library_top};
 
 mod granted;
@@ -348,23 +349,44 @@ pub(super) fn alternative_cost_rules<L: Layout>(
 }
 
 /// The rules of [`alternative_cost_rules`] that also let the spell be cast at instant speed.
-pub(super) fn instant_free_rules<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Rules {
+fn instant_free_rules<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Rules {
     (alternative_cost_rules(s, t, player).iter())
         .filter(|&id| t.rule(id).when == When::AsInstant)
         .fold(Rules::NONE, Rules::with)
 }
 
-/// [`free_as_instant`] for a caller that has read [`instant_free_rules`] and left out lands.
-#[inline]
-pub(super) fn freed_by<L: Layout>(
+/// Retains candidates whose timing is legal through a free alternative cost. Not marked cold:
+/// while a rule that frees spells at instant speed is in force, every priority comes here.
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads each face the card may be cast as"
+)]
+pub(super) fn free_at_instant_speed<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     player: Seat,
-    slot: L::Slot,
-    face: &Face,
-    instant: Rules,
-) -> bool {
-    free_by_rule_mode::<L, true>(s, t, player, slot, face, instant)
+    cards: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    // The rules that free a spell at instant speed, read once for all the cards.
+    let instant = instant_free_rules(s, t, player);
+    if instant.is_empty() {
+        return Bitboard::EMPTY;
+    }
+    cards.filter(|slot| {
+        copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
+            def.face_ixs().any(|f| {
+                let face = def.face(f);
+                face.playable()
+                    // No rule frees a land, which is never cast (see CR 305.9): "If an object is
+                    // both a land and another card type, it can be played only as a land. It
+                    // can't be cast as a spell."
+                    && !face.types.contains(Types::LAND)
+                    && cast_condition_holds(s, t, player, slot, face)
+                    && free_by_rule_mode::<L, true>(s, t, player, slot, face, instant)
+            })
+        })
+    })
 }
 
 /// Whether a rule change in force for `player` lets them cast `face` of the card in `slot`
