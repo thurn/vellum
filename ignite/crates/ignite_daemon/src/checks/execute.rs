@@ -711,7 +711,10 @@ impl Checks {
         Option<CompileSpan>,
         units::TestCosts,
     ) {
-        env.push((CLASS_ENV.to_owned(), told_class(options).as_str().to_owned()));
+        env.push((
+            CLASS_ENV.to_owned(),
+            told_class(options).as_str().to_owned(),
+        ));
         env.push(("IGNITE_MACHINE".to_owned(), ctx.machine.to_string()));
         env.push((super::adapters::FAMILY_ENV.to_owned(), name.to_owned()));
         env.push((supervise::HANG_ON_OUTPUT_IDLE.to_owned(), "1".to_owned()));
@@ -778,7 +781,6 @@ impl Checks {
 mod execute_support;
 pub(crate) use execute_support::Stop;
 use execute_support::{
-    CLASS_ENV, RUN, build_failure, cores_for, nextest_reported, said, timeout_env,
-    told_class,
+    CLASS_ENV, RUN, build_failure, cores_for, nextest_reported, said, timeout_env, told_class,
 };
 pub(super) use execute_support::{LIST, interrupted, stopped};
