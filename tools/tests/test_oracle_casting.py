@@ -286,7 +286,15 @@ def test_export_casting_modes(case: CastingCase) -> None:
     assert not skipped
     assert f"p0hand={case.printed}" in cast(str, exported[0]["state"]).splitlines()
     step = cast(list[Json], exported[0]["steps"])[0]
-    expected: Json = {"op": "cast", "player": 0, "card": case.card}
+    expected: Json = {
+        "op": "cast",
+        "player": 0,
+        "card": case.card,
+        # When the exporter casts it: Vellum's own priority, with nothing on the stack.
+        "turn": 1,
+        "phase": "MAIN1",
+        "empty_stack": True,
+    }
     if case.spell is not None:
         expected["spell"] = case.spell
     if case.cost is not None:
