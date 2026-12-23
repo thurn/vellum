@@ -19,7 +19,12 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 }
             }
             Self::LegendRule { kept } => (4_isize, kept).hash(state),
-            Self::EnterPayingLife { slot, life } => (5_isize, slot, life).hash(state),
+            Self::EnterPayingLife { slot, life, chosen } => {
+                (5_isize, slot, life).hash(state);
+                if let Some(chosen) = chosen {
+                    chosen.hash(state);
+                }
+            }
             Self::DeclareAttackers { attacker } => (6_isize, attacker).hash(state),
             // `done` is always empty in a game of two, whose hash is therefore unchanged.
             Self::DeclareBlockers { blocker, done } => {

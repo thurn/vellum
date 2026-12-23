@@ -5,15 +5,15 @@
 use crate::bitboard::Bitboard;
 use crate::card::{ChosenKind, FaceIx, Prompt, Purpose, Types};
 use crate::casting::land::{
-    answer_paying, choosing_page, enter_or_choose, enter_played, paying_decision, permitted_lands,
-    rule_lands,
+    answer_paying, choosing_page, enter_chosen, enter_or_choose, enter_with_choice,
+    paying_decision, permitted_lands, rule_lands,
 };
 use crate::continuous::land_plays;
 use crate::decision::{Answers, Candidates, Choice, Decision, DecisionKind, OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
 use crate::game::{companion, start};
 use crate::ids::Seat;
-use crate::layout::{Layout, Queue, index};
+use crate::layout::{Layout, Queue};
 use crate::observation::Observation;
 use crate::replacement::event::Sink;
 use crate::scratch::Scratch;
@@ -122,7 +122,7 @@ fn decision_of<L: Layout>(
         Pending::KeepTapped { kept } => turn::untap_choice::decision(s, t, kept),
         // The active player plays the land (see CR 305.3). A shared graveyard card
         // has no owner until the move, and a card played from exile may belong to someone else.
-        Pending::EnterPayingLife { slot, life } => Ok(options(
+        Pending::EnterPayingLife { slot, life, .. } => Ok(options(
             s.turn().active(),
             DecisionKind::YesNo,
             &[Opt::Yes, Opt::No],
@@ -521,11 +521,14 @@ pub(super) fn perform_machine<L: Layout>(
             x.events.leave();
             done
         }
-        Pending::EnterPayingLife { slot, .. } => {
+        Pending::EnterPayingLife { slot, chosen, .. } => {
             s.settle_question();
             let pay = d.candidates.option(c) == Some(Opt::Yes);
             act(s, &mut x.events, d.player, None);
-            let done = enter_or_choose(s, t, &mut x.events, slot, pay);
+            let done = match chosen {
+                Some(chosen) => enter_with_choice(s, t, &mut x.events, slot, chosen, pay),
+                None => enter_or_choose(s, t, &mut x.events, slot, pay),
+            };
             x.events.leave();
             done
         }
@@ -612,20 +615,13 @@ pub(super) fn perform_machine<L: Layout>(
                 x.events.leave();
                 return Some(Ok(()));
             }
-            // The land's entering asks the same questions again, page by page, of the same
-            // candidates: each page passed over was answered with its last option, "another
-            // card", and the last with this answer.
-            let mut record = [index::<L>(catalog::PAGE); 8];
-            let pages = usize::from(page);
-            let done = match (record.get_mut(pages), c) {
-                (Some(last), Choice::Index(i)) => {
-                    *last = index::<L>(i.into());
-                    x.events.asking.begin(&record[..=pages], false)
-                }
-                _ => Err(Full::here()),
+            let done = match c {
+                Choice::Index(i) => match u8::try_from(i) {
+                    Ok(i) => enter_chosen(s, t, &mut x.events, slot, (page, i), pay_life),
+                    Err(_) => Err(Full::here()),
+                },
+                Choice::Number(_) => Err(Full::here()),
             };
-            let done = done.and_then(|()| enter_played(s, t, &mut x.events, slot, pay_life));
-            x.events.asking.end();
             x.events.leave();
             done
         }

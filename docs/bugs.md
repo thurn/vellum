@@ -39,6 +39,11 @@ fixed in the same session. Newest first.
   transform. The scenario "Miles transforms and keeps his counter" in
   `engine/cards/cards_2025_h2/spm/miles_morales.rs` plays it in Vellum and in
   the oracles.
+- **A land that chooses a type and may cost life asked about the life first.**
+  Multiversal Passage says "choose a basic land type. Then you may pay 2 life",
+  but playing a land always asked for its life before anything else. A land with
+  no other cost to enter is now asked for its value first. The card's scenarios
+  play that order in Vellum, XMage and Forge.
 
 - **An instruction to transform a modal double-faced card did nothing.** Gwen
   Stacy's "Transform Gwen Stacy" resolved and left her front face up. The engine

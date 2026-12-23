@@ -197,8 +197,14 @@ pub enum Pending<L: Layout = Small> {
     /// far.
     LegendRule { kept: Bitboard<L::Slot> },
     /// A land being played asks whether its controller pays life so that it doesn't enter
-    /// tapped ([`vellum_card::Rewrite::EntersTappedUnlessPayLife`]).
-    EnterPayingLife { slot: L::Slot, life: u8 },
+    /// tapped ([`vellum_card::Rewrite::EntersTappedUnlessPayLife`]). `chosen` is the answer to
+    /// [`Pending::EnterChoosing`], asked first where the land asks both: the page of the
+    /// catalog, and the index of the option picked on it.
+    EnterPayingLife {
+        slot: L::Slot,
+        life: u8,
+        chosen: Option<(u8, u8)>,
+    },
     /// The active player declares attackers (see CR 508.1), one creature at a time: `attacker`
     /// is the creature just chosen, whose defender is still to choose, if any.
     DeclareAttackers { attacker: Option<L::Slot> },
@@ -248,8 +254,8 @@ pub enum Pending<L: Layout = Small> {
     /// ([`vellum_card::Rewrite::Choose`]): playing a land is a special action, so nothing can
     /// pause in the middle of it to ask. A catalog longer than one decision holds is asked a
     /// page at a time, and `page` counts the pages the player has passed over with "another
-    /// card". `pay_life` is the answer to [`Pending::EnterPayingLife`], asked first where the
-    /// land asks both.
+    /// card". `pay_life` is the answer to [`Pending::EnterPayingLife`] of a land that also has a
+    /// cost to enter; any other land that asks both asks for the value first.
     EnterChoosing {
         slot: L::Slot,
         page: u8,
