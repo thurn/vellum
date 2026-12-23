@@ -325,7 +325,7 @@ pub use game::Game;
 pub use interpret::choices;
 pub use keywords::flashback::paid as flashback_paid;
 pub use mana::mana_contribution;
-pub use reference::check_references;
+pub use reference::{check_references, position_key};
 pub use resolution::Resolution;
 pub use sba::check as check_state_based_actions;
 pub use vellum_kernel::coverage;

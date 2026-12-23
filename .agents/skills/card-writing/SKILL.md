@@ -185,7 +185,7 @@ If the scenario needs a behavior beyond the contract, use a named card and
 A scenario may name only its own card, that card's faces and tokens, basic
 lands and props. Naming any other handwritten card without listing it in
 `interaction` fails card check's `vellum` step and the
-`scenarios_name_only_their_card_its_tokens_basic_lands_and_props` test, because
+card's part of the `exhaust::every_scenario` tests, because
 the card's tests would then depend on another card's definition with nothing
 in either file saying so. Don't reach for a familiar card such as Lightning
 Bolt as "some instant": find the `Prop::` for the role. List a card in

@@ -53,33 +53,38 @@ fn bounds() -> Bounds {
 
 /// Checks the invariants from each scenario on `threads` threads, prints what it covered, and
 /// returns the failures.
-fn search(scenarios: &[(&str, &'static Scenario)], bounds: Bounds, threads: usize) -> Vec<String> {
+fn search(
+    scenarios: &[(&'static str, &'static Scenario)],
+    bounds: Bounds,
+    threads: usize,
+) -> Vec<String> {
     let (mut nodes, mut capped, mut failures) = (0, Vec::new(), Vec::new());
-    // The scenarios shared among threads, the results kept in their order.
-    let chunk = scenarios.len().div_ceil(threads).max(1);
-    let results: Vec<_> = std::thread::scope(|scope| {
-        let handles: Vec<_> = scenarios
-            .chunks(chunk)
-            .map(|chunk| {
-                scope.spawn(move || {
-                    chunk
-                        .iter()
-                        .map(|&(card, scenario)| {
-                            (
-                                card,
-                                scenario,
-                                exhaust(&CARDS, scenario, bounds, invariants, invariants),
-                            )
-                        })
-                        .collect::<Vec<_>>()
-                })
+    let each = |chunk: &[(&'static str, &'static Scenario)]| {
+        chunk
+            .iter()
+            .map(|&(card, scenario)| {
+                let result = exhaust(&CARDS, scenario, bounds, invariants, invariants);
+                (card, scenario, result)
             })
-            .collect();
-        handles
-            .into_iter()
-            .flat_map(|h| h.join().expect("a search panicked"))
-            .collect()
-    });
+            .collect::<Vec<_>>()
+    };
+    let results = if threads == 1 {
+        // On this thread, which knows the positions its caller checked already.
+        each(scenarios)
+    } else {
+        // The scenarios shared among threads, the results kept in their order.
+        let chunk = scenarios.len().div_ceil(threads).max(1);
+        std::thread::scope(|scope| {
+            let handles: Vec<_> = scenarios
+                .chunks(chunk)
+                .map(|chunk| scope.spawn(move || each(chunk)))
+                .collect();
+            handles
+                .into_iter()
+                .flat_map(|h| h.join().expect("a search panicked"))
+                .collect()
+        })
+    };
     for (card, scenario, result) in results {
         match result {
             Ok(searched) => {

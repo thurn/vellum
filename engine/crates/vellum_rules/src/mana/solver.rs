@@ -517,38 +517,16 @@ fn offer_colors<L: Layout>(
     if failed { Err(Full::here()) } else { Ok(full) }
 }
 
-/// The plans a payment of `cost` for what `paying` is for offers, at most one per distinct
-/// floating remainder, number of sources sacrificed and restricted mana spent
-/// ([`Sources::outcome`]), in order of the fewest sacrificed, then the least mana left
-/// floating. Sacrificing a source is a plan's own outcome (§10), but almost always a waste:
-/// a plan that sacrifices more is offered only when it keeps strictly more later costs payable
-/// than every plan sacrificing fewer. Under [`crate::profile::Payment::Greedy`] it is the
-/// first plan in greedy order of those sacrificing the fewest, alone.
-///
-/// The human's payment ([`crate::Profile::taps_mana`]) offers the same plans, each tapping
-/// the sources [`looking_ahead`] picks.
-#[allow(clippy::too_many_arguments)]
-pub fn plans<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    player: Seat,
-    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
-    exclude: Bitboard<L::Slot>,
-    greedy: bool,
-    paying: Paying<L>,
-) -> Result<Plans<L>, Full> {
-    plans_accepting::<L, false, false>(s, t, sink, player, cost, exclude, greedy, paying, |_, _| {
-        Ok(true)
-    })
-}
-
-/// Discards a plan that consumes permanents needed for the rest of the casting cost
-/// before scoring or deduplicating it. The validator receives the original classes so it
-/// can replay plans on a copy without scanning the sources again. With `CHECK_ALL`, even plans
-/// that consume no sources can change the rules for spending the mana.
+/// [`plans_accepting`](super::plans_accepting) from `sources`, the scan of `player`'s sources
+/// for this payment.
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
-pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: bool>(
+#[allow(
+    clippy::inline_always,
+    reason = "its one caller in play scans the sources and does nothing else"
+)]
+#[inline(always)]
+pub(super) fn plans_from<L: Layout, const CHECK: bool, const CHECK_ALL: bool>(
+    sources: &Sources<L>,
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
@@ -560,7 +538,6 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
     mut accept: impl FnMut(&Sources<L>, PlanRef<'_, L>) -> Result<bool, Full>,
 ) -> Result<Plans<L>, Full> {
     sink.work.solver_runs += 1;
-    let sources = Sources::of(s, t, player, exclude, paying)?;
     let failed = Cell::new(false);
     // See CR 118.3: "a permanent that's already tapped can't be tapped to pay a cost".
     let check_all = CHECK_ALL || (CHECK && paying.tap_cost.is_some());
@@ -568,7 +545,7 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
         if !check_all && (!CHECK || (sources.sacrificed(p) == 0 && !sources.untaps(p))) {
             return true;
         }
-        if let Ok(allowed) = accept(&sources, p) {
+        if let Ok(allowed) = accept(sources, p) {
             allowed
         } else {
             failed.set(true);
@@ -585,7 +562,7 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
     if greedy && !colors {
         let mut best: Option<((bool, u16, u16), Plan<L>)> = None;
         let mut weighed = 0;
-        each_plan(cost, pool, &sources, &mut |p| {
+        each_plan(cost, pool, sources, &mut |p| {
             // The fewest costly sources, then the fewest sacrificed.
             let (lethal, costly) = sources.price(PlanRef::plain(p));
             let key = (lethal, costly, sources.sacrificed(PlanRef::plain(p)));
@@ -615,7 +592,7 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
                 (player, cost, exclude, paying),
                 (true, by_outcome()),
                 &mut accepted,
-                &sources,
+                sources,
                 &mut ranked,
             )?;
             out = ranked.into_plans();
@@ -658,7 +635,7 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
             l
         });
         let slice = later.as_slice();
-        let value = still_payable(&sources, p, slice, &mut memo);
+        let value = still_payable(sources, p, slice, &mut memo);
         Rating {
             value,
             saturated: value.1 == slice.len(),
@@ -673,16 +650,16 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
         full = offer_colors(
             cost,
             pool,
-            &sources,
+            sources,
             &mut out,
             &mut outcomes,
             &mut rate,
             &mut accepted,
         )?;
     } else if sources.has_memory() {
-        each_plan(cost, pool, &sources, &mut |p| {
+        each_plan(cost, pool, sources, &mut |p| {
             if accepted(PlanRef::plain(p)) {
-                full |= offer::<L, true, false>(&sources, &mut out, &mut outcomes, &mut rate, p);
+                full |= offer::<L, true, false>(sources, &mut out, &mut outcomes, &mut rate, p);
                 if max_outcomes == Some(out.plans().len()) && out.plain_ratings_saturated(&mut rate)
                 {
                     return false;
@@ -692,9 +669,9 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
             !full && weighed < MOST_PLANS_WEIGHED
         })?;
     } else {
-        each_plan(cost, pool, &sources, &mut |p| {
+        each_plan(cost, pool, sources, &mut |p| {
             if accepted(PlanRef::plain(p)) {
-                full |= offer::<L, false, false>(&sources, &mut out, &mut outcomes, &mut rate, p);
+                full |= offer::<L, false, false>(sources, &mut out, &mut outcomes, &mut rate, p);
                 if max_outcomes == Some(out.plans().len()) && out.plain_ratings_saturated(&mut rate)
                 {
                     return false;
@@ -715,7 +692,7 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
             (player, cost, exclude, paying),
             (false, by_outcome()),
             &mut accepted,
-            &sources,
+            sources,
             &mut out,
         )?;
         if failed.get() {
@@ -748,12 +725,12 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
         kept.entries.retain(|_| !*keep.next().expect("rated"));
     }
     if sources.costly.is_some() {
-        drop_costlier(&sources, &mut kept);
+        drop_costlier(sources, &mut kept);
     }
     // Only a pool can leave mana floating that a source would make again: a source's own
     // leftover mana is `wasteful`'s.
     if kept.len() > 1 && pool.iter().any(|n| !n.is_zero()) {
-        drop_floating_for_nothing(&sources, &mut kept);
+        drop_floating_for_nothing(sources, &mut kept);
     }
     let floating = |p: &Plan<L>| sum_mana(p.left);
     let sequences = &kept.sequences;
@@ -778,7 +755,7 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
         });
     }
     if sources.costly.is_some() {
-        costliest_last(&sources, &mut kept);
+        costliest_last(sources, &mut kept);
     }
     if colors {
         // More colors first, which is what a player paying for converge mostly wants.
@@ -789,7 +766,7 @@ pub(crate) fn plans_accepting<L: Layout, const CHECK: bool, const CHECK_ALL: boo
         }
     }
     if s.profile().taps_mana.contains(player) {
-        looking_ahead(s, t, player, cost, &sources, &mut kept, accepted)?;
+        looking_ahead(s, t, player, cost, sources, &mut kept, accepted)?;
         if failed.get() {
             return Err(Full::here());
         }

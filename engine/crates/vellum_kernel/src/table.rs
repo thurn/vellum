@@ -732,6 +732,19 @@ impl GameTable {
         self.defs[card.index()]
     }
 
+    /// Hashes what the table was built from, which decides the rest of it. The definitions are
+    /// hashed by address, so the hash means nothing in another process.
+    pub fn hash_sources<H: std::hash::Hasher>(&self, h: &mut H) {
+        use std::hash::Hash;
+        self.format.hash(h);
+        std::ptr::from_ref(self.cards).hash(h);
+        for &def in &self.defs {
+            std::ptr::from_ref(def).hash(h);
+        }
+        (&self.decks, &self.sideboards, &self.commanders).hash(h);
+        self.batches.hash(h);
+    }
+
     /// How many distinct cards the game has.
     #[inline]
     pub fn len(&self) -> usize {

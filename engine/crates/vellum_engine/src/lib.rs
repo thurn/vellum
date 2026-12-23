@@ -56,7 +56,7 @@ pub use vellum_rules::{
     cost_being_cast, cost_in_hand, custom_body, decision as compute_decision, defender_stops,
     flashback_paid, interchangeable, keeps_unspent_mana, land_plays_left, mana_before_parts,
     mana_contribution, miracle_payable, next, next_in_step, next_within, observe, paused_events,
-    payable_responses, phyrexian_least_life, pointless, preferred_damage,
+    payable_responses, phyrexian_least_life, pointless, position_key, preferred_damage,
     protected_from_everything, rederive, refusal, saga_chapters, stays_tapped_in_untap,
     target_takes, target_tone, view, wins_instead_of_drawing,
 };
@@ -94,6 +94,11 @@ pub mod small {
     ) {
         super::apply(state, table, scratch, answers, choice);
     }
+
+    /// The key of a position, as [`crate::position_key`] gives it.
+    pub fn position_key(state: &State<Small>, table: &GameTable) -> u64 {
+        super::position_key(state, table)
+    }
 }
 
 /// The engine's decision operations for the [`Large`] layout.
@@ -119,5 +124,10 @@ pub mod large {
         choice: Choice,
     ) {
         super::apply(state, table, scratch, answers, choice);
+    }
+
+    /// The key of a position, as [`crate::position_key`] gives it.
+    pub fn position_key(state: &State<Large>, table: &GameTable) -> u64 {
+        super::position_key(state, table)
     }
 }

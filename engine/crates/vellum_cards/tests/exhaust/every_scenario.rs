@@ -1,13 +1,24 @@
-//! The search from every card's scenarios, split by card into one test for each part.
+//! Every card's scenarios, split by card into one test for each part, which checks all that
+//! holds of one card's scenarios:
+//!
+//! - the search to a depth from each one's end position keeps the invariants;
+//! - the generated ones pass in every slot order, and are the same when generated again;
+//! - each names only the cards it may ([`scenario_names`]), and no two of a card share a name.
 //!
 //! The generated scenarios grow with the card pool and with what the generator exercises, and a
-//! test runs in a process of its own. Each part therefore generates only its own cards' scenarios
-//! and searches them on one thread, so that the test runner shares the parts among the cores.
+//! test runs in a process of its own, so a test of one property over every card would pay to
+//! generate them all again. Add a property of a card's scenarios to [`check`] instead. Each part
+//! generates only its own cards' scenarios and checks them on one thread, so that the test
+//! runner shares the parts among the cores.
 
+use std::collections::BTreeMap;
 use std::thread::available_parallelism;
 
-use vellum_cards::{CARDS, derive, library};
-use vellum_scenario::Scenario;
+use vellum_card::CardDef;
+use vellum_card::definition::Shape;
+use vellum_cards::card_check::plays_alike_in_every_slot_order;
+use vellum_cards::{CARDS, derive, library, scenario_names};
+use vellum_scenario::{Json, Scenario, checking_positions_once};
 
 use super::{bounds, payment, search, var};
 
@@ -16,7 +27,7 @@ use super::{bounds, payment, search, var};
 /// stays current.
 const SKIPPED: &[(&str, &str)] = &[];
 
-/// The part that searches the scenarios of the card `name`: a hash (FNV-1a) of the name, so that
+/// The part that checks the scenarios of the card `name`: a hash (FNV-1a) of the name, so that
 /// adding a card moves no other card to another part.
 fn part_of(name: &str) -> usize {
     let hash = name.bytes().fold(0xcbf2_9ce4_8422_2325_u64, |hash, byte| {
@@ -34,50 +45,73 @@ fn names_card(card: &str, name: &str) -> bool {
             .any(|face| card.eq_ignore_ascii_case(face))
 }
 
-/// The scenarios `part` searches: its cards' hand-written and generated ones
-/// ([`vellum_cards::derive`]), and the rules library's scenarios of the shared-deck format by the
-/// card that has the effect, so that the search also starts from positions with one shared library
-/// and graveyard. `card` limits them to one card's.
-fn scenarios(part: usize, card: Option<&str>) -> Vec<(&'static str, &'static Scenario)> {
+/// One part's cards, or the one card `VELLUM_EXHAUST_CARD` names, with their scenarios.
+struct Part {
+    /// The scenarios the search starts from: the hand-written and generated ones
+    /// ([`vellum_cards::derive`]), those of [`payment`], and the rules library's scenarios of the
+    /// shared-deck format by the card that has the effect, so that the search also starts from
+    /// positions with one shared library and graveyard.
+    searched: Vec<(&'static str, &'static Scenario)>,
+    /// Each card file's generated scenarios.
+    generated: Vec<(&'static CardDef, &'static [Scenario])>,
+    /// Every list of hand-written, rules library and generated scenarios, by card.
+    listed: Vec<(&'static str, &'static [Scenario])>,
+}
+
+/// Generates the scenarios of the cards of `part`, once each, and collects the others they have.
+/// `card` limits them to one card's.
+fn load(part: usize, card: Option<&str>) -> Part {
     let mut known = false;
     let mut wanted = |name: &str| {
         let named = card.is_none_or(|card| names_card(card, name));
         known |= named;
         named && part_of(name) == part
     };
-    let mut chosen = Vec::new();
-    for &(name, scenarios) in vellum_cards::scenarios().iter().chain(payment::scenarios()) {
+    let mut searched = Vec::new();
+    let mut generated = Vec::new();
+    let mut listed = Vec::new();
+    for &(name, scenarios) in vellum_cards::scenarios() {
         if wanted(name) {
-            chosen.extend(scenarios.iter().map(|scenario| (name, scenario)));
+            searched.extend(scenarios.iter().map(|scenario| (name, scenario)));
+            listed.push((name, scenarios));
+        }
+    }
+    for &(name, scenarios) in payment::scenarios() {
+        if wanted(name) {
+            searched.extend(scenarios.iter().map(|scenario| (name, scenario)));
         }
     }
     for &def in CARDS.cards() {
         if wanted(def.name) {
-            chosen.extend(derive::of_card(def).iter().map(|s| (def.name, s)));
+            let scenarios = derive::of_card(def);
+            searched.extend(scenarios.iter().map(|scenario| (def.name, scenario)));
+            generated.push((def, scenarios));
+            listed.push((def.name, scenarios));
         }
     }
     for (name, scenarios) in library::by_card() {
         if wanted(name) {
             let shared = scenarios.iter().filter(|s| s.setup.shared.is_some());
-            chosen.extend(shared.map(|scenario| (name, scenario)));
+            searched.extend(shared.map(|scenario| (name, scenario)));
+            listed.push((name, scenarios));
         }
     }
     assert!(known, "no card named {card:?}");
-    chosen
+    Part {
+        searched,
+        generated,
+        listed,
+    }
 }
 
 /// The scenarios searched for the card with the whole name `card`.
 pub(super) fn scenarios_of(card: &str) -> Vec<(&'static str, &'static Scenario)> {
-    scenarios(part_of(card), Some(card))
+    load(part_of(card), Some(card)).searched
 }
 
-/// Searches the scenarios of `part`, and fails on every finding [`SKIPPED`] does not list.
-fn keeps_the_invariants(part: usize) {
-    let card = var("VELLUM_EXHAUST_CARD");
-    let scenarios = scenarios(part, card.as_deref());
-    // One card's scenarios are all in one part, which then has the cores to itself.
-    let threads = card.map_or(1, |_| available_parallelism().map_or(4, usize::from));
-    let failures = search(&scenarios, bounds(), threads);
+/// What the search from `scenarios` finds that [`SKIPPED`] does not list.
+fn search_failures(scenarios: &[(&'static str, &'static Scenario)], threads: usize) -> Vec<String> {
+    let mut failures = search(scenarios, bounds(), threads);
     let is_of = |failure: &str, name: &str| failure.contains(&format!("// {name}:"));
     for (name, bug) in SKIPPED {
         if scenarios.iter().any(|(_, scenario)| scenario.name == *name) {
@@ -88,12 +122,74 @@ fn keeps_the_invariants(part: usize) {
             );
         }
     }
-    let unexpected: Vec<&str> = failures
+    failures.retain(|failure| !SKIPPED.iter().any(|(name, _)| is_of(failure, name)));
+    failures
+}
+
+/// What is wrong with the generated scenarios of `def`. A card has some, each passes in the
+/// strict runner under each numbering of the slots, as a hand-written one must, and generation
+/// reads the definition and nothing else, so generating again gives the same ones.
+fn generated_failures(def: &'static CardDef, scenarios: &[Scenario]) -> Vec<String> {
+    let mut failures: Vec<String> = scenarios
         .iter()
-        .map(String::as_str)
-        .filter(|failure| !SKIPPED.iter().any(|(name, _)| is_of(failure, name)))
+        .filter_map(|scenario| plays_alike_in_every_slot_order(def.name, scenario))
         .collect();
-    assert!(unexpected.is_empty(), "{}", unexpected.join("\n"));
+    // The combined back face of a meld pair is never a card in a hand or deck, so the generator
+    // has no position to start it from. Nothing can read what a Rust body does.
+    if scenarios.is_empty() && def.shape != Shape::Melded && !derive::has_custom_body(def) {
+        failures.push(format!("{} has no generated scenario", def.name));
+    }
+    let json = |scenarios: &[Scenario]| {
+        let scenarios: Vec<Json<Scenario>> = scenarios.iter().map(Json).collect();
+        serde_json::to_string(&scenarios).expect("serializes")
+    };
+    if json(derive::of_card(def)) != json(scenarios) {
+        failures.push(format!(
+            "{} generates other scenarios the second time",
+            def.name
+        ));
+    }
+    failures
+}
+
+/// The names that two scenarios of one card share. The `oracle` listing and the release train
+/// key each scenario by card and name, so a copy (for example one in the card's own file and one
+/// in a shared library file) shows up as a duplicate check, and a copy with different inputs
+/// would block a train.
+fn duplicate_names(listed: &[(&'static str, &'static [Scenario])]) -> Vec<String> {
+    let mut counts: BTreeMap<(&str, &str), usize> = BTreeMap::new();
+    for &(card, scenarios) in listed {
+        for scenario in scenarios {
+            *counts.entry((card, scenario.name)).or_default() += 1;
+        }
+    }
+    counts
+        .into_iter()
+        .filter(|&(_, n)| n > 1)
+        .map(|((card, name), n)| {
+            format!(
+                "{card}: {n} scenarios are named \"{name}\". Keep the one in the card's own \
+                 file and delete the others, or rename them."
+            )
+        })
+        .collect()
+}
+
+/// Checks every property of the scenarios of `part`'s cards, and fails with all that broke.
+fn check(part: usize) {
+    let card = var("VELLUM_EXHAUST_CARD");
+    let part = load(part, card.as_deref());
+    // One card's scenarios are all in one part, which then has the cores to itself.
+    let threads = card.map_or(1, |_| available_parallelism().map_or(4, usize::from));
+    let mut failures = duplicate_names(&part.listed);
+    for &(name, scenarios) in &part.listed {
+        failures.extend(scenario_names::problems(name, scenarios));
+    }
+    for &(def, scenarios) in &part.generated {
+        failures.extend(generated_failures(def, scenarios));
+    }
+    failures.extend(search_failures(&part.searched, threads));
+    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 /// Declares one test for each part, and [`PARTS`], the numbers of them all.
@@ -103,7 +199,7 @@ macro_rules! parts {
         $(
             #[test]
             fn $test() {
-                keeps_the_invariants($part);
+                checking_positions_once(|| check($part));
             }
         )*
     };

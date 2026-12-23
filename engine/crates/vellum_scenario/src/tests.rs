@@ -85,6 +85,7 @@ static MODAL: CardDef = vellum_card::card_with_shape(
     ],
 );
 
+mod checks;
 mod multiplayer;
 mod traces;
 

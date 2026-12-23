@@ -10,19 +10,17 @@
 //! position from taking the whole budget.
 
 use std::collections::HashMap;
-use std::collections::hash_map::DefaultHasher;
 use std::fmt::{self, Write};
-use std::hash::{Hash, Hasher};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use vellum_engine::{
     CardTable, Choice, Decision, DecisionKind, GameTable, Large, Layout, Outcome, Replay, Scratch,
-    Small, StallReason, State, Step, apply, next,
+    Small, StallReason, State, Step, apply, next, position_key,
 };
 
 use vellum_scenario::{
-    Action, Live, Scenario, Slots, TRACED, answer, describe, script, setup_source, source,
-    with_layout,
+    Action, Live, Scenario, Slots, TRACED, answer, check_references, describe, script,
+    setup_source, source, with_layout,
 };
 
 /// What must hold at every position the search reaches.
@@ -32,8 +30,7 @@ pub type Check<L = Small> = fn(&GameTable, &State<L>) -> Result<(), String>;
 pub fn invariants<L: Layout>(t: &GameTable, s: &State<L>) -> Result<(), String> {
     s.check_invariants(t)
         .map_err(|v| format!("an engine invariant broke: {v:?}"))?;
-    vellum_engine::check_references(s, t)
-        .map_err(|v| format!("the engine disagrees with a reference: {v:?}"))
+    check_references(s, t)
 }
 
 /// How far to search from each scenario.
@@ -264,11 +261,7 @@ impl<L: Layout> Search<'_, L> {
         if depth == 0 {
             return Ok(());
         }
-        let key = {
-            let mut h = DefaultHasher::new();
-            s.hash(&mut h);
-            h.finish()
-        };
+        let key = position_key(s, self.t);
         if self.seen.get(&key).is_some_and(|&left| left >= depth) {
             return Ok(());
         }

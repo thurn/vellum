@@ -17,7 +17,7 @@ use crate::player_set::PlayerSet;
 /// hot path reads the byte: whether the zones are shared is copied into the state at the
 /// deal, and every other difference is read at setup, at a mulligan or when each player
 /// draws.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct Format(u8);
 
 /// Whether each player has their own library and graveyard ([`Format::zones`]).

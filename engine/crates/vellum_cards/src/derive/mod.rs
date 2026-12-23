@@ -26,7 +26,6 @@
 //! compare (architecture §17.2). A card with a Rust body gets none: [`custom`] lists them.
 
 use std::collections::{BTreeSet, VecDeque};
-use std::sync::OnceLock;
 
 use vellum_card::{Ability, Effect, TargetSpec};
 use vellum_engine::card::{Behavior, CardDef};
@@ -103,50 +102,6 @@ pub fn has_custom_body(def: &CardDef) -> bool {
         .any(|a| matches!(a.body(), Behavior::Custom(_)))
 }
 
-/// Every card's generated scenarios but those of [`custom`], by card name, in the order of
-/// [`CARDS`], generated once, the cards shared among threads. It refuses a card a run of
-/// which could not be played. The runs skip the engine's checks of itself, with which
-/// each card's own check ([`crate::card_check`]) plays them.
-pub fn all() -> &'static [(&'static str, &'static [Scenario])] {
-    static ALL: OnceLock<Vec<(&'static str, &'static [Scenario])>> = OnceLock::new();
-    ALL.get_or_init(|| {
-        let defs: Vec<&'static CardDef> = CARDS
-            .cards()
-            .iter()
-            .copied()
-            .filter(|def| !has_custom_body(def))
-            .collect();
-        let threads = std::thread::available_parallelism().map_or(4, usize::from);
-        let chunk = defs.len().div_ceil(threads).max(1);
-        let generated: Vec<(&'static CardDef, Generated)> = std::thread::scope(|scope| {
-            let handles: Vec<_> = defs
-                .chunks(chunk)
-                .map(|chunk| {
-                    scope.spawn(move || {
-                        chunk
-                            .iter()
-                            .map(|&def| {
-                                (
-                                    def,
-                                    vellum_scenario::without_engine_checks(|| for_card(def)),
-                                )
-                            })
-                            .collect::<Vec<_>>()
-                    })
-                })
-                .collect();
-            handles
-                .into_iter()
-                .flat_map(|h| h.join().expect("generation panicked"))
-                .collect()
-        });
-        generated
-            .into_iter()
-            .map(|(def, generated)| (def.name, refusing_failures(def, generated)))
-            .collect()
-    })
-}
-
 /// Where the scenarios of `def` start: each place of [`Place::of`], and each place the card is
 /// played from again with each of its witnesses. A witness's prelude is played in the main
 /// phase, so a place whose scenarios start before it, or where the card pays for another
@@ -178,10 +133,10 @@ fn positions(
     out
 }
 
-/// `def`'s generated scenarios.
-/// One card's generated scenarios as [`all`] gives them: none for a card of [`custom`], and it
-/// refuses a card a run of which could not be played. Generating one card costs nothing for the
-/// others, and a card that panics stops only the caller that asked for it.
+/// One card's generated scenarios: none for a card of [`custom`], and it refuses a card a run of
+/// which could not be played. The runs skip the engine's checks of itself, with which each card's
+/// own check ([`crate::card_check`]) plays them. Nothing generates every card's at once: a test
+/// of them all belongs in `tests/exhaust/every_scenario.rs`, which splits the cards into parts.
 pub fn of_card(def: &'static CardDef) -> &'static [Scenario] {
     if has_custom_body(def) {
         return &[];
@@ -204,6 +159,8 @@ fn refusing_failures(def: &'static CardDef, generated: Generated) -> &'static [S
     Vec::leak(generated.scenarios)
 }
 
+/// `def`'s generated scenarios and the runs that could not be played, with the engine's checks
+/// of itself.
 pub fn for_card(def: &'static CardDef) -> Generated {
     for_card_with(&CARDS, def)
 }

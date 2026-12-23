@@ -8,7 +8,8 @@
 //! the scenario, including interactions with cards complete from the store.
 //!
 //! `vellum_scenario run --card` applies this to one card, so `just card check` reports it while
-//! the card is being written, and `tests/props.rs` applies it to every card.
+//! the card is being written, and `tests/exhaust/every_scenario.rs`
+//! applies it to every card.
 
 use std::collections::BTreeSet;
 use std::sync::OnceLock;

@@ -30,6 +30,19 @@ impl<L: Layout> std::hash::Hash for State<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// Hashes the state as [`std::hash::Hash`] does, and then the caches that leaves out because
+    /// the rest of the state says what they hold. A check of the caches tells two states apart
+    /// by them too.
+    pub fn hash_with_caches<H: std::hash::Hasher>(&self, h: &mut H) {
+        use std::hash::Hash;
+        self.hash(h);
+        self.layer_inputs.hash(h);
+        self.keyed.hash(h);
+        self.phased_out.hash(h);
+        self.elsewhere.hash(h);
+        self.stacked.hash(h);
+    }
+
     /// Hashes this game's position, with the budgets or without them ([`State::canonical_hash`]).
     pub(crate) fn hash_position<H: std::hash::Hasher>(&self, h: &mut H, with_budgets: bool) {
         use std::hash::Hash;

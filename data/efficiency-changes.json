@@ -3155,5 +3155,10 @@
     "label": "In a landing, the `source:phase-drafts` check drafts again only the unread Phase drafts whose inputs the landing changes (`tools/src/vellum_tools/draft_scope.py`), where any changed card drafted all 5,300. The check also compares a clause with the cards a draft could borrow from only when Phase does not translate the clause. On a 4-core cloud container, a one-card change fell from 7 min 6 s and 830 CPU-seconds to 9 s and 9 CPU-seconds, and drafting every file fell to 27 s and 31 CPU-seconds. The `phase-drafts-daily` family drafts every file once every 24 hours.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The 64 `exhaust::every_scenario` tests of `vellum_cards` check every property of their cards' scenarios (the search, the slot orders, repeat generation and the names) on one generated set, where four more tests each generated every card's scenarios again. They check each distinct position against the engine's reference implementations once, and that check scans a player's mana sources once rather than three times for each cost it tries. Eight of the parts fell from 189 to 92 CPU-seconds.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

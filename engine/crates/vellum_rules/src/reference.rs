@@ -25,7 +25,7 @@ use crate::fixed::Fixed;
 use crate::ids::{Seat, SlotId};
 use crate::invariants::{At, Violation};
 use crate::layout::{Layout, Queue, Table};
-use crate::mana::{self, Funds, Paying};
+use crate::mana::{self, Funds, Paying, Scan};
 use crate::replacement::event::Sink;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
@@ -35,6 +35,7 @@ mod grants;
 mod objects;
 mod outlets;
 mod payment;
+mod position;
 mod refusal;
 mod sequences;
 
@@ -42,6 +43,7 @@ pub use combat::verify_all_paths;
 pub use objects::reference_pays_with_objects;
 pub use outlets::{reference_outlet_outcome, reference_outlets};
 use payment::{reference_payment, unrestricted_units, uses_sequences};
+pub use position::position_key;
 pub use sequences::reference_sequences;
 
 fn check(ok: bool, what: &'static str, at: Option<At>) -> Result<(), Violation> {
@@ -177,24 +179,36 @@ fn check_payments<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Resul
     let Ok(funds) = Funds::of(s, t, player) else {
         return Ok(());
     };
+    // More sources than a small layout holds: the payment's own scan finds the layout full and
+    // the game goes on in a larger one, and the funds answer yes until it does.
+    let scan = Scan::of(s, t, player, Paying::NOTHING).ok();
     // With an outlet, what pays is what the brute force over outlets finds; the solver's plans
     // activate none, so they are checked against the sequences of the other mana abilities.
     // The checks of spells' restricted mana and of convoke do not count outlets yet.
     let outlets = rich && outlets::controls_outlet(s, t, player);
+    // Every land in the hand costs nothing, and cards share costs: one answer checks them all.
+    let mut checked: Fixed<ManaCost, 64> = Fixed::new();
     for cost in PROBES.iter().copied().chain(hand).chain(abilities) {
+        let Some(scan) = &scan else { break };
         // X is announced before payment, as 0 here.
         let cost = ManaCost { x: 0, ..cost };
+        if checked.as_slice().contains(&cost) {
+            continue;
+        }
+        if checked.len() < 64 {
+            checked.push_bounded(cost);
+        }
         if outlets {
-            check_outlets(s, t, player, &funds, ManaCost { x: 0, ..cost })?;
+            check_outlets(s, t, player, &funds, scan, cost)?;
             continue;
         }
         if rich {
-            check_sequences(s, t, player, &funds, cost)?;
+            check_sequences(s, t, player, &funds, scan, cost)?;
             continue;
         }
         let expected = reference_pays(units.as_slice(), cost);
         let none = Bitboard::EMPTY;
-        let Ok(prefilter) = mana::payable(s, t, player, cost, none, mana::Paying::NOTHING) else {
+        let Ok(prefilter) = scan.payable(cost) else {
             continue;
         };
         check(
@@ -213,17 +227,7 @@ fn check_payments<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Resul
             at,
         )?;
         for greedy in [false, true] {
-            let plans = mana::plans(
-                s,
-                t,
-                &mut Sink::default(),
-                player,
-                cost,
-                none,
-                greedy,
-                mana::Paying::NOTHING,
-            );
-            if let Ok(plans) = plans {
+            if let Ok(plans) = scan.plans(cost, greedy) {
                 check(
                     plans.is_empty() != expected,
                     "the payment solver disagrees with the reference",
@@ -252,6 +256,7 @@ fn check_sequences<L: Layout>(
     t: &GameTable,
     player: Seat,
     funds: &Funds<L>,
+    scan: &Scan<'_, L>,
     cost: ManaCost,
 ) -> Result<(), Violation> {
     let Some(expected) = reference_sequences(s, t, player, cost) else {
@@ -262,7 +267,7 @@ fn check_sequences<L: Layout>(
     // More sources the mana solver's classes cannot describe than a small layout holds, as
     // seventeen lands of different cards under Mana Reflection: the payment's own scan finds the
     // layout full and the game goes on in a larger one, and the funds answer yes until it does.
-    let Ok(prefilter) = mana::payable(s, t, player, cost, none, Paying::NOTHING) else {
+    let Ok(prefilter) = scan.payable(cost) else {
         return Ok(());
     };
     check(
@@ -276,17 +281,7 @@ fn check_sequences<L: Layout>(
         at,
     )?;
     for greedy in [false, true] {
-        let plans = mana::plans(
-            s,
-            t,
-            &mut Sink::default(),
-            player,
-            cost,
-            none,
-            greedy,
-            Paying::NOTHING,
-        );
-        if let Ok(plans) = plans {
+        if let Ok(plans) = scan.plans(cost, greedy) {
             check(
                 plans.is_empty() != expected,
                 "the payment solver disagrees with the sequence reference",
@@ -306,12 +301,13 @@ fn check_outlets<L: Layout>(
     t: &GameTable,
     player: Seat,
     funds: &Funds<L>,
+    scan: &Scan<'_, L>,
     cost: ManaCost,
 ) -> Result<(), Violation> {
     let at = Some(At::Player(player));
     let none = Bitboard::EMPTY;
     if let Some(expected) = reference_outlets(s, t, player, cost, Paying::NOTHING)
-        && let Ok(prefilter) = mana::payable(s, t, player, cost, none, Paying::NOTHING)
+        && let Ok(prefilter) = scan.payable(cost)
     {
         check(
             prefilter == expected,
@@ -327,8 +323,7 @@ fn check_outlets<L: Layout>(
     let Some(expected) = reference_sequences(s, t, player, cost) else {
         return Ok(());
     };
-    let mut sink = Sink::default();
-    if let Ok(plans) = mana::plans(s, t, &mut sink, player, cost, none, false, Paying::NOTHING) {
+    if let Ok(plans) = scan.plans(cost, false) {
         check(
             plans.is_empty() != expected,
             "the payment solver disagrees with the sequence reference",
@@ -390,7 +385,10 @@ fn check_spell_payments<L: Layout>(
             };
             // More sources of restricted mana than a small payment holds: the game goes on in
             // a larger layout, and the funds answer yes until it does.
-            let Ok(prefilter) = mana::payable(s, t, player, cost, none, paying) else {
+            let Ok(scan) = Scan::of(s, t, player, paying) else {
+                continue;
+            };
+            let Ok(prefilter) = scan.payable(cost) else {
                 continue;
             };
             check(
@@ -404,17 +402,7 @@ fn check_spell_payments<L: Layout>(
                 at,
             )?;
             for greedy in [false, true] {
-                let plans = mana::plans(
-                    s,
-                    t,
-                    &mut Sink::default(),
-                    player,
-                    cost,
-                    none,
-                    greedy,
-                    paying,
-                );
-                if let Ok(plans) = plans {
+                if let Ok(plans) = scan.plans(cost, greedy) {
                     check(
                         plans.is_empty() != expected,
                         "the payment solver disagrees with the reference for a spell",
@@ -448,6 +436,7 @@ fn check_ability_payments<L: Layout>(
     let at = Some(At::Player(player));
     let none = Bitboard::EMPTY;
     let rich = uses_sequences(t);
+    let scan = Scan::of(s, t, player, Paying::NOTHING).ok();
     for &slot in s.battlefield() {
         if s.controller(slot) != player {
             continue;
@@ -477,7 +466,10 @@ fn check_ability_payments<L: Layout>(
             } else {
                 reference_pays(units, cost)
             };
-            let Ok(prefilter) = mana::payable(s, t, player, cost, none, Paying::NOTHING) else {
+            let Some(scan) = &scan else {
+                continue;
+            };
+            let Ok(prefilter) = scan.payable(cost) else {
                 continue;
             };
             check(
@@ -492,17 +484,7 @@ fn check_ability_payments<L: Layout>(
                 at,
             )?;
             for greedy in [false, true] {
-                let plans = mana::plans(
-                    s,
-                    t,
-                    &mut Sink::default(),
-                    player,
-                    cost,
-                    none,
-                    greedy,
-                    Paying::NOTHING,
-                );
-                if let Ok(plans) = plans {
+                if let Ok(plans) = scan.plans(cost, greedy) {
                     check(
                         plans.is_empty() != expected,
                         "the payment solver disagrees with the reference for an ability",

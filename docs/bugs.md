@@ -655,7 +655,7 @@ fixed in the same session. Newest first.
   were reversed, the other copy got the counter and the blocker decision showed
   their toughness in the opposite order. When the engine collapses
   interchangeable permanents, it now keeps the one that entered the battlefield
-  first. `generated_scenarios_pass_in_every_slot_order` compares the blocker
+  first. `exhaust::every_scenario` compares the blocker
   decision across slot orders.
 
 - **A release train waited almost two hours for checks that no longer existed,
@@ -1677,7 +1677,7 @@ fixed in the same session. Newest first.
   `pick_at_random` in `vellum_kernel/src/chance.rs` indexed the candidates in
   slot order, and slots are handles that the deal fills at random. It now
   indexes them in `State::in_game_order`. The guard is
-  `generated_scenarios_pass_in_every_slot_order`, which replays each generated
+  `exhaust::every_scenario`, which replays each generated
   scenario under every slot numbering. That check had been switched off, which
   is why the bug reached green. A type that keeps a `Bitboard` from being
   indexed by position would stop the class, but none exists yet.
@@ -4891,7 +4891,7 @@ fixed in the same session. Newest first.
   the walk of a venture never saw it, and Dungeon of the Mad Mage and Tomb of
   Annihilation (ventured into only by Acererak the Archlich) got no scenario.
   The walk now also counts a venture marker on one of the dungeon's rooms.
-  Prevention: `derive::tests::generated_scenarios_pass_in_every_slot_order`
+  Prevention: `exhaust::every_scenario`
   fails for any non-meld card with no generated scenario.
 
 - **A stack of phased-out tokens failed the invariant check.** In a four-seat

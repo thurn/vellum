@@ -55,6 +55,10 @@ pub fn without_engine_checks<R>(body: impl FnOnce() -> R) -> R {
     body()
 }
 
+mod checks;
+
+pub use checks::{check_references, checking_positions_once};
+
 /// Runs a scenario over the cards of `cards`, under the exact profile. The questions with one
 /// answer that profile answers silently stop here (`Stops::Forced`), and the runner answers
 /// them the same way, so that [`trace`] can record them.
@@ -425,8 +429,7 @@ impl<L: Layout> Runner<L> {
             }
             self.enter_as_copy = self.x.events.asking.take_enter_as_copy();
             if CHECKS_ENGINE.get() {
-                vellum_engine::check_references(&self.s, &self.t)
-                    .map_err(|v| format!("the engine disagrees with a reference: {v:?}"))?;
+                check_references(&self.s, &self.t)?;
             }
             match step {
                 // A question with one answer, which the exact profile answers silently.

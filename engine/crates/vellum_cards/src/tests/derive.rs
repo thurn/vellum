@@ -1,11 +1,11 @@
-//! The generated scenarios of the cards built from library effects: they pass where the hand-written ones do, and they are the same each time.
-//! Every ability is exercised by some scenario: each card's check (`crate::card_check`).
+//! What the generator covers, on the few cards each test names, and the cards it leaves out.
+//! `tests/exhaust/every_scenario.rs` checks every card's generated scenarios, and each card's
+//! check (`crate::card_check`) that some scenario exercises each of its abilities.
 
 use vellum_engine::card::CardDef;
 use vellum_engine::coverage::{self, address};
 use vellum_scenario::{Json, Scenario};
 
-use crate::card_check::plays_alike_in_every_slot_order;
 use crate::{CARDS, derive};
 
 #[path = "../../tests/fixtures/optional_payment.rs"]
@@ -14,34 +14,6 @@ mod optional_payment;
 /// The cards with a Rust body, which get no generated scenarios: none since the port to
 /// effect data.
 const CUSTOM: &[&str] = &[];
-
-/// `check` of each card's generated scenarios, the cards shared among threads: the failures,
-/// in the order of the cards.
-fn each_card(
-    check: impl Fn(&'static CardDef, &'static [Scenario]) -> Vec<String> + Sync,
-) -> Vec<String> {
-    let cards = derive::all();
-    let threads = std::thread::available_parallelism().map_or(4, usize::from);
-    let chunk = cards.len().div_ceil(threads).max(1);
-    std::thread::scope(|scope| {
-        let handles: Vec<_> = cards
-            .chunks(chunk)
-            .map(|chunk| {
-                let check = &check;
-                scope.spawn(move || {
-                    chunk
-                        .iter()
-                        .flat_map(|&(name, scenarios)| check(card(name), scenarios))
-                        .collect::<Vec<_>>()
-                })
-            })
-            .collect();
-        handles
-            .into_iter()
-            .flat_map(|h| h.join().expect("a check panicked"))
-            .collect()
-    })
-}
 
 fn card(name: &str) -> &'static CardDef {
     CARDS
@@ -52,55 +24,6 @@ fn card(name: &str) -> &'static CardDef {
 #[test]
 fn the_cards_with_a_rust_body_are_listed() {
     assert_eq!(derive::custom(), CUSTOM);
-}
-
-/// Every card but those with a Rust body has generated scenarios, and each passes in the
-/// strict runner under each numbering of the slots, as a hand-written one must.
-#[test]
-fn generated_scenarios_pass_in_every_slot_order() {
-    let generated: Vec<&str> = derive::all().iter().map(|&(name, _)| name).collect();
-    let expected: Vec<&str> = CARDS
-        .cards()
-        .iter()
-        .map(|def| def.name)
-        .filter(|name| !CUSTOM.contains(name))
-        .collect();
-    assert_eq!(generated, expected);
-    let failures = each_card(|def, scenarios| {
-        let mut failures: Vec<String> = scenarios
-            .iter()
-            .filter_map(|s| plays_alike_in_every_slot_order(def.name, s))
-            .collect();
-        // The combined back face of a meld pair is never a card in a hand or deck, so the
-        // generator has no position to start it from.
-        if scenarios.is_empty() && def.shape != vellum_card::definition::Shape::Melded {
-            failures.push(format!("{} has no generated scenario", def.name));
-        }
-        failures
-    });
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
-}
-
-/// Generation reads the definition and nothing else: generated again, a card's scenarios
-/// are the same.
-#[test]
-fn generating_twice_gives_the_same_scenarios() {
-    let json = |scenarios: &[Scenario]| {
-        let scenarios: Vec<Json<Scenario>> = scenarios.iter().map(Json).collect();
-        serde_json::to_string(&scenarios).expect("serializes")
-    };
-    let failures = each_card(|def, scenarios| {
-        let again = derive::for_card(def).scenarios;
-        if json(&again) == json(scenarios) {
-            Vec::new()
-        } else {
-            vec![format!(
-                "{} generates other scenarios the second time",
-                def.name
-            )]
-        }
-    });
-    assert!(failures.is_empty(), "{}", failures.join("\n"));
 }
 
 /// Start each permission with an ordinary game action. A successful cast must have used

@@ -50,6 +50,38 @@ fn payable_counting<L: Layout>(
     outlets: Outlets,
 ) -> Result<bool, Full> {
     let sources = Sources::of(s, t, player, exclude, paying)?;
+    pays_from(&sources, s, t, player, cost, exclude, paying, outlets)
+}
+
+/// [`payable`] from `sources`, the scan of `player`'s sources for this payment.
+pub(crate) fn payable_from<L: Layout>(
+    sources: &Sources<L>,
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+) -> Result<bool, Full> {
+    pays_from(sources, s, t, player, cost, exclude, paying, Outlets::Count)
+}
+
+#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::inline_always,
+    reason = "its one caller in play scans the sources and does nothing else"
+)]
+#[inline(always)]
+fn pays_from<L: Layout>(
+    sources: &Sources<L>,
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    exclude: Bitboard<L::Slot>,
+    paying: Paying<L>,
+    outlets: Outlets,
+) -> Result<bool, Full> {
     let pool = s.player(player).mana().amounts();
     if sources.pays(pool, &Table::filled(0), cost) {
         return Ok(true);
@@ -58,7 +90,7 @@ fn payable_counting<L: Layout>(
         return Ok(false);
     }
     Ok(
-        crate::mana::rich::pays_with_sources(s, player, cost, &sources)?
+        crate::mana::rich::pays_with_sources(s, player, cost, sources)?
             || (outlets == Outlets::Count
                 && t.can(Capability::PricedMana)
                 && crate::mana::rich::pays_through_outlets(s, t, player, cost, exclude, paying)?),
