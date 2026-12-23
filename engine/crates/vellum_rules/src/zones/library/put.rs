@@ -186,9 +186,9 @@ pub(super) fn choose_twice<L: Layout>(
     rest_place: prompt::Place,
     (first, then): (Choose, Choose),
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let taken = choose_from_look(game, resolution, player, looked, 0, rest_place, first)?;
+    let taken = choose_from_look(game, resolution, player, looked, 0, rest_place, first, true)?;
     let left = looked & !taken & game.state.in_zone(Zone::Library);
-    let more = choose_from_look(game, resolution, player, left, 0, rest_place, then)?;
+    let more = choose_from_look(game, resolution, player, left, 0, rest_place, then, true)?;
     Ok(taken | more)
 }
 

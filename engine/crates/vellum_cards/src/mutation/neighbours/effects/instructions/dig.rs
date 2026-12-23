@@ -1,6 +1,6 @@
 //! Neighbours of a look at the top of a library ([`Effect::Dig`]).
 
-use vellum_card::{Amount, Choose, Effect, PutTo, Taken, Types};
+use vellum_card::{Amount, Choose, Condition, Effect, PutTo, Taken, Types};
 
 use super::super::super::operands::{amounts_matching, conditions_matching, recipients};
 use super::super::super::targets::{Scope, filters_matching};
@@ -38,18 +38,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             base,
             condition,
             instead,
-        } => {
-            let build = |c| {
-                with_take(Taken::PutIf {
-                    base,
-                    condition: leak(c),
-                    instead,
-                })
-            };
-            for (name, changed) in conditions_matching(*condition, &|c| accepted(build(c))) {
-                add(Kind::EffectCondition, name, build(changed));
-            }
-        }
+        } => conditions_of_put(base, condition, instead, &with_take, add),
         Taken::Choose(choose) => {
             let build = |filter| with_take(Taken::Choose(leak(Choose { filter, ..*choose })));
             let found = filters_matching(choose.filter, Scope::Card, &|f| accepted(build(f)));
@@ -58,18 +47,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             }
             destinations(choose, &with_take, add);
         }
-        Taken::IntoHand(&amount) => {
-            let build = |n| with_take(Taken::IntoHand(leak(n)));
-            let counts = if amount == Amount::X {
-                let more = Amount::Plus(1, &Amount::X);
-                here("Amount", &amount, vec![("X plus one".to_owned(), more)])
-            } else {
-                amounts_matching(amount, &|n| accepted(build(n)))
-            };
-            for (name, n) in counts {
-                add(Kind::Amount, format!("taking {name}"), build(n));
-            }
-        }
+        Taken::IntoHand(&amount) => counts_into_hand(amount, &with_take, add),
         // The second pick by its filter, and each pick left out.
         Taken::ChooseThen(first, then) => {
             let build =
@@ -178,4 +156,43 @@ fn destinations(
         turn.to_owned(),
         offered(tapped, only, !your_turn),
     );
+}
+
+/// Changes how many of the cards looked at go into the hand ([`Taken::IntoHand`]).
+fn counts_into_hand(
+    amount: Amount,
+    with_take: &impl Fn(Taken) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let build = |n| with_take(Taken::IntoHand(leak(n)));
+    let counts = if amount == Amount::X {
+        let more = Amount::Plus(1, &Amount::X);
+        here("Amount", &amount, vec![("X plus one".to_owned(), more)])
+    } else {
+        amounts_matching(amount, &|n| accepted(build(n)))
+    };
+    for (name, n) in counts {
+        add(Kind::Amount, format!("taking {name}"), build(n));
+    }
+}
+
+/// Changes the condition that says how many of the cards looked at go into the hand
+/// ([`Taken::PutIf`]).
+fn conditions_of_put(
+    base: u8,
+    condition: &'static Condition,
+    instead: u8,
+    with_take: &impl Fn(Taken) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let build = |c| {
+        with_take(Taken::PutIf {
+            base,
+            condition: leak(c),
+            instead,
+        })
+    };
+    for (name, changed) in conditions_matching(*condition, &|c| accepted(build(c))) {
+        add(Kind::EffectCondition, name, build(changed));
+    }
 }

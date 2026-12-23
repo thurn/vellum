@@ -504,8 +504,7 @@ impl Objects {
         if matches!(
             self.purpose,
             Purpose::TapCost | Purpose::TapX | Purpose::MaySacrifice
-        )
-            && picked != usize::from(self.most)
+        ) && picked != usize::from(self.most)
         {
             return false;
         }
