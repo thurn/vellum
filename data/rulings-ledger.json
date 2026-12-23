@@ -3116,7 +3116,9 @@
     {
       "published_at": "2021-09-24",
       "hash": "86a4d550ae92",
-      "untestable": "Needs a game with three or more players: Vellum's scenarios are two-player, and a player who leaves ends them."
+      "scenario": [
+        "Brutal Cathar's owner leaving returns the exiled creature"
+      ]
     },
     {
       "published_at": "2021-09-24",
@@ -3337,7 +3339,9 @@
     {
       "published_at": "2004-10-04",
       "hash": "0b3e7448f931",
-      "untestable": "Choosing different opponents requires at least three players. Scenarios support two seats."
+      "scenario": [
+        "Carpet of Flowers may target a different opponent each turn"
+      ]
     }
   ],
   "Case of the Crimson Pulse": [
@@ -3611,7 +3615,9 @@
     {
       "published_at": "2022-06-10",
       "hash": "eaf9c29ba7bc",
-      "untestable": "It is about the player with the initiative leaving the game, which a two-player scenario cannot show without the game ending."
+      "scenario": [
+        "the active player takes the initiative from a player who leaves"
+      ]
     }
   ],
   "Celestial Purge": [
@@ -5372,7 +5378,7 @@
     {
       "published_at": "2024-06-07",
       "hash": "af22e1aa70c5",
-      "untestable": "Vellum does not support the Commander variant or its color identity deckbuilding restriction."
+      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. `validate_commander` reads the card's color identity, and the test `devoid_leaves_the_color_identity_alone` covers it."
     },
     {
       "published_at": "2024-06-07",
@@ -6379,7 +6385,9 @@
     {
       "published_at": "2014-11-24",
       "hash": "cdb2e97e8c58",
-      "untestable": "The defender is chosen only among several opponents or their planeswalkers, and a two-player game with no planeswalker has one choice."
+      "scenario": [
+        "Flamerush Rider's token may attack a different opponent"
+      ]
     },
     {
       "published_at": "2014-11-24",
@@ -6619,12 +6627,17 @@
     {
       "published_at": "2023-06-16",
       "hash": "521eeeb735b0",
-      "untestable": "A player leaving ends a two-player game, so there is no continuing turn in which to observe the transfer."
+      "scenario": [
+        "a Forth Eorlingas! monarch leaving on another turn passes the crown to it",
+        "a Forth Eorlingas! monarch leaving on their turn passes the crown on"
+      ]
     },
     {
       "published_at": "2023-06-16",
       "hash": "7473872ba5a4",
-      "untestable": "Lethal damage to a player ends a two-player game before the monarch transfer can be observed."
+      "scenario": [
+        "lethal combat damage to the monarch still crowns the attacking player"
+      ]
     },
     {
       "published_at": "2023-06-16",
@@ -6969,7 +6982,9 @@
     {
       "published_at": "2016-07-13",
       "hash": "95e644799fa5",
-      "untestable": "Commander is not built: Vellum plays two-player constructed games, which have no commander or command zone."
+      "scenario": [
+        "a melded commander leaves as two cards and only the commander may be saved"
+      ]
     }
   ],
   "Glacial Chasm": [
@@ -7213,7 +7228,7 @@
     {
       "published_at": "2021-06-18",
       "hash": "1160326bc3f5",
-      "untestable": "Vellum does not support Commander deck construction."
+      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. The test `a_planeswalker_that_is_a_creature_off_the_battlefield_leads_a_deck` covers it."
     },
     {
       "published_at": "2021-06-18",
@@ -7396,12 +7411,12 @@
     {
       "published_at": "2022-06-10",
       "hash": "caab31ec5786",
-      "untestable": "commander-only rule: Vellum plays games of two players with 60-card decks and no commanders, where the rules never read it"
+      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
     },
     {
       "published_at": "2022-06-10",
       "hash": "f760865603e1",
-      "untestable": "deck construction for Commander, which Vellum's games do not use"
+      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
     },
     {
       "published_at": "2022-06-10",
@@ -7421,7 +7436,7 @@
     {
       "published_at": "2022-06-10",
       "hash": "ac88924a25b0",
-      "untestable": "commander-only rule: Vellum plays games of two players with 60-card decks and no commanders, where the rules never read it"
+      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
     },
     {
       "published_at": "2022-06-10",
@@ -7431,17 +7446,19 @@
     {
       "published_at": "2022-06-10",
       "hash": "f84ac3898572",
-      "untestable": "commander-only rule: Vellum plays games of two players with 60-card decks and no commanders, where the rules never read it"
+      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
     },
     {
       "published_at": "2022-06-10",
       "hash": "544fe9e73de8",
-      "untestable": "commander-only rule: Vellum plays games of two players with 60-card decks and no commanders, where the rules never read it"
+      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
     },
     {
       "published_at": "2022-06-10",
       "hash": "67c3ad429eb5",
-      "untestable": "commander-only rule: Vellum plays games of two players with 60-card decks and no commanders, where the rules never read it"
+      "scenario": [
+        "a commander that loses its abilities is still a commander"
+      ]
     },
     {
       "published_at": "2022-06-10",
@@ -7453,22 +7470,22 @@
     {
       "published_at": "2022-06-10",
       "hash": "923f8aa413f5",
-      "untestable": "deck construction for Commander, which Vellum's games do not use"
+      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
     },
     {
       "published_at": "2022-06-10",
       "hash": "3566009fa8fd",
-      "untestable": "commander-only rule: Vellum plays games of two players with 60-card decks and no commanders, where the rules never read it"
+      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
     },
     {
       "published_at": "2022-06-10",
       "hash": "be68bf67e1e2",
-      "untestable": "commander-only rule: Vellum plays games of two players with 60-card decks and no commanders, where the rules never read it"
+      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
     },
     {
       "published_at": "2022-06-10",
       "hash": "cccd711d9562",
-      "untestable": "deck construction for Commander, which Vellum's games do not use"
+      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
     },
     {
       "published_at": "2022-06-10",
@@ -7912,7 +7929,9 @@
     {
       "published_at": "2011-06-01",
       "hash": "7cdd5feb2f41",
-      "untestable": "The defender is chosen only among several opponents or their planeswalkers, and a two-player game with no planeswalker has one choice."
+      "scenario": [
+        "Hero of Bladehold's tokens may attack different opponents"
+      ]
     },
     {
       "published_at": "2011-06-01",
@@ -8349,7 +8368,9 @@
     {
       "published_at": "2023-04-14",
       "hash": "de7bc5be0260",
-      "untestable": "This ruling requires a player to leave a game that goes on. Vellum plays two-player games."
+      "scenario": [
+        "a battle whose protector leaves gets a new one once no creature attacks it"
+      ]
     },
     {
       "published_at": "2023-04-14",
@@ -8688,7 +8709,9 @@
     {
       "published_at": "2020-08-07",
       "hash": "f3e62abad8cf",
-      "untestable": "Commander and commander damage are outside the two-player constructed format."
+      "scenario": [
+        "Karn's restart resets commander tax and commander damage"
+      ]
     },
     {
       "published_at": "2020-08-07",
@@ -8707,7 +8730,9 @@
     {
       "published_at": "2020-08-07",
       "hash": "81db42ea3b10",
-      "untestable": "The two-player constructed game ends if either player leaves."
+      "scenario": [
+        "a player who leaves a game Karn restarted has the permanents it gave them exiled"
+      ]
     },
     {
       "published_at": "2020-08-07",
@@ -8738,7 +8763,9 @@
     {
       "published_at": "2020-08-07",
       "hash": "857b2528501e",
-      "untestable": "The two-player constructed format has no commander or command zone."
+      "scenario": [
+        "a commander exiled with Karn enters the battlefield after the restart"
+      ]
     },
     {
       "published_at": "2020-08-07",
@@ -8756,7 +8783,9 @@
     {
       "published_at": "2020-08-07",
       "hash": "f27543cce1ae",
-      "untestable": "Multiplayer games are outside the two-player constructed format."
+      "scenario": [
+        "Karn Liberated restart after one player loses skips the first draw step"
+      ]
     },
     {
       "published_at": "2020-08-07",
@@ -9716,7 +9745,7 @@
     {
       "published_at": "2020-04-17",
       "hash": "1dd9f9b5caf8",
-      "untestable": "Vellum plays only two-player constructed games, with no Commander variant."
+      "untestable": "A Commander game cannot have a companion: the engine reads one only from a sideboard, and Commander has none (`Format::maximum_sideboard`)."
     },
     {
       "published_at": "2020-04-17",
@@ -11078,7 +11107,9 @@
     {
       "published_at": "2018-03-16",
       "hash": "5f1d70a8aec6",
-      "untestable": "A draw with more than one opposing Notion Thief requires at least three players. The scenario builder only supports two seats. The two-seat loop is tested by “with a Notion Thief each, the player who would draw draws”."
+      "scenario": [
+        "two opponents' Notion Thieves pass a third player's draw along once each"
+      ]
     },
     {
       "published_at": "2018-03-16",
@@ -11670,7 +11701,10 @@
     {
       "published_at": "2021-03-19",
       "hash": "33473676b59e",
-      "untestable": "It is about a player leaving a multiplayer game. Vellum plays two-player games, and no card implemented lets a player leave while others remain."
+      "scenario": [
+        "the monarch leaving on another player's turn passes the crown to that player",
+        "the monarch leaving on their own turn passes the crown to the next player"
+      ]
     },
     {
       "published_at": "2021-03-19",
@@ -11695,7 +11729,9 @@
     {
       "published_at": "2021-03-19",
       "hash": "496954e16af0",
-      "untestable": "The ruling is about which opponent becomes the monarch, and a two-player game has one opponent, so no scenario can tell \"any opponent\" from \"the same opponent\"."
+      "scenario": [
+        "any opponent becoming the monarch returns the card Palace Jailer exiled"
+      ]
     },
     {
       "published_at": "2021-03-19",
@@ -12711,7 +12747,9 @@
     {
       "published_at": "2025-09-19",
       "hash": "dc472002667e",
-      "untestable": "This ruling needs a multiplayer game that continues after a player leaves. Vellum's supported matches have two players."
+      "scenario": [
+        "a reanimated creature is exiled when its controller leaves"
+      ]
     },
     {
       "published_at": "2025-09-19",
@@ -13727,7 +13765,9 @@
     {
       "published_at": "2024-01-12",
       "hash": "0995575ac224",
-      "untestable": "The ruling is about a player leaving the game in a multiplayer game, and scenarios are two-player."
+      "scenario": [
+        "spectacle is offered for an opponent who lost life and then left"
+      ]
     },
     {
       "published_at": "2024-01-12",
@@ -13975,7 +14015,7 @@
     {
       "published_at": "2024-06-07",
       "hash": "af22e1aa70c5",
-      "untestable": "The engine does not implement the Commander format or deck color identity."
+      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. `validate_commander` reads the card's color identity, and the test `devoid_leaves_the_color_identity_alone` covers it."
     },
     {
       "published_at": "2024-06-07",
@@ -14802,7 +14842,7 @@
     {
       "published_at": "2024-06-07",
       "hash": "960f5acac5c6",
-      "untestable": "Vellum has no Commander format, so colour identity is never read."
+      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. `validate_commander` reads the card's color identity, and the test `both_faces_count_toward_color_identity` covers it."
     },
     {
       "published_at": "2024-06-07",
@@ -15046,7 +15086,10 @@
     {
       "published_at": "2017-08-25",
       "hash": "66faa379ad79",
-      "untestable": "The Skydiver scenario covers a continuing change of control. A temporary theft spell such as Act of Treason needs a mandatory untap effect. The part about a player leaving needs a multiplayer scenario."
+      "scenario": [
+        "a stolen artifact phases in at its thief's untap step",
+        "a stolen creature stays phased out until its departed thief's turn has passed"
+      ]
     }
   ],
   "Teferi, Time Raveler": [
@@ -15366,7 +15409,9 @@
     {
       "published_at": "2018-04-27",
       "hash": "70685530bd6b",
-      "untestable": "The card scenarios have two seats and cannot reproduce a player leaving a multiplayer game."
+      "scenario": [
+        "The Eldest Reborn's creature is exiled when its controller leaves"
+      ]
     },
     {
       "published_at": "2018-04-27",
@@ -15612,7 +15657,9 @@
     {
       "published_at": "2014-02-01",
       "hash": "2ba865479024",
-      "untestable": "It concerns multiplayer games and responses to the creature spell; Vellum plays two-player games, and the choice is made by the entering replacement after the spell resolves (Replacement::tribute)."
+      "scenario": [
+        "the tribute opponent is chosen only as Thunder Brute resolves"
+      ]
     },
     {
       "published_at": "2014-02-01",
@@ -15948,7 +15995,9 @@
     {
       "published_at": "2020-11-10",
       "hash": "de10740263f6",
-      "untestable": "Vellum seats two players, and neither leaves the game before it ends."
+      "scenario": [
+        "encore makes no token for an opponent who has left"
+      ]
     },
     {
       "published_at": "2023-07-28",
@@ -16120,7 +16169,9 @@
     {
       "published_at": "2004-10-04",
       "hash": "e80493f288be",
-      "untestable": "Vellum games are two-player only"
+      "scenario": [
+        "Underworld Dreams damages each opponent who draws"
+      ]
     },
     {
       "published_at": "2020-01-24",
@@ -16437,7 +16488,7 @@
     {
       "published_at": "2020-09-25",
       "hash": "0680c28c1745",
-      "untestable": "Commander deck validation and color identity are outside the supported formats."
+      "untestable": "A deck construction rule, applied before a game starts, so no scenario plays it. `validate_commander` reads the card's color identity, and the test `both_faces_count_toward_color_identity` covers it."
     },
     {
       "published_at": "2020-09-25",

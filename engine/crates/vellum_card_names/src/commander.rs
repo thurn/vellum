@@ -102,7 +102,16 @@ fn check_commander(card: &Record, errors: &mut Vec<String>) {
         return;
     }
     let types = types(&face.type_line);
-    let has = |word: &str| types.contains(&word);
+    // CR 903.3 reads the card outside the game, where an ability such as "As long as this
+    // card isn't on the battlefield, it's a 1/1 Insect creature" makes it a creature card.
+    let creature_in_deck = face.oracle_text.as_deref().is_some_and(|text| {
+        text.lines().any(|line| {
+            line.starts_with("As long as ")
+                && line.contains(" isn't on the battlefield, it's a ")
+                && line.contains(" creature ")
+        })
+    });
+    let has = |word: &str| types.contains(&word) || (word == "Creature" && creature_in_deck);
     let legal_type = has("Creature")
         || has("Vehicle")
         || (has("Spacecraft") && face.power.is_some() && face.toughness.is_some());

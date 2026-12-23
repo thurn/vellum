@@ -102,3 +102,44 @@ fn every_commander_deck_is_legal() {
         assert_eq!(validate_commander(&deck), Ok(()), "{key}");
     }
 }
+
+#[test]
+fn a_planeswalker_that_is_a_creature_off_the_battlefield_leads_a_deck() {
+    // Grist is a 1/1 Insect creature while it is in the deck.
+    let list = [(99, names::SWAMP)];
+    let deck = Deck {
+        commander: names::GRIST_THE_HUNGER_TIDE,
+        list: &list,
+    };
+    assert_eq!(validate_commander(&deck), Ok(()));
+}
+
+#[test]
+fn devoid_leaves_the_color_identity_alone() {
+    // Both cards are colorless by devoid and have a red or green mana cost.
+    for card in [names::ELDRAZI_LINEBREAKER, names::SOWING_MYCOSPAWN] {
+        assert_eq!(
+            rules(deck_of(names::ADELINE_RESPLENDENT_CATHAR, &[(1, card)])),
+            ["903.5c"]
+        );
+    }
+}
+
+#[test]
+fn both_faces_count_toward_color_identity() {
+    // Tamiyo's front face is blue, and its back face is blue and green.
+    let list = [
+        (1, names::TAMIYO_INQUISITIVE_STUDENT),
+        (98, names::ISLAND),
+    ];
+    let deck = Deck {
+        commander: names::TEFERI_TEMPORAL_ARCHMAGE,
+        list: &list,
+    };
+    assert_eq!(rules(validate_commander(&deck)), ["903.5c"]);
+    let valakut = [(1, names::VALAKUT_AWAKENING)];
+    assert_eq!(
+        rules(deck_of(names::ADELINE_RESPLENDENT_CATHAR, &valakut)),
+        ["903.5c"]
+    );
+}
