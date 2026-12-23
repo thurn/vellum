@@ -2051,5 +2051,47 @@
     "card": "Zell Dincht",
     "scenario": "generated 122: play 1 land(s) with one left in hand as 1 on the battlefield",
     "gap": "XMage asks which land to return as the end step ability resolves, with no target. The exporter gives no answer to this choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Summoner's Grimoire",
+    "scenario": "Summoner's Grimoire puts an enchantment creature onto the battlefield attacking",
+    "gap": "The attack ability that picks the card is granted to the equipped creature, so the exporter reads the creature's own instructions and cannot queue the hidden pick from the hand."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Summoner's Grimoire",
+    "scenario": "generated 21: attack a player with less life on the battlefield",
+    "gap": "The attack ability that picks the card is granted to the equipped creature, so the exporter reads the creature's own instructions and cannot queue the hidden pick from the hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Summoner's Grimoire",
+    "scenario": "Summoner's Grimoire puts an enchantment creature onto the battlefield attacking",
+    "gap": "The attack ability that picks the card is granted to the equipped creature, so the exporter reads the creature's own instructions and cannot queue the hidden pick from the hand."
+  },
+  {
+    "oracle": "forge",
+    "card": "Summoner's Grimoire",
+    "scenario": "generated 21: attack a player with less life on the battlefield",
+    "gap": "The attack ability that picks the card is granted to the equipped creature, so the exporter reads the creature's own instructions and cannot queue the hidden pick from the hand."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gilgamesh, Master-at-Arms",
+    "scenario": "Gilgamesh attaches an Equipment it put onto the battlefield",
+    "gap": "XMage asks which Samurai before which Equipment, and nothing about the Equipment when there is one. The exporter cannot reorder Vellum's two picks into that."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gilgamesh, Master-at-Arms",
+    "scenario": "generated 50: take the last of 6 cards looked at from hand",
+    "gap": "XMage asks which Samurai before which Equipment, and nothing about the Equipment when there is one. The exporter cannot reorder Vellum's two picks into that."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Gilgamesh, Master-at-Arms",
+    "scenario": "generated 52: take the last of 6 cards looked at on the battlefield",
+    "gap": "XMage asks which Samurai before which Equipment, and nothing about the Equipment when there is one. The exporter cannot reorder Vellum's two picks into that."
   }
 ]
