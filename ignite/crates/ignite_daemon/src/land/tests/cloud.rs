@@ -228,7 +228,9 @@ fn a_failing_check_is_compared_with_the_tip_in_the_lent_checkout() {
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert!(
-        reply.text.contains("they fail at the tip too: unit:both"),
+        reply
+            .text
+            .contains("they fail without this change too: unit:both"),
         "{}",
         reply.text
     );
@@ -445,4 +447,46 @@ fn a_cloud_ignite_landing_takes_its_turn_in_the_checkout() {
     assert_eq!(container.hub.holder("main"), None);
     let pushed = container.ctx.git.tip("main").unwrap();
     container.assert_back_on_branch(&pushed);
+}
+
+/// A replay's recheck compiles a file that landed since the change's base, and the pass loses
+/// to a landing that does not touch the file. The next pass finds the file unwritten since, so
+/// Cargo, which compares modification times, does not compile it again.
+#[test]
+fn a_later_pass_does_not_build_again_what_no_landing_changed() {
+    let mut container = Container::new(
+        Fixture::checkout_only(1),
+        vec![("unit:a", vec!["a.txt", "lib.txt"])],
+    );
+    container.ctx.config.land.mode = LandMode::Verdict;
+    container.ctx.config.land.recheck_builds = true;
+    container.gate.builds.lock().unwrap().push("unit");
+    let path = container.lease.path.clone();
+    let head = Fixture::edit(&path, &[("a.txt", "mine\n")], "the ticket's edit");
+    container
+        .f
+        .land_other(&[("lib.txt", "landed since the base\n")], "a library");
+    let land_other = container.f.land_other_hook();
+    // The library's modification time at each pass's build.
+    let built = Arc::new(Mutex::new(Vec::new()));
+    let slot = built.clone();
+    container.gate.during_recheck(move || {
+        let library = std::fs::metadata(path.join("lib.txt")).unwrap();
+        let mut built = slot.lock().unwrap();
+        built.push(library.modified().unwrap());
+        if built.len() == 1 {
+            land_other(&[("other.txt", "unrelated\n")], "another landing");
+        }
+    });
+
+    let reply = container.land();
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let built = built.lock().unwrap().clone();
+    assert_eq!(built.len(), 2, "{}", reply.text);
+    assert_eq!(
+        built[0], built[1],
+        "the second pass wrote the library again"
+    );
+    container.assert_back_on_branch(&head);
 }

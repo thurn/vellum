@@ -656,6 +656,10 @@ impl LandTrees for CloudLandTrees {
         self.lease_landing_keeping(holder, at, 0)
     }
 
+    fn lends_only_tree(&self) -> bool {
+        true
+    }
+
     fn release_landing(&self, tree: &TreeId, _built_at: Option<&Commit>) -> Result<()> {
         self.restore(None, Some(tree))
     }

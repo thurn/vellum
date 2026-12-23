@@ -3142,14 +3142,20 @@ The steps, in order:
    and store the verdict when it passes. Compare a confirmed gate failure with
    the base rather than the tip. A check that fails at the base too is filed as
    a regression and left out only when the base is the tip. On an older base it
-   may be fixed at the tip, so nothing is filed against the old base: the ticket
-   tree is rebased onto the tip for real and the gate runs again there, where a
-   check that still fails is filed and left out. When the hub records every such
-   failure as a regression whose first bad commit is in the base and whose fix
-   landed after it and is on the tip, the landing skips the comparison at the
-   base, which would build the base in a landing tree only to find the failures
-   there, and rebases onto the tip at once. While the gate runs, the landing
-   watches the `staging` tip (see
+   may be fixed at the tip, so nothing is filed against the old base. The gate
+   runs again without that check, keeping everything it built and passed, and
+   step 4 runs the check on the replayed commit. A gate that leaves a check to
+   the replay stores no verdict, because a landing that reused it would not run
+   the check. When the hub records every such failure as a regression whose
+   first bad commit is in the base and whose fix landed after it and is on the
+   tip, the landing skips the comparison at the base, which would build the base
+   only to find the failures there. The landing used to rebase the ticket tree
+   onto the tip and run the whole gate there. In the two hours to 5:50 AM
+   Pacific on 2026-12-23 that ended the first pass of five cloud landings, and
+   each then compiled again whatever had landed since its base. It still does so
+   when the gate leaves checks incomplete at an older base, or when the change
+   edits the failing check's own file. While the gate runs, the landing watches
+   the `staging` tip (see
    [Watching the tip during a gate](#watching-the-tip-during-a-gate)). When no
    verdict matches the key, the landing looks for the last verdict that this
    machine stored for the ticket. It reuses that verdict, as earned on its own
@@ -3168,7 +3174,8 @@ The steps, in order:
    Otherwise rebase the commits onto the tip in Git's object database
    (`Git::replay`). If the ticket and the changes from its gated base to the tip
    touch a common file, run `[land] recheck_on_overlap` on the replayed commit
-   in a landing tree. The list defaults to empty. In this repository it contains
+   in a landing tree. The checks that step 3 left to the replay run there on
+   every pass. The list defaults to empty. In this repository it contains
    `source:file-length` because separate edits to one file can each pass the
    line limit and exceed it when combined. With `[land] recheck_builds`, which
    this repository sets, a replay onto any commit but the gated base also runs,
@@ -3255,6 +3262,12 @@ in a row, 42 minutes, while a commit reached `staging` about every two minutes.
 - The turn uses the tree of the pass before it. A landing by verdict keeps that
   landing tree leased from that pass on, and a landing gated on the exact tip
   gates every pass in one tree, so it builds only what the commits since
+  changed.
+- A cloud container has one tree, its checkout, and no other landing waits for
+  it. So a landing by verdict there keeps the checkout at the replayed commit
+  after every pass, not only the one before its turn. It used to put the branch
+  back between passes, which wrote every file that landed since the change's
+  base twice, and Cargo compiled their crates again although nothing in them had
   changed.
 - The turn ends after 8 minutes, or later for a landing gated on the exact tip
   whose passes take longer. Such a landing times each pass from its rebase until

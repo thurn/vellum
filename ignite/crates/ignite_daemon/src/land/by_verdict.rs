@@ -13,9 +13,8 @@
 //!    tree as it is, comparing a failure with the base (see [`super::base`]). It stores the verdict
 //!    when the gate passes. When `staging` comes to hold the whole change while the gate runs,
 //!    the gate ends and the landing answers that there is nothing to land (see [`held`]). If
-//!    every failure also occurs at a base older than the tip, the ticket
-//!    tree is rebased onto the tip for real
-//!    and the gate runs again there, where such a check is filed as a regression and left out.
+//!    every failure also occurs at a base older than the tip, the gate runs again without those
+//!    checks, and step 4 runs them on the replayed commit.
 //!    A ticket that holds checks the hub has switched off skips the lookup, so its gate runs
 //!    them (see [`crate::claim::off_checks`]).
 //! 4. Uses the earlier replay if the tip and ticket head still match, otherwise rebases the
@@ -60,6 +59,7 @@ use super::base::{MovedTip, partial_passed, without_failed_families};
 use super::both_sides::Sides;
 use super::env::{GateTree, TicketTree};
 use super::lease::HeldLease;
+use super::older_base;
 use super::passes::Passed;
 use super::records::{LandingRecord, RecordState};
 use super::replies::{conflict, failed_gate, nothing_to_land, stopped};
@@ -265,15 +265,15 @@ impl Landing {
             reserve: None,
         };
 
-        // Step 3: the verdict for the tree as it is now, or the gate run in it. When every
-        // failure fails at a base older than the tip as well, or the gate hits incomplete
-        // checks or incomplete families at that older base, the ticket tree is rebased onto
-        // the tip for real and the gate runs there once more (see
+        // Step 3: the verdict for the tree as it is now, or the gate run in it. When the gate
+        // hits incomplete checks or incomplete families at a base older than the tip, the ticket
+        // tree is rebased onto the tip for real and the gate runs there once more (see
         // `GateRun::fails_at_older_base`).
         let mut gate_rebases = 0;
         let mut replay_before_gate = None;
         let mut last_passed: Option<Passed> = None;
         let mut excused = Excused::new();
+        let mut left_to_replay = Vec::new();
         let mut gate_cause = String::new();
         let judged = loop {
             timeline.next_pass(ctx, &gate_cause);
@@ -427,13 +427,24 @@ impl Landing {
             self.require_repairs(ctx, &tree, &options, &repairs, &gated)?;
             off.note(&gated.run);
             off.note_known(&gated, &ticket);
-            let noted = key.clone();
-            let stored = match self.gate.remember(ctx, &tree, key, at.head.clone(), &gated) {
-                Ok(()) => {
-                    self.note_verdict(ctx, &ticket, &noted, &at.head);
-                    "stored for this tree".to_owned()
+            if at.onto != tip {
+                left_to_replay = older_base::left_to_replay(&excused, off.open());
+            }
+            let stored = if left_to_replay.is_empty() {
+                let noted = key.clone();
+                match self.gate.remember(ctx, &tree, key, at.head.clone(), &gated) {
+                    Ok(()) => {
+                        self.note_verdict(ctx, &ticket, &noted, &at.head);
+                        "stored for this tree".to_owned()
+                    }
+                    Err(error) => format!("not stored: {error}"),
                 }
-                Err(error) => format!("not stored: {error}"),
+            } else {
+                // A landing that reused this verdict would not know to run them on its replay.
+                format!(
+                    "not stored: {} of its checks fail at the base too and run on the replay",
+                    left_to_replay.len()
+                )
             };
             break Judged::Ran {
                 gated: Box::new(gated),
@@ -514,6 +525,11 @@ impl Landing {
                     if !named.contains(check) {
                         named.push(check.clone());
                     }
+                }
+            }
+            for check in &left_to_replay {
+                if !named.contains(check) {
+                    named.push(check.clone());
                 }
             }
             // The gate never compiled the change together with the commits landed since its

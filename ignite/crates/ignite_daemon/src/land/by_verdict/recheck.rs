@@ -32,7 +32,7 @@ pub(super) enum Checked {
 pub(super) struct Recheck<'a> {
     pub repairs: &'a [CheckName],
     /// `recheck_on_overlap`, when the ticket and the commits since its gated base change a
-    /// common path.
+    /// common path, and the checks the gate left to the replay because they fail at its base.
     pub checks: &'a [CheckName],
     /// The families declared `builds = true` that the gate judged, when commits have landed
     /// since its base (`recheck_builds`). The gate compiled the change only on its base, so
@@ -136,7 +136,7 @@ impl Landing {
     ) -> Result<Result<Vec<CheckVerdict>, String>, Stop> {
         let holder = format!("{holder}:replay");
         let kept = turns.kept.take();
-        let keep = turns.keeps_tree();
+        let keep = turns.keeps_tree() || self.trees.lends_only_tree();
         let limit_s = if turns.has_turn() {
             turn::TREE_WAIT_S
         } else {

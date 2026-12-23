@@ -371,6 +371,8 @@ pub struct CacheGate {
     pub on_recheck: Mutex<Option<During>>,
     /// The fixes the hub recorded, which `fixes` answers for each check by name.
     pub fixes: Mutex<Vec<CheckFix>>,
+    /// Checks whose own file the change edits, which run even when they are left out.
+    pub edited: Mutex<Vec<&'static str>>,
     /// Families declared `builds = true`, which `build_families` answers.
     pub builds: Mutex<Vec<&'static str>>,
     /// Checks whose build fails in a tree where every one of the files holds its text, as two
@@ -481,7 +483,8 @@ impl LandGate for CacheGate {
                 let family = CheckName::new(*name).unwrap().family().to_owned();
                 judged.contains(&family)
                     && !incomplete_families.contains(&family)
-                    && !known.contains_key(&CheckName::new(*name).unwrap())
+                    && (!known.contains_key(&CheckName::new(*name).unwrap())
+                        || self.edited.lock().unwrap().contains(name))
                     && !self.left.contains(name)
                     && !self.cold.contains(&family.as_str())
             })

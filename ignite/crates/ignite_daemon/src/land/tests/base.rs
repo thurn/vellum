@@ -66,7 +66,7 @@ fn a_check_that_fails_at_the_tip_too_is_known_failing_and_its_regression_is_file
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert!(
         reply.text.contains(
-            "known    1 check left out as known-failing: they fail at the tip too: unit:both (tk.1)"
+            "known    1 check left out as known-failing: they fail without this change too: unit:both (tk.1)"
         ),
         "{}",
         reply.text

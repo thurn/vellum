@@ -83,6 +83,8 @@ struct Turn {
 }
 
 /// A landing tree kept leased between two passes. It is freed when this is dropped.
+///
+/// A cloud container's checkout is kept so after every pass (see [`LandTrees::lends_only_tree`]).
 pub(super) struct KeptTree {
     trees: Arc<dyn LandTrees>,
     tree: Option<GateTree>,

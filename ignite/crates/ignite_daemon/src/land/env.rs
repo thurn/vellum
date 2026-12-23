@@ -146,6 +146,14 @@ pub trait LandTrees: Send + Sync {
             self.lease_landing_for_products(holder, at, products)
         }
     }
+    /// Whether every landing tree this lends is the ticket's own checkout, as in a cloud
+    /// container. No other landing waits for it, so a landing keeps it at the replayed commit
+    /// from one pass to the next. Giving it back would check out the ticket's branch, and the
+    /// next pass would write again every file that landed since the change's base. Cargo reads
+    /// those files' new modification times as edits, and compiles their crates again.
+    fn lends_only_tree(&self) -> bool {
+        false
+    }
     /// Withdraws a pending replay wait registered by [`LandTrees::lease_landing_for_replay`].
     fn cancel_landing_wait(&self, _holder: &str) -> Result<()> {
         Ok(())

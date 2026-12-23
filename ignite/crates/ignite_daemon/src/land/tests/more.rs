@@ -751,7 +751,7 @@ fn a_held_check_failing_at_the_tip_too_lets_the_fix_land_and_keeps_the_ticket_op
     assert!(
         reply
             .text
-            .contains("left out as known-failing: they fail at the tip too: unit:d (t.1)"),
+            .contains("left out as known-failing: they fail without this change too: unit:d (t.1)"),
         "{}",
         reply.text
     );

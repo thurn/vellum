@@ -1,6 +1,6 @@
 //! A landing by verdict whose gate fails on its older base only on checks whose regressions the
-//! hub records as fixed since that base rebases onto the tip without comparing them at the base,
-//! which would build the base in a landing tree only to find the failures there.
+//! hub records as fixed since that base runs them on the replay without comparing them at the
+//! base, which would build the base in a landing tree only to find the failures there.
 
 use ignite_core::ids::Commit;
 use ignite_core::protocol::client::Exit;
@@ -24,7 +24,7 @@ fn record_fix(world: &World, first_bad: &Commit, fixing: &Commit) {
 }
 
 #[test]
-fn a_failure_whose_fix_landed_since_the_base_rebases_without_comparing_at_the_base() {
+fn a_failure_whose_fix_landed_since_the_base_is_not_compared_at_the_base() {
     let world = broken_b();
     world.git.land_other(&[("b.txt", "broken")]);
     let first_bad = world.git.tip_now();
@@ -36,12 +36,9 @@ fn a_failure_whose_fix_landed_since_the_base_rebases_without_comparing_at_the_ba
     let reply = world.land_as("tree-01", "local_a");
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
-    assert_eq!(base_of(&world), tip);
-    assert!(
-        world.gate.checks_runs.lock().unwrap().is_empty(),
-        "nothing should run at the old base: {:?}",
-        world.gate.checks_runs.lock().unwrap()
-    );
+    assert_eq!(base_of(&world), first_bad);
+    let runs = world.gate.checks_runs.lock().unwrap().clone();
+    assert_eq!(runs.len(), 1, "only the replay should run it: {runs:?}");
     assert_eq!(world.gate.passes.lock().unwrap().len(), 2);
     assert!(world.hub.hub.regressions().is_empty());
     assert_eq!(world.git.pushes().len(), 1);

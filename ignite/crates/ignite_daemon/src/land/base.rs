@@ -16,10 +16,12 @@
 //! already passed come from the cache. A check that passes at the tip or whose regression
 //! could not be filed refuses the landing.
 //!
-//! A landing by verdict gates on its base, which may be older than the tip. When every failure
-//! there is a regression whose fix the hub records as landed between that base and the tip, the
-//! landing skips the comparison at the base, which would build the base in a landing tree only
-//! to find the failures there, and rebases onto the tip at once (see
+//! A landing by verdict gates on its base, which may be older than the tip. A check that fails
+//! there too is not this change's fault, but it may be fixed at the tip, so nothing is filed.
+//! The gate runs again without it, and the landing runs it on the replayed commit before the
+//! push (see [`Landing::leave_to_replay`]). When the hub records every failure as a regression
+//! whose fix landed between that base and the tip, the landing skips the comparison at the
+//! base, which would build the base in a landing tree only to find the failures there (see
 //! [`Landing::fixed_since_base`]).
 //!
 //! A check that fails at the tip counts as known to fail even when its failure in the landing
@@ -31,14 +33,14 @@ use std::collections::{BTreeMap, BTreeSet};
 use ignite_core::ids::{CheckName, Commit};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
-    BaselineFailure, BaselineResolution, FixSource, FoundBy, LandingRegression, RegressionReport,
-    ResultKey,
+    BaselineFailure, BaselineResolution, FoundBy, LandingRegression, RegressionReport, ResultKey,
 };
 use ignite_core::tipround::CulpritSearch;
 use ignite_core::traits::Error;
 
 use super::both_sides::Sides;
 use super::env::{CheckVerdict, GateTree};
+use super::older_base::note_older_base;
 use super::passes::Passed;
 use super::turn::Turns;
 use super::{Landing, Rebased, short};
@@ -71,7 +73,7 @@ pub(super) struct Pass<'a> {
     /// `rebased.onto` is the tip, so a check failing there too is filed as a regression and
     /// left out. A landing by verdict gates on its base, which may be older than the tip and
     /// even than `master`: a check failing there may be fixed at the tip, so it is not filed,
-    /// and the landing is refused with the advice to rebase.
+    /// and the landing runs it on the replay instead (see [`Landing::leave_to_replay`]).
     pub onto_tip: bool,
     /// The checks whose open regressions the landing ticket holds. One that fails at the base
     /// too is not this change's fault: it is left out as known to fail, and the ticket stays
@@ -111,17 +113,17 @@ impl Landing {
                 .confirmed_failures()
                 .filter(|failed| !failed.iter().any(|c| excused.contains_key(c)))
             else {
-                if !pass.onto_tip && !steps::stop_requested() && gated.has_incomplete() {
-                    gated.fails_at_older_base = true;
-                }
+                note_older_base(pass, &mut gated, excused);
                 return Ok(gated);
             };
             // Only train verifiers attribute repair failures. Never file them on staging.
             if pass.repair.is_some() || steps::stop_requested() {
                 return Ok(gated);
             }
-            if self.fixed_since_base(ctx, pass, &failed, &mut gated) {
-                return Ok(gated);
+            if self.fixed_since_base(ctx, pass, &failed)
+                && Self::leave_to_replay(pass, &failed, excused)
+            {
+                continue;
             }
             let mut verdicts = match self.at_base(ctx, pass, &pass.rebased.onto, &failed) {
                 Ok(compared) => compared,
@@ -147,20 +149,13 @@ impl Landing {
                 continue;
             }
             if !pass.onto_tip {
-                let at_base: Vec<String> = verdicts
-                    .iter()
-                    .filter(|v| v.outcome == Outcome::Fail && failed.contains(&v.check))
-                    .map(|v| v.check.to_string())
-                    .collect();
-                if at_base.len() == failed.len() {
-                    gated.base = Some(format!(
-                        "not compared with the tip: {} fails at the base {} as well, which may \
-                         be older than the tip; `ignite sync` rebases onto the tip, then land again",
-                        at_base.join(", "),
-                        short(&pass.rebased.onto)
-                    ));
-                    gated.fails_at_older_base = true;
-                    return Ok(gated);
+                let all_fail = failed.iter().all(|check| {
+                    verdicts
+                        .iter()
+                        .any(|v| v.check == *check && v.outcome == Outcome::Fail)
+                });
+                if all_fail && Self::leave_to_replay(pass, &failed, excused) {
+                    continue;
                 }
             }
             let any_confirmed = verdicts.iter().any(|v| v.outcome == Outcome::Fail);
@@ -194,64 +189,6 @@ impl Landing {
                 return Ok(gated);
             }
         }
-    }
-
-    /// Whether every check in `failed` is a regression the hub records as fixed between the
-    /// landing's older base and the staging tip: its first bad commit is the base or an
-    /// ancestor of it, and the commit that fixed it is not in the base but is in the tip. The
-    /// failures then fail at the base too, and the tip holds their fixes, so comparing them at
-    /// the base would only confirm what the landing does next anyway: rebase onto the tip and
-    /// gate there, where a check that still fails is compared and filed as usual. If so, marks
-    /// `gated` as failing at an older base and says why in its `base`. `false` when the base is
-    /// the tip, when any check lacks such a fix or holds one of the landing ticket's own
-    /// regressions, or when the commits cannot be read.
-    ///
-    /// In the week to 2026-12-10, comparisons at an older base built the client in a landing
-    /// tree for about 28 core-hours, and at least 6 of them only rediscovered regressions that
-    /// a landed fix had already closed.
-    fn fixed_since_base(
-        &self,
-        ctx: &Context,
-        pass: &Pass<'_>,
-        failed: &[CheckName],
-        gated: &mut GateRun,
-    ) -> bool {
-        if pass.onto_tip || failed.is_empty() || failed.iter().any(|c| pass.own.contains(c)) {
-            return false;
-        }
-        let base = &pass.rebased.onto;
-        let Ok(tip) = ctx.git.tip(&ctx.config.repository.staging) else {
-            return false;
-        };
-        if tip == *base {
-            return false;
-        }
-        let ancestor = |a: &Commit, b: &Commit| ctx.git.is_ancestor(a, b).unwrap_or(false);
-        let fixed = |check: &CheckName| {
-            self.gate.fixes(check).iter().any(|fix| {
-                let (Some(first_bad), Some(fixing)) = (&fix.first_bad, &fix.fixing_commit) else {
-                    return false;
-                };
-                fix.source == FixSource::Regression
-                    && ancestor(first_bad, base)
-                    && !ancestor(fixing, base)
-                    && ancestor(fixing, &tip)
-            })
-        };
-        if !failed.iter().all(fixed) {
-            return false;
-        }
-        let names: Vec<&str> = failed.iter().map(CheckName::as_str).collect();
-        gated.fails_at_older_base = true;
-        gated.base = Some(format!(
-            "not compared with the base: {} failed at the base {} as well, and their fixes \
-             landed on {} {} since",
-            names.join(", "),
-            short(base),
-            ctx.config.repository.staging,
-            short(&tip)
-        ));
-        true
     }
 
     /// Files the failures that `verdicts` confirmed at the tip the landing was rebased onto.

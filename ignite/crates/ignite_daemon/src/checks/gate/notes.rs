@@ -91,7 +91,7 @@ pub(super) fn unmeasured_line(gated: &GateRun) -> Option<(String, String)> {
     })
 }
 
-/// The `known` line: the checks left out because they already fail at the tip, with their
+/// The `known` line: the checks left out because they already fail without the change, with their
 /// regression tickets.
 pub(super) fn known_line(gated: &GateRun) -> Option<(String, String)> {
     let n = gated.known_failing.len();
@@ -105,7 +105,7 @@ pub(super) fn known_line(gated: &GateRun) -> Option<(String, String)> {
         (
             "known".to_owned(),
             format!(
-                "{n} {checks} left out as known-failing: they fail at the tip too: {}",
+                "{n} {checks} left out as known-failing: they fail without this change too: {}",
                 named.join(", ")
             ),
         )
