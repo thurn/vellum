@@ -3,8 +3,9 @@
 use crate::common::{english, views};
 use crate::play::Play;
 use vellum_cards::names::{
-    COLDSTEEL_HEART, CONVINCING_MIRAGE, FERTILE_IMAGINATION, FOREST, GLIMMER_LENS, ISLAND,
-    NYXATHID, PLAINS, STUFFY_DOLL, SWAMP,
+    BARTER_IN_BLOOD, COLDSTEEL_HEART, CONVINCING_MIRAGE, FERTILE_IMAGINATION, FOREST, GLIMMER_LENS,
+    GRIZZLY_BEARS, HEI_BAI_SPIRIT_OF_BALANCE, ISLAND, JOO_DEE_ONE_OF_MANY, NYXATHID, ORNITHOPTER,
+    PLAINS, STUFFY_DOLL, SWAMP, WETLAND_SAMBAR,
 };
 use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario};
 use vellum_session::prompt::{ButtonId, Click, Purpose, ShapeBody};
@@ -110,5 +111,48 @@ fn equipment_entry_trigger_shows_only_its_keyword() {
             GameEvent::Ability { item: StackItem::Ability { name, triggered: true, text: Some(text), .. }, .. }
             if name == GLIMMER_LENS && text == "For Mirrodin!"
         )));
+    }
+}
+
+/// A sacrifice asked as a spell or ability resolves names what its text lets the player choose:
+/// the kinds of permanent, how many, and "another" where its source is no choice.
+#[test]
+fn a_resolving_sacrifice_names_what_may_be_chosen() {
+    const JOO_DEE: Scenario = Scenario::new("an artifact or creature")
+        .battlefield(P0, &[JOO_DEE_ONE_OF_MANY, ORNITHOPTER, SWAMP])
+        .library(P0, &[ISLAND; 3]);
+    const BARTER: Scenario = Scenario::new("two creatures")
+        .battlefield(
+            P0,
+            &[
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                SWAMP,
+                GRIZZLY_BEARS,
+                ORNITHOPTER,
+                WETLAND_SAMBAR,
+            ],
+        )
+        .hand(P0, &[BARTER_IN_BLOOD]);
+    const HEI_BAI: Scenario = Scenario::new("another creature or artifact")
+        .battlefield(
+            P0,
+            &[SWAMP, SWAMP, PLAINS, PLAINS, GRIZZLY_BEARS, ORNITHOPTER],
+        )
+        .hand(P0, &[HEI_BAI_SPIRIT_OF_BALANCE]);
+    for (scenario, title) in [
+        (&JOO_DEE, "Sacrifice an artifact or creature."),
+        (&BARTER, "Sacrifice two creatures."),
+        (&HEI_BAI, "Sacrifice another artifact or creature?"),
+    ] {
+        let mut play = Play::scenario(scenario);
+        play.choose(|c| matches!(c, Candidate::Cast { .. } | Candidate::Activate { .. }));
+        if play.decision().prompt.is(Purpose::Surveil) {
+            play.press(ButtonId::Confirm);
+        }
+        let prompt = &play.decision().prompt;
+        assert!(prompt.is(Purpose::Sacrifice), "{:?}", prompt.purpose);
+        assert_eq!(english(&prompt.title), title);
     }
 }
