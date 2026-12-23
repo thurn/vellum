@@ -17,7 +17,6 @@ impl Ctx {
         cast: &str,
         from: Option<Zone>,
     ) -> String {
-        use super::words::ordinal;
         use crate::trigger::CastNumber;
 
         if let Some(number) = trigger.cast_number {
@@ -39,7 +38,7 @@ impl Ctx {
         let spell = match trigger.subject {
             // Ancient Cornucopia's "Whenever you cast a spell that's one or more colors".
             Subject::A(crate::Filter::Colored) => {
-                format!("a spell that's {}", super::words::ONE_OR_MORE_COLORS)
+                format!("a spell that's {}", super::super::words::ONE_OR_MORE_COLORS)
             }
             Subject::A(filter) => self.noun(filter, Kind::Spell).indefinite(Kind::Spell),
             Subject::Another(filter) => {
@@ -62,7 +61,7 @@ impl Ctx {
             return format!("when {cast} {spell} this turn");
         }
         if let Some(zone) = from {
-            let name = super::filters::zone_name(zone);
+            let name = zone_name(zone);
             if zone == Zone::Hand {
                 let whose = if trigger.whose == Players::You {
                     "your"
