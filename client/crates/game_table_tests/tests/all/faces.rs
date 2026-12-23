@@ -117,6 +117,20 @@ fn a_triggered_ability_is_found_by_its_lead_word_or_reminder_text() {
     assert!(triggered(
         "Offspring {2} (You may pay an additional {2} as you cast this spell. If you do, when this creature enters, create a 1/1 token copy of it.)"
     ));
+    // An ability word, a flavor word or an anchor word may come first.
+    assert!(triggered(
+        "Vibro-Shock Gauntlets — When Shocker enters, he deals 2 damage to target creature and 2 damage to that creature's controller."
+    ));
+    assert!(triggered(
+        "• Khans — At the beginning of your upkeep, exile the top card of your library."
+    ));
+    // The session sends a chapter's text itself, and a quoted trigger belongs to what gains it.
+    assert!(!triggered(
+        "III — When you next cast a creature spell this turn, it gains haste."
+    ));
+    assert!(!triggered(
+        "This Saga gains \"Landfall — Whenever a land you control enters, draw a card.\""
+    ));
     assert!(!triggered("Atop the library."));
     assert!(!triggered("Flying"));
 }

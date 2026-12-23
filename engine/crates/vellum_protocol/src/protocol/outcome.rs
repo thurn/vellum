@@ -114,18 +114,41 @@ pub fn is_activated_ability_paragraph(paragraph: &str) -> bool {
 /// [CR 603.1](https://yawgatog.com/resources/magic-rules/#R6031): "Triggered abilities have
 /// a trigger condition and an effect. They are written as '[When/Whenever/At] [trigger
 /// condition or event], [effect]. [Instructions (if any).]'" A keyword whose reminder text
-/// says one, as offspring's does, counts too.
+/// says one, as offspring's does, counts too, and so does one that begins with an ability word
+/// or a flavor word, as "Landfall — Whenever a land you control enters, ..." does
+/// ([CR 207.2c](https://yawgatog.com/resources/magic-rules/#R2072c)): "An ability word appears
+/// in italics at the beginning of some abilities."
 #[must_use]
 pub fn is_triggered_ability_paragraph(paragraph: &str) -> bool {
+    let condition = after_label(paragraph);
     let lead = ["When", "Whenever", "At"]
         .iter()
-        .any(|word| paragraph.strip_prefix(word).is_some_and(word_ends));
+        .any(|word| condition.strip_prefix(word).is_some_and(word_ends));
     let reminder = paragraph.split_once('(').is_some_and(|(_, inside)| {
         ["when", "When", "whenever", "Whenever", "At the beginning"]
             .iter()
             .any(|word| has_word(inside, word))
     });
     lead || reminder
+}
+
+/// The paragraph after the ability word, flavor word or anchor word it begins with ("• Khans —
+/// At the beginning of ..."), or all of it when it begins with none. A chapter ability's
+/// numbers are no such word: the session sends a chapter's text itself, so its paragraph is not
+/// counted ([CR 714.2](https://yawgatog.com/resources/magic-rules/#R7142)). Nor is one inside
+/// quotation marks, which begins an ability that the paragraph gives to something.
+fn after_label(paragraph: &str) -> &str {
+    match paragraph.split_once(" — ") {
+        Some((label, rest))
+            if !label.contains(['"', '\u{201c}'])
+                && !label
+                    .chars()
+                    .all(|c| matches!(c, 'I' | 'V' | 'X' | ',' | ' ')) =>
+        {
+            rest
+        }
+        _ => paragraph,
+    }
 }
 
 /// Whether `text` holds `word` as a whole word.

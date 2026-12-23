@@ -453,3 +453,37 @@ fn announced_modes_survive_a_cast_and_resolution_in_one_view() {
         );
     }
 }
+
+/// Shocker, Unshakable's enters trigger is printed after a flavor word: "Vibro-Shock Gauntlets
+/// — When Shocker enters, he deals 2 damage ...".
+const SHOCKER_ENTERS: &Scenario = &Scenario::new("Shocker, Unshakable enters")
+    .battlefield(P0, &[names::MOUNTAIN; 6])
+    .battlefield(P1, &[props::VANILLA.card])
+    .hand(P0, &[names::SHOCKER_UNSHAKABLE])
+    .actions(&[
+        ME.casts(names::SHOCKER_UNSHAKABLE),
+        Resolve,
+        ME.targets(props::VANILLA.card),
+    ]);
+
+#[test]
+fn a_trigger_after_a_flavor_word_is_said_by_its_printed_paragraph() {
+    for viewer in [Seat::P0, Seat::P1] {
+        let (events, _) = events(SHOCKER_ENTERS, 3, viewer);
+        let seen = abilities(&events);
+        let [(item, _)] = seen.as_slice() else {
+            panic!("one ability: {events:?}");
+        };
+        let StackItem::Ability {
+            triggered,
+            nth,
+            text,
+            ..
+        } = item
+        else {
+            panic!("an ability: {item:?}");
+        };
+        // No text of its own: the client finds the first triggered paragraph the card prints.
+        assert_eq!((*triggered, *nth, text.as_deref()), (true, 0, None));
+    }
+}
