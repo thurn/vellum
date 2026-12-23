@@ -634,12 +634,11 @@ def queue_answer(
         purpose = action.get("purpose", p.purpose)
         text = exporter.faces.oracle.get(resolving, "").lower()
         # XMage's simultaneous discard effect uses TargetDiscard for each player.
+        owner = exporter.cards.card_of(resolving)
         discard_together = (
             purpose == "discard"
             and ("each opponent discards" in text or "each player discards" in text)
-            and xmage_classes.uses(
-                exporter.cards.card_of(resolving), "DiscardEachPlayerEffect"
-            )
+            and xmage_classes.uses(owner, "DiscardEachPlayerEffect")
         )
         if discard_together:
             command = "addTarget"
