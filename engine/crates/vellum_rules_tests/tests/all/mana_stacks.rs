@@ -281,11 +281,11 @@ fn a_stack_of_tokens_pays_an_outlet_that_taps_two() {
             let Some(i) = offer else { break };
             apply(&mut large, &g.t, &mut x, &mut Replay, Choice(i as u16));
             activated += 1;
+            assert_eq!(
+                large.player(me).mana().amounts()[ManaColor::Colorless.index()],
+                activated,
+            );
         }
         assert_eq!(activated, times, "{count} tokens");
-        assert_eq!(
-            large.player(me).mana().amounts()[ManaColor::Colorless.index()],
-            times,
-        );
     }
 }
