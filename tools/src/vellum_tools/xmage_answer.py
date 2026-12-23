@@ -498,11 +498,7 @@ def queue_answer(
             exporter.payments.resolve_at = (p.turn, p.step, len(exporter.lines))
             exporter.emit(f"resolveTop({exporter.at(p)}, {who});")
     elif kind == "Target" and card is not None:
-        name = (
-            p.object_name(card)
-            if source is None
-            else ability_target(exporter, p, source, card)
-        )
+        name = ability_target(exporter, p, source, card)
         exporter.emit(f"addTarget({who}, {java_string(name)});")
         # XMage asks for "up to N" targets until N are chosen or it is told to stop.
         if exporter.targets_short is not None:
