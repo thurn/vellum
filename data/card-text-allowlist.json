@@ -317,14 +317,6 @@
     ],
     "extra": []
   },
-  "Dragon's Rage Channeler": {
-    "reason": "wording",
-    "note": "The renderer prints the condition of four card types once for the bonus and flying, and once for the attack requirement.",
-    "missing": [],
-    "extra": [
-      "4"
-    ]
-  },
   "Chains of Mephistopheles": {
     "reason": "wording",
     "note": "\"If you do\" and \"otherwise\" ask whether the player discarded a card this way.",
@@ -900,17 +892,6 @@
     ],
     "extra": []
   },
-  "Retrieve the Esper": {
-    "reason": "wording",
-    "note": "Oracle says \"if this spell was cast from a graveyard\"; the renderer says \"if you cast it from your graveyard\". The condition reads only the zone the spell was cast from, and only its caster puts the counters.",
-    "missing": [
-      "was"
-    ],
-    "extra": [
-      "you",
-      "your"
-    ]
-  },
   "Prishe's Wanderings": {
     "reason": "wording",
     "note": "Every resolution searches the library, so the reflexive \"when you do\" triggers exactly when \"you search your library this way\".",
@@ -1066,14 +1047,6 @@
     "note": "The renderer says \"draw a card\" for the spell's controller, which is who \"you draw a card\" names.",
     "missing": [
       "you"
-    ],
-    "extra": []
-  },
-  "Hunter's Talent": {
-    "reason": "wording",
-    "note": "The renderer names the Class where Oracle refers to it as this Class; both identify the source of the enters trigger.",
-    "missing": [
-      "class"
     ],
     "extra": []
   },
