@@ -186,7 +186,7 @@ impl Ctx {
 /// `Filter::All(&[Filter::Owned(you), Filter::AnyOf(&[graveyard, exiled])])`, where each branch
 /// is `Filter::All(&[Filter::InZone(zone), what])`.
 fn zone_branches(filter: Filter) -> Option<(Filter, Filter)> {
-    let Filter::All([Filter::Owned(crate::effect::Players::You), Filter::AnyOf([graveyard, exiled])]) =
+    let Filter::All([Filter::Owned(&crate::effect::Players::You), Filter::AnyOf([graveyard, exiled])]) =
         filter
     else {
         return None;
