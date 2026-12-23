@@ -245,6 +245,37 @@ fn one_away(pawprints: u8) -> impl Iterator<Item = u8> {
         .filter(move |&other| pawprints != 0 && other != 0)
 }
 
+/// `ability` with one pawprint more or fewer to spend on the modes of `modal`, or to pay for one
+/// of them (see CR 700.2i).
+fn pawprint_neighbours(
+    ability: &Ability,
+    modal: &'static Modal,
+    at: &str,
+    valid: &Placed,
+) -> Vec<(String, Kind, String, Ability)> {
+    let budgets = one_away(modal.choose.budget).map(|budget| {
+        let choose = ModeCount::pawprints(budget);
+        let changed = ability.with_modes(leak(Modal { choose, ..*modal }));
+        let name = format!("up to {budget} pawprints");
+        (format!("{at}, modes"), Kind::Amount, name, changed)
+    });
+    let weights = modal.modes.iter().enumerate().flat_map(|(m, mode)| {
+        one_away(mode.pawprints).map(move |pawprints| {
+            let mut modes = modal.modes.to_vec();
+            modes[m] = mode.pawprints(pawprints);
+            let changed = ability.with_modes(leak(Modal {
+                modes: leak_slice(modes),
+                ..*modal
+            }));
+            let name = format!("{pawprints} pawprints");
+            (format!("{at}, mode {m}"), Kind::Amount, name, changed)
+        })
+    });
+    (budgets.chain(weights))
+        .filter(|(.., changed)| valid(*changed).is_ok())
+        .collect()
+}
+
 /// A mode numbers its targets from zero. Rebuild only that mode when checking a
 /// target or instruction, leaving the other modes and their targets alone.
 fn mode_neighbours(
@@ -267,18 +298,7 @@ fn mode_neighbours(
             }),
         ));
     }
-    // One pawprint more or fewer to spend (see CR 700.2i).
-    for budget in one_away(modal.choose.budget) {
-        let changed = choosing(ModeCount::pawprints(budget));
-        if valid(changed).is_ok() {
-            out.push((
-                format!("{at}, modes"),
-                Kind::Amount,
-                format!("up to {budget} pawprints"),
-                changed,
-            ));
-        }
-    }
+    out.extend(pawprint_neighbours(ability, modal, at, valid));
     if let Some(&amount) = modal.choose.up_to {
         let found = at_node(&format!("{at}, modes"), || {
             operands::amounts_matching(amount, &|changed| {
@@ -331,17 +351,6 @@ fn mode_neighbours(
             }))
         };
         let at = format!("{at}, mode {m}");
-        for pawprints in one_away(mode.pawprints) {
-            let changed = with_mode(mode.pawprints(pawprints));
-            if valid(changed).is_ok() {
-                out.push((
-                    at.clone(),
-                    Kind::Amount,
-                    format!("{pawprints} pawprints"),
-                    changed,
-                ));
-            }
-        }
         let mut effects = Vec::new();
         let mode = *mode;
         let check = instruction_check(valid, move |effect| with_mode(Mode { effect, ..mode }));
