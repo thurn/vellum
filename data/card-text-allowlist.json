@@ -829,5 +829,14 @@
     "diff": [
       "Sozin's Comet: [-each creature-] {+creatures+} you control [-gains-] {+gain+} firebending 5 until end of turn ."
     ]
+  },
+  "Chameleon, Master of Disguise": {
+    "reason": "wording",
+    "note": "A creature you control is on the battlefield, so \"any creature you control on the battlefield\" names the same permanents.",
+    "missing": [],
+    "extra": [
+      "any",
+      "battlefield"
+    ]
   }
 }

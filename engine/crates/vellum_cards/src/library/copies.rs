@@ -158,8 +158,8 @@ pub const DEMONSTRATE: &[Scenario] =
 pub const COPY_NAME: &[Scenario] = &[
     Scenario::new("Chameleon copies a legendary creature and keeps his own name")
         .interaction(&[names::THALIA_GUARDIAN_OF_THRABEN])
-        .battlefield(P0, &[names::THALIA_GUARDIAN_OF_THRABEN])
         .battlefield(P0, &[names::ISLAND; 4])
+        .permanents(P0, THALIA)
         .hand(P0, &[names::CHAMELEON_MASTER_OF_DISGUISE])
         .actions(&[
             ME.casts(names::CHAMELEON_MASTER_OF_DISGUISE),
@@ -171,8 +171,8 @@ pub const COPY_NAME: &[Scenario] = &[
         ]),
     Scenario::new("A copy of Chameleon's copy has his name, so the legend rule keeps one")
         .interaction(&[names::THALIA_GUARDIAN_OF_THRABEN, names::QUICKSILVER_GARGANTUAN])
-        .battlefield(P0, &[names::THALIA_GUARDIAN_OF_THRABEN])
         .battlefield(P0, &[names::ISLAND; 11])
+        .permanents(P0, THALIA)
         .hand(
             P0,
             &[
@@ -192,6 +192,9 @@ pub const COPY_NAME: &[Scenario] = &[
             ME.controls(names::CHAMELEON_MASTER_OF_DISGUISE, 1),
         ]),
 ];
+
+/// A legendary creature to copy: a 2/1.
+const THALIA: &[Permanent] = &[Permanent::new(names::THALIA_GUARDIAN_OF_THRABEN)];
 
 /// Superior Spider-Man enters as a copy of a creature card in either graveyard
 /// ([CR 707.5]): "An object that enters the battlefield “as a copy” or “that's a copy” of
@@ -333,7 +336,6 @@ pub const COPY_ABILITY: &[Scenario] = &[
         .actions(&[
             THEM.activates(names::PRODIGAL_SORCERER, 0),
             THEM.targets_player(ME),
-            THEM.passes(),
             ME.can_activate(names::PETER_PARKERS_CAMERA, false),
         ]),
 ];

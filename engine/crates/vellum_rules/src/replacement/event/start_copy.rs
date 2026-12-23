@@ -51,7 +51,7 @@ fn when_you_do<L: Layout>(
     slot: L::Slot,
     linked: LinkedCopy<L>,
 ) -> Result<(), Full> {
-    let player = s.controller(slot);
+    let player = linked.controller;
     let pending = PendingTrigger {
         of: AbilityRef {
             source: Some(s.object_ref(slot)),

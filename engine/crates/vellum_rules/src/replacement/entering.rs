@@ -470,6 +470,7 @@ fn copy_to_enter<L: Layout>(
         card,
         face,
         ability,
+        controller: player,
         copied: s.object_ref(copied),
     });
     Ok(Some((copy, x, linked)))
