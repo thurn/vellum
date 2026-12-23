@@ -158,10 +158,7 @@ impl Table {
             (dress.now, band),
             builder,
         );
-        if spell.cast_for == Some(PaidCost::Gift) {
-            own::promised_gift((&look, &self.data.own), band, builder);
-        }
-        let rings = (spell.waterbends, field);
+        let rings = (spell, field);
         self.write_rings((slot, rings), &look, (dress.now, band), builder);
         if let Some(really) = shown.really.as_deref() {
             builder.annotate(at, COPY_NOTE, really);
@@ -187,15 +184,18 @@ impl Table {
     }
 
     /// Writes what stands round the card in `slot` while the stack waits: the water of a spell
-    /// that `waterbends`, or the `field` of a permanent whose station ability is there.
+    /// that waterbends or whose gift was promised, or the `field` of a permanent whose station ability is there.
     fn write_rings(
         &self,
-        (slot, (waterbends, field)): (usize, (bool, Option<station::Field>)),
+        (slot, (spell, field)): (usize, (OnStack, Option<station::Field>)),
         look: &Look,
         (now, band): (u64, PaintBand),
         builder: &mut FrameBuilder,
     ) {
-        if waterbends {
+        if spell.cast_for == Some(PaidCost::Gift) {
+            own::promised_gift((look, &self.data.own), band, builder);
+        }
+        if spell.waterbends {
             water::ring(slot, (look, &self.data.own), (now, band), builder);
         }
         if let Some(field) = field {
