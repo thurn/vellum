@@ -1,8 +1,62 @@
 //! The facts of a cost: its mana and each of its parts, as the oracle exporters read them.
 
+use serde::Serialize;
 use vellum_card::{Cost, CostAction, CostPart, Measure};
 
-use super::{CostFacts, PartFacts, variant};
+use super::variant;
+
+/// A cost: its mana in Scryfall's notation, then its other parts in the order printed.
+#[derive(Debug, Serialize)]
+pub struct CostFacts {
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub mana: Option<String>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub parts: Vec<PartFacts>,
+}
+
+/// One part of a cost that is not mana.
+#[derive(Debug, Default, Serialize)]
+pub struct PartFacts {
+    /// Tap, Sacrifice, Discard, Exile, Reveal or `RemoveCounter`; Loyalty, Life or `OneOf`.
+    pub action: String,
+    /// Done to the object the cost is on (`This`) or to objects its payer chooses (`Chosen`).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub of: Option<&'static str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub counter: Option<String>,
+    /// Where chosen objects are.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub zone: Option<String>,
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub other: bool,
+    /// How many chosen objects pay it.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub count: Option<u8>,
+    /// Chosen objects of at least this total power, as crew's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total_power: Option<u8>,
+    /// For "any number of cards with N or more card types among them", N.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub card_types: Option<u8>,
+    /// For "any number of cards with total mana value N or greater", collecting evidence's, N.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub total_mana_value: Option<u8>,
+    /// Chosen objects tapped each for one generic mana, up to this many, as waterbend's.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub for_generic: Option<u8>,
+    /// Chosen objects tapped each for one generic mana, up to the X announced, as "Waterbend
+    /// {X}" has it.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub for_generic_x: bool,
+    /// Chosen objects, any number up to this many, none included, as harmonize's tap.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub up_to: Option<u8>,
+    /// Loyalty counters put on (positive) or removed, or life paid.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub amount: Option<i16>,
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub one_of: Vec<CostFacts>,
+}
 
 pub(super) fn cost_facts(cost: &Cost) -> Option<CostFacts> {
     // As Oracle text writes an ability's cost, a two-color one in its pair's order ("{3}{G}{W}").
