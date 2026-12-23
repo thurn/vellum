@@ -5,6 +5,7 @@
 //! Implements: CR 205.1a, CR 305.7, CR 613.4
 
 mod filtering;
+mod land_types;
 mod members;
 mod reads;
 
@@ -12,11 +13,11 @@ use vellum_kernel::derive::Rederive;
 use vellum_kernel::static_ability::{self, GraveyardScope};
 
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{Amount, Modification, Subtype, Words, Zone};
+use vellum_card::{Amount, Modification, Words, Zone};
 
 use crate::bitboard::Bitboard;
 use crate::card::Objects;
-use crate::card::{BasicLandTypes, Colors, Keywords, Types};
+use crate::card::{Colors, Keywords, Types};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -453,16 +454,10 @@ fn modify<L: Layout>(
         // CR 305.7: "If a land gains one or more land types in addition to its own, it keeps
         // its land types and rules text, and it gains the new land types and mana
         // abilities." A basic land type it already has gives it nothing more.
-        LayerChange::AddSubtype(subtype) => add_subtype(t, d, subtype),
+        LayerChange::AddSubtype(subtype) => land_types::add_subtype(t, d, subtype),
         // The same for all five together. see CR 205.3d: "An object can’t gain a subtype that
         // doesn’t correspond to one of that object’s types."
-        LayerChange::AddEveryBasicLandType => {
-            if d.types.intersects(Types::LAND) {
-                for subtype in BasicLandTypes::ALL.subtypes() {
-                    add_subtype(t, d, subtype);
-                }
-            }
-        }
+        LayerChange::AddEveryBasicLandType => land_types::add_every_basic(t, d),
         // see CR 205.3d: "An object can’t gain a subtype that doesn’t correspond to one of that
         // object’s types." A creature or kindred gains every creature type, as changeling
         // gives a card (see CR 702.73a): "“Changeling” means “This object is every creature
@@ -556,19 +551,6 @@ fn modify<L: Layout>(
         LayerChange::Read { .. } => unreachable!("settled by `apply_to_members`"),
     }
     Ok(())
-}
-
-/// Adds `subtype` to those of the permanent whose results are `d`, and to a land that gains a
-/// basic land type the mana ability of that type (see CR 305.7).
-#[inline]
-fn add_subtype<L: Layout>(t: &GameTable, d: &mut Derived<L>, subtype: Subtype) {
-    if let Some(basic) = BasicLandTypes::of_subtype(subtype)
-        && d.types.intersects(Types::LAND)
-        && !d.subtypes.contains(t.subtypes(), subtype)
-    {
-        d.keywords = d.keywords.union(basic.mana());
-    }
-    d.subtypes = d.subtypes.with(t.subtypes(), subtype);
 }
 
 /// An amount from the perspective of `by` reads the types and controllers left by layers 2 to 6.
