@@ -6,8 +6,8 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import phase_draft
-from vellum_tools.phase_draft import triggers
+from vellum_tools import phase_draft, render_diff
+from vellum_tools.phase_draft import shapes, triggers
 
 FIXTURE: Path = (
     Path(__file__).parent / "fixtures" / "phase-bridge-b2-attackers-count.json"
@@ -113,3 +113,84 @@ def test_another_scope_of_attackers_declared_is_rejected() -> None:
 
 def test_creatures_you_control_attacking_a_player_is_rejected() -> None:
     assert rejected("Horn of the Mark") == "trigger.valid_card"
+
+
+def event_time(card: str, mode: str) -> str:
+    """The card's `EventTime` trigger of `mode`, drafted from its normalized Phase entry."""
+    lines = str(CARDS[card]["oracle_text"]).splitlines()
+    context = render_diff.context_of(card, [card], False)
+    entry = shapes.card(copy.deepcopy(CARDS[card]), lines, context)
+    found = [
+        t
+        for t in entry["triggers"]  # type: ignore[union-attr]
+        if t["mode"] == mode and (t["condition"] or {}).get("type") == "EventTime"
+    ]
+    return triggers.triggered(found[0], build(card)).expression()
+
+
+@pytest.mark.parametrize(
+    ("card", "count"),
+    [("Military Intelligence", 2), ("Gallia of the Endless Dance", 3)],
+)
+def test_attack_with_a_count_wrapped_in_event_time(card: str, count: int) -> None:
+    head = (
+        "Ability::triggered(&Trigger::attack_with(Players::You, creature(),"
+        f" Declared::at_least({count}))).effect("
+    )
+    assert event_time(card, "YouAttack").startswith(head)
+
+
+def test_attack_with_exactly_that_many() -> None:
+    value = copy.deepcopy(CARDS["Military Intelligence"]["triggers"][0])  # type: ignore[index]
+    value["condition"]["condition"]["comparator"] = "EQ"
+    value["description"] = "Whenever you attack with exactly two creatures, draw a card."
+    assert read("Military Intelligence", value).startswith(
+        "Ability::triggered(&Trigger::attack_with(Players::You, creature(),"
+        " Declared::exactly(2))).effect("
+    )
+
+
+def test_an_opponent_attacking_you_is_not_your_attack() -> None:
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        event_time("Trouble in Pairs", "YouAttack")
+    assert raised.value.node_kind == "condition:EventTime.AttackTarget"
+
+
+def test_a_while_clause_is_part_of_the_event_never_an_intervening_if() -> None:
+    drafted = event_time("Ravening Warg", "Attacks")
+    assert drafted.startswith(
+        "Ability::triggered(&Trigger::ATTACKS).triggers_while("
+        "&Condition::Compare(Amount::Count(&Objects::All { zone: Zone::Battlefield,"
+        " filter: Filter::All(&[Filter::Types(Types::CREATURE),"
+        " Filter::Whose(&Players::You), Filter::InZone(Zone::Battlefield),"
+        " power_at_least(4)]) }), Comparison::AtLeast, Amount::Fixed(1))).effect("
+    )
+    assert "only_if" not in drafted
+
+
+def test_during_your_turn_is_part_of_the_event() -> None:
+    drafted = event_time("Vogar, Necropolis Tyrant", "ChangesZone")
+    assert ".triggers_while(&Condition::TurnOf(Players::You)).effect(" in drafted
+    assert "only_if" not in drafted
+
+
+def test_a_while_clause_on_a_source_that_has_left_is_rejected() -> None:
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        event_time("Syr Vondam, Sunstar Exemplar", "ChangesZone")
+    assert raised.value.node_kind == "condition:EventTime.departed-source"
+
+
+def test_a_state_trigger_reads_its_wrapped_condition() -> None:
+    assert event_time("Dandân", "StateCondition").startswith(
+        "Ability::triggered(&Trigger::state(&Condition::Compare(Amount::Count("
+        "&permanents(Filter::All(&[Filter::Subtype(Subtype::Island), yours()]))),"
+        " Comparison::Equal, Amount::Fixed(0)))).effect("
+    )
+
+
+def test_a_state_trigger_counts_the_sources_counters() -> None:
+    assert event_time("Nine Lives", "StateCondition").startswith(
+        "Ability::triggered(&Trigger::state(&Condition::Compare(Amount::Counters("
+        "Objects::This, CounterKind::Incarnation), Comparison::AtLeast,"
+        " Amount::Fixed(9)))).effect("
+    )
