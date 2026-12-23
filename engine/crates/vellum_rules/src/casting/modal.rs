@@ -1,7 +1,7 @@
 //! Choosing which instructions a modal spell or ability will follow before choosing its
 //! targets.
 //!
-//! Implements: CR 700.2a, CR 700.2b, CR 700.2c, CR 700.2d, CR 702.183a, CR 702.42a, CR 702.42b, CR 702.172a
+//! Implements: CR 700.2a, CR 700.2b, CR 700.2c, CR 700.2d, CR 700.2i, CR 702.183a, CR 702.42a, CR 702.42b, CR 702.172a
 
 use vellum_card::{
     CastingOption, Castings, Face, Modal, ModeIx, ModePicks, Part, Prompt, Purpose, SpecIx,
@@ -169,7 +169,8 @@ pub(super) fn of_trigger<L: Layout>(
         .then(|| CastStep::Modes(ModePicks::default()))
 }
 
-/// Whether a player can announce a complete set of legal modes (see CR 601.2b).
+/// Whether a player can announce a complete set of legal modes (see CR 601.2b). A spell with a
+/// budget of pawprints can be cast with no mode, so with none legal too (see CR 700.2i).
 #[cold]
 #[inline(never)]
 pub(super) fn can_choose<L: Layout>(
@@ -181,6 +182,9 @@ pub(super) fn can_choose<L: Layout>(
     x: u64,
     source: Option<ObjectRef<L>>,
 ) -> bool {
+    if modal.choose.budget != 0 {
+        return true;
+    }
     let (min_choose, _) = mode_bounds(s, t, modal, player, itself);
     let legal = legal_modes(s, t, modal, player, itself, x, source).count_ones();
     if modal.repeat {
@@ -311,8 +315,17 @@ pub(super) fn payable_modes(
     Ok(offered)
 }
 
+/// The modes of `legal` that may be picked after `picks`: any again where the spell may repeat
+/// a mode, else those not picked yet. Where the modes are chosen within a budget of pawprints,
+/// those it still pays for ([CR 700.2i]): "While casting such a spell, its controller can choose
+/// any number of modes such that the total number of pawprint symbols listed for the chosen
+/// modes is not greater than the specified number."
+///
+/// [CR 700.2i]: https://yawgatog.com/resources/magic-rules/#R7002i
 fn unpicked(modal: &Modal, picks: ModePicks, legal: u8) -> u8 {
-    if modal.repeat {
+    if modal.choose.budget != 0 {
+        modal.within_budget(picks, legal)
+    } else if modal.repeat {
         legal
     } else {
         picks
@@ -410,8 +423,10 @@ pub(super) fn decision<L: Layout>(
     // A spree spell, or one that chooses "one or both" or "one or more", offers "Done" first
     // once it has its fewest modes, so a policy that takes the first answer casts it with its
     // first legal mode only. A spell that may choose more on a condition offers it last, and so
-    // does an ability that chooses "up to" a number, whose modes cost nothing more.
-    let done_first = modal.spree || (modal.choose.is_range() && modal.choose.up_to.is_none());
+    // does an ability that chooses "up to" a number, whose modes cost nothing more, and a spell
+    // with a budget of pawprints, which would otherwise be cast with no mode.
+    let done_first = modal.spree
+        || (modal.choose.is_range() && modal.choose.up_to.is_none() && modal.choose.budget == 0);
     if done && done_first {
         list.push(Opt::Pass)?;
     }

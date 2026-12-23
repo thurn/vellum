@@ -31,6 +31,14 @@ pub struct ModeCount {
     /// "Choose one that hasn't been chosen": a mode chosen for the ability before can't be
     /// chosen again while its source is the same object ([`ModeCount::ONE_UNCHOSEN`]).
     pub unchosen: bool,
+    /// "Choose up to five {P} worth of modes": the number of pawprints the chosen modes may
+    /// total, or 0 where modes are counted ([CR 700.2i]): "While casting such a spell, its
+    /// controller can choose any number of modes such that the total number of pawprint symbols
+    /// listed for the chosen modes is not greater than the specified number." The pawprint
+    /// symbol is no cost and no resource (see CR 107.18).
+    ///
+    /// [CR 700.2i]: https://yawgatog.com/resources/magic-rules/#R7002i
+    pub budget: u8,
 }
 
 impl ModeCount {
@@ -62,6 +70,18 @@ impl ModeCount {
             max,
             up_to: None,
             unchosen: false,
+            budget: 0,
+        }
+    }
+
+    /// "Choose up to `budget` {P} worth of modes." (see CR 700.2i): from no mode to as many as
+    /// the budget pays for, each mode weighing its [`Mode::pawprints`]. Each mode weighs at
+    /// least one, so there are at most `budget` picks. The modal is also
+    /// [`Modal::repeating`]: "You may choose the same mode more than once." Season of Loss.
+    pub const fn pawprints(budget: u8) -> ModeCount {
+        ModeCount {
+            budget,
+            ..ModeCount::range(0, budget)
         }
     }
 
@@ -114,6 +134,9 @@ pub struct Mode {
     pub label: Option<&'static str>,
     pub effect: &'static Effect,
     pub targets: &'static [TargetSpec],
+    /// The pawprint symbols printed before this mode's instructions (see CR 700.2i); 0 for a
+    /// mode of a modal that counts modes.
+    pub pawprints: u8,
 }
 
 impl Mode {
@@ -123,7 +146,14 @@ impl Mode {
             targets,
             cost: ManaCost::NONE,
             label: None,
+            pawprints: 0,
         }
+    }
+
+    /// This mode with `pawprints` pawprint symbols printed before its instructions.
+    #[must_use]
+    pub const fn pawprints(self, pawprints: u8) -> Self {
+        Self { pawprints, ..self }
     }
 
     #[must_use]
@@ -252,18 +282,19 @@ impl Ability {
     }
 }
 
-/// The chosen modes, packed into four nibbles. Each nibble holds a mode's printed index
-/// plus one, or zero for an unused pick. Picks are stored in printed order.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+/// The chosen modes, a multiset in two bytes. Pick `i` (from 0, in printed order) of the mode
+/// at printed place `m` sets bit `m + i` of the little-endian `u16`, so the bits set are as
+/// many as the picks (see CR 700.2d): "If a particular mode is chosen multiple times, the spell
+/// is treated as if that mode appeared that many times in sequence."
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ModePicks([u8; 2]);
 
 impl ModePicks {
     pub const MAX_MODES: usize = 8;
-    pub const MAX_PICKS: u8 = 4;
+    pub const MAX_PICKS: u8 = 5;
 
     pub fn len(self) -> u8 {
-        let used = u16::BITS - u16::from_le_bytes(self.0).leading_zeros();
-        u8::try_from(used.div_ceil(4)).expect("the number of used nibbles in a u16")
+        u8::try_from(u16::from_le_bytes(self.0).count_ones()).expect("at most sixteen bits")
     }
 
     pub const fn is_empty(self) -> bool {
@@ -271,10 +302,14 @@ impl ModePicks {
     }
 
     pub fn iter(self) -> impl Iterator<Item = ModeIx> {
-        let packed = u16::from_le_bytes(self.0);
-        (0..self.len()).map(move |at| {
-            let digit = ((packed >> (4 * at)) & 0xf) as u8;
-            ModeIx::new(digit - 1)
+        let mut bits = u16::from_le_bytes(self.0);
+        (0u8..).map_while(move |nth| {
+            if bits == 0 {
+                return None;
+            }
+            let at = u8::try_from(bits.trailing_zeros()).expect("a bit of a u16");
+            bits &= bits - 1;
+            Some(ModeIx::new(at - nth))
         })
     }
 
@@ -291,11 +326,27 @@ impl ModePicks {
             .iter()
             .take_while(|old| old.index() <= mode.index())
             .count();
-        let shift = at * 4;
-        let lower = (1 << shift) - 1;
-        let digit = u16::from(mode.get()) + 1;
-        let packed = u16::from_le_bytes(self.0);
-        Self(((packed & lower) | (digit << shift) | ((packed & !lower) << 4)).to_le_bytes())
+        let bit = mode.index() + at;
+        let bits = u16::from_le_bytes(self.0);
+        let below = bits & ((1 << bit) - 1);
+        let above = bits & !((1 << bit) - 1);
+        Self((below | (1 << bit) | (above << 1)).to_le_bytes())
+    }
+}
+
+/// Up to four picks hash as a nibble each, the mode's place plus one, so that a game keeps the
+/// hashes `vellum_bench` pins of its corpus. Five picks, which four nibbles can't hold, set the
+/// low nibble to 15, which no four picks do.
+impl std::hash::Hash for ModePicks {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        let packed = if self.len() <= 4 {
+            self.iter().enumerate().fold(0u16, |packed, (at, mode)| {
+                packed | ((u16::from(mode.get()) + 1) << (4 * at))
+            })
+        } else {
+            0x000F | (u16::from_le_bytes(self.0) << 4)
+        };
+        packed.to_le_bytes().hash(h);
     }
 }
 
@@ -400,6 +451,26 @@ impl Modal {
     pub fn chosen(&self, picks: ModePicks) -> impl Iterator<Item = &'static Mode> + use<> {
         let modes = self.modes;
         picks.iter().map(move |ix| &modes[ix.index()])
+    }
+
+    /// The pawprints of `picks`, each repeat counted again (see CR 700.2d and CR 700.2i).
+    pub fn spent(&self, picks: ModePicks) -> u8 {
+        self.chosen(picks).map(|mode| mode.pawprints).sum()
+    }
+
+    /// The modes of `legal` (a bit each, in printed order) that may follow `picks` within the
+    /// pawprint budget. Picks are made in printed order, so a mode before the last one picked
+    /// is not offered: each set of modes is reached one way. All of `legal` where modes are
+    /// counted.
+    pub fn within_budget(&self, picks: ModePicks, legal: u8) -> u8 {
+        if self.choose.budget == 0 {
+            return legal;
+        }
+        let left = self.choose.budget.saturating_sub(self.spent(picks));
+        let first = picks.iter().last().map_or(0, ModeIx::index);
+        (first..self.modes.len())
+            .filter(|&i| self.modes[i].pawprints <= left)
+            .fold(0, |mask, i| mask | (legal & (1 << i)))
     }
 
     /// The mode occurrence and its local spec for a spec in the spell's combined target list.

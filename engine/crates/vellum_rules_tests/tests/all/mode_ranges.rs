@@ -1,4 +1,5 @@
-//! Spells that choose "one or both" or "one or more" of their modes, driven through the
+//! Spells that choose "one or both" or "one or more" of their modes, or as many as a budget of
+//! pawprints pays for, driven through the
 //! engine's decisions.
 
 use vellum_card::{
@@ -62,8 +63,15 @@ const fn range(modes: &'static [Mode]) -> Modal {
 const ONE_OR_BOTH_MODAL: Modal = range(&[BOUNCE_CREATURE, BURY_LAND]);
 /// "Choose one or more —" of three modes.
 const ONE_OR_MORE_MODAL: Modal = range(&[BOUNCE_CREATURE, BURY_LAND, GAIN_TWO]);
-/// "Choose one or more —" of five modes, more than a casting can hold.
-const FIVE_MODAL: Modal = range(&[BOUNCE_CREATURE, BURY_LAND, GAIN_TWO, GAIN_TWO, GAIN_TWO]);
+/// "Choose one or more —" of six modes, more than a casting can hold.
+const SIX_MODAL: Modal = range(&[
+    BOUNCE_CREATURE,
+    BURY_LAND,
+    GAIN_TWO,
+    GAIN_TWO,
+    GAIN_TWO,
+    GAIN_TWO,
+]);
 /// "Choose one or two —" of three modes, which no wording says.
 const ONE_OR_TWO_OF_THREE_MODAL: Modal = Modal {
     choose: ModeCount::range(1, 2),
@@ -87,10 +95,10 @@ static ONE_OR_MORE: CardDef = CardDef {
     }],
     ..ONE_OR_BOTH
 };
-static FIVE: CardDef = CardDef {
-    name: "Test Five Modes",
+static SIX: CardDef = CardDef {
+    name: "Test Six Modes",
     faces: &[Face {
-        abilities: &[Ability::modal(&FIVE_MODAL)],
+        abilities: &[Ability::modal(&SIX_MODAL)],
         ..INSTANT
     }],
     ..ONE_OR_BOTH
@@ -103,6 +111,28 @@ static ONE_OR_TWO_OF_THREE: CardDef = CardDef {
     }],
     ..ONE_OR_BOTH
 };
+const SEASON_MODES: &[Mode] = &[
+    GAIN_TWO.pawprints(1),
+    BOUNCE_CREATURE.pawprints(2),
+    BURY_LAND.pawprints(3),
+];
+/// "Choose up to five {P} worth of modes. You may choose the same mode more than once."
+const SEASON_MODAL: Modal = Modal::choose(ModeCount::pawprints(5), SEASON_MODES).repeating();
+static SEASON: CardDef = CardDef {
+    name: "Test Season",
+    faces: &[Face {
+        abilities: &[Ability::modal(&SEASON_MODAL)],
+        ..INSTANT
+    }],
+    ..ONE_OR_BOTH
+};
+/// A budget without "You may choose the same mode more than once."
+const UNREPEATED_MODAL: Modal = Modal::choose(ModeCount::pawprints(5), SEASON_MODES);
+/// A budget of which one mode spends nothing.
+const WEIGHTLESS_MODAL: Modal =
+    Modal::choose(ModeCount::pawprints(5), &[GAIN_TWO.pawprints(1), GAIN_TWO]).repeating();
+/// Modes with pawprints and no budget to spend.
+const UNBUDGETED_MODAL: Modal = Modal::choose(ModeCount::ONE, SEASON_MODES);
 static BOUNCE: CardDef = CardDef {
     name: "Test Interrupting Bounce",
     shape: Shape::Single,
@@ -150,6 +180,7 @@ static CREATURE_B: CardDef = CardDef {
 static CARDS: CardTable = CardTable::new(&[
     &ONE_OR_BOTH,
     &ONE_OR_MORE,
+    &SEASON,
     &BOUNCE,
     &COPY,
     &CREATURE_A,
@@ -159,11 +190,12 @@ static CARDS: CardTable = CardTable::new(&[
 const DECK: &[(u8, &str)] = &[
     (3, ONE_OR_BOTH.name),
     (3, ONE_OR_MORE.name),
+    (3, SEASON.name),
     (3, BOUNCE.name),
     (3, COPY.name),
     (3, CREATURE_A.name),
     (3, CREATURE_B.name),
-    (9, LAND.name),
+    (6, LAND.name),
 ];
 
 struct Game {
@@ -406,7 +438,7 @@ fn the_other_mode_happens_when_one_modes_target_is_illegal() {
 fn check_admits_one_or_both_and_one_or_more_only() {
     assert_eq!(ONE_OR_BOTH.check(), Ok(()));
     assert_eq!(ONE_OR_MORE.check(), Ok(()));
-    assert_eq!(FIVE.check(), Err(Malformed::ModeRange));
+    assert_eq!(SIX.check(), Err(Malformed::ModeRange));
     assert_eq!(ONE_OR_TWO_OF_THREE.check(), Err(Malformed::ModeRange));
 }
 
@@ -424,4 +456,123 @@ fn ranges_render_one_or_both_and_one_or_more() {
         "{}",
         render(&ONE_OR_MORE)
     );
+}
+
+#[test]
+fn a_budget_offers_the_modes_it_still_pays_for_from_the_last_picked_on() {
+    let mut game = Game::new();
+    let spell = game.hand(&SEASON);
+    game.permanent(&CREATURE_A);
+    game.permanent(&LAND);
+    game.cast(spell);
+    assert_eq!(game.offered(), [Some(0), Some(1), Some(2), None]);
+    game.mode(1);
+    // The first mode is printed before the last one picked, and three pawprints are left.
+    assert_eq!(game.offered(), [Some(1), Some(2), None]);
+    game.mode(1);
+    // One pawprint is left, and no mode from the second on costs so little.
+    assert_eq!(game.next().kind, DecisionKind::Target);
+}
+
+#[test]
+fn a_budget_holds_five_picks_of_one_mode_and_so_does_a_copy() {
+    let mut game = Game::new();
+    let (spell, copy) = (game.hand(&SEASON), game.hand(&COPY));
+    let life = game.life();
+    game.cast(spell);
+    for _ in 0..5 {
+        game.mode(0);
+    }
+    game.cast(copy);
+    game.target(spell);
+    game.resolve();
+    assert_eq!(game.life(), life + 20);
+}
+
+#[test]
+fn a_budget_may_choose_no_mode() {
+    let mut game = Game::new();
+    let spell = game.hand(&SEASON);
+    let life = game.life();
+    game.cast(spell);
+    game.done();
+    game.resolve();
+    assert_eq!(game.life(), life);
+    assert_eq!(game.state.object(spell).zone(), Zone::Graveyard);
+}
+
+#[test]
+fn a_budget_spell_with_every_target_illegal_does_nothing() {
+    let mut game = Game::new();
+    let (spell, bounce) = (game.hand(&SEASON), game.hand(&BOUNCE));
+    let creature = game.permanent(&CREATURE_A);
+    let life = game.life();
+    game.cast(spell);
+    game.mode(0);
+    game.mode(1);
+    game.mode(1);
+    game.target(creature);
+    game.target(creature);
+    game.cast(bounce);
+    game.target(creature);
+    game.resolve();
+    assert_eq!(game.state.object(spell).zone(), Zone::Graveyard);
+    assert_eq!(game.life(), life);
+}
+
+#[test]
+fn check_admits_a_budget_with_a_weight_on_each_repeatable_mode() {
+    let check = |modal: &'static Modal| {
+        let abilities: &'static [Ability] = vec![Ability::modal(modal)].leak();
+        let faces: &'static [Face] = vec![Face {
+            abilities,
+            ..INSTANT
+        }]
+        .leak();
+        CardDef {
+            faces,
+            ..ONE_OR_BOTH
+        }
+        .check()
+    };
+    assert_eq!(check(&SEASON_MODAL), Ok(()));
+    for modal in [&UNREPEATED_MODAL, &WEIGHTLESS_MODAL, &UNBUDGETED_MODAL] {
+        assert_eq!(check(modal), Err(Malformed::ModeRange));
+    }
+}
+
+/// Every choice of up to five of eight modes keeps its picks in printed order and is told apart
+/// from every other.
+#[test]
+fn mode_picks_hold_every_choice_of_five_of_eight_modes() {
+    use std::collections::HashSet;
+    use vellum_card::{ModeIx, ModePicks};
+
+    let mut level = vec![(Vec::new(), ModePicks::default())];
+    let mut seen = HashSet::new();
+    for _ in 0..=ModePicks::MAX_PICKS {
+        let mut next = Vec::new();
+        for (modes, picks) in level {
+            let held: Vec<u8> = picks.iter().map(ModeIx::get).collect();
+            assert_eq!(held, modes);
+            assert_eq!(usize::from(picks.len()), modes.len());
+            assert!(seen.insert(picks), "{modes:?} looks like another choice");
+            if picks.len() == ModePicks::MAX_PICKS {
+                continue;
+            }
+            for mode in 0..8 {
+                let with = picks.with(ModeIx::new(mode));
+                let mut sorted = modes.clone();
+                sorted.push(mode);
+                sorted.sort_unstable();
+                if modes.last().is_none_or(|&last| last <= mode) {
+                    next.push((sorted, with));
+                } else {
+                    // Picked out of order, it is the same choice.
+                    assert_eq!(with.iter().map(ModeIx::get).collect::<Vec<_>>(), sorted);
+                }
+            }
+        }
+        level = next;
+    }
 }

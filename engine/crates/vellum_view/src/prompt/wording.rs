@@ -79,6 +79,15 @@ pub(super) fn range_words() -> (Msg, Msg) {
     (Msg::prompt_modes_range(), Msg::prompt_modes_single())
 }
 
+/// The heading and instruction of modes chosen within a budget of pawprints
+/// (`sPb-ekv9d1c 1:12:39`, `yL8aHeztXdY 47:20`).
+pub(super) fn budget_words() -> (Msg, Msg) {
+    (
+        Msg::prompt_modes_budget(),
+        Msg::prompt_modes_budget_repeat(),
+    )
+}
+
 /// Spree's heading and instruction (`iRr-GeSF0lI 24:13.0, 36:28.5`).
 pub(super) fn spree_words() -> (Msg, Msg) {
     (Msg::prompt_spree_title(), Msg::prompt_spree_subtitle())

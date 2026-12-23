@@ -71,6 +71,7 @@ mod object_states;
 mod opening_hand;
 mod own_turn;
 mod paid_costs;
+mod pawprints;
 mod payments;
 mod phyrexian_cost;
 mod picks;

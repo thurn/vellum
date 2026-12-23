@@ -14,11 +14,12 @@ use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::scene::{Outcome, Registers, Sacrificed, Scene};
+use crate::interpret::scene::{Known, Outcome, Registers, Sacrificed, Scene};
 use crate::layout::{Layout, Queue, Table, TargetRow};
 use crate::resolution::Resolution;
 use crate::state::{
-    AbilityRef, PendingTrigger, StackItem, State, TriggerInfo, TriggeredAbility, Zone, placed,
+    AbilityRef, PendingTrigger, StackItem, State, TARGETS, TargetPlaces, TriggerInfo,
+    TriggeredAbility, Zone, placed,
 };
 
 mod instructions;
@@ -86,6 +87,18 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         let count = self.scene().count_amount(amount);
         self.registers.that_player = outer;
         count
+    }
+
+    /// The same run knowing of the targets at the places `noted` what `known` says, from before
+    /// earlier instructions of the effect that this run did not carry out.
+    pub(in crate::interpret) fn knowing(
+        mut self,
+        noted: TargetPlaces<L>,
+        known: L::TargetRow<Known<L>, TARGETS>,
+    ) -> Self {
+        self.registers.noted = noted;
+        self.registers.known = known;
+        self
     }
 
     /// "You": the controller of the spell or ability.

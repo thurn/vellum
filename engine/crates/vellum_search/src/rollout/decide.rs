@@ -288,7 +288,14 @@ impl RolloutPolicy {
             }
             // The first option would discard a card whenever no Lesson card is outside the game.
             DecisionKind::Mode if d.prompt.purpose == Purpose::Learn => p.learn(d, pick),
-            DecisionKind::Mode => pick.choose(d, |_| Some(0)),
+            DecisionKind::Mode => {
+                if t.can(vellum_engine::table::Capability::ModalSpells)
+                    && let Some(choice) = p.pawprint_mode(d, pick)
+                {
+                    return choice;
+                }
+                pick.choose(d, |_| Some(0))
+            }
             // The most X, or as many as more colors could count for a spell reading colors spent.
             DecisionKind::X => {
                 let target = converge_x(t, obs, d).map(i32::from);

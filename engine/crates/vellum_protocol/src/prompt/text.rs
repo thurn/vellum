@@ -171,6 +171,7 @@ impl Display for PromptButton {
                 write!(f, "{zone}{player:?}")?;
             }
             ButtonId::Option { index } => write!(f, "{index}")?,
+            ButtonId::Unpick { index } => write!(f, "unpick{index}")?,
             ButtonId::Ability { nth } => write!(f, "ability{nth}")?,
             ButtonId::Face { face } => write!(f, "face{face}")?,
         }

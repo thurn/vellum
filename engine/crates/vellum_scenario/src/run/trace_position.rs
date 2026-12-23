@@ -159,6 +159,7 @@ impl<L: Layout> Runner<L> {
         let shown = view(&self.s, &self.t, &mut self.x);
         let shown_pending = shown.pending().clone();
         let (mode_costs, modes_gone) = answer::modes(shown, &self.t, prompt.map(|p| p.purpose));
+        let mode_pawprints = answer::mode_pawprints(shown, &self.t, prompt.map(|p| p.purpose));
         let surveil_look = Self::surveil_look(shown, &self.t, step);
         let discards_hand = Self::discards_hand(shown, step);
         let kept = match step {
@@ -210,6 +211,7 @@ impl<L: Layout> Runner<L> {
                 .filter(|p| p.purpose == Purpose::Modes)
                 .map(|p| u8::try_from(p.count).unwrap_or(u8::MAX)),
             mode_costs,
+            mode_pawprints,
             modes_gone,
             // A resolving single-color effect of several mana has no distribution counter.
             // Export one answer through the same oracle path as a one-mana combination.

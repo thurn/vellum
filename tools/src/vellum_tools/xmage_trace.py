@@ -96,6 +96,8 @@ class Position:
     mode_max: int | None = None
     # The additional mana costs of a costed prompt's modes (spree), in printed order.
     mode_costs: list[str] = field(default_factory=list)
+    # The pawprints of each mode, in printed order, where `mode_max` is a budget of them.
+    mode_pawprints: list[int] = field(default_factory=list)
     # The printed places of modes chosen before, where only the others may be chosen.
     modes_gone: list[int] = field(default_factory=list)
     hand_picks_remaining: int | None = None
@@ -239,6 +241,7 @@ class Position:
             mana_choices_remaining=cast("int | None", t.get("mana_choices_remaining")),
             mode_max=cast("int | None", t.get("mode_max")),
             mode_costs=cast("list[str]", t.get("mode_costs", [])),
+            mode_pawprints=cast("list[int]", t.get("mode_pawprints", [])),
             modes_gone=cast("list[int]", t.get("modes_gone", [])),
             hand_picks_remaining=cast("int | None", t.get("hand_picks_remaining")),
             keep_tapped=cast("int | None", t.get("keep_tapped")),

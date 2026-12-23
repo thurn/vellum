@@ -56,13 +56,17 @@ fn presses(prompt: &PromptView) -> Vec<Written> {
         ShapeBody::Mode {
             selection: Some(selection),
             ..
-        } if selection.range && selection.picked.iter().all(|&n| n == 0) => selection
-            .options
-            .iter()
-            .filter_map(|o| o.candidate)
-            .take(2)
-            .map(|index| Written::Press(ButtonId::Option { index }))
-            .collect(),
+        } if (selection.range || selection.budget.is_some())
+            && selection.picked.iter().all(|&n| n == 0) =>
+        {
+            selection
+                .options
+                .iter()
+                .filter_map(|o| o.candidate)
+                .take(2)
+                .map(|index| Written::Press(ButtonId::Option { index }))
+                .collect()
+        }
         ShapeBody::Pick {
             least: 0,
             most,

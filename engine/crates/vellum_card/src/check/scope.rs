@@ -730,6 +730,25 @@ const fn mode_count_fits(modal: &crate::Modal) -> bool {
     if modal.spree {
         return count.min == 1 && count.max as usize == modes;
     }
+    let mut i = 0;
+    while i < modes {
+        // A budget needs a weight on every mode that it can pay for; a count of modes takes none.
+        let pawprints = modal.modes[i].pawprints;
+        if pawprints > count.budget || (pawprints == 0 && count.budget != 0) {
+            return false;
+        }
+        i += 1;
+    }
+    if count.budget != 0 {
+        return count.min == 0
+            && count.max == count.budget
+            && count.budget <= crate::ModePicks::MAX_PICKS
+            && modal.repeat
+            && !modal.tiered
+            && modal.extra.is_none()
+            && count.up_to.is_none()
+            && !count.unchosen;
+    }
     if count.up_to.is_some() {
         return count.min == 0
             && count.max as usize == modes
