@@ -82,6 +82,11 @@ pub(super) fn entered_with_counters<L: Layout>(
         let lore = (!entry.saga_lore.is_zero()).then_some((CounterKind::Lore, entry.saga_lore));
         let counters = entry.counters.into_iter().chain(entry.additional);
         for (kind, amount) in counters.chain(lore) {
+            // A creature that enters with X counters where X is 0 is given none, so nothing
+            // is put on it for an ability to trigger on.
+            if amount.is_zero() {
+                continue;
+            }
             let e = Event::CountersAdded {
                 object,
                 kind,
