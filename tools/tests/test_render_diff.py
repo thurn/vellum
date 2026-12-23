@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import card, card_store, render_diff
+from vellum_tools import card, card_store, render_diff, render_phrases
 from vellum_tools.render_diff import Context, Face
 
 PLAIN: Context = Context(())
@@ -90,24 +90,24 @@ def test_unify_nonlegendary_copy_reads_both_exceptions_as_one() -> None:
         "it isn't legendary",
     ):
         text = f"Copy that spell, except {exception}."
-        assert render_diff.unify_nonlegendary_copy(text, PLAIN) == short
+        assert render_phrases.unify_nonlegendary_copy(text, PLAIN) == short
 
 
 def test_put_count_before_duration_only_in_one_bonus() -> None:
-    assert render_diff.put_count_before_duration(
+    assert render_phrases.put_count_before_duration(
         "It gets +1/+1 until end of turn for each creature you control.", PLAIN
     ) == ("It gets +1/+1 for each creature you control until end of turn.")
     apart = "It gets +1/+1 until end of turn. Draw a card for each creature."
-    assert render_diff.put_count_before_duration(apart, PLAIN) == apart
+    assert render_phrases.put_count_before_duration(apart, PLAIN) == apart
 
 
 def test_join_life_and_tokens_says_one_sentence() -> None:
     joined = "You gain 2 life and create a Lander token."
     apart = "You gain 2 life. Create a Lander token."
-    assert render_diff.join_life_and_tokens(apart, PLAIN) == joined
-    assert render_diff.join_life_and_tokens(joined, PLAIN) == joined
+    assert render_phrases.join_life_and_tokens(apart, PLAIN) == joined
+    assert render_phrases.join_life_and_tokens(joined, PLAIN) == joined
     other = "Target player gains 2 life. Create a Lander token."
-    assert render_diff.join_life_and_tokens(other, PLAIN) == other
+    assert render_phrases.join_life_and_tokens(other, PLAIN) == other
 
 
 def test_share_spell_noun_says_spell_once_for_two_kinds() -> None:

@@ -48,7 +48,7 @@ REASONS = ("wording", "escalated")
 PACKAGE = "vellum_cards"
 INPUTS = (
     r"^data/card-(text-allowlist|escalations)\.json$"
-    r"|^tools/src/vellum_tools/(card_text|card_words|render_diff|card_store|provisional)\.py$"
+    r"|^tools/src/vellum_tools/(card_text|card_words|render_diff|render_phrases|card_store|provisional)\.py$"
     r"|^tools/src/vellum_tools/card_ingest/marker\.py$"
 )
 
