@@ -6,6 +6,7 @@
 //! Whenever one or more counters are put on a creature you control, if it's the first time counters
 //! have been put on that creature this turn, put a +1/+1 counter on that creature.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

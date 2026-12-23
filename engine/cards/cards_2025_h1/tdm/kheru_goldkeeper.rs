@@ -8,6 +8,7 @@
 //! Renew — {2}{B}{G}{U}, Exile this card from your graveyard: Put two +1/+1 counters and a flying
 //! counter on target creature. Activate only as a sorcery.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;
