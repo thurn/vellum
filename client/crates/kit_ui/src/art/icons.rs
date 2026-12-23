@@ -6,7 +6,7 @@ use kit_base::atlas::artwork::{Artwork, Fill, Outline, Shape};
 use crate::widgets::icons::{
     ACCESSIBILITY, AIRBEND, AMETHYST, BOOK, BUG, BUTTON_SIDE, CARDS, CARET_RIGHT, CARET_SIDE,
     CHAIN, CHIP, CLOSE, CROWN, D20, D20_SIDE, EARTHBEND, EXIT, FULL_CONTROL, FULL_CONTROL_SIDE,
-    GEAR, GLINT, GLOBE, INFO, KEYBOARD, LINK, LOCK, LOCK_SIDE, LOG, MENU, MINUS, MONITOR,
+    GEAR, GLINT, GLOBE, INFO, KEYBOARD, LINK, LOCK, LOCK_SIDE, LOG, MAYHEM, MENU, MINUS, MONITOR,
     MONSTROUS, PASS_ON, PERSON, PHASE_SIDE, PHASES, PLAY, PLUS, SADDLED, SCROLL_ARROWS,
     SECTION_SIDE, SHIELD, SPEAKER, SPEAKER_OFF, STEPS, STEPS_OUTLINED, STUN, UNDO, VOLUME, WARP,
     WEB, WHOLE, WRENCH,
@@ -185,7 +185,7 @@ const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork
 }
 
 /// The widgets' icons, in ID order.
-const WIDGETS: [Artwork; 72] = [
+const WIDGETS: [Artwork; 73] = [
     // `Gear`, game/Corner.tsx: filled even-odd, its hole left empty (`.gear`, table.css).
     button(
         GEAR,
@@ -535,11 +535,9 @@ const WIDGETS: [Artwork; 72] = [
         )],
     ),
     // An open book corner badge (`table::badges`).
-    Artwork {
-        icon: BOOK,
-        size: LOCK_SIDE,
-        view: BOX_16,
-        shapes: &[
+    mark(
+        BOOK,
+        &[
             Shape {
                 data: "M1.5 3.5 C4.3 3.2 6.4 3.9 7.5 5.2 V13.5 C6.2 12.6 4.2 12.2 1.5 12.5 Z M14.5 3.5 C11.7 3.2 9.6 3.9 8.5 5.2 V13.5 C9.8 12.6 11.8 12.2 14.5 12.5 Z",
                 fill: Some(Fill {
@@ -559,7 +557,7 @@ const WIDGETS: [Artwork; 72] = [
                 rotate: None,
             },
         ],
-    },
+    ),
     // Two curling lines of wind, the corner badge of an airbent card (`table::badges`).
     mark(
         AIRBEND,
@@ -599,11 +597,9 @@ const WIDGETS: [Artwork; 72] = [
     ),
     // Three chain links in a row, the corner badge of a permanent that skips its next untap
     // step (`table::badges`): two end links with a taller link threaded between them.
-    Artwork {
-        icon: CHAIN,
-        size: LOCK_SIDE,
-        view: BOX_16,
-        shapes: &[
+    mark(
+        CHAIN,
+        &[
             stroked(
                 "M4.5 5.5 H3 A2.5 2.5 0 0 0 3 10.5 H4.5 M11.5 5.5 H13 A2.5 2.5 0 0 1 13 10.5 H11.5",
                 1.7,
@@ -613,7 +609,7 @@ const WIDGETS: [Artwork; 72] = [
                 1.7,
             ),
         ],
-    },
+    ),
     button(
         EXIT,
         &[stroked(
@@ -678,15 +674,13 @@ const WIDGETS: [Artwork; 72] = [
         )],
     ),
     // A snowflake of three crossed strokes, the mark on a stun counter's disc (`table::badges`).
-    Artwork {
-        icon: STUN,
-        size: LOCK_SIDE,
-        view: BOX_16,
-        shapes: &[stroked(
+    mark(
+        STUN,
+        &[stroked(
             "M8 1.5 V14.5 M2.4 4.75 L13.6 11.25 M2.4 11.25 L13.6 4.75 M6.2 2.8 L8 4.4 L9.8 2.8 M6.2 13.2 L8 11.6 L9.8 13.2",
             1.5,
         )],
-    },
+    ),
     // A heater shield, the mark on a shield counter's disc (`table::badges`).
     mark(
         SHIELD,
@@ -711,23 +705,13 @@ const WIDGETS: [Artwork; 72] = [
     },
     // A saddle seen from the side, the corner badge of a saddled Mount (`table::badges`): a
     // raised pommel and cantle either side of a dipped seat, over a girth strap.
-    Artwork {
-        icon: SADDLED,
-        size: LOCK_SIDE,
-        view: BOX_16,
-        shapes: &[
-            Shape {
-                data: "M1 4 L4 4 L5 8 H11 L12 4 L15 4 L14 10 H2 Z",
-                fill: Some(Fill {
-                    ink: 1.0,
-                    even_odd: false,
-                }),
-                stroke: None,
-                rotate: None,
-            },
+    mark(
+        SADDLED,
+        &[
+            filled("M1 4 L4 4 L5 8 H11 L12 4 L15 4 L14 10 H2 Z"),
             stroked("M5 11.5 V14.5 M11 11.5 V14.5", 1.7),
         ],
-    },
+    ),
     // A wrench lying from lower left to upper right: an open ring for its head, its jaw facing
     // up and right, and a straight handle with a rounded end.
     button(
@@ -795,5 +779,13 @@ const WIDGETS: [Artwork; 72] = [
                 0.9,
             ),
         ],
+    ),
+    // A jagged crown over its band, the corner badge of a card cast, or castable, for its mayhem
+    // cost (`table::badges`). It stands for the crown MTG Arena puts there (`VXnx3DA7NkQ` 13:54.0).
+    mark(
+        MAYHEM,
+        &[filled(
+            "M2.6 11 L0.8 4.2 L4.4 6.6 L5.4 1.4 L8 5.4 L10.6 1.4 L11.6 6.6 L15.2 4.2 L13.4 11 Z M3 12.4 H13 L12.6 14.6 H3.4 Z",
+        )],
     ),
 ];

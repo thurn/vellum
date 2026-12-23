@@ -810,6 +810,11 @@
       "seat": "opponent",
       "at": "end",
       "shows": "The heroic trigger above Giant Growth."
+    },
+    "Mayhem: the opponent, several cards and the turn's end": {
+      "recording": "mayhem-turn-end",
+      "at": "view:2",
+      "shows": "card \"Raging Goblinoids\" hand.yours"
     }
   }
 }

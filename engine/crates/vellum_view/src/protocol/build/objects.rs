@@ -8,7 +8,9 @@ use super::super::{Combat, CounterView, DesignationView, LevelBar, ObjectId};
 
 /// What the card in `slot` would cost its caster now, when that differs from its printed cost:
 /// a card in the viewer's own hand, or one in exile that the viewer may cast. An opponent of
-/// the player who may cast it is shown no cost.
+/// the player who may cast it is shown no cost. A card its discarder may cast from a graveyard
+/// only for its mayhem cost shows that cost to every player, since a graveyard is public. In a
+/// shared graveyard it does so only to its discarder, in whose hand row alone the table shows it.
 pub(super) fn cost_to_cast<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -17,7 +19,11 @@ pub(super) fn cost_to_cast<L: Layout>(
     let object = obs.object(slot);
     let cost = if object.zone() == Zone::Exile {
         vellum_engine::cost_from_exile(obs.shown(), t, obs.viewer(), slot)
-    } else if object.owner() == Some(obs.viewer()) {
+    } else if object.owner() == Some(obs.viewer())
+        || object.zone() == Zone::Graveyard
+            && (!obs.shown().shares_zones()
+                || obs.shown().discarded_this_turn_by(slot) == Some(obs.viewer()))
+    {
         vellum_engine::cost_in_hand(obs.shown(), t, slot)
     } else {
         None

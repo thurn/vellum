@@ -40,6 +40,7 @@ use kit_base::pose::{
     Bow, HermiteCurve, MAX_SPLINE_INTERIOR, Pose, Segment, Shape, Spline, SplineNode,
 };
 
+mod fan;
 mod mill;
 mod separate;
 mod window;
@@ -90,6 +91,9 @@ enum Path {
     /// A card airbent from the battlefield or the stack: held while wind circles it, then
     /// lifted up the window and flown to where it lies in exile.
     Airbend,
+    /// A discarded card its owner may cast from the graveyard: up to the middle of the table,
+    /// held there a moment, and back down to the end of its owner's hand row.
+    DiscardToFan,
 }
 
 /// Whether `act` is a card drawn, or a card flown as one is: the flight from a library to a
@@ -120,6 +124,7 @@ fn path_of(act: &Act, case: Option<&str>, fly: &Fly) -> Path {
         Some("opponent draw") => return draw_path,
         Some("mill") => return Path::Mill,
         Some("airbent") => return Path::Airbend,
+        Some("discard to the fan") => return Path::DiscardToFan,
         Some("attachment joins host") => return Path::Straight { rises: true },
         _ if draws(act) => return draw_path,
         _ => {}
@@ -745,6 +750,15 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
                 ..p.node
             };
             apex(p.from_rel_scale, &node, p.curve(), true)
+        }
+        Path::DiscardToFan => {
+            let p = &paths.discard_to_fan;
+            apex(
+                p.from_rel_scale,
+                &fan::node(step, (from, to)),
+                p.curve(),
+                false,
+            )
         }
         Path::Straight { .. } | Path::Bowed { .. } => None,
     };

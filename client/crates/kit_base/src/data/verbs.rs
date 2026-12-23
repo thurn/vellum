@@ -78,6 +78,7 @@ pub struct FlightSplines {
     /// A card held where it lies, lifted up the window and flown away on the wind. Its node's
     /// `ndc` is how far the apex is from where the card lies.
     pub airbend: ApexSpline4,
+    pub discard_to_fan: ApexSpline4,
 }
 
 /// A two-node straight spline driven by a three-keyframe Hermite curve and endpoint depth weight.

@@ -302,6 +302,22 @@
             { "time": 0.65, "value": 0.52, "in_slope": 0.15, "out_slope": 0.15 },
             { "time": 1.0, "value": 1.0, "in_slope": 0.0, "out_slope": 0.0 }
           ]
+        },
+        "discard_to_fan": {
+          "from_rel_scale": 1.0,
+          "node": {
+            "ndc": [0.3, 0.0],
+            "depth_share": 0.5,
+            "max_depth": 850,
+            "rel_scale": 1.0,
+            "rotation": [0.0, 0.0, 0.0, 1.0]
+          },
+          "ease": [
+            { "time": 0.0, "value": 0.0, "in_slope": 0.0, "out_slope": 1.8 },
+            { "time": 0.45, "value": 0.49, "in_slope": 0.1, "out_slope": 0.1 },
+            { "time": 0.7, "value": 0.52, "in_slope": 0.1, "out_slope": 0.1 },
+            { "time": 1.0, "value": 1.0, "in_slope": 0.6, "out_slope": 0.0 }
+          ]
         }
       }
     },

@@ -313,6 +313,26 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
             vec![],
         ),
         (
+            "discard to the fan",
+            fly(ZoneName::Hand, Why::Discard, {
+                let mut card = card(1, ZoneName::Graveyard, you);
+                card.castable_from_graveyard = true;
+                card
+            }),
+            &table,
+            vec![],
+        ),
+        (
+            "fan to the graveyard",
+            fly(
+                ZoneName::Graveyard,
+                Why::Effect,
+                card(1, ZoneName::Graveyard, you),
+            ),
+            &table,
+            vec![],
+        ),
+        (
             "opponent discard",
             fly(
                 ZoneName::Hand,

@@ -228,9 +228,13 @@ fn is_spell_in(item: &StackItem, slot: usize) -> bool {
     matches!(item, StackItem::Spell { slot: s, .. } if usize::from(s.0) == slot)
 }
 
-/// Whether the stack spell in `slot` was cast for its web-slinging cost: as the script says at
-/// the time of `motion`, or else as the view does.
-pub(super) fn web_slung(view: &PlayerView, motion: Option<Motion<'_>>, slot: usize) -> bool {
+/// The cost with a badge of its own, web-slinging or mayhem, that the stack spell in `slot` was
+/// cast for: as the script says at the time of `motion`, or else as the view does.
+pub(super) fn cast_for(
+    view: &PlayerView,
+    motion: Option<Motion<'_>>,
+    slot: usize,
+) -> Option<PaidCost> {
     let item = motion
         .and_then(|motion| motion.spell_from_step(slot))
         .or_else(|| {
@@ -239,7 +243,10 @@ pub(super) fn web_slung(view: &PlayerView, motion: Option<Motion<'_>>, slot: usi
                 .stack_with_resolving()
                 .find(|item| is_spell_in(item, slot))
         });
-    matches!(item, Some(StackItem::Spell { paid, .. }) if paid.contains(&PaidCost::WebSlinging))
+    let Some(StackItem::Spell { paid, .. }) = item else {
+        return None;
+    };
+    (paid.iter().copied()).find(|cost| matches!(cost, PaidCost::WebSlinging | PaidCost::Mayhem))
 }
 
 impl super::Table {

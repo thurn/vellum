@@ -9,6 +9,7 @@ mod commander;
 mod costs;
 mod designations;
 mod many;
+mod mayhem;
 mod script;
 mod shapes;
 mod shared;
@@ -33,6 +34,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     choices::CHOICES,
     costs::COSTS,
     many::MANY,
+    mayhem::MAYHEM,
     table::TABLE,
     designations::DESIGNATIONS,
     verbs::VERBS,

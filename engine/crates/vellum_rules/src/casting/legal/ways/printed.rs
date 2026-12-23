@@ -4,7 +4,7 @@
 //! Implements: none. Reads what a card prints for the casting permissions of its parent module.
 
 use crate::bitboard::Bitboard;
-use crate::card::{CastingOption, Face, FaceIx};
+use crate::card::{CastingOption, CostKeyword, Face, FaceIx, ManaCost};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{State, Zone, ZoneKey};
@@ -145,4 +145,52 @@ pub(super) fn printed_graveyard_sources<L: Layout>(
                     })
                 })
     })
+}
+
+/// The mana cost of the one way that the card in `slot` prints to cast it from a graveyard, and
+/// the face that prints it, when that way is mayhem. When an effect has `granted` it mayhem, the
+/// cost is the mana cost of its one face that can be cast so. None when the card prints another
+/// way too. Out of line: only a game with [`Capability::Mayhem`] comes here.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads printed options on each playable face"
+)]
+pub(super) fn only_mayhem<'t, L: Layout>(
+    s: &State<L>,
+    t: &'t GameTable,
+    slot: L::Slot,
+    granted: bool,
+) -> Option<(&'t Face, ManaCost)> {
+    let def = s.card_def(t, slot)?;
+    let (by_option, by_itself) = printed_graveyard_ways(s, t, slot);
+    if by_itself || granted && by_option {
+        return None;
+    }
+    if granted {
+        let mut faces = (def.face_ixs().map(|f| def.face(f)))
+            .filter(|face| face.playable() && face.has_mana_cost);
+        let face = faces.next()?;
+        return faces.next().is_none().then_some((face, face.cost));
+    }
+    let mut ways = def
+        .face_ixs()
+        .map(|f| def.face(f))
+        .filter(|face| face.playable())
+        .flat_map(|face| face.casting.iter().map(move |option| (face, *option)))
+        .filter(|(_, option)| option.from_graveyard());
+    match (ways.next()?, ways.next()) {
+        (
+            (
+                face,
+                CastingOption::Keyed {
+                    keyword: CostKeyword::Mayhem,
+                    cost,
+                },
+            ),
+            None,
+        ) => Some((face, cost)),
+        _ => None,
+    }
 }
