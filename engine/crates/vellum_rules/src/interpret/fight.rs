@@ -59,7 +59,7 @@ pub(crate) fn instruction<L: Layout>(
         let game = run.game();
         let to = Recipient::Permanent(to);
         let lethal = excess.lethal(game.state, game.table, source, to);
-        let (dealt, to, _) = damage::dealt(game, source, to, amount, false, false)?;
+        let (dealt, to, _) = damage::dealt(game, source, to, amount, false, false, None)?;
         excess.note(lethal, dealt, to)?;
         Ok(dealt.to_u64())
     };

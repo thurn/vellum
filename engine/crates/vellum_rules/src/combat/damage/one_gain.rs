@@ -48,7 +48,7 @@ impl<L: Layout> OneGain<L> {
         amount: L::Count,
     ) -> Result<(L::Count, Recipient<L>), Full> {
         if !self.keeps {
-            return dealt(game, source, to, amount, false, false).map(|(n, to, _)| (n, to));
+            return dealt(game, source, to, amount, false, false, None).map(|(n, to, _)| (n, to));
         }
         self.deal_keeping(game, source, to, amount)
     }
