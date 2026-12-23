@@ -97,6 +97,12 @@ fn catalog_instructions_name_the_source_and_offer_the_types() {
         assert!(
             matches!(&prompt.body, ShapeBody::Catalog { entries, .. } if entries.len() == count)
         );
+        assert!(prompt.buttons.is_empty(), "{}", scenario.name);
+        assert!(
+            play.click(Click::Entry { index: 1 }).is_none(),
+            "{}: a press on an entry answers",
+            scenario.name
+        );
     }
 }
 
