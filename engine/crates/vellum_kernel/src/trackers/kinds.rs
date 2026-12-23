@@ -228,6 +228,18 @@ vellum_card::bit_kinds! {
         ///
         /// [CR 701.18b]: https://yawgatog.com/resources/magic-rules/#R70118b
         PlayedFromElsewhere,
+        /// A nonland permanent the player controlled left the battlefield this turn (see
+        /// [CR 603.6c]): "Leaves-the-battlefield abilities trigger when a permanent moves from
+        /// the battlefield to another zone". `vellum_card`'s `Condition::VOID` reads it.
+        ///
+        /// [CR 603.6c]: https://yawgatog.com/resources/magic-rules/#R6036c
+        NonlandLeft,
+        /// The player cast a spell for its warp cost this turn, noted as it becomes cast (see
+        /// [CR 702.185c]): "This means that a spell was cast for its warp cost this turn."
+        /// `vellum_card`'s `Condition::VOID` reads it.
+        ///
+        /// [CR 702.185c]: https://yawgatog.com/resources/magic-rules/#R702185c
+        SpellWarped,
     }
     /// The flag's bit in a player's byte.
     pub(crate) const fn bit(self) -> u8;
@@ -244,6 +256,8 @@ impl TurnFlag {
             TurnFlag::DealtDamage => Capability::DealtDamageThisTurn,
             TurnFlag::SpeedIncreased => Capability::Speed,
             TurnFlag::PlayedFromElsewhere => Capability::PlayedFromElsewhere,
+            TurnFlag::NonlandLeft => Capability::NonlandLeft,
+            TurnFlag::SpellWarped => Capability::SpellsWarped,
         }
     }
 }

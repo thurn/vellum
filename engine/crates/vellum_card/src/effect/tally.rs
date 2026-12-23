@@ -31,6 +31,16 @@ pub enum Tally {
     /// Whether a permanent left the battlefield under the player's control: kept as yes or no
     /// (revolt, Fatal Push).
     PermanentsLeft,
+    /// Whether a nonland permanent left the battlefield under the player's control: kept as yes
+    /// or no (void, [`crate::Condition::VOID`]).
+    NonlandsLeft,
+    /// Whether the player cast a spell for its warp cost, whatever became of the spell: kept as
+    /// yes or no ([CR 702.185c]): "Some effects refer to whether 'a spell was warped this turn.'
+    /// This means that a spell was cast for its warp cost this turn." Void asks it
+    /// ([`crate::Condition::VOID`]).
+    ///
+    /// [CR 702.185c]: https://yawgatog.com/resources/magic-rules/#R702185c
+    SpellsWarped,
     /// Whether the player was dealt damage: kept as yes or no (bloodthirst's "if an opponent
     /// was dealt damage this turn", as Stormblood Berserker and Blood Ogre ask).
     DealtDamage,
@@ -76,7 +86,11 @@ impl Tally {
     pub const fn is_flag(self) -> bool {
         matches!(
             self,
-            Tally::PermanentsLeft | Tally::DealtDamage | Tally::PlayedFromElsewhere
+            Tally::PermanentsLeft
+                | Tally::NonlandsLeft
+                | Tally::SpellsWarped
+                | Tally::DealtDamage
+                | Tally::PlayedFromElsewhere
         )
     }
 

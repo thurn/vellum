@@ -1,7 +1,7 @@
 //! What the zone-change pipeline notes as a permanent leaves or enters the battlefield or a card
 //! goes to a graveyard, for the cards that ask about it later in the turn.
 //!
-//! Implements: none. Revolt is an ability word, and [`super`] runs the zone change itself.
+//! Implements: none. Revolt and void are ability words, and [`super`] runs the zone change itself.
 
 use vellum_card::{Span, Types};
 use vellum_kernel::{Number as _, PlayerSet};
@@ -10,31 +10,72 @@ use super::{MoveReasons, PreparedMove, Reason};
 use crate::fixed::Full;
 use crate::layout::{Layout, Table};
 use crate::state::{Count, State, TurnFlag, Zone};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
+
+/// The players who controlled a permanent that a batch of moves takes off the battlefield.
+#[derive(Clone, Copy)]
+pub(super) struct Left {
+    /// Those who controlled any permanent.
+    any: PlayerSet,
+    /// Those who controlled one that was not a land.
+    nonland: PlayerSet,
+}
+
+impl Left {
+    pub(super) const NOBODY: Left = Left {
+        any: PlayerSet::NOBODY,
+        nonland: PlayerSet::NOBODY,
+    };
+
+    #[inline]
+    pub(super) fn is_empty(self) -> bool {
+        self.any.is_empty()
+    }
+}
+
+/// Whether a card of the game asks which permanents left the battlefield this turn (revolt,
+/// void): one AND.
+#[inline]
+pub(super) fn notes_left(t: &GameTable) -> bool {
+    t.can_any([Capability::LeftBattlefield, Capability::NonlandLeft])
+}
 
 /// Finds each player who controlled a permanent in `moves` that is leaving the battlefield
 /// (see CR 603.6c: "Leaves-the-battlefield abilities trigger when a permanent moves from the
-/// battlefield to another zone"). Phasing out moves nothing (see CR 702.26d), so it never
+/// battlefield to another zone"), and each who controlled a nonland one. A permanent is a land
+/// by its types as it last existed on the battlefield, so an animated land is one, and a token
+/// or a face-down permanent is not. Phasing out moves nothing (see CR 702.26d), so it never
 /// comes here. Read before any tally write marks `derived_dirty`.
 #[cold]
 #[inline(never)]
-pub(super) fn left_battlefield<L: Layout>(s: &State<L>, moves: &[PreparedMove<L>]) -> PlayerSet {
-    PlayerSet::of(
-        moves
-            .iter()
-            .filter(|&&(_, from, dest, _, _)| {
-                from == Zone::Battlefield && dest != Zone::Battlefield
-            })
-            .map(|&(slot, ..)| s.controller(slot)),
-    )
+pub(super) fn left_battlefield<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    moves: &[PreparedMove<L>],
+) -> Left {
+    let mut left = Left::NOBODY;
+    for &(slot, from, dest, _, _) in moves {
+        if from == Zone::Battlefield && dest != Zone::Battlefield {
+            let controller = s.controller(slot);
+            left.any.insert(controller);
+            if !s.types(t, slot).intersects(Types::LAND) {
+                left.nonland.insert(controller);
+            }
+        }
+    }
+    left
 }
 
-/// Flags each controller in `left` as having had a permanent leave the battlefield this turn.
+/// Flags each controller in `left` as having had a permanent, or a nonland one, leave the
+/// battlefield this turn. Each flag is written only in a game with a card that reads it.
 #[cold]
 #[inline(never)]
-pub(super) fn flag_left_battlefield<L: Layout>(s: &mut State<L>, t: &GameTable, left: PlayerSet) {
-    for controller in left.in_seat_order() {
+pub(super) fn flag_left_battlefield<L: Layout>(s: &mut State<L>, t: &GameTable, left: Left) {
+    for controller in left.any.in_seat_order() {
         s.flag_turn(t, TurnFlag::LeftBattlefield, controller);
+    }
+    for controller in left.nonland.in_seat_order() {
+        s.flag_turn(t, TurnFlag::NonlandLeft, controller);
     }
 }
 

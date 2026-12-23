@@ -30,6 +30,11 @@ impl Ctx {
             Designation::Revolt => self
                 .revolt_alternative(ability)
                 .unwrap_or_else(|| format!("Revolt — {text}")),
+            // Void is no designation: its condition alone tells a void ability
+            // ([`Condition::VOID`]).
+            Designation::None if ability.condition() == Some(&Condition::VOID) => {
+                format!("Void — {text}")
+            }
             Designation::None
             | Designation::LevelUp(_)
             | Designation::AtLevel(_)

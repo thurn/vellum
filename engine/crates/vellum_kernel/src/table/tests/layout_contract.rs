@@ -122,6 +122,8 @@ fn numbers() {
         (Capability::CastsExiled, 148),
         (Capability::AnyTypeMana, 149),
         (Capability::UntilAnotherExiled, 150),
+        (Capability::NonlandLeft, 153),
+        (Capability::SpellsWarped, 154),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
@@ -372,6 +374,8 @@ fn turn_trackers() {
             5,
             Capability::PlayedFromElsewhere,
         ),
+        (TurnFlag::NonlandLeft, 6, Capability::NonlandLeft),
+        (TurnFlag::SpellWarped, 7, Capability::SpellsWarped),
     ];
     for (flag, bit, capability) in flags {
         assert_eq!(flag as u8, bit, "{flag:?}");

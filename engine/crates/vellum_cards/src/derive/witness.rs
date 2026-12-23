@@ -44,6 +44,7 @@ mod own;
 mod regeneration;
 pub(in crate::derive) mod standing;
 mod trigger;
+mod void;
 
 pub(in crate::derive) use combat::blocks_only_flying;
 pub(super) use effects::{effect_openings, recipient_openings, sequence_openings};
@@ -710,6 +711,7 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
         found.borrow_mut().push(&OWN_CREATURE);
     }
     found.borrow_mut().extend(combat::combat_witnesses(def));
+    found.borrow_mut().extend(void::void_witnesses(def));
     found.borrow_mut().extend(devotion::devotion_witnesses(def));
     found
         .borrow_mut()

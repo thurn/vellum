@@ -32,18 +32,24 @@ impl Count {
             Tally::LandsEntered => Some(Count::LandsEntered),
             Tally::CardsDiscarded => Some(Count::CardsDiscarded),
             Tally::CreaturesEntered => Some(Count::CreaturesEntered),
-            Tally::PermanentsLeft | Tally::DealtDamage | Tally::PlayedFromElsewhere => None,
+            Tally::PermanentsLeft
+            | Tally::NonlandsLeft
+            | Tally::SpellsWarped
+            | Tally::DealtDamage
+            | Tally::PlayedFromElsewhere => None,
         }
     }
 }
 
 impl TurnFlag {
-    /// The flag that says whether `tally` happened this turn, where one is kept: the two kinds
+    /// The flag that says whether `tally` happened this turn, where one is kept: the kinds
     /// kept only as yes or no, and whether the player gained life at all.
     #[inline]
     pub const fn of_tally(tally: Tally) -> Option<TurnFlag> {
         match tally {
             Tally::PermanentsLeft => Some(TurnFlag::LeftBattlefield),
+            Tally::NonlandsLeft => Some(TurnFlag::NonlandLeft),
+            Tally::SpellsWarped => Some(TurnFlag::SpellWarped),
             Tally::DealtDamage => Some(TurnFlag::DealtDamage),
             Tally::LifeGained => Some(TurnFlag::LifeGained),
             Tally::PlayedFromElsewhere => Some(TurnFlag::PlayedFromElsewhere),

@@ -23,6 +23,7 @@ pub(super) fn count_spell<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<
         card,
         face,
         object,
+        costs,
         ..
     } = top(s).item
     else {
@@ -36,6 +37,15 @@ pub(super) fn count_spell<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<
             .intersects(vellum_card::Types::CREATURE)
     {
         s.flag_turn(t, TurnFlag::NoncreatureSpellCast, controller);
+    }
+    // See CR 702.185c: "a spell was cast for its warp cost this turn." A warped card that is cast
+    // again from exile for its mana cost pays no warp cost then.
+    if t.can(Capability::SpellsWarped)
+        && costs
+            .kinds(t.def(card).face(face), t.keyed_grants())
+            .contains(vellum_card::CastingKind::Warp)
+    {
+        s.flag_turn(t, TurnFlag::SpellWarped, controller);
     }
     if !t.rules_counting_spells().is_empty() {
         let x = vellum_kernel::UnsignedNumber::to_u64(top(s).x);

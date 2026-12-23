@@ -1,8 +1,8 @@
 //! Conditions that compare a turn tally ([`Amount::Tally`]) with a number, as Oracle text
 //! says them: "you gained 3 or more life this turn", "no spells were cast last turn", "a
 //! player cast two or more spells last turn", "you descended this turn", "a creature died
-//! this turn", "you've cast two or more spells this turn". Revolt's and bloodthirst's yes-or-no
-//! tallies read as their keywords' conditions do.
+//! this turn", "you've cast two or more spells this turn". Revolt's, void's and bloodthirst's
+//! yes-or-no tallies read as their keywords' conditions do.
 
 use crate::effect::{Amount, Comparison, Players, Span, Tally};
 
@@ -66,6 +66,24 @@ impl Ctx {
         match (tally, happened(comparison, n)) {
             (Tally::PermanentsLeft, Some(yes)) if span == Span::ThisTurn => {
                 return Some(self.left_battlefield(players, if yes { "a" } else { "no" }));
+            }
+            // "A nonland permanent left the battlefield this turn", "a spell was warped this
+            // turn" (void): of every player.
+            (Tally::NonlandsLeft, Some(yes)) if players == Players::EachPlayer => {
+                let which = if yes { "a" } else { "no" };
+                return Some(format!(
+                    "{which} nonland permanent left the battlefield {when}"
+                ));
+            }
+            (Tally::SpellsWarped, Some(yes)) if players == Players::EachPlayer => {
+                let which = if yes { "a" } else { "no" };
+                return Some(format!("{which} spell was warped {when}"));
+            }
+            (Tally::NonlandsLeft, Some(false)) => {
+                let whose = self.possessive(players);
+                return Some(format!(
+                    "no nonland permanent left the battlefield under {whose} control {when}"
+                ));
             }
             (Tally::DealtDamage, Some(yes)) if span == Span::ThisTurn => {
                 return Some(self.dealt_damage(players, yes));
@@ -180,7 +198,11 @@ impl Ctx {
                 entered_noun(tally),
                 whose(who, you)
             ),
-            Tally::PermanentsLeft | Tally::DealtDamage | Tally::PlayedFromElsewhere => return None,
+            Tally::PermanentsLeft
+            | Tally::NonlandsLeft
+            | Tally::SpellsWarped
+            | Tally::DealtDamage
+            | Tally::PlayedFromElsewhere => return None,
         })
     }
     /// "[A|No] permanent left the battlefield under [whose] control this turn" (revolt).
@@ -254,6 +276,11 @@ fn happened_phrase(who: &str, you: bool, tally: Tally, span: Span) -> String {
             let whose = whose(who, you);
             format!("a permanent left the battlefield under {whose} control {when}")
         }
+        Tally::NonlandsLeft => {
+            let whose = whose(who, you);
+            format!("a nonland permanent left the battlefield under {whose} control {when}")
+        }
+        Tally::SpellsWarped => format!("{who} warped a spell {when}"),
         Tally::CardsDiscarded => format!("{who} discarded a card {when}"),
         Tally::LandsEntered | Tally::CreaturesEntered => {
             let whose = whose(who, you);
@@ -284,8 +311,10 @@ const fn base_verb(tally: Tally) -> Option<&'static str> {
         Tally::PermanentsSacrificed => "sacrifice a permanent",
         Tally::PlayedFromElsewhere => "play a land or cast a spell from anywhere other than a hand",
         Tally::CardsDiscarded => "discard a card",
+        Tally::SpellsWarped => "warp a spell",
         Tally::CreaturesDied
         | Tally::PermanentsLeft
+        | Tally::NonlandsLeft
         | Tally::DealtDamage
         | Tally::LandsEntered
         | Tally::CreaturesEntered => return None,
