@@ -1,0 +1,30 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Early Winter {4}{B}
+//! Instant
+//!
+//! Choose one —
+//! • Exile target creature.
+//! • Target opponent exiles an enchantment they control.
+// End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::EarlyWinter
+    .abilities(&[Ability::modal(&Modal::choose_one(&[
+        Mode::new(&exile(target()), &[TargetSpec::creature()]),
+        Mode::new(
+            &sequence(&[
+                choose(
+                    target_player(),
+                    permanents_controlled_by(&target_player(), Filter::Types(Types::ENCHANTMENT)),
+                    Prompt::new(Purpose::Choose)
+                        .most(1)
+                        .places(Place::Exile, Place::None),
+                ),
+                exile(those()),
+            ]),
+            &[TargetSpec::opponent()],
+        ),
+    ]))])
+    .card();
