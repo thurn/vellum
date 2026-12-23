@@ -439,9 +439,8 @@ The verbs an agent uses while working:
   no `list` command and no build of this command covers: waiting for cores, for
   a shared resource or for another command in the tree, or keying. Compare it
   with the steps named beside it to find time that nothing measures. On
-  2026-11-19
-  `ignite test fork` after a one-line comment change took 300 s, its lines
-  accounted for 130 s, and its three products had built one after another.
+  2026-11-19 `ignite test fork` after a one-line comment change took 300 s, its
+  lines accounted for 130 s, and its three products had built one after another.
 
 - `ignite check` runs what the landing gate would run on the tree as it is. It
   is optional: `ignite land` runs the same gate itself when the tree has no
