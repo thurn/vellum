@@ -36,12 +36,20 @@ pub mod scenarios {
         &[
             Scenario::new("Tiger-Dillo and The Lion-Turtle each attack on their own condition")
                 .battlefield(P0, &[Card::TigerDillo, Card::TheLionTurtle])
+                .graveyard(
+                    P0,
+                    &[
+                        Card::AangsJourney,
+                        Card::AbandonAttachments,
+                        Card::AccumulateWisdom,
+                    ],
+                )
                 .actions(&[
-                    // The Lion-Turtle's power lets Tiger-Dillo attack, and with no Lesson in the
-                    // graveyard The Lion-Turtle can't.
-                    advance_to(1, TurnStep::DeclareAttackers),
-                    ME.deciding(DecisionKind::Attacker, 2),
-                    ME.attacks_with(Card::TigerDillo),
+                    // Three Lessons let The Lion-Turtle attack. Its power of 3 does not let
+                    // Tiger-Dillo, so no attacker is left to declare and combat goes on.
+                    ME.attacks_with(Card::TheLionTurtle),
+                    advance_to(1, TurnStep::PostcombatMain),
+                    THEM.life(17),
                 ]),
         ];
 }

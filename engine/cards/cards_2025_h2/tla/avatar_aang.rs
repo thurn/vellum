@@ -70,7 +70,6 @@ pub mod scenarios {
                 .actions(&[
                     ME.casts(Card::BadgermoleCub),
                     Resolve,
-                    ME.targets(Card::Forest),
                     Resolve,
                     ME.creature(Card::Forest, true),
                     Resolve,
