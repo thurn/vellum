@@ -43,8 +43,15 @@ def add_unless_payment(step: JsonObject, after: JsonObject, cards: Cards) -> Non
         step["pick"] = {**pick, "taps": recorded}
 
 
-def add_payment_details(step: JsonObject, position: JsonObject) -> None:
-    """Record the source zone of a graveyard cast or the symbol a convoker pays."""
+def add_position_details(step: JsonObject, position: JsonObject) -> None:
+    """Record what the harness must know of the position `step` was taken in: the source zone
+    of a graveyard cast, the symbol a convoker pays, and how many objects were on the stack as
+    a player with priority cast or activated something (`held`). Vellum resolves an object with
+    no `Resolve` action when both players could only pass, so `held` leaves that object out.
+    Forge still has it on its stack, and the harness passes until it resolves."""
+    if step["op"] in ("cast", "activate") and position.get("kind") == "Priority":
+        if held := len(cast(list[JsonObject], position.get("stack", []))):
+            step["held"] = held
     if step["op"] == "cast" and position.get("cast_from") == "Graveyard":
         step["from_graveyard"] = True
     if step.get("purpose") != "convoke":

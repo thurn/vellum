@@ -1114,14 +1114,18 @@ public final class VellumForgeHarness {
         }
 
         /**
-         * Whether the step casts or activates while something is on the stack. CR 117.4: "If all
-         * players pass in succession ... the spell or ability on top of the stack resolves", which
-         * a script writes as a `resolve` step, so here Vellum's player acted without passing.
+         * Whether Vellum's player took the step while something waited on the stack, and Forge's
+         * stack is down to what Vellum's held. CR 117.4: "If all players pass in succession ...
+         * the spell or ability on top of the stack resolves", which a script writes as a `resolve`
+         * step, so here the player acted without passing. Vellum also resolves an object with no
+         * step when both players could only pass. Forge still has that object, so its stack is
+         * larger than `held` and both players pass here until it resolves.
          * `hasChoice` cannot decide it: Forge's `ComputerUtilCost.canPayCost` can refuse a cost
          * the player can pay, as {1} with only a Mystic Gate untapped.
          */
         boolean holdsPriority(JsonObject step) {
-            return !game.getStack().isEmpty() && (op(step).equals("activate") || op(step).equals("cast"));
+            return step.has("held") && !game.getStack().isEmpty()
+                    && game.getStack().size() <= step.get("held").getAsInt();
         }
 
         boolean isPriorityStep(JsonObject step, Player player) {

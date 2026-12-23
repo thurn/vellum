@@ -323,6 +323,32 @@ def test_spell_resolved_after_its_target_before_a_scripted_resolve() -> None:
     assert replay[2] == {"op": "resolve", "stack": 1}
 
 
+def test_a_cast_records_the_stack_it_was_held_over() -> None:
+    """Vellum resolves the first spell with no Resolve action where both players could only
+    pass, so the second is cast on an empty stack and Forge must resolve the first before it.
+    A player who cast the second while the first waited held priority instead."""
+    entry = dumped()[0]
+    cast_step = {
+        "action": "Cast",
+        "player": 0,
+        "card": "Ornithopter",
+        "face": 0,
+        "costs": 0,
+    }
+    entry["actions"] = [cast_step, cast_step]
+    spell = {"name": "Ornithopter", "spell": True, "controller": 0}
+    for stack, held in (([], None), ([spell], 1)):
+        entry["trace"] = [
+            {"kind": "Priority", "stack": [], "flips": []},
+            {"kind": "Priority", "stack": stack, "flips": []},
+        ]
+        scenarios, skipped = forge.export([entry], card_store.STORE)
+        assert skipped == []
+        first, second = steps(scenarios[0])
+        assert "held" not in first
+        assert second.get("held") == held
+
+
 def test_activations_name_forge_abilities() -> None:
     first = steps(exported()["Jace, Vryn's Prodigy"])[0]
     assert first == {
