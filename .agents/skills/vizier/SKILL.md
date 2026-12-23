@@ -101,7 +101,7 @@ the body unless he asks for it to stand.
 ## Rewriting the body
 
 The body is read in full by every round, so its length is a cost and a
-contradiction in it is a fault. Keep it under about 2,000 words.
+contradiction in it is a fault. Keep it under about 5,000 words.
 
 1. Read the body fresh with `ignite --json ticket show <id>` (the `body` field)
    and write it to a file in your scratchpad.
