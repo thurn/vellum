@@ -1105,7 +1105,10 @@ fn a_crowded_tray_scrolls_to_its_last_card_and_clips_the_first_row() {
         .find(|&at| frame.shown_by(at as u32) == Some(clipped.id))
         .map(|at| &frame.resolved[at])
         .expect("the clipped card still has a shown box");
-    let point = Vec2::new(rect.x + rect.width / 2.0, clip.y - 1.0);
+    // A press this near the part of a card in view still reaches the card where nothing else
+    // catches it, so look just past that margin.
+    let margin = kit_scene::hit::PRESS_MARGIN;
+    let point = Vec2::new(rect.x + rect.width / 2.0, clip.y - margin - 1.0);
     assert_eq!(clipped.clip, Some(clip));
     let clipped_bounds = kit_scene::hit::bounds(&clipped);
     assert!(clipped_bounds.y < point.y);

@@ -6,7 +6,9 @@ use glam::Vec2;
 use kit_frame::frame::{Frame, Resolved, Role};
 use kit_ui::input::{Rect, Size};
 
-use super::{Overlaps, bounds, catches_anywhere, intersection, is_within, redirect};
+use super::{
+    Overlaps, bounds, catches_anywhere, intersection, is_within, redirect, visible_bounds,
+};
 
 /// How far outside a card, in logical points, a press still reaches it where nothing else
 /// catches the press. Between two cards nearer than twice this, a press reaches the nearer
@@ -40,8 +42,8 @@ const COPY_SIZE: f32 = 1.0;
 const EDGE: f32 = 0.05;
 
 /// The card a press at `point` reaches through its margin when it reaches nothing itself: of
-/// the cards that catch a press and that `accepts`, the one whose box grown by `PRESS_MARGIN`
-/// holds `point` and lies nearest it, the topmost of equally near ones.
+/// the cards that catch a press and that `accepts`, the one whose box in view (cut to its clip)
+/// grown by `PRESS_MARGIN` holds `point` and lies nearest it, the topmost of equally near ones.
 pub(super) fn near_card(
     frame: &Frame,
     point: Vec2,
@@ -52,7 +54,9 @@ pub(super) fn near_card(
         if element.role != Role::Card || !catches_anywhere(element) || !accepts(element) {
             continue;
         }
-        let rect = bounds(element);
+        let Some(rect) = visible_bounds(element) else {
+            continue;
+        };
         let dx = (rect.x - point.x)
             .max(point.x - rect.x - rect.width)
             .max(0.0);
