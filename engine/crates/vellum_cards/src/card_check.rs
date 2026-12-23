@@ -27,12 +27,14 @@
 //! scenarios exercise (`vellum_engine::coverage`): in a build without debug assertions, the
 //! check finds every part unexercised.
 
+use std::collections::BTreeSet;
 use std::panic::{AssertUnwindSafe, catch_unwind};
 
 use vellum_engine::card::CardDef;
 use vellum_engine::coverage;
 use vellum_scenario::{Scenario, Slots};
 
+use crate::crew::Crew;
 use crate::{CARDS, derive, library, mutation};
 
 /// What a card's check found. The check passes when both lists are empty.
@@ -70,9 +72,10 @@ pub fn library() -> Vec<String> {
         .collect()
 }
 
-/// What one card's check found: nothing when it passes.
-pub fn check(def: &'static CardDef) -> Findings {
-    check_with(def, mutation::EQUIVALENT, mutation::ORACLE_BLIND)
+/// What one card's check found: nothing when it passes. The threads of `crew` share the card's
+/// scenarios and mutants, and the findings and their order are the same however many there are.
+pub fn check(def: &'static CardDef, crew: &Crew) -> Findings {
+    check_with(def, mutation::EQUIVALENT, mutation::ORACLE_BLIND, crew)
 }
 
 /// [`check`] with the given lists of equivalent and oracle-blind mutants in place of
@@ -81,6 +84,7 @@ pub fn check_with(
     def: &'static CardDef,
     equivalent: &[(&str, &str, &str, &str)],
     oracle_blind: &[(&str, &str, &str)],
+    crew: &Crew,
 ) -> Findings {
     let card = def.name;
     let mut failures = Vec::new();
@@ -112,27 +116,38 @@ pub fn check_with(
         made.scenarios
     };
 
-    // The engine records what the scenarios exercise while they play in every slot order.
-    coverage::start();
-    for scenario in written.iter().chain(shared.iter().chain(&created).copied()) {
-        failures.extend(plays_alike_in_every_slot_order(card, scenario));
-        failures.extend(layout_failure(card, scenario));
+    // Each scenario, and whether it is one to play in every slot order.
+    let plays: Vec<(&Scenario, bool)> = written
+        .iter()
+        .chain(shared.iter().chain(&created).copied())
+        .map(|scenario| (scenario, true))
+        .chain(generated.iter().map(|scenario| (scenario, false)))
+        .collect();
+    // The engine records what a scenario exercises on the thread that plays it.
+    let played = crew.map(&plays, |&(scenario, every_slot_order)| {
+        coverage::start();
+        let slots = every_slot_order
+            .then(|| plays_alike_in_every_slot_order(card, scenario))
+            .flatten();
+        let layouts = layout_failure(card, scenario);
+        (slots.into_iter().chain(layouts), coverage::take())
+    });
+    let mut hits = BTreeSet::new();
+    for (found, exercised) in played {
+        failures.extend(found);
+        hits.extend(exercised);
     }
-    for scenario in &generated {
-        failures.extend(layout_failure(card, scenario));
-    }
-    let hits = coverage::take();
     for (what, address) in parts(def) {
         if !hits.contains(&address) {
             unproven.push(format!("{card}: no scenario exercises {what}"));
         }
     }
 
-    let of_generated = generated_findings(def, written, &shared, &generated, oracle_blind);
+    let of_generated = generated_findings(def, written, &shared, &generated, oracle_blind, crew);
     failures.extend(of_generated.failures);
     unproven.extend(of_generated.unproven);
 
-    let report = mutation::check(def, &generated);
+    let report = mutation::check(def, &generated, crew);
     let mut listed: Vec<String> = equivalent
         .iter()
         .filter(|&&(of, ..)| of == card)
@@ -179,6 +194,7 @@ fn generated_findings(
     shared: &[&Scenario],
     generated: &[Scenario],
     oracle_blind: &[(&str, &str, &str)],
+    crew: &Crew,
 ) -> Findings {
     let card = def.name;
     let mut failures = Vec::new();
@@ -190,7 +206,7 @@ fn generated_findings(
                 failures.push(format!("{card} has no scenario"));
             }
         } else {
-            let report = mutation::generated(def, generated);
+            let report = mutation::generated(def, generated, crew);
             if shared.is_empty() {
                 unproven.extend(
                     report
@@ -259,6 +275,7 @@ pub fn plays_alike_in_every_slot_order(card: &str, scenario: &Scenario) -> Optio
 mod tests {
     use super::{Findings, check_with};
     use crate::CARDS;
+    use crate::crew::Crew;
     use crate::mutation::EQUIVALENT;
 
     /// A card whose scenarios leave a mutant alive fails its own check, and passes once the
@@ -268,10 +285,11 @@ mod tests {
     fn a_surviving_mutant_fails_its_cards_check() {
         let &(card, node, neighbour, _) = EQUIVALENT.first().expect("an equivalent mutant");
         let def = CARDS.get(card).expect("the card has a file");
+        let crew = Crew::new(1);
         let theirs: Vec<_> = EQUIVALENT.iter().copied().filter(|e| e.0 == card).collect();
-        assert_eq!(check_with(def, &theirs, &[]), Findings::default());
+        assert_eq!(check_with(def, &theirs, &[], &crew), Findings::default());
         let others: Vec<_> = theirs.iter().copied().skip(1).collect();
-        let found = check_with(def, &others, &[]);
+        let found = check_with(def, &others, &[], &crew);
         assert_eq!(found.failures, Vec::<String>::new());
         assert_eq!(found.unproven.len(), 1, "{found:?}");
         assert!(
@@ -279,9 +297,32 @@ mod tests {
             "{found:?}"
         );
         let killed = [(card, "ability 0", "no such neighbour", "")];
-        let found = check_with(def, &[theirs.as_slice(), &killed].concat(), &[]);
+        let found = check_with(def, &[theirs.as_slice(), &killed].concat(), &[], &crew);
         assert_eq!(found.unproven, Vec::<String>::new());
         assert_eq!(found.failures.len(), 1, "{found:?}");
         assert!(found.failures[0].contains("drop it from `EQUIVALENT`"));
+    }
+
+    /// The threads of a crew share one card's scenarios and mutants, and find the same as one
+    /// thread does, in the same order: here every mutant the card lists as equivalent, reported
+    /// because no list names them, then the entries of a list that no survivor matches.
+    #[test]
+    fn threads_sharing_one_card_find_what_one_thread_does() {
+        let count = |card: &str| EQUIVALENT.iter().filter(|e| e.0 == card).count();
+        let &(card, ..) = (EQUIVALENT.iter())
+            .max_by_key(|e| count(e.0))
+            .expect("an equivalent mutant");
+        let def = CARDS.get(card).expect("the card has a file");
+        let stale = [
+            (card, "ability 0", "no such neighbour", ""),
+            (card, "ability 0", "nor this one", ""),
+        ];
+        let (alone, four) = (Crew::new(1), Crew::new(4));
+        let found = check_with(def, &stale, &[], &alone);
+        assert!(found.unproven.len() > 1, "{found:?}");
+        assert_eq!(found.failures.len(), 2, "{found:?}");
+        assert_eq!(check_with(def, &stale, &[], &four), found);
+        assert_eq!(alone.started(), 0);
+        assert!(four.started() > 0);
     }
 }

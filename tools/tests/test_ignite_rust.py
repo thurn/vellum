@@ -335,15 +335,15 @@ CARD_FILES: dict[str, str] = {
 }
 
 
-def sources(bend_generated: list[object]) -> list[dict[str, object]]:
+def sources(bend_digest: str) -> list[dict[str, object]]:
     return [
-        {"card": "Lightning Bolt", "interaction": [], "generated": [{"name": "bolt"}]},
+        {"card": "Lightning Bolt", "interaction": [], "digest": "bolt"},
         {
             "card": "Bolt Bend",
             "interaction": ["Lightning Bolt", "Not A File"],
-            "generated": bend_generated,
+            "digest": bend_digest,
         },
-        {"card": "Crystal Rod", "interaction": [], "generated": []},
+        {"card": "Crystal Rod", "interaction": [], "digest": "rod"},
     ]
 
 
@@ -353,7 +353,7 @@ def test_card_scenarios_lists_each_card_file_with_its_own_inputs() -> None:
         BEND: "Bolt Bend",
         ROD: None,
     }
-    listed = card_scenarios.listing(named, sources([{"name": "bend"}]), CARD_FILES)
+    listed = card_scenarios.listing(named, sources("bend"), CARD_FILES)
     assert [(entry.check, entry.inputs) for entry in listed] == [
         ("card-scenarios:cards_1993/lea/lightning_bolt", [BOLT]),
         # The cards its scenarios list as `interaction` that have files.
@@ -367,8 +367,8 @@ def test_card_scenarios_lists_each_card_file_with_its_own_inputs() -> None:
 
 def test_a_change_to_one_cards_generated_scenarios_changes_only_its_digest() -> None:
     named: dict[str, str | None] = {BOLT: "Lightning Bolt", BEND: "Bolt Bend"}
-    before = card_scenarios.listing(named, sources([{"name": "bend"}]), CARD_FILES)
-    after = card_scenarios.listing(named, sources([{"name": "bend again"}]), CARD_FILES)
+    before = card_scenarios.listing(named, sources("bend"), CARD_FILES)
+    after = card_scenarios.listing(named, sources("bend again"), CARD_FILES)
     assert before[0].digest == after[0].digest
     assert before[1].digest != after[1].digest
 

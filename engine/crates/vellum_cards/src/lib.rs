@@ -13,6 +13,8 @@
 pub mod agree;
 #[cfg(feature = "scenarios")]
 pub mod card_check;
+#[cfg(feature = "scenarios")]
+pub mod crew;
 pub mod decks;
 #[cfg(feature = "scenarios")]
 pub mod derive;

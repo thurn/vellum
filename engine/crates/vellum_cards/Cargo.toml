@@ -23,6 +23,9 @@ vellum_engine = { path = "../vellum_engine" }
 vellum_kernel = { path = "../vellum_kernel", optional = true }
 # The mutation command reports counts and surviving nodes to card check as JSON.
 serde_json = { version = "1", optional = true }
+# Hashes each card's generated scenarios for `vellum_scenario sources`. It replaces printing
+# them all, 265 MB of JSON, for Python to parse and hash.
+sha2 = { version = "0.11.1", optional = true }
 # Behind the `scenarios` feature: the scenarios' value types, all a card file's
 # scenarios name, and the runner, for the rules library's scenarios, the generators and the
 # dump binary.
@@ -101,6 +104,7 @@ scenarios = [
     "dep:vellum_scenario_types",
     "dep:vellum_scenario_facts",
     "dep:serde_json",
+    "dep:sha2",
     "cards_1993/scenarios",
     "cards_1994/scenarios",
     "cards_1995/scenarios",

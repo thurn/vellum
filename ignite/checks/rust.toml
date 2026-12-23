@@ -316,7 +316,8 @@ inputs = [
 # of `engine-bins`, the engine crates and the data they embed, is hashed into every check, so an
 # edit there reruns them all. Listing builds `engine-bins` and generates every card's scenarios
 # (4.5 s on an 18-core Mac on 2026-12-18; 24 s and 94 CPU-seconds on a 4-core cloud container on
-# 2026-12-22, with 7,601 cards).
+# 2026-12-22, with 7,601 cards), so it asks for 4 cores: a listing gets one unless it asks, and
+# on one core this one took 60 to 175 seconds of every landing that edited the engine.
 [family.card-scenarios]
 # A product defect it catches is a rules or tooling bug, which weighs ten times a layout defect when
 # a release train ranks checks by value within `[train] verify_minutes`.
@@ -333,6 +334,7 @@ adapter = "jsonl"
 platforms = "any"
 needs = ["python-env", "engine-bins"]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios list"
+list_cores = 4
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rust card-scenarios run {checks}"
 # The listing comes from what a built program prints, which comments cannot change, so a change
 # that edits only comments keeps the listing and builds nothing to list.

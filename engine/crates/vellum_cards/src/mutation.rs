@@ -27,6 +27,7 @@ use vellum_engine::{
 use vellum_scenario::{Failure, Scenario, outcome_with};
 
 use crate::CARDS;
+use crate::crew::Crew;
 
 #[cfg(test)]
 mod coverage;
@@ -500,8 +501,9 @@ pub struct Report {
 /// neighbour from the card only by a tapped land.
 ///
 /// Survivors listed in [`ORACLE_BLIND`] move to [`Report::blind`].
-pub fn generated(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
-    let mut report = report_with(def, &expected(scenarios.iter().collect()), Seen::ByOracles);
+pub fn generated(def: &'static CardDef, scenarios: &[Scenario], crew: &Crew) -> Report {
+    let expected = expected_with(scenarios.iter().collect(), crew);
+    let mut report = report_with(def, &expected, Seen::ByOracles, crew);
     let listed = |survivor: &String| {
         ORACLE_BLIND
             .iter()
@@ -511,13 +513,22 @@ pub fn generated(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
     report
 }
 
-/// Each scenario that passes with the real card, with its result.
+/// [`expected_with`] on this thread alone.
+#[cfg(test)]
 fn expected(scenarios: Vec<&Scenario>) -> Vec<(&Scenario, ScenarioResult)> {
+    expected_with(scenarios, &Crew::new(1))
+}
+
+/// Each scenario that passes with the real card, with its result.
+fn expected_with<'a>(
+    scenarios: Vec<&'a Scenario>,
+    crew: &Crew,
+) -> Vec<(&'a Scenario, ScenarioResult)> {
     // A scenario that fails with the real card is reported by the card's check
     // (`crate::card_check`); it tells no mutant apart.
-    scenarios
-        .into_iter()
-        .filter_map(|s| result(&CARDS, s).ok().map(|result| (s, result)))
+    let results = crew.map(&scenarios, |s| result(&CARDS, s).ok());
+    (scenarios.into_iter().zip(results))
+        .filter_map(|(s, result)| result.map(|result| (s, result)))
         .collect()
 }
 
@@ -584,7 +595,7 @@ fn cards_with_mutant(mutant: &'static CardDef) -> &'static CardTable {
 
 /// Plays every mutant of `def` against its scenarios: those of its file, its `generated`
 /// ones and the rules library's for it.
-pub fn check(def: &'static CardDef, generated: &[Scenario]) -> Report {
+pub fn check(def: &'static CardDef, generated: &[Scenario], crew: &Crew) -> Report {
     let witnesses = witnesses::for_card(def);
     let written = crate::written_scenarios_for(def.name);
     // A shared scenario for a created card can exercise its creator's copy of the
@@ -596,29 +607,29 @@ pub fn check(def: &'static CardDef, generated: &[Scenario]) -> Report {
                 .iter()
                 .filter(move |case| card == def.name || case.interaction.contains(&def.name))
         });
-    let mut expected = expected(written.iter().chain(generated).chain(scenarios).collect());
+    let scenarios = written.iter().chain(generated).chain(scenarios).collect();
+    let mut expected = expected_with(scenarios, crew);
     expected.extend(witnesses.iter().map(|scenario| {
         let result = result(&CARDS, scenario)
             .unwrap_or_else(|error| panic!("{}: invalid witness: {error}", def.name));
         (scenario, result)
     }));
-    report(def, &expected)
-}
-
-fn report(def: &'static CardDef, expected: &[(&Scenario, ScenarioResult)]) -> Report {
-    report_with(def, expected, Seen::ByVellum)
+    report_with(def, &expected, Seen::ByVellum, crew)
 }
 
 fn report_with(
     def: &'static CardDef,
     expected: &[(&Scenario, ScenarioResult)],
     seen: Seen,
+    crew: &Crew,
 ) -> Report {
     let all = mutants(def);
+    let killed = crew.map(&all, |m| killed_as(m.def, expected, seen));
     let survived: Vec<(String, String)> = all
         .iter()
-        .filter(|m| !killed_as(m.def, expected, seen))
-        .map(|m| {
+        .zip(killed)
+        .filter(|&(_, killed)| !killed)
+        .map(|(m, _)| {
             (
                 format!("{}: {}", m.node, m.neighbour),
                 format!("{:?}", m.kind),

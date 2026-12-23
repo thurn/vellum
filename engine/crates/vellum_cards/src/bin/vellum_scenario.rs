@@ -34,7 +34,8 @@
 //!
 //! `vellum_scenario check [--card NAME]...`: runs each named card's check
 //! ([`vellum_cards::card_check`]), or that of each card named on a line of standard input when
-//! no `--card` names one, the cards shared among threads, and prints one JSON object per
+//! no `--card` names one, the cards and each card's scenarios and mutants shared among as many
+//! threads as `IGNITE_CORES` grants, and prints one JSON object per
 //! card and line, `{"card": NAME, "outcome": "pass" | "fail", "failures": [..], "unproven":
 //! [..]}` ([`vellum_cards::card_check::Findings`]), in the order named, for the
 //! `card-scenarios` check family (`tools/src/vellum_tools/ignite/rust.py`). A card passes when
@@ -43,9 +44,9 @@
 //! that panics, is a failure of that card. It exits 1 when any card fails.
 //!
 //! `vellum_scenario sources`: prints one JSON object per card file and line, `{"card": NAME,
-//! "interaction": [..], "generated": [..]}`, in the order of the card files: the cards the
-//! scenarios its check plays list as `interaction`, and its generated scenarios as the dump
-//! writes their setup and actions. The `card-scenarios` family hashes them into each check's
+//! "interaction": [..], "digest": HASH}`, in the order of the card files: the cards the
+//! scenarios its check plays list as `interaction`, and a hash of its generated scenarios as the
+//! dump writes their setup and actions. The `card-scenarios` family puts the hash in each check's
 //! digest, so an edit to one card file reruns only the checks whose sources it changed.
 //!
 //! `vellum_scenario inventory` lists the runtime card definitions and their face names,
@@ -72,6 +73,8 @@ use std::process::ExitCode;
 
 use selectors::{Cards, Page, take_lines_flag};
 
+use sha2::{Digest as _, Sha256};
+use vellum_cards::crew::Crew;
 use vellum_cards::{derive, generate};
 use vellum_scenario::Scenario;
 
@@ -264,7 +267,7 @@ fn dump_lines(
         })
         .collect();
     let mut derived: Vec<(&'static vellum_card::CardDef, &[Scenario])> =
-        shared(&defs, |&def| (def, derive::of_card(def)));
+        crew().map(&defs, |&def| (def, derive::of_card(def)));
     derived.retain(|(_, scenarios)| !scenarios.is_empty());
     for &def in vellum_cards::CARDS.from_store() {
         if dump.named.contains(def.name) && dump.wants_card(def.name) {
@@ -309,38 +312,13 @@ fn dump_lines(
     Ok(())
 }
 
-/// What `work` makes of each of `items`, in their order, the items shared among [`cores`]
-/// threads. Each thread takes the next item when it is done with one, since one card can take
-/// a hundred times as long as another.
-fn shared<T: Sync, R: Send>(items: &[T], work: impl Fn(&T) -> R + Sync) -> Vec<R> {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    let next = AtomicUsize::new(0);
-    let mut made: Vec<(usize, R)> = std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..cores().min(items.len()))
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut out = Vec::new();
-                    loop {
-                        let i = next.fetch_add(1, Ordering::Relaxed);
-                        let Some(item) = items.get(i) else { break };
-                        out.push((i, work(item)));
-                    }
-                    out
-                })
-            })
-            .collect();
-        handles
-            .into_iter()
-            .flat_map(|h| h.join().expect("a thread sharing the cards panicked"))
-            .collect()
-    });
-    made.sort_by_key(|&(i, _)| i);
-    made.into_iter().map(|(_, result)| result).collect()
+/// The threads a command shares its cards among, as many as [`cores`].
+fn crew() -> Crew {
+    Crew::new(cores())
 }
 
-/// The threads a command shares its cards among: one per core, within Ignite's grant
-/// (`IGNITE_CORES`) when it runs under the daemon.
+/// The threads a command runs: one per core, within Ignite's grant (`IGNITE_CORES`) when it
+/// runs under the daemon.
 fn cores() -> usize {
     let available = std::thread::available_parallelism().map_or(4, usize::from);
     std::env::var("IGNITE_CORES")
@@ -355,7 +333,7 @@ fn cores() -> usize {
 fn witnesses_of(
     derived: &[(&'static vellum_card::CardDef, &[Scenario])],
 ) -> Vec<(&'static str, Vec<Scenario>)> {
-    shared(derived, |&(def, generated)| {
+    crew().map(derived, |&(def, generated)| {
         let names = vellum_cards::mutation::witnesses_among(def, generated);
         let kept = generated
             .iter()
@@ -440,42 +418,23 @@ fn run_card(name: &str) -> ExitCode {
     }
 }
 
-/// Each named card's check, the cards shared among threads, one JSON line per card.
+/// Each named card's check, one JSON line per card. The cards are shared among threads, and so
+/// are the scenarios and mutants of each, so that one slow card is not left on one thread.
 fn check_cards(names: &[String]) -> ExitCode {
-    use std::sync::atomic::{AtomicUsize, Ordering};
-
-    let threads = std::thread::available_parallelism().map_or(4, usize::from);
-    let next = AtomicUsize::new(0);
-    let mut lines: Vec<(usize, serde_json::Value, bool)> = std::thread::scope(|scope| {
-        let handles: Vec<_> = (0..threads.min(names.len()))
-            .map(|_| {
-                scope.spawn(|| {
-                    let mut out = Vec::new();
-                    loop {
-                        let i = next.fetch_add(1, Ordering::Relaxed);
-                        let Some(name) = names.get(i) else { break };
-                        let found = check_card(name);
-                        let passed = found.failures.is_empty() && found.unproven.is_empty();
-                        let line = serde_json::json!({
-                            "card": name,
-                            "outcome": if passed { "pass" } else { "fail" },
-                            "failures": found.failures,
-                            "unproven": found.unproven,
-                        });
-                        out.push((i, line, passed));
-                    }
-                    out
-                })
-            })
-            .collect();
-        handles
-            .into_iter()
-            .flat_map(|h| h.join().expect("a card check's thread panicked"))
-            .collect()
+    let crew = crew();
+    let lines = crew.map(names, |name| {
+        let found = check_card(name, &crew);
+        let passed = found.failures.is_empty() && found.unproven.is_empty();
+        let line = serde_json::json!({
+            "card": name,
+            "outcome": if passed { "pass" } else { "fail" },
+            "failures": found.failures,
+            "unproven": found.unproven,
+        });
+        (line, passed)
     });
-    lines.sort_by_key(|&(i, ..)| i);
     let mut passed = true;
-    for (_, line, pass) in lines {
+    for (line, pass) in lines {
         println!("{line}");
         passed &= pass;
     }
@@ -488,7 +447,7 @@ fn check_cards(names: &[String]) -> ExitCode {
 
 /// Each card file's `sources` line, the cards shared among threads.
 fn sources() -> ExitCode {
-    for line in shared(vellum_cards::CARDS.cards(), |&def| {
+    for line in crew().map(vellum_cards::CARDS.cards(), |&def| {
         // `check` plays the scenarios again with the engine checks this skips.
         vellum_scenario::without_engine_checks(|| sources_of(def)).to_string()
     }) {
@@ -498,7 +457,7 @@ fn sources() -> ExitCode {
 }
 
 /// The `sources` line of `def`: the cards named as `interaction` by the scenarios its check
-/// plays, the rules library's among them, and its generated scenarios.
+/// plays, the rules library's among them, and the digest of its generated scenarios.
 fn sources_of(def: &'static vellum_card::CardDef) -> serde_json::Value {
     let generated = derive_card(def).map(|d| d.scenarios).unwrap_or_default();
     let library = vellum_cards::library::by_card()
@@ -513,30 +472,58 @@ fn sources_of(def: &'static vellum_card::CardDef) -> serde_json::Value {
         .collect();
     interaction.sort_unstable();
     interaction.dedup();
-    let generated: Vec<_> = generated.iter().map(vellum_scenario::Json).collect();
     serde_json::json!({
         "card": def.name,
         "interaction": interaction,
-        "generated": generated,
+        "digest": digest(&generated),
     })
 }
 
+/// The SHA-256 of `scenarios`, each hashed as the dump writes its setup and actions.
+fn digest(scenarios: &[Scenario]) -> String {
+    /// Hashes what is written to it.
+    struct Hashing(Sha256);
+    impl std::io::Write for Hashing {
+        fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+            self.0.update(bytes);
+            Ok(bytes.len())
+        }
+        fn flush(&mut self) -> std::io::Result<()> {
+            Ok(())
+        }
+    }
+    let mut hashing = std::io::BufWriter::new(Hashing(Sha256::new()));
+    for scenario in scenarios {
+        serde_json::to_writer(&mut hashing, &vellum_scenario::Json(scenario))
+            .expect("a scenario is JSON, and hashing it cannot fail");
+    }
+    let hash = hashing
+        .into_inner()
+        .map_err(std::io::IntoInnerError::into_error);
+    let mut hex = String::new();
+    for byte in hash.expect("hashing cannot fail").0.finalize() {
+        // Writing to a String cannot fail.
+        let _ = write!(hex, "{byte:02x}");
+    }
+    hex
+}
+
 /// What the check of the card called `name` found, a panic among it.
-fn check_card(name: &str) -> vellum_cards::card_check::Findings {
+fn check_card(name: &str, crew: &Crew) -> vellum_cards::card_check::Findings {
     use vellum_cards::card_check::{self, Findings};
 
     let failed = |failures| Findings {
         failures,
         unproven: Vec::new(),
     };
-    let check: Box<dyn Fn() -> Findings + std::panic::UnwindSafe> = if name == card_check::LIBRARY {
+    let check: Box<dyn Fn() -> Findings> = if name == card_check::LIBRARY {
         Box::new(move || failed(card_check::library()))
     } else if let Some(def) = find(name) {
-        Box::new(move || card_check::check(def))
+        Box::new(move || card_check::check(def, crew))
     } else {
         return failed(vec![format!("no card named {name} is built")]);
     };
-    std::panic::catch_unwind(check).unwrap_or_else(|panic| {
+    std::panic::catch_unwind(std::panic::AssertUnwindSafe(check)).unwrap_or_else(|panic| {
         let why = panic
             .downcast_ref::<String>()
             .map(String::as_str)
@@ -548,7 +535,7 @@ fn check_card(name: &str) -> vellum_cards::card_check::Findings {
 
 /// A Rust body cannot be read by the scenario generator.
 fn derive_card(def: &'static vellum_card::CardDef) -> Option<derive::Generated> {
-    (!derive::custom().contains(&def.name)).then(|| derive::for_card(def))
+    (!derive::has_custom_body(def)).then(|| derive::for_card(def))
 }
 
 /// Prints the mutation report of each card in `names`, one JSON line each, in one process so
@@ -588,7 +575,7 @@ fn generated_card(def: &'static vellum_card::CardDef) -> bool {
     } else {
         (&[][..], 0)
     };
-    let report = vellum_cards::mutation::generated(def, scenarios);
+    let report = vellum_cards::mutation::generated(def, scenarios, &crew());
     let exported = vellum_cards::mutation::witnesses_among(def, scenarios).len();
     println!(
         "{}",

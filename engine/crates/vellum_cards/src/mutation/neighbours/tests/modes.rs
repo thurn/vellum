@@ -102,7 +102,8 @@ fn every_modal_mutant_passes_the_definition_check() {
 #[test]
 fn each_damage_mode_can_hit_a_creature_that_survives() {
     let def = card("Thunder Magic");
-    let report = crate::mutation::generated(def, crate::derive::of_card(def));
+    let report =
+        crate::mutation::generated(def, crate::derive::of_card(def), &crate::crew::Crew::new(1));
     assert!(report.survivors.is_empty(), "{:?}", report.survivors);
     let all = mutants(def);
     for i in 0..3 {

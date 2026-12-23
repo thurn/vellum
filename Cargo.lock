@@ -8084,6 +8084,7 @@ dependencies = [
  "cards_2026_q3",
  "cards_2026_q4",
  "serde_json",
+ "sha2",
  "vellum_card",
  "vellum_card_build",
  "vellum_card_names",

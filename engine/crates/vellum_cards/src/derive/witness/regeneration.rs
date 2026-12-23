@@ -155,6 +155,10 @@ fn destroyed_filters(def: &CardDef) -> Vec<(Filter, bool)> {
 /// allows it keeps it. An ability whose cost chooses a permanent gets one even where those
 /// permanents are, since its witness position lacks what pays that cost.
 pub(super) fn target_shields(def: &'static CardDef) -> Vec<&'static Witness> {
+    let destroyed = destroyed_filters(def);
+    if destroyed.is_empty() {
+        return Vec::new();
+    }
     let accepts = |filter: Filter, seat: Seat, permanent: Permanent| {
         CARDS.get(permanent.card).is_some_and(|card| {
             let face = card.face(FaceIx::FRONT);
@@ -174,7 +178,7 @@ pub(super) fn target_shields(def: &'static CardDef) -> Vec<&'static Witness> {
         .chain(SHIELD_MANA.iter().map(|p| p.card))
         .collect();
     let mut out = Vec::new();
-    for (filter, chooses) in destroyed_filters(def) {
+    for (filter, chooses) in destroyed {
         if !chooses && shielded().any(|(seat, p)| accepts(filter, seat, p)) {
             continue;
         }

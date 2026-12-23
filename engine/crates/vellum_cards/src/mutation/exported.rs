@@ -163,6 +163,7 @@ fn passing<'a>(all: &'a [Played<'a>]) -> Vec<(usize, (&'a Scenario, &'a Scenario
 mod tests {
     use super::super::{expected, report_with};
     use super::*;
+    use crate::crew::Crew;
 
     /// Cards with generated scenarios, with hand-written ones and without.
     const CARDS_TESTED: &[&str] = &[crate::names::DAMN, crate::names::COUNTERSPELL];
@@ -184,7 +185,7 @@ mod tests {
             assert!(!chosen.is_empty(), "{name} exports no generated scenario");
             let survivors = |generated: Vec<&'static Scenario>| {
                 let scenarios = written(def).into_iter().chain(generated).collect();
-                report_with(def, &expected(scenarios), Seen::ByOracles).survivors
+                report_with(def, &expected(scenarios), Seen::ByOracles, &Crew::new(1)).survivors
             };
             let exported = generated.iter().filter(|s| chosen.contains(&s.name));
             assert_eq!(

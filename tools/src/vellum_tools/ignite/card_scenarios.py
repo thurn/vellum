@@ -7,7 +7,7 @@ The check of a card plays its hand-written scenarios, the rules library's for it
 it creates, and its generated scenarios, and plays every mutant of its definition against them.
 So that an edit to one card file reruns only that card's check, each check's own inputs are
 its card file and the files of the cards its scenarios list as `interaction`, and its `digest`
-hashes its generated scenarios, which `vellum_scenario sources` prints. The generator reads
+covers the hash of its generated scenarios that `vellum_scenario sources` prints. The generator reads
 every card's definition, so the generated scenarios are what another card's edit can change.
 The family's `inputs` are the engine crates other than the card files, whose edit reruns every
 check.
@@ -41,7 +41,7 @@ if TYPE_CHECKING:
 
 FAMILY = "card-scenarios"
 # Part of every digest, so that a change to what a digest covers changes them all.
-DIGEST_VERSION = "card-scenarios-v1"
+DIGEST_VERSION = "card-scenarios-v2"
 SCENARIO_BINARY: Path = Path("target") / "debug" / "vellum_scenario"
 # The check of the rules library's scenarios no card's check plays, and the name
 # `vellum_scenario check` runs it under (`card_check::LIBRARY`).
@@ -88,8 +88,9 @@ def files_by_name(store: card_store.Store) -> dict[str, str]:
 
 
 def digest(source: Mapping[str, object]) -> str:
-    """A check's own input beyond its files: a hash of its card's generated scenarios."""
-    parts: list[object] = [DIGEST_VERSION, source.get("generated", [])]
+    """A check's own input beyond its files: the hash of its card's generated scenarios that
+    `vellum_scenario sources` printed."""
+    parts: list[object] = [DIGEST_VERSION, source["digest"]]
     return hashlib.sha256(json.dumps(parts, sort_keys=True).encode()).hexdigest()
 
 
