@@ -5,8 +5,8 @@
 //!
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 
-use vellum_card::{Prompt, Span};
 use vellum_card::prompt::{Place, Purpose};
+use vellum_card::{Prompt, Span};
 use vellum_kernel::{Number, UnsignedNumber};
 
 use crate::bitboard::Bitboard;
