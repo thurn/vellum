@@ -1,0 +1,118 @@
+//! What the "you may" of a resolving ability offers, for its question to say.
+//!
+//! The record of a [`Purpose::May`](vellum_engine::card::Purpose::May) does not carry which
+//! effect asks, so the question is worded only where the ability has a single "may".
+
+use vellum_card::render::{render_counters, render_created_tokens};
+use vellum_card::{Ability, Amount, Behavior, Effect, Objects, TriggerEvent};
+use vellum_engine::state::StackEntry;
+use vellum_engine::{GameTable, Layout, Observation};
+
+use crate::prompt::wording::Does;
+
+/// The things the optional effect of `entry` creates or puts: "a Treasure token", "a +1/+1
+/// counter".
+pub(super) fn words<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    entry: &StackEntry<L>,
+) -> Option<String> {
+    match *only_optional_effect(entry.ability_in(t)?)? {
+        Effect::CreateTokens {
+            token,
+            count,
+            arrival,
+            ..
+        } => Some(render_created_tokens(
+            token,
+            count,
+            arrival,
+            &obs.shown().entry_words(entry),
+        )),
+        Effect::AddCounters {
+            objects: Objects::This,
+            kind,
+            count: Amount::Fixed(count),
+        } => Some(render_counters(kind, u8::try_from(count).ok()?)),
+        _ => None,
+    }
+}
+
+/// What the optional effect of `ability` does, where its question is worded after it.
+pub(super) fn does(ability: &Ability) -> Option<Does> {
+    match *only_optional_effect(ability)? {
+        Effect::AddCounters {
+            objects: Objects::This,
+            count: Amount::Fixed(_),
+            ..
+        } => Some(Does::PutCountersOnIt),
+        ref effect if copies_one_spell(effect) && triggers_on_a_spell(ability) => {
+            Some(Does::CopyThatSpell)
+        }
+        _ => None,
+    }
+}
+
+/// The effect of the only "may" in `ability`, if it has just one and that one is a whole
+/// instruction of the ability rather than part of another.
+fn only_optional_effect(ability: &Ability) -> Option<&'static Effect> {
+    let Behavior::Data(effect) = ability.body() else {
+        return None;
+    };
+    let effects = match effect {
+        Effect::Sequence(effects) => *effects,
+        effect => std::slice::from_ref(effect),
+    };
+    let asks = |effect: &Effect| effect.any(&|e| matches!(e, Effect::May { .. }));
+    let mut optional = None;
+    for effect in effects {
+        if let Effect::May { effect, .. } = *effect
+            && !asks(effect)
+            && optional.is_none()
+        {
+            optional = Some(effect);
+        } else if asks(effect) {
+            return None;
+        }
+    }
+    optional
+}
+
+/// Whether `effect` makes one copy of what its ability triggered on, and does nothing else but
+/// change that copy ("If the copy is a permanent spell, it gains haste").
+fn copies_one_spell(effect: &Effect) -> bool {
+    let (first, rest) = match effect {
+        Effect::Sequence([first, rest @ ..]) => (first, rest),
+        effect => (effect, &[][..]),
+    };
+    let copies = matches!(
+        first,
+        Effect::CopySpell {
+            spells: Objects::TriggeredOn,
+            count: Amount::Fixed(1),
+            ..
+        }
+    );
+    let does_more = |effect: &Effect| {
+        effect.any(&|e| {
+            !matches!(
+                e,
+                Effect::Sequence(_) | Effect::If { .. } | Effect::Modify { .. }
+            )
+        })
+    };
+    copies && !rest.iter().any(does_more)
+}
+
+/// Whether what `ability` triggers on is always a spell, and never a land or an ability.
+fn triggers_on_a_spell(ability: &Ability) -> bool {
+    ability.trigger().is_some_and(|trigger| {
+        matches!(
+            trigger.event,
+            TriggerEvent::Casts
+                | TriggerEvent::CastsFrom(_)
+                | TriggerEvent::PlaysFrom { lands: false, .. }
+                | TriggerEvent::CastsOrCopies
+        )
+    })
+}

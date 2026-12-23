@@ -1,0 +1,47 @@
+//! The questions of optional effects say what a yes does.
+
+use super::*;
+use vellum_engine::card::{Castings, FaceIx};
+use vellum_scenario::prelude::{Action, ME, P0, Resolve, TurnStep, advance_to};
+
+/// The titles of the general optional questions `scenario` asks.
+fn questions(scenario: &Scenario) -> Vec<String> {
+    asked_in(std::slice::from_ref(scenario))
+        .iter()
+        .filter(|(decision, _)| decision.prompt.is(Purpose::May))
+        .map(|(decision, _)| english(&decision.prompt.title))
+        .collect()
+}
+
+#[test]
+fn an_optional_counter_on_the_asking_permanent_names_the_counter() {
+    let crowd = Scenario::new("Cheering Crowd asks for its counter")
+        .at(1, P0, TurnStep::Upkeep)
+        .battlefield(P0, &[names::CHEERING_CROWD])
+        .library(P0, &[names::ISLAND; 3])
+        .actions(&[
+            advance_to(1, TurnStep::PrecombatMain),
+            Resolve,
+            ME.yes(),
+        ]);
+    assert_eq!(questions(&crowd), ["Put a +1/+1 counter on it?"]);
+}
+
+#[test]
+fn an_optional_copy_of_the_cast_spell_says_so() {
+    let verse = Scenario::new("Spider-Verse asks to copy a flashed back spell")
+        .battlefield(P0, &[names::SPIDER_VERSE, names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN])
+        .graveyard(P0, &[names::STRIKE_IT_RICH])
+        .actions(&[
+            Action::Cast {
+                player: P0,
+                card: names::STRIKE_IT_RICH,
+                face: FaceIx::FRONT,
+                // Its flashback cost.
+                costs: Castings::only(0),
+            },
+            Resolve,
+            ME.yes(),
+        ]);
+    assert_eq!(questions(&verse), ["Copy that spell?"]);
+}

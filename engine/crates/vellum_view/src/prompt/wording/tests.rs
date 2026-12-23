@@ -56,6 +56,8 @@ fn said_entries(purpose: Purpose) -> impl Iterator<Item = (Said, Said)> {
         Does::Nothing,
         Does::Connive,
         Does::Modular,
+        Does::PutCountersOnIt,
+        Does::CopyThatSpell,
         Does::PlayCard,
         Does::Siege,
         Does::ChooseOpponent,

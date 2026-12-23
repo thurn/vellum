@@ -517,8 +517,8 @@ prompt-arrange =
     .bottom = Drag cards to order them on the bottom of your library.
     .top = Drag cards to order them on top of your library.
 
-# Composed: Arena asks a "may" in its card's words, which the record does not carry, so the
-# title is the asker's name (`$source`); with none known, `.unnamed`.
+# Composed: Arena asks a "may" in its card's words. Where Vellum has no question for the effect,
+# the title is the asker's name (`$source`); with none known, `.unnamed`.
 prompt-may =
     .title = { $source }
     .unnamed = Take Action?
@@ -537,6 +537,16 @@ prompt-may-copy-tokens =
 # Decline and Take Action): the "may" of modular's dies trigger.
 prompt-may-modular =
     .title = Put +1/+1 counters on target creature?
+
+# Composed: as `prompt-may-modular`, for counters an ability puts on its own permanent. `$what`
+# is the counters with their number ("a +1/+1 counter", "two charge counters").
+prompt-may-put-counters =
+    .title = Put { $what } on it?
+    .unnamed = Put counters on it?
+
+# Composed: as `prompt-may-shuffle`, for a copy of the spell whose cast triggered the ability.
+prompt-may-copy-spell =
+    .title = Copy that spell?
 
 # Arena: AhTcvQ-lQQQ 2:04.0 ("Shuffle?").
 prompt-may-shuffle =

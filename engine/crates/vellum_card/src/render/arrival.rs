@@ -4,6 +4,7 @@
 
 use super::Ctx;
 use super::words::counted;
+use crate::counter::CounterKind;
 use crate::definition::CardDef;
 use crate::effect::{Amount, Arrival, Attacking, Defenders, Players};
 
@@ -19,6 +20,17 @@ pub fn render_created_tokens(
         ..Ctx::bare(crate::AbilityKind::Spell)
     };
     ctx.created_tokens(token, count, arrival)
+}
+
+/// The counters an optional question offers to put on a permanent: "a +1/+1 counter", "two
+/// charge counters".
+pub fn render_counters(kind: CounterKind, count: u8) -> String {
+    let kind = kind.name();
+    counted(
+        count,
+        &format!("{kind} counter"),
+        &format!("{kind} counters"),
+    )
 }
 
 impl Ctx {
