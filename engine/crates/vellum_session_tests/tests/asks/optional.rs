@@ -19,18 +19,22 @@ fn an_optional_counter_on_the_asking_permanent_names_the_counter() {
         .at(1, P0, TurnStep::Upkeep)
         .battlefield(P0, &[names::CHEERING_CROWD])
         .library(P0, &[names::ISLAND; 3])
-        .actions(&[
-            advance_to(1, TurnStep::PrecombatMain),
-            Resolve,
-            ME.yes(),
-        ]);
+        .actions(&[advance_to(1, TurnStep::PrecombatMain), Resolve, ME.yes()]);
     assert_eq!(questions(&crowd), ["Put a +1/+1 counter on it?"]);
 }
 
 #[test]
 fn an_optional_copy_of_the_cast_spell_says_so() {
     let verse = Scenario::new("Spider-Verse asks to copy a flashed back spell")
-        .battlefield(P0, &[names::SPIDER_VERSE, names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN])
+        .battlefield(
+            P0,
+            &[
+                names::SPIDER_VERSE,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
         .graveyard(P0, &[names::STRIKE_IT_RICH])
         .actions(&[
             Action::Cast {

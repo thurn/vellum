@@ -33,7 +33,7 @@ pub(super) fn words<L: Layout>(
             objects: Objects::This,
             kind,
             count: Amount::Fixed(count),
-        } => Some(render_counters(kind, u8::try_from(count).ok()?)),
+        } => Some(render_counters(kind, count)),
         _ => None,
     }
 }

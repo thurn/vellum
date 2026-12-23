@@ -16,12 +16,12 @@ use vellum_engine::{
 };
 use vellum_messages::Msg;
 
-use super::{ObjectId, optional};
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
     Refused, StackItem, StopsSetting, candidate, card_label, catalog_label, name, shown, side,
     stack_item,
 };
+use super::{ObjectId, optional};
 use crate::prompt::wording::Does;
 use crate::prompt::{halt_prompt, prompt_view};
 
