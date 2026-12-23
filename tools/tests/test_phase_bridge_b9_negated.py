@@ -61,6 +61,21 @@ def test_attacks_alone_is_the_trigger_and_not_a_condition() -> None:
     ]
 
 
+def test_attacks_alone_of_either_of_two_subtypes() -> None:
+    # Asari Captain's own effect needs a target reader, so borrow a simpler one.
+    entry = entry_of("asari captain")
+    investigate = first(entry_of("agent 13, sharon carter"), "triggers")["execute"]
+    build = build_of(entry)
+    node = {**first(entry, "triggers"), "execute": investigate}
+    phase_draft.triggers.read(node, build)
+    assert build.statics == [
+        "const TRIGGER_0: Trigger = Trigger::attacks_alone(vellum_card::Subject::A("
+        "Filter::AnyOf(&[Filter::All(&[Filter::Subtype(Subtype::Samurai), "
+        "Filter::Whose(&Players::You)]), Filter::All(&[Filter::Subtype("
+        "Subtype::Warrior), Filter::Whose(&Players::You)])])), Players::You);"
+    ]
+
+
 def test_attacks_alone_needs_the_wording() -> None:
     with pytest.raises(Unsupported) as raised:
         trigger(
