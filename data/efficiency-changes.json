@@ -3345,5 +3345,10 @@
     "label": "A cloud build pack's hour counts from the start of its build, not from its upload, so the next build no longer waits an hour on top of the last one's 24 to 134 minutes. On December 22 and 23 the packs' commits were 1.5 to 3.2 hours apart, and between 3:55 and 5:45 AM Pacific cloud landings built `engine-bins` 7 times, for 38 minutes in all, on bases newer than the newest pack.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The commands of a repair ticket that a release train waits for get cores before other agent commands and landings. The commands of release train 32's repair waited 554 seconds for cores between 8:37 and 9:40 AM Pacific on December 23, while the train was over an hour past its deadline.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

@@ -11,19 +11,27 @@
 //! can end a master-lag emergency, so while the hub has a master-lag justiciar ticket open, the
 //! round's commands on the tip reserve go ahead of agent and land work, and shrinking grants of
 //! lower ranks give cores back for them, as for a justiciar ticket's commands.
+//!
+//! The commands of a repair ticket that a release train waits for are placed as an emergency
+//! too, because nothing reaches `master` until that repair lands. On 2026-12-23 the commands of
+//! one such repair waited over nine minutes for cores behind other tickets' commands, while its
+//! train was more than an hour past its deadline. The label alone does not say that a train
+//! waits, since a ticket can keep it after its train has ended, so the hub is asked.
 
+use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use ignite_core::dispatch::JUSTICIAR;
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::Class;
-use ignite_core::protocol::tickets::{Status, Ticket, TicketQuery, WholeTicket};
+use ignite_core::protocol::tickets::{RepairTarget, Status, Ticket, TicketQuery, WholeTicket};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, CommandSpec, Hub};
 use ignite_hub::upkeep::filing::SIGNATURE_KEY;
 use ignite_hub::upkeep::justiciar::MASTER_LAG_SUBJECT;
 use ignite_hub::upkeep::signature::Signature;
+use ignite_store::hub::train::repairs;
 use ignite_store::{local::trees, mirror};
 use rusqlite::{Connection, OpenFlags};
 
@@ -41,12 +49,20 @@ pub(super) struct AgentPriority {
     /// When the hub was last asked whether a master-lag justiciar ticket is open, and its
     /// answer ([`AgentPriority::master_lags`]).
     master_lag: Mutex<Option<(Timestamp, bool)>>,
+    /// For each train repair ticket, when the hub was last asked whether a train waits for it,
+    /// and its answer ([`AgentPriority::train_waits_for`]).
+    train_waits: Mutex<BTreeMap<TicketId, (Timestamp, bool)>>,
 }
 
 /// How long the hub's answer to whether `master` lags is used before it is asked again. A
 /// master-lag ticket is filed after hours of lag, so a minute's delay in noticing it opened or
 /// closed costs little, and a tip round's commands do not each wait on the hub.
 const MASTER_LAG_RECHECK_SECONDS: f64 = 60.0;
+
+/// How long the hub's answer to whether a train waits for a repair ticket is used before it is
+/// asked again. A repair takes tens of minutes, so its commands may stay urgent for a minute
+/// after the train ends, and they do not each wait on the hub.
+const TRAIN_WAIT_RECHECK_SECONDS: f64 = 60.0;
 
 /// The ticket that held master back, if any, and the urgency, for one command.
 #[derive(Debug, Default, PartialEq, Eq)]
@@ -78,6 +94,7 @@ impl SupervisedLauncher {
             clock,
             master_lag_signature: Signature::of_subject(MASTER_LAG_SUBJECT, JUSTICIAR).key(),
             master_lag: Mutex::new(None),
+            train_waits: Mutex::default(),
         });
         self
     }
@@ -85,7 +102,8 @@ impl SupervisedLauncher {
 
 impl AgentPriority {
     /// Where `spec`'s command goes in the core queue. `agent` and `land` commands, the work of
-    /// a ticket's own session and its landing, are placed by their ticket. A tip round's
+    /// a ticket's own session and its landing, are placed by their ticket. They are an emergency
+    /// for a repair ticket that a release train waits for. A tip round's
     /// command on the tip reserve, which it runs before `master` moves, is an emergency while
     /// `master` lags (see the module comment). Other tip work, experiments and idle work keep
     /// their class. An emergency ranks above a rush, so a rushed command still reads its
@@ -125,7 +143,10 @@ impl AgentPriority {
                 .labels
                 .iter()
                 .any(|label| EMERGENCY_LABELS.contains(&label.as_str()))
-        }) || self.may_land_in_emergency(&id);
+        }) || self.may_land_in_emergency(&id)
+            || ticket
+                .as_ref()
+                .is_some_and(|ticket| self.train_waits_for(ticket));
         let holds = spec.class == Class::Agent
             && ticket
                 .as_ref()
@@ -174,6 +195,27 @@ impl AgentPriority {
         };
         *cached = Some((now, lags));
         lags
+    }
+
+    /// Whether an active release train waits for `ticket` to repair it, asked at most once in
+    /// [`TRAIN_WAIT_RECHECK_SECONDS`]. When the hub cannot be reached, the last answer stands.
+    fn train_waits_for(&self, ticket: &Ticket) -> bool {
+        if !ticket.labels.iter().any(|label| label == repairs::LABEL) {
+            return false;
+        }
+        let now = self.clock.now();
+        let last = lock(&self.train_waits).get(&ticket.id).copied();
+        if let Some((asked, waits)) = last
+            && now.seconds_since(asked) < TRAIN_WAIT_RECHECK_SECONDS
+        {
+            return waits;
+        }
+        let waits = match self.hub.ticket(&ticket.id) {
+            Ok(detail) => matches!(detail.repair_target, RepairTarget::Active(_)),
+            Err(_) => last.is_some_and(|(_, waits)| waits),
+        };
+        lock(&self.train_waits).insert(ticket.id.clone(), (now, waits));
+        waits
     }
 
     /// Whether the emergency in force lets `id` land: its own ticket, or one it allows, such as
@@ -376,6 +418,78 @@ mod tests {
         assert_eq!(priority.place(&spec), urgent);
         clock.advance(emergency.expires_at().seconds_since(Timestamp::EPOCH));
         assert_eq!(priority.place(&spec), placing(None, None));
+    }
+
+    /// The agent and landing commands of a repair that a release train waits for get cores before
+    /// a landing and another ticket's command that asked first. Once the train no longer waits,
+    /// they are ordinary, though the ticket is still open and keeps its label.
+    #[test]
+    fn a_train_repairs_commands_get_cores_first_until_the_train_ends() {
+        use crate::sched::{GrantRequest, Ledger, Limits};
+        use ignite_core::protocol::hub::TrainRepairTarget;
+        use ignite_core::tipround::shared::train::{Pin, TrainId};
+
+        let hub = Arc::new(FakeHub::default());
+        let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+        let (launcher, agent) = launcher_at(&hub, clock.clone());
+        let priority = launcher.agent_priority.as_ref().unwrap();
+        let land = CommandSpec {
+            class: Class::Land,
+            ..agent.clone()
+        };
+        let request = |class, placing: Placing| GrantRequest {
+            class,
+            cores: 4,
+            resources: Vec::new(),
+            memory_mb: None,
+            shrinks: false,
+            grows: false,
+            cores_file: None,
+            reserve: None,
+            priority_ticket: placing.priority_ticket,
+            urgency: placing.urgency,
+        };
+        // Whether each of the repair's commands is the one that gets a machine's only room when
+        // another landing and another agent command are already waiting for it.
+        let goes_first = || {
+            [&agent, &land].map(|spec| {
+                let mut ledger = Ledger::new(Limits {
+                    cores: 4,
+                    reserved: 0,
+                    tip_build: 0,
+                    floor: ignite_core::capacity::Floor::default(),
+                    one_session: false,
+                    resources: BTreeMap::new(),
+                });
+                let now = clock.now();
+                ledger.enqueue(request(Class::Land, Placing::default()), now);
+                ledger.enqueue(request(Class::Agent, Placing::default()), now);
+                let repair = ledger.enqueue(request(spec.class, priority.place(spec)), now);
+                let granted = ledger.step(now).granted;
+                granted.first().is_some_and(|grant| grant.id == repair)
+            })
+        };
+
+        let mut repair = ticket(&[repairs::LABEL], &json!({}));
+        repair.repair_target = RepairTarget::Active(TrainRepairTarget {
+            pin: Pin {
+                train: TrainId(7),
+                generation: 1,
+                head: "bbbb".parse().unwrap(),
+            },
+            source: None,
+            defer_at: Timestamp::EPOCH.plus_seconds(7200.0),
+        });
+        hub.insert_ticket(repair.clone());
+        assert_eq!(goes_first(), [true, true]);
+
+        for ended in [RepairTarget::Inactive, RepairTarget::Ordinary] {
+            repair.repair_target = ended;
+            hub.insert_ticket(repair.clone());
+            clock.advance(TRAIN_WAIT_RECHECK_SECONDS);
+            assert_eq!(goes_first(), [false, false]);
+            assert_eq!(priority.place(&agent), placing(None, None));
+        }
     }
 
     /// A rush on the tree's ticket places its commands, and its landing's, as a rush.

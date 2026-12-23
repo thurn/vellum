@@ -1783,19 +1783,30 @@ Rules for cores:
 
 - Three kinds of command are urgent and go ahead of every class, behind only tip
   builds: first the `agent` and `land` commands of an `incident` or `justiciar`
-  ticket or of a ticket the emergency in force lets land (an emergency), then
-  those of a session the operator rushed (see [Rush](#rush)), then those of the
-  landing that has its turn (see [A landing's turn](#a-landings-turn)). While
-  the hub has a master-lag justiciar ticket open, a tip round's commands before
-  `master` moves (those on the tip reserve) are an emergency too, since only the
-  tip round can end the lag. The daemon asks the hub about master lag at most
-  once a minute. An urgent request is scheduled in `land` and served before
-  every landing gate. It may take every shared core instead of two thirds of
-  them, the shrinking grants of every class give cores back to it, a
-  non-shrinking urgent request waits for them as a landing does, and its own
-  grant gives none back. The `tip` and `batch` floors still hold, so `master`
-  and experiments keep moving. A run's `spec.json` records the urgency of its
-  grant, and is left without the field when the grant had none.
+  ticket, of a ticket the emergency in force lets land, or of a `train-repair`
+  ticket that the active release train waits for (an emergency), then those of a
+  session the operator rushed (see [Rush](#rush)), then those of the landing
+  that has its turn (see [A landing's turn](#a-landings-turn)). While the hub
+  has a master-lag justiciar ticket open, a tip round's commands before `master`
+  moves (those on the tip reserve) are an emergency too, since only the tip
+  round can end the lag. The daemon asks the hub about master lag at most once a
+  minute. An urgent request is scheduled in `land` and served before every
+  landing gate. It may take every shared core instead of two thirds of them, the
+  shrinking grants of every class give cores back to it, a non-shrinking urgent
+  request waits for them as a landing does, and its own grant gives none back.
+  The `tip` and `batch` floors still hold, so `master` and experiments keep
+  moving. A run's `spec.json` records the urgency of its grant, and is left
+  without the field when the grant had none.
+
+- A `train-repair` ticket's commands are urgent only while its train is
+  verifying or repairing and still needs the repair. The daemon asks the hub at
+  most once a minute, so they are ordinary again within a minute of the train
+  ending or no longer needing it. On December 23 the commands of release train
+  32's repair waited 554 seconds for cores behind other tickets' commands, while
+  the train was over an hour past its deadline. Shared builds and build outputs
+  have no order between tickets, because only commands in the same tree wait for
+  each other there. The build that a repair's command waits for in its own tree
+  is therefore a command of the same ticket, and gets its cores first too.
 
 - Within a class, a request that has waited two minutes goes first, in arrival
   order. The others go smallest first, then in arrival order. Each request gets
