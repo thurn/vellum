@@ -169,8 +169,9 @@ Each of these checks explains itself when it fails.
   `ignite test every_agent_plays_the_dandan_deck_against_random`, which is
   ignored by default and takes minutes on every core.
   `named_cards_keep_the_invariants` (`vellum_search`'s `batch` tests) plays the
-  cards that the file `VELLUM_FUZZ_CARDS` lists, and `just card ingest`'s `fuzz`
-  step runs it on the cards it is about to keep.
+  cards that the file `VELLUM_FUZZ_CARDS` lists (`VELLUM_FUZZ_ROUND=<n>` deals
+  it other decks and seeds), and `just card ingest`'s `fuzz` step runs it on the
+  cards it is about to keep.
 - Follow the [card-writing skill](../.agents/skills/card-writing/SKILL.md) to
   add a card. `just card brief <name>` shows its Oracle text, a Rust draft,
   rulings and references for unresolved clauses. `just card new <name>` writes

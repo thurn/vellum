@@ -16,6 +16,16 @@ fixed in the same session. Newest first.
   (`casting/targets/restricted.rs`). Guard: a scenario for each case in
   `vellum_cards/src/library/targets_and_piles.rs`.
 
+- **Harnessing The Soul Stone could panic the engine.** Its cost is mana, {T}
+  and exiling a creature. The engine offered it counting a mana creature's mana,
+  then exiled that creature first and found no way to pay ("a spell offered is
+  payable"). Only sacrifice, return-to-hand and craft costs paid their mana
+  before moving a chosen permanent (CR 601.2g). `Cost::moves_chosen` in
+  `vellum_card/src/cost.rs` now answers that for every such part, exile
+  included. Guard: it matches every `CostAction` by name, so a new action must
+  say whether it moves a permanent, and "The Soul Stone is harnessed by exiling
+  the creature that paid for it" in `vellum_cards/src/library/designations.rs`.
+
 - **The mana spent on a countered spell read as 0.** A cast trigger that asks
   how much mana was spent on the spell, resolving after that spell was
   countered, read nothing, because `Amount::ManaSpent(Objects::TriggeredOn)`

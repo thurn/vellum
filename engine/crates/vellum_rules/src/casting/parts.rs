@@ -372,8 +372,8 @@ pub(super) fn after_free_substitutes<L: Layout>(
 }
 
 /// Whether the ability being activated pays its mana before its other costs. An ability that
-/// sacrifices a chosen permanent pays its mana first, so a permanent it sacrifices may tap
-/// for that mana. An ordinary activation cost can remove a spending permission. In a game with
+/// moves a chosen permanent off the battlefield pays its mana first, so that permanent may tap
+/// for that mana ([`Cost::moves_chosen`](vellum_card::Cost::moves_chosen)). An ordinary activation cost can remove a spending permission. In a game with
 /// that rule, pay the mana of a colored activation first, as the order in [CR 601.2h] permits.
 /// Both depend on the game's capabilities, so the same ability can pay in a different order on
 /// another table. False when no ability is being activated.
@@ -394,9 +394,7 @@ pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     activation_payment::needs_planner(t)
         && top(s).ability_in(t).is_some_and(|ability| {
             let cost = ability.cost();
-            cost.chosen_sacrifice().is_some()
-                || cost.chosen_return().is_some()
-                || cost.materials().is_some()
+            cost.moves_chosen()
                 || (activation_payment::has_rule(t) && activation_payment::mana_before_parts(cost))
         })
 }

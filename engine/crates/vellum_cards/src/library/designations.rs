@@ -92,6 +92,17 @@ const HARNESS: &[Scenario] = &[
             Resolve,
             ME.controls(FLIER, 1),
         ]),
+    Scenario::new("The Soul Stone is harnessed by exiling the creature that paid for it")
+        .battlefield(P0, &[names::SWAMP; 6])
+        .permanents(
+            P0,
+            &[Permanent::new(STONE), Permanent::new(names::LLANOWAR_ELVES)],
+        )
+        .actions(&[
+            ME.activates(STONE, 1),
+            ME.has(Zone::Exile, names::LLANOWAR_ELVES, 1),
+            Resolve,
+        ]),
     Scenario::new("The Soul Stone does nothing in an upkeep before it is harnessed")
         .battlefield(P0, &[STONE])
         .graveyard(P0, &[FLIER])

@@ -18,6 +18,9 @@
 //! - **Singles** (when `VELLUM_FUZZ_SINGLES` is set, as pass 3). Each card plays 20 games
 //!   between two decks of it and basic lands: 10 with `RandomAgent` and 10 with `GreedyAgent`.
 //!
+//! `VELLUM_FUZZ_ROUND=<n>` plays round `n` (0 if unset): the same passes with other decks and
+//! other seeds, so a long run plays new games by counting rounds up.
+//!
 //! A game fails as one of `games::random_games_keep_the_invariants` does: a panic (a debug
 //! assertion of an invariant among them), a reference naming no object, a decision with no
 //! candidate, a repeated state, or a stall for any reason but the turn limit. Each game runs
@@ -48,6 +51,9 @@ const SINGLES_PASS: u64 = PASSES;
 /// Games each card plays in singles, half with each agent.
 const SINGLES_GAMES: u64 = 20;
 
+/// Env var naming the round: see the module comment.
+const ROUND_ENV: &str = "VELLUM_FUZZ_ROUND";
+
 /// Env var carrying the explicit worker grant from `card ingest`'s fuzz step.
 const WORKERS_ENV: &str = "VELLUM_FUZZ_JOBS";
 
@@ -68,12 +74,13 @@ fn named_cards_keep_the_invariants() {
                 .unwrap_or_else(|| panic!("{name}: no card file of that name is built"))
         })
         .collect();
+    let round = std::env::var(ROUND_ENV).map_or(0, |n| n.parse().expect("a round"));
     let mut jobs = Vec::new();
     for pass in 0..PASSES {
-        jobs.extend(pool_pass_jobs(pass, &cards));
+        jobs.extend(pool_pass_jobs(round, pass, &cards));
     }
     if std::env::var_os("VELLUM_FUZZ_SINGLES").is_some() {
-        jobs.extend(singles_jobs(&cards));
+        jobs.extend(singles_jobs(round, &cards));
     }
     let workers = worker_limit();
     let mut out = std::io::BufWriter::new(std::fs::File::create(&report).expect("the report"));
@@ -188,14 +195,21 @@ fn play_job(job: &Job) -> Line {
     line
 }
 
-/// The games of pool pass `pass` over `cards`.
-fn pool_pass_jobs(pass: u64, cards: &[&'static CardDef]) -> Vec<Job> {
+/// What orders and seeds the decks of pass `pass` of round `round`: no two passes of any rounds
+/// share one, and round 0's is the pass number.
+fn salt(round: u64, pass: u64) -> u64 {
+    round * (PASSES + 1) + pass
+}
+
+/// The games of pool pass `pass` of round `round` over `cards`.
+fn pool_pass_jobs(round: u64, pass: u64, cards: &[&'static CardDef]) -> Vec<Job> {
+    let salt = salt(round, pass);
     let mut order = cards.to_vec();
-    order.sort_unstable_by_key(|c| (rank(pass, c.name), c.name));
+    order.sort_unstable_by_key(|c| (rank(salt, c.name), c.name));
     let groups: Vec<&[&'static CardDef]> = order.chunks(FUZZ_NONBASICS).collect();
     let decks: Vec<_> = groups
         .iter()
-        .map(|group| fuzz_deck_from(pass, &with_basics(group)))
+        .map(|group| fuzz_deck_from(salt, &with_basics(group)))
         .collect();
     let games = decks.len().div_ceil(2);
     (0..games)
@@ -211,7 +225,7 @@ fn pool_pass_jobs(pass: u64, cards: &[&'static CardDef]) -> Vec<Job> {
             Job {
                 pass,
                 game: g as u64,
-                seed: pass << 32 | g as u64,
+                seed: salt << 32 | g as u64,
                 decks: [decks[a].clone(), decks[b].clone()],
                 names: [a, b].map(|d| groups[d].iter().map(|c| c.name).collect()),
                 card: None,
@@ -222,12 +236,12 @@ fn pool_pass_jobs(pass: u64, cards: &[&'static CardDef]) -> Vec<Job> {
         .collect()
 }
 
-/// The singles games over `cards`, half random and half greedy for each card.
-fn singles_jobs(cards: &[&'static CardDef]) -> Vec<Job> {
+/// Round `round`'s singles games over `cards`, half random and half greedy for each card.
+fn singles_jobs(round: u64, cards: &[&'static CardDef]) -> Vec<Job> {
     let mut jobs = Vec::with_capacity(cards.len() * usize::try_from(SINGLES_GAMES).unwrap());
     for (i, &card) in cards.iter().enumerate() {
         for j in 0..SINGLES_GAMES {
-            let seed = SINGLES_PASS << 32 | (i as u64 * SINGLES_GAMES + j);
+            let seed = salt(round, SINGLES_PASS) << 32 | (i as u64 * SINGLES_GAMES + j);
             let deck = fuzz_deck_from(seed, &with_basics(&[card]));
             jobs.push(Job {
                 pass: SINGLES_PASS,
