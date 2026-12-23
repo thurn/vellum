@@ -5,7 +5,7 @@
 //! At the beginning of each player's first main phase, that player may put a +1/+1 counter on this
 //! creature. If they do, they add {C} for each counter on it.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

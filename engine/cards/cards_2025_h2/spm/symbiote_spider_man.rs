@@ -7,7 +7,7 @@
 //! Find New Host — {2}{U/B}, Exile this card from your graveyard: Put a +1/+1 counter on target
 //! creature you control. It gains this card's other abilities. Activate only as a sorcery.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

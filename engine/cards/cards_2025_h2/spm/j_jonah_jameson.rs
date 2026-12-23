@@ -6,7 +6,7 @@
 //! menace and can't block.)
 //! Whenever a creature you control with menace attacks, create a Treasure token.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

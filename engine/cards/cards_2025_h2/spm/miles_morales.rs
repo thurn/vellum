@@ -14,7 +14,7 @@
 //! Whenever you attack, double the number of each kind of counter on each Spider and legendary
 //! creature you control.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

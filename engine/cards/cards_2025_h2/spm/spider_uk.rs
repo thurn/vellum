@@ -7,7 +7,7 @@
 //! At the beginning of your end step, if two or more creatures entered the battlefield under your
 //! control this turn, you draw a card and gain 2 life.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

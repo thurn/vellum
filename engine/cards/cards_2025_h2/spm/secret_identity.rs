@@ -8,7 +8,7 @@
 //! • Reveal — Until end of turn, target creature you control becomes a Hero with base power and
 //! toughness 3/4 and gains flying and vigilance.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

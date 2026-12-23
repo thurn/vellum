@@ -7,7 +7,7 @@
 //! As Arachne enters, look at an opponent's hand, then choose a card type other than creature.
 //! Spells of the chosen type cost {1} more to cast.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

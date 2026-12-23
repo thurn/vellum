@@ -7,7 +7,7 @@
 //! • Investigative Journalism — Return target creature card with mana value 2 or less from your
 //! graveyard to your hand.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

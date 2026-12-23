@@ -6,7 +6,7 @@
 //! • Repair — Return target card with mana value 4 or greater from your graveyard to your hand.
 //! • Impound — Exile target artifact or enchantment.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

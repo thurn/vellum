@@ -6,7 +6,7 @@
 //! Whenever Rhino attacks, if you've cast a spell with mana value 4 or greater this turn, draw a
 //! card.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! Whenever you cast a spell with mana value 4 or greater, you may exile the top card of your
 //! library. If you do, you may play that card until you exile another card with this creature.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

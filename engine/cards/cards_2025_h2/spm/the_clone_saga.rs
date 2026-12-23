@@ -8,7 +8,7 @@
 //! III — Choose a card name. Whenever a creature with the chosen name deals combat damage to a
 //! player this turn, draw a card.
 // End of the generated card header.
-// Provisional (proof, ui): `just set debt` says what is left to settle.
+// Provisional (proof, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

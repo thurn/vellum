@@ -14,7 +14,7 @@
 //! may put a permanent card with mana value X or less from your hand onto the battlefield, where X
 //! is the sacrificed creature's mana value.
 // End of the generated card header.
-// Provisional (ui): `just set debt` says what is left to settle.
+// Provisional (sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

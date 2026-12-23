@@ -7,7 +7,7 @@
 //! time and you may play cards from the top of your library. If you cast a spell this way, pay life
 //! equal to its mana value rather than pay its mana cost.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! {T}: You may cast an artifact spell from your hand with mana value less than or equal to the
 //! number of ingenuity counters on Lady Octopus without paying its mana cost.
 // End of the generated card header.
-// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

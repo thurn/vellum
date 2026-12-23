@@ -6,7 +6,7 @@
 //! Whenever Green Goblin attacks, discard a card. Then draw a card for each card you've discarded
 //! this turn.
 // End of the generated card header.
-// Provisional (rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, sampled): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
