@@ -39,6 +39,33 @@ class Drafts:
         return [f"  {name:12}{len(cards):5}" for name, cards in groups.items()]
 
 
+# The interface rules (`kit_probe`'s `Rule`) whose faults are about how a recording looks or moves.
+# A card may land with one, because the fault is nearly always in shared layout or animation code,
+# which a card file cannot fix, and the player can still see the cards and answer. A rule that is not
+# here, such as `reachable`, `on-screen` or `blank-card`, or one added later, fails the card.
+LOOKS: frozenset[str] = frozenset(
+    {
+        "clips",
+        "crowded",
+        "duplicate",
+        "heading-sizes",
+        "layer-drawn",
+        "lines-hold",
+        "no-jumps",
+        "overlap",
+        "phone-sizes",
+        "relations-hold",
+        "rest-placement",
+        "row-overlap",
+        "step-shown",
+        "step-time",
+        "text-fits",
+        "text-overlap",
+        "whole-labels",
+    }
+)
+
+
 def debt(bucket: str) -> str | None:
     """What a card in this bucket of an ingest report owes when it lands provisionally, or None
     when `just set check` fails the card instead."""
@@ -51,6 +78,8 @@ def debt(bucket: str) -> str | None:
         return provisional.NO_ORACLE
     if step == "oracle" and what != "crashed" and not what.endswith(":failed"):
         return provisional.ORACLE_GAP
+    if step == "layout" and what in LOOKS:
+        return provisional.UI
     return None
 
 

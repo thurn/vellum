@@ -12,7 +12,8 @@ batch:
    card's own scenarios name only cards they may.
 4. `oracles`: no scenario fails in XMage or Forge.
 5. `ui`: the moments play from both seats, and the recordings pass the interface rules in one
-   desktop and one phone window.
+   desktop and one phone window. A fault in how a recording looks (`set_drafts.LOOKS`) is a debt,
+   `ui`, for a card that may land provisionally. Any other fault is a failure.
 
 With no names it takes the card files this change adds or edits. `--fast` stops after `play`.
 A card goes on to the later steps after a failure, so one run says everything that is wrong
@@ -104,6 +105,8 @@ class Verdicts:
     # What each unproven part is, and what neither oracle could play.
     unproven: dict[str, list[str]] = field(default_factory=dict)
     gaps: dict[str, list[str]] = field(default_factory=dict)
+    # The interface faults that a card may land with.
+    looks: dict[str, list[str]] = field(default_factory=dict)
     # How the text of each card that passed differs from its Oracle text.
     worded: dict[str, list[str]] = field(default_factory=dict)
     # The recordings that show something new to the corpus.
@@ -384,7 +387,8 @@ def verify(
 
 
 def settle(cards: Iterable[HandCard], found: Verdicts, base: str) -> dict[str, bool]:
-    """Fails a card that owes something it may not owe. Whether each card may owe anything."""
+    """Fails a card that owes something it may not owe, and turns the interface faults of a card
+    that may owe `ui` into that debt. Whether each card may owe anything."""
     allowed: dict[str, bool] = {}
     for one in cards:
         text = one.path.read_text(encoding="utf-8")
@@ -400,6 +404,17 @@ def settle(cards: Iterable[HandCard], found: Verdicts, base: str) -> dict[str, b
         if not allowed[one.name] and digits is None and found.unproven.get(one.name):
             detail = "\n".join(found.unproven[one.name])
             found.report.reject(one, "play", detail, "play:unproven")
+        if allowed[one.name]:
+            failures = found.report.failures[one.name]
+            looks = [
+                f
+                for f in failures
+                if set_drafts.debt(str(f["bucket"])) == provisional.UI
+            ]
+            if looks:
+                failures[:] = [f for f in failures if f not in looks]
+                found.looks[one.name] = [f"{f['bucket']}: {f['detail']}" for f in looks]
+                found.owe(one.name, provisional.UI)
     return allowed
 
 
@@ -443,6 +458,17 @@ def lines(
             "Worded unlike the Oracle text. Check who does what to whom:",
             *same,
         ]
+    if looks := [
+        f"  {line[:300]}"
+        for c in cards
+        for fault in found.looks.get(c.name, [])
+        for line in fault.splitlines()[:verbose]
+    ]:
+        out += [
+            "",
+            "Interface faults that a card may land with, owing `ui`. The UI sweep settles them:",
+            *looks,
+        ]
     if cold := [
         c.name for c in cards if provisional.NO_ORACLE in found.debts.get(c.name, set())
     ]:
@@ -479,6 +505,7 @@ def packet(found: Verdicts) -> Json:
         "debts": {name: sorted(owed) for name, owed in found.debts.items()},
         "unproven": found.unproven,
         "gaps": found.gaps,
+        "looks": found.looks,
         "moments": found.moments,
     }
 

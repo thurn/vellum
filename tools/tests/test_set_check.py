@@ -182,6 +182,42 @@ def test_a_card_that_was_settled_may_not_become_unproven(
     assert provisional.read(tree.path(WEAK)) == ("proof",)
 
 
+def test_a_card_may_land_with_a_fault_in_its_look_but_not_an_unreachable_prompt(
+    sources: card.Sources,
+    tree: HandCommands,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    faults: dict[str, list[str]] = {
+        KEPT: ["step-shown"],
+        WEAK: ["step-shown", "reachable"],
+    }
+
+    def look(cards: list[driver.Card], found: set_check.Verdicts, *_: object) -> None:
+        for one in cards:
+            for rule in faults.get(one.name, []):
+                found.report.reject(one, "ui", f"{rule} fault", f"layout:{rule}")
+
+    monkeypatch.setattr(set_check, "look", look)
+    assert check(sources, KEPT, WEAK, mark=True) == 1
+    printed = capsys.readouterr().out
+    assert f"pass  {KEPT}  (owes ui)" in printed
+    assert "layout:step-shown: step-shown fault" in printed
+    assert provisional.read(tree.path(KEPT)) == ("ui",)
+    assert f"FAIL  {WEAK}" in printed
+    assert provisional.read(tree.path(WEAK)) == ()
+    # A card that had passed the whole check may not gain such a fault.
+    monkeypatch.setattr(set_check, "at_base", lambda path, base: written(KEPT))
+    tree.path(KEPT).write_text(written(KEPT))
+    assert check(sources, KEPT, mark=True) == 1
+    # One whose moments were seen owes `ui` again.
+    line = "// Provisional (proof): x\n"
+    monkeypatch.setattr(set_check, "at_base", lambda path, base: written(KEPT, line))
+    tree.path(KEPT).write_text(written(KEPT, line))
+    assert check(sources, KEPT, mark=True) == 0
+    assert provisional.read(tree.path(KEPT)) == ("ui",)
+
+
 def test_an_edited_phase_draft_must_lose_its_line(
     sources: card.Sources, tree: HandCommands, capsys: pytest.CaptureFixture[str]
 ) -> None:

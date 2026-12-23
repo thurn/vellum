@@ -51,8 +51,8 @@ each card in one run, so fix all of it before the next.
 `just set check --mark` writes what each passing card still owes on a
 `// Provisional` line in its file (`tools/src/vellum_tools/provisional.py`): a
 surviving mutant, a scenario no oracle played, an unrecorded ruling, or moments
-nobody has looked at. A card with that line may land. Use it only when your
-ticket says that its cards land provisionally, as those of an epic filed with the
+nobody has looked at, including any fault in how they look. A card with that
+line may land. Use it only when your ticket says that its cards land provisionally, as those of an epic filed with the
 `set-epic` skill do. A card that owes nothing any more loses its line the next
 time `--mark` runs. `just set debt <code>` lists what a set's cards owe.
 

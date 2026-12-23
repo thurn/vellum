@@ -26,7 +26,7 @@ of 1% or more, needs its own yes.
 | --- | --- |
 | Random games over the set's cards | 60 minutes of wall clock a run, two runs |
 | UI sweeps | one ticket per 40 to 60 cards |
-| Arena studies | four rounds of comparing and fixing per mechanic |
+| Arena studies | four rounds of comparing and fixing per mechanic: one in Playable, three in Proven |
 | Settling debts after the set is playable | three rounds |
 | Deleting the videos that this epic added | once, when the set is playable |
 
@@ -36,14 +36,19 @@ A set is finished twice, as two top-level epics. No epic stands above them, so e
 has its own allocation and closes by itself:
 
 - **Playable**: every card is in the game, and every new prompt and effect is
-  built. This is the date that counts.
-- **Proven**: what the cards still owe is settled in at most three rounds. It
+  built. This is the date that counts, so its tickets run only the checks that
+  say whether a card follows its rules, whether a player can answer its prompts,
+  and whether shared code still works.
+- **Proven**: every other check. What the cards still owe is settled in at most
+  three rounds, and the look of each headline mechanic is matched to Arena. It
   waits for the Playable epic, and stays parked until the user releases it. No
   other set waits for it.
 
 A card lands provisionally when it compiles, its rendered text matches its
 Oracle text, its scenarios pass in Vellum, neither oracle disagrees, and its
-moments play from both seats. `just set check` tests all of that for every card
+moments play from both seats. A fault in how a moment looks or moves, such as an
+overlap or a flight that is partly covered, does not stop it: the card lands
+owing `ui`. A control that the player can't reach does. `just set check` tests all of that for every card
 file a change touches, with one run of each step. `just set check --mark` then
 writes what the card still owes on a line in its own file, so tickets writing
 different cards never edit the same list:
@@ -54,7 +59,7 @@ different cards never edit the same list:
 | `oracle-gap` | a scenario an oracle can play, or an entry in `data/oracle-exporter-gaps.json` with an exporter fix |
 | `no-oracle` | the same. Until then a cold read stands in (below) |
 | `rulings` | an entry in `data/rulings-ledger.json` or `data/rulings-groups.json` |
-| `ui` | someone looking at its moments, then `just set seen <name>` |
+| `ui` | someone looking at its moments and filing what is wrong, then `just set seen <name>` |
 
 `just set debt <code>` lists them. Players see no difference.
 
@@ -182,7 +187,8 @@ resolve in another epic: the table of debts above, that a landed Phase draft's
 `phase-draft` line is no debt to settle, that the UI sweeps settle `ui` and the
 debt tickets leave it to them, and that a ticket works one word at a time over all
 its cards, since one gap in a script often settles ten. Its `sweep` section, for the
-UI sweeps (`design:sweep`), holds the CPU and UI rules and the Arena recordings.
+UI sweeps (`design:sweep`), holds the CPU and UI rules and the Arena recordings. Each
+headline mechanic has an `arena-<mechanic>` section for its Arena match (section 3).
 
 **The interface contract of a mechanic** is what lets the engine ticket and the
 UI ticket run at once. For each decision it gives the `Purpose`, the options and
@@ -278,8 +284,14 @@ wreck the game, such as paying life to death.
 > - Our script cannot drive the oracle, such as a choice it never answers or a
 >   command it does not find: add an entry to `data/oracle-exporter-gaps.json`
 >   that names the oracle, the card, the scenario and the gap. The card stays in
->   the batch when the other oracle plays it. XMage fails this way on every card
->   cast for its own flashback cost.
+>   the batch and owes `oracle-gap`, or `no-oracle` and the cold read of step 5
+>   when the other oracle can't play it either. Do not fix the script here: the
+>   Proven epic does. XMage fails this way on every card cast for its own
+>   flashback cost.
+>
+> The interface faults that `just set check` lists as ones a card may land with
+> need nothing from you: a UI sweep of the Proven epic finds them again and files
+> them. Never drop a card for one.
 >
 > Write every comment before `ignite land`. The landing closes the ticket, and the
 > hub then refuses comments from a cloud session.
@@ -398,9 +410,11 @@ Children of the Playable epic, directly under it, in the order they can start:
   card, so the foundation gives a new mechanic its plainest case and lands one card
   with it. The UI ticket builds on that card. Whichever
   of the two lands second checks that card end to end.
-- **UI depth.** A headline mechanic's UI ticket films Arena's clips and Vellum side by
-  side from both seats and both layouts, and fixes the largest difference first, for
-  at most four rounds. Any other UI ticket gets one round.
+- **UI depth.** Every UI ticket here gets one round: it films Arena's clips and Vellum
+  side by side from both seats and both layouts, and fixes what stops a player from
+  following or answering the mechanic, then the largest other difference. It lists the
+  differences that are left in its landing note. An Arena match ticket of the Proven
+  epic takes a headline mechanic further.
 
 Children of the Proven epic. The epic depends on the Playable epic, and a ticket below
 may also depend on single tickets of it. The two are separate epics, so each of these
@@ -409,6 +423,11 @@ dependencies needs `"external": true`, which the user has approved for every set
 1. Round one: one `tier:light` ticket per 40 to 60 cards, by the same themes, that
    settles everything but `ui` that `just set debt` lists for its cards. Beside them:
    - UI sweeps, one `tier:light` ticket per 40 to 60 cards (below).
+   - Arena matches, one `tier:high` ticket per headline mechanic, labelled
+     `needs:arena`. It reads the landing note of the mechanic's UI ticket, films Arena
+     and Vellum side by side again, and fixes the largest difference first, for at most
+     three rounds. Its body names the UI ticket, and its design section in this epic
+     (`design:arena-<mechanic>`) repeats the clips and what Arena shows.
    - One ticket that runs the full window matrix over the set's recordings and fixes
      what it finds.
    - Two `tier:light` tickets for the two runs of random games, which follow
@@ -417,10 +436,12 @@ dependencies needs `"external": true`, which the user has approved for every set
 2. Round two: one ticket for what is left, after all of round one and the sweeps.
 3. Round three: one ticket after that. It lists what still remains, with the reason, in
    a comment on the Proven epic, and closes. A remainder is not a failure.
-4. Videos: one `tier:light` ticket, after the sweeps and the mechanic UI tickets.
+4. Videos: one `tier:light` ticket, after the sweeps and the Arena matches.
 
-Never file a sweep or a run of random games under the Playable epic, where it would
-delay the date that counts. In the first three sets, 11 sweeps filed 33 faults, of
+Never file any of these under the Playable epic, where it would delay the date that
+counts: a sweep, a run of random games, an Arena match, or a fault that one of them
+found. The exception is a fault that stops a player from playing on, or a wrong game result, while the
+Playable epic is open. In the first three sets, 11 sweeps filed 33 faults, of
 which two were P1, and most were in shared code and not in the set's cards.
 
 - **A sweep** runs `just set check --moments <cards>`, draws every kind of moment it
@@ -435,7 +456,9 @@ which two were P1, and most were in shared code and not in the set's cards.
   `ignite` skill's definition of a small interface fault gets the `sonnet` labels, and its
   body names the cause, the file and the cases that the reviewer must try. Any other is
   `tier:high`. Then it runs
-  `just set seen <names>`. It passes `--corpus` for a card that shows a new kind of
+  `just set seen <names>`, but leaves out a card that `just set check` still finds a
+  fault in: the ticket for that fault names the card and runs the command once it is
+  fixed. It passes `--corpus` for a card that shows a new kind of
   prompt, table state or effect, so that the landing gate guards it from then on, and
   then runs `just client corpus --update`. It covers the set's Phase drafts too, which
   nobody has looked at.
@@ -466,6 +489,7 @@ Acceptance of the Proven epic:
 
 - The three rounds are done, and the last lists what remains, with the reasons.
 - The two runs of random games left no failure without a fix or a ticket.
+- Each headline mechanic's Arena match is done.
 - The UI sweeps are done, and `just set debt <code>` lists no card that owes `ui`, except
   those that round three names with their reason.
 
