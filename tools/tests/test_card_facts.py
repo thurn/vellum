@@ -226,6 +226,27 @@ def test_select_the_sacrifice_ability_even_when_both_can_make_white() -> None:
     assert cards.priced_made_text("Gadget", [made]) is None
 
 
+def test_a_paid_price_selects_the_ability_a_station_symbol_gives() -> None:
+    own = mana(0, "Green")
+    granted: Json = {
+        "index": "Grant 0",
+        "kind": "Mana",
+        "cost": {"mana": "{G}", "parts": [TAP]},
+        "produces": {"colors": [], "amount": 0},
+    }
+    cards = Cards(
+        {"Gadget": card(own, grants=[granted])},
+        {
+            "Gadget": "{T}: Add {G}.\n"
+            "12+ | {G}, {T}: Add {G} for each creature you control."
+        },
+    )
+    made: Json = {"source": "Gadget", "color": "Green", "restricted": False}
+    priced = "{G}, {T}: Add {G} for each creature you control"
+    assert cards.priced_made_text("Gadget", [made], paid=True) == priced
+    assert cards.priced_made_text("Gadget", [made]) is None
+
+
 def test_made_text_distinguishes_mana_amount() -> None:
     # A depletion land like Svyelunite Temple makes {U} on {T} or {U}{U} on {T}, Sacrifice:
     # made_text matches only the {T} ability when amount is 1, and None when amount is 2.

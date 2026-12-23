@@ -387,6 +387,19 @@ pub const fn assigns_combat_damage(creatures: Objects, by: Assigns) -> RuleChang
     }
 }
 
+/// "[Creatures] station permanents using [their] toughness rather than [their] power.": the rule
+/// change of Tapestry Warden, for the player who controls it.
+pub const fn stations_with_toughness(creatures: Objects) -> RuleChange {
+    RuleChange {
+        players: Players::You,
+        what: Governed::StationsWith {
+            creatures,
+            by: Assigns::Toughness,
+        },
+        when: When::AsUsual,
+    }
+}
+
 /// "[Attackers] can't be blocked by [...]", "except by [...]" or "by more than N creatures":
 /// the rule change of Juggernaut's "This creature can't be blocked by Walls.", Charging
 /// Rhino's "This creature can't be blocked by more than one creature." and the Ring's "Your

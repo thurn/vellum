@@ -255,6 +255,10 @@ impl<L: Layout> Scene<'_, L> {
             Condition::CastSpellThisTurn(players, filter) => self
                 .players(players)
                 .any(|p| self.s.cast_spell_kind(self.t, filter, p)),
+            // Noted as each attacker was declared (`State::note_attacker_kinds`).
+            Condition::AttackedWith(players, filter) => self
+                .players(players)
+                .any(|p| self.s.attacked_with_kind(self.t, filter, p)),
             // See CR 701.42a (`actions::meld`).
             Condition::MeldPair(partner) => self.meld_pair(partner).is_some(),
             Condition::HasChosenName(names) => self.has_chosen_name(names),

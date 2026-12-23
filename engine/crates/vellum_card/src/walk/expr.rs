@@ -246,7 +246,8 @@ impl Condition {
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::CastSpellOfColor(players, _) => players.walk(visit),
-            Condition::CastSpellThisTurn(players, filter) => {
+            Condition::CastSpellThisTurn(players, filter)
+            | Condition::AttackedWith(players, filter) => {
                 players.walk(visit);
                 filter.walk(visit);
             }

@@ -226,7 +226,8 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
     let read = |f: &Face| {
         (0..f.grants.len()).all(|i| {
             let ability = &f.grants[i];
-            listener::read_when_granted(ability)
+            (listener::read_when_granted(ability)
+                && (!super::is_granted_with_mana_price(ability) || granted_to_itself(f, i)))
                 || (ability.kind() == AbilityKind::Triggered && listener::given_by_exception(f, i))
         })
     };
@@ -234,4 +235,23 @@ pub(super) fn found_where_they_work(def: &CardDef) -> Result<(), TableError> {
         return Err(TableError::Granted { card });
     }
     Ok(())
+}
+
+/// Whether every continuous effect of `face` that grants its ability at `grant` grants it to the
+/// permanent itself, and `face` has no mana ability that sacrifices it. The mana solver's
+/// planned sequences use a permanent once, so they would miss a payment that taps one for a
+/// granted ability with a mana price and then sacrifices it for its own mana, as a creature
+/// with "Sacrifice this creature: Add {C}." could. Such a grant is refused instead.
+fn granted_to_itself(face: &Face, grant: usize) -> bool {
+    !face.abilities.iter().any(super::is_sacrificed)
+        && face
+            .abilities
+            .iter()
+            .filter_map(vellum_card::Ability::layer)
+            .filter(|layer| {
+                layer.modifications.iter().any(
+                    |m| matches!(m, vellum_card::Modification::Grant(ix) if ix.index() == grant),
+                )
+            })
+            .all(|layer| layer.affected == vellum_card::Objects::This)
 }

@@ -108,6 +108,7 @@ impl Ctx {
                 let objects = objects.strip_prefix("all ").unwrap_or(&objects);
                 return format!("the \"legend rule\" doesn't apply to {objects}");
             }
+            Governed::StationsWith { creatures, by } => return self.stationing(creatures, by),
             // "Untap this artifact during each other player's untap step."
             Governed::UntapDuringUntapStepOf { objects, players } => {
                 let whose = if players == Players::EachOpponent {
@@ -360,8 +361,7 @@ impl Ctx {
                 format!("all creatures able to block {attackers} do so")
             }
             Governed::MustBeBlocked(objects) => {
-                let attackers = self.objects(objects);
-                format!("{attackers} must be blocked if able")
+                format!("{} must be blocked if able", self.objects(objects))
             }
             Governed::BeBlocked(objects) => {
                 let attackers = self.objects(objects);
@@ -444,7 +444,8 @@ impl Ctx {
             | Governed::CastExiledWithThis { .. }
             | Governed::CastFromLibraryTop { .. }
             | Governed::SpendAsAnyColor(_)
-            | Governed::LegendRule(_) => unreachable!("a combat rule"),
+            | Governed::LegendRule(_)
+            | Governed::StationsWith { .. } => unreachable!("a combat rule"),
         }
     }
 

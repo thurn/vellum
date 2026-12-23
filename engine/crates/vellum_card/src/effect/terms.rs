@@ -395,6 +395,10 @@ impl CopyException {
     /// creature spell.
     pub const NOT_LEGENDARY: CopyException =
         CopyException(&[CopyChange::WithoutSupertypes(Supertypes::LEGENDARY)]);
+
+    /// "Except it's legendary", as Adagia, Windswept Bastion copies a permanent.
+    pub const LEGENDARY: CopyException =
+        CopyException(&[CopyChange::WithSupertypes(Supertypes::LEGENDARY)]);
 }
 
 /// One change a [`CopyException`] makes to the values a copy takes.
@@ -422,6 +426,12 @@ pub enum CopyChange {
     /// (CR 707.9b): the copy has none of these supertypes, whether or not the original had
     /// them, so only the legendary spell's copy is changed.
     WithoutSupertypes(Supertypes),
+    /// "Except it's legendary" ([CR 707.9b]): the copy has these supertypes as well as the
+    /// original's. They are part of the copy's copiable values, so the legend rule reads them,
+    /// and a copy of the copy has them too. Adagia, Windswept Bastion.
+    ///
+    /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
+    WithSupertypes(Supertypes),
     /// "Except it has [the ability at this index of the face's grants]"
     /// ([CR 707.9a](https://yawgatog.com/resources/magic-rules/#R7079a)): "Some copy effects
     /// cause the copy to gain an ability as part of the copying process. This ability becomes

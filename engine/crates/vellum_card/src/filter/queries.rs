@@ -89,7 +89,8 @@ impl Filter {
         match self {
             Filter::Tapped => true,
             Filter::Stat { stat, value, .. } => {
-                !matches!(stat, Stat::ManaValue) || matches!(value, StatValue::SourcePower)
+                !matches!(stat, Stat::ManaValue)
+                    || matches!(value, StatValue::SourcePower | StatValue::OwnPower)
             }
             Filter::Not(filter) => filter.reads_tapped_or_size(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
@@ -366,7 +367,7 @@ impl Filter {
             Filter::Stat { value, .. } => match value {
                 StatValue::X => true,
                 StatValue::Amount(amount) => amount.needs_a_resolution(),
-                StatValue::Number(_) | StatValue::SourcePower => false,
+                StatValue::Number(_) | StatValue::SourcePower | StatValue::OwnPower => false,
             },
             Filter::Whose(players) | Filter::Owned(players) | Filter::RingBearer(players) => {
                 players.needs_a_resolution()

@@ -29,3 +29,15 @@ pub(super) fn assigns_neighbours(creatures: Objects, by: Assigns) -> Neighbours<
     })
     .collect()
 }
+
+/// The neighbours of "stations permanents using its toughness": other creatures. The card table
+/// reads no other way to station, and only filters that a last-known row answers.
+pub(super) fn stationing_neighbours(creatures: Objects, by: Assigns) -> Neighbours<Governed> {
+    super::affected(creatures)
+        .into_iter()
+        .filter(|(_, objects)| {
+            matches!(objects, Objects::All { filter, .. } if filter.reads_last_known_row())
+        })
+        .map(|(name, creatures)| (name, Governed::StationsWith { creatures, by }))
+        .collect()
+}

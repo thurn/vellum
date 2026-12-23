@@ -4,7 +4,7 @@
 //! Implements: CR 700.5
 
 use vellum_card::mana::devotion_symbols;
-use vellum_card::{Amount, Colors, CounterKind, Objects, Players};
+use vellum_card::{Amount, Colors, CostAction, CounterKind, Objects, Players};
 use vellum_kernel::Number as _;
 
 use crate::bitboard::Bitboard;
@@ -282,6 +282,12 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Power(Objects::Sacrificed) => self.registers.sacrificed.power,
             Amount::Toughness(Objects::Sacrificed) => self.registers.sacrificed.toughness,
             Amount::ManaValue(Objects::Sacrificed) => self.registers.sacrificed.mana_value,
+            // See CR 702.184c: a creature may station with its toughness instead.
+            Amount::Power(tapped @ Objects::Paid(CostAction::Tap))
+                if self.stations_with_toughness() =>
+            {
+                self.value(Amount::Toughness(tapped))?
+            }
             // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the object’s
             // last known information." What a cost took and has since left, as a sacrificed
             // creature, is read from the row kept as it left.
@@ -437,6 +443,26 @@ impl<L: Layout> Scene<'_, L> {
         self.s
             .last_known(object)
             .map_or(0, |row| color_count(row.derived.colors))
+    }
+
+    /// Whether this is a station ability whose cost tapped a creature that stations with its
+    /// toughness ([`crate::continuous::rule_change::stations_with_toughness`]). Enlist reads the
+    /// creature its cost tapped too, and no rule changes that.
+    fn stations_with_toughness(&self) -> bool {
+        self.paid_object().is_some_and(|creature| {
+            crate::continuous::rule_change::stations_with_toughness(self.s, self.t, creature)
+        }) && self.is_station()
+    }
+
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the resolving ability from the face that prints it"
+    )]
+    fn is_station(&self) -> bool {
+        let of = &self.subject.of;
+        of.ability
+            .of_face(self.t.def(of.card).face(of.face))
+            .is_station()
     }
 
     /// Whether the ability's cost took an object that has since left its zone (see CR 400.7).

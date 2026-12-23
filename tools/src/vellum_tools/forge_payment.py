@@ -428,7 +428,12 @@ def taps(
     else:
         production = made_for_taps([name for _, name in found], mana)
     payments = [
-        (tap, name, made, cards.priced_made_text(name, made))
+        (
+            tap,
+            name,
+            made,
+            cards.priced_made_text(name, made, paid=tap in recorded_prices),
+        )
         for (tap, name), made in zip(found, production, strict=True)
     ]
     ordered = priced_activation or any(selector for _, _, _, selector in payments)

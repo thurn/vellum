@@ -1,0 +1,76 @@
+//! The filters a permanent's last known information can answer.
+
+use super::{Filter, Stat, StatValue};
+use crate::Players;
+
+impl Filter {
+    /// Whether the last known information of a permanent that left the battlefield answers this
+    /// filter ([CR 608.2h]): its card types, its controller, whether it was a token, and its
+    /// power and toughness, compared with a printed number or each other. A rule change that is
+    /// asked of a creature that may have left ([`crate::Governed::StationsWith`]) reads no other.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    pub const fn reads_last_known_row(&self) -> bool {
+        match self {
+            Filter::Any
+            | Filter::Types(_)
+            | Filter::Token
+            | Filter::Whose(Players::You | Players::EachOpponent | Players::EachPlayer)
+            | Filter::Stat {
+                stat: Stat::Power | Stat::Toughness,
+                value: StatValue::Number(_) | StatValue::OwnPower,
+                ..
+            } => true,
+            Filter::Not(filter) => filter.reads_last_known_row(),
+            Filter::All(filters) | Filter::AnyOf(filters) => {
+                let mut i = 0;
+                while i < filters.len() {
+                    if !filters[i].reads_last_known_row() {
+                        return false;
+                    }
+                    i += 1;
+                }
+                true
+            }
+            Filter::AttachedTo(_)
+            | Filter::AttackedThisTurn
+            | Filter::Attacking
+            | Filter::Blocked
+            | Filter::Blocking
+            | Filter::Chosen(_)
+            | Filter::ColorWords(_)
+            | Filter::Colored
+            | Filter::Colorless
+            | Filter::Commander
+            | Filter::DealtDamageThisTurn
+            | Filter::Enchanted { .. }
+            | Filter::EnteredThisTurn
+            | Filter::Equipped
+            | Filter::FaceDown
+            | Filter::GreatestOfController(_)
+            | Filter::InZone(_)
+            | Filter::Keywords(_)
+            | Filter::ManaCostIs(_)
+            | Filter::Modified
+            | Filter::Multicolored
+            | Filter::Named(_)
+            | Filter::OneOf(_)
+            | Filter::Owned(_)
+            | Filter::Renowned
+            | Filter::RingBearer(_)
+            | Filter::Saddled
+            | Filter::SameNameAs(_)
+            | Filter::SharesColorWithThis
+            | Filter::SharesCreatureTypeWithThis
+            | Filter::Stat { .. }
+            | Filter::SubtypeWord(_)
+            | Filter::Supertypes(_)
+            | Filter::Tapped
+            | Filter::Targets { .. }
+            | Filter::Unblocked
+            | Filter::Unpaired
+            | Filter::Whose(_)
+            | Filter::WithCounter(_) => false,
+        }
+    }
+}

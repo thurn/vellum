@@ -65,6 +65,7 @@ pub mod roles;
 pub mod rulings;
 pub mod shared;
 pub mod standing_rules;
+pub mod station;
 pub mod tallies;
 pub mod target_words;
 pub mod targets_filter;
@@ -155,6 +156,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     rulings::BY_CARD,
     shared::BY_CARD,
     standing_rules::BY_CARD,
+    station::BY_CARD,
     tallies::BY_CARD,
     target_words::BY_CARD,
     turn_history::BY_CARD,

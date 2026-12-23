@@ -448,9 +448,9 @@ impl<L: Layout> State<L> {
     }
 }
 
-/// The bit of the kind of spell with this number in [`Count::SpellKindsCast`], for the numbers a
-/// count can hold: 0 to 62.
-fn spell_kind_bit(number: usize) -> Option<i64> {
+/// The bit of the kind with this number in [`Count::SpellKindsCast`] or
+/// [`Count::AttackerKinds`], for the numbers a count can hold: 0 to 62.
+fn kind_bit(number: usize) -> Option<i64> {
     (number < 63).then(|| 1 << number)
 }
 
@@ -611,26 +611,54 @@ impl<L: Layout> State<L> {
         player: Seat,
         slot: L::Slot,
     ) -> Result<(), Full> {
-        if t.tallies().cast_filters().is_empty() {
+        let filters = t.tallies().cast_filters();
+        if filters.is_empty() {
             return Ok(());
         }
-        self.note_kinds_of(t, player, slot)
+        self.note_kinds_of(t, Count::SpellKindsCast, filters, player, slot)
     }
 
+    /// Notes which of the kinds of attacker a card of the game asks about
+    /// ([`Tallies::attack_filters`]) the creature in `slot` is, as `player` declares it (see CR
+    /// 508.1k). In a game whose cards ask about none it writes nothing, at the cost of one load
+    /// of the table. [`Full`] if a kind's number is past the bits of [`Layout::Count`].
+    #[inline]
+    pub fn note_attacker_kinds(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<(), Full> {
+        let filters = t.tallies().attack_filters();
+        if filters.is_empty() {
+            return Ok(());
+        }
+        self.note_kinds_of(t, Count::AttackerKinds, filters, player, slot)
+    }
+
+    /// Adds to `player`'s `count`, a set of one bit for each of `filters`, the bits of those
+    /// that accept the object in `slot`.
     #[cold]
     #[inline(never)]
-    fn note_kinds_of(&mut self, t: &GameTable, player: Seat, slot: L::Slot) -> Result<(), Full> {
-        let before = (self.counted(t, Count::SpellKindsCast, Span::ThisTurn, player)).to_i64();
+    fn note_kinds_of(
+        &mut self,
+        t: &GameTable,
+        count: Count,
+        filters: &[&Filter],
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<(), Full> {
+        let before = (self.counted(t, count, Span::ThisTurn, player)).to_i64();
         let mut noted = before;
-        for (number, filter) in t.tallies().cast_filters().iter().enumerate() {
+        for (number, filter) in filters.iter().enumerate() {
             if filter.matches(self, t, slot, player, &Words::NONE) {
-                noted |= spell_kind_bit(number).ok_or(Full::here())?;
+                noted |= kind_bit(number).ok_or(Full::here())?;
             }
         }
         if noted != before {
             // The new bits alone are added, so none carries into another.
             let new = L::Count::try_from_i64(noted - before).ok_or(Full::here())?;
-            self.count_by(t, Count::SpellKindsCast, player, new)?;
+            self.count_by(t, count, player, new)?;
         }
         Ok(())
     }
@@ -638,11 +666,41 @@ impl<L: Layout> State<L> {
     /// Whether `player` cast a spell this turn that `filter` accepted as it became cast, for a
     /// filter some card of the game asks about ([`Tallies::cast_filters`]).
     pub fn cast_spell_kind(&self, t: &GameTable, filter: &Filter, player: Seat) -> bool {
-        let cast = (self.counted(t, Count::SpellKindsCast, Span::ThisTurn, player)).to_i64();
-        (t.tallies().cast_filters().iter())
+        self.noted_kind(
+            t,
+            Count::SpellKindsCast,
+            t.tallies().cast_filters(),
+            filter,
+            player,
+        )
+    }
+
+    /// Whether `player` declared an attacker this turn that `filter` accepted as it was
+    /// declared, for a filter some card of the game asks about ([`Tallies::attack_filters`]).
+    pub fn attacked_with_kind(&self, t: &GameTable, filter: &Filter, player: Seat) -> bool {
+        self.noted_kind(
+            t,
+            Count::AttackerKinds,
+            t.tallies().attack_filters(),
+            filter,
+            player,
+        )
+    }
+
+    /// Whether `player`'s `count`, a set of one bit for each of `filters`, has `filter`'s.
+    fn noted_kind(
+        &self,
+        t: &GameTable,
+        count: Count,
+        filters: &[&Filter],
+        filter: &Filter,
+        player: Seat,
+    ) -> bool {
+        let noted = (self.counted(t, count, Span::ThisTurn, player)).to_i64();
+        (filters.iter())
             .position(|&asked| asked == filter)
-            .and_then(spell_kind_bit)
-            .is_some_and(|bit| cast & bit != 0)
+            .and_then(kind_bit)
+            .is_some_and(|bit| noted & bit != 0)
     }
 
     /// The colors of the spells `player` cast this turn. None, in a game without

@@ -175,6 +175,15 @@ pub fn is_tap_with_mana_price(a: &Ability) -> bool {
             || (a.cost().does(CostAction::Tap) && has_self_sacrifice_parts(a)))
 }
 
+/// Whether the mana solver reads `a` from the abilities a permanent has when a continuous effect
+/// grants it, apart from a plain {T} ability ([`is_simple`]): a mana price with {T}
+/// ([`is_tap_with_mana_price`]), as a station symbol gives "{G}, {T}: Add {G} for each creature
+/// you control." Its mana is unrestricted, and it does nothing more than add it: a restriction
+/// and a further instruction are found through the card that prints the ability.
+pub fn is_granted_with_mana_price(a: &Ability) -> bool {
+    is_tap_with_mana_price(a) && a.spend().is_none() && a.after_mana().is_empty()
+}
+
 /// Whether a mana ability's whole cost is a fixed mana price, with a limit on how often it is
 /// activated, as "{1}: Add one mana of any color. Activate only once each turn." says. Its
 /// source need not be untapped, nor free of summoning sickness, which only {T} and {Q} ask

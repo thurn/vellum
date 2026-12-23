@@ -230,7 +230,9 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         Filter::Whose(_) | Filter::RingBearer(_) => Characteristics::CONTROLLER,
         // The card table refuses it in a layer effect ([`passes`]), but these filters would read power or toughness.
         Filter::Stat { stat, value, .. } => {
-            if stat == Stat::ManaValue && value != StatValue::SourcePower {
+            if stat == Stat::ManaValue
+                && !matches!(value, StatValue::SourcePower | StatValue::OwnPower)
+            {
                 Characteristics::NONE
             } else {
                 Characteristics::PT

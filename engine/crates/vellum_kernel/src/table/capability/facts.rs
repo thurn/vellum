@@ -315,15 +315,24 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 }
 
 /// The filters of the spells the cards of `defs` ask whether a player cast this turn
-/// ([`Condition::CastSpellThisTurn`]), each once, in the order the cards name them.
-pub(in crate::table) fn cast_filters(defs: &[&CardDef]) -> Vec<&'static Filter> {
-    let mut filters = Vec::new();
+/// ([`Condition::CastSpellThisTurn`]) and those of the attackers they ask whether a player
+/// declared ([`Condition::AttackedWith`]), each once, in the order the cards name them.
+pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> [Vec<&'static Filter>; 2] {
+    let mut filters = [Vec::new(), Vec::new()];
     for def in defs {
         def.walk(&mut |node| {
-            if let Node::Condition(&Condition::CastSpellThisTurn(_, filter)) = node
-                && !filters.contains(&filter)
-            {
-                filters.push(filter);
+            let (of, filter) = match node {
+                Node::Condition(&Condition::CastSpellThisTurn(_, filter)) => (0, filter),
+                Node::Condition(&Condition::AttackedWith(_, filter)) => (1, filter),
+                Node::Filter(_)
+                | Node::Amount(_)
+                | Node::Condition(_)
+                | Node::Objects(_)
+                | Node::Players(_)
+                | Node::PlacedCounter(_) => return,
+            };
+            if !filters[of].contains(&filter) {
+                filters[of].push(filter);
             }
         });
     }
@@ -331,7 +340,7 @@ pub(in crate::table) fn cast_filters(defs: &[&CardDef]) -> Vec<&'static Filter> 
 }
 
 /// A visitor that adds to `reads` each count and span a tally node reads, with the kinds of spell
-/// a condition asks about ([`Count::SpellKindsCast`]), skipping the tally of a comparison read
+/// and attacker a condition asks about ([`Count::SpellKindsCast`], [`Count::AttackerKinds`]), skipping the tally of a comparison read
 /// from its flag, and sets `seen` if any [`Amount::Tally`] is visited.
 fn tally_reader<'a>(
     reads: &'a mut Vec<(Count, Span)>,
@@ -350,6 +359,11 @@ fn tally_reader<'a>(
             flagged = Some(core::ptr::from_ref(left));
         } else if matches!(node, Node::Condition(Condition::CastSpellThisTurn(..))) {
             let read = (Count::SpellKindsCast, Span::ThisTurn);
+            if !reads.contains(&read) {
+                reads.push(read);
+            }
+        } else if let Node::Condition(Condition::AttackedWith(..)) = node {
+            let read = (Count::AttackerKinds, Span::ThisTurn);
             if !reads.contains(&read) {
                 reads.push(read);
             }

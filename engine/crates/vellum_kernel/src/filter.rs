@@ -275,16 +275,18 @@ fn copy_lacks_mana_cost<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -
 }
 
 /// The number a [`Filter::Stat`] compares with: its printed number, or else `x`, which the
-/// filter's reader evaluated for it (the spell's X, the source's power or an amount). A
+/// filter's reader evaluated for it (the spell's X, the source's power or an amount), or the
+/// tested object's own power, which `own_power` looks up. A
 /// negative number compares as one (see [CR 107.1b]): "If a calculation or comparison needs to
 /// use a negative value, it does so."
 ///
 /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
 #[inline]
-pub(super) const fn stat_value(value: StatValue, x: u32) -> i64 {
+pub(super) fn stat_value(value: StatValue, x: u32, own_power: impl FnOnce() -> i64) -> i64 {
     match value {
-        StatValue::Number(n) => n as i64,
-        StatValue::X | StatValue::SourcePower | StatValue::Amount(_) => x as i64,
+        StatValue::Number(n) => i64::from(n),
+        StatValue::OwnPower => own_power(),
+        StatValue::X | StatValue::SourcePower | StatValue::Amount(_) => i64::from(x),
     }
 }
 
@@ -388,7 +390,8 @@ fn matches_printed(
                 Stat::Power => i64::from(front.power.unwrap_or(0)),
                 Stat::Toughness => i64::from(front.toughness.unwrap_or(0)),
             };
-            cmp.holds_wide(have, stat_value(value, x))
+            let power = || i64::from(front.power.unwrap_or(0));
+            cmp.holds_wide(have, stat_value(value, x, power))
         }
         // A split card's mana cost is its two halves' together (see CR 709.4b), which is never
         // one cost of a list such as {0} and {1}, so only a card of one face is compared.

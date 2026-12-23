@@ -184,6 +184,14 @@ pub enum Condition {
     ///
     /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
     CastSpellThisTurn(Players, &'static Filter),
+    /// "If you attacked with a Spacecraft this turn" (Thaumaton Torpedo): at least one of the
+    /// named players declared as an attacker this turn a creature that the filter accepted as
+    /// it was declared, whatever happened to it afterwards. A creature put onto the battlefield
+    /// attacking never "attacked" for effects ([CR 508.4]). The filter is read for the player
+    /// who attacked and as the card prints it, without the asking object's text changes.
+    ///
+    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
+    AttackedWith(Players, &'static Filter),
     /// "If you win", and with [`Condition::Not`], "if you don't win" or "if you lose": the
     /// instruction before was a clash ([`crate::KeywordEffect::Clash`]) and the ability's
     /// controller won it ([CR 701.30d]): "A player wins a clash if that player revealed a card
@@ -295,7 +303,8 @@ impl Condition {
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::CastSpellOfColor(players, _)
-            | Condition::CastSpellThisTurn(players, _) => players.needs_a_resolution(),
+            | Condition::CastSpellThisTurn(players, _)
+            | Condition::AttackedWith(players, _) => players.needs_a_resolution(),
             Condition::Compare(left, _, right) => {
                 left.needs_a_resolution() || right.needs_a_resolution()
             }
@@ -356,7 +365,8 @@ impl Condition {
             | Condition::CompletedDungeon(players)
             | Condition::CompletedDungeonNamed(players, _)
             | Condition::CastSpellOfColor(players, _)
-            | Condition::CastSpellThisTurn(players, _) => players.names_paid(),
+            | Condition::CastSpellThisTurn(players, _)
+            | Condition::AttackedWith(players, _) => players.names_paid(),
             Condition::Compare(left, _, right) => left.names_paid() || right.names_paid(),
             Condition::Is(objects, _)
             | Condition::EnteredThisTurn(objects)
@@ -429,7 +439,8 @@ impl Condition {
                 | Condition::CompletedDungeon(_)
                 | Condition::CompletedDungeonNamed(..)
                 | Condition::CastSpellOfColor(..)
-                | Condition::CastSpellThisTurn(..) => false,
+                | Condition::CastSpellThisTurn(..)
+                | Condition::AttackedWith(..) => false,
             }
     }
 }

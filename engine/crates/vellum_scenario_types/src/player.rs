@@ -102,6 +102,12 @@ impl Player {
         Action::activate(self.0, card, ability)
     }
 
+    /// Activates the `k`th ability a continuous effect grants `card`, from 0, as a station symbol
+    /// gives its permanent one ([`Action::activate_granted`]).
+    pub const fn activates_granted(self, card: &'static str, k: u8) -> Action {
+        Action::activate_granted(self.0, card, k)
+    }
+
     /// Activates the ability at `index` of the card at `place` under the merged permanent
     /// `card` ([`Action::activate_merged`]).
     pub const fn activates_merged(self, card: &'static str, place: u8, index: u8) -> Action {

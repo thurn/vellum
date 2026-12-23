@@ -397,7 +397,8 @@ impl Ctx {
 /// How an object refers to itself (CR 201.5): an instant or sorcery and a legendary object
 /// by name, the latter by the part before its comma ("Adeline") or a planeswalker's
 /// subtype when it is their first name. Other permanents use "this" and a subtype such as
-/// Saga or Siege, their card type, or "this permanent" when they have several types.
+/// Saga or Siege, their card type, or "this permanent" when they have several types. A Planet
+/// is "this land": only the reminder text of station says "this Planet".
 fn self_reference(face: &Face, name: &str) -> String {
     if face.is_instant_or_sorcery() {
         return name.to_owned();
@@ -421,7 +422,6 @@ fn self_reference(face: &Face, name: &str) -> String {
         (Subtype::Equipment, "Equipment"),
         (Subtype::Vehicle, "Vehicle"),
         (Subtype::Spacecraft, "Spacecraft"),
-        (Subtype::Planet, "Planet"),
         (Subtype::Case, "Case"),
         (Subtype::Saga, "Saga"),
         (Subtype::Siege, "Siege"),
