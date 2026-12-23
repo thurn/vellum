@@ -563,12 +563,14 @@ impl Room {
             };
             let deck = vellum_cards::decks::named(key)?;
             decks.push(owned(deck.list));
-            sideboards.push(match deck.commander {
-                // A Commander game's sideboard is its commander alone (`start_commander`).
-                Some(commander) if self.format == COMMANDER_FORMAT => {
-                    vec![(1, commander.to_owned())]
-                }
-                _ => owned(deck.sideboard),
+            // A Commander game's sideboard is its commanders alone (`start_commander`).
+            let commander = self.format == COMMANDER_FORMAT && !deck.commanders.is_empty();
+            sideboards.push(if commander {
+                (deck.commanders.iter())
+                    .map(|&name| (1, name.to_owned()))
+                    .collect()
+            } else {
+                owned(deck.sideboard)
             });
         }
         Some((decks, sideboards))

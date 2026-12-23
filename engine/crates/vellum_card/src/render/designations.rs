@@ -23,6 +23,7 @@ impl Ctx {
             Designation::Valiant => format!("Valiant — {text}"),
             Designation::Battalion => format!("Battalion — {text}"),
             Designation::Heroic => format!("Heroic — {text}"),
+            Designation::Lieutenant => format!("Lieutenant — {text}"),
             Designation::Domain => format!("Domain — {text}"),
             Designation::Strive => format!("Strive — {text}"),
             Designation::MaxSpeed => format!("Max speed — {text}"),
@@ -132,6 +133,7 @@ impl Ctx {
             | Designation::Valiant
             | Designation::Battalion
             | Designation::Heroic
+            | Designation::Lieutenant
             | Designation::Domain
             | Designation::Strive
             | Designation::MaxSpeed

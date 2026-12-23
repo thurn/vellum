@@ -53,7 +53,7 @@ pub fn start_table(
     seed: u64,
 ) -> Result<StartGame, SessionError> {
     let deck = chosen_deck(deck, seed)?;
-    if deck.commander.is_some() {
+    if !deck.commanders.is_empty() {
         return Err(SessionError::Deck {
             reason: Msg::error_cause("a Commander deck plays only a Commander game".to_owned()),
         });
@@ -116,8 +116,8 @@ pub fn start_table(
 /// Builds the [`StartGame`] of a Commander game: the human in seat 0 playing `deck` (a key of a
 /// `vellum_protocol::DECKS` entry whose format is Commander) and `opponents` AI seats after
 /// them, playing the other Commander decks in the order `DECKS` lists them, starting over
-/// when there are more opponents than other decks. Each seat's commander is its one-card
-/// sideboard, which `ReplayFile::setup` seats in the command zone (a Commander game has no
+/// when there are more opponents than other decks. Each seat's commanders are its
+/// sideboard, which `ReplayFile::setup` puts into the command zone (a Commander game has no
 /// sideboard, CR 903.5f).
 ///
 /// # Errors
@@ -153,7 +153,9 @@ pub fn start_commander(
     let (mut decks, mut commanders) = (Vec::new(), Vec::new());
     for key in keys {
         let named = decks::named(key).ok_or_else(|| unknown_deck(key, false))?;
-        let commander = named.commander.ok_or_else(|| unknown_deck(key, false))?;
+        if named.commanders.is_empty() {
+            return Err(unknown_deck(key, false));
+        }
         decks.push(
             named
                 .list
@@ -161,7 +163,13 @@ pub fn start_commander(
                 .map(|&(count, name)| (count, name.to_owned()))
                 .collect(),
         );
-        commanders.push(vec![(1, commander.to_owned())]);
+        commanders.push(
+            named
+                .commanders
+                .iter()
+                .map(|&name| (1, name.to_owned()))
+                .collect(),
+        );
     }
     let seats = u8::try_from(seats).expect("the format seats at most six");
     Ok(StartGame {

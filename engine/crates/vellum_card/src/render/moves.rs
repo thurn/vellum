@@ -139,6 +139,13 @@ impl Ctx {
         else {
             return None;
         };
+        // "Put your commander into your hand from the command zone", as Command Beacon says
+        // ([`crate::phrases::PUT_YOUR_COMMANDER_INTO_YOUR_HAND`]).
+        if *among == crate::your_commander_in_command_zone()
+            && matches!(bounce, Effect::ReturnToHand(Objects::Those))
+        {
+            return Some("put your commander into your hand from the command zone".to_owned());
+        }
         let (among, other) = if let Objects::Other(inner) = *among {
             (*inner, true)
         } else {
@@ -240,10 +247,6 @@ impl Ctx {
                 return vec!["return the exiled cards to their owners' hands".to_owned()];
             }
             return vec!["return the exiled card to its owner's hand".to_owned()];
-        }
-        // "Put your commander into your hand from the command zone", as Command Beacon says.
-        if objects == crate::your_commander_in_command_zone() {
-            return vec!["put your commander into your hand from the command zone".to_owned()];
         }
         // A card of yours that was exiled is put into your hand, not returned: "Put the exiled
         // card into your hand if it wasn't cast this way."

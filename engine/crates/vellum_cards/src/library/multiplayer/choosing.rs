@@ -47,7 +47,7 @@ pub const CARPET_TARGETS: &[Scenario] = &[STOCKED
 /// The token copy chooses whom it attacks, whatever its original attacks.
 pub const RIDER_TOKEN_DEFENDER: &[Scenario] = &[STOCKED
     .titled("Flamerush Rider's token may attack a different opponent")
-    .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+    .interaction(&[ADELINE, URZA, REKI])
     .battlefield(P0, &[names::FLAMERUSH_RIDER, names::GRIZZLY_BEARS])
     .actions(&[
         advance_to(1, TurnStep::BeginningOfCombat),
@@ -123,7 +123,7 @@ const BRUTE: &str = names::THUNDER_BRUTE;
 /// had the chance to respond to the spell.
 pub const TRIBUTE_CHOICE: &[Scenario] = &[STOCKED
     .titled("the tribute opponent is chosen only as Thunder Brute resolves")
-    .interaction(&[ADELINE, URZA, REKI])
+    .interaction(&[ADELINE, URZA, REKI, BOLT])
     .hand(P0, &[BRUTE])
     .battlefield(P0, &[names::MOUNTAIN; 6])
     // P2 could respond with the Bolt, so they are asked while the spell is on the stack.
@@ -158,7 +158,7 @@ const BRUNA: &str = names::BRUNA_THE_FADING_LIGHT;
 /// the commander, may go to the command zone as it leaves.
 pub const MELDED_COMMANDER: &[Scenario] = &[STOCKED
     .titled("a melded commander leaves as two cards and only the commander may be saved")
-    .interaction(&[ADELINE, URZA, REKI, names::BRISELA_VOICE_OF_NIGHTMARES])
+    .interaction(&[BRUNA, URZA, REKI, names::BRISELA_VOICE_OF_NIGHTMARES])
     .at(1, P0, TurnStep::PostcombatMain)
     .command_zone(P0, &[])
     .commander(P0, GISELA)
@@ -182,7 +182,7 @@ const GUT: &str = names::GUT_TRUE_SOUL_ZEALOT;
 /// A commander that has lost all its abilities is still its owner's commander.
 pub const COMMANDER_WITHOUT_ABILITIES: &[Scenario] = &[STOCKED
     .titled("a commander that loses its abilities is still a commander")
-    .interaction(&[ADELINE, URZA, BOLT, names::HUMILITY])
+    .interaction(&[URZA, REKI, BOLT, names::HUMILITY])
     .command_zone(P0, &[])
     .commander(P0, GUT)
     .battlefield(P0, &[GUT])
@@ -227,4 +227,98 @@ pub const COMMANDER_COMPANION: &[Scenario] = &[STOCKED
         Resolve,
         Player(P0).controls(LURRUS, 1),
         Player(P0).life(41),
+    ])];
+
+const RAISED: &str = names::RAISED_BY_GIANTS;
+
+/// Gut and a Background lead one deck by "choose a Background" ([CR 702.124k]), and both start
+/// in the command zone. Each is taxed for its own casts alone ([CR 702.124d]): "When casting a
+/// commander with partner, ignore how many times your other commander has been cast". The
+/// casts cost 3, 6 and 5, so they tap exactly P0's fourteen lands.
+///
+/// [CR 702.124d]: https://yawgatog.com/resources/magic-rules/#R702124d
+/// [CR 702.124k]: https://yawgatog.com/resources/magic-rules/#R702124k
+pub const TWO_COMMANDERS: &[Scenario] = &[STOCKED
+    .titled("both commanders of a pair are cast and each pays only its own tax")
+    .interaction(&[RAISED, URZA, REKI, BOLT, names::TAIGA])
+    .command_zone(P0, &[GUT, RAISED])
+    .battlefield(P0, &[names::TAIGA; 14])
+    .battlefield(P1, &[names::MOUNTAIN])
+    .hand(P1, &[BOLT])
+    .actions(&[
+        Player(P0).has(Zone::Command, GUT, 1),
+        Player(P0).has(Zone::Command, RAISED, 1),
+        Player(P0).casts(GUT),
+        Resolve,
+        Player(P0).passes(),
+        Player(P1).casts(BOLT),
+        Player(P1).targets(GUT),
+        Player(P0).yes(),
+        Player(P0).casts(RAISED),
+        Resolve,
+        Player(P0).controls(RAISED, 1),
+        Player(P0).has(Zone::Command, GUT, 1),
+        Player(P0).casts(GUT),
+        Resolve,
+        Player(P0).pt(GUT, 10, 10),
+        Player(P0).tapped(names::TAIGA, 14),
+    ])];
+
+/// Command Tower makes the colors of both commanders ([CR 702.124c]): "A rule or effect that
+/// refers to your commander's color identity refers to the combined color identities of your
+/// two commanders." Gut is red and Raised by Giants is green.
+///
+/// [CR 702.124c]: https://yawgatog.com/resources/magic-rules/#R702124c
+pub const COMBINED_IDENTITY: &[Scenario] = &[
+    STOCKED
+        .titled("Command Tower makes the first commander's color")
+        .interaction(&[GUT, RAISED, URZA, REKI])
+        .command_zone(P0, &[GUT, RAISED])
+        .battlefield(P0, &[names::COMMAND_TOWER, names::FOREST, names::FOREST])
+        .actions(&[Player(P0).casts(GUT), Resolve, Player(P0).controls(GUT, 1)]),
+    STOCKED
+        .titled("Command Tower makes the second commander's color")
+        .interaction(&[GUT, RAISED, URZA, REKI])
+        .command_zone(P0, &[GUT, RAISED])
+        .battlefield(P0, &[names::MOUNTAIN; 5])
+        .permanents(P0, &[Permanent::new(names::COMMAND_TOWER)])
+        .actions(&[
+            Player(P0).casts(RAISED),
+            Resolve,
+            Player(P0).controls(RAISED, 1),
+        ]),
+];
+
+const ROGRAKH: &str = names::ROGRAKH_SON_OF_ROHGAHH;
+const TANA: &str = names::TANA_THE_BLOODSOWER;
+
+/// Two commanders with partner deal P1 24 combat damage together, and neither has dealt 21
+/// ([CR 702.124d]): "When determining whether a player has been dealt 21 or more combat damage
+/// by the same commander, consider damage from each of your two commanders separately".
+///
+/// [CR 702.124d]: https://yawgatog.com/resources/magic-rules/#R702124d
+pub const SEPARATE_DAMAGE: &[Scenario] = &[STOCKED
+    .titled("24 combat damage from two commanders together loses no game")
+    .interaction(&[TANA, URZA, REKI])
+    .command_zone(P0, &[])
+    .commander(P0, ROGRAKH)
+    .commander(P0, TANA)
+    .permanents(
+        P0,
+        &[
+            Permanent::new(ROGRAKH).counters(CounterKind::PlusOne, 12),
+            Permanent::new(TANA).counters(CounterKind::PlusOne, 10),
+        ],
+    )
+    .actions(&[
+        advance_to(1, TurnStep::BeginningOfCombat),
+        Player(P0).passes(),
+        Player(P0).attacks_with(ROGRAKH),
+        attacks(Player(P0), Player(P1)),
+        Player(P0).attacks_with(TANA),
+        attacks(Player(P0), Player(P1)),
+        advance_to(1, TurnStep::PostcombatMain),
+        Player(P1).life(16),
+        advance_to(2, TurnStep::PrecombatMain),
+        Player(P1).has_cards(Zone::Hand, 1),
     ])];

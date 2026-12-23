@@ -169,7 +169,7 @@ fn a_table_seats_as_many_as_its_format_allows() {
 }
 
 #[test]
-fn a_commander_table_holds_one_commander_per_seat_apart_from_its_library() {
+fn a_commander_table_holds_each_seats_commanders_apart_from_its_library() {
     let leader: &Decklist = &[(1, "Test Bear")];
     let decks = [DECK; 4];
     let t =
@@ -188,7 +188,7 @@ fn a_commander_table_holds_one_commander_per_seat_apart_from_its_library() {
     let refused = |format, commanders: &[&Decklist]| {
         GameTable::with_commanders(format, &CARDS, &decks, commanders, &[]).err()
     };
-    // A seat without its commander, a seat with two, and a commander in a format without them.
+    // A seat without its commander, a seat with three, and a commander in a format without them.
     assert_eq!(
         refused(Format::COMMANDER, &[leader; 3]),
         Some(TableError::Commander {
@@ -196,12 +196,12 @@ fn a_commander_table_holds_one_commander_per_seat_apart_from_its_library() {
             count: 0
         })
     );
-    let two: &Decklist = &[(2, "Test Bear")];
+    let three: &Decklist = &[(3, "Test Bear")];
     assert_eq!(
-        refused(Format::COMMANDER, &[leader, two]),
+        refused(Format::COMMANDER, &[leader, three]),
         Some(TableError::Commander {
             player: Seat::P1,
-            count: 2
+            count: 3
         })
     );
     assert_eq!(

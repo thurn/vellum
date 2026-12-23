@@ -362,8 +362,13 @@ impl<L: Layout> Runner<L> {
                 commander,
                 damage,
             } => {
-                let dealt = s
-                    .commanders_of(commander)
+                let commanders = s.commanders_of(commander);
+                if commanders.count() > 1 {
+                    return Err(format!(
+                        "{commander:?} has two commanders, whose damage counts separately"
+                    ));
+                }
+                let dealt = commanders
                     .sole()
                     .map_or(0, |slot| s.commander_damage(victim, slot));
                 (dealt.to_string(), damage.to_string())

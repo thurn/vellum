@@ -217,12 +217,12 @@ struct PlayerSetupDef {
     #[serde(skip_serializing_if = "Option::is_none")]
     companion: Option<&'static str>,
     library: &'static [&'static str],
-    /// In a Commander game, the player's commander, wherever it starts.
+    /// In a Commander game, the player's one or two commanders, wherever they start.
     #[serde(
-        getter = "PlayerSetup::commander_card",
-        skip_serializing_if = "Option::is_none"
+        getter = "PlayerSetup::commander_cards",
+        skip_serializing_if = "Vec::is_empty"
     )]
-    commander: Option<&'static str>,
+    commanders: Vec<&'static str>,
     /// The cards in the player's command zone at the start.
     #[serde(skip_serializing_if = "slice_is_empty")]
     command: &'static [&'static str],

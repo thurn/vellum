@@ -28,7 +28,7 @@ def player(*, command: tuple[str, ...] = (), life: int = 40) -> Json:
         "library": ["Plains"],
     }
     if command:
-        entry["commander"] = command[0]
+        entry["commanders"] = list(command)
         entry["command"] = list(command)
     return entry
 

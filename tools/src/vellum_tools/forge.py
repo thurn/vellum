@@ -152,10 +152,10 @@ def state_text(
             counters.append(f"{kind}={entry['count']}")
         if counters:
             lines.append(f"p{seat}counters={','.join(counters)}")
-        marker = CommanderMark(cast("str | None", player.get("commander")))
+        marker = CommanderMark(cast(list[str], player.get("commanders", [])))
         command = cast(list[str], player.get("command", []))
         if command:
-            # A commander that starts in the command zone is the one Forge's GameState marks.
+            # A commander that starts in the command zone is one Forge's GameState marks.
             printed = ";".join(marker.mark(cards.printed_name(n), n) for n in command)
             lines.append(f"p{seat}command={printed}")
         for zone in ("hand", "graveyard", "exile", "library"):

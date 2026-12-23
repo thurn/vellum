@@ -65,8 +65,8 @@ pub enum TableError {
     /// A game of `count` seats, which its format does not allow ([`Format::seats`]), or a
     /// sideboard or commander for a seat that has no deck.
     Seats { count: usize },
-    /// A seat's commander list holds `count` cards: in a Commander game it must hold one, and
-    /// in a format without commanders ([`crate::format::DeckRole::Commander`]) none.
+    /// A seat's commander list holds `count` cards: in a Commander game it must hold one or
+    /// two ([`crate::command_zone::COMMANDERS`]), and in a format without commanders ([`crate::format::DeckRole::Commander`]) none.
     Commander { player: Seat, count: usize },
     /// A Commander seat's companion list holds a card without a companion ability: it would be
     /// a sideboard, which Commander games do not use (see CR 903.5f).

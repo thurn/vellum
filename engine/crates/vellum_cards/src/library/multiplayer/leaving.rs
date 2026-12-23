@@ -28,7 +28,7 @@ const fn keeps(player: Seat) -> Action {
 
 /// P0's Palace Jailer, about to be cast to make P0 the monarch and exile P1's Grizzly Bears.
 const JAILED: Scenario = STOCKED
-    .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+    .interaction(&[ADELINE, URZA, REKI])
     .hand(P0, &[names::PALACE_JAILER])
     .battlefield(P0, &[names::PLAINS; 4])
     .battlefield(P1, &[names::GRIZZLY_BEARS])
@@ -155,7 +155,7 @@ pub const FORTH_MONARCH_LEAVES: &[Scenario] = &[
 /// their turn.
 pub const FORTH_LETHAL: &[Scenario] = &[POD
     .titled("lethal combat damage to the monarch still crowns the attacking player")
-    .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+    .interaction(&[ADELINE, URZA, REKI])
     .at(2, P1, TurnStep::PrecombatMain)
     .life(P1, 2)
     .library(P0, &[names::PLAINS; 8])
@@ -187,7 +187,7 @@ pub const FORTH_LETHAL: &[Scenario] = &[POD
 /// Brutal Cathar's owner leaving takes the Cathar with them, so the exiled creature returns.
 pub const CATHAR_OWNER_LEAVES: &[Scenario] = &[STOCKED
     .titled("Brutal Cathar's owner leaving returns the exiled creature")
-    .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+    .interaction(&[ADELINE, URZA, REKI])
     .hand(P0, &[names::BRUTAL_CATHAR])
     .battlefield(P0, &[names::PLAINS; 3])
     .battlefield(P1, &[names::GRIZZLY_BEARS])
@@ -206,7 +206,7 @@ pub const CATHAR_OWNER_LEAVES: &[Scenario] = &[STOCKED
 /// exiled, since it is not theirs to take.
 pub const REANIMATE_LEAVES: &[Scenario] = &[STOCKED
     .titled("a reanimated creature is exiled when its controller leaves")
-    .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+    .interaction(&[ADELINE, URZA, REKI])
     .hand(P0, &[names::REANIMATE])
     .battlefield(P0, &[names::SWAMP])
     .graveyard(P1, &[names::GRIZZLY_BEARS])
@@ -221,7 +221,7 @@ pub const REANIMATE_LEAVES: &[Scenario] = &[STOCKED
 
 pub const ELDEST_REBORN_LEAVES: &[Scenario] = &[STOCKED
     .titled("The Eldest Reborn's creature is exiled when its controller leaves")
-    .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+    .interaction(&[ADELINE, URZA, REKI])
     .at(4, P0, TurnStep::Upkeep)
     .permanents(
         P0,
@@ -326,7 +326,7 @@ const SIEGE: &str = names::INVASION_OF_ZENDIKAR;
 /// protects it, and may block for it.
 pub const PROTECTOR_LEAVES: &[Scenario] = &[STOCKED
     .titled("a battle whose protector leaves gets a new one once no creature attacks it")
-    .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+    .interaction(&[ADELINE, URZA, REKI, names::WHITE_KNIGHT])
     .permanents(
         P0,
         &[Permanent::new(SIEGE).counters(CounterKind::Defense, 3)],
@@ -413,7 +413,7 @@ pub const ENCORE_AFTER_A_LEAVER: &[Scenario] = &[STOCKED
 /// the thief leaves, until the untap step after the thief's turn would have begun.
 pub const PHASED_OUT_THIEF_LEAVES: &[Scenario] = &[STOCKED
     .titled("a stolen creature stays phased out until its departed thief's turn has passed")
-    .interaction(&[ADELINE, URZA, REKI, names::GRIZZLY_BEARS])
+    .interaction(&[ADELINE, URZA, REKI, names::CONTROL_MAGIC])
     .hand(P0, &[names::CONTROL_MAGIC, names::TEFERIS_PROTECTION])
     .battlefield(
         P0,

@@ -405,7 +405,7 @@ pub fn setup_source(scenario: &Scenario) -> String {
         if let Some(card) = player.companion {
             let _ = writeln!(text, "    .companion(P{p}, {card:?})");
         }
-        if let Some(card) = player.commander {
+        for card in player.commanders.into_iter().flatten() {
             let _ = writeln!(text, "    .commander(P{p}, {card:?})");
         }
         if !player.command.is_empty() {

@@ -40,6 +40,7 @@ pub(crate) fn available<L: Layout>(s: &State<L>, slot: L::Slot, ability: &Abilit
         | Designation::Valiant
         | Designation::Battalion
         | Designation::Heroic
+        | Designation::Lieutenant
         | Designation::Domain
         | Designation::Strive
         | Designation::Imprint
@@ -140,6 +141,7 @@ pub fn resolve<L: Layout>(
         | Designation::Valiant
         | Designation::Battalion
         | Designation::Heroic
+        | Designation::Lieutenant
         | Designation::Domain
         | Designation::Strive
         | Designation::Imprint

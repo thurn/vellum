@@ -126,7 +126,7 @@ fn a_commander_scenario_dumps_its_format_seats_and_command_zones() {
     let players = setup["players"].as_array().unwrap();
     assert_eq!(players.len(), 4);
     for player in players {
-        assert_eq!(player["commander"], C);
+        assert_eq!(player["commanders"], serde_json::json!([C]));
         assert_eq!(player["command"], serde_json::json!([C]));
     }
     assert_eq!(players[1]["life"], 33);

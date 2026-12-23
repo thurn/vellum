@@ -1791,5 +1791,23 @@
     "card": "Jasmine Dragon Tea Shop",
     "scenario": "generated 8: spend restricted White mana on the battlefield",
     "gap": "The scenario ends with Hada Freeblade on the stack. XMage goes on to resolve it and asks whether to put a +1/+1 counter on it as its trigger resolves (\"Missing CHOICE def\"), after the last answer the exporter has from Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Command Beacon",
+    "scenario": "the owner of two commanders chooses which one Command Beacon takes",
+    "gap": "XMage asks which of the two commanders to return as a yes/no question about the first of a set in no fixed order, so the exporter cannot say which answer names the card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Command Tower",
+    "scenario": "Command Tower makes the first commander's color",
+    "gap": "XMage asks which color Command Tower adds when two commanders have different colors. The exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Command Tower",
+    "scenario": "Command Tower makes the second commander's color",
+    "gap": "XMage asks which color Command Tower adds when two commanders have different colors. The exporter has no answer to this extra choice."
   }
 ]

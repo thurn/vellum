@@ -7,7 +7,7 @@ fn deck_of(commander: &str, rest: &[(u8, &str)]) -> Result<(), Vec<String>> {
     let mut list = rest.to_vec();
     list.push((99 - others, names::PLAINS));
     validate_commander(&Deck {
-        commander,
+        commanders: &[commander],
         list: &list,
         companion: None,
     })
@@ -32,7 +32,7 @@ fn a_companion_stands_outside_the_100_in_the_commanders_colors() {
     let list = [(99, names::PLAINS)];
     let with = |companion| {
         validate_commander(&Deck {
-            commander: names::ADELINE_RESPLENDENT_CATHAR,
+            commanders: &[names::ADELINE_RESPLENDENT_CATHAR],
             list: &list,
             companion: Some(companion),
         })
@@ -45,7 +45,7 @@ fn a_companion_stands_outside_the_100_in_the_commanders_colors() {
 fn too_few_cards_break_903_5a() {
     let list = [(10, names::PLAINS)];
     let deck = Deck {
-        commander: names::ADELINE_RESPLENDENT_CATHAR,
+        commanders: &[names::ADELINE_RESPLENDENT_CATHAR],
         list: &list,
         companion: None,
     };
@@ -89,7 +89,7 @@ fn a_card_that_says_it_can_be_your_commander_leads_a_deck() {
     // CR 903.3a. Teferi is a blue planeswalker, so the rest of the deck is Islands.
     let list = [(99, names::ISLAND)];
     let deck = Deck {
-        commander: names::TEFERI_TEMPORAL_ARCHMAGE,
+        commanders: &[names::TEFERI_TEMPORAL_ARCHMAGE],
         list: &list,
         companion: None,
     };
@@ -109,11 +109,8 @@ fn every_commander_deck_is_legal() {
         let Some(named) = crate::decks::named(key) else {
             continue;
         };
-        let commander = named
-            .commander
-            .expect("a Commander deck names its commander");
         let deck = Deck {
-            commander,
+            commanders: named.commanders,
             list: named.list,
             companion: None,
         };
@@ -126,7 +123,7 @@ fn a_planeswalker_that_is_a_creature_off_the_battlefield_leads_a_deck() {
     // Grist is a 1/1 Insect creature while it is in the deck.
     let list = [(99, names::SWAMP)];
     let deck = Deck {
-        commander: names::GRIST_THE_HUNGER_TIDE,
+        commanders: &[names::GRIST_THE_HUNGER_TIDE],
         list: &list,
         companion: None,
     };
@@ -149,7 +146,7 @@ fn both_faces_count_toward_color_identity() {
     // Tamiyo's front face is blue, and its back face is blue and green.
     let list = [(1, names::TAMIYO_INQUISITIVE_STUDENT), (98, names::ISLAND)];
     let deck = Deck {
-        commander: names::TEFERI_TEMPORAL_ARCHMAGE,
+        commanders: &[names::TEFERI_TEMPORAL_ARCHMAGE],
         list: &list,
         companion: None,
     };
@@ -165,4 +162,82 @@ fn both_faces_count_toward_color_identity() {
         rules(deck_of(names::ADELINE_RESPLENDENT_CATHAR, &gwen)),
         ["903.5c"]
     );
+}
+
+/// The rules a deck led by `commanders` breaks, whose other cards are `others` basic lands
+/// named `basic`.
+fn led_by(commanders: &[&str], others: u8, basic: &str) -> Vec<String> {
+    let result = validate_commander(&Deck {
+        commanders,
+        list: &[(others, basic)],
+        companion: None,
+    });
+    result.map_or_else(|errors| rules(Err(errors)), |()| Vec::new())
+}
+
+const NONE: [&str; 0] = [];
+
+#[test]
+fn each_partner_ability_pairs_its_own_cards() {
+    let pairs = [
+        ("Ravos, Soultender", "Tana, the Bloodsower"),
+        ("Pir, Imaginative Rascal", "Toothy, Imaginary Friend"),
+        ("Gut, True Soul Zealot", "Raised by Giants"),
+        // Both cards are red.
+        ("Gut, True Soul Zealot", "Guild Artisan"),
+        ("Clara Oswald", "The Eighth Doctor"),
+        ("Abby, Merciless Soldier", "Ellie, Brick Master"),
+        ("Will the Wise", "Eleven, the Mage"),
+    ];
+    for (a, b) in pairs {
+        assert_eq!(led_by(&[a, b], 98, "Wastes"), NONE, "{a} and {b}");
+        assert_eq!(led_by(&[b, a], 98, "Wastes"), NONE, "{b} and {a}");
+    }
+}
+
+#[test]
+fn different_partner_abilities_do_not_combine() {
+    let pairs = [
+        // Partner beside partner with, choose a Background, or no partner ability.
+        ("Ravos, Soultender", "Pir, Imaginative Rascal"),
+        ("Ravos, Soultender", "Gut, True Soul Zealot"),
+        ("Ravos, Soultender", "Griselbrand"),
+        // Partner with another card's name.
+        ("Pir, Imaginative Rascal", "Amy Pond"),
+        // Two different "partner—[text]" abilities.
+        ("Abby, Merciless Soldier", "Will the Wise"),
+        // A Doctor's companion beside another one.
+        ("Clara Oswald", "Amy Pond"),
+        ("Gut, True Soul Zealot", "Ganax, Astral Hunter"),
+    ];
+    for (a, b) in pairs {
+        assert_eq!(led_by(&[a, b], 98, "Wastes"), ["702.124"], "{a} and {b}");
+    }
+}
+
+#[test]
+fn a_background_leads_only_beside_choose_a_background() {
+    assert_eq!(led_by(&["Raised by Giants"], 99, "Wastes"), ["903.3"]);
+    assert_eq!(
+        led_by(&["Ravos, Soultender", "Raised by Giants"], 98, "Wastes"),
+        ["903.3", "702.124"]
+    );
+}
+
+#[test]
+fn two_commanders_leave_room_for_98_cards_of_their_combined_colors() {
+    let pair = ["Gut, True Soul Zealot", "Raised by Giants"];
+    assert_eq!(led_by(&pair, 98, "Mountain"), NONE);
+    assert_eq!(led_by(&pair, 98, "Forest"), NONE);
+    assert_eq!(led_by(&pair, 98, "Island"), ["903.5c", "903.5d"]);
+    assert_eq!(led_by(&pair, 99, "Forest"), ["903.5a"]);
+}
+
+#[test]
+fn a_deck_has_one_or_two_different_commanders() {
+    let ravos = "Ravos, Soultender";
+    assert_eq!(led_by(&[], 100, "Wastes"), ["903.3"]);
+    assert_eq!(led_by(&[ravos, ravos], 98, "Wastes"), ["903.5b"]);
+    let three = [ravos, "Tana, the Bloodsower", "Ishai, Ojutai Dragonspeaker"];
+    assert_eq!(led_by(&three, 97, "Wastes"), ["702.124g"]);
 }

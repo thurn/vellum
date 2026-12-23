@@ -1,6 +1,7 @@
 //! The keywords that let a card be one of two commanders ([CR 702.124]): partner, partner with,
 //! choose a Background, Doctor's companion and friends forever. They work before a Commander
-//! game begins, so in a game of two players with 60-card decks they do nothing.
+//! game begins, where `vellum_card_names::decks::validate_commander` reads them from the Oracle
+//! text, so once a game is dealt they do nothing.
 //!
 //! [CR 702.124]: https://yawgatog.com/resources/magic-rules/#R702124
 
@@ -50,8 +51,8 @@ pub enum CommanderKeyword {
 impl Ability {
     /// A keyword that lets a card be one of two commanders ([CR 702.124a]): "Partner abilities
     /// are keyword abilities that modify the rules for deck construction in the Commander
-    /// variant". The ability works in no zone: Vellum plays games of two players with 60-card
-    /// decks and no commanders, where the rules never read it. A face lists it where Oracle
+    /// variant (see rule 903), and they function before the game begins." The ability works in no
+    /// zone, so the rules of a game never read it. A face lists it where Oracle
     /// prints the keyword. Gut, True Soul Zealot and Abdel Adrian, Gorion's Ward have
     /// choose a Background.
     ///

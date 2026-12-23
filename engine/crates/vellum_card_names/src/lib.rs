@@ -33,9 +33,10 @@ pub mod decks {
         pub shared: bool,
         /// The sideboard each player starts with.
         pub sideboard: &'static [(u8, &'static str)],
-        /// The commander that leads the deck in a Commander game (`Format::COMMANDER`), which is
-        /// no card of `list`; `None` for a deck of another format.
-        pub commander: Option<&'static str>,
+        /// The commander that leads the deck in a Commander game (`Format::COMMANDER`), or the
+        /// two that a partner ability pairs, which are no cards of `list`; empty for a deck of
+        /// another format.
+        pub commanders: &'static [&'static str],
     }
 
     /// Looks up a deck by its start request key.
@@ -46,79 +47,79 @@ pub mod decks {
                 list: DIMIR_HOGAAK,
                 shared: false,
                 sideboard: DIMIR_HOGAAK_SIDEBOARD,
-                commander: None,
+                commanders: &[],
             }),
             "legacy-omni-aluren" => Some(NamedDeck {
                 list: LEGACY_OMNI_ALUREN,
                 shared: false,
                 sideboard: LEGACY_OMNI_ALUREN_SIDEBOARD,
-                commander: None,
+                commanders: &[],
             }),
             "legacy-jeskai-control" => Some(NamedDeck {
                 list: LEGACY_JESKAI_CONTROL,
                 shared: false,
                 sideboard: LEGACY_JESKAI_CONTROL_SIDEBOARD,
-                commander: None,
+                commanders: &[],
             }),
             "legacy-deadguy-ale" => Some(NamedDeck {
                 list: DEADGUY_ALE,
                 shared: false,
                 sideboard: DEADGUY_ALE_SIDEBOARD,
-                commander: None,
+                commanders: &[],
             }),
             "legacy-eldrazi-aggro" => Some(NamedDeck {
                 list: ELDRAZI_AGGRO,
                 shared: false,
                 sideboard: ELDRAZI_AGGRO_SIDEBOARD,
-                commander: None,
+                commanders: &[],
             }),
             "legacy-lands" => Some(NamedDeck {
                 list: LEGACY_LANDS,
                 shared: false,
                 sideboard: LEGACY_LANDS_SIDEBOARD,
-                commander: None,
+                commanders: &[],
             }),
             "legacy-badgermole-elves" => Some(NamedDeck {
                 list: LEGACY_BADGERMOLE_ELVES,
                 shared: false,
                 sideboard: LEGACY_BADGERMOLE_ELVES_SIDEBOARD,
-                commander: None,
+                commanders: &[],
             }),
             "legacy-doomsday" => Some(NamedDeck {
                 list: LEGACY_DOOMSDAY,
                 shared: false,
                 sideboard: LEGACY_DOOMSDAY_SIDEBOARD,
-                commander: None,
+                commanders: &[],
             }),
             "forgetful-fish" => Some(NamedDeck {
                 list: FORGETFUL_FISH,
                 shared: true,
                 sideboard: &[],
-                commander: None,
+                commanders: &[],
             }),
             "commander-adeline" => Some(NamedDeck {
                 list: COMMANDER_ADELINE,
                 shared: false,
                 sideboard: &[],
-                commander: Some(names::ADELINE_RESPLENDENT_CATHAR),
+                commanders: &[names::ADELINE_RESPLENDENT_CATHAR],
             }),
             "commander-urza" => Some(NamedDeck {
                 list: COMMANDER_URZA,
                 shared: false,
                 sideboard: &[],
-                commander: Some(names::URZA_LORD_HIGH_ARTIFICER),
+                commanders: &[names::URZA_LORD_HIGH_ARTIFICER],
             }),
             "commander-reki" => Some(NamedDeck {
                 list: COMMANDER_REKI,
                 shared: false,
                 sideboard: &[],
-                commander: Some(names::REKI_THE_HISTORY_OF_KAMIGAWA),
+                commanders: &[names::REKI_THE_HISTORY_OF_KAMIGAWA],
             }),
             "commander-griselbrand" => Some(NamedDeck {
                 list: COMMANDER_GRISELBRAND,
                 shared: false,
                 sideboard: &[],
-                commander: Some(names::GRISELBRAND),
+                commanders: &[names::GRISELBRAND],
             }),
             _ => None,
         }
@@ -566,9 +567,8 @@ mod tests {
     fn the_commander_test_decks_are_legal() {
         for &key in COMMANDER_DECKS {
             let deck = named(key).unwrap();
-            let commander = deck.commander.expect(key);
             let result = validate_commander(&Deck {
-                commander,
+                commanders: deck.commanders,
                 list: deck.list,
                 companion: None,
             });

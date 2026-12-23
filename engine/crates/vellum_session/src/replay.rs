@@ -394,17 +394,29 @@ impl ReplayFile {
         let sideboards = lists(&self.sideboards)?;
         let format = self.format;
         let built = if format == Format::COMMANDER {
-            // A Commander game's sideboard lists hold each seat's commander first (CR 903.3),
-            // and then its companion if it has one (CR 702.139a).
+            // A Commander game's sideboard lists hold each seat's one or two commanders first (CR
+            // 903.3), and then its companion if it has one (CR 702.139a). No card that a partner
+            // ability allows as the second commander has a companion ability.
+            let companion = |&(_, name): &(u8, &'static str)| {
+                cards.get(name).is_some_and(|def| {
+                    let abilities = def.front().abilities;
+                    abilities.iter().any(|a| a.companion_condition().is_some())
+                })
+            };
             let (commanders, companions): (Vec<_>, Vec<_>) = sideboards
                 .iter()
-                .map(|list| list.split_at(list.len().min(1)))
+                .map(|list| {
+                    let later = list.iter().skip(1).position(companion);
+                    list.split_at(later.map_or(list.len(), |i| i + 1))
+                })
                 .unzip();
+            // The identity of two commanders is their combined one (CR 702.124c).
             let identity = |list: &[(u8, &'static str)]| {
-                list.first()
-                    .map_or(Colors::NONE, |&(_, name)| color_identity(name))
+                list.iter().fold(Colors::NONE, |all, &(_, name)| {
+                    all.union(color_identity(name))
+                })
             };
-            let identities: Vec<Colors> = sideboards.iter().map(|list| identity(list)).collect();
+            let identities: Vec<Colors> = commanders.iter().map(|list| identity(list)).collect();
             GameTable::with_companions(
                 format,
                 cards,
@@ -477,10 +489,9 @@ fn table_error(error: TableError) -> SessionError {
                 player.get()
             )),
         },
-        // A session gives no commanders, and its formats have none.
-        TableError::Commander { player, count } => {
-            unreachable!("a session's seat {player} with {count} commander cards")
-        }
+        TableError::Commander { player, count } => SessionError::Deck {
+            reason: Msg::error_cause(format!("seat {} has {count} commanders", player.get())),
+        },
         TableError::Cost { card, unpayable } => SessionError::Deck {
             reason: Msg::error_deck_cost(card, format!("{unpayable:?}")),
         },

@@ -1,13 +1,15 @@
 //! Prelude functions that compose the card vocabulary.
 
 use crate::continuous::{DamageMatch, Replaced, Replacement, Rewrite};
-use crate::effect::build::{its_controller, unless_pays};
+use crate::effect::build::{
+    choose, exists, its_controller, permanents, return_to_hand, sequence, unless_pays,
+};
 use crate::mana::Hybrid;
 use crate::{
     Ability, Amount, Assigns, BlockedBy, CardDef, Colors, Comparison, Condition, Cost, CostPart,
     Duration, Effect, Filter, Governed, KeywordEffect, LayerSpec, ManaCost, Modification, Objects,
-    PlayerRules, Players, RuleChange, Span, SpecIx, Subtype, SubtypeWord, Supertypes, Tally,
-    TargetSpec, Trigger, Types, When, Zone,
+    PlayerRules, Players, Prompt, Purpose, RuleChange, Span, SpecIx, Subtype, SubtypeWord,
+    Supertypes, Tally, TargetSpec, Trigger, Types, When, Zone,
 };
 
 /// The creature subtype and the printed 0/0 black Army token for an amass instruction.
@@ -183,6 +185,36 @@ pub const fn your_commander_in_command_zone() -> Objects {
         filter: Filter::All(&[Filter::Commander, Filter::Owned(&Players::You)]),
     }
 }
+
+/// "Put your commander into your hand from the command zone", as Command Beacon says. A player
+/// with two commanders there puts one of them ([CR 702.124e]): "If an effect causes you to
+/// perform an action on your commander and it could affect both, you choose which it refers to
+/// at the time the effect is applied."
+///
+/// [CR 702.124e]: https://yawgatog.com/resources/magic-rules/#R702124e
+pub const PUT_YOUR_COMMANDER_INTO_YOUR_HAND: Effect = sequence(&[
+    choose(
+        Players::You,
+        your_commander_in_command_zone(),
+        Prompt::new(Purpose::Choose).most(1),
+    ),
+    return_to_hand(Objects::Those),
+]);
+
+/// "If you control your commander", as lieutenant abilities ask: whether a permanent you
+/// control is a commander you own (see CR 903.3d). One of two commanders is enough
+/// ([CR 702.124e]): "If an effect refers to your commander while you have two commanders, it
+/// refers to either one."
+///
+/// [CR 702.124e]: https://yawgatog.com/resources/magic-rules/#R702124e
+pub const YOU_CONTROL_YOUR_COMMANDER: Condition = exists(&permanents(YOUR_COMMANDER));
+
+/// The permanents [`YOU_CONTROL_YOUR_COMMANDER`] looks for: commanders you own and control.
+pub(crate) const YOUR_COMMANDER: Filter = Filter::All(&[
+    Filter::Commander,
+    Filter::Owned(&Players::You),
+    Filter::Whose(&Players::You),
+]);
 
 /// "A spell that targets this creature" ([`Filter::Targets`] of the source): heroic's, as
 /// Akroan Skyguard's and Gnarlback Rhino's "Whenever you cast a spell that targets this

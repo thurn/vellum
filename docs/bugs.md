@@ -5767,3 +5767,13 @@ fixed in the same session. Newest first.
   replaces no permanent entering. It now asks for `ReplacementKind::Entry`.
   Guard: `a_graveyard_replacement_leaves_scute_swarm_triggers_batched` in
   `vellum_cards/tests/million_tokens.rs`.
+
+- **Command Beacon would have put both of a player's two commanders into their
+  hand.** Its ability named every commander its controller owns in the command
+  zone, which was one card while a seat had only one commander. "If an effect
+  causes you to perform an action on your commander and it could affect both,
+  you choose which it refers to at the time the effect is applied" (CR
+  702.124e). `PUT_YOUR_COMMANDER_INTO_YOUR_HAND` in
+  `engine/crates/vellum_card/src/phrases.rs` now has the player choose one.
+  Guard: "the owner of two commanders chooses which one Command Beacon takes" in
+  `engine/cards/cards_2015/c15/command_beacon.rs`.

@@ -4,6 +4,7 @@ use crate::{Condition, Effect, Filter, Objects, Players, SpecIx, Zone};
 
 use super::super::filters::Kind;
 use super::Ctx;
+use crate::phrases::YOUR_COMMANDER;
 
 impl Ctx {
     /// When a permanent gets a counter and immediately checks the total,
@@ -108,6 +109,9 @@ impl Ctx {
         {
             // The designation is its controller's, so the filter already says "you control".
             return Some("you control a Ring-bearer".to_owned());
+        }
+        if !other && filter == YOUR_COMMANDER {
+            return Some("you control your commander".to_owned());
         }
         if let Some(noun) = self.noun_without_you(filter, Kind::Permanent) {
             // "unless you control another Giant" of a card that calls itself "this

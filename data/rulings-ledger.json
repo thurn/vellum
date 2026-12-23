@@ -7556,12 +7556,14 @@
     {
       "published_at": "2022-06-10",
       "hash": "caab31ec5786",
-      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
+      "scenario": [
+        "controlling one of two commanders is controlling your commander"
+      ]
     },
     {
       "published_at": "2022-06-10",
       "hash": "f760865603e1",
-      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
+      "untestable": "A rule of deck construction, which no game shows: the tests of `validate_commander` in `engine/crates/vellum_card_names/src/commander/tests.rs` check it."
     },
     {
       "published_at": "2022-06-10",
@@ -7581,7 +7583,9 @@
     {
       "published_at": "2022-06-10",
       "hash": "ac88924a25b0",
-      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
+      "scenario": [
+        "each of two commander creatures you own is a 10/10 Giant"
+      ]
     },
     {
       "published_at": "2022-06-10",
@@ -7591,12 +7595,16 @@
     {
       "published_at": "2022-06-10",
       "hash": "f84ac3898572",
-      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
+      "scenario": [
+        "the owner of two commanders chooses which one Command Beacon takes"
+      ]
     },
     {
       "published_at": "2022-06-10",
       "hash": "544fe9e73de8",
-      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
+      "scenario": [
+        "each of two commander creatures you own is a 10/10 Giant"
+      ]
     },
     {
       "published_at": "2022-06-10",
@@ -7615,22 +7623,27 @@
     {
       "published_at": "2022-06-10",
       "hash": "923f8aa413f5",
-      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
+      "untestable": "A rule of deck construction, which no game shows: the tests of `validate_commander` in `engine/crates/vellum_card_names/src/commander/tests.rs` check it."
     },
     {
       "published_at": "2022-06-10",
       "hash": "3566009fa8fd",
-      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
+      "scenario": [
+        "both commanders of a pair are cast and each pays only its own tax",
+        "24 combat damage from two commanders together loses no game"
+      ]
     },
     {
       "published_at": "2022-06-10",
       "hash": "be68bf67e1e2",
-      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
+      "scenario": [
+        "both commanders of a pair are cast and each pays only its own tax"
+      ]
     },
     {
       "published_at": "2022-06-10",
       "hash": "cccd711d9562",
-      "untestable": "It is about two commanders (Choose a Background). Vellum gives each seat one commander (`DeckRole::Commander` holds one card), so the pair cannot be set up."
+      "untestable": "A rule of deck construction, which no game shows: the tests of `validate_commander` in `engine/crates/vellum_card_names/src/commander/tests.rs` check it."
     },
     {
       "published_at": "2022-06-10",

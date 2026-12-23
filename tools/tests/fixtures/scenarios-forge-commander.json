@@ -26,7 +26,7 @@
       "Island",
       "Island"
      ],
-     "commander": "Grizzly Bears",
+     "commanders": ["Grizzly Bears"],
      "command": []
     },
     {
@@ -39,7 +39,7 @@
       "Island",
       "Island"
      ],
-     "commander": "Runeclaw Bear",
+     "commanders": ["Runeclaw Bear"],
      "command": [
       "Runeclaw Bear"
      ],
@@ -55,7 +55,7 @@
       "Island",
       "Island"
      ],
-     "commander": "Hill Giant",
+     "commanders": ["Hill Giant"],
      "command": [
       "Hill Giant"
      ],
@@ -76,7 +76,7 @@
       "Island",
       "Island"
      ],
-     "commander": "Air Elemental",
+     "commanders": ["Air Elemental"],
      "command": [
       "Air Elemental"
      ]

@@ -300,7 +300,7 @@ pub fn named(
     for player in scenario.setup.players() {
         names.extend(player.hand);
         names.extend(player.command);
-        names.extend(player.commander);
+        names.extend(player.commanders.into_iter().flatten());
         names.extend(player.graveyard);
         names.extend(player.exile);
         names.extend(player.library);

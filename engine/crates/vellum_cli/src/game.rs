@@ -91,14 +91,18 @@ pub fn commander_table(catalog: &'static Catalog, keys: &[String]) -> Result<Gam
         .iter()
         .map(|key| {
             let deck = named(key).ok_or_else(|| format!("no deck is named {key:?}"))?;
-            let commander = deck
-                .commander
-                .ok_or_else(|| format!("deck {key:?} has no commander"))?;
-            Ok((deck, [(1, commander)]))
+            if deck.commanders.is_empty() {
+                return Err(format!("deck {key:?} has no commander"));
+            }
+            let leaders: Vec<(u8, &str)> = deck.commanders.iter().map(|&name| (1, name)).collect();
+            Ok((deck, leaders))
         })
         .collect::<Result<Vec<_>, String>>()?;
     let lists: Vec<&[(u8, &str)]> = decks.iter().map(|(deck, _)| deck.list).collect();
-    let leaders: Vec<&[(u8, &str)]> = decks.iter().map(|(_, leader)| leader.as_slice()).collect();
+    let leaders: Vec<&[(u8, &str)]> = decks
+        .iter()
+        .map(|(_, leaders)| leaders.as_slice())
+        .collect();
     GameTable::with_commanders(Format::COMMANDER, catalog.cards, &lists, &leaders, &[])
         .map_err(|e| format!("decks {keys:?}: {e:?}"))
 }

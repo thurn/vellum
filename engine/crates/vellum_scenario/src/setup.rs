@@ -120,7 +120,7 @@ fn table(cards: &'static CardTable, scenario: &Scenario) -> Result<GameTable, Fa
     let commander = scenario.setup.format == GameFormat::Commander;
     if !commander
         && players.iter().any(|p| {
-            p.commander.is_some()
+            p.commanders.iter().any(Option::is_some)
                 || !p.command.is_empty()
                 || p.commander_casts > 0
                 || p.commander_damage.iter().any(|&n| n > 0)
@@ -167,7 +167,7 @@ fn table(cards: &'static CardTable, scenario: &Scenario) -> Result<GameTable, Fa
 }
 
 /// The table of a Commander setup: each seat's library is every card the setup names for it
-/// but its commander, which leads the deck from outside it (CR 903.3).
+/// but its commanders, which lead the deck from outside it (CR 903.3).
 ///
 /// A commander the setup names in another zone is dealt into the command zone like any
 /// other, and `arrange` moves it from there.
@@ -178,18 +178,14 @@ fn commander_table(cards: &'static CardTable, scenario: &Scenario) -> Result<Gam
     let mut companions = Vec::new();
     for (seat, p) in scenario.setup.seated() {
         let seat = seat.get();
-        let Some(commander) = p.commander_card() else {
+        let leaders = p.commander_cards();
+        if leaders.is_empty() {
             return fail(format!(
                 "P{seat} has no commander: give `.command_zone(P{seat}, &[card])`"
             ));
-        };
-        if p.command.iter().any(|&card| card != commander) {
-            return fail(format!(
-                "P{seat}'s command zone may hold only its commander {commander}"
-            ));
         }
         let mut names: Vec<&str> = player_cards(p).collect();
-        if !p.command.contains(&commander) {
+        for &commander in leaders.iter().filter(|card| !p.command.contains(card)) {
             // The commander the setup puts in another zone is the commander's own card, so the
             // deck holds no other card of that name (CR 903.5b: a Commander deck is singleton).
             let Some(at) = names.iter().position(|&name| name == commander) else {
@@ -205,7 +201,12 @@ fn commander_table(cards: &'static CardTable, scenario: &Scenario) -> Result<Gam
         // Only a companion is outside a Commander game (CR 903.5f: no sideboards).
         companions.push(p.sideboard.iter().map(|&n| (1, n)).collect::<Vec<_>>());
         decks.push(names.into_iter().map(|name| (1, name)).collect::<Vec<_>>());
-        commanders.push(vec![(1, commander)]);
+        commanders.push(
+            leaders
+                .into_iter()
+                .map(|name| (1, name))
+                .collect::<Vec<_>>(),
+        );
     }
     let decks: Vec<&[(u8, &str)]> = decks.iter().map(Vec::as_slice).collect();
     let commanders: Vec<&[(u8, &str)]> = commanders.iter().map(Vec::as_slice).collect();
@@ -213,8 +214,11 @@ fn commander_table(cards: &'static CardTable, scenario: &Scenario) -> Result<Gam
     let identities: Vec<Colors> = commanders
         .iter()
         .map(|list| {
-            list.first()
-                .map_or(Colors::NONE, |&(_, name)| color_identity(name))
+            // CR 702.124c: "A rule or effect that refers to your commander’s color identity
+            // refers to the combined color identities of your two commanders."
+            list.iter().fold(Colors::NONE, |all, &(_, name)| {
+                all.union(color_identity(name))
+            })
         })
         .collect();
     let format = Format::COMMANDER;
@@ -404,14 +408,13 @@ fn leave_command_zone<L: Layout>(
     p: Seat,
     player: &PlayerSetup,
 ) -> Result<(), Failure> {
-    if let Some(name) = player.commander_card()
-        && !player.command.contains(&name)
-    {
+    let elsewhere = player.commander_cards().into_iter();
+    for name in elsewhere.filter(|name| !player.command.contains(name)) {
         let slot = s
             .commanders_of(p)
+            .filter(|slot| s.name(t, slot) == name)
             .sole()
             .expect("the deal put the commander into the command zone");
-        debug_assert_eq!(s.name(t, slot), name);
         s.board()
             .place(slot, Zone::Library)
             .map_err(|_| setup_failure(scenario, "a zone is full".to_string()))?;
@@ -428,7 +431,10 @@ fn set_commander_history<L: Layout>(
 ) -> Result<(), Failure> {
     if player.commander_casts > 0 {
         let slot = s.commanders_of(p).sole().ok_or_else(|| {
-            setup_failure(scenario, format!("{p:?} has no commander to have cast"))
+            setup_failure(
+                scenario,
+                format!("{p:?} has no commander, or two, to have cast"),
+            )
         })?;
         s.board().set_commander_casts(slot, player.commander_casts);
     }
@@ -440,7 +446,7 @@ fn set_commander_history<L: Layout>(
         let slot = s.commanders_of(commander).sole().ok_or_else(|| {
             setup_failure(
                 scenario,
-                format!("{commander:?} has no commander to deal damage"),
+                format!("{commander:?} has no commander, or two, to deal damage"),
             )
         })?;
         s.board().set_commander_damage(p, slot, damage);

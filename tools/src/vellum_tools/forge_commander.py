@@ -3,24 +3,25 @@ take from the scenario's players directly."""
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from typing import cast
 
 JsonObject = dict[str, object]
 
 
 class CommanderMark:
-    """Marks a player's commander in GameState text. GameState designates a commander by an
-    `IsCommander` flag on the card wherever it starts, and the flag goes on one card only.
-    """
+    """Marks a player's commanders in GameState text. GameState designates a commander by an
+    `IsCommander` flag on the card wherever it starts, and each commander's flag goes on one
+    card only."""
 
-    def __init__(self, commander: str | None) -> None:
-        self.pending = commander
+    def __init__(self, commanders: Sequence[str]) -> None:
+        self.pending: list[str] = list(commanders)
 
     def mark(self, text: str, name: str | None = None) -> str:
         """`text`, a card or permanent line of the card `name` (default `text`), flagged as the
-        commander if it is the commander and no earlier card was."""
-        if self.pending is not None and (name or text) == self.pending:
-            self.pending = None
+        commander if it is a commander and no earlier card was flagged for it."""
+        if (name or text) in self.pending:
+            self.pending.remove(name or text)
             return f"{text}|IsCommander"
         return text
 

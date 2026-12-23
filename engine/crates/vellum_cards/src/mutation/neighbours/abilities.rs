@@ -455,6 +455,7 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
         Designation::Domain => changed.domain(),
         Designation::Battalion if changed.trigger().is_some() => changed.battalion(),
         Designation::Heroic if changed.trigger().is_some() => changed.heroic(),
+        Designation::Lieutenant => changed.lieutenant(),
         _ => changed,
     };
     if ability.least_x() > 0 && changed.cost().mana.x > 0 {

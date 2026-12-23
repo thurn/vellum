@@ -3,11 +3,14 @@
 //!
 //! Implements: none. Indexes main decks, sideboards and the cards they can create.
 
+use std::ops::RangeInclusive;
+
 use vellum_card::definition::Shape;
 use vellum_card::{
     CardDef, Colors, Effect, FACE_DOWN_COPY, FACE_DOWN_WARD_CARD, FaceDownWay, FaceIx, Manifest,
 };
 
+use crate::command_zone::COMMANDERS;
 use crate::format::{DeckRole, Format};
 use crate::ids::{CardId, Seat};
 
@@ -95,10 +98,13 @@ impl GameTable {
 
     /// A table for a Commander game ([`Format::COMMANDER`]) of as many seats as `decks` has
     /// decks, seat `i` playing the library `decks[i]` led by the commander `commanders[i]`, a
-    /// list of one card. A commander is no card of its seat's library: it starts outside the
-    /// game ([`GameTable::commander`]).
+    /// list of one card, or of two that a partner ability pairs (see CR 702.124a). A commander
+    /// is no card of its seat's library: it starts outside the game ([`GameTable::commander`]).
+    /// Whether two cards may be paired is a rule of deck construction, which this does not
+    /// check.
     ///
-    /// `identities[i]` is the color identity of seat `i`'s commander, which the caller reads
+    /// `identities[i]` is the color identity of seat `i`'s commander, the combined one of two
+    /// commanders (see CR 702.124c), which the caller reads
     /// from the card store (`vellum_card_store::Record::color_identity`), since a definition
     /// does not hold every mana symbol of its rules text. A seat past the end of `identities`
     /// has an empty identity.
@@ -170,7 +176,7 @@ impl GameTable {
             .map(|&i| C::from_index(i))
     }
 
-    /// A player's commander as game indices: one card in a Commander game, and none in a
+    /// A player's commanders as game indices: one or two cards in a Commander game, and none in a
     /// format without commanders or for a seat nobody sits in.
     pub fn commander<C: CardId>(&self, player: Seat) -> impl ExactSizeIterator<Item = C> + '_ {
         seat_list(&self.commanders, player)
@@ -199,7 +205,7 @@ fn seat_list(lists: &[Vec<usize>], player: Seat) -> &[usize] {
 /// The game indices of each seat's deck, sideboard and commander, in the roles `format` gives
 /// its lists ([`Format::decks`]). In the shared-deck format the first deck is the shared
 /// library, and a second deck or a sideboard is refused. A commander is refused in a format
-/// without them, and in a Commander game each seat has exactly one.
+/// without them, and in a Commander game each seat has one or two.
 pub(super) fn gather_lists<'a>(
     format: Format,
     cards: &'static CardTable,
@@ -232,10 +238,10 @@ pub(super) fn gather_lists<'a>(
         }
         Ok(())
     };
-    let commanders_hold = |wanted: usize| {
+    let commanders_hold = |wanted: RangeInclusive<usize>| {
         for (player, list) in Seat::ALL.into_iter().zip(&commanders) {
             let count = count(list);
-            if count != wanted {
+            if !wanted.contains(&count) {
                 return Err(TableError::Commander { player, count });
             }
         }
@@ -245,7 +251,7 @@ pub(super) fn gather_lists<'a>(
     let mut outside = vec![Vec::new(); seats];
     let mut leaders = vec![Vec::new(); seats];
     if !format.decks().contains(&DeckRole::Commander) {
-        commanders_hold(0)?;
+        commanders_hold(0..=0)?;
     }
     for &role in format.decks() {
         match role {
@@ -263,7 +269,7 @@ pub(super) fn gather_lists<'a>(
                 indices = gather_role(cards, decks, defs)?;
             }
             DeckRole::Commander => {
-                commanders_hold(1)?;
+                commanders_hold(1..=COMMANDERS)?;
                 leaders = gather_role(cards, &commanders, defs)?;
             }
             DeckRole::Companion => {

@@ -6,7 +6,9 @@ use std::sync::mpsc::{Receiver, channel};
 use std::time::Duration;
 
 use vellum_cards::CARDS;
+use vellum_engine::{LargeCardIx, Seat};
 use vellum_protocol::{COMMANDER_FORMAT, DECKS, StartRequest};
+use vellum_session::replay::ReplayFile;
 use vellum_session::{Format, GameUpdate, Sessions, start_commander};
 
 fn request(deck: &str, opponents: u8) -> StartRequest {
@@ -57,11 +59,7 @@ fn the_ai_seats_play_the_other_commander_decks_in_order_and_start_over() {
         .filter(|choice| choice.format == Some(COMMANDER_FORMAT))
         .map(|choice| choice.key)
         .collect();
-    let named = |key: &str| {
-        vellum_card_names::decks::named(key)
-            .and_then(|deck| deck.commander)
-            .unwrap()
-    };
+    let named = |key: &str| vellum_card_names::decks::named(key).unwrap().commanders[0];
     // Urza, then Adeline, Reki, Griselbrand, then around again.
     assert_eq!(
         commanders,
@@ -88,4 +86,28 @@ fn a_constructed_deck_is_refused_in_commander_and_a_commander_deck_outside_it() 
     constructed.format = None;
     assert!(sessions.start(&constructed).is_err());
     assert!(start_commander("commander-urza", 6, "greedy", 7).is_err());
+}
+
+/// A seat's list of cards outside its deck holds its commanders and then its companion. The
+/// deck has cards of mana value 3 and more, which Lurrus's condition refuses, but that is asked
+/// as the game begins, not as the table is built.
+#[test]
+fn a_seats_list_is_two_commanders_and_then_its_companion() {
+    use vellum_card_names::names::{
+        GUT_TRUE_SOUL_ZEALOT, LURRUS_OF_THE_DREAM_DEN, RAISED_BY_GIANTS,
+    };
+    let mut game = start_commander("commander-urza", 1, "greedy", 7).unwrap();
+    let pair = [GUT_TRUE_SOUL_ZEALOT, RAISED_BY_GIANTS];
+    game.sideboards[0] = (pair.iter().chain(&[LURRUS_OF_THE_DREAM_DEN]))
+        .map(|&name| (1, name.to_owned()))
+        .collect();
+    let (table, _) = ReplayFile::dealt(&game).setup(&CARDS).unwrap();
+    let names = |cards: Vec<LargeCardIx>| -> Vec<&str> {
+        cards.into_iter().map(|card| table.def(card).name).collect()
+    };
+    assert_eq!(names(table.commander(Seat::P0).collect()), pair);
+    assert_eq!(
+        names(table.sideboard(Seat::P0).collect()),
+        [LURRUS_OF_THE_DREAM_DEN]
+    );
 }

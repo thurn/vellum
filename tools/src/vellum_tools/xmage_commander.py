@@ -99,11 +99,11 @@ def setup_lines(
     lines: list[str] = []
     for seat, p in enumerate(cast(list[Json], setup["players"])):
         command = cast(list[str], p.get("command", []))
-        commander = cast("str | None", p.get("commander"))
-        if commander is not None and commander not in command:
-            raise Unsupported(
-                f"a commander that starts outside the command zone ({commander})"
-            )
+        for commander in cast(list[str], p.get("commanders", [])):
+            if commander not in command:
+                raise Unsupported(
+                    f"a commander that starts outside the command zone ({commander})"
+                )
         if p.get("commander_casts"):
             raise Unsupported("a commander that has already been cast")
         if p.get("commander_damage"):

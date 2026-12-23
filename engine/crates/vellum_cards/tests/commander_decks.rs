@@ -26,12 +26,14 @@ fn a_four_seat_game_deals_all_four_decks_with_commanders_in_the_command_zone() {
     assert_eq!(t.seats(), 4);
     let s = State::<Large>::deal(&t, 1, Profile::EXACT).unwrap();
     for (seat, deck) in s.seated().in_seat_order().zip(&decks) {
-        let commander = t
-            .index_named::<LargeCardIx>(deck.commander.unwrap())
-            .unwrap();
+        let commanders: Vec<_> = deck
+            .commanders
+            .iter()
+            .map(|name| t.index_named::<LargeCardIx>(name).unwrap())
+            .collect();
         assert_eq!(
             t.commander::<LargeCardIx>(seat).collect::<Vec<_>>(),
-            [commander]
+            commanders
         );
         assert_eq!(t.deck_len(seat), 99);
         let hand = s.zone(ZoneKey::Of(seat, Zone::Hand)).count() as usize;
@@ -48,10 +50,8 @@ fn commander_table() -> GameTable {
         .map(|&key| named(key).unwrap())
         .collect();
     let lists: Vec<&[(u8, &str)]> = decks.iter().map(|deck| deck.list).collect();
-    let leaders: Vec<[(u8, &str); 1]> = decks
-        .iter()
-        .map(|deck| [(1, deck.commander.unwrap())])
-        .collect();
+    let leaders: Vec<[(u8, &str); 1]> =
+        decks.iter().map(|deck| [(1, deck.commanders[0])]).collect();
     let leader_lists: Vec<&[(u8, &str)]> = leaders.iter().map(<[_; 1]>::as_slice).collect();
     GameTable::with_commanders(Format::COMMANDER, &CARDS, &lists, &leader_lists, &[]).unwrap()
 }

@@ -33,7 +33,7 @@ fn commander_table(seed: u64) -> GameTable {
             .map(|i| {
                 let key = COMMANDER_DECKS[(i + shift) % COMMANDER_DECKS.len()];
                 let deck = named(key).expect("commander test-bed deck");
-                (deck.list, [(1u8, deck.commander.expect("commander"))])
+                (deck.list, [(1u8, deck.commanders[0])])
             })
             .collect();
         let lists: Vec<&Decklist> = decks.iter().map(|(list, _)| *list).collect();

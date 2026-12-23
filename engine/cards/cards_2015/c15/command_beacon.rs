@@ -11,8 +11,7 @@ use crate::prelude::*;
 pub static CARD: CardDef = Printed::CommandBeacon
     .abilities(&[
         Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
-        Ability::activated(tap_and_sacrifice())
-            .effect(&return_to_hand(your_commander_in_command_zone())),
+        Ability::activated(tap_and_sacrifice()).effect(&PUT_YOUR_COMMANDER_INTO_YOUR_HAND),
     ])
     .card();
 
@@ -23,6 +22,8 @@ pub mod scenarios {
     const BEACON: &str = Card::CommandBeacon;
     const MINE: &str = Prop::Vanilla;
     const THEIRS: &str = Prop::Flier;
+    /// P0's second commander, in the scenario of two.
+    const OTHER: &str = Prop::GreenCreature;
 
     /// A three-seat Commander game in P0's first main phase, with Command Beacon on P0's side
     /// and each commander in its owner's command zone.
@@ -52,6 +53,18 @@ pub mod scenarios {
                 ME.activates(BEACON, 1),
                 ME.yes(),
                 ME.has(Zone::Hand, MINE, 0),
+                ME.has(Zone::Command, MINE, 1),
+            ]),
+        // CR 702.124e: "If an effect causes you to perform an action on your commander and it
+        // could affect both, you choose which it refers to at the time the effect is applied."
+        POD.titled("the owner of two commanders chooses which one Command Beacon takes")
+            .command_zone(P0, &[MINE, OTHER])
+            .actions(&[
+                ME.activates(BEACON, 1),
+                ME.chooses(DecisionKind::ChooseObject, OTHER),
+                ME.no(),
+                ME.has(Zone::Hand, OTHER, 1),
+                ME.has(Zone::Command, OTHER, 0),
                 ME.has(Zone::Command, MINE, 1),
             ]),
         // With Islands to cast the commander, P0 holds priority, and the tapped Beacon offers

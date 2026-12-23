@@ -92,8 +92,8 @@ pub enum DeckRole {
     Sideboard,
     /// The first list is the one library both players draw from, and there is no other.
     SharedLibrary,
-    /// Each seat's commander (see CR 903.3), a list of one card. It starts outside the game,
-    /// apart from the library.
+    /// Each seat's commander (see CR 903.3), a list of one card, or of two that a partner
+    /// ability pairs (see CR 702.124a). They start outside the game, apart from the library.
     Commander,
     /// Each seat's companion, if it has one: a list of at most one card with a companion
     /// ability, which starts outside the game in the sideboard's place (see CR 702.139a).

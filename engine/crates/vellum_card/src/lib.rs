@@ -134,6 +134,7 @@ pub mod prelude {
     pub use crate::filter::{with_any_counter, with_counter};
     pub use crate::phrases::{MAY_STAY_TAPPED, cant_gain_life};
     pub use crate::phrases::{
+        PUT_YOUR_COMMANDER_INTO_YOUR_HAND, YOU_CONTROL_YOUR_COMMANDER,
         a_player_cast_at_least_last_turn, amass, assigns_combat_damage, attack_despite_defender,
         battalion, blocked_by, bolster, clash_with_an_opponent, connives, connives_n,
         creature_you_control, damage_plus, damage_times, drain_each_opponent, earthbend_target,

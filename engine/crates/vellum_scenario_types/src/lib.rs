@@ -104,7 +104,7 @@ pub enum GameFormat {
     #[default]
     Constructed,
     /// Commander (CR 903): each player starts at 40 life, and each deck is led by a commander
-    /// ([`PlayerSetup::commander`]) that starts in the command zone.
+    /// ([`PlayerSetup::commander_cards`]) that starts in the command zone.
     Commander,
 }
 
@@ -155,12 +155,13 @@ pub struct PlayerSetup {
     /// Top first: the whole library, in order. A scenario that doesn't set it gets
     /// [`FILLER_LIBRARY`].
     pub library: &'static [&'static str],
-    /// In a Commander game, the card designated as this player's commander (CR 903.3). It is
-    /// none of the cards of `library`. When unset, the commander is the one card of `command`.
-    pub commander: Option<&'static str>,
+    /// In a Commander game, the cards designated as this player's commanders (CR 903.3) that
+    /// start outside the command zone, in another zone the setup names them in. Every card of
+    /// `command` is a commander too.
+    pub commanders: [Option<&'static str>; 2],
     /// The cards in this player's command zone at the start.
     pub command: &'static [&'static str],
-    /// How many times this player has cast their commander from the command zone before the
+    /// How many times this player has cast their one commander from the command zone before the
     /// scenario begins, which sets the commander tax (CR 903.8).
     pub commander_casts: u8,
     /// The combat damage this player has been dealt by each seat's commander before the
@@ -175,13 +176,16 @@ pub struct PlayerSetup {
 }
 
 impl PlayerSetup {
-    /// This player's commander: the card `commander` designates, or else the one card of their
-    /// command zone. None outside a Commander game, or when the setup names none.
-    pub fn commander_card(&self) -> Option<&'static str> {
-        match (self.commander, self.command) {
-            (Some(card), _) | (None, &[card]) => Some(card),
-            _ => None,
-        }
+    /// This player's commanders: the cards of their command zone, then those `commanders`
+    /// designates elsewhere. Two when a partner ability pairs them (CR 702.124a), and none
+    /// outside a Commander game.
+    pub fn commander_cards(&self) -> Vec<&'static str> {
+        let elsewhere = self.commanders.into_iter().flatten();
+        self.command
+            .iter()
+            .copied()
+            .chain(elsewhere.filter(|card| !self.command.contains(card)))
+            .collect()
     }
 
     /// Every permanent on this player's battlefield at the start, in order: the plain ones
@@ -277,7 +281,8 @@ pub enum Assertion {
         count: u8,
     },
     /// How much combat damage `victim` has been dealt over the game by `commander`'s
-    /// commander (CR 903.10a).
+    /// commander (CR 903.10a). It fails for a seat with two commanders, which it cannot tell
+    /// apart.
     CommanderDamage {
         victim: Seat,
         commander: Seat,
@@ -466,7 +471,7 @@ impl PlayerSetup {
         sideboard: &[],
         companion: None,
         library: FILLER_LIBRARY,
-        commander: None,
+        commanders: [None; 2],
         command: &[],
         commander_casts: 0,
         commander_damage: [0; Seat::MAX],
@@ -554,22 +559,28 @@ impl Scenario {
     }
 
     /// In a Commander game, designates `card` as `player`'s commander (CR 903.3) where it does
-    /// not start in the command zone: the setup names it in another of the player's zones.
+    /// not start in the command zone: the setup names it in another of the player's zones. A
+    /// second call designates a second commander (CR 702.124a).
     #[must_use]
     pub const fn commander(mut self, player: Seat, card: &'static str) -> Scenario {
-        self.setup.players[self.seat(player)].commander = Some(card);
+        let commanders = &mut self.setup.players[self.seat(player)].commanders;
+        match commanders {
+            [first @ None, _] | [_, first @ None] => *first = Some(card),
+            _ => panic!("a player has at most two commanders"),
+        }
         self
     }
 
     /// The cards in `player`'s command zone at the start: in a Commander game, their
-    /// commander, unless [`Scenario::commander`] designates another card.
+    /// commander, or both of two (CR 702.124b). [`Scenario::commander`] designates one that
+    /// starts elsewhere.
     #[must_use]
     pub const fn command_zone(mut self, player: Seat, cards: &'static [&'static str]) -> Self {
         self.setup.players[self.seat(player)].command = cards;
         self
     }
 
-    /// `player` has cast their commander from the command zone `casts` times before the
+    /// `player` has cast their one commander from the command zone `casts` times before the
     /// scenario begins, so the next cast costs {2} more for each (CR 903.8).
     #[must_use]
     pub const fn commander_casts(mut self, player: Seat, casts: u8) -> Scenario {

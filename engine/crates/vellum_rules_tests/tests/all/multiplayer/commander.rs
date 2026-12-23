@@ -16,8 +16,7 @@ use crate::facade::{
 };
 use crate::{LAND, SPELL_A};
 use vellum_card::Words;
-use vellum_card::effect::build::return_to_hand;
-use vellum_card::phrases::{tap_and_sacrifice, your_commander_in_command_zone};
+use vellum_card::phrases::{PUT_YOUR_COMMANDER_INTO_YOUR_HAND, tap_and_sacrifice};
 use vellum_kernel::format::Format;
 
 /// A legendary creature costing {1}{W}, which the test lands pay for.
@@ -85,8 +84,9 @@ static BEACON: CardDef = vellum_card::card(
     "Test Command Beacon",
     &[Face {
         types: Types::LAND,
-        abilities: &[Ability::activated(tap_and_sacrifice())
-            .effect(&return_to_hand(your_commander_in_command_zone()))],
+        abilities: &[
+            Ability::activated(tap_and_sacrifice()).effect(&PUT_YOUR_COMMANDER_INTO_YOUR_HAND)
+        ],
         ..Face::EMPTY
     }],
 );

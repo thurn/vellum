@@ -63,6 +63,10 @@ pub enum Designation {
     /// cast a spell that targets this creature" ([`crate::phrases::targets_this`]): Akroan
     /// Skyguard, Favored Hoplite.
     Heroic,
+    /// The lieutenant ability word (see CR 207.2c), rendered "Lieutenant — [text]". Its
+    /// abilities ask whether their controller controls their commander
+    /// ([`crate::phrases::YOU_CONTROL_YOUR_COMMANDER`]), as Loyal Subordinate's does.
+    Lieutenant,
     /// The domain ability word (see CR 207.2c), rendered "Domain — [text]". Its abilities count
     /// the basic land types among lands their controller controls ([`crate::Amount::Distinct`]
     /// of [`crate::Quality::BasicLandType`]), as Tribal Flames and Territorial Kavu do.
@@ -251,6 +255,20 @@ impl Ability {
         assert!(matches!(self.designation, Designation::None));
         Self {
             designation: Designation::Heroic,
+            ..self
+        }
+    }
+
+    /// Marks this as a lieutenant ability (see CR 207.2c), as on Loyal Subordinate.
+    ///
+    /// # Panics
+    ///
+    /// If it already has a designation.
+    #[must_use]
+    pub const fn lieutenant(self) -> Self {
+        assert!(matches!(self.designation, Designation::None));
+        Self {
+            designation: Designation::Lieutenant,
             ..self
         }
     }
