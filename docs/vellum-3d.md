@@ -365,12 +365,29 @@ installers carry the host executable and `host-version.json`. The Linux package
 carries a launcher that downloads both the host and the game on first launch.
 When no usable local version or bundled seed exists, the desktop host fetches
 the latest signed game release from the channel via `vellum_update::bootstrap`
-with a native progress window before loading the library. If a packaged seed is
+with a progress window before loading the library. If a packaged seed is
 present (such as in older installs or test builds), the host can still fall back
 to it. When the `accepted` version is newer, complete on disk and not bad, but
 an earlier run never swapped to it (the player was in a game or quit first), the
 launch runs it on trial as `pending` in place of `current`, exactly as a swap
 would. If it cannot be loaded it is marked bad and the launch runs `current`.
+
+### The Windows installer window
+
+`VellumSetup.exe` opens one window (`client/crates/vellum_desktop/src/setup/`)
+and does everything behind it: it unpacks the host into the user's
+`Programs\Vellum` folder, downloads the game, starts the installed host and
+closes once the game's own window is on screen. The window is centered on the
+main display, has no title bar and can be dragged from anywhere. A failure is
+shown in it with Retry, which resumes the files that had partly arrived. The
+installed host opens the same window when it finds no usable game version.
+
+The window is drawn in software, because no graphics driver has been tried yet.
+`setup::tests` draws it on every system, and
+`VELLUM_SETUP_FRAMES=<folder> cargo test -p vellum_desktop setup::` run from
+`client/` also saves its moments as PNG files. With `VELLUM_NO_DIALOG` set or
+with `--offscreen` in a test build, the installer opens no window and the
+installed host downloads the game.
 
 ### Linux package and user installation
 

@@ -171,6 +171,7 @@ impl Http for Release<'_> {
         Ok(Response {
             status: 200,
             etag: None,
+            length: None,
             body: Box::new(Cursor::new(body.to_vec())),
         })
     }

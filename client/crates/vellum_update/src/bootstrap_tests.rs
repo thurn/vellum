@@ -25,29 +25,34 @@ impl Http for StubHttp {
                         return Ok(Response {
                             status: 416,
                             etag: None,
+                            length: None,
                             body: Box::new(Cursor::new(Vec::new())),
                         });
                     }
                     return Ok(Response {
                         status: 206,
                         etag: None,
+                        length: None,
                         body: Box::new(Cursor::new(bytes[start..].to_vec())),
                     });
                 }
                 Ok(Response {
                     status: 200,
                     etag: None,
+                    length: None,
                     body: Box::new(Cursor::new(bytes.clone())),
                 })
             }
             Some((status, bytes)) => Ok(Response {
                 status: *status,
                 etag: None,
+                length: None,
                 body: Box::new(Cursor::new(bytes.clone())),
             }),
             None => Ok(Response {
                 status: 404,
                 etag: None,
+                length: None,
                 body: Box::new(Cursor::new(Vec::new())),
             }),
         }
@@ -347,4 +352,99 @@ fn a_first_launch_downloads_its_files_at_once_and_skips_absent_copies() {
         files_done: 4,
         files_total: 4,
     }));
+}
+
+/// Serves one file's compressed copy a few bytes at a time, and says how long it is.
+struct Trickling {
+    stub: StubHttp,
+    copy_url: String,
+}
+
+struct Slowly<R>(R);
+
+impl<R: Read> Read for Slowly<R> {
+    fn read(&mut self, buffer: &mut [u8]) -> io::Result<usize> {
+        let most = buffer.len().min(8 << 10);
+        self.0.read(&mut buffer[..most])
+    }
+}
+
+impl Http for Trickling {
+    fn get(&self, request: &Request<'_>) -> io::Result<Response> {
+        let mut response = self.stub.get(request)?;
+        if request.url == self.copy_url {
+            response.length = Some(self.stub.routes[&self.copy_url].1.len() as u64);
+            response.body = Box::new(Slowly(response.body));
+        }
+        Ok(response)
+    }
+}
+
+/// A compressed copy half the size of its file once filled half the progress bar and then jumped
+/// to the end.
+#[test]
+fn a_compressed_download_fills_the_progress_bar_evenly() {
+    let dir = tempfile::tempdir().unwrap();
+    let layout = Layout::new(dir.path());
+    let origin = "https://example.test";
+    let commit = "0123456789012345678901234567890123456789";
+    let mut noise = 1_u32;
+    let contents: Vec<u8> = (0..400_000)
+        .map(|_| {
+            noise ^= noise << 13;
+            noise ^= noise >> 17;
+            noise ^= noise << 5;
+            (noise >> 28) as u8
+        })
+        .collect();
+    let copy = ruzstd::encoding::compress_to_vec(
+        contents.as_slice(),
+        ruzstd::encoding::CompressionLevel::Fastest,
+    );
+    assert!(copy.len() * 3 < contents.len() * 2, "{} bytes", copy.len());
+    let sha256 = hex(Sha256::digest(&contents).as_slice());
+    let signing = SigningKey::from_bytes(&[7; 32]);
+    let manifest_json = format!(
+        r#"{{"format":1,"serial":5,"sha":"{commit}","built_at":"2026-12-14T00:00:00Z","platform":"macos-arm64","interface":[2,7],"save_format":1,"bad":[],"files":[{{"path":"data","size":{},"sha256":"{sha256}","group":"base"}}]}}"#,
+        contents.len()
+    );
+    let (pubkey, sig) = sign_manifest(&signing, [1, 2, 3, 4, 5, 6, 7, 8], manifest_json.as_bytes());
+    let copy_url = format!("{origin}/files/{sha256}.zst");
+    let channel = format!("{origin}/channel/public/macos-arm64.json");
+    let http = Trickling {
+        stub: StubHttp {
+            routes: HashMap::from([
+                (channel.clone(), (200, manifest_json.into_bytes())),
+                (format!("{channel}.sig"), (200, sig)),
+                (copy_url.clone(), (200, copy)),
+            ]),
+        },
+        copy_url,
+    };
+    let config = BootstrapConfig {
+        origin: origin.to_owned(),
+        channel: "public".to_owned(),
+        platform: "macos-arm64".to_owned(),
+        interface_major: 2,
+        keys: Keys::one(pubkey),
+        layout,
+    };
+    let mut shown = vec![0];
+    bootstrap(&config, &http, &AtomicBool::new(false), &mut |stage| {
+        if let BootstrapStage::Downloading {
+            downloaded_bytes, ..
+        } = stage
+        {
+            shown.push(downloaded_bytes);
+        }
+    })
+    .expect("bootstrap should succeed");
+    let whole = contents.len() as u64;
+    assert_eq!(shown.last(), Some(&whole));
+    for pair in shown.windows(2) {
+        assert!(
+            pair[0] <= pair[1] && pair[1] - pair[0] < whole / 8,
+            "{pair:?} of {whole}"
+        );
+    }
 }

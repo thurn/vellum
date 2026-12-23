@@ -25,6 +25,8 @@ pub struct Response {
     pub status: u16,
     /// The answer's `ETag`, if it had one.
     pub etag: Option<String>,
+    /// The body's length in bytes, when the answer says it.
+    pub length: Option<u64>,
     /// The body, read as it arrives.
     pub body: Box<dyn Read + Send>,
 }
@@ -136,9 +138,15 @@ impl Http for Ureq {
             .map(str::trim)
             .filter(|value| !value.is_empty())
             .map(str::to_owned);
+        let length = response
+            .headers()
+            .get("content-length")
+            .and_then(|value| value.to_str().ok())
+            .and_then(|value| value.trim().parse().ok());
         Ok(Response {
             status,
             etag,
+            length,
             body: Box::new(response.into_body().into_reader()),
         })
     }

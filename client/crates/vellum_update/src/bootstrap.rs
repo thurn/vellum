@@ -55,7 +55,8 @@ pub enum BootstrapStage {
     Checking,
     /// Downloading base files into `update/store/`.
     Downloading {
-        /// Bytes completed across base files (approximate while a compressed file streams).
+        /// Bytes completed across base files. A compressed file counts by the share of it that
+        /// has arrived and been unpacked, so this rises evenly to `total_bytes`.
         downloaded_bytes: u64,
         /// Total uncompressed bytes of all base files in the release.
         total_bytes: u64,
@@ -123,7 +124,11 @@ fn download_and_install_base(
         .iter()
         .filter(|file| file.group == "base")
         .collect();
-    let distinct = download::distinct(&base);
+    // The game library is most of the download. Fetched last, as its name sorts, it arrived alone
+    // after the other files were done, so the largest file starts first and the rest fill the
+    // other connections beside it.
+    let mut distinct = download::distinct(&base);
+    distinct.sort_by_key(|file| std::cmp::Reverse(file.size));
     let total_bytes: u64 = distinct.iter().map(|file| file.size).sum();
     let files_total = distinct.len();
     on_progress(BootstrapStage::Downloading {
@@ -457,7 +462,8 @@ fn fetch_compressed(
                 .map_err(|error| BootstrapError::Failed(error.to_string()))?
         }
         416 if have > 0 => {
-            return decode_compressed(layout, file, &copy_rel, cancel).map_err(Into::into);
+            return decode_compressed(layout, file, &copy_rel, cancel, on_bytes)
+                .map_err(Into::into);
         }
         403 | 404 => {
             let _ = layout.remove_file_confined(&copy_rel);
@@ -468,6 +474,9 @@ fn fetch_compressed(
         }
     };
 
+    // The copy is a fraction of the file's size, so its own bytes would fill a fraction of the
+    // progress bar and leave the rest for one jump at the end.
+    let whole = response.length.map(|rest| have + rest);
     let mut body = response.body;
     let mut buf = vec![0u8; CHUNK];
     loop {
@@ -486,13 +495,24 @@ fn fetch_compressed(
         out.write_all(&buf[..n])
             .map_err(|error| BootstrapError::Failed(error.to_string()))?;
         have += n as u64;
-        on_bytes(have);
+        on_bytes(whole.map_or(have, |whole| share(transfer_bytes(file), have, whole)));
     }
     out.sync_all()
         .map_err(|error| BootstrapError::Failed(error.to_string()))?;
     drop(out);
 
-    decode_compressed(layout, file, &copy_rel, cancel).map_err(Into::into)
+    decode_compressed(layout, file, &copy_rel, cancel, on_bytes).map_err(Into::into)
+}
+
+/// The part of a compressed file's size that its transfer counts for. Unpacking counts for the
+/// rest.
+fn transfer_bytes(file: &Listed) -> u64 {
+    file.size - file.size / 10
+}
+
+/// `done` of `whole` as a part of `bytes`.
+fn share(bytes: u64, done: u64, whole: u64) -> u64 {
+    (u128::from(bytes) * u128::from(done.min(whole)) / u128::from(whole.max(1))) as u64
 }
 
 fn decode_compressed(
@@ -500,6 +520,7 @@ fn decode_compressed(
     file: &Listed,
     copy_rel: &Path,
     cancel: &AtomicBool,
+    on_bytes: &mut dyn FnMut(u64),
 ) -> Result<CompressedResult, BootstrapError> {
     let part_rel = Layout::partial_rel(&file.sha256);
     let source = layout
@@ -536,6 +557,8 @@ fn decode_compressed(
                 hasher.update(&buf[..n]);
                 out.write_all(&buf[..n])
                     .map_err(|error| BootstrapError::Failed(error.to_string()))?;
+                let transferred = transfer_bytes(file);
+                on_bytes(transferred + share(file.size - transferred, written, file.size));
             }
             Err(_) => {
                 drop(out);

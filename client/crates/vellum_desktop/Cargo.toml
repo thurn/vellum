@@ -80,11 +80,21 @@ libc = "0.2.191"
 # COM (`IShellLinkW`), the registry and process creation flags, in place of hand-written
 # declarations. `RegCreateKeyExW` needs `Win32_Security` for its security attributes parameter.
 # `K32GetProcessMemoryInfo` reads the swap measurement's resident memory.
-# This also shows startup errors.
+# This also shows startup errors, and `Win32_Graphics_Dwm` paces the installer window's frames.
 # The release is already in Cargo.lock.
 [target.'cfg(windows)'.dependencies]
-windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_ProcessStatus", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Controls", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+windows-sys = { version = "0.61.2", features = ["Win32_Foundation", "Win32_Graphics_Dwm", "Win32_Security", "Win32_Storage_FileSystem", "Win32_System_Com", "Win32_System_IO", "Win32_System_Pipes", "Win32_System_ProcessStatus", "Win32_System_Registry", "Win32_System_Threading", "Win32_UI_Shell", "Win32_UI_WindowsAndMessaging"] }
+# The installer window (src/setup/) is drawn in software, because it opens before any graphics
+# driver is known to work: the pixels' way to the window, its text and its picture, in place of
+# hand-written GDI calls, a font reader and a PNG reader. The releases vellum_linux_launcher uses.
+softbuffer = { version = "0.4.8", default-features = false }
+ab_glyph = "0.2.32"
+png = "0.18.1"
+
 [dev-dependencies]
+# Draw the installer window's frames in every system's tests, as the Windows host does.
+ab_glyph = "0.2.32"
+png = "0.18.1"
 # Matches the workspace's updater features in standalone tests.
 vellum_update = { path = "../vellum_update" }
 # Signs test manifests in host verification tests, in place of hand-written Ed25519 signing.

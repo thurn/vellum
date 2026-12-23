@@ -186,6 +186,7 @@ impl Http for Stub {
             return Ok(Response {
                 status: 404,
                 etag: None,
+                length: None,
                 body: Box::new(io::empty()),
             });
         }
@@ -202,6 +203,7 @@ impl Http for Stub {
             Box::new(Cursor::new(answer.body))
         };
         Ok(Response {
+            length: None,
             status: answer.status,
             etag: answer.etag,
             body,

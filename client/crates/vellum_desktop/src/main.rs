@@ -70,6 +70,8 @@ mod requests;
 mod safe_area;
 #[cfg(any(windows, test))]
 mod selfinstall;
+#[cfg(any(windows, test))]
+mod setup;
 mod startup;
 #[cfg(test)]
 #[path = "stub_tests.rs"]

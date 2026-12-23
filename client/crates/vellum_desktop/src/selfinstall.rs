@@ -143,11 +143,26 @@ pub fn maybe_run() -> Result<Outcome, String> {
         return Ok(Outcome::Continue);
     }
 
-    let installed_exe = win::install_from_reader(&mut file, trailer, &paths)?;
-    let mut command = std::process::Command::new(&installed_exe);
-    command.current_dir(&paths.install_dir);
-    start_installed(&mut command, &installed_exe)?;
+    let headless = std::env::var_os(vellum_dialog::NO_DIALOG).is_some()
+        || std::env::args_os().any(|arg| arg == "--offscreen");
+    if headless {
+        let installed_exe = win::install_from_reader(&mut file, trailer, &paths)?;
+        let mut command = start_command(&installed_exe, &paths.install_dir);
+        start_installed(&mut command, &installed_exe)?;
+    } else {
+        crate::setup::install::run(current_exe, trailer, paths)?;
+    }
     Ok(Outcome::Exit)
+}
+
+/// The command that starts the installed host. A `test-hooks` build passes on its own flags.
+#[cfg(windows)]
+pub fn start_command(exe: &Path, install_dir: &Path) -> std::process::Command {
+    let mut command = std::process::Command::new(exe);
+    command.current_dir(install_dir);
+    #[cfg(feature = "test-hooks")]
+    command.args(std::env::args_os().skip(1));
+    command
 }
 
 /// Starts the installed host and leaves it running, as the installer does for a player.
@@ -159,12 +174,10 @@ fn start_installed(command: &mut std::process::Command, exe: &Path) -> Result<()
         .map_err(|error| format!("could not start installed host {}: {error}", exe.display()))
 }
 
-/// A `test-hooks` build gives the installed host the installer's own flags and waits for it,
-/// so that a check sees the installed host's output and exit status through the installer's.
+/// A `test-hooks` build waits for the installed host, so that a check sees the installed host's output and exit status through the installer's.
 #[cfg(all(windows, feature = "test-hooks"))]
 fn start_installed(command: &mut std::process::Command, exe: &Path) -> Result<(), String> {
     let status = command
-        .args(std::env::args_os().skip(1))
         .status()
         .map_err(|error| format!("could not start installed host {}: {error}", exe.display()))?;
     if status.success() {
