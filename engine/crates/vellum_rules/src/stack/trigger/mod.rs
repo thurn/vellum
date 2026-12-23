@@ -553,15 +553,24 @@ pub(super) fn fire_through<L: Layout>(
 /// Records a triggered ability, if its intervening "if" holds now ([CR 603.4]): "When the trigger
 /// event occurs, the ability checks whether the stated condition is true. The ability triggers only
 /// if it is; otherwise it does nothing." It triggers as many times as the effects in force say
-/// ([`times::additional`]).
+/// ([`times::additional`]). An ability that triggers only once each turn, or says "Do this only
+/// once each turn", is also held to its limit ([`within_limit`]), as every dies, leaves and
+/// sacrifice trigger is matched before the event and comes here.
 ///
 /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
 pub(crate) fn enqueue<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    pending: PendingTrigger<L>,
+    mut pending: PendingTrigger<L>,
 ) -> Result<(), Full> {
-    if !crate::interpret::condition_holds(s, t, &pending, ability(t, &pending.of)) {
+    let a = ability(t, &pending.of);
+    if !crate::interpret::condition_holds(s, t, &pending, a) {
+        return Ok(());
+    }
+    if t.can(Capability::AbilityUsedThisTurn)
+        && a.limit() != crate::card::Limit::None
+        && !within_limit(s, t, &mut pending, a.limit())?
+    {
         return Ok(());
     }
     for _ in 0..=times::additional(s, t, &pending.of) {
@@ -581,6 +590,36 @@ pub(crate) fn enqueue_reflexive<L: Layout>(
         return Ok(());
     }
     queue(s, t, pending)
+}
+
+/// Whether the ability `pending` is of may still trigger this turn under its `limit`, recording
+/// that it has if it "triggers only once each turn", and then cutting its batch to one trigger
+/// for each member of its source's stack, however many permanents left at once.
+#[cold]
+#[inline(never)]
+fn within_limit<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    pending: &mut PendingTrigger<L>,
+    limit: crate::card::Limit,
+) -> Result<bool, Full> {
+    match limit {
+        crate::card::Limit::OnceEachTurn => {
+            if !fires::first_this_turn(s, &pending.of)? {
+                return Ok(false);
+            }
+            if L::Batch::SUPPORTED && t.batches() {
+                pending.batch = times::once_each_turn(s, pending.of.source, pending.batch);
+            }
+            Ok(true)
+        }
+        crate::card::Limit::DoOnceEachTurn => Ok(fires::action_not_taken(s, &pending.of)),
+        crate::card::Limit::None
+        | crate::card::Limit::Boast
+        | crate::card::Limit::Exhaust
+        | crate::card::Limit::PowerUp
+        | crate::card::Limit::FirstTimeEachTurn => Ok(true),
+    }
 }
 
 /// Queues a triggered ability waiting for the stack (see CR 603.3). In a game whose table has no

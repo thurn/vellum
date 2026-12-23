@@ -20,3 +20,38 @@ pub static CARD: CardDef = Printed::EnduringScalelord
     .abilities(&[Ability::triggered(&COUNTERS_ON_ANOTHER)
         .effect(&may(you(), &add_counters(this(), CounterKind::PlusOne, 1)))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const SCALELORD: &str = Card::EnduringScalelord;
+    const SWIMMER: &str = Card::NimbusSwimmer;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("a creature that enters with zero counters does not trigger it")
+            .interaction(&[SWIMMER])
+            .battlefield(P0, &[SCALELORD, Card::Forest, Card::Island])
+            .hand(P0, &[SWIMMER])
+            .actions(&[
+                ME.casts(SWIMMER),
+                Resolve,
+                stack(0),
+                ME.has(Zone::Graveyard, SWIMMER, 1),
+                ME.pt(SCALELORD, 4, 4),
+            ]),
+        Scenario::new("a creature that enters with a counter triggers it")
+            .interaction(&[SWIMMER])
+            .battlefield(P0, &[SCALELORD, Card::Forest, Card::Island, Card::Island])
+            .hand(P0, &[SWIMMER])
+            .actions(&[
+                ME.casts(SWIMMER),
+                ME.x(1),
+                Resolve,
+                stack(1),
+                Resolve,
+                ME.yes(),
+                ME.pt(SCALELORD, 5, 5),
+            ]),
+    ];
+}

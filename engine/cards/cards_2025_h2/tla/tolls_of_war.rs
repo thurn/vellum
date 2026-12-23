@@ -31,5 +31,38 @@ pub static CARD: CardDef = Printed::TollsOfWar
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const ALLY: &str = "Ally Token";
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Both sacrifices are costs, and a sacrifice trigger is matched before the permanent
+        // moves (see CR 603.10a).
+        Scenario::new("a second sacrifice in the turn makes no second Ally")
+            .battlefield(
+                P0,
+                &[
+                    Card::TollsOfWar,
+                    Card::EvolvingWilds,
+                    Card::EvolvingWilds,
+                    Card::EvolvingWilds,
+                ],
+            )
+            .library(P0, &[Card::GrizzlyBears; 6])
+            .library(P1, &[Card::GrizzlyBears; 6])
+            .actions(&[
+                ME.activates(Card::EvolvingWilds, 0),
+                stack(2),
+                Resolve,
+                ME.controls(ALLY, 1),
+                Resolve,
+                ME.activates(Card::EvolvingWilds, 0),
+                stack(1),
+                Resolve,
+                ME.controls(ALLY, 1),
+                advance_to(3, TurnStep::PrecombatMain),
+                ME.activates(Card::EvolvingWilds, 0),
+                stack(2),
+                Resolve,
+                ME.controls(ALLY, 2),
+            ]),
+    ];
 }
