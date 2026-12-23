@@ -410,7 +410,9 @@ impl TipLoop {
         let handles = self.server.handles();
         let mut interrupted = None;
         let mut train_moved = false;
-        let mut progress_at = self.server.verb_last_progress(handle);
+        // Unset, so that the first record counts as progress. The round is already running, and
+        // may have recorded its latest progress before this loop first looks.
+        let mut progress_at = None;
         let grace_file = self
             .server
             .verb_folder(handle)
