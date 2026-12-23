@@ -158,7 +158,12 @@ SCENARIOS_START = r'#\[cfg\(feature = "scenarios"\)\]|pub const SCENARIOS'
 
 def definition(path: Path) -> str:
     """A card file's definition: its code before its scenarios, comments left out."""
-    text = re.split(SCENARIOS_START, path.read_text(), maxsplit=1)[0]
+    return code(path.read_text())
+
+
+def code(source: str) -> str:
+    """The definition in the card file text `source`, as `definition` gives it."""
+    text = re.split(SCENARIOS_START, source, maxsplit=1)[0]
     return "\n".join(line.split("//", 1)[0] for line in text.splitlines())
 
 

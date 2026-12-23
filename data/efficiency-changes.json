@@ -3150,5 +3150,10 @@
     "label": "Hub upkeep reads each verified tip's list of passing checks at most once in a pass when it marks regressions fixed, and not again until the list or the waiting regressions change (`ignite/crates/ignite_hub/src/upkeep/regressions/fixed.rs`). It parsed every list once for each of 144 regressions every minute, which used about 24 core-hours a day on the hub's machine.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "In a landing, the `source:phase-drafts` check drafts again only the unread Phase drafts whose inputs the landing changes (`tools/src/vellum_tools/draft_scope.py`), where any changed card drafted all 5,300. The check also compares a clause with the cards a draft could borrow from only when Phase does not translate the clause. On a 4-core cloud container, a one-card change fell from 7 min 6 s and 830 CPU-seconds to 9 s and 9 CPU-seconds, and drafting every file fell to 27 s and 31 CPU-seconds. The `phase-drafts-daily` family drafts every file once every 24 hours.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

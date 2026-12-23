@@ -432,6 +432,7 @@ def compose(
     entry: Json | None,
     fallback: Callable[[], tuple[Candidate, ...]],
     source_note: str = "",
+    audit: bool = True,
 ) -> Draft:
     """The draft of a card of one face from its Phase entry."""
     faces = render_diff.oracle_faces(record)
@@ -440,7 +441,7 @@ def compose(
             "",
             (Clause(f"Layout {record.get('layout')}", "requires a manual definition"),),
         )
-    part = compose_face(record, 0, entry, fallback, source_note)
+    part = compose_face(record, 0, entry, fallback, source_note, audit)
     code = part.expression + ".card()" + creating(part.build) if part.expression else ""
     return Draft(
         code,
@@ -472,8 +473,11 @@ def compose_face(
     entry: Json | None,
     fallback: Callable[[], tuple[Candidate, ...]],
     source_note: str = "",
+    audit: bool = True,
 ) -> FaceDraft:
-    """The draft of the card's face at `index` from `entry`, Phase's entry for that face."""
+    """The draft of the card's face at `index` from `entry`, Phase's entry for that face.
+    Without `audit` it has no `audits`, and `fallback` is called only for a clause that Phase
+    does not translate."""
     faces = render_diff.oracle_faces(record)
     oracle = faces[index]
     name = str(record["name"])
@@ -528,7 +532,9 @@ def compose_face(
         match = match_clause(text[index:], phase.abilities, context, name)
         if match is not None:
             size, candidate = match
-            same = match_clause(text[index:], fallback(), context, name)
+            same = (
+                match_clause(text[index:], fallback(), context, name) if audit else None
+            )
             if same is not None and same[0] == size:
                 audited.append(
                     (
@@ -588,7 +594,11 @@ def compose_face(
             spell = Ability(SPELL, effects, targets)
             # The merged ability is audited only when one audited card says every clause
             # of the spell.
-            whole = match_clause(tuple(spell_clauses), fallback(), context, name)
+            whole = (
+                match_clause(tuple(spell_clauses), fallback(), context, name)
+                if audit
+                else None
+            )
             if whole is not None and whole[0] == len(spell_clauses):
                 audited.append((spell, whole[1].card_name, " ".join(spell_clauses)))
             covered = [
@@ -697,9 +707,15 @@ class Drafter:
     """Share the pinned input and rendered fallback across a set of card drafts."""
 
     def __init__(
-        self, sources: card.Sources, renderer: render_diff.Renderer | None = None
+        self,
+        sources: card.Sources,
+        renderer: render_diff.Renderer | None = None,
+        audit: bool = True,
     ) -> None:
         self.sources = sources
+        # Whether each draft names its `audits`. They change nothing of the draft's text, and
+        # finding them compares every clause with every card a draft could borrow from.
+        self.audit = audit
         self.renderer: render_diff.Renderer = renderer or render_diff.rendered
 
     @cached_property
@@ -737,16 +753,27 @@ class Drafter:
                 note = "Phase reports a parse gap."
             else:
                 note = phase if isinstance(phase, str) else ""
-            return draft_faces.compose(record, data, lambda: self.fallback, note)
+            return draft_faces.compose(
+                record, data, lambda: self.fallback, note, self.audit
+            )
         if phase_gap:
             return compose(
-                record, None, lambda: self.fallback, "Phase reports a parse gap."
+                record,
+                None,
+                lambda: self.fallback,
+                "Phase reports a parse gap.",
+                self.audit,
             )
         phase = self.phase
         name = str(record["name"])
         if isinstance(phase, str):
-            return compose(record, None, lambda: self.fallback, phase)
-        return compose(record, phase.get(name.lower()), lambda: self.fallback)
+            return compose(record, None, lambda: self.fallback, phase, self.audit)
+        return compose(
+            record,
+            phase.get(name.lower()),
+            lambda: self.fallback,
+            audit=self.audit,
+        )
 
 
 def render_status(record: Json, result: render_diff.Rendered | str) -> str:
