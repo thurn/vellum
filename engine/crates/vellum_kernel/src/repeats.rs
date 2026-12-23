@@ -19,7 +19,7 @@
 //! Implements: CR 104.4b
 
 use std::cell::{Cell, RefCell};
-use std::hash::{DefaultHasher, Hash, Hasher};
+use std::hash::{Hash, Hasher};
 
 use crate::ids::SlotId;
 use crate::layout::{Large, Layout, PerLayout, Queue};
@@ -69,6 +69,100 @@ impl SameState {
             self.unchanged = 0;
         }
         Ok(())
+    }
+}
+
+/// The hasher of [`State::canonical_hash`]. It mixes in each integer written with one 64-bit
+/// multiplication whose two halves are folded together, because a state feeds its hash as
+/// hundreds of thousands of small integers and the standard library's `SipHash` spends about 60
+/// instructions on each. `SipHash`'s protection against chosen inputs has no use here.
+///
+/// The hash is part of the game ([`Repeats`]), so it is the same on every platform: nothing
+/// seeds it, an integer of any width is mixed as the `u64` of its value, and bytes are read
+/// as little-endian.
+struct WordHasher(u64);
+
+impl WordHasher {
+    /// An odd number with no pattern in its bits: the fraction of the golden ratio.
+    const MULTIPLIER: u64 = 0x9e37_79b9_7f4a_7c15;
+
+    fn new() -> WordHasher {
+        // The first bits of the fraction of pi. Any start but 0 will do, which would leave
+        // leading zeros unmixed.
+        WordHasher(0x243f_6a88_85a3_08d3)
+    }
+
+    #[inline]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the high half is folded in beside the low one"
+    )]
+    fn mix(&mut self, word: u64) {
+        let product = u128::from(self.0 ^ word) * u128::from(Self::MULTIPLIER);
+        self.0 = (product as u64) ^ ((product >> 64) as u64);
+    }
+}
+
+/// The signed `write_*` methods default to the unsigned ones.
+impl Hasher for WordHasher {
+    #[inline]
+    fn finish(&self) -> u64 {
+        self.0
+    }
+
+    /// Mixes eight bytes at a time, and then the rest with how many they are, so that trailing
+    /// zeros count. A slice of integers arrives here whole.
+    #[inline]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "fewer than eight bytes are left over"
+    )]
+    fn write(&mut self, bytes: &[u8]) {
+        let (words, rest) = bytes.as_chunks::<8>();
+        for &word in words {
+            self.mix(u64::from_le_bytes(word));
+        }
+        if !rest.is_empty() {
+            let mut last = [0; 8];
+            last[..rest.len()].copy_from_slice(rest);
+            last[7] = rest.len() as u8;
+            self.mix(u64::from_le_bytes(last));
+        }
+    }
+
+    #[inline]
+    fn write_u8(&mut self, i: u8) {
+        self.mix(u64::from(i));
+    }
+
+    #[inline]
+    fn write_u16(&mut self, i: u16) {
+        self.mix(u64::from(i));
+    }
+
+    #[inline]
+    fn write_u32(&mut self, i: u32) {
+        self.mix(u64::from(i));
+    }
+
+    #[inline]
+    fn write_u64(&mut self, i: u64) {
+        self.mix(i);
+    }
+
+    #[inline]
+    #[expect(
+        clippy::cast_possible_truncation,
+        reason = "the high half is mixed after the low one"
+    )]
+    fn write_u128(&mut self, i: u128) {
+        self.mix(i as u64);
+        self.mix((i >> 64) as u64);
+    }
+
+    #[inline]
+    fn write_usize(&mut self, i: usize) {
+        self.mix(i as u64);
     }
 }
 
@@ -142,7 +236,7 @@ impl State<Large> {
         live.sort_unstable();
         live.dedup();
         let _canonical = Canonical::begin(Names { incarnations, live });
-        let mut h = DefaultHasher::new();
+        let mut h = WordHasher::new();
         self.hash_position(&mut h, false);
         h.finish()
     }
@@ -153,7 +247,7 @@ impl State<Large> {
             return current;
         };
         // The suspended game numbers object incarnations and timestamps in its own state.
-        let mut h = DefaultHasher::new();
+        let mut h = WordHasher::new();
         (current, outer.hash_with_suspended_games()).hash(&mut h);
         h.finish()
     }
