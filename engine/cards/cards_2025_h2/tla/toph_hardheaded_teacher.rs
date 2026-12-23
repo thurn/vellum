@@ -9,6 +9,7 @@
 //! land. Put a +1/+1 counter on it. When it dies or is exiled, return it to the battlefield
 //! tapped.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -36,10 +37,3 @@ pub static CARD: CardDef = Printed::TophHardheadedTeacher
             ])),
     ])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

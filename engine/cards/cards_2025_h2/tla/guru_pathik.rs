@@ -8,6 +8,7 @@
 //! Whenever you cast a Lesson, Saga, or Shrine spell, put a +1/+1 counter on another target
 //! creature you control.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -36,10 +37,3 @@ pub static CARD: CardDef = Printed::GuruPathik
             .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
     ])
     .card();
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

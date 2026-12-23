@@ -15,6 +15,7 @@
 //! combat.)
 //! {8}: Create a 4/4 red Dragon creature token with flying and firebending 4.
 // End of the generated card header.
+// Provisional (proof, oracle-gap, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -51,10 +52,3 @@ pub static CARD: CardDef = card_with_shape(
     ],
 )
 .creating(&[&DRAGON]);
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}

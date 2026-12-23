@@ -6,6 +6,7 @@
 //! Whenever one or more creatures you control with power 4 or greater attack, search your library
 //! for up to that many basic land cards, put them onto the battlefield tapped, then shuffle.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: The Earth King
@@ -28,10 +29,3 @@ pub static CARD: CardDef = Printed::TheEarthKing
     ])
     .card()
     .creating(&[&BEAR]);
-
-#[cfg(feature = "scenarios")]
-pub mod scenarios {
-    use crate::prelude::*;
-
-    pub const SCENARIOS: &[Scenario] = &[];
-}
