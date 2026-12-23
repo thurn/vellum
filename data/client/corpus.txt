@@ -6712,6 +6712,7 @@ spiked-pit-trap/generated-57-pay-exact-targeted-cost-for-ability-0-on-the-battle
 spiked-pit-trap/generated-58-one-mana-short-for-ability-0-on-the-battlefield
 spiked-pit-trap/generated-59-cannot-activate-targeted-ability-0-while-tapped-on-the-battlefield
 spiked-pit-trap/generated-59-cannot-activate-targeted-ability-0-while-tapped-on-the-battlefield-pass
+spiritual-visit/spliced-onto-glacial-ray-makes-a-spirit
 splinter-twin/s-token-has-haste-and-is-exiled-at-end-of-turn
 splinter-twin/s-token-has-haste-and-is-exiled-at-end-of-turn-0
 springheart-nantuko/bestowed-springheart-nantuko-buffs-the-enchanted-creature-and-becomes-a-creature-when-it-dies
