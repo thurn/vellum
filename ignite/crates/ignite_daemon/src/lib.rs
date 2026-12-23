@@ -9,6 +9,20 @@
 // are seen, so it is allowed for the crate.
 #![allow(special_module_name)]
 
+/// Prints a line to standard error, as the standard macro does, but drops it when it cannot be
+/// written. The standard macro panics then, and on 2026-12-23 that ended a landing whose log was
+/// on a full disk, with every verdict its gate had reached. Declared before the modules, so it
+/// takes the standard macro's place in all of them.
+macro_rules! eprintln {
+    ($($text:tt)*) => {
+        $crate::print_error_line(format_args!($($text)*))
+    };
+}
+
+fn print_error_line(text: std::fmt::Arguments<'_>) {
+    let _ = std::io::Write::write_fmt(&mut std::io::stderr(), format_args!("{text}\n"));
+}
+
 pub mod actions;
 pub mod adopt;
 pub mod build;

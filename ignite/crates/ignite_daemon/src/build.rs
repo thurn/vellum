@@ -73,8 +73,10 @@ use cargo::{WholeKey, expand, members, package_args};
 pub(crate) use cargo::{command, whole_exclude};
 pub(crate) use flight::BuildProgress;
 use flight::Flight;
+pub(crate) use growth::gb;
 pub use rejoin::BUILD_KEY_ENV;
 pub use room::DiskRoom;
+pub(crate) use room::NativeRoom;
 
 use ignite_core::hash::{HashParts, input_hash};
 use ignite_core::ids::{InputHash, TreeId};

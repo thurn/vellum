@@ -42,7 +42,7 @@ impl<'a> Stop<'a> {
 }
 
 /// Whether the verb was stopped or the caller's stop flag has been raised.
-pub(super) fn stopped(stop: Option<Stop<'_>>) -> bool {
+pub(in crate::checks) fn stopped(stop: Option<Stop<'_>>) -> bool {
     crate::steps::stop_requested() || stop.is_some_and(|stop| stop.flag.load(Ordering::SeqCst))
 }
 

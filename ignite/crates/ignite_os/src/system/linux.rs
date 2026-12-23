@@ -30,9 +30,17 @@ fn clock_millis(clock: libc::clockid_t) -> i64 {
     time.tv_sec * 1_000 + time.tv_nsec / 1_000_000
 }
 
-/// The size of the volume that holds `path`, and the bytes the current user can still write
-/// (`f_bavail`, which leaves out the blocks reserved for the superuser).
-pub fn disk_space(path: &Path) -> io::Result<DiskSpace> {
+/// The block counts of the volume that holds `path`, in bytes.
+struct Volume {
+    total: u64,
+    /// Free bytes, with those reserved for the superuser.
+    free: u64,
+    /// The bytes the current user can still write (`f_bavail`, which leaves out the blocks
+    /// reserved for the superuser).
+    available: u64,
+}
+
+fn volume(path: &Path) -> io::Result<Volume> {
     let path = CString::new(path.as_os_str().as_bytes())
         .map_err(|_| io::Error::new(io::ErrorKind::InvalidInput, "path holds a NUL byte"))?;
     let mut volume = MaybeUninit::<libc::statvfs>::zeroed();
@@ -44,15 +52,30 @@ pub fn disk_space(path: &Path) -> io::Result<DiskSpace> {
     let volume = unsafe { volume.assume_init() };
     // The counts are `u32` on 32-bit systems and `u64` on 64-bit ones.
     #[allow(clippy::useless_conversion)]
-    let (block, blocks, available) = (
+    let (block, blocks, free, available) = (
         u64::from(volume.f_frsize),
         u64::from(volume.f_blocks),
+        u64::from(volume.f_bfree),
         u64::from(volume.f_bavail),
     );
-    Ok(DiskSpace {
+    Ok(Volume {
         total: blocks * block,
+        free: free * block,
         available: available * block,
     })
+}
+
+/// The size of the volume that holds `path`, and the bytes the current user can still write.
+pub fn disk_space(path: &Path) -> io::Result<DiskSpace> {
+    volume(path).map(|volume| DiskSpace {
+        total: volume.total,
+        available: volume.available,
+    })
+}
+
+/// See [`super::usable_disk_bytes`].
+pub(super) fn usable_disk_bytes(path: &Path) -> io::Result<u64> {
+    volume(path).map(|volume| volume.total.saturating_sub(volume.free) + volume.available)
 }
 
 /// When the machine last started, in milliseconds since the Unix epoch: the `btime` line of
@@ -136,5 +159,7 @@ mod tests {
         let space = disk_space(&ignite_core::test_files::temp_dir()).unwrap();
         assert!(space.total > 0 && space.available <= space.total);
         assert!(disk_space(Path::new("/no/such/path")).is_err());
+        let usable = usable_disk_bytes(&ignite_core::test_files::temp_dir()).unwrap();
+        assert!(usable > 0 && usable <= space.total);
     }
 }

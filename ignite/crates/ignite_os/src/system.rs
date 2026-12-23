@@ -66,6 +66,17 @@ pub struct DiskSpace {
     pub available: u64,
 }
 
+/// The most that files on the volume can hold, which is what `df` prints as used plus
+/// available. A Linux file system can keep blocks that nobody may use: a cloud container's
+/// 252 GiB volume has 70 GiB for files, so its size less its available space counted 182 GiB
+/// that no file held.
+pub fn usable_disk_bytes(path: &Path) -> io::Result<u64> {
+    #[cfg(target_os = "linux")]
+    return linux::usable_disk_bytes(path);
+    #[cfg(not(target_os = "linux"))]
+    disk_space(path).map(|space| space.total)
+}
+
 pub fn disk_free_bytes(path: &Path) -> io::Result<u64> {
     disk_space(path).map(|space| space.available)
 }

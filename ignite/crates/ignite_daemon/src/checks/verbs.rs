@@ -645,10 +645,12 @@ pub(super) fn failure_lines(run: &CheckRun) -> Vec<(String, String)> {
         ));
     }
     for (family, output) in &run.incomplete_families {
-        lines.push((
-            "INCOMPLETE".to_owned(),
-            format!("{family}: its list failed; output in {}", output.display()),
-        ));
+        lines.push(if family.starts_with(super::command_room::DISK_FULL) {
+            ("disk".to_owned(), family.clone())
+        } else {
+            let text = format!("{family}: its list failed; output in {}", output.display());
+            ("INCOMPLETE".to_owned(), text)
+        });
     }
     for failure in run.failures.iter().take(SHOWN_FAILURES) {
         let label = if failure.outcome == Outcome::Fail {

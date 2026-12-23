@@ -8,8 +8,8 @@
 //! - the minutes of builds (records with verb `build`), of check commands (verb `land`), and
 //!   queued for cores (their `queued_s`), each summed over the commands of the gate, which run
 //!   side by side, so the sums can exceed the gate's wall time;
-//! - the most disk (the volume's size less its lowest free space) and memory the container used,
-//!   and whether it unpacked a build pack from the mirror during the gate, from the same
+//! - the most disk (what files on the volume can use, less its lowest free space) and memory the
+//!   container used, and whether it unpacked a build pack from the mirror during the gate, from the same
 //!   `disk-sample` record (`not recorded` where the session did not send them);
 //! - the checks that failed in the container but passed on a fleet machine at the same commit
 //!   (`ignite_store::hub::container_failures`).

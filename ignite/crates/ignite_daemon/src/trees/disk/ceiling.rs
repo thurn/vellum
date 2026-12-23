@@ -114,7 +114,7 @@ fn bytes(path: &Path, file_bytes: &mut impl FnMut(&Path, &fs::Metadata) -> u64) 
 /// to their copies in `deps`, and rustc hard-links the objects a new incremental session reuses
 /// from the one before. Deleting one of those names frees nothing, so counting each name would
 /// end a cleanup before it had freed the bytes it was asked for.
-fn logical_file_bytes() -> impl FnMut(&Path, &fs::Metadata) -> u64 {
+pub(super) fn logical_file_bytes() -> impl FnMut(&Path, &fs::Metadata) -> u64 {
     let mut first_link = first_link();
     move |_, meta| if first_link(meta) { meta.len() } else { 0 }
 }

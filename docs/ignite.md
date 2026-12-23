@@ -7715,36 +7715,53 @@ space than the build's measured growth, `[pool.cloud] reclaim.<product>` lets
 the daemon discard separately managed compiler output directories while holding
 the exclusive tree command lock. The daemon checks free space on the checkout's
 volume before it admits the build or reports the shortfall. For engine Rust
-tests, the reclaimable directory is Clippy's separate Cargo target. When a
-landing needs a second tree for a moment, to run the
+tests, the reclaimable directory is Clippy's separate Cargo target.
+
+A check command can fill the disk without any build, because some families
+compile inside their own command and the build admission above never sees them.
+On December 22 and 23, 2026, at least four cloud gates ran out of disk while two
+such commands wrote about 13 GB of incremental caches side by side. So a
+container also makes room before it starts each family's commands
+(`checks/command_room.rs`). When less than 10 GB is free, it deletes replaced
+outputs and then the largest incremental caches, as a build does. A family with
+`compiles_in_adapter = true` also reserves 10 GB, and waits for another such
+family to end when both do not fit. If less than 2 GB is free after that, the
+family's commands do not start. While commands run, the daemon reads the free
+space, and under 1 GB it ends all of them while it can still write. In both
+cases the reply names the five largest directories. The checks that were ended
+have no verdict, those that finished keep theirs, and the next pass runs only
+the rest.
+
+When a landing needs a second tree for a moment, to run the
 `[land] recheck_on_overlap` checks or the build families of `recheck_builds` on
-a replay onto a tip that moved, or to rerun
-a failing check at the tip, the clean checkout is lent: it is detached at that
-commit and put back on its branch afterward. Without that, on 2026-12-03 a
-finished cloud ticket was refused four times with "no landing tree is free". Its
-hub sends everything to `/cloud/v1/`: it claims, lands
-and releases its own ticket there. It also reads the fleet's result cache
-(`POST /cloud/v1/results/lookup`) and check history (`GET /cloud/v1/checks/stats`
-and `/checks/fix-outcomes`) there. A check the fleet already ran on the same
-inputs is then not run again, and the gate scores the rest by their record as a
-fleet machine's gate does. It writes neither: its own results and verdicts stay
-in the container's local database, because the fleet does not trust what an
-unwatched container reports. It does send the record of each command as the
-command ends (`POST /cloud/v1/records`), which the hub stores under the
-session's machine, session and ticket whatever the body says. Records only
-measure cost, and the hub's records show what each build and check of a cloud
-landing took while the landing is still running. A landing names the families the change may affect that the cloud does
-not run on a `deferred` line, and tip verification runs them on the machines
-that can. `land` pushes `staging` as any landing does. `release` sends the
-ticket's saved work to the hub as a git bundle, and the hub's machine pushes it
-to the ticket's saved-work ref, because the container may push no ref but a
-branch and may delete none. A session that never releases, because it stalled,
-crashed or was frozen, would lose its work with its container, so after each
-`ignite check` and each `ignite land` that did not land the session also sends
-the ticket's committed work (its `HEAD`, without uncommitted edits) the same
-way. It skips the bundle when the hub already has that `HEAD`, since every
-bundle counts against the session's quota of saved work. Before it trades the code, `ignite start` fetches
-the release ref, which a clone lacks, and builds the release branch's `ignite` and runs again with it when the release branch has
+a replay onto a tip that moved, or to rerun a failing check at the tip, the
+clean checkout is lent: it is detached at that commit and put back on its branch
+afterward. Without that, on 2026-12-03 a finished cloud ticket was refused four
+times with "no landing tree is free". Its hub sends everything to `/cloud/v1/`:
+it claims, lands and releases its own ticket there. It also reads the fleet's
+result cache (`POST /cloud/v1/results/lookup`) and check history
+(`GET /cloud/v1/checks/stats` and `/checks/fix-outcomes`) there. A check the
+fleet already ran on the same inputs is then not run again, and the gate scores
+the rest by their record as a fleet machine's gate does. It writes neither: its
+own results and verdicts stay in the container's local database, because the
+fleet does not trust what an unwatched container reports. It does send the
+record of each command as the command ends (`POST /cloud/v1/records`), which the
+hub stores under the session's machine, session and ticket whatever the body
+says. Records only measure cost, and the hub's records show what each build and
+check of a cloud landing took while the landing is still running. A landing
+names the families the change may affect that the cloud does not run on a
+`deferred` line, and tip verification runs them on the machines that can. `land`
+pushes `staging` as any landing does. `release` sends the ticket's saved work to
+the hub as a git bundle, and the hub's machine pushes it to the ticket's
+saved-work ref, because the container may push no ref but a branch and may
+delete none. A session that never releases, because it stalled, crashed or was
+frozen, would lose its work with its container, so after each `ignite check` and
+each `ignite land` that did not land the session also sends the ticket's
+committed work (its `HEAD`, without uncommitted edits) the same way. It skips
+the bundle when the hub already has that `HEAD`, since every bundle counts
+against the session's quota of saved work. Before it trades the code,
+`ignite start` fetches the release ref, which a clone lacks, and builds the
+release branch's `ignite` and runs again with it when the release branch has
 changed Ignite's source since the commit the container's `ignite` was built
 from.
 
@@ -9608,11 +9625,13 @@ queries fail prints `unavailable:` and the error, and the others still print.
 landing a cloud session made in the period (`GET /ledger?part=cloud`), with the
 time it landed in Pacific time, the gate's wall time, the minutes its builds,
 its check commands and their waits for cores took (summed over commands that run
-side by side), the most disk and memory the container used, the build packs it
-unpacked from the mirror, and the checks that failed in the container but passed
-on a fleet machine at the same commit. It ends with the median gate. A cloud
-session sends the gate's time, peaks and packs on the `disk-sample` record of
-its `land` verb, so a landing from before it sent them prints `not recorded`.
+side by side), the most disk and memory the container used (disk counts what
+files can use, which `df` prints as used plus available, and not the blocks the
+volume keeps in reserve), the build packs it unpacked from the mirror, and the
+checks that failed in the container but passed on a fleet machine at the same
+commit. It ends with the median gate. A cloud session sends the gate's time,
+peaks and packs on the `disk-sample` record of its `land` verb, so a landing
+from before it sent them prints `not recorded`.
 
 ## Improvement tickets
 

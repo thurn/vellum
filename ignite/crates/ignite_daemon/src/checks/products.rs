@@ -8,7 +8,7 @@ use std::path::{Path, PathBuf};
 use ignite_core::manifest::Family;
 use ignite_core::protocol::hub::CompileUnit;
 use ignite_core::protocol::{Class, Usage};
-use ignite_core::traits::{BuildFor, BuildResult};
+use ignite_core::traits::{BuildFor, BuildResult, Error};
 
 use super::{Built, CheckRun, Checks, OpenTree, RunOptions};
 use crate::server::Context;
@@ -386,6 +386,51 @@ impl Checks {
         } else {
             Access::Other
         }
+    }
+}
+
+/// What a family's commands hold from before they start until their results are stored.
+pub(super) struct Held {
+    _outside: Option<File>,
+    _room: Option<super::command_room::Admitted>,
+    _products: Option<Products>,
+}
+
+impl Checks {
+    /// Makes disk room and the needed products for the commands of `family` that run `pending`.
+    /// Room comes first, because a command that holds the tree keeps it from being cleaned.
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn hold_for_commands(
+        &self,
+        ctx: &Context,
+        tree: &OpenTree,
+        name: &str,
+        family: &Family,
+        pending: &[super::Keyed],
+        options: &RunOptions,
+        run: &mut CheckRun,
+        stop: Option<super::execute::Stop<'_>>,
+    ) -> Result<Held, Error> {
+        let stopped = || super::execute::stopped(stop);
+        let room = self.admit_commands(ctx, tree, name, family, &stopped)?;
+        let outside = self.run_before_family(&tree.id, name)?;
+        let packages = super::execute::packages_for(pending);
+        let products = hold_build_products(
+            &tree.path,
+            &family.needs,
+            self.product_access(&ctx.config.checks, family, &family.needs),
+            || {
+                let who = build_for(options, Some(name));
+                self.build(ctx, tree, family, &packages, &who, run)
+                    .map_err(|_| Error::Io(super::BUILD_FAILED.to_owned()))
+            },
+            Error::from,
+        )?;
+        Ok(Held {
+            _outside: outside,
+            _room: room,
+            _products: products,
+        })
     }
 }
 

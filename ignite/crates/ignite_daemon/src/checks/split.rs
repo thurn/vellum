@@ -92,7 +92,7 @@ impl Checks {
                 repaired,
             );
             run.spend(name, &output.usage);
-            if interrupted(&output) {
+            if interrupted(&output) || self.ended_by_full_disk(&output) {
                 return None;
             }
             commands.push(Command {

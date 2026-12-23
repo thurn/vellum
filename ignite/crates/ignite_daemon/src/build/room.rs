@@ -45,7 +45,7 @@ pub(super) struct PreparedBuild {
     _command_lock: SharedCommandLock,
 }
 
-pub(super) struct NativeRoom;
+pub(crate) struct NativeRoom;
 
 impl DiskRoom for NativeRoom {
     fn available(&self, root: &Path) -> Option<u64> {

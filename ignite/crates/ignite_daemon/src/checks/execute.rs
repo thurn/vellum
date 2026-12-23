@@ -28,7 +28,7 @@ use crate::supervise;
 
 pub(super) use super::products::build_for;
 
-fn packages_for(pending: &[Keyed]) -> Vec<String> {
+pub(super) fn packages_for(pending: &[Keyed]) -> Vec<String> {
     let mut packages: Vec<String> = pending
         .iter()
         .filter_map(|k| k.listed.package.clone())
@@ -116,31 +116,8 @@ impl Checks {
         }
         let direct = super::products::direct_runner(family, options, &pending);
         let runner = direct.as_ref().unwrap_or(family);
-        let packages = packages_for(&pending);
-        let products = self
-            .run_before_family(&tree.id, name)
-            .map_err(Error::from)
-            .and_then(|outside| {
-                super::products::hold_build_products(
-                    &tree.path,
-                    &runner.needs,
-                    self.product_access(&ctx.config.checks, runner, &runner.needs),
-                    || {
-                        self.build(
-                            ctx,
-                            tree,
-                            runner,
-                            &packages,
-                            &build_for(options, Some(name)),
-                            run,
-                        )
-                        .map_err(|_| Error::Io(super::BUILD_FAILED.to_owned()))
-                    },
-                    Error::from,
-                )
-                .map(|products| (outside, products))
-            });
-        let (_outside, _products) = match products {
+        let ready = self.hold_for_commands(ctx, tree, name, runner, &pending, options, run, stop);
+        let _held = match ready {
             Ok(guard) => guard,
             Err(error) => {
                 if stopped(stop)
@@ -180,6 +157,7 @@ impl Checks {
         } else {
             run_batch(pending);
         }
+        self.report_full_disk(tree, run);
     }
 
     /// Runs `pending` until each has a verdict: a failure runs once more at once, and a check
@@ -740,7 +718,7 @@ impl Checks {
         env.extend(crate::trees::pack_cargo_env(&tree.path));
         let spec_env = env.clone();
         let slowest = self.cache.slowest_pass(name, command);
-        let result = ctx.launcher.run(&CommandSpec {
+        let spec = CommandSpec {
             args,
             cwd: cwd.to_path_buf(),
             env,
@@ -760,7 +738,12 @@ impl Checks {
             } else {
                 options.reserve
             },
-        });
+        };
+        let result = if command == RUN {
+            self.run_watched(ctx, &spec)
+        } else {
+            ctx.launcher.run(&spec)
+        };
         // The units the command's test processes and compiles recorded, if it was set up to.
         let (units, span, tests) = units::env_units_file(&spec_env)
             .map(|file| units::take(&file))
@@ -795,6 +778,6 @@ impl Checks {
 mod execute_support;
 pub(crate) use execute_support::Stop;
 use execute_support::{
-    CLASS_ENV, RUN, build_failure, cores_for, nextest_reported, said, stopped, timeout_env,
+    CLASS_ENV, RUN, build_failure, cores_for, nextest_reported, said, timeout_env,
 };
-pub(super) use execute_support::{LIST, interrupted};
+pub(super) use execute_support::{LIST, interrupted, stopped};

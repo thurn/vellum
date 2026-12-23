@@ -272,7 +272,7 @@ impl Drop for FinishOnDrop<'_> {
 }
 
 /// Decimal gigabytes with one decimal place, for messages.
-pub(super) fn gb(bytes: u64) -> String {
+pub(crate) fn gb(bytes: u64) -> String {
     #[allow(clippy::cast_precision_loss)]
     let gb = bytes as f64 / BYTES_PER_GB as f64;
     format!("{gb:.1}")

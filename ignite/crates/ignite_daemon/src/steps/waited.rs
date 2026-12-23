@@ -47,7 +47,8 @@ pub struct ContainerUse {
     pub packs: Vec<PackTaken>,
 }
 
-/// One reading of a cloud container: the memory in use and the size of the checkout's volume.
+/// One reading of a cloud container: the memory in use, and what files on the checkout's volume
+/// can use.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub struct ContainerReading {
     pub used_memory_bytes: Option<u64>,

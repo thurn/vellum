@@ -11,6 +11,7 @@ use ignite_store::local::{rows, trees as store};
 
 use super::{Trees, store_error};
 
+mod largest;
 mod objects;
 mod removed;
 #[cfg(test)]
@@ -613,3 +614,4 @@ mod ceiling;
 pub(super) use ceiling::{
     CleanupMode, Eviction, Measurement, Size, clean, directories, reclaim, size,
 };
+pub(crate) use largest::largest_directories;

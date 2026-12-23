@@ -774,8 +774,9 @@ refuse_paths = []
 # `tools/cloud/setup.sh`, so the `/japanese` client check variants run in a container.
 offers = ["arena", "oracle"]
 cores = 4
-# A container has about 70 GB of disk, of which the system, the checkout and the oracles used
-# about 16 GB on 2026-12-06. Before the workspace merge, clean builds at 2a210a840 took
+# Files in a container can use about 70 GiB (75 GB) of disk, which is what `df` prints as used
+# plus available. `df` also prints a size of 252 GiB, but the rest of that is reserved and no
+# file can use it. The system, the checkout and the oracles used about 16 GB on 2026-12-06. Before the workspace merge, clean builds at 2a210a840 took
 # 13 GB for the engine and client combined plus 2.5 GB for the count gate outside the tree.
 # Cargo now keeps shared units once in `target`, with final binaries in `engine/target` and
 # `client/target`. Cygnus rebuilds from cold once their combined size, including the count

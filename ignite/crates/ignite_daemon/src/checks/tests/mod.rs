@@ -6,6 +6,7 @@ mod any_of;
 mod budget;
 mod check_inputs;
 mod clippy_scope;
+mod cloud_command_room;
 mod cloud_cores;
 mod cloud_room;
 mod compile;

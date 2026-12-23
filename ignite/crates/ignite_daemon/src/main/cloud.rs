@@ -33,6 +33,7 @@ use rusqlite::Connection;
 use super::assemble::{self, Base};
 use super::{Daemon, DaemonOptions, desk};
 use crate::build::{BuildManager, BuildSettings};
+use crate::checks::command_room::CommandRoom;
 use crate::checks::deferred::RefusedPathsVerb;
 use crate::checks::verbs::WhyVerb;
 use crate::claim::{BriefVerb, ClaimHook, Claims, CloseVerb, ReleaseVerb, TreeDesk};
@@ -87,6 +88,7 @@ impl Daemon {
         )?;
         idle.nightly_checkout(landing_trees.clone());
         Repack::attach_outside(&checks, &trees, &base.config);
+        checks.watch_room(CommandRoom::new(&trees));
         record_verb_timing(&base)?;
         let ctx = Context {
             config: base.config.clone(),
@@ -234,6 +236,11 @@ pub(crate) fn gate_process(
         base.open()?,
         base.clock.clone(),
         builds.clone(),
+    )
+    .with_tree_records(
+        base.machine.clone(),
+        base.options.version.clone(),
+        Some(base.hub.clone()),
     );
     let landing_trees = Arc::new(RemoteLandTrees {
         remote: remote.clone(),
@@ -250,6 +257,7 @@ pub(crate) fn gate_process(
         |live| Box::new(live),
     )?;
     Repack::attach_outside(&checks, &trees, &base.config);
+    checks.watch_room(CommandRoom::new(&trees));
     let saver = Arc::new(CloudSaver {
         trees,
         hub: cloud.clone(),
@@ -378,7 +386,7 @@ fn measure(steps: &crate::steps::Steps, checkout: std::path::PathBuf) {
     crate::steps::waited::measure_container(Box::new(move || {
         crate::steps::waited::ContainerReading {
             used_memory_bytes: used_memory_bytes(),
-            disk_total_bytes: crate::trees::volume_space(&volume).map(|disk| disk.total),
+            disk_total_bytes: ignite_os::system::usable_disk_bytes(&volume).ok(),
         }
     }));
 }

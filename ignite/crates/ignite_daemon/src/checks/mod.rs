@@ -46,6 +46,7 @@ mod batches;
 mod run_named;
 pub use batches::BatchCallbacks;
 mod code_ids;
+pub(crate) mod command_room;
 pub(crate) mod cut_off;
 pub(crate) mod deferred;
 mod digest_gate;
@@ -461,6 +462,7 @@ pub struct Shared {
     journals: Mutex<Vec<cut_off::Journal>>,
     hits: OnceLock<Arc<dyn HitSink>>,
     before_family: OnceLock<BeforeFamily>,
+    command_room: OnceLock<Arc<command_room::CommandRoom>>,
     /// The `ignite.toml` current on `staging`, read once for a cloud machine.
     cloud_config: OnceLock<Option<ignite_core::config::Config>>,
 }
@@ -505,6 +507,7 @@ impl Checks {
                 journals: Mutex::default(),
                 hits: OnceLock::new(),
                 before_family: OnceLock::new(),
+                command_room: OnceLock::new(),
                 cloud_config: OnceLock::new(),
             }),
             fresh_reads: Mutex::default(),
