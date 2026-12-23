@@ -222,6 +222,7 @@
       "engine/crates"
     ],
     "tools/src/vellum_tools/xmage_java.py": [
+      "data/oracle-token-names.json",
       "tools/src/vellum_tools/VellumScenarioTest.java"
     ],
     "tools/tests/test_bench.py": [
