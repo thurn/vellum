@@ -95,7 +95,8 @@ impl Ctx {
                 CastingKind::Kicker
                 | CastingKind::SecondKicker
                 | CastingKind::Mayhem
-                | CastingKind::Additional,
+                | CastingKind::Additional
+                | CastingKind::Gift,
             ),
             Some(instruction),
         ) = (condition, otherwise)

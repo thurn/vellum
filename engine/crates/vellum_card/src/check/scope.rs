@@ -168,6 +168,11 @@ impl Scope<'_> {
             {
                 return Err(malformed);
             }
+            if let Some(kind) = targets[i].unless_paid
+                && let Err(malformed) = self.condition(&Condition::Paid(kind))
+            {
+                return Err(malformed);
+            }
             let filter = if matches!(
                 targets[i].kind,
                 TargetKind::Spell | TargetKind::SpellOrAbility

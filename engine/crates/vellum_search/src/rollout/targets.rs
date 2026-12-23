@@ -3,8 +3,8 @@
 
 use crate::bounded::Quantity as _;
 use vellum_engine::card::{
-    Ability, CardDef, CostAction, CostPart, Face, FaceAbility, Keywords, ObjectAbility, Players,
-    TargetKind, TargetSpec, Types,
+    Ability, CardDef, Castings, CostAction, CostPart, Face, FaceAbility, Keywords, ObjectAbility,
+    Players, TargetKind, TargetSpec, Types,
 };
 use vellum_engine::layout::Queue;
 use vellum_engine::state::StackEntry;
@@ -183,7 +183,23 @@ impl<L: Layout> Policy<'_, L> {
         })
     }
 
-    /// `v`, or 0 when the ability's first target is not worth it: a harmful one needs an
+    /// The first target `a` has as a spell of face `f` cast with `costs`: a spell has a target
+    /// that asks what was paid only as it was cast ([`TargetSpec::asked`]).
+    pub(super) fn cast_target(
+        &self,
+        a: &Ability,
+        f: &Face,
+        costs: Castings,
+    ) -> Option<&'static TargetSpec> {
+        let asks = |spec: &&TargetSpec| spec.if_paid.is_some() || spec.unless_paid.is_some();
+        if !a.targets().iter().any(|spec| asks(&spec)) {
+            return a.targets().first();
+        }
+        let kinds = costs.kinds(f, self.t.keyed_grants());
+        a.targets().iter().find(|spec| spec.asked(kinds))
+    }
+
+    /// `v`, or 0 when `spec`, the ability's first target, is not worth it: a harmful one needs an
     /// opponent's object worth the removal or counter threshold, unless it may target
     /// nothing and `require_target` is false. A helpful one needs one of ours.
     ///
@@ -192,13 +208,13 @@ impl<L: Layout> Policy<'_, L> {
     /// only mana they have spare.
     pub(super) fn worth_targeting(
         &self,
-        a: &Ability,
+        spec: Option<&TargetSpec>,
         friendly: bool,
         bounces: bool,
         v: i32,
         require_target: bool,
     ) -> i32 {
-        let Some(spec) = a.targets().first() else {
+        let Some(spec) = spec else {
             return v;
         };
         // A card to return from a graveyard or exile is one of ours.
@@ -365,7 +381,7 @@ impl<L: Layout> Policy<'_, L> {
     }
 
     /// The spec being targeted for and whether its effect helps its controller: the first
-    /// spec of the spell or ability on top of the stack, which a casting or a triggered
+    /// spec that is a target of the spell or ability on top of the stack, which a casting or a triggered
     /// ability being put on the stack puts there first (CR 601.2a).
     #[allow(
         clippy::disallowed_methods,
@@ -376,7 +392,7 @@ impl<L: Layout> Policy<'_, L> {
         let def: &'static CardDef = self.t.def(e.card());
         let face: &'static Face = def.face(e.face());
         let a = e.ability_in(self.t)?;
-        let spec = a.targets().first()?;
+        let spec = self.cast_target(a, face, e.costs())?;
         let index = match e.ability() {
             Some(FaceAbility::Own(i)) => i.get(),
             None if e.spell().is_some() => index_of(face, a),
@@ -527,6 +543,10 @@ impl<L: Layout> Policy<'_, L> {
         })
     }
 
+    #[allow(
+        clippy::disallowed_methods,
+        reason = "reads the face of the top stack entry"
+    )]
     fn replicate_want(&self) -> i32 {
         let Some(entry) = self.obs.stack().last() else {
             return 0;
@@ -534,7 +554,8 @@ impl<L: Layout> Policy<'_, L> {
         let Some(ability) = entry.ability_in(self.t) else {
             return 0;
         };
-        let Some(spec) = ability.targets().first() else {
+        let face = self.t.def(entry.card()).face(entry.face());
+        let Some(spec) = self.cast_target(ability, face, entry.costs()) else {
             return i32::from(u8::MAX);
         };
         let printed = &vellum_engine::card::Words::NONE;
