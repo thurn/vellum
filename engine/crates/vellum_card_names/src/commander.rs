@@ -1,6 +1,6 @@
 //! Commander deck validation.
 //!
-//! Implements: CR 903.3, CR 903.3a, CR 903.5a, CR 903.5b, CR 903.5c, CR 903.5d.
+//! Implements: CR 702.139a, CR 903.3, CR 903.3a, CR 903.5a, CR 903.5b, CR 903.5c, CR 903.5d.
 
 use std::collections::HashSet;
 
@@ -14,6 +14,8 @@ pub struct Deck<'a> {
     pub commander: &'a str,
     /// The other cards, as counts of card names.
     pub list: &'a [(u8, &'a str)],
+    /// The companion, a card outside the 100 (CR 702.139a).
+    pub companion: Option<&'a str>,
 }
 
 /// Checks a Commander deck against the deck construction rules, and returns a message for every
@@ -73,10 +75,40 @@ pub fn validate_commander(deck: &Deck<'_>) -> Result<(), Vec<String>> {
             ));
         }
     }
+    if let Some(name) = deck.companion {
+        check_companion(name, identity, &seen, &mut errors);
+    }
     if errors.is_empty() {
         Ok(())
     } else {
         Err(errors)
+    }
+}
+
+/// CR 702.139a: "Companion is a keyword ability that functions outside the game." A companion
+/// follows the Commander variant's singleton and color identity rules (CR 903.5b, CR 903.5c)
+/// beside the deck. Whether the deck, commander included, fulfills its condition is checked
+/// by the engine before the game (`State::companion_choices`), which has the definitions.
+fn check_companion(name: &str, identity: ColorSet, deck: &HashSet<&str>, errors: &mut Vec<String>) {
+    let Some(card) = STORE.card(name) else {
+        errors.push(format!("unknown companion {name}"));
+        return;
+    };
+    let has_companion = card.faces.first().is_some_and(|face| {
+        face.oracle_text
+            .as_deref()
+            .is_some_and(|text| text.lines().any(|line| line.starts_with("Companion — ")))
+    });
+    if !has_companion {
+        errors.push(format!("702.139a: {name} has no companion ability"));
+    }
+    if deck.contains(name) {
+        errors.push(format!("903.5b: {name} appears more than once"));
+    }
+    if !card.color_identity().is_subset_of(identity) {
+        errors.push(format!(
+            "903.5c: {name} is outside the commander's color identity"
+        ));
     }
 }
 

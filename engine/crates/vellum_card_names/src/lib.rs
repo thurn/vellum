@@ -570,6 +570,7 @@ mod tests {
             let result = validate_commander(&Deck {
                 commander,
                 list: deck.list,
+                companion: None,
             });
             assert_eq!(result, Ok(()), "{key}");
             assert!(!deck.shared && deck.sideboard.is_empty(), "{key}");

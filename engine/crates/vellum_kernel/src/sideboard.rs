@@ -69,7 +69,11 @@ impl<L: Layout> Taken<L> {
 /// The deck is the starting deck ([CR 702.139b]): "If a companion ability refers to your
 /// starting deck, it refers to your deck after you’ve set aside any sideboard cards."
 ///
+/// A commander is part of that deck (see [CR 903.5a]: "Each deck must contain exactly 100
+/// cards, including its commander.").
+///
 /// [CR 702.139b]: https://yawgatog.com/resources/magic-rules/#R702139b
+/// [CR 903.5a]: https://yawgatog.com/resources/magic-rules/#R9035a
 fn fulfills<'a>(
     condition: &DeckCondition,
     deck: impl IntoIterator<Item = &'a CardDef>,
@@ -114,7 +118,12 @@ impl<L: Layout> State<L> {
         table: &'a GameTable,
         player: Seat,
     ) -> impl Iterator<Item = (u8, L::Card)> + 'a {
-        let deck = move || table.deck::<L::Card>(player).map(|card| table.def(card));
+        let deck = move || {
+            let cards = table.deck::<L::Card>(player);
+            cards
+                .chain(table.commander(player))
+                .map(|card| table.def(card))
+        };
         self.sideboard(table, player).filter(move |&(index, card)| {
             let first = table
                 .sideboard::<L::Card>(player)

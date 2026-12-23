@@ -109,8 +109,23 @@ impl GameTable {
         commanders: &[&Decklist],
         identities: &[Colors],
     ) -> Result<Self, TableError> {
+        Self::with_companions(format, cards, decks, commanders, &[], identities)
+    }
+
+    /// [`GameTable::with_commanders`], with `companions[i]` the companion seat `i` has outside
+    /// the game: a list of at most one card with a companion ability (see CR 702.139a). Whether
+    /// its deck lets it be revealed is [`crate::State::companion_choices`].
+    pub fn with_companions(
+        format: Format,
+        cards: &'static CardTable,
+        decks: &[&Decklist],
+        commanders: &[&Decklist],
+        companions: &[&Decklist],
+        identities: &[Colors],
+    ) -> Result<Self, TableError> {
         let lists = Lists {
             commanders,
+            sideboards: companions,
             ..Lists::decks(decks)
         };
         let mut table = Self::from_lists(format, cards, lists, &[])?;
@@ -248,9 +263,21 @@ pub(super) fn gather_lists<'a>(
                 indices = gather_role(cards, decks, defs)?;
             }
             DeckRole::Commander => {
-                sideboard_fits()?;
                 commanders_hold(1)?;
                 leaders = gather_role(cards, &commanders, defs)?;
+            }
+            DeckRole::Companion => {
+                sideboard_fits()?;
+                outside = gather_role(cards, &sideboards, defs)?;
+                for (player, list) in Seat::ALL.into_iter().zip(&outside) {
+                    let companion = |&i: &usize| {
+                        let abilities = defs[i].front().abilities;
+                        abilities.iter().any(|a| a.companion_condition().is_some())
+                    };
+                    if !list.iter().all(companion) {
+                        return Err(TableError::NotCompanion { player });
+                    }
+                }
             }
         }
     }

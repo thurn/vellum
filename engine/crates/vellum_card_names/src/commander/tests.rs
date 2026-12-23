@@ -9,6 +9,7 @@ fn deck_of(commander: &str, rest: &[(u8, &str)]) -> Result<(), Vec<String>> {
     validate_commander(&Deck {
         commander,
         list: &list,
+        companion: None,
     })
 }
 
@@ -27,11 +28,26 @@ fn a_legal_deck_passes() {
 }
 
 #[test]
+fn a_companion_stands_outside_the_100_in_the_commanders_colors() {
+    let list = [(99, names::PLAINS)];
+    let with = |companion| {
+        validate_commander(&Deck {
+            commander: names::ADELINE_RESPLENDENT_CATHAR,
+            list: &list,
+            companion: Some(companion),
+        })
+    };
+    assert_eq!(rules(with(names::LURRUS_OF_THE_DREAM_DEN)), ["903.5c"]);
+    assert_eq!(rules(with(names::SOL_RING)), ["702.139a"]);
+}
+
+#[test]
 fn too_few_cards_break_903_5a() {
     let list = [(10, names::PLAINS)];
     let deck = Deck {
         commander: names::ADELINE_RESPLENDENT_CATHAR,
         list: &list,
+        companion: None,
     };
     assert_eq!(rules(validate_commander(&deck)), ["903.5a"]);
 }
@@ -75,6 +91,7 @@ fn a_card_that_says_it_can_be_your_commander_leads_a_deck() {
     let deck = Deck {
         commander: names::TEFERI_TEMPORAL_ARCHMAGE,
         list: &list,
+        companion: None,
     };
     assert_eq!(validate_commander(&deck), Ok(()));
 }
@@ -98,6 +115,7 @@ fn every_commander_deck_is_legal() {
         let deck = Deck {
             commander,
             list: named.list,
+            companion: None,
         };
         assert_eq!(validate_commander(&deck), Ok(()), "{key}");
     }
@@ -110,6 +128,7 @@ fn a_planeswalker_that_is_a_creature_off_the_battlefield_leads_a_deck() {
     let deck = Deck {
         commander: names::GRIST_THE_HUNGER_TIDE,
         list: &list,
+        companion: None,
     };
     assert_eq!(validate_commander(&deck), Ok(()));
 }
@@ -132,6 +151,7 @@ fn both_faces_count_toward_color_identity() {
     let deck = Deck {
         commander: names::TEFERI_TEMPORAL_ARCHMAGE,
         list: &list,
+        companion: None,
     };
     assert_eq!(rules(validate_commander(&deck)), ["903.5c"]);
     let valakut = [(1, names::VALAKUT_AWAKENING)];

@@ -394,17 +394,23 @@ impl ReplayFile {
         let sideboards = lists(&self.sideboards)?;
         let format = self.format;
         let built = if format == Format::COMMANDER {
-            // A Commander game's sideboards are its commanders, one card each (CR 903.3).
+            // A Commander game's sideboard lists hold each seat's commander first (CR 903.3),
+            // and then its companion if it has one (CR 702.139a).
+            let (commanders, companions): (Vec<_>, Vec<_>) = sideboards
+                .iter()
+                .map(|list| list.split_at(list.len().min(1)))
+                .unzip();
             let identity = |list: &[(u8, &'static str)]| {
                 list.first()
                     .map_or(Colors::NONE, |&(_, name)| color_identity(name))
             };
             let identities: Vec<Colors> = sideboards.iter().map(|list| identity(list)).collect();
-            GameTable::with_commanders(
+            GameTable::with_companions(
                 format,
                 cards,
                 &decks.iter().map(Vec::as_slice).collect::<Vec<_>>(),
-                &sideboards.iter().map(Vec::as_slice).collect::<Vec<_>>(),
+                &commanders,
+                &companions,
                 &identities,
             )
         } else {
@@ -427,6 +433,12 @@ impl ReplayFile {
             },
             TableError::Seats { count } => SessionError::Deck {
                 reason: Msg::error_cause(format!("{count} seats are too many or too few")),
+            },
+            TableError::NotCompanion { player } => SessionError::Deck {
+                reason: Msg::error_cause(format!(
+                    "seat {}'s card after its commander has no companion ability",
+                    player.get()
+                )),
             },
             // A session gives no commanders, and its formats have none.
             TableError::Commander { player, count } => {

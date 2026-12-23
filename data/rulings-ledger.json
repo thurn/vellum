@@ -9810,7 +9810,9 @@
     {
       "published_at": "2020-04-17",
       "hash": "1dd9f9b5caf8",
-      "untestable": "A Commander game cannot have a companion: the engine reads one only from a sideboard, and Commander has none (`Format::maximum_sideboard`)."
+      "scenario": [
+        "a Commander seat may take a companion from outside its 100 cards"
+      ]
     },
     {
       "published_at": "2020-04-17",

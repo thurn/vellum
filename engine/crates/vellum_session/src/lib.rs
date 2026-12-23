@@ -71,7 +71,7 @@ pub struct StartGame {
     /// ([`vellum_search::AGENTS`]), in seat order.
     pub agents: Vec<(Seat, String)>,
     pub stops: StopsSetting,
-    /// Each seat's sideboard, its cards outside the game (in a Commander game, its commander,
+    /// Each seat's sideboard, its cards outside the game (in a Commander game, its commander and then its companion,
     /// one card, which starts in the command zone): (count, card name), seat `i` having
     /// `sideboards[i]`, and a seat past its end none. A wish such as Burning Wish picks from
     /// it, and a companion such as Lurrus of the Dream-Den is revealed from it before the game.

@@ -61,8 +61,11 @@ fn each_getter_answers_for_every_format() {
     assert_eq!(commander.simultaneous_draws(), SimultaneousDraws::Together);
     assert_eq!(commander.mulligan(), Mulligan::London);
     assert_eq!(commander.starting_life(), 40);
-    assert_eq!(commander.decks(), &[DeckRole::Commander, DeckRole::Library]);
-    assert_eq!(commander.maximum_sideboard(), 0);
+    assert_eq!(
+        commander.decks(),
+        &[DeckRole::Commander, DeckRole::Library, DeckRole::Companion]
+    );
+    assert_eq!(commander.maximum_sideboard(), 1);
     assert_eq!(commander.seats(), SeatRange { min: 2, max: 6 });
     assert_eq!(
         commander.losses(),

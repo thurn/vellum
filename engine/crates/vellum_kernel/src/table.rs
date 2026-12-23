@@ -68,6 +68,9 @@ pub enum TableError {
     /// A seat's commander list holds `count` cards: in a Commander game it must hold one, and
     /// in a format without commanders ([`crate::format::DeckRole::Commander`]) none.
     Commander { player: Seat, count: usize },
+    /// A Commander seat's companion list holds a card without a companion ability: it would be
+    /// a sideboard, which Commander games do not use (CR 903.5f).
+    NotCompanion { player: Seat },
     /// A card of the game, or a token or emblem one makes, has a triggered ability the engine
     /// has no code to match ([`listener::listens_to`]): it would never trigger, so no game
     /// is played with it.

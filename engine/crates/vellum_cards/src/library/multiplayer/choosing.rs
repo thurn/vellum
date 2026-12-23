@@ -194,3 +194,37 @@ pub const COMMANDER_WITHOUT_ABILITIES: &[Scenario] = &[STOCKED
         Player(P0).yes(),
         Player(P0).has(Zone::Command, GUT, 1),
     ])];
+
+const LURRUS: &str = names::LURRUS_OF_THE_DREAM_DEN;
+const ELAS: &str = names::ELAS_IL_KOR_SADISTIC_PILGRIM;
+
+/// Lurrus is outside its owner's 100 cards, and Elas, the commander, has mana value 2 as the
+/// companion condition asks of the whole deck.
+pub const COMMANDER_COMPANION: &[Scenario] = &[STOCKED
+    .titled("a Commander seat may take a companion from outside its 100 cards")
+    .interaction(&[ELAS, URZA, REKI])
+    .command_zone(P0, &[])
+    .commander(P0, ELAS)
+    .battlefield(
+        P0,
+        &[
+            ELAS,
+            names::PLAINS,
+            names::PLAINS,
+            names::PLAINS,
+            names::PLAINS,
+            names::PLAINS,
+            names::PLAINS,
+        ],
+    )
+    .sideboard(P0, &[LURRUS])
+    .companion(P0, LURRUS)
+    .actions(&[
+        Player(P0).takes_companion(),
+        Player(P0).has(Zone::Hand, LURRUS, 1),
+        Player(P0).casts(LURRUS),
+        Resolve,
+        Resolve,
+        Player(P0).controls(LURRUS, 1),
+        Player(P0).life(41),
+    ])];

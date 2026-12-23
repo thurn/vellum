@@ -95,6 +95,9 @@ pub enum DeckRole {
     /// Each seat's commander (see CR 903.3), a list of one card. It starts outside the game,
     /// apart from the library.
     Commander,
+    /// Each seat's companion, if it has one: a list of at most one card with a companion
+    /// ability, which starts outside the game in the sideboard's place (see CR 702.139a).
+    Companion,
 }
 
 /// The format's state-based loss conditions.
@@ -284,15 +287,19 @@ impl Format {
     /// The shared-deck format has one list, the shared library, and no sideboard.
     ///
     /// A Commander game has each seat's commander, then its library (see [CR 903.3]: "Each
-    /// deck has a legendary card designated as its commander."), and no sideboard.
+    /// deck has a legendary card designated as its commander."), then its companion, and no
+    /// sideboard.
+    ///
+    /// See [CR 702.139a]: "Companion is a keyword ability that functions outside the game."
     ///
     /// [CR 100.4a]: https://yawgatog.com/resources/magic-rules/#R1004a
+    /// [CR 702.139a]: https://yawgatog.com/resources/magic-rules/#R702139a
     /// [CR 903.3]: https://yawgatog.com/resources/magic-rules/#R9033
     pub const fn decks(self) -> &'static [DeckRole] {
         match self.0 {
             0 => &[DeckRole::Library, DeckRole::Sideboard],
             1 => &[DeckRole::SharedLibrary],
-            _ => &[DeckRole::Commander, DeckRole::Library],
+            _ => &[DeckRole::Commander, DeckRole::Library, DeckRole::Companion],
         }
     }
 
@@ -302,13 +309,15 @@ impl Format {
     /// See [CR 100.4a]: "In constructed play, a sideboard may contain no more than fifteen cards."
     ///
     /// The shared-deck format has no sideboard, and neither does Commander (see [CR 903.5f]):
-    /// "Commander games do not use sideboards."
+    /// "Commander games do not use sideboards." A Commander seat's list holds only its
+    /// companion ([`DeckRole::Companion`]), one card from outside the game.
     ///
     /// [CR 100.4a]: https://yawgatog.com/resources/magic-rules/#R1004a
     /// [CR 903.5f]: https://yawgatog.com/resources/magic-rules/#R9035f
     pub const fn maximum_sideboard(self) -> usize {
         match self.0 {
             0 => Self::MAX_SIDEBOARD,
+            2 => 1,
             _ => 0,
         }
     }

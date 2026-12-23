@@ -175,6 +175,7 @@ fn commander_table(cards: &'static CardTable, scenario: &Scenario) -> Result<Gam
     let fail = |message: String| Err(setup_failure(scenario, message));
     let mut decks = Vec::new();
     let mut commanders = Vec::new();
+    let mut companions = Vec::new();
     for (seat, p) in scenario.setup.seated() {
         let seat = seat.get();
         let Some(commander) = p.commander_card() else {
@@ -201,14 +202,14 @@ fn commander_table(cards: &'static CardTable, scenario: &Scenario) -> Result<Gam
                 return fail(format!("P{seat} names its commander {commander} twice"));
             }
         }
-        if !p.sideboard.is_empty() {
-            return fail("Commander games do not use sideboards (CR 903.5f)".to_owned());
-        }
+        // Only a companion is outside a Commander game (CR 903.5f: no sideboards).
+        companions.push(p.sideboard.iter().map(|&n| (1, n)).collect::<Vec<_>>());
         decks.push(names.into_iter().map(|name| (1, name)).collect::<Vec<_>>());
         commanders.push(vec![(1, commander)]);
     }
     let decks: Vec<&[(u8, &str)]> = decks.iter().map(Vec::as_slice).collect();
     let commanders: Vec<&[(u8, &str)]> = commanders.iter().map(Vec::as_slice).collect();
+    let companions: Vec<&[(u8, &str)]> = companions.iter().map(Vec::as_slice).collect();
     let identities: Vec<Colors> = commanders
         .iter()
         .map(|list| {
@@ -216,7 +217,8 @@ fn commander_table(cards: &'static CardTable, scenario: &Scenario) -> Result<Gam
                 .map_or(Colors::NONE, |&(_, name)| color_identity(name))
         })
         .collect();
-    GameTable::with_commanders(Format::COMMANDER, cards, &decks, &commanders, &identities)
+    let format = Format::COMMANDER;
+    GameTable::with_companions(format, cards, &decks, &commanders, &companions, &identities)
         .map_err(|error| setup_failure(scenario, format!("{error:?}")))
 }
 
