@@ -37,6 +37,7 @@ fixed in the same session. Newest first.
   object with the permanent just before it leaves. A Fatal Fissure scenario
   kills a different creature first and checks that only the chosen creature's
   death lets the player earthbend.
+
 - **Enduring Scalelord triggered only once when one spell put +1/+1 counters on
   several creatures.** Its ruling says that it triggers once for each of those
   creatures. A "whenever one or more counters are put on a creature" trigger was
