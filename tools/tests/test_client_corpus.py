@@ -139,14 +139,17 @@ def test_exploration_reports_each_requested_crate_as_it_finishes(
         corpus, "parts", lambda names: [corpus.Part(n, f"hash-{n}") for n in names]
     )
     first_result: dict[str, str] = {"check": "client-corpus:cards_b", "outcome": "pass"}
-    failed: corpus.Sweep = corpus.Sweep(missing=["card/cast"], faults=[], tests=2)
+    # `client-corpus-coverage` reports a missing signature, so it fails no crate of this sweep.
+    failed: corpus.Sweep = corpus.Sweep(
+        missing=["card/cast"], faults=["client:card/cast/you/1x1: overlap"], tests=2
+    )
 
     def sweep(
         pending: Iterable[corpus.Part], _inspector: Path, _recorder: Path
     ) -> Iterable[tuple[corpus.Part, corpus.Sweep]]:
         first, second = pending
         assert [first.crate, second.crate] == ["cards_b", "cards_a"]
-        yield first, corpus.Sweep(missing=[], faults=[], tests=2)
+        yield first, corpus.Sweep(missing=["card/bounced"], faults=[], tests=2)
         assert [json.loads(line) for line in results.read_text().splitlines()] == [
             first_result
         ]
@@ -160,9 +163,51 @@ def test_exploration_reports_each_requested_crate_as_it_finishes(
         {
             "check": "client-corpus:cards_a",
             "outcome": "fail",
-            "message": failed.message(),
+            "message": "1 interface or recording failure(s):\nclient:card/cast/you/1x1: overlap",
         },
     ]
+
+
+def test_a_missing_signature_fails_the_sweep_only_where_nothing_else_reports_it(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setattr(corpus, "crates", lambda: ["cards_2007", "cards_2008"])
+    missing: corpus.Sweep = corpus.Sweep(missing=["card/cast"], faults=[], tests=1)
+    listed = [entry.check for entry in client_corpus.coverage_list()]
+    assert listed == ["client-corpus-coverage:cards_2007"]
+    assert client_corpus.verdict("cards_2007", missing) == ""
+    assert "card/cast" in client_corpus.verdict("cards_2008", missing)
+
+
+def test_a_command_that_names_several_cards_records_only_those(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    cards = {name: Path() for name in ("Island", "Bear Cub")}
+    monkeypatch.setattr(corpus.card_files, "implemented", lambda: cards)
+    named = ["corpus", "--update", "bear-cub/", "island/"]
+    assert corpus.card_selection(named) == ("--cards", "Bear Cub", "Island")
+    # The other selection handles one prefix, a prefix that is no card, and other commands.
+    assert corpus.card_selection(named[:3]) == ()
+    assert corpus.card_selection([*named, "verbs-zones"]) == ()
+    assert corpus.card_selection(["corpus", "--update"]) == ()
+    assert corpus.card_selection(["tree", "bear-cub/", "island/"]) == ()
+
+
+def test_an_audited_card_needs_a_name_in_the_corpus(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    found: corpus.Cards = corpus.Cards(
+        {"cards_a": ["Bear", "Bear Cub"]}, {"cards_a": ["Ant"]}, {"ant"}
+    )
+    monkeypatch.setattr(corpus, "cards_by_crate", lambda: found)
+    problem, remedy = corpus.unnamed_cards("bear-cub/cast\nopening\n", [])
+    assert problem.startswith("Bear (cards_a) has no recording")
+    assert "`just client corpus --update bear/`" in remedy
+    assert corpus.unnamed_cards("bear-cub/cast\nbear/cast\n", []) == []
+    # A card whose scenarios record nothing is listed, until it has a recording.
+    assert corpus.unnamed_cards("bear-cub/cast\n", ["Bear"]) == []
+    [stale] = corpus.unnamed_cards("bear-cub/cast\nbear/cast\n", ["Bear"])
+    assert "lists Bear, which has a recording" in stale
 
 
 def test_a_card_change_in_one_crate_invalidates_every_crate(
@@ -681,7 +726,11 @@ def test_interrupted_sweep_reuses_only_matching_chunks(
     [(completed, resumed)] = corpus.sweep([part], tmp_path, tmp_path)
     assert completed == part
     assert [json.loads(line) for line in reports.read_text().splitlines()] == [
-        {"check": args[1], "outcome": "fail", "message": resumed.message()}
+        {
+            "check": args[1],
+            "outcome": "fail",
+            "message": client_corpus.verdict(part.crate, resumed),
+        }
     ]
 
     # The original sweep made one sorted selection and one comparison.

@@ -279,7 +279,9 @@ def launch_program(
     )
     if name == "client" and arguments[:1] == ["map"]:
         env["VELLUM_CLIENT_LAUNCHER_COMMANDS"] = json.dumps(command_entries())
-    selection = () if PACK_ENV in env else pack_selection(arguments)
+    selection: tuple[str, ...] = ()
+    if PACK_ENV not in env:
+        selection = corpus.card_selection(arguments) or pack_selection(arguments)
     built = 0
     if (
         selection[:1] == ("--prefix",)

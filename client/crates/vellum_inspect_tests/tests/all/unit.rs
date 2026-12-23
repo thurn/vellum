@@ -22,6 +22,11 @@ fn bare_prefix_matches_card_directory_without_sibling_prefix_collision() {
 }
 
 #[test]
+fn a_card_that_looks_like_another_keeps_one_name() {
+    vellum_inspect::internal_tests::corpus_tests::a_card_that_looks_like_another_keeps_one_name();
+}
+
+#[test]
 fn scoped_merge_replaces_only_requested_prefixes() {
     vellum_inspect::internal_tests::corpus_tests::scoped_merge_replaces_only_requested_prefixes();
 }

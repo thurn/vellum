@@ -32,6 +32,7 @@ from . import paths as client_paths
 
 CRATES: Path = paths.ENGINE / "cards"
 UPDATE = "just client corpus --update"
+UNRECORDED = "data/unrecorded-cards.json"
 # These inputs affect every part, along with every card crate under `engine/cards`: each part is
 # checked against a baseline pack recorded from the whole catalog, so a card in one crate can
 # change the verdict of another crate's part.
@@ -139,6 +140,20 @@ def update_arguments(arguments: list[str], scratch: Path) -> list[str]:
         encoding="utf-8",
     )
     return [*arguments, f"--without={listed}"]
+
+
+def card_selection(arguments: list[str]) -> tuple[str, ...]:
+    """The recorder's `--cards` arguments for a corpus command that names two or more cards
+    (`corpus --update island/ swamp/`), or nothing. The recorder's `--prefix` takes one prefix, and
+    recording the whole catalog in its place takes most of an hour."""
+    command, *rest = arguments or [""]
+    prefixes = [arg.removesuffix("/") for arg in rest if not arg.startswith("--")]
+    if command != "corpus" or len(prefixes) < 2:
+        return ()
+    names = {slug(name): name for name in card_files.implemented()}
+    if not names.keys() >= set(prefixes):
+        return ()
+    return ("--cards", *(names[prefix] for prefix in prefixes))
 
 
 def crates() -> list[str]:
@@ -389,6 +404,42 @@ def cards_by_crate() -> Cards:
             found.drafts.setdefault(crate, []).append(name)
             found.drafted.add(slug(name))
     return found
+
+
+def unnamed_cards(listed: str, unrecorded: Iterable[str]) -> list[str]:
+    """The audited cards that `listed`, the text of `corpus.txt`, holds no name of, and the remedy.
+
+    A new card, or a draft whose marker line was deleted, needs names in the corpus. The check
+    that compares signatures needs a recorder, so a landing often leaves it to a release train.
+    This one reads only text, so it cannot tell that a card's scenarios record nothing:
+    `unrecorded` (`UNRECORDED`) names those cards, and one that has a name does not belong there.
+    """
+    named = {recorded_card(line) for line in listed.splitlines() if "/" in line}
+    skipped = set(unrecorded)
+    problems = [
+        f"{UNRECORDED} lists {name}, which has a recording in data/client/corpus.txt"
+        for name in sorted(skipped)
+        if slug(name) in named
+    ]
+    unnamed = [
+        (crate, name)
+        for crate, names in sorted(cards_by_crate().audited.items())
+        for name in sorted(names)
+        if slug(name) not in named and name not in skipped
+    ]
+    if not unnamed:
+        return problems
+    prefixes = " ".join(f"{slug(name)}/" for _, name in unnamed)
+    return [
+        *problems,
+        *(
+            f"{name} ({crate}) has no recording in data/client/corpus.txt"
+            for crate, name in unnamed
+        ),
+        f"Run `{UPDATE} {prefixes}`. For a card nobody has read, whose `// Phase draft` line a "
+        f"mechanical edit deleted, put that line back instead. If the command prints no recording "
+        f"of a card, add the card to {UNRECORDED}.",
+    ]
 
 
 def _chunks(cards: list[str]) -> list[list[str]]:

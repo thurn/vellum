@@ -594,12 +594,22 @@ def _windows():  # type: ignore[no-untyped-def]
     return client_windows
 
 
+def corpus_cards(repo: Path) -> list[str]:
+    from ..client import corpus
+
+    return corpus.unnamed_cards(
+        (repo / "data/client/corpus.txt").read_text(encoding="utf-8"),
+        json.loads((repo / corpus.UNRECORDED).read_text(encoding="utf-8"))["cards"],
+    )
+
+
 SOURCE_RULES: dict[str, Callable[[Path], list[str]]] = {
     **purity.SOURCE_RULES,
     "recording-inputs": recording_inputs,
     "corpus-references": lambda repo: _validation().recording_references.static_problems(
         repo
     ),
+    "corpus-cards": corpus_cards,
     "lockfile": lambda repo: _validation().lockfile_problems(repo),
 }
 
@@ -616,6 +626,16 @@ SOURCE_INPUTS: dict[str, list[str]] = {
         "rust-toolchain.toml",
     ],
     "recording-inputs": ["ignite/checks/client.toml"],
+    "corpus-cards": [
+        "engine/cards/*/*/*.rs",
+        "data/client/corpus.txt",
+        "data/unrecorded-cards.json",
+        "tools/src/vellum_tools/card_files.py",
+        "tools/src/vellum_tools/card_ingest/marker.py",
+        "tools/src/vellum_tools/client/corpus.py",
+        "tools/src/vellum_tools/ignite/script.py",
+        "tools/src/vellum_tools/provisional.py",
+    ],
     "corpus-references": [
         "engine/cards/*/*/*.rs",
         "data/client/corpus.txt",

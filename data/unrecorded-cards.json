@@ -1,0 +1,13 @@
+{
+  "about": "Audited cards that record no spec moment: their hand-written scenarios show nothing to draw, so data/client/corpus.txt can name none of their recordings. The client-source:corpus-cards check reads this list.",
+  "cards": [
+    "Arcane Signet",
+    "Bastion Protector",
+    "Command Tower",
+    "Double Major",
+    "Loyal Subordinate",
+    "Raised by Giants",
+    "Viridian Joiner",
+    "Young Pyromancer"
+  ]
+}

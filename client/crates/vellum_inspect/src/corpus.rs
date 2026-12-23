@@ -529,9 +529,26 @@ pub(crate) fn merge_for(
     out
 }
 
+/// Adds the first recording of each card in `available` that `listed` holds no recording of. Every
+/// signature of such a card belongs to an earlier card too, so grouping by signature leaves the card
+/// out. The `corpus-cards` source check needs a name for each card, so that a card added with no
+/// names fails its landing without building a recorder.
+fn name_every_card<'a>(
+    listed: &mut BTreeSet<String>,
+    available: impl IntoIterator<Item = &'a str>,
+) {
+    let card = |name: &str| name.split_once('/').map(|(card, _)| card.to_owned());
+    let mut present: BTreeSet<String> = listed.iter().filter_map(|name| card(name)).collect();
+    for name in available {
+        if card(name).is_some_and(|card| present.insert(card)) {
+            listed.insert(name.to_owned());
+        }
+    }
+}
+
 /// Writes the representatives and fixtures in name order, scoped to `prefixes` when non-empty so
-/// unrelated cards in `data/client/corpus.txt` stay untouched. No recording of a card slug in
-/// `without` is kept.
+/// unrelated cards in `data/client/corpus.txt` stay untouched. Each card in scope keeps at least one
+/// name ([`name_every_card`]). No recording of a card slug in `without` is kept.
 pub(crate) fn update_for(
     prefixes: &[String],
     groups: &[Representative<'_>],
@@ -545,6 +562,13 @@ pub(crate) fn update_for(
     let fixture_names = fixtures()?;
     let group_names: Vec<&str> = groups.iter().map(|group| group.name).collect();
     let mut updated = merge_for(&existing, &fixture_names, prefixes, &group_names);
+    let in_scope = recordings::entries()?
+        .iter()
+        .map(|entry| entry.name)
+        .filter(|name| {
+            prefixes.is_empty() || prefixes.iter().any(|prefix| matches_prefix(name, prefix))
+        });
+    name_every_card(&mut updated, in_scope);
     updated.retain(|name| !left_out(name, without));
     let mut contents = updated.iter().cloned().collect::<Vec<_>>().join("\n");
     contents.push('\n');
@@ -559,7 +583,7 @@ pub(crate) fn update_for(
 #[doc(hidden)]
 pub mod internal_tests {
     use super::{
-        BTreeSet, Sha256, matches_prefix, merge_for, resolve, shape_digest, stale_warning,
+        BTreeSet, Sha256, matches_prefix, merge_for, name_every_card, resolve, shape_digest, stale_warning,
         stand_ins_for_played,
     };
 
@@ -662,6 +686,27 @@ pub mod internal_tests {
             let error = resolve(&set(&[unknown]), available).unwrap_err();
             assert!(error.contains(unknown), "{error}");
         }
+    }
+
+    pub fn a_card_that_looks_like_another_keeps_one_name() {
+        let mut names = set(&["elvish-mystic/cast", "opening"]);
+
+        name_every_card(
+            &mut names,
+            [
+                "elvish-mystic/bounced",
+                "elvish-mystic/cast",
+                "llanowar-elves/bounced",
+                "llanowar-elves/cast",
+                "opening",
+                "verbs-zones",
+            ],
+        );
+
+        assert_eq!(
+            names,
+            set(&["elvish-mystic/cast", "llanowar-elves/bounced", "opening"])
+        );
     }
 
     pub fn scoped_merge_replaces_only_requested_prefixes() {
