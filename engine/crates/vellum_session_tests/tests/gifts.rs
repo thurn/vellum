@@ -5,7 +5,7 @@ use crate::play::Play;
 use vellum_cards::CARDS;
 use vellum_cards::names::{GRIZZLY_BEARS, NOCTURNAL_HUNGER, SCRAPSHOOTER, SWAMP};
 use vellum_engine::card::{Castings, FaceIx};
-use vellum_engine::{DecisionKind, Observation, Seat, TurnStep};
+use vellum_engine::{Observation, Seat, TurnStep};
 use vellum_scenario::{Action, P0, P1, Scenario};
 use vellum_session::StopsSetting;
 use vellum_session::prompt::ShapeBody;
@@ -55,18 +55,16 @@ fn the_choice_captions_the_gift_and_leaves_its_line_out_of_the_other_copy() {
 /// What both players see of Nocturnal Hunger on the stack, cast with `costs`: the costs paid
 /// and the text it shows in place of its printed one.
 fn on_the_stack(costs: Castings) -> Vec<(Vec<PaidCost>, Option<String>)> {
-    let cast = [
-        Action::Cast {
-            player: P0,
-            card: NOCTURNAL_HUNGER,
-            face: FaceIx::FRONT,
-            costs,
-        },
-        Action::choose(P0, DecisionKind::Target, GRIZZLY_BEARS),
-    ];
+    // Grizzly Bears is its only legal target, so nothing asks for one.
+    let cast = Action::Cast {
+        player: P0,
+        card: NOCTURNAL_HUNGER,
+        face: FaceIx::FRONT,
+        costs,
+    };
     let scenario = BASE
         .hand(P0, &[NOCTURNAL_HUNGER])
-        .actions(Vec::leak(cast.to_vec()));
+        .actions(Vec::leak(vec![cast]));
     let mut seen = Vec::new();
     vellum_scenario::visit(&CARDS, &scenario, |t, s, _| {
         for viewer in [Seat::P0, Seat::P1] {

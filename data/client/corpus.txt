@@ -3407,6 +3407,10 @@ ghoulcallers-accomplice/generated-4-spend-one-mana-after-ability-0-from-the-grav
 ghoulcallers-accomplice/generated-4-spend-one-mana-after-ability-0-from-the-graveyard-0
 giant-growth/s-bonus-ends-with-the-turn
 giant-growth/s-bonus-ends-with-the-turn-0
+gift-chooser
+gift-declined-stack
+gift-promised-resolves
+gift-promised-stack-opponent
 gild/exiles-a-creature-and-its-gold-is-sacrificed-for-white-mana
 gild/exiles-a-creature-and-its-gold-is-sacrificed-for-white-mana-0
 gild/makes-no-gold-when-its-only-target-leaves
