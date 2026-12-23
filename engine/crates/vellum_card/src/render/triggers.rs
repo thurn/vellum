@@ -592,7 +592,9 @@ impl Ctx {
             | TriggerEvent::LeavesGraveyard
             | TriggerEvent::Cycles
             | TriggerEvent::PlaysFrom { lands: true, .. }
-            | TriggerEvent::DiesOrExiled => "that card",
+            | TriggerEvent::DiesOrExiled
+            // "When you do, exile that card": the card a permanent entered as a copy of.
+            | TriggerEvent::Reflexive => "that card",
             TriggerEvent::Casts
             | TriggerEvent::CastsFrom(_)
             | TriggerEvent::CastsOrCopies
@@ -633,7 +635,6 @@ impl Ctx {
             TriggerEvent::Step(_)
             | TriggerEvent::FirstStep(_)
             | TriggerEvent::MainPhase
-            | TriggerEvent::Reflexive
             | TriggerEvent::Takes(_)
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife

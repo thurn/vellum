@@ -440,6 +440,9 @@ pub struct ObjectView {
     /// toughness. The plaque compares `pt` with those numbers before counters and other effects.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub copy_pt: Option<[i8; 2]>,
+    /// The name a copy effect's exception gives, which the title shows instead of `name`'s.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub copy_name: Option<String>,
     /// On the battlefield: the keyword abilities it has after continuous effects, printed and
     /// gained alike ([CR 613.1f](https://yawgatog.com/resources/magic-rules/#R6131f): "Layer
     /// 6: Ability-adding effects, keyword counters, ability-removing effects, and effects that

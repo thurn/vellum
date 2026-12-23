@@ -165,8 +165,9 @@ const fn check_abilities(face: &Face, abilities: &[Ability], has_source: bool) -
         {
             return Err(Malformed::Delayed);
         }
-        // Exert names its linked "when you do" ability by index, a reflexive one of the face.
-        if let Some(Some(linked)) = abilities[i].exert_linked()
+        // Exert, and a permanent that enters as a copy, name their linked "when you do"
+        // ability by index, a reflexive one of the face.
+        if let Some(linked) = abilities[i].when_you_do()
             && !(linked.index() < abilities.len()
                 && matches!(
                     abilities[linked.index()].trigger(),

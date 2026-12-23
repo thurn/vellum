@@ -2,17 +2,19 @@
 //! ([CR 702.101a]), squad's token copies for each time its cost was paid ([CR 702.157a]),
 //! conspire's copy for tapping two creatures that share a color with the spell
 //! ([CR 702.78a]), and demonstrate's copies for its controller and a chosen opponent
-//! ([CR 702.144a]).
+//! ([CR 702.144a]). Also permanents that enter as copies with a name of their own or of a card
+//! in a graveyard, and copies of abilities on the stack.
 //!
 //! [CR 702.101a]: https://yawgatog.com/resources/magic-rules/#R702101a
 //! [CR 702.157a]: https://yawgatog.com/resources/magic-rules/#R702157a
 //! [CR 702.78a]: https://yawgatog.com/resources/magic-rules/#R70278a
 //! [CR 702.144a]: https://yawgatog.com/resources/magic-rules/#R702144a
 
-use vellum_engine::card::{Castings, FaceIx};
-use vellum_engine::{DecisionKind, Zone};
+use vellum_engine::card::{Castings, FaceIx, Subtype};
+use vellum_engine::state::CounterKind;
+use vellum_engine::{DecisionKind, TurnStep, Zone};
 use vellum_scenario::prelude::Action;
-use vellum_scenario::{P0, P1, Pick, Scenario};
+use vellum_scenario::{P0, P1, Permanent, Pick, Scenario};
 
 use vellum_scenario_types::{ME, Resolve, THEM, stack};
 
@@ -146,6 +148,200 @@ pub const DEMONSTRATE: &[Scenario] =
             ]),
     ];
 
+/// Chameleon's exception, "except his name is Chameleon, Master of Disguise" ([CR 707.9b]):
+/// "The final set of values for that characteristic becomes part of the copiable values of the
+/// copy." So the legend rule ([CR 704.5j]) never puts him beside the legendary creature he
+/// copies, and a copy of the copy has his name.
+///
+/// [CR 704.5j]: https://yawgatog.com/resources/magic-rules/#R7045j
+/// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
+pub const COPY_NAME: &[Scenario] = &[
+    Scenario::new("Chameleon copies a legendary creature and keeps his own name")
+        .interaction(&[names::THALIA_GUARDIAN_OF_THRABEN])
+        .battlefield(P0, &[names::THALIA_GUARDIAN_OF_THRABEN])
+        .battlefield(P0, &[names::ISLAND; 4])
+        .hand(P0, &[names::CHAMELEON_MASTER_OF_DISGUISE])
+        .actions(&[
+            ME.casts(names::CHAMELEON_MASTER_OF_DISGUISE),
+            Resolve,
+            ME.picks_up_to(names::THALIA_GUARDIAN_OF_THRABEN),
+            ME.controls(names::THALIA_GUARDIAN_OF_THRABEN, 1),
+            ME.controls(names::CHAMELEON_MASTER_OF_DISGUISE, 1),
+            ME.pt(names::CHAMELEON_MASTER_OF_DISGUISE, 2, 1),
+        ]),
+    Scenario::new("A copy of Chameleon's copy has his name, so the legend rule keeps one")
+        .interaction(&[names::THALIA_GUARDIAN_OF_THRABEN, names::QUICKSILVER_GARGANTUAN])
+        .battlefield(P0, &[names::THALIA_GUARDIAN_OF_THRABEN])
+        .battlefield(P0, &[names::ISLAND; 11])
+        .hand(
+            P0,
+            &[
+                names::CHAMELEON_MASTER_OF_DISGUISE,
+                names::QUICKSILVER_GARGANTUAN,
+            ],
+        )
+        .actions(&[
+            ME.casts(names::CHAMELEON_MASTER_OF_DISGUISE),
+            Resolve,
+            ME.picks_up_to(names::THALIA_GUARDIAN_OF_THRABEN),
+            ME.casts(names::QUICKSILVER_GARGANTUAN),
+            Resolve,
+            ME.picks_up_to(names::CHAMELEON_MASTER_OF_DISGUISE),
+            ME.picks(names::CHAMELEON_MASTER_OF_DISGUISE),
+            ME.controls(names::THALIA_GUARDIAN_OF_THRABEN, 1),
+            ME.controls(names::CHAMELEON_MASTER_OF_DISGUISE, 1),
+        ]),
+];
+
+/// Superior Spider-Man enters as a copy of a creature card in either graveyard
+/// ([CR 707.5]): "An object that enters the battlefield “as a copy” or “that's a copy” of
+/// another object becomes a copy as it enters the battlefield." His "When you do" ability then
+/// exiles that card ([CR 603.12]), if it is still there.
+///
+/// [CR 603.12]: https://yawgatog.com/resources/magic-rules/#R60312
+/// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
+pub const COPY_FROM_GRAVEYARD: &[Scenario] = &[
+    Scenario::new("Superior Spider-Man copies an opponent's dead creature and exiles it")
+        .battlefield(P0, SPIDER_LANDS)
+        .hand(P0, &[names::SUPERIOR_SPIDER_MAN])
+        .graveyard(P1, &[props::FLIER.card])
+        .actions(&[
+            ME.casts(names::SUPERIOR_SPIDER_MAN),
+            Resolve,
+            ME.picks_up_to(props::FLIER.card),
+            ME.controls(names::SUPERIOR_SPIDER_MAN, 1),
+            ME.pt(names::SUPERIOR_SPIDER_MAN, 4, 4),
+            ME.has_subtype(names::SUPERIOR_SPIDER_MAN, Subtype::Spirit, true),
+            ME.has_subtype(names::SUPERIOR_SPIDER_MAN, Subtype::Hero, true),
+            stack(1),
+            THEM.has(Zone::Graveyard, props::FLIER.card, 1),
+            Resolve,
+            THEM.has(Zone::Exile, props::FLIER.card, 1),
+        ]),
+    Scenario::new("Superior Spider-Man may enter as himself")
+        .battlefield(P0, SPIDER_LANDS)
+        .hand(P0, &[names::SUPERIOR_SPIDER_MAN])
+        .graveyard(P1, &[props::FLIER.card])
+        .actions(&[
+            ME.casts(names::SUPERIOR_SPIDER_MAN),
+            Resolve,
+            ME.done_picking(),
+            ME.has_subtype(names::SUPERIOR_SPIDER_MAN, Subtype::Spirit, false),
+            stack(0),
+            THEM.has(Zone::Graveyard, props::FLIER.card, 1),
+        ]),
+    Scenario::new("Superior Spider-Man enters with the counters the copied card enters with")
+        .interaction(&[names::ADAPTIVE_SHIMMERER])
+        .battlefield(P0, SPIDER_LANDS)
+        .hand(P0, &[names::SUPERIOR_SPIDER_MAN])
+        .graveyard(P0, &[names::ADAPTIVE_SHIMMERER])
+        .actions(&[
+            ME.casts(names::SUPERIOR_SPIDER_MAN),
+            Resolve,
+            ME.picks_up_to(names::ADAPTIVE_SHIMMERER),
+            ME.pt(names::SUPERIOR_SPIDER_MAN, 7, 7),
+            ME.counters(names::SUPERIOR_SPIDER_MAN, CounterKind::PlusOne, 3),
+            Resolve,
+            ME.has(Zone::Exile, names::ADAPTIVE_SHIMMERER, 1),
+        ]),
+    Scenario::new("Superior Spider-Man copies a card with X as though X were 0")
+        .interaction(&[names::ENDLESS_ONE])
+        .battlefield(P0, SPIDER_LANDS)
+        .hand(P0, &[names::SUPERIOR_SPIDER_MAN])
+        .graveyard(P0, &[names::ENDLESS_ONE])
+        .actions(&[
+            ME.casts(names::SUPERIOR_SPIDER_MAN),
+            Resolve,
+            ME.picks_up_to(names::ENDLESS_ONE),
+            ME.pt(names::SUPERIOR_SPIDER_MAN, 4, 4),
+            ME.counters(names::SUPERIOR_SPIDER_MAN, CounterKind::PlusOne, 0),
+            Resolve,
+            ME.has(Zone::Exile, names::ENDLESS_ONE, 1),
+        ]),
+    // The copied Gravedigger's own trigger returns the Gravedigger card first, so the "When
+    // you do" ability finds no card to exile.
+    Scenario::new("Superior Spider-Man exiles nothing once the copied card has left")
+        .interaction(&[names::GRAVEDIGGER])
+        .battlefield(P0, SPIDER_LANDS)
+        .hand(P0, &[names::SUPERIOR_SPIDER_MAN])
+        .graveyard(P0, &[names::GRAVEDIGGER])
+        .actions(&[
+            ME.casts(names::SUPERIOR_SPIDER_MAN),
+            Resolve,
+            ME.picks_up_to(names::GRAVEDIGGER),
+            ME.chooses(DecisionKind::TriggerOrder, names::SUPERIOR_SPIDER_MAN),
+            ME.targets(names::GRAVEDIGGER),
+            Resolve,
+            ME.yes(),
+            Resolve,
+            ME.has(Zone::Hand, names::GRAVEDIGGER, 1),
+            ME.has(Zone::Exile, names::GRAVEDIGGER, 0),
+        ]),
+];
+
+/// The lands that cast Superior Spider-Man.
+const SPIDER_LANDS: &[&str] = &[names::ISLAND, names::ISLAND, names::SWAMP, names::SWAMP];
+
+/// Peter Parker's Camera copies an ability on the stack ([CR 707.10]): "To copy a spell,
+/// activated ability, or triggered ability means to put a copy of it onto the stack". The cost
+/// of a copied activated ability is not paid again, the copy may have a new target, and only an
+/// ability its controller controls is a target.
+///
+/// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+pub const COPY_ABILITY: &[Scenario] = &[
+    Scenario::new("Peter Parker's Camera copies an activated ability with a new target")
+        .interaction(&[names::PRODIGAL_SORCERER])
+        .battlefield(P0, &[names::PRODIGAL_SORCERER, names::ISLAND, names::ISLAND])
+        .permanents(P0, CAMERA)
+        .battlefield(P1, &[props::FLIER.card])
+        .actions(&[
+            ME.activates(names::PRODIGAL_SORCERER, 0),
+            ME.targets_player(THEM),
+            ME.activates(names::PETER_PARKERS_CAMERA, 1),
+            ME.counters(names::PETER_PARKERS_CAMERA, CounterKind::Film, 2),
+            Resolve,
+            ME.targets(props::FLIER.card),
+            stack(2),
+            Resolve,
+            THEM.has(Zone::Graveyard, props::FLIER.card, 1),
+            THEM.life(20),
+            Resolve,
+            THEM.life(19),
+        ]),
+    Scenario::new("Peter Parker's Camera copies a triggered ability")
+        .interaction(&[names::ELVISH_VISIONARY])
+        .battlefield(P0, &[names::FOREST; 4])
+        .permanents(P0, CAMERA)
+        .hand(P0, &[names::ELVISH_VISIONARY])
+        .library(P0, &[names::ISLAND; 3])
+        .actions(&[
+            ME.casts(names::ELVISH_VISIONARY),
+            Resolve,
+            ME.activates(names::PETER_PARKERS_CAMERA, 1),
+            Resolve,
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Hand, names::ISLAND, 2),
+        ]),
+    Scenario::new("Peter Parker's Camera can't copy an opponent's ability")
+        .interaction(&[names::PRODIGAL_SORCERER])
+        .battlefield(P0, &[names::ISLAND, names::ISLAND])
+        .permanents(P0, CAMERA)
+        .battlefield(P1, &[names::PRODIGAL_SORCERER])
+        .at(2, P1, TurnStep::PrecombatMain)
+        .actions(&[
+            THEM.activates(names::PRODIGAL_SORCERER, 0),
+            THEM.targets_player(ME),
+            THEM.passes(),
+            ME.can_activate(names::PETER_PARKERS_CAMERA, false),
+        ]),
+];
+
+/// The Camera with the three film counters it enters with.
+const CAMERA: &[Permanent] =
+    &[Permanent::new(names::PETER_PARKERS_CAMERA).counters(CounterKind::Film, 3)];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -153,4 +349,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::POWDER_GANGER, SQUAD),
     (names::GHASTLY_DISCOVERY, CONSPIRE),
     (names::EXCAVATION_TECHNIQUE, DEMONSTRATE),
+    (names::CHAMELEON_MASTER_OF_DISGUISE, COPY_NAME),
+    (names::SUPERIOR_SPIDER_MAN, COPY_FROM_GRAVEYARD),
+    (names::PETER_PARKERS_CAMERA, COPY_ABILITY),
 ];

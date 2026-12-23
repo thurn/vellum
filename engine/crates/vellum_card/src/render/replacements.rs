@@ -99,7 +99,21 @@ impl Ctx {
                 vec![format!("as {this} enters, choose {what} name")]
             }
             (_, Rewrite::EntersUnless { cost, may }) => self.enters_unless(&this, cost, may),
-            (_, Rewrite::EnterAsCopy { of, except }) => vec![self.enter_as_copy(*of, except)],
+            (
+                _,
+                Rewrite::EnterAsCopy {
+                    of,
+                    zone,
+                    except,
+                    when_you_do,
+                },
+            ) => {
+                let mut clauses = vec![self.enter_as_copy(*of, zone, except)];
+                if let Some(linked) = when_you_do {
+                    clauses.extend(self.reflexive_after(None, linked, true));
+                }
+                clauses
+            }
             (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) => {
                 vec![self.replaced_put_into(objects, zone, instead, None)]
             }

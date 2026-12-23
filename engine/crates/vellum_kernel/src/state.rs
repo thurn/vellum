@@ -626,8 +626,8 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// The name of the object in `slot`: its face up's, which is the card's own name everywhere but
-    /// on the stack and the battlefield (see [CR 712.6a]): "While a double-faced card is outside the
+    /// The name of the object in `slot`: its face up's, or the one its copy effect's exception
+    /// gives it ([`vellum_card::CopyChange::Name`]). It is the card's own name everywhere but on the stack and the battlefield (see [CR 712.6a]): "While a double-faced card is outside the
     /// game or in a zone other than the battlefield or stack, it has only the characteristics of
     /// its front face." A face-down permanent, which has no name (see [CR 708.2]), goes by its card's:
     /// what scenarios and saves call it.
@@ -635,6 +635,17 @@ impl<L: Layout> State<L> {
     /// [CR 712.6a]: https://yawgatog.com/resources/magic-rules/#R7126a
     /// [CR 708.2]: https://yawgatog.com/resources/magic-rules/#R7082
     pub fn name(&self, t: &crate::table::GameTable, slot: L::Slot) -> &'static str {
+        if self.object(slot).flags.has(Flag::Copy)
+            && let Some(name) = self.copiable(slot).excepted_name(t)
+        {
+            return name;
+        }
+        self.face_name(t, slot)
+    }
+
+    /// [`State::name`] without the name a copy's exception gives it: the name of the card
+    /// whose values the object has, which a save finds them by.
+    pub fn face_name(&self, t: &crate::table::GameTable, slot: L::Slot) -> &'static str {
         let def = t.def(self.card(slot));
         let object = self.object(slot);
         match object.face {

@@ -179,7 +179,7 @@ impl Obj {
             if !legacy && s.object(slot).face().is_face_down() {
                 "Face-down card"
             } else {
-                s.name(t, slot)
+                s.face_name(t, slot)
             }
         };
         let hidden = !legacy && o.face().is_face_down();

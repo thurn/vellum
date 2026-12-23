@@ -120,6 +120,7 @@ impl ObjectView {
             types: Vec::new(),
             pt: None,
             copy_pt: None,
+            copy_name: None,
             keywords: Vec::new(),
             ward: None,
             devotion: None,

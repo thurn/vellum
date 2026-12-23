@@ -51,6 +51,9 @@ pub struct MatchFace {
     /// the scan with the current type line, `text.type_line`, drawn over the printed one
     /// (`frame::type_line_over`). `None` when the scan's type line is the current one.
     pub printed_type_line: Option<String>,
+    /// For a copy whose exception names it, that name, drawn over the one its scan prints
+    /// (`frame::title_over`).
+    pub title: Option<String>,
     /// The option in the chooser or the announced modes on the stack. On the stack
     /// `text.rules` holds the full list so both scans and drawn frames can fade the rest.
     pub mode: Option<String>,
@@ -91,6 +94,7 @@ impl MatchFace {
             plate,
             printed_cost,
             printed_type_line: None,
+            title: None,
             mode: None,
             declared_x: None,
             adventure: None,
@@ -146,6 +150,21 @@ impl MatchFace {
             }
         }
         self.printed_type_line = printed;
+        self
+    }
+
+    /// Makes this face show `title` over the name its scan prints. Each name is a picture of its
+    /// own, so both cache keys name it.
+    #[must_use]
+    pub fn with_title(mut self, title: Option<String>) -> Self {
+        if let Some(title) = &title {
+            let suffix = format!("-name-{:08x}", fnv(title));
+            self.key.push_str(&suffix);
+            if let Some(fallback) = &mut self.fallback {
+                fallback.key.push_str(&suffix);
+            }
+        }
+        self.title = title;
         self
     }
 

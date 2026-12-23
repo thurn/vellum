@@ -7,7 +7,7 @@ use super::{
     Objects, Rewrite, Scope, SpecIx, TargetKind, Zone, admits_everywhere, both, flanking, moved_by,
     no_mana, trigger, valid_rule,
 };
-use crate::{Comparison, StatValue};
+use crate::{Comparison, Players, StatValue};
 
 impl Scope<'_> {
     /// The checks of a modal ability: its count of modes ([`mode_count_fits`]), its extra
@@ -126,6 +126,11 @@ impl Scope<'_> {
                 Rewrite::EnterAsCopy {
                     except: Some(ix), ..
                 } if ix.index() >= self.face.excepts.len() => Err(Malformed::Copy),
+                Rewrite::EnterAsCopy { zone, .. }
+                    if !matches!(zone, Zone::Battlefield | Zone::Graveyard) =>
+                {
+                    Err(Malformed::Copy)
+                }
                 Rewrite::None
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
@@ -174,7 +179,8 @@ impl Scope<'_> {
         )
     }
 
-    /// Whether each target of an ability on the stack has no filter: what a filter says is
+    /// Whether each target that is an ability on the stack has no filter but whose it is,
+    /// "target activated or triggered ability you control": what any other filter says is
     /// about objects and players, and no rule reads it of an ability.
     pub(super) const fn ability_targets(self) -> Checked {
         let targets = self.ability.targets();
@@ -183,7 +189,10 @@ impl Scope<'_> {
             if targets[i].required() > targets[i].count
                 || (targets[i].kind.abilities().is_some()
                     && !matches!(targets[i].kind, TargetKind::SpellOrTriggeredAbility)
-                    && !matches!(targets[i].filter, Filter::Any))
+                    && !matches!(
+                        targets[i].filter,
+                        Filter::Any | Filter::Whose(Players::You | Players::EachOpponent)
+                    ))
             {
                 return Err(Malformed::Target);
             }

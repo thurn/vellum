@@ -593,6 +593,7 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         impending: on_battlefield && !creature && impending(obs, slot),
         pt: super::defined_pt::shown(t, obs, slot, permanent_pt),
         copy_pt: super::defined_pt::copy(t, obs, slot),
+        copy_name: super::defined_pt::copy_name(t, obs, slot),
         ward: face_down_ward(t, obs, slot),
         keywords: derived.map_or_else(Vec::new, |d| {
             Keyword::ALL

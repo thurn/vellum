@@ -1,7 +1,8 @@
 //! Words drawn over a scan's printed ones, in the color of the bar they lie on: a permanent's
 //! current type line, for a card whose types an effect changed, as a copy of Stitcher's Supplier
 //! made by Mockingbird is a Zombie Bird, and the title of an ability that has one of its own, as
-//! earthbend's return is titled "Earthbend" over its land's picture.
+//! earthbend's return is titled "Earthbend" over its land's picture. So is the name a copy keeps
+//! for itself, as Superior Spider-Man does whatever he copies.
 
 use kit_base::atlas::FaceSize;
 use kit_text::text::fonts::Font;
@@ -36,11 +37,13 @@ pub fn type_line_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<
     words_over(pixels, &face.text.type_line, SCAN_TYPE, 0.048, size)
 }
 
-/// `pixels`, a decoded scan of `face` at `size`, with the title of its plate (`Plate::title`)
-/// printed over the card's name. `pixels` unchanged when the ability has no title of its own.
+/// `pixels`, a decoded scan of `face` at `size`, with the title of its plate (`Plate::title`) or
+/// the name a copy's exception gives it (`MatchFace::title`) printed over the card's name.
+/// `pixels` unchanged when it has neither.
 #[must_use]
 pub fn title_over(pixels: Vec<u8>, face: &MatchFace, size: FaceSize) -> Vec<u8> {
-    let Some(title) = face.plate.as_ref().and_then(|plate| plate.title.as_deref()) else {
+    let of_plate = face.plate.as_ref().and_then(|plate| plate.title.as_deref());
+    let Some(title) = of_plate.or(face.title.as_deref()) else {
         return pixels;
     };
     words_over(pixels, title, SCAN_TITLE, 0.053, size)

@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Collects executed events for consumers.
 
-use vellum_card::ObjectAbility;
+use vellum_card::{AbilityIx, FaceIx, ObjectAbility};
 
 use super::{Event, Tagged};
 use crate::asking::Asking;
@@ -18,6 +18,38 @@ use crate::object::ObjectRef;
 use crate::relayout::Relayout;
 use crate::stack::StackEntry;
 use crate::state::Zone;
+
+/// What a permanent of the batch of moves under way enters as a copy of ([`Sink::copies`]).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+pub struct EntersAs<L: Layout = Small> {
+    pub copier: L::Slot,
+    pub values: Copiable<L>,
+    /// The "When you do" ability linked to the choice, if it has one.
+    pub linked: Option<LinkedCopy<L>>,
+}
+
+impl<L: Layout> EntersAs<L> {
+    /// The object in `copier` enters with `values`, and nothing triggers on the choice.
+    pub const fn new(copier: L::Slot, values: Copiable<L>) -> EntersAs<L> {
+        EntersAs {
+            copier,
+            values,
+            linked: None,
+        }
+    }
+}
+
+/// The "When you do" ability of a permanent that chose what to enter as a copy of
+/// ([`vellum_card::Rewrite::EnterAsCopy`]). The permanent has the copied values by the time
+/// the ability triggers, so this names the card and face that print it.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct LinkedCopy<L: Layout = Small> {
+    pub card: L::Card,
+    pub face: FaceIx,
+    pub ability: AbilityIx,
+    /// The object it copied, as it was when it was chosen.
+    pub copied: ObjectRef<L>,
+}
 
 /// Where executed events go for the UI or a replay (§8.2, step 6). Search leaves it off.
 ///
@@ -61,7 +93,7 @@ pub struct Sink<L: Layout = Small> {
     /// the choice until the permanent's copy effect starts as it arrives.
     ///
     /// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
-    pub copies: L::Queue<(L::Slot, Copiable<L>), 4>,
+    pub copies: L::Queue<EntersAs<L>, 4>,
     /// The replacement effects of permanents that have applied to the draw being made, or to
     /// a draw that replaced it, each as its permanent and its ability, which may be one of a
     /// card under a merged permanent ([`ObjectAbility::Merged`]): a draw

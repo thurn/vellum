@@ -21,6 +21,7 @@ fn made_up(name: &str, colors: &[&str], text: FaceText) -> MatchFace {
         plate: None,
         printed_cost: None,
         printed_type_line: None,
+        title: None,
         mode: None,
         declared_x: None,
         adventure: None,

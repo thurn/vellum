@@ -27,6 +27,7 @@ pub(super) fn card_layers<'a>(
         && shown.token_printing.is_none()
         && shown.cost.is_none()
         && shown.type_line.is_none()
+        && shown.copy_name.is_none()
         && shown.text.is_none()
         && stack_x.is_none()
         && let Some(name) = shown.name.as_deref()

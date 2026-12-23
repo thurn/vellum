@@ -16,8 +16,9 @@ use super::{ObjectId, Side, Subject, ZoneName, card};
 /// What the browser is for, which says its words.
 #[derive(Clone, Debug)]
 enum Kind {
-    /// Targets in either graveyard, under the instruction the target's filter gives.
-    Graveyards { subtitle: Msg },
+    /// A target or another choice in either graveyard: a target's subtitle is the instruction
+    /// its filter gives.
+    Graveyards { title: Msg, subtitle: Msg },
     /// Cards from two or more zones of the player who chooses.
     Zones,
 }
@@ -38,6 +39,17 @@ impl Tabs {
         table: &Table<'_, L>,
         eligible: &[ObjectId],
     ) -> Option<Self> {
+        let words = (Msg::prompt_graveyard_target_title(), instruction(table));
+        Self::both_graveyards(table, eligible, words)
+    }
+
+    /// [`Tabs::graveyards`] for a choice that is no target, with its title and subtitle: the
+    /// creature card Superior Spider-Man enters as a copy of.
+    pub(super) fn both_graveyards<L: Layout>(
+        table: &Table<'_, L>,
+        eligible: &[ObjectId],
+        (title, subtitle): (Msg, Msg),
+    ) -> Option<Self> {
         let players = &table.view.players;
         let piles = [
             &players.you().graveyard,
@@ -57,9 +69,7 @@ impl Tabs {
             zone: ZoneName::Graveyard,
         };
         Some(Self {
-            kind: Kind::Graveyards {
-                subtitle: instruction(table),
-            },
+            kind: Kind::Graveyards { title, subtitle },
             // Arena opens the far graveyard first (WQiYBv23buw 35:54.3, 2VW6ZzmS8U4 6:13.7).
             active: 1,
             piles: vec![
@@ -154,8 +164,8 @@ impl Tabs {
     pub(super) fn show(&self, view: &mut PromptView, picked: &[Subject]) {
         view.from = Some(self.piles[self.active].0);
         match &self.kind {
-            Kind::Graveyards { subtitle } => {
-                view.title = Msg::prompt_graveyard_target_title();
+            Kind::Graveyards { title, subtitle } => {
+                view.title = title.clone();
                 // Its disabled Submit 0 is the target pick's own (`Objects::buttons`).
                 view.subtitle = subtitle.clone();
             }

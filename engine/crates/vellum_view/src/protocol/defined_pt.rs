@@ -74,3 +74,17 @@ pub(super) fn copy<L: Layout>(
     let (power, toughness) = obs.copiable(slot)?.excepted_pt(t)?;
     Some([power, toughness])
 }
+
+/// The name a face-up copy has in place of the copied card's
+/// ([`vellum_card::CopyChange::Name`]): Superior Spider-Man keeps his own whatever he copies.
+pub(super) fn copy_name<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<String> {
+    let object = obs.object(slot);
+    if !matches!(object.zone(), Zone::Battlefield | Zone::Stack) {
+        return None;
+    }
+    obs.copiable(slot)?.excepted_name(t).map(str::to_owned)
+}

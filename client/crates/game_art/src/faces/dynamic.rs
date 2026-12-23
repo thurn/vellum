@@ -58,6 +58,7 @@ impl Faces {
     ) -> (Option<&ListedFace>, Option<u16>) {
         if shown.cost.is_some()
             || shown.type_line.is_some()
+            || shown.copy_name.is_some()
             || (shown.zone == ZoneName::Stack && (shown.text.is_some() || stack_x.is_some()))
         {
             let changed = self.listed_board_at(self.list.find_object_with_x(shown, stack_x));
@@ -95,6 +96,7 @@ impl Faces {
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(super) struct ChangedFace {
     base: FaceId,
+    name: Option<String>,
     type_line: Option<String>,
     text: Option<String>,
     cost: Option<String>,
@@ -120,9 +122,11 @@ enum ModeDisplay {
     Stack,
 }
 
-/// What a changed face prints in place of the printed type line, rules or cost.
+/// What a changed face prints in place of the printed name, type line, rules or cost.
 #[derive(Clone, Copy)]
 struct Changed<'a> {
+    /// The name a copy's exception gives it.
+    name: Option<&'a str>,
     type_line: Option<&'a str>,
     rules: Option<&'a str>,
     cost: Option<&'a str>,
@@ -133,6 +137,7 @@ struct Changed<'a> {
 impl<'a> Changed<'a> {
     fn object_with_x(object: &'a ObjectView, declared_x: Option<u64>) -> Self {
         Self {
+            name: object.copy_name.as_deref(),
             type_line: object.type_line.as_deref(),
             rules: object.text.as_deref(),
             cost: object.cost.as_deref(),
@@ -145,6 +150,7 @@ impl<'a> Changed<'a> {
     /// The face of a modal spell's chooser that shows only the mode whose words are `rules`.
     const fn mode(type_line: Option<&'a str>, rules: &'a str) -> Self {
         Changed {
+            name: None,
             type_line,
             rules: Some(rules),
             cost: None,
@@ -335,6 +341,7 @@ impl FaceList {
             })
             .flatten();
         if object.type_line.is_some()
+            || object.copy_name.is_some()
             || object.text.is_some()
             || object.cost.is_some()
             || declared_x.is_some()
@@ -356,6 +363,7 @@ impl FaceList {
             .and_then(|face| face.text.mana_cost.as_deref());
         let declared_x = declared_x(printed_cost, stack_x);
         if object.type_line.is_none()
+            && object.copy_name.is_none()
             && object.text.is_none()
             && object.cost.is_none()
             && declared_x.is_none()
@@ -420,6 +428,7 @@ impl FaceList {
         Some((
             base,
             Changed {
+                name: None,
                 type_line,
                 rules: candidate.text.as_deref(),
                 cost,
@@ -458,6 +467,7 @@ impl FaceList {
             .iter()
             .find(|entry| {
                 entry.base == base
+                    && entry.name.as_deref() == changed.name
                     && entry.type_line.as_deref() == changed.type_line
                     && entry.text.as_deref() == changed.rules
                     && entry.cost.as_deref() == changed.cost
@@ -469,6 +479,7 @@ impl FaceList {
 
     fn add_text_face(&mut self, base: FaceId, changed: Changed<'_>) -> bool {
         let Changed {
+            name,
             type_line,
             rules,
             cost,
@@ -484,6 +495,9 @@ impl FaceList {
         let Some(mut printed) = self.faces.get(usize::from(base.0)).cloned() else {
             return false;
         };
+        if let Some(name) = name {
+            printed.title = Some(name.to_owned());
+        }
         if let Some(type_line) = type_line
             && printed.text.type_line != type_line
         {
@@ -516,6 +530,7 @@ impl FaceList {
         self.faces.push(printed);
         self.changed_faces.push(ChangedFace {
             base,
+            name: name.map(str::to_owned),
             type_line: type_line.map(str::to_owned),
             text: rules.map(str::to_owned),
             cost: cost.map(str::to_owned),
@@ -591,6 +606,7 @@ impl FaceList {
             }),
             printed_cost: None,
             printed_type_line: None,
+            title: None,
             mode: None,
             declared_x: None,
             adventure: None,

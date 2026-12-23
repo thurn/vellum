@@ -63,6 +63,8 @@ pub struct ListedFace {
     /// copy of a Zombie made by Mockingbird is a Zombie Bird. `None` when the type line is the
     /// printed one.
     pub printed_type_line: Option<String>,
+    /// The name a copy's exception gives it, drawn in place of the printed one.
+    pub title: Option<String>,
     /// The option shown in the chooser or the announced modes on the stack. On the stack,
     /// `text.rules` retains the full list so the renderer can fade unchosen modes.
     pub mode: Option<String>,
@@ -476,6 +478,7 @@ impl FaceList {
                 plate: None,
                 printed_cost: None,
                 printed_type_line: None,
+                title: None,
                 mode: None,
                 declared_x: None,
                 adventure: None,

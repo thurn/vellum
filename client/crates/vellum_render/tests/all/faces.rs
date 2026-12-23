@@ -208,6 +208,7 @@ fn a_drawn_island_shows_its_blue_frame_s_pale_name_bar() {
         plate: None,
         printed_cost: None,
         printed_type_line: None,
+        title: None,
         mode: None,
         declared_x: None,
         adventure: None,

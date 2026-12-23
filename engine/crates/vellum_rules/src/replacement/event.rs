@@ -48,6 +48,8 @@ pub(crate) use tapping::{set_tapped, untap};
 
 mod face_down;
 use face_down::face_down;
+mod start_copy;
+use start_copy::start_copy;
 mod moved_triggers;
 use moved_triggers::zone_change;
 
@@ -190,26 +192,6 @@ pub(crate) fn arrive<L: Layout>(
         s.remember(slot, Memo::TributePaid)?;
     }
     Ok(())
-}
-
-/// Starts the copy effect of the permanent that just arrived, if it chose to enter as a copy ([`Sink::copies`]), before the layers or any trigger look at it (see [CR 707.5]): "It
-/// doesn't enter the battlefield, and then become a copy of that permanent. ... Also, any
-/// enters-the-battlefield triggered abilities of the copy will have a chance to trigger."
-///
-/// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
-#[cold]
-#[inline(never)]
-fn start_copy<L: Layout>(
-    s: &mut State<L>,
-    sink: &mut Sink<L>,
-    permanent: Permanent<L>,
-) -> Result<(), Full> {
-    let slot = permanent.slot();
-    let Some(i) = sink.copies.iter().position(|&(copier, _)| copier == slot) else {
-        return Ok(());
-    };
-    let (_, values) = sink.copies.remove(i);
-    s.enter_as_copy(permanent, values)
 }
 
 /// Has each permanent that chose a value as it entered remember it ([`Memo::Chosen`]), once
@@ -629,7 +611,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
                 s.remember(slot, Memo::CastFrom(zone))?;
             }
             if !sink.copies.is_empty() {
-                start_copy(s, sink, permanent)?;
+                start_copy(s, t, sink, permanent)?;
             }
             arrived.push_bounded(slot);
         }

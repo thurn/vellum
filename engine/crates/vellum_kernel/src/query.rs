@@ -106,7 +106,7 @@ impl<L: Layout> State<L> {
     pub fn has_name(&self, t: &GameTable, slot: L::Slot, name: &str) -> bool {
         let o = self.object(slot);
         if o.on_battlefield() && !o.flags.has(Flag::Copy) {
-            self.definition(slot).name(t) == name
+            t.def(o.card).face_name(o.face) == name
         } else {
             self.copiable(slot).has_name(t, name)
         }

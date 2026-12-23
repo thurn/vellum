@@ -102,7 +102,7 @@ impl<L: Layout> Runner<L> {
         let s = &self.s;
         let bearer = s
             .ring_bearer(player)
-            .map(|slot| s.definition(slot).name(&self.t));
+            .map(|slot| s.copiable(slot).name(&self.t));
         vec![
             Assertion::RingLevel {
                 player,
