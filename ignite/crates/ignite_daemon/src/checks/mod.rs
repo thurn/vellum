@@ -717,6 +717,7 @@ fn incomplete_message(
     let why = match reason {
         IncompleteReason::Unreported => format!("not reported after {TRIES} tries"),
         IncompleteReason::CannotRun => format!("cannot run on {machine}"),
+        IncompleteReason::Hung if said.is_some() => "not finished".to_owned(),
         IncompleteReason::Hung => format!(
             "hung: ended at its hang limit after {wall_s:.0} s; its output lists the processes \
              it left"

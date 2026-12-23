@@ -3140,5 +3140,10 @@
     "label": "A scheduled sweep finishes the build or check command under way when its 30-minute turn ends, for up to 90 minutes in all, instead of discarding its work.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "`ignite test` ends a run once four of its tests have reached the test runner's time limit, and names them. Runs in cloud containers had spent 48 to 65 minutes on up to 40 such tests, and then as long again on their rerun.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

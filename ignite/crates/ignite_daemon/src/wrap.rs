@@ -35,8 +35,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use ignite_core::protocol::hub::CompileUnit;
 use ignite_core::time::{SystemClock, Timestamp};
 use ignite_core::traits::Clock;
-use ignite_os::Native;
 use ignite_os::usage::{ProcessUsage, UsageReader};
+use ignite_os::{Native, terminate};
 use serde::Serialize;
 
 /// The variable that names the build's units file. The wrapper and the runner record nothing
@@ -227,11 +227,21 @@ pub fn rustc_wrap(args: &[String]) -> i32 {
 }
 
 /// The hidden `ignite runner <test binary> <args...>` subcommand.
+///
+/// cargo-nextest ends a test that reaches its time limit with a `SIGTERM` to the process group
+/// that this process leads. If that ended this process too, nobody in the command would reap the
+/// test, and its CPU time would be in no record: on 2026-12-22 ten runs of 48 to 65 minutes, in
+/// which busy tests reached their limit one after another, were recorded with a few CPU minutes
+/// and looked idle. So it outlives the signal, records the test, and then ends by the same signal,
+/// which is what cargo-nextest reports.
 pub fn runner(args: &[String]) -> i32 {
     let Some((program, rest)) = args.split_first() else {
         eprintln!("ignite runner: no test binary given");
         return 1;
     };
+    if let Err(error) = terminate::outlive_terminate() {
+        eprintln!("ignite runner: a timed-out test's CPU time will not be recorded: {error}");
+    }
     let started = SystemClock.now();
     let (code, usage) = match run_measured(program, rest) {
         Ok(ran) => ran,
@@ -253,6 +263,9 @@ pub fn runner(args: &[String]) -> i32 {
         hash_changed: None,
     };
     let _ = record(&ran, started, exact_test(rest));
+    if code == terminate::SIGTERM_EXIT {
+        terminate::end_with_sigterm();
+    }
     code
 }
 

@@ -337,3 +337,50 @@ fn cachegrind_selects_exact_rustc_names_and_sums_only_complete_reports() {
     }
     fs::remove_dir_all(dir).unwrap();
 }
+
+/// cargo-nextest ends a test that reached its time limit with a `SIGTERM` to the runner's whole
+/// process group. The runner must stay to reap the test, or the test's CPU time is lost, and must
+/// still end by that signal, which is how cargo-nextest tells a stopped test from a failed one.
+#[cfg(unix)]
+#[test]
+fn a_test_ended_at_its_time_limit_is_recorded_with_its_cpu_time() {
+    use std::io::BufRead as _;
+    use std::os::unix::process::{CommandExt as _, ExitStatusExt as _};
+
+    // The CPU time the test spends before it reports that it may be ended.
+    const SPENT: &str = "i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done; echo; \
+                         while :; do :; done";
+    const CHILD: &str = "IGNITE_RUNNER_TEST_CHILD";
+    if std::env::var_os(CHILD).is_some() {
+        std::process::exit(runner(&strings(&["/bin/sh", "-c", SPENT])));
+    }
+    let dir = scratch("runner-timeout");
+    let units = dir.join("units.jsonl");
+    let mut child = Command::new(std::env::current_exe().unwrap())
+        .args([
+            "--exact",
+            "wrap::tests::a_test_ended_at_its_time_limit_is_recorded_with_its_cpu_time",
+            "--nocapture",
+        ])
+        .env(CHILD, "1")
+        .env(UNITS_ENV, &units)
+        .stdout(std::process::Stdio::piped())
+        .process_group(0)
+        .spawn()
+        .unwrap();
+    // The test harness prints lines of its own before the shell prints its empty one.
+    let mut lines = io::BufReader::new(child.stdout.take().unwrap()).lines();
+    let ready = lines.by_ref().skip(2).any(|line| line.unwrap().is_empty());
+    assert!(ready, "the test never started");
+    let killed = Command::new("/bin/kill")
+        .args(["-TERM", "--", &format!("-{}", child.id())])
+        .status()
+        .unwrap();
+    assert!(killed.success());
+    let status = child.wait().unwrap();
+    assert_eq!(status.signal(), Some(15), "{status:?}");
+    let line = fs::read_to_string(&units).expect("the runner recorded nothing");
+    let unit: serde_json::Value = serde_json::from_str(line.trim()).unwrap();
+    assert!(unit["cpu_s"].as_f64().unwrap() > 0.0, "{line}");
+    let _ = fs::remove_dir_all(&dir);
+}

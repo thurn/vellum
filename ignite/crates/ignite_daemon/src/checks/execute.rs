@@ -402,7 +402,7 @@ impl Checks {
                         ));
                         continue;
                     }
-                    let said = report.and_then(|r| r.message.clone());
+                    let said = said(report, &output);
                     let failure = Failure {
                         check: check.clone(),
                         outcome: Outcome::Incomplete,
@@ -661,6 +661,7 @@ impl Checks {
                     adapters::NEXTEST_JSON_ENV.1.to_owned(),
                 )];
                 env.extend(self.unit_recording_env());
+                env.extend(timeout_env(options));
                 // The tests record the repository files they open (see `run_reads`).
                 let reads = self.reads_dir();
                 if let Some(dir) = &reads {
@@ -672,6 +673,7 @@ impl Checks {
                 let text = fs::read_to_string(&result.output).unwrap_or_default();
                 let listed: Vec<Listed> = checks.iter().map(|k| k.listed.clone()).collect();
                 let mut reported = adapters::nextest_results(&text, &listed);
+                reported.retain(|r| !(result.hung && r.interrupted)); // Ended with the command.
                 // Each test ran in a process of its own, so its check is charged what that
                 // process cost rather than an equal share of the whole command.
                 for report in &mut reported {
@@ -792,5 +794,5 @@ impl Checks {
 #[path = "execute_support.rs"]
 mod execute_support;
 pub(crate) use execute_support::Stop;
-use execute_support::{CLASS_ENV, RUN, build_failure, cores_for, stopped};
+use execute_support::{CLASS_ENV, RUN, build_failure, cores_for, said, stopped, timeout_env};
 pub(super) use execute_support::{LIST, interrupted};

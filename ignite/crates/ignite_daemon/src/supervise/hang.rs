@@ -12,6 +12,8 @@ use std::time::{Duration, Instant};
 
 use ignite_os::Native;
 
+use super::timeouts::Timeouts;
+
 /// A supervisor setting in the command spec's environment, removed before spawning the child.
 /// Carrying it with the environment lets older daemons keep the original wall-time limit.
 pub(crate) const HANG_ON_OUTPUT_IDLE: &str = "IGNITE_HANG_ON_OUTPUT_IDLE";
@@ -41,15 +43,20 @@ pub(super) struct Watchdog {
 }
 
 impl Watchdog {
-    /// Watches the group and ends it after the limit, measured from startup or, when
-    /// `output_idle` is set, since the log last grew.
+    /// Watches the group and ends it after the limit, measured from startup or, when `env` sets
+    /// [`HANG_ON_OUTPUT_IDLE`], since the log last grew. Such a command also ends once as many
+    /// tests timed out as `env` allows ([`Timeouts`]).
     pub(super) fn start(
         group: u64,
         limit_s: u64,
         mut output: File,
         path: PathBuf,
-        output_idle: bool,
+        env: &[(String, String)],
     ) -> Self {
+        let output_idle = env
+            .iter()
+            .any(|(name, value)| name == HANG_ON_OUTPUT_IDLE && value == "1");
+        let mut timeouts = Timeouts::follow(&path, env);
         let (exited, watched) = mpsc::channel::<()>();
         let thread = thread::spawn(move || {
             let limit = Duration::from_secs(limit_s);
@@ -59,6 +66,7 @@ impl Watchdog {
                     Err(mpsc::RecvTimeoutError::Timeout)
                 )
             };
+            let mut stopped = None;
             let hung = if output_idle {
                 let began = Instant::now();
                 output_stalled(
@@ -67,6 +75,10 @@ impl Watchdog {
                     || began.elapsed(),
                     || output.metadata().map(|metadata| metadata.len()),
                     || waits_on_cargo_lock(&path),
+                    || {
+                        stopped = timeouts.as_mut().and_then(Timeouts::reached);
+                        stopped.is_some()
+                    },
                 )
             } else {
                 !wait_for_exit(limit)
@@ -79,12 +91,15 @@ impl Watchdog {
             } else {
                 "still running"
             };
-            let _ = writeln!(
-                output,
-                "\nignite: hung: {reason} after its hang limit of {limit_s} s; ending \
-                 these processes:\n{}",
-                group_processes(group)
-            );
+            let _ = match stopped {
+                Some(why) => writeln!(output, "\n{why}"),
+                None => writeln!(
+                    output,
+                    "\nignite: hung: {reason} after its hang limit of {limit_s} s; ending \
+                     these processes:\n{}",
+                    group_processes(group)
+                ),
+            };
             let _ = signal_group(group, "TERM");
             // Whatever ignored `SIGTERM` is killed, whether or not the leader has exited.
             let _ = watched.recv_timeout(HANG_GRACE);
@@ -104,13 +119,14 @@ impl Watchdog {
 /// Waits for the command to exit or spend a full limit without writing to the log. The log is
 /// written through the child's inherited handles, so only its length needs to be sampled. A log
 /// that ends waiting for a Cargo lock (`lock_wait`) gets more time, up to
-/// [`CARGO_LOCK_WAIT_LIMIT`] since it last grew.
+/// [`CARGO_LOCK_WAIT_LIMIT`] since it last grew. The wait also ends when `give_up` says so.
 fn output_stalled(
     limit: Duration,
     mut wait_for_exit: impl FnMut(Duration) -> bool,
     elapsed: impl Fn() -> Duration,
     mut output_len: impl FnMut() -> io::Result<u64>,
     mut lock_wait: impl FnMut() -> bool,
+    mut give_up: impl FnMut() -> bool,
 ) -> bool {
     let mut deadline = limit;
     let mut last_len = 0;
@@ -132,7 +148,7 @@ fn output_stalled(
         if now >= deadline && now.saturating_sub(grew_at) < CARGO_LOCK_WAIT_LIMIT && lock_wait() {
             deadline = now.saturating_add(OUTPUT_SAMPLE_EVERY);
         }
-        if now >= deadline {
+        if give_up() || now >= deadline {
             // The leader may have exited while we read the log.
             return !wait_for_exit(Duration::ZERO);
         }
@@ -234,6 +250,36 @@ mod tests {
         assert_eq!(unavailable, "0 (image unavailable)");
     }
 
+    /// The command would run for minutes after its one test timed out.
+    #[cfg(unix)]
+    #[test]
+    fn a_command_whose_tests_time_out_is_ended_long_before_its_hang_limit() {
+        use ignite_os::proc::Processes as _;
+
+        let path = ignite_core::test_files::temp_dir()
+            .join(format!("ignite-watchdog-{}", std::process::id()));
+        let log = File::create(&path).unwrap();
+        let event = r#"{"type":"test","name":"a::a$slow","reason":"time limit exceeded"}"#;
+        let mut command = Command::new("/bin/sh");
+        command
+            .args(["-c", &format!("echo '{event}'; sleep 600")])
+            .stdout(log);
+        let mut group = Native.spawn_group(&mut command).unwrap();
+        let env = [HANG_ON_OUTPUT_IDLE, super::super::STOP_AFTER_TIMEOUTS]
+            .map(|name| (name.to_owned(), "1".to_owned()));
+        let output = std::fs::OpenOptions::new()
+            .append(true)
+            .open(&path)
+            .unwrap();
+        let watchdog = Watchdog::start(group.id, 600, output, path.clone(), &env);
+        let status = group.child.wait().unwrap();
+        assert!(watchdog.finish());
+        assert!(!status.success());
+        let why = super::super::stopped_by_timeouts(&path).unwrap();
+        assert!(why.contains("a::a$slow"), "{why}");
+        let _ = std::fs::remove_file(&path);
+    }
+
     /// The child writes a byte per entry in `writes` and exits at `exit_at`. All times
     /// are in seconds, and only the watchdog's waits advance the clock.
     fn observe(writes: &[u64], exit_at: u64) -> (bool, Duration) {
@@ -258,6 +304,7 @@ mod tests {
                     .count() as u64)
             },
             || locked,
+            || false,
         );
         (hung, clock.get())
     }
