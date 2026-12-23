@@ -57,12 +57,12 @@ from . import xmage_counters, xmage_start
 from .xmage_start import life_setup
 from .xmage_take import activated_take, flush_look_take, refuse_unfinished_take
 from .xmage_payment import REPEATED, Payments, cast_choices, remove_any_counters
+from .xmage_meld import meld_partner
 from .xmage_trace import (
     Combat,
     ObjectPayment,
     Position,
     cast_targets,
-    meld_partner,
     resolved_above,
     resolution_skips,
 )
