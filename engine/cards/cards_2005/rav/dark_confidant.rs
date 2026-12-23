@@ -5,6 +5,7 @@
 //! At the beginning of your upkeep, reveal the top card of your library and put that card into your
 //! hand. You lose life equal to its mana value.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
