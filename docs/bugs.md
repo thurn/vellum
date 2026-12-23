@@ -112,6 +112,7 @@ fixed in the same session. Newest first.
   replaces that mana. The view test
   `a_commander_cast_twice_that_dealt_damage_shows_its_tax_and_damage` builds a
   view in that state.
+
 - **A permanent that enters with counters "if it was cast" for a certain cost
   entered without them.** The condition was read of the permanent, which
   remembers what its spell paid only after it has entered. It is now read of how
