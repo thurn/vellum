@@ -18,11 +18,11 @@ pub(super) fn graveyard_pile<'a>(
     cards.into_iter().partition(|object| !in_hand_fan(object))
 }
 
-/// Known exile cards the viewer may cast that are not tucked under a host, in arrival order.
+/// Known exile cards the viewer may cast, in arrival order.
 pub(super) fn exile_fan<'a>(zones: &Zones<'a>) -> Vec<&'a ObjectView> {
     let mut cards: Vec<&'a ObjectView> = zones
         .objects()
-        .filter(|o| o.zone == ZoneName::Exile && in_hand_fan(o) && zones.host(o).is_none())
+        .filter(|o| o.zone == ZoneName::Exile && in_hand_fan(o))
         .collect();
     zones.in_arrival_order(&mut cards);
     cards
