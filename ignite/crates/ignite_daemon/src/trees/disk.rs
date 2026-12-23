@@ -99,11 +99,17 @@ impl Trees {
         };
         let _step = crate::steps::during(format!("reclaiming outputs in {tree} for disk space"));
         let mut passes = Vec::new();
+        let eviction = if self.config().checkout_only {
+            Eviction::Largest
+        } else {
+            Eviction::Oldest
+        };
         let mut released = reclaim(
             &dirs,
             needed,
             &BTreeSet::new(),
             Size::Logical,
+            eviction,
             |stage, bytes| {
                 passes.push(stage);
                 self.report_cleanup(format!(
@@ -604,4 +610,6 @@ fn newest_write(folder: &Path) -> SystemTime {
 }
 
 mod ceiling;
-pub(super) use ceiling::{CleanupMode, Measurement, Size, clean, directories, reclaim, size};
+pub(super) use ceiling::{
+    CleanupMode, Eviction, Measurement, Size, clean, directories, reclaim, size,
+};

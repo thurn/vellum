@@ -1,5 +1,6 @@
 //! Measure a tree's output bytes and stop cleaning as soon as it has room to build again.
 
+use std::cmp::Reverse;
 use std::collections::BTreeSet;
 use std::fs;
 use std::io::{self, BufRead, BufReader};
@@ -195,6 +196,18 @@ enum Pass {
     All,
 }
 
+/// Which incremental caches go first when some of them must.
+#[derive(Clone, Copy)]
+pub(in crate::trees) enum Eviction {
+    /// The ones used longest ago, for a tree whose builds mostly repeat the last one.
+    Oldest,
+    /// The largest, for a cloud container. Its checks build several products in turn, and their
+    /// caches together do not fit on its disk, so the caches used longest ago are the ones the
+    /// next build needs: deleting those made every build of a second check compile from
+    /// scratch. The largest caches are the same few at each cleanup, so all the others stay.
+    Largest,
+}
+
 impl Pass {
     fn label(self) -> &'static str {
         match self {
@@ -216,12 +229,13 @@ impl Pass {
         used: &BTreeSet<PathBuf>,
         excess: u64,
         size: Size,
+        eviction: Eviction,
         before_delete: &mut impl FnMut() -> Result<(), E>,
     ) -> Result<bool, E> {
         match self {
             Self::Removed => return Ok(sweep_removed(dirs)?),
             Self::Sessions => return Ok(sweep_sessions(dirs)?),
-            Self::Incremental => return Ok(trim_incremental(dirs, excess, size)?),
+            Self::Incremental => return Ok(trim_incremental(dirs, excess, size, eviction)?),
             Self::Profiles => return trim_profiles(dirs, used, excess, size, before_delete),
             Self::RemainingProfiles => {
                 return remove_oldest(
@@ -291,6 +305,10 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
         CleanupMode::DiskPressure => (ceiling - ceiling / 5).saturating_sub(1),
         CleanupMode::Headroom => ceiling,
     };
+    let eviction = match mode {
+        CleanupMode::Routine | CleanupMode::DiskPressure => Eviction::Oldest,
+        CleanupMode::Headroom => Eviction::Largest,
+    };
     // Keep recorded builds when only replaced outputs or incremental caches are removed.
     let mut invalidated = false;
     let mut before_delete = || -> Result<(), E> {
@@ -318,7 +336,14 @@ pub(in crate::trees) fn clean<E: From<io::Error>>(
             break;
         }
         // Record space recovered even when a pass stops partway through on an error.
-        let result = pass.clean(dirs, used, before - target, size, &mut before_delete);
+        let result = pass.clean(
+            dirs,
+            used,
+            before - target,
+            size,
+            eviction,
+            &mut before_delete,
+        );
         let after = size.measure(dirs)?;
         if after < before || !matches!(result, Ok(false)) {
             log(pass.label(), before.saturating_sub(after));
@@ -337,6 +362,7 @@ pub(in crate::trees) fn reclaim(
     needed: u64,
     used: &BTreeSet<PathBuf>,
     size: Size,
+    eviction: Eviction,
     mut log: impl FnMut(&'static str, u64),
 ) -> io::Result<u64> {
     if needed == 0 {
@@ -355,7 +381,7 @@ pub(in crate::trees) fn reclaim(
         if before <= target {
             break;
         }
-        let result = pass.clean(dirs, used, before - target, size, &mut noop);
+        let result = pass.clean(dirs, used, before - target, size, eviction, &mut noop);
         let after = size.measure(dirs)?;
         if after < before || !matches!(result, Ok(false)) {
             log(pass.label(), before.saturating_sub(after));
@@ -421,16 +447,31 @@ fn incremental_caches(dirs: &[PathBuf]) -> io::Result<Vec<PathBuf>> {
     Ok(caches)
 }
 
-/// Deletes the incremental caches used longest ago until `excess` bytes are gone.
+/// Deletes whole incremental caches, in the order `eviction` gives, until `excess` bytes are gone.
 ///
 /// Every edit recompiles the crates it touches, and rustc writes a new session directory in
 /// each such crate's cache (`<profile>/incremental/<crate>-<hash>/s-<session>`). Deleting all
 /// the caches whenever a tree went over its ceiling made the next build of the crate being
-/// worked on compile it from scratch, so the caches of the crates compiled most recently go
-/// last. A cache never changes what rustc builds, only how fast, so keeping one cannot
-/// change a check's result.
-fn trim_incremental(dirs: &[PathBuf], excess: u64, size: Size) -> io::Result<bool> {
-    remove_oldest(incremental_caches(dirs)?, excess, size, &mut || Ok(()))
+/// worked on compile it from scratch, so only as many go as must. A cache never changes what
+/// rustc builds, only how fast, so keeping one cannot change a check's result.
+fn trim_incremental(
+    dirs: &[PathBuf],
+    excess: u64,
+    size: Size,
+    eviction: Eviction,
+) -> io::Result<bool> {
+    let caches = incremental_caches(dirs)?;
+    let mut before_delete = || Ok(());
+    match eviction {
+        Eviction::Oldest => remove_oldest(caches, excess, size, &mut before_delete),
+        Eviction::Largest => remove_in_order(
+            caches,
+            excess,
+            size,
+            |_, bytes| Reverse(bytes),
+            &mut before_delete,
+        ),
+    }
 }
 
 /// Deletes whole profile directories (`<target>/<profile>` or `<target>/<triple>/<profile>`),
@@ -480,23 +521,41 @@ fn remove_oldest<E: From<io::Error>>(
     size: Size,
     before_delete: &mut impl FnMut() -> Result<(), E>,
 ) -> Result<bool, E> {
+    remove_in_order(
+        paths,
+        excess,
+        size,
+        |path, bytes| (last_written(path), bytes),
+        before_delete,
+    )
+}
+
+/// Deletes `paths` in ascending order of `key`, given each path and its bytes, until `excess`
+/// bytes are gone. Paths that hold no bytes stay.
+fn remove_in_order<K: Ord, E: From<io::Error>>(
+    paths: Vec<PathBuf>,
+    excess: u64,
+    size: Size,
+    key: impl Fn(&Path, u64) -> K,
+    before_delete: &mut impl FnMut() -> Result<(), E>,
+) -> Result<bool, E> {
     let mut entries = Vec::new();
     for path in paths {
         let bytes = size.measure(std::slice::from_ref(&path))?;
         if bytes > 0 {
-            entries.push((last_written(&path), bytes, path));
+            entries.push((key(&path, bytes), path, bytes));
         }
     }
     entries.sort();
-    entries.dedup_by(|a, b| a.2 == b.2);
+    entries.dedup_by(|a, b| a.1 == b.1);
     let mut freed = 0_u64;
-    for (_, size, path) in entries {
+    for (_, path, bytes) in entries {
         if freed >= excess {
             break;
         }
         before_delete()?;
         remove_output(&path)?;
-        freed = freed.saturating_add(size);
+        freed = freed.saturating_add(bytes);
     }
     Ok(freed > 0)
 }
