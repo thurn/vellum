@@ -6,6 +6,7 @@
 //! token: Add one mana of any color.")
 //! {2}, {T}: Exile target card from a graveyard.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

@@ -5,6 +5,7 @@
 //! When this creature enters, mill three cards and you gain 3 life. (To mill three cards, put the
 //! top three cards of your library into your graveyard.)
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
