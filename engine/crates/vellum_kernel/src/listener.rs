@@ -209,6 +209,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Acted(_)
         // The permanent tapped for mana and the player who activated the mana ability.
         | ClassifiedTrigger::TappedForMana
+        // The permanent, and the player who gained control of it.
+        | ClassifiedTrigger::ControlChanged { .. }
         // The permanent counters are put on, and the player who puts them.
         | ClassifiedTrigger::CountersPut(_) => (About::Either, true),
         // The player who spent mana to cast a spell and crossed the expend threshold.
@@ -247,7 +249,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     let cast_on_the_stack = trigger.event.is_cast() && zones.contains(Zone::Stack);
     let subject = match (about, trigger.subject) {
         (About::Either, Subject::Carried(_))
-            if trigger.delayed && matches!(kind, EventKind::Dies | EventKind::Leaves) =>
+            if trigger.delayed
+                && matches!(
+                    kind,
+                    EventKind::Dies | EventKind::Leaves | EventKind::ControlChanged
+                ) =>
         {
             Ok(())
         }
@@ -327,6 +333,11 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::EachOther(_) => Err(Unmatched::Whose),
     };
     subject.and(whose)?;
+    if let TriggerEvent::ControlChanges { ref from } = trigger.event
+        && !reads(from)
+    {
+        return Err(Unmatched::Whose);
+    }
     // Only the matcher of a cast reads the amount a spell's mana value is compared with
     // (`vellum_rules`' trigger matcher, [`vellum_card::StatValue::Amount`]) and passes the
     // source a spell's targets are compared with ([`vellum_card::Filter::Targets`]).
@@ -351,6 +362,11 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
     match kind {
         EventKind::Step if once && !matches!(trigger.event, TriggerEvent::FirstStep(_)) => Ok(None),
         EventKind::Dies | EventKind::Leaves if matches!(trigger.subject, Subject::Carried(_)) => {
+            Ok(None)
+        }
+        // "When you lose control of that Equipment this turn": the delayed-trigger store
+        // compares the permanent with the one the ability carries.
+        EventKind::ControlChanged if once && matches!(trigger.subject, Subject::Carried(_)) => {
             Ok(None)
         }
         EventKind::Leaves
@@ -426,6 +442,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::TappedForMana
         | EventKind::DealtTotal
         | EventKind::DiscardBatch
+        | EventKind::ControlChanged
         | EventKind::Played => Err(Unmatched::Delayed),
     }
 }
@@ -464,6 +481,9 @@ pub(crate) fn of(def: &CardDef) -> Result<(Vec<Listener>, Listens), Unmatched> {
                 } else if trigger.delayed && trigger.event == TriggerEvent::CombatDamageBatch {
                     // Combat only emits damage batches in games with a subscriber.
                     delayed_events |= Listens::event(EventKind::CombatDamageBatch);
+                } else if matches!(trigger.event, TriggerEvent::ControlChanges { .. }) {
+                    // Control changes are looked for only in games with a subscriber.
+                    delayed_events |= Listens::event(EventKind::ControlChanged);
                 }
             }
         }
@@ -660,6 +680,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::DealtTotal
             | EventKind::DiscardBatch
             | EventKind::TappedForMana
+            | EventKind::ControlChanged
             | EventKind::Played),
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),

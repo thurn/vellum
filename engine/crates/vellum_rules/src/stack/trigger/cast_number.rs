@@ -1,13 +1,15 @@
-//! Matching casts by their number in the current turn.
+//! Matching casts by their number in the current turn, and casts and plays by the zone the card
+//! came from.
 //!
 //! Implements: none. Filters the cast event after it has been counted.
 
 use vellum_card::trigger::Subject;
 use vellum_card::{CastNumber, Trigger};
 
+use crate::card::ZoneSet;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Count, State};
+use crate::state::{Count, ObjectRef, State, Zone};
 use crate::table::GameTable;
 
 /// Treats the cast as part of the count. See [CR 601.2i]: "Any abilities that trigger
@@ -43,5 +45,25 @@ pub(super) fn matches<L: Layout>(
             };
             s.casts_matching(t, &filter, caster) == L::Count::from(number)
         }
+    }
+}
+
+/// Whether `player` played `object` from one of `zones`, having taken it from the zone `from`.
+/// "Anywhere other than your hand" ([`ZoneSet::OUTSIDE_HAND`]) names the player's own hand, so
+/// it accepts a card another player owns that was played from its owner's hand (see
+/// [CR 400.1]): "Each player has their own library, hand, and graveyard."
+///
+/// [CR 400.1]: https://yawgatog.com/resources/magic-rules/#R4001
+pub(super) fn played_from<L: Layout>(
+    s: &State<L>,
+    zones: ZoneSet,
+    from: Zone,
+    object: ObjectRef<L>,
+    player: Seat,
+) -> bool {
+    if zones == ZoneSet::OUTSIDE_HAND {
+        crate::casting::from_elsewhere(s, player, object.slot, from)
+    } else {
+        zones.contains(from)
     }
 }

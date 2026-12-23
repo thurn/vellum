@@ -19,13 +19,15 @@ use crate::{zones, zones::library};
 /// mill a number of cards, that player puts that many cards from the top of their library
 /// into their graveyard." [CR 701.17b](https://yawgatog.com/resources/magic-rules/#R70117b):
 /// "A player can't mill a number of cards greater than the number of cards in their
-/// library." Returns the cards that were on top.
+/// library." An effect may have the player mill more than that
+/// ([`crate::replacement::cards_milled`]). Returns the cards that were on top.
 pub fn mill<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     n: L::Count,
 ) -> Result<Bitboard<L::Slot>, Full> {
     use vellum_kernel::UnsignedNumber as _;
+    let n = crate::replacement::cards_milled(game, player, n)?;
     let limit = u32::try_from(game.state.library(player).len()).unwrap_or(u32::MAX);
     let clamped = u32::try_from(n.to_u64()).unwrap_or(u32::MAX).min(limit);
     let top = library::top(game.state, player, clamped);

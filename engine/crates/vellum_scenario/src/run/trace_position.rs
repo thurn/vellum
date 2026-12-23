@@ -32,7 +32,6 @@ impl<L: Layout> Runner<L> {
         self.events_read = 0;
         for e in self.x.events.drain() {
             match e {
-                Event::CoinFlip { player, won, .. } => events.flips.push(CoinFlip { player, won }),
                 Event::Tap { object } => taps.push(object),
                 Event::CountersAdded { object, amount, .. } => counters.push((object, amount)),
                 Event::ManaTapPayment { source, spent } => {
@@ -59,6 +58,14 @@ impl<L: Layout> Runner<L> {
                 .get(self.outcomes_read..)
                 .unwrap_or_default();
             self.outcomes_read = chance.happened().len();
+            // A flip an effect decides throws no coin (see CR 705.3), and the oracles ask for no
+            // result of it either.
+            events.flips = (happened.iter())
+                .filter_map(|&outcome| match outcome {
+                    Random::Flip { player, won } => Some(CoinFlip { player, won }),
+                    _ => None,
+                })
+                .collect();
             events.rolls = (happened.iter())
                 .filter_map(|&outcome| match outcome {
                     Random::Roll {

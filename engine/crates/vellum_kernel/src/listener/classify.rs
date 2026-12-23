@@ -8,7 +8,7 @@
 
 use vellum_card::{
     Acts, Condition, CounterKind, DamageTaker, Dealing, DealtTo, Declared, Draws, Filter,
-    PlayerDesignation, TriggerEvent, TurnStep, Zone, ZoneSet,
+    PlayerDesignation, Players, TriggerEvent, TurnStep, Zone, ZoneSet,
 };
 
 use crate::event::EventKind;
@@ -216,6 +216,11 @@ pub enum ClassifiedTrigger {
     PlaysFrom(ZoneSet),
     /// A player taps a permanent for mana ([`TriggerEvent::TappedForMana`]).
     TappedForMana,
+    /// A permanent comes under another player's control, from one of these players
+    /// ([`TriggerEvent::ControlChanges`]).
+    ControlChanged {
+        from: Players,
+    },
 }
 
 impl ClassifiedTrigger {
@@ -315,6 +320,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Acts(acts) => Self::Acted(acts),
             TriggerEvent::Expends(n) => Self::Expended(n),
             TriggerEvent::TappedForMana => Self::TappedForMana,
+            TriggerEvent::ControlChanges { from } => Self::ControlChanged { from },
         })
     }
 
@@ -364,6 +370,7 @@ impl ClassifiedTrigger {
             Self::Cycled => EventKind::Cycled,
             Self::Acted(_) | Self::Expended(_) => EventKind::Acted,
             Self::TappedForMana => EventKind::TappedForMana,
+            Self::ControlChanged { .. } => EventKind::ControlChanged,
         }
     }
 }

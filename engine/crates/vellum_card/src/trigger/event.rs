@@ -53,6 +53,8 @@ impl TriggerEvent {
                     // player taps a land for mana, this enchantment deals 1 damage to that
                     // player."
                     | Self::TappedForMana
+                    // The player who gained control of the permanent.
+                    | Self::ControlChanges { .. }
             )
     }
 

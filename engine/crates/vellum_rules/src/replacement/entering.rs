@@ -261,6 +261,9 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::ForEach { .. }
             | Rewrite::Tribute(_)
             | Rewrite::MayAddCounter { .. }
+            | Rewrite::EntersUntapped
+            | Rewrite::PlusToken(_)
+            | Rewrite::WinFlips
             | Rewrite::None
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
@@ -395,6 +398,9 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::EntersTapped
+            | Rewrite::EntersUntapped
+            | Rewrite::PlusToken(_)
+            | Rewrite::WinFlips
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst
@@ -460,14 +466,32 @@ pub(crate) fn pay_life_to_enter<L: Layout>(
 }
 
 /// The life an entering replacement of the object in `slot` asks for as it enters as
-/// `entry` says, if any ([`kept_entering`]).
+/// `entry` says, if any ([`kept_entering`]). None when an effect would have it enter untapped
+/// whatever its controller chose ("Lands you control enter untapped."), so nobody is asked to
+/// pay for what they get anyway.
 pub fn life_to_enter<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     slot: L::Slot,
     entry: Entry<L>,
 ) -> Result<Option<u8>, Full> {
-    kept_entering(s, t, slot, entry, life_asked)
+    let life = kept_entering(s, t, slot, entry, life_asked)?;
+    if life.is_some() && told_to_enter_untapped(s, t, slot, entry)? {
+        return Ok(None);
+    }
+    Ok(life)
+}
+
+/// Whether an effect of a permanent on the battlefield has the object in `slot` enter untapped
+/// as `entry` says it enters ([`Rewrite::EntersUntapped`]). One AND while none is there.
+pub(crate) fn told_to_enter_untapped<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+) -> Result<bool, Full> {
+    let controller = entering_player(s, slot, entry.controller);
+    Ok(others::enters_untapped(s, t, slot, entry, None, controller)?.is_some())
 }
 
 /// Records the value of `kind` the permanent in `slot` chooses as it enters under `player`'s
@@ -540,6 +564,9 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::ToZone(_)
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::EntersTapped
+            | Rewrite::EntersUntapped
+            | Rewrite::PlusToken(_)
+            | Rewrite::WinFlips
             | Rewrite::EntersPrepared
             | Rewrite::BecomesDay
             | Rewrite::Sunburst

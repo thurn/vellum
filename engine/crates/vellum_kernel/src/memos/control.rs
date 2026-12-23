@@ -19,7 +19,7 @@ impl<L: Layout> State<L> {
     /// by a static ability has no such moment: Control Magic's begins as the Aura enters
     /// attached and ends as it leaves, and either shows only in the layer results. The rules
     /// call this at each state-based action check, in a game with a card whose static
-    /// ability changes control. The results must be current. No event: the mark is part of the control
+    /// ability changes control or whose ability triggers on a control change. The results must be current. No event: the mark is part of the control
     /// change.
     ///
     /// # Errors
@@ -49,6 +49,20 @@ impl<L: Layout> State<L> {
             }
         }
         noted
+    }
+
+    /// The permanents whose controller in the current layer results differs from the one the
+    /// last [`State::note_control_changes`] found, each with that earlier controller, in
+    /// battlefield order. The rules read them before they note the changes, to match the
+    /// abilities that trigger on one.
+    pub fn control_changes(&self) -> impl Iterator<Item = (L::Slot, Seat)> + '_ {
+        (0..self.battlefield.len()).filter_map(|i| {
+            let slot = self.battlefield.as_slice()[i];
+            let seen = self
+                .controlled_by(slot)
+                .unwrap_or_else(|| self.base_controller_at(i));
+            (self.controller(slot) != seen).then_some((slot, seen))
+        })
     }
 
     /// The controller the layer results last gave the permanent in `slot`, if that is not its

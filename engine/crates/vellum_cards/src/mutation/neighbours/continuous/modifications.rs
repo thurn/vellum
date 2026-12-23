@@ -266,3 +266,25 @@ pub(super) fn copy_rewrites(
         push("a permanent", build(Zone::Battlefield, except, when_you_do));
     }
 }
+
+/// The rewrite that is one word from a rewrite with no number: a second token of the same kind
+/// for one more of another, and entering tapped for entering untapped.
+pub(super) fn other_rewrites(
+    replacement: &Replacement,
+    out: &mut Vec<(&'static str, Kind, String, Replacement)>,
+) {
+    let (name, rewrite) = match replacement.rewrite {
+        Rewrite::PlusToken(_) => ("one more of those tokens", Rewrite::Plus(1)),
+        Rewrite::EntersUntapped => ("tapped", Rewrite::EntersTapped),
+        _ => return,
+    };
+    out.push((
+        "replacement rewrite",
+        Kind::ReplacementRewrite,
+        name.to_owned(),
+        Replacement {
+            rewrite,
+            ..*replacement
+        },
+    ));
+}

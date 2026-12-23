@@ -16,10 +16,12 @@ mod damage_match;
 mod dealt_to;
 mod draws;
 mod entry_choice;
+mod numbers;
 pub use chosen_kind::ChosenKind;
 pub use damage_match::DamageMatch;
 pub use draws::Draws;
 pub use entry_choice::EntryAction;
+pub use numbers::AddedToken;
 
 /// A replacement effect of a static ability
 /// ([CR 614.1](https://yawgatog.com/resources/magic-rules/#R6141)): "Some continuous effects
@@ -298,22 +300,6 @@ impl Replacement {
         }
     }
 
-    /// This replacement of token creation, applied only "the first time you would create one or
-    /// more tokens each turn" (Moonlit Meditation). Any other replacement is unchanged.
-    #[must_use]
-    pub const fn first_each_turn(self) -> Replacement {
-        let Replaced::Tokens { players, .. } = self.replaces else {
-            return self;
-        };
-        Replacement {
-            replaces: Replaced::Tokens {
-                players,
-                first_each_turn: true,
-            },
-            rewrite: self.rewrite,
-        }
-    }
-
     /// "If one or more [kind] counters would be put on [a permanent the filter accepts], [rewrite]
     /// instead", with `kind` `None` for counters of any kind. With `only_effects`, only counters
     /// an effect puts: "If an effect would put one or more counters on a permanent you
@@ -416,6 +402,20 @@ pub enum Replaced {
     /// An instruction for these players to draw one or more cards, before its individual
     /// draws (see CR 121.2a).
     DrawOfAny(Players),
+    /// One of these players milling one or more cards ([`Replacement::mills_plus`]), "you"
+    /// being the permanent's controller.
+    Mill(Players),
+    /// One of these players gaining life ([`Replacement::multiplies_life_gained`]), "you" being
+    /// the permanent's controller.
+    GainLife(Players),
+    /// One of these players flipping one or more coins at the bidding of one instruction
+    /// ([`Replacement::wins_flips`]), "you" being the permanent's controller.
+    CoinFlips {
+        players: Players,
+        /// "The first time you flip one or more coins each turn"
+        /// ([`Replacement::first_each_turn`]).
+        first_each_turn: bool,
+    },
     /// The card the ability is on being discarded, from its owner's hand: madness's first
     /// ability ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)): "If a
     /// player would discard this card, that player discards it, but exiles it instead of
@@ -474,6 +474,9 @@ pub enum Rewrite {
     ToZoneWithCounter(Zone, CounterKind),
     /// It enters tapped.
     EntersTapped,
+    /// It enters untapped, whatever would have it enter tapped
+    /// ([`Replacement::enter_untapped`]).
+    EntersUntapped,
     /// It enters tapped unless its controller controls N or fewer other lands.
     EntersTappedUnlessFewLands(u8),
     /// It enters tapped unless its controller controls N or more permanents that the filter
@@ -512,6 +515,14 @@ pub enum Rewrite {
     /// dealt): "that many plus one" is 1 (Hardened Scales, Chatterfang), "that much damage
     /// plus 2" is 2 (Torbran, Thane of Red Fell).
     Plus(u8),
+    /// Creates this token beside the tokens an effect would create ([`Replaced::Tokens`]):
+    /// "those tokens plus a 1/1 green Frog creature token are created instead"
+    /// ([`Replacement::plus_token`]). The card lists the token among those it creates
+    /// ([`crate::CardDef::tokens`]).
+    PlusToken(AddedToken),
+    /// The coins ([`Replaced::CoinFlips`]) come up heads and their player wins the flips
+    /// ([`Replacement::wins_flips`]).
+    WinFlips,
     /// Damage plus an amount read for the replacement's source.
     PlusAmount(&'static Amount),
     /// "You may have this enter as a copy of [an object the filter accepts] in [`zone`]", with

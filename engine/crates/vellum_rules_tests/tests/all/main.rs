@@ -70,6 +70,7 @@ mod companion;
 mod conditional_alternative_cost;
 mod conditional_mana;
 mod conditional_player_rules;
+mod control_changes;
 mod convoke;
 mod copy_durations;
 mod cost_slots;

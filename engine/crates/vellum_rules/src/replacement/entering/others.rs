@@ -97,6 +97,71 @@ fn others_entering<L: Layout>(
     Ok(entry)
 }
 
+/// The ability of a permanent on the battlefield that has the object in `slot` enter untapped,
+/// if one does: "Lands you control enter untapped." Its filter is read as [`others_entering`]
+/// reads the others, and a permanent entering at the same time is not there yet, so its own
+/// such ability has no effect on this one (see CR 614.12). One AND while none is there.
+#[inline]
+pub(super) fn enters_untapped<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+    controller: Seat,
+) -> Result<Option<&'static Ability>, Full> {
+    if !s
+        .replacing()
+        .is_some_and(|r| r.replaces(ReplacementKind::EntersUntapped))
+    {
+        return Ok(None);
+    }
+    untapping(s, t, slot, entry, copied, controller)
+}
+
+/// [`enters_untapped`] while a permanent with such an ability is on the battlefield.
+#[cold]
+#[inline(never)]
+fn untapping<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    entry: Entry<L>,
+    copied: Option<Copiable<L>>,
+    controller: Seat,
+) -> Result<Option<&'static Ability>, Full> {
+    let enters = |_, a: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces:
+                Replaced::Enters {
+                    objects,
+                    not_cast: false,
+                },
+            rewrite: Rewrite::EntersUntapped,
+        } if a.kind() == AbilityKind::Replacement => Some(objects),
+        _ => None,
+    };
+    let as_it_enters = Entry {
+        controller: Some(controller),
+        ..entry
+    };
+    for (p, _, a, objects) in
+        super::super::replacements(s, t, ReplacementKind::EntersUntapped, enters)
+    {
+        if p == slot {
+            continue;
+        }
+        let (you, words) = (s.controller(p), s.words_of(p));
+        let x = s.chosen_x(t, p, objects);
+        if layers::entered(s, t, slot, as_it_enters, copied, |as_it_would_exist| {
+            objects.matches_x(as_it_would_exist, t, slot, you, &words, x)
+        })? {
+            return Ok(Some(a));
+        }
+    }
+    Ok(None)
+}
+
 /// `n` as a number of counters, or [`Full`] past what the layout holds.
 pub(super) fn count<L: Layout>(n: u32) -> Result<L::Count, Full> {
     L::Count::try_from_i64(n.into()).ok_or_else(Full::here)
@@ -128,6 +193,15 @@ pub(super) fn counters_entering<L: Layout>(
     controller: Seat,
 ) -> Result<Entry<L>, Full> {
     entry = others_entering(s, t, slot, entry, copied, controller)?;
+    // The player who would choose the order of an effect that taps it and one that untaps it
+    // (see CR 616.1) is its controller, who has it enter untapped: the last to apply says how it
+    // enters, so this one is applied after its own abilities and the other permanents'.
+    if entry.tapped
+        && let Some(ability) = enters_untapped(s, t, slot, entry, copied, controller)?
+    {
+        crate::coverage::hit(ability);
+        entry.tapped = false;
+    }
     let entering = super::super::Entering {
         entry,
         copied,

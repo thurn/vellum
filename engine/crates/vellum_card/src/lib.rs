@@ -65,7 +65,7 @@ pub use characteristics::{
     BasicLandTypes, Colors, DistinctTypes, Keywords, Subtype, Subtypes, Supertypes, Types,
 };
 pub use check::Malformed;
-pub use continuous::SourceBound;
+pub use continuous::{AddedToken, SourceBound};
 pub use continuous::{
     AFFINITY_FOR_ARTIFACTS, AbilityCost, AbilitySources, Added, Assigns, BlockedBy,
     CANT_BE_COUNTERED, ChosenKind, CrewPower, DamageMatch, Draws, Duration, EntryAction,

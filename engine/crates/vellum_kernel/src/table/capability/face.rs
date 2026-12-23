@@ -478,6 +478,15 @@ fn replacement_capabilities(replacement: &Replacement) -> Capabilities {
     ) {
         found |= Capability::FirstTokensEachTurn.bit();
     }
+    if matches!(
+        replacement.replaces,
+        Replaced::CoinFlips {
+            first_each_turn: true,
+            ..
+        }
+    ) {
+        found |= Capability::FirstFlipsEachTurn.bit();
+    }
     if matches!(replacement.replaces, Replaced::ThisTransforms) {
         found |= Capability::ActsAsTransforms.bit();
     } else if replacement.asks_as_enters() {

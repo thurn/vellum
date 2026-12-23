@@ -1293,5 +1293,15 @@
     "extra": [
       "another"
     ]
+  },
+  "Stolen Uniform": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"choose target creature you control and target Equipment\" and names each target where the effect uses it. Both targets are chosen as the spell is cast either way.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": [
+      "card"
+    ]
   }
 }

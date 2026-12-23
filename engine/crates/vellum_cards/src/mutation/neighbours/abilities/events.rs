@@ -1,6 +1,6 @@
 //! The event nearest to the one a trigger listens for.
 
-use vellum_card::{Condition, Dealing, DealtTo, Subject, Trigger, TriggerEvent, TurnStep};
+use vellum_card::{Condition, Dealing, DealtTo, Players, Subject, Trigger, TriggerEvent, TurnStep};
 
 use super::leak;
 
@@ -146,6 +146,11 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::PlayerLoses => Event::LosesLife,
         // Another event about a player and a permanent that names the player.
         Event::TappedForMana => Event::PlaysLand,
+        // Control lost by the other side.
+        Event::ControlChanges { from: Players::You } => Event::ControlChanges {
+            from: Players::EachOpponent,
+        },
+        Event::ControlChanges { .. } => Event::ControlChanges { from: Players::You },
         Event::MainPhase => Event::Step(TurnStep::PrecombatMain),
         Event::ClassLevel(level) => Event::ClassLevel(if level == u8::MAX {
             level - 1
