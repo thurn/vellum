@@ -139,7 +139,7 @@ def crew_picks(exporter: Exporter, who: str, p: Position) -> None:
 
 def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
     """A yes for each Phyrexian mana symbol Vellum paid with life (CR 107.4f: "a cost that
-    can be paid with either one mana of its color or by paying 2 life"): as many as the mana
+    can be paid either with one mana of its color or by paying 2 life"): as many as the mana
     paid falls short of the cost. XMage asks of each symbol; the harness answers no."""
     symbols = re.findall(r"\{([^}]*)\}", cost)
     phyrexian = sum(symbol.endswith("/P") for symbol in symbols)

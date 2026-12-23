@@ -3556,9 +3556,7 @@ def test_crewing_ends_with_an_optional_skip() -> None:
         taken=taken,
         at=lambda _: "1, PhaseStep.PRECOMBAT_MAIN",
     )
-    xmage_costs.crew_picks(
-        cast(Any, exporter), "playerA", cast(Any, None)
-    )
+    xmage_costs.crew_picks(cast(Any, exporter), "playerA", cast(Any, None))
     assert lines == [
         'setChoice(playerA, "Graceful Adept");',
         "setOptionalChoice(playerA, 1, PhaseStep.PRECOMBAT_MAIN, TestPlayer.CHOICE_SKIP);",
