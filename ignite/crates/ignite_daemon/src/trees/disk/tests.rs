@@ -160,7 +160,8 @@ fn a_cloned_output_stays_under_the_ceiling_while_its_donor_holds_the_blocks() {
     assert!(copy.join(library).is_file());
 
     // The first write should charge the changed range without charging the
-    // untouched part of the clone. The pressure fallback still sees both names.
+    // untouched part of the clone. A second name for the same file adds nothing
+    // to either size, because deleting one of the two names frees no blocks.
     #[cfg(target_os = "linux")]
     {
         use std::os::unix::fs::FileExt as _;
@@ -172,7 +173,7 @@ fn a_cloned_output_stays_under_the_ceiling_while_its_donor_holds_the_blocks() {
         assert!(changed > 0 && changed < 256 * 1024);
         fs::hard_link(path, copy.join("alias")).unwrap();
         assert_eq!(Size::Private.measure(dirs).unwrap(), changed);
-        assert_eq!(Size::Logical.measure(dirs).unwrap(), 512 * 1024);
+        assert_eq!(Size::Logical.measure(dirs).unwrap(), 256 * 1024);
 
         // XFS can defer releasing an unlinked file's blocks. Truncation
         // releases the donor's ranges before we measure the copy again.
