@@ -1131,5 +1131,397 @@
   "sorcery_speed": false,
   "sub_ability": null,
   "target_prompt": null
- }
+ },
+  "graveyard_all_under_you": {
+    "condition": null,
+    "cost": null,
+    "description": "Put all creature cards from all graveyards onto the battlefield under your control.",
+    "duration": null,
+    "effect": {
+      "destination": "Battlefield",
+      "enters_under": "You",
+      "origin": "Graveyard",
+      "target": {
+        "controller": null,
+        "properties": [
+          {
+            "type": "InZone",
+            "zone": "Graveyard"
+          }
+        ],
+        "type": "Typed",
+        "type_filters": [
+          "Creature"
+        ]
+      },
+      "type": "ChangeZoneAll"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+  },
+  "graveyard_artifacts_or_enchantments": {
+    "condition": null,
+    "cost": null,
+    "description": "Return all artifact and enchantment cards from all graveyards to the battlefield under their owners' control.",
+    "duration": null,
+    "effect": {
+      "destination": "Battlefield",
+      "origin": "Graveyard",
+      "target": {
+        "filters": [
+          {
+            "controller": null,
+            "properties": [
+              {
+                "type": "InZone",
+                "zone": "Graveyard"
+              }
+            ],
+            "type": "Typed",
+            "type_filters": [
+              "Artifact"
+            ]
+          },
+          {
+            "controller": null,
+            "properties": [
+              {
+                "type": "InZone",
+                "zone": "Graveyard"
+              }
+            ],
+            "type": "Typed",
+            "type_filters": [
+              "Enchantment"
+            ]
+          }
+        ],
+        "type": "Or"
+      },
+      "type": "ChangeZoneAll"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+  },
+  "graveyard_died_this_turn": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+      "destination": "Hand",
+      "origin": "Graveyard",
+      "target": {
+        "controller": "You",
+        "properties": [
+          {
+            "type": "InZone",
+            "zone": "Graveyard"
+          },
+          {
+            "from": "Battlefield",
+            "to": "Graveyard",
+            "type": "ZoneChangedThisTurn"
+          }
+        ],
+        "type": "Typed",
+        "type_filters": [
+          "Card"
+        ]
+      },
+      "type": "ChangeZoneAll"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+  },
+  "graveyard_lands_tapped": {
+    "condition": null,
+    "cost": {
+      "costs": [
+        {
+          "cost": {
+            "generic": 3,
+            "shards": [
+              "Green"
+            ],
+            "type": "Cost"
+          },
+          "type": "Mana"
+        },
+        {
+          "count": 1,
+          "target": {
+            "type": "SelfRef"
+          },
+          "type": "Sacrifice"
+        }
+      ],
+      "type": "Composite"
+    },
+    "description": "{3}{G}, Sacrifice ~: Return all land cards from your graveyard to the battlefield tapped.",
+    "duration": null,
+    "effect": {
+      "destination": "Battlefield",
+      "enter_tapped": true,
+      "origin": "Graveyard",
+      "target": {
+        "controller": "You",
+        "properties": [
+          {
+            "type": "InZone",
+            "zone": "Graveyard"
+          }
+        ],
+        "type": "Typed",
+        "type_filters": [
+          "Land"
+        ]
+      },
+      "type": "ChangeZoneAll"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+  },
+  "graveyard_milled": {
+    "condition": null,
+    "cost": null,
+    "description": null,
+    "duration": null,
+    "effect": {
+      "destination": "Hand",
+      "origin": "Graveyard",
+      "target": {
+        "caused_by": "Milled",
+        "filter": {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+            {
+              "Subtype": "Goblin"
+            }
+          ]
+        },
+        "id": 0,
+        "type": "TrackedSetFiltered"
+      },
+      "type": "ChangeZoneAll"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+  },
+  "graveyard_shuffle": {
+    "condition": null,
+    "cost": null,
+    "description": "Shuffle all cards from your graveyard into your library. Target player mills that many cards.",
+    "duration": null,
+    "effect": {
+      "destination": "Library",
+      "library_shuffle": {
+        "type": "TerminalShuffle"
+      },
+      "origin": "Graveyard",
+      "target": {
+        "controller": "You",
+        "properties": [
+          {
+            "type": "InZone",
+            "zone": "Graveyard"
+          }
+        ],
+        "type": "Typed",
+        "type_filters": [
+          "Card"
+        ]
+      },
+      "type": "ChangeZoneAll"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+        "target": {
+          "type": "ScopedPlayer"
+        },
+        "type": "Shuffle"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "player_scope": {
+        "caused_by": "OwnerLibraryShuffleSubject",
+        "filter": {
+          "type": "Any"
+        },
+        "possession": "Owner",
+        "relation": {
+          "type": "All"
+        },
+        "type": "TrackedSetPossessor"
+      },
+      "sub_ability": {
+        "condition": null,
+        "cost": null,
+        "declares_chosen_group": 2147483648,
+        "description": null,
+        "duration": null,
+        "effect": {
+          "count": {
+            "qty": {
+              "type": "EventContextAmount"
+            },
+            "type": "Ref"
+          },
+          "destination": "Graveyard",
+          "target": {
+            "type": "Player"
+          },
+          "type": "Mill"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sub_ability": null,
+        "sub_link": "SequentialSibling",
+        "target_prompt": null
+      },
+      "target_prompt": null
+    },
+    "target_prompt": null
+  },
+  "graveyard_to_battlefield": {
+    "condition": null,
+    "cost": {
+      "costs": [
+        {
+          "cost": {
+            "generic": 6,
+            "shards": [
+              "White",
+              "Black"
+            ],
+            "type": "Cost"
+          },
+          "type": "Mana"
+        },
+        {
+          "count": 1,
+          "target": {
+            "type": "SelfRef"
+          },
+          "type": "Sacrifice"
+        }
+      ],
+      "type": "Composite"
+    },
+    "description": "{6}{W}{B}, Sacrifice ~: Return all Knight creature cards from your graveyard to the battlefield.",
+    "duration": null,
+    "effect": {
+      "destination": "Battlefield",
+      "origin": "Graveyard",
+      "target": {
+        "controller": "You",
+        "properties": [
+          {
+            "type": "InZone",
+            "zone": "Graveyard"
+          }
+        ],
+        "type": "Typed",
+        "type_filters": [
+          "Creature",
+          {
+            "Subtype": "Knight"
+          }
+        ]
+      },
+      "type": "ChangeZoneAll"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+  },
+  "graveyard_to_hand": {
+    "condition": null,
+    "cost": {
+      "costs": [
+        {
+          "cost": {
+            "generic": 3,
+            "shards": [],
+            "type": "Cost"
+          },
+          "type": "Mana"
+        },
+        {
+          "type": "Tap"
+        },
+        {
+          "count": 1,
+          "target": {
+            "type": "SelfRef"
+          },
+          "type": "Sacrifice"
+        }
+      ],
+      "type": "Composite"
+    },
+    "description": "{3}, {T}, Sacrifice ~: Return all enchantment cards from your graveyard to your hand.",
+    "duration": null,
+    "effect": {
+      "destination": "Hand",
+      "origin": "Graveyard",
+      "target": {
+        "controller": "You",
+        "properties": [
+          {
+            "type": "InZone",
+            "zone": "Graveyard"
+          }
+        ],
+        "type": "Typed",
+        "type_filters": [
+          "Enchantment"
+        ]
+      },
+      "type": "ChangeZoneAll"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+  }
 }

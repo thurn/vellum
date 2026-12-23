@@ -437,3 +437,82 @@ def test_rejects_a_sacrificer_the_text_does_not_name(
     proposal = sacrifice_card(key, old, new)
     assert not proposal.complete
     assert kind in {clause.node_kind for clause in proposal.unresolved}
+
+
+@pytest.mark.parametrize(
+    ("key", "expected"),
+    [
+        (
+            "graveyard_lands_tapped",
+            'Ability::activated(Cost::of(mana("{3}{G}"), &[CostPart::SACRIFICE]))'
+            ".effect(&put_onto_battlefield(&PutOnto { objects: "
+            "cards_in(Zone::Graveyard, &you(), Filter::Types(Types::LAND)), "
+            "under: None, tapped: true, linked: false, attacking: None, "
+            "counters: None }))",
+        ),
+        (
+            "graveyard_all_under_you",
+            "Ability::spell().effect(&put_onto_battlefield(&PutOnto { objects: "
+            "Objects::All { zone: Zone::Graveyard, "
+            "filter: Filter::Types(Types::CREATURE) }, under: Some(you()), "
+            "tapped: false, linked: false, attacking: None, counters: None }))",
+        ),
+        (
+            "graveyard_to_battlefield",
+            'Ability::activated(Cost::of(mana("{6}{W}{B}"), &[CostPart::SACRIFICE]))'
+            ".effect(&return_to_battlefield(cards_in(Zone::Graveyard, &you(), "
+            "Filter::All(&[Filter::Types(Types::CREATURE), "
+            "Filter::Subtype(Subtype::Knight)]))))",
+        ),
+        (
+            "graveyard_artifacts_or_enchantments",
+            "Ability::spell().effect(&return_to_battlefield(Objects::All { "
+            "zone: Zone::Graveyard, filter: Filter::AnyOf(&["
+            "Filter::Types(Types::ARTIFACT), Filter::Types(Types::ENCHANTMENT)]) }))",
+        ),
+        (
+            "graveyard_to_hand",
+            'Ability::activated(Cost::of(mana("{3}"), &[CostPart::TAP, '
+            "CostPart::SACRIFICE])).effect(&return_to_hand(cards_in(Zone::Graveyard, "
+            "&you(), Filter::Types(Types::ENCHANTMENT))))",
+        ),
+        (
+            "graveyard_shuffle",
+            "Ability::spell().target(&TargetSpec::player()).effect(&sequence(&["
+            "shuffle_into(you(), graveyard_of(&Players::You)), Effect::Mill { "
+            "player: target_player(), count: Amount::ThatMany }]))",
+        ),
+    ],
+)
+def test_every_matching_card_leaves_graveyards(key: str, expected: str) -> None:
+    # `shapes.card` drops the group number and the sibling mark and writes `sorcery_speed`.
+    ability = node(key)
+    link = ability
+    while link:
+        link.pop("declares_chosen_group", None)
+        link.pop("sub_link", None)
+        link["sorcery_speed"] = False
+        link = link["sub_ability"]
+    del ability["sorcery_speed"]
+    assert phase_draft.ability(ability).expression() == expected
+
+
+@pytest.mark.parametrize(
+    ("key", "kind"),
+    [
+        ("graveyard_died_this_turn", "target_property:ZoneChangedThisTurn"),
+        ("graveyard_milled", "effect:ChangeZoneAll.target@TrackedSetFiltered"),
+    ],
+)
+def test_cards_only_history_names_are_rejected(key: str, kind: str) -> None:
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(node(key))
+    assert raised.value.node_kind == kind
+
+
+def test_a_shuffle_that_does_more_is_not_folded() -> None:
+    ability = node("graveyard_shuffle")
+    ability["sub_ability"]["optional"] = True
+    with pytest.raises(phase_draft.Unsupported) as raised:
+        phase_draft.ability(ability)
+    assert raised.value.node_kind == "effect.library_shuffle"

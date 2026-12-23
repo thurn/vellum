@@ -30,6 +30,7 @@ COUNTING: frozenset[str] = frozenset(
         "PutCounter",
         "RemoveCounter",
         "ChangeZone",
+        "ChangeZoneAll",
     }
 )
 # Effects that reveal or move cards, so a later "that card's" or "those cards'" names them.
