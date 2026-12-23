@@ -159,6 +159,11 @@ pub fn render_card_filter_with_x(
     card_noun(filter, words, x).indefinite(kind)
 }
 
+/// [`render_card_filter`] without its article, for a prompt's "up to one creature card".
+pub fn render_optional_card_filter(filter: Filter, words: &crate::Words) -> String {
+    card_noun(filter, words, None).singular(Kind::Card(None))
+}
+
 /// The same filter after a number greater than one, as in "two creature cards with
 /// mana value 3 or less".
 pub fn render_card_filter_plural(filter: Filter, words: &crate::Words, x: Option<u8>) -> String {

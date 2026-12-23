@@ -3,7 +3,8 @@
 use vellum_card::render::{
     opponents_exiled_counter_card, render_card_filter, render_card_filter_plural,
     render_card_filter_with_x, render_cast_choice, render_cost_permanents, render_counters_among,
-    render_created_tokens, render_divided_recipients, render_optional_target_subject,
+    render_created_tokens, render_divided_recipients, render_optional_card_filter,
+    render_optional_target_subject,
 };
 use vellum_card::{Behavior, Effect, Filter, Objects};
 use vellum_engine::card::{CostAction, Measure, Part, Players, Purpose, TargetKind};
@@ -415,8 +416,8 @@ fn pending_target_spec<L: Layout>(
 
 /// What a pick of one target names: a permanent with its article ("a creature"). "Up to one
 /// target" asks how many targets first (none or one), which the table folds into the pick: it
-/// names a permanent or player without an article, for the prompt's "Target up to one
-/// player." (`prompt-target`'s `.up-to-one`).
+/// names a permanent, a player or a card in a graveyard without an article, for the prompt's
+/// "Target up to one player." (`prompt-target`'s `.up-to-one`).
 fn one_target_what<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -424,9 +425,14 @@ fn one_target_what<L: Layout>(
 ) -> Option<String> {
     let (spec, words) = pending_target_spec(t, obs)?;
     if d.kind == DecisionKind::TargetCount {
-        matches!(spec.kind, TargetKind::Permanent | TargetKind::Player)
-            .then(|| render_optional_target_subject(spec, &words))
-            .flatten()
+        match spec.kind {
+            TargetKind::Permanent | TargetKind::Player => {
+                render_optional_target_subject(spec, &words)
+            }
+            // The chooser shows the graveyard, so the words leave it out.
+            TargetKind::GraveyardCard => Some(render_optional_card_filter(spec.filter, &words)),
+            _ => None,
+        }
     } else if d.prompt.part == Part::Pick && spec.kind == TargetKind::Permanent {
         vellum_card::render::render_target_subject(spec, &words)
     } else {
