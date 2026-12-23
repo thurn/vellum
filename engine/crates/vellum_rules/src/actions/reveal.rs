@@ -11,6 +11,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::state::Zone;
+use crate::table::Capability;
 use crate::zones::library;
 use vellum_card::{Filter, Objects, Players, Revealed, prompt};
 
@@ -29,12 +30,50 @@ pub(crate) fn instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     cards: Objects,
 ) -> Result<Outcome<L>, Full> {
+    let named = cards;
     let cards = run.elsewhere_than(cards, Zone::Nowhere);
     let player = run.resolution().controller();
+    // "Two target players each reveal the top card of their library": each reveals their own.
+    let each_their_own = matches!(
+        named,
+        Objects::LibraryTop { players, .. } if !matches!(players, Players::You)
+    );
     for &slot in run.in_game_order(cards)?.iter() {
-        reveal(run.game(), player, slot);
+        let owner = (each_their_own).then(|| run.state().object(slot).owner());
+        reveal(run.game(), owner.flatten().unwrap_or(player), slot);
+    }
+    if run.game().table.can(Capability::ReadsRevealed) && !cards.is_empty() {
+        note_revealed(run, named, cards)?;
     }
     Ok(Outcome::acted_on(run.state(), cards))
+}
+
+/// Notes who revealed each of `cards` for [`Objects::RevealedBy`]: of the top cards of several
+/// players' libraries, each player their own, and of any other cards, each card's owner. In a
+/// game with one library for all, each player who reveals its top card reveals the same one.
+#[cold]
+#[inline(never)]
+fn note_revealed<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    named: Objects,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    if let Objects::LibraryTop { players, count } = named {
+        let count = run.scene().top_count(*count);
+        for player in run.scene().players(*players).in_seat_order() {
+            let own: Bitboard<L::Slot> = (run.state().library_cards_from_top(player))
+                .take(count)
+                .collect();
+            run.note_revealed(player, own & cards);
+        }
+        return Ok(());
+    }
+    for &slot in run.in_game_order(cards)?.iter() {
+        if let Some(owner) = run.state().object(slot).owner() {
+            run.note_revealed(owner, std::iter::once(slot).collect());
+        }
+    }
+    Ok(())
 }
 
 /// [`Effect::RevealUntil`](vellum_card::Effect::RevealUntil): "[player] reveals cards from the

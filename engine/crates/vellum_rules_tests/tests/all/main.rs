@@ -87,6 +87,7 @@ mod damage_additions;
 mod damage_counters;
 mod damage_dealt_to;
 mod damage_to_player;
+mod damage_totals;
 mod dash;
 mod day_night;
 mod dealt_damage;

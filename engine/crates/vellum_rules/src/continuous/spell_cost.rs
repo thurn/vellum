@@ -274,10 +274,12 @@ fn last_drop_in_filter(
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::Renowned
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -634,10 +636,12 @@ fn targeted<L: Layout>(
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::Renowned
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

@@ -89,6 +89,7 @@ pub(super) fn names_itself_again(
             TriggerEvent::DealsDamage {
                 dealing: Dealing::Combat,
                 to: DealtTo::Anything | DealtTo::Player,
+                ..
             },
             Effect::DealDamage { .. },
         )
@@ -751,9 +752,7 @@ impl Ctx {
             TriggerEvent::Exploits => "exploits a creature".to_owned(),
             TriggerEvent::Miracle => "is revealed this way".to_owned(),
             TriggerEvent::Room(_) => "is entered".to_owned(),
-            TriggerEvent::DealsDamage { dealing, to } => {
-                self.deals_damage_verb(trigger.whose, dealing, to)
-            }
+            event @ TriggerEvent::DealsDamage { .. } => self.deals_damage(trigger.whose, event),
             TriggerEvent::IsDealtDamage { combat: false, .. } => "is dealt damage".to_owned(),
             TriggerEvent::IsDealtDamage { combat: true, .. } => "is dealt combat damage".to_owned(),
             TriggerEvent::TurnedFaceUp => "is turned face up".to_owned(),

@@ -288,6 +288,7 @@ impl Effect {
             Effect::Attach { .. }
             | Effect::Mutate(_)
             | Effect::CopySpell { .. }
+            | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)
@@ -609,6 +610,7 @@ const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::ExceptThose(_)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
+        | Objects::RevealedBy(_)
         | Objects::DrawnThisTurn(_)
         | Objects::Carried
         | Objects::CarriedYouControl

@@ -140,6 +140,13 @@ impl Ctx {
                      {name} counters on it"
                 )]
             }
+            (Replaced::DamageTo(players), Rewrite::DealtTo(objects)) => {
+                let whom = self.player(players);
+                let instead = self.objects(objects);
+                vec![format!(
+                    "all damage that would be dealt to {whom} is dealt to {instead} instead"
+                )]
+            }
             (
                 Replaced::Tokens { .. } | Replaced::Counters { .. },
                 Rewrite::Multiply(_) | Rewrite::Plus(_),
@@ -169,6 +176,7 @@ impl Ctx {
                 | Rewrite::PlusAmount(_)
                 | Rewrite::Plus(_)
                 | Rewrite::Madness
+                | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::RevealAndShuffleIntoLibrary,
@@ -581,6 +589,7 @@ impl Count {
             | Rewrite::Dredge(_)
             | Rewrite::Choose(..)
             | Rewrite::Madness
+            | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::EntersUnless { .. }

@@ -402,8 +402,11 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         | Filter::FaceDown
         | Filter::Renowned
         | Filter::Saddled
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::Commander => vec![(format!("not {filter:?}"), Filter::Not(leak(filter)))],
+        // Attached to anything else, or to nothing.
+        Filter::AttachedTo(_) => vec![("not attached to it".to_owned(), Filter::Not(leak(filter)))],
         Filter::Enchanted { ours } => vec![(
             format!("enchanted ours {}", !ours),
             Filter::Enchanted { ours: !ours },
@@ -610,6 +613,7 @@ fn not_parts(
                 | Filter::FaceDown
                 | Filter::Renowned
                 | Filter::Saddled
+                | Filter::GreatestOfController(_)
                 | Filter::Unpaired
                 | Filter::Commander
                 | Filter::WithCounter(None)

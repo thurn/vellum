@@ -81,6 +81,17 @@ pub(super) fn instruction<L: Layout>(
             ..
         } => (Prompt::new(Purpose::MayDraw), Bitboard::EMPTY),
         Effect::Shuffle { .. } => (Prompt::new(Purpose::MayShuffle), Bitboard::EMPTY),
+        // No question when the totals can't be exchanged, or are equal.
+        Effect::ExchangeLife { with } => {
+            let Some((yours, theirs)) = crate::game::life::exchangeable(run, with) else {
+                return run.carry_out_or_nothing(None);
+            };
+            let shown = |life: i64| u16::try_from(life.max(0)).unwrap_or(u16::MAX);
+            let prompt = Prompt::new(Purpose::MayExchangeLife)
+                .count(shown(yours))
+                .most(shown(theirs));
+            (prompt, Bitboard::EMPTY)
+        }
         Effect::Reveal(cards) => {
             let cards = run.scene().objects(cards);
             if cards.is_empty() {

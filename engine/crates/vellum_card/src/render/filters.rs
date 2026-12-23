@@ -272,6 +272,7 @@ impl Ctx {
     }
 
     /// Adds what `filter` says to `noun`: each entry's template.
+    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per filter.
     pub(super) fn add(&mut self, noun: &mut Noun, filter: Filter, kind: Kind) {
         match filter {
             // The zone of `Filter::InZone` is the noun's own ("card in your graveyard"), which
@@ -334,6 +335,23 @@ impl Ctx {
             Filter::OneOf(objects) => {
                 let these = self.objects(*objects);
                 noun.suffix(format!("among {these}"));
+            }
+            // "Each Aura and Equipment attached to it": the affected creature was just named.
+            Filter::AttachedTo(Objects::AttachedTo) => noun.suffix("attached to it".to_owned()),
+            Filter::AttachedTo(objects) => {
+                let host = self.objects(*objects);
+                noun.suffix(format!("attached to {host}"));
+            }
+            // "With the greatest power among creatures that player controls".
+            Filter::GreatestOfController(stat) => {
+                let stat = match stat {
+                    crate::Stat::ManaValue => "mana value",
+                    crate::Stat::Power => "power",
+                    crate::Stat::Toughness => "toughness",
+                };
+                noun.suffix(format!(
+                    "with the greatest {stat} among creatures that player controls"
+                ));
             }
             Filter::Chosen(kind) => noun.suffix(super::chosen::filter(kind).to_owned()),
             Filter::Stat { stat, cmp, value } => self.add_stat(noun, stat, cmp, value),
@@ -441,6 +459,7 @@ impl Ctx {
     }
 
     /// Adds what "not [filter]" says: "nonland", "untapped", "you don't control".
+    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per filter.
     fn add_not(&mut self, noun: &mut Noun, filter: Filter, kind: Kind) {
         match filter {
             Filter::Types(set) => noun
@@ -522,6 +541,8 @@ impl Ctx {
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
+            | Filter::AttachedTo(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::Saddled
@@ -703,9 +724,11 @@ impl Noun {
     }
 
     /// One of them, with its kinds joined by "and/or", as a count says them: "artifact and/or
-    /// enchantment you control" in "for each artifact and/or enchantment you control".
+    /// enchantment you control" in "for each artifact and/or enchantment you control". What is
+    /// attached to a permanent is joined by "and": "for each Aura and Equipment attached to it".
     pub(super) fn singular_counted(&self, kind: Kind) -> String {
-        self.phrase_joined(kind, false, "and/or")
+        let attached = (self.suffixes.iter()).any(|s| s.text(false).starts_with("attached to"));
+        self.phrase_joined(kind, false, if attached { "and" } else { "and/or" })
     }
 
     /// Several of them: "creatures you control".

@@ -3,7 +3,7 @@
 use crate::ability::{Ability, Behavior, Limit};
 use crate::effect::{Branches, Effect};
 use crate::filter::Filter;
-use crate::trigger::{Declared, Subject, TriggerEvent};
+use crate::trigger::{DealtTo, Declared, Subject, TriggerEvent};
 
 use super::{Checked, Malformed};
 
@@ -29,6 +29,18 @@ pub(super) const fn check(ability: &Ability) -> Checked {
                 && !matches!(trigger.whose, crate::Players::EachPlayer)))
     {
         return Err(Malformed::Acts);
+    }
+    // The total of what a source deals at one time names no one recipient.
+    if let TriggerEvent::DealsDamage {
+        at_least: Some(n),
+        to,
+        ..
+    } = trigger.event
+        && (n == 0 || !matches!(to, DealtTo::Anything))
+    {
+        return Err(Malformed::NotYet(
+            "\"deals N or more damage\" to one kind of recipient, or of 0",
+        ));
     }
     if matches!(trigger.event, TriggerEvent::Expends(0)) {
         return Err(Malformed::Expends);

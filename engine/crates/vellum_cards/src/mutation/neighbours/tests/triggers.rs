@@ -41,6 +41,7 @@ fn alternative_events_survive_the_listener_and_card_checks() {
             TriggerEvent::DealsDamage {
                 dealing: Dealing::Noncombat,
                 to: DealtTo::Player,
+                at_least: None,
             },
         ),
         (

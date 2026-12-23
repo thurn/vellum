@@ -1,6 +1,6 @@
 //! Life ([CR 119](https://yawgatog.com/resources/magic-rules/#R119)): gaining and losing it.
 //!
-//! Implements: CR 119
+//! Implements: CR 119, CR 701.12c
 
 use vellum_kernel::Number as _;
 
@@ -257,6 +257,72 @@ pub(crate) fn lose_instruction<L: Layout>(
         |game, player| lose(game, player, amount),
         amount.is_zero(),
     )
+}
+
+/// [`Effect::ExchangeLife`](vellum_card::Effect::ExchangeLife): "exchange life totals with
+/// [player]" ([CR 701.12c]): "When life totals are exchanged, each player gains or loses the
+/// amount of life necessary to equal the other player's previous life total. Replacement effects
+/// may modify these gains and losses, and triggered abilities may trigger on them." When either
+/// player can't gain or lose that life, nothing happens ([CR 119.7], [CR 119.8]). The gain and
+/// the loss are shown together. The outcome is the life the controller lost.
+///
+/// [CR 119.7]: https://yawgatog.com/resources/magic-rules/#R1197
+/// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
+/// [CR 701.12c]: https://yawgatog.com/resources/magic-rules/#R70112c
+#[cold]
+#[inline(never)]
+pub(crate) fn exchange_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    with: Players,
+) -> Result<Outcome<L>, Full> {
+    let Some((yours, theirs)) = exchangeable(run, with) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let you = run.resolution().controller();
+    let Some(other) = run.one(with) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (gains, loses) = if yours < theirs {
+        (you, other)
+    } else {
+        (other, you)
+    };
+    let game = run.game();
+    let amount = i64::try_from(yours.abs_diff(theirs)).map_err(|_| Full::here())?;
+    let amount = L::Life::try_from_i64(amount).ok_or(Full::here())?;
+    game.sink.together();
+    let exchanged = lose(game, loses, amount).and_then(|()| gain(game, gains, amount));
+    game.sink.apart();
+    exchanged?;
+    let now = game.state.player(you).life().to_i64();
+    let lost = yours.saturating_sub(now).max(0);
+    Outcome::of(
+        Bitboard::EMPTY,
+        u32::try_from(lost).map_err(|_| Full::here())?,
+    )
+}
+
+/// The life totals of the resolving ability's controller and of `with`, while an exchange of the
+/// two would change them: they differ, the player with less can gain life, and the player with
+/// more can lose it ([`exchange_instruction`]).
+pub(crate) fn exchangeable<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    with: Players,
+) -> Option<(i64, i64)> {
+    let you = run.resolution().controller();
+    let other = run.one(with).filter(|&other| other != you)?;
+    let game = run.game();
+    let life = |player| game.state.player(player).life().to_i64();
+    let (yours, theirs) = (life(you), life(other));
+    let (gains, loses) = if yours < theirs {
+        (you, other)
+    } else {
+        (other, you)
+    };
+    (yours != theirs
+        && rule_change::life_can_rise(game.state, game.table, gains)
+        && rule_change::life_can_change(game.state, game.table, loses))
+    .then_some((yours, theirs))
 }
 
 /// Each of `players` gains or loses `amount` life with `change`, in turn order (see CR 101.4).

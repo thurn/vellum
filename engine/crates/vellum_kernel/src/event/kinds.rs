@@ -171,6 +171,11 @@ vellum_card::bit_kinds! {
         /// ([`crate::event::Event::Cast`]) or a land's entry for [`Reason::Play`], matched as
         /// such only in a game whose cards listen to it ([`crate::event::Event::as_played`]).
         Played = 39,
+        /// All the damage one source deals at one time, to every recipient (see CR 510.2): no
+        /// [`crate::event::Event`] says it, so the rules match it once the damage is dealt
+        /// ([`crate::event::MatchedEvent::DealtTotal`]), only in a game whose cards listen to
+        /// it.
+        DealtTotal = 40,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

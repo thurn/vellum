@@ -103,14 +103,10 @@ impl Ctx {
                 let noun = self.noun(filter, kind).plural(kind);
                 format!("the {noun} among {}", self.objects(*objects))
             }
+            Objects::RevealedBy(players) => super::revealed::by(*players).to_owned(),
             Objects::PutOntoBattlefieldWithThis => "that creature".to_owned(),
             Objects::Convoked => "each creature that convoked it".to_owned(),
-            Objects::DrawnThisTurn(&players) => {
-                format!(
-                    "the cards in {} hand drawn this turn",
-                    self.possessive(players)
-                )
-            }
+            Objects::DrawnThisTurn(&players) => self.drawn_this_turn(players),
             Objects::Carried
                 if self
                     .trigger
@@ -211,6 +207,7 @@ impl Ctx {
                 format!("{noun} from among {}", self.objects(*objects))
             }
             Objects::Other(_)
+            | Objects::RevealedBy(_)
             | Objects::LibraryTop { .. }
             | Objects::ExceptThose(_)
             | Objects::Everywhere(_)
@@ -287,6 +284,7 @@ impl Ctx {
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)
+            | Objects::RevealedBy(_)
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
@@ -375,6 +373,7 @@ impl Ctx {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
             | Objects::CarriedYouControl
@@ -395,6 +394,7 @@ impl Ctx {
             | Objects::InZoneOf { .. }
             | Objects::CardsIn { .. }
             | Objects::ExiledWithThis
+            | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Matching(..)
             | Objects::And(..)

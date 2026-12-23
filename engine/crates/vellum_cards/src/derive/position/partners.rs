@@ -513,9 +513,11 @@ pub(in crate::derive) fn printed(
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
         Filter::InZone(expected) => zone == expected,
         Filter::Keywords(keywords) => face.keywords.contains(keywords),
-        // Another object's colors, the spell's.
+        // Another object's colors, the spell's, or the other creatures of its controller.
         Filter::Stat { .. }
+        | Filter::GreatestOfController(_)
         | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::SharesColorWithThis
         | Filter::Chosen(_)

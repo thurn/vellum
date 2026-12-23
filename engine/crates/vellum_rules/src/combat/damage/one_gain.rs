@@ -22,6 +22,9 @@ use crate::state::ObjectRef;
 /// [CR 702.15e]: https://yawgatog.com/resources/magic-rules/#R70215e
 pub(crate) struct OneGain<L: Layout> {
     keeps: bool,
+    /// What the source dealt in all, in a game with a card that triggers on "deals N or more
+    /// damage" (see CR 510.2).
+    total: Option<(Option<ObjectRef<L>>, L::Count)>,
     gain: Option<(Seat, L::Count)>,
 }
 
@@ -32,6 +35,10 @@ impl<L: Layout> OneGain<L> {
             keeps: t
                 .listens_anywhere()
                 .hears(crate::replacement::event::EventKind::LifeGained),
+            total: t
+                .listens_anywhere()
+                .hears(crate::replacement::event::EventKind::DealtTotal)
+                .then_some((None, L::Count::ZERO)),
             gain: None,
         }
     }
@@ -47,10 +54,17 @@ impl<L: Layout> OneGain<L> {
         to: Recipient<L>,
         amount: L::Count,
     ) -> Result<(L::Count, Recipient<L>), Full> {
-        if !self.keeps {
-            return dealt(game, source, to, amount, false, false, None).map(|(n, to, _)| (n, to));
+        let (dealt, to) = if self.keeps {
+            self.deal_keeping(game, source, to, amount)?
+        } else {
+            let (dealt, to, _) = dealt(game, source, to, amount, false, false, None)?;
+            (dealt, to)
+        };
+        if let Some((from, total)) = &mut self.total {
+            *from = Some(source);
+            *total = total.checked_add(dealt).ok_or_else(Full::here)?;
         }
-        self.deal_keeping(game, source, to, amount)
+        Ok((dealt, to))
     }
 
     #[cold]
@@ -71,14 +85,31 @@ impl<L: Layout> OneGain<L> {
         Ok((dealt, to))
     }
 
-    /// Gains the kept lifelink, once, after all the damage is dealt.
+    /// Gains the kept lifelink, once, after all the damage is dealt, and offers what the source
+    /// dealt in all to the triggers that count it.
     #[inline]
     pub(crate) fn gain(self, game: &mut Game<'_, L>) -> Result<(), Full> {
-        match self.gain {
-            Some((controller, amount)) => {
-                life::gain(game, controller, amount.to_layout().ok_or_else(Full::here)?)
-            }
-            None => Ok(()),
+        if let Some((controller, amount)) = self.gain {
+            life::gain(game, controller, amount.to_layout().ok_or_else(Full::here)?)?;
         }
+        if let Some((Some(source), total)) = self.total {
+            dealt_in_all(game, source, total)?;
+        }
+        Ok(())
     }
+}
+
+/// Offers the noncombat damage `source` dealt at one time to the triggers on "deals N or more
+/// damage", in a game with a card that has one: the instruction that dealt it calls this once
+/// all of it is dealt.
+#[inline]
+pub(crate) fn dealt_in_all<L: Layout>(
+    game: &mut Game<'_, L>,
+    source: ObjectRef<L>,
+    amount: L::Count,
+) -> Result<(), Full> {
+    if !(game.table.listens_anywhere()).hears(crate::replacement::event::EventKind::DealtTotal) {
+        return Ok(());
+    }
+    crate::stack::trigger::damage::match_dealt_total(game.state, game.table, source, amount, false)
 }

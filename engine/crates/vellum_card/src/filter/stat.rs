@@ -122,6 +122,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
@@ -132,6 +133,7 @@ impl Filter {
             | Filter::Blocked
             | Filter::EnteredThisTurn
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown

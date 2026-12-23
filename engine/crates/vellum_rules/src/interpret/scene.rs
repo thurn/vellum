@@ -159,6 +159,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) controlled: PerPlayer<L, Bitboard<L::Slot>>,
     /// The value an [`vellum_card::Effect::ChooseValue`] chose, until the resolution ends.
     pub(crate) chosen: Option<ChosenValue<L>>,
+    /// The cards each player revealed in this resolution ([`Objects::RevealedBy`]): none until
+    /// a card is revealed in a game whose cards ask, so other resolutions set up no row.
+    pub(crate) revealed: Option<PerPlayer<L, Bitboard<L::Slot>>>,
 }
 
 impl<L: Layout> Default for Registers<L> {
@@ -173,6 +176,7 @@ impl<L: Layout> Default for Registers<L> {
             each: None,
             controlled: Table::filled(Bitboard::EMPTY),
             chosen: None,
+            revealed: None,
         }
     }
 }
@@ -365,6 +369,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::All { .. }
             | Objects::InZoneOf { .. }
@@ -497,6 +502,16 @@ impl<L: Layout> Scene<'_, L> {
                     drawn |= s.drawn_this_turn(player);
                 }
                 drawn
+            }
+            // See CR 701.20a: the cards these players showed, until the resolution ends.
+            Objects::RevealedBy(players) => {
+                let mut revealed = Bitboard::EMPTY;
+                if let Some(by) = &self.registers.revealed {
+                    for player in self.players(*players).in_seat_order() {
+                        revealed |= by[player.index()];
+                    }
+                }
+                revealed
             }
             // See CR 608.2k: what the cost took, while it is the object it was (see CR 400.7).
             // One that has left is read from its last-known row ([`Scene::departed_paid`]).

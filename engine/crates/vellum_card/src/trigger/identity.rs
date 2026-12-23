@@ -9,9 +9,14 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::Chapter { first, last } => {
                 matches!(other, TriggerEvent::Chapter { first: a, last: b } if first == a && last == b)
             }
-            TriggerEvent::DealsDamage { dealing, to } => matches!(
+            TriggerEvent::DealsDamage {
+                dealing,
+                to,
+                at_least,
+            } => matches!(
                 other,
-                TriggerEvent::DealsDamage { dealing: d, to: t } if dealing == d && to == t
+                TriggerEvent::DealsDamage { dealing: d, to: t, at_least: n }
+                    if dealing == d && to == t && at_least == n
             ),
             TriggerEvent::Draws(a) => matches!(other, TriggerEvent::Draws(b) if a == b),
             TriggerEvent::EntersFrom(a) => matches!(other, TriggerEvent::EntersFrom(b) if a == b),
@@ -110,7 +115,11 @@ impl std::hash::Hash for TriggerEvent {
         std::mem::discriminant(self).hash(h);
         match self {
             TriggerEvent::Step(step) | TriggerEvent::FirstStep(step) => step.hash(h),
-            TriggerEvent::DealsDamage { dealing, to } => (dealing, to).hash(h),
+            TriggerEvent::DealsDamage {
+                dealing,
+                to,
+                at_least,
+            } => (dealing, to, at_least).hash(h),
             TriggerEvent::ClassLevel(level) => level.hash(h),
             TriggerEvent::AbilityTriggers { cause } => cause.hash(h),
             TriggerEvent::PlayerAttacks(declared) | TriggerEvent::AttacksWith(declared) => {

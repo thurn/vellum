@@ -143,6 +143,11 @@ pub enum ClassifiedTrigger {
     BecomesMonstrous,
     DesignationTaken(PlayerDesignation),
     CombatDamageBatch,
+    /// "Deals N or more damage": the total a source deals at one time.
+    DealsTotal {
+        dealing: Dealing,
+        at_least: u8,
+    },
     Dies,
     Leaves,
     State(&'static Condition),
@@ -231,7 +236,12 @@ impl ClassifiedTrigger {
             TriggerEvent::AttacksWithOther(filter) => {
                 Self::Attack(AttackTrigger::AttacksWithOther(filter))
             }
-            TriggerEvent::DealsDamage { dealing, to } => Self::Damage(DamageTrigger::Source {
+            TriggerEvent::DealsDamage {
+                dealing,
+                at_least: Some(at_least),
+                ..
+            } => Self::DealsTotal { dealing, at_least },
+            TriggerEvent::DealsDamage { dealing, to, .. } => Self::Damage(DamageTrigger::Source {
                 dealing,
                 to: Toward::of(to),
             }),
@@ -303,6 +313,7 @@ impl ClassifiedTrigger {
             Self::Attack(_) => EventKind::Attack,
             Self::Block => EventKind::Block,
             Self::Damage(_) => EventKind::Damage,
+            Self::DealsTotal { .. } => EventKind::DealtTotal,
             Self::Step(_) => EventKind::Step,
             Self::Tokens => EventKind::Tokens,
             Self::Cast(_) => EventKind::Cast,

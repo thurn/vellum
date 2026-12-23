@@ -53,9 +53,26 @@ pub const fn change_text(objects: Objects, words: crate::TextWords, duration: Du
     }
 }
 
-/// [`Effect::ExchangeControl`]: "exchange control of [first] and [second]".
+/// [`Effect::ExchangeControl`]: "exchange control of [first] and [second]". Each permanent gets the other's controller,
+/// together, for the rest of the game, unless one side names no permanent
+/// ([CR 701.12a](https://yawgatog.com/resources/magic-rules/#R70112a)): "if the entire
+/// exchange can't be completed, no part of the exchange occurs."
 pub const fn exchange_control(first: Objects, second: Objects) -> Effect {
     Effect::ExchangeControl(first, second)
+}
+
+/// [`Effect::ExchangeLife`]: "exchange life totals with [player]", of the controller and that player
+/// ([CR 701.12c]): "When life totals are exchanged, each player gains or loses the amount of
+/// life necessary to equal the other player's previous life total." Nothing happens when
+/// one of them can't gain or lose that life ([CR 119.7], [CR 119.8]). What it did is the
+/// life its controller lost, so [`crate::Condition::Did`] after it is "if you lost life this
+/// way" and [`crate::Amount::ThatMany`] is how much. Mister Negative.
+///
+/// [CR 119.7]: https://yawgatog.com/resources/magic-rules/#R1197
+/// [CR 119.8]: https://yawgatog.com/resources/magic-rules/#R1198
+/// [CR 701.12c]: https://yawgatog.com/resources/magic-rules/#R70112c
+pub const fn exchange_life(with: Players) -> Effect {
+    Effect::ExchangeLife { with }
 }
 
 /// [`Effect::ChangeRule`]: "[rule change] [duration]".

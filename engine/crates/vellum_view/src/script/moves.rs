@@ -288,7 +288,9 @@ impl Builder<'_> {
     /// set in the pile, even if some go to a public zone (`IHPV6yRaFlk` 20:23.0). For other
     /// reveals a card's flight to a public zone shows its face. A card the seat's own effect reveals is
     /// not held up either: the seat already knows it, and the pile is for what the
-    /// opponents are shown. An opposing hand the seat is asked to pick a card from is shown
+    /// opponents are shown. When one effect has both players reveal, as "two target players
+    /// each reveal the top card of their library" does, both cards are held up beside each
+    /// other. An opposing hand the seat is asked to pick a card from is shown
     /// by that chooser instead ([`choosing`]), and a whole opposing hand revealed with no
     /// chooser stays face up in its row ([`Self::whole_hand`]).
     pub(super) fn reveal(
@@ -316,7 +318,11 @@ impl Builder<'_> {
         }
         let hidden_opposing_hand = opposing_hand.is_some();
         // Both players already saw the companion. Its flight shows it as it enters the game.
-        if (player == Side::YOU && !hidden_opposing_hand) || self.events[i + 1..].iter().any(|event| {
+        let both_reveal = self.events.iter().zip(&self.causes).any(|(event, by)| {
+            matches!(*event, GameEvent::Reveal { player: other, .. } if other != player)
+                && *by == self.causes[i]
+        });
+        if (player == Side::YOU && !hidden_opposing_hand && !both_reveal) || self.events[i + 1..].iter().any(|event| {
             matches!(event, GameEvent::ZoneChange { slot: moved, reason: Why::Companion, .. } if *moved == slot)
         }) {
             return;

@@ -34,6 +34,7 @@ impl Filter {
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Saddled
@@ -51,7 +52,9 @@ impl Filter {
                     amount.walk(visit);
                 }
             }
-            Filter::SameNameAs(objects) | Filter::OneOf(objects) => objects.walk(visit),
+            Filter::SameNameAs(objects) | Filter::OneOf(objects) | Filter::AttachedTo(objects) => {
+                objects.walk(visit);
+            }
             Filter::Targets { what, .. } => match what {
                 crate::Recipients::Players(players) => players.walk(visit),
                 crate::Recipients::Permanents(objects) => objects.walk(visit),
@@ -91,7 +94,9 @@ impl Objects {
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked => {}
-            Objects::DrawnThisTurn(players) | Objects::CardsIn { players, .. } => {
+            Objects::DrawnThisTurn(players)
+            | Objects::RevealedBy(players)
+            | Objects::CardsIn { players, .. } => {
                 players.walk(visit);
             }
             Objects::All { filter, .. } | Objects::Everywhere(filter) => filter.walk(visit),

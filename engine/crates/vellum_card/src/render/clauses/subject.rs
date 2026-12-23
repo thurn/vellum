@@ -123,6 +123,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Adapt(_)
         | Effect::Modify { .. }
         | Effect::ChangeText { .. }
+        | Effect::ExchangeLife { .. }
         | Effect::ExchangeControl(..)
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)

@@ -38,7 +38,7 @@ mod in_combat;
 mod one_gain;
 
 pub(crate) use in_combat::dealt_in_combat;
-pub(crate) use one_gain::OneGain;
+pub(crate) use one_gain::{OneGain, dealt_in_all};
 
 /// Deals `amount` damage from `source` to a player or a permanent, combat damage with
 /// `combat` ([CR 120.3](https://yawgatog.com/resources/magic-rules/#R1203)). A permanent that

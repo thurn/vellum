@@ -244,6 +244,7 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::Multiply(_)
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
+            | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PlusAmount(_)
@@ -385,6 +386,7 @@ fn copy_to_enter<L: Layout>(
                 | Rewrite::Multiply(_)
                 | Rewrite::Madness
                 | Rewrite::RevealAndShuffleIntoLibrary
+                | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::EntersUnless { .. }
@@ -535,6 +537,7 @@ fn life_asked(face: &crate::card::Face) -> Option<(AbilityIx, u8)> {
             | Rewrite::Multiply(_)
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
+            | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PlusAmount(_)
@@ -674,6 +677,7 @@ fn chooses(face: &crate::card::Face) -> Option<(AbilityIx, (ChosenKind, Option<&
             | Rewrite::Multiply(_)
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
+            | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PlusAmount(_)

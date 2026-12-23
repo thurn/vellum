@@ -184,6 +184,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -195,6 +196,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Not(_)

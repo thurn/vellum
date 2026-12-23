@@ -382,20 +382,11 @@ impl Ctx {
             .or_else(|| self.exile_until_then_bottom(effects))
             .or_else(|| self.counters_named_x(effects))
             .or_else(|| self.exile_run(effects))
-        {
-            return clauses;
-        }
-        if let Some(clauses) = self.revealed_to_hand(effects) {
-            return clauses;
-        }
-        if let Some(clauses) = self.may_instead_after_clash(effects) {
-            return clauses;
-        }
-        if let Some(clauses) = self.revealed_then(effects) {
-            return clauses;
-        }
-        if let Some(clauses) = self
-            .each_player_steps(effects)
+            .or_else(|| self.revealed_by_each(effects))
+            .or_else(|| self.revealed_to_hand(effects))
+            .or_else(|| self.may_instead_after_clash(effects))
+            .or_else(|| self.revealed_then(effects))
+            .or_else(|| self.each_player_steps(effects))
             .or_else(|| self.chosen_then_exiled(effects))
             .or_else(|| self.tap_others_and_lock_untap(effects))
         {
@@ -502,6 +493,7 @@ impl Ctx {
     }
 
     /// Render an instruction whose wording can depend on the preceding instruction.
+    #[allow(clippy::too_many_lines)] // One match, an arm per pair of instructions.
     fn sequence_step(
         &mut self,
         previous: Option<&Effect>,
@@ -561,6 +553,14 @@ impl Ctx {
                     otherwise: None,
                 },
             ) if let Some(clauses) = Ctx::dealt_damage_this_way(then) => clauses,
+            (
+                Some(before),
+                Effect::If {
+                    condition: Condition::Did,
+                    then,
+                    otherwise: None,
+                },
+            ) if Ctx::exchanges_life(before) => self.if_life_lost(then),
             (
                 Some(before),
                 Effect::If {
@@ -686,6 +686,7 @@ impl Ctx {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
             | Objects::CarriedYouControl

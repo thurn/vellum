@@ -503,6 +503,12 @@ prompt-may-shuffle =
 prompt-may-draw =
     .title = Draw a card?
 
+# Composed, as `prompt-may-draw`: no recording shows an exchange of life totals. `$yours` and
+# `$theirs` are the two totals before the exchange.
+prompt-may-exchange-life =
+    .title = Exchange life totals with your opponent?
+    .subtitle = You: { $yours }, opponent: { $theirs }
+
 # Arena: kvVLJ_cS_KE 1:56.0 ("Have Kraul Harpooner fight that creature?", buttons "Take Action" and "Decline").
 # Composed: the unnamed form. `$card` is the deciding player's creature.
 prompt-may-fight =

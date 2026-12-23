@@ -92,10 +92,12 @@ fn matches_spell<L: Layout>(
         | Filter::Token
         | Filter::Commander
         | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::Renowned
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

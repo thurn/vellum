@@ -235,6 +235,7 @@ impl Effect {
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
             | Effect::ChangeText { .. }
+            | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)

@@ -185,6 +185,7 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::ExceptThose(_)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
+        | Objects::RevealedBy(_)
         | Objects::DrawnThisTurn(_)
         | Objects::InZoneOf { .. }
         | Objects::CardsIn { .. }
@@ -460,6 +461,9 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
             cmp: Comparison::AtMost,
             value: StatValue::Number(_),
         }
+        // What a permanent is attached to, which no layer changes, and the host of the
+        // permanent with the ability.
+        | Filter::AttachedTo(Objects::AttachedTo | Objects::This)
         // A Ring-bearer's memo is a layer input, and its controller is layer 2's.
         | Filter::RingBearer(_)
         // The value the ability's permanent chose is its memo, made before it entered (see
@@ -476,6 +480,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // layer 7 writes power.
         | Filter::Stat { .. }
         | Filter::Renowned
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
@@ -483,6 +488,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
         | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Attacking

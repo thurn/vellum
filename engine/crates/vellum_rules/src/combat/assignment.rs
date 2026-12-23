@@ -22,7 +22,10 @@ use crate::ids::Seat;
 use crate::layout::{Layout, PerPlayer, Queue, Small, Table};
 use crate::replacement::Prevented;
 use crate::replacement::event::{EventKind, Listens, Recipient, Sink};
-use crate::stack::trigger::damage::{CombatTotals, add_combat_dealt, match_combat_dealt};
+use crate::stack::trigger::damage::{
+    CombatTotals, SourceTotals, add_combat_dealt, add_source_dealt, match_combat_dealt,
+    match_dealt_totals,
+};
 use crate::state::{
     AttackTarget, CombatRole, LethalAssignment, ObjectRef, Pending, State, TurnStep,
 };
@@ -462,8 +465,9 @@ fn deal<L: Layout>(
 }
 
 /// The events whose triggers [`deal_totalled`] keeps the step's damage for.
-const KEPT: Listens =
-    Listens::event(EventKind::DealtDamage).union(Listens::event(EventKind::LifeGained));
+const KEPT: Listens = Listens::event(EventKind::DealtDamage)
+    .union(Listens::event(EventKind::LifeGained))
+    .union(Listens::event(EventKind::DealtTotal));
 
 /// [`deal`] in a game with a card that triggers on being dealt damage or on gaining life: out
 /// of line, since it keeps each recipient's total and each lifelink source's damage, which a
@@ -477,11 +481,15 @@ fn deal_totalled<L: Layout>(
     assigned: &[Assignment<L>],
 ) -> Result<(), Full> {
     let mut kept = Totals {
-        totals: CombatTotals::<L>::default(),
+        recipients: CombatTotals::<L>::default(),
         gains: t
             .listens_anywhere()
             .hears(EventKind::LifeGained)
             .then(Lifelinks::<L>::default),
+        sources: t
+            .listens_anywhere()
+            .hears(EventKind::DealtTotal)
+            .then(SourceTotals::<L>::default),
     };
     deal_keeping(s, t, sink, assigned, &mut kept)
 }
@@ -543,8 +551,10 @@ type Lifelinks<L> = <L as Layout>::Queue<(ObjectRef<L>, Seat, <L as Layout>::Cou
 /// Each recipient's total of a step's combat damage, and each lifelink source's damage when a
 /// card triggers on gaining life.
 struct Totals<L: Layout> {
-    totals: CombatTotals<L>,
+    recipients: CombatTotals<L>,
     gains: Option<Lifelinks<L>>,
+    /// What each source dealt in all, when a card triggers on "deals N or more damage".
+    sources: Option<SourceTotals<L>>,
 }
 
 impl<L: Layout> Tally<L> for Totals<L> {
@@ -554,7 +564,10 @@ impl<L: Layout> Tally<L> for Totals<L> {
         to: Recipient<L>,
         amount: L::Count,
     ) -> Result<(), Full> {
-        add_combat_dealt(&mut self.totals, source, to, amount)
+        if let Some(sources) = &mut self.sources {
+            add_source_dealt(sources, source, amount)?;
+        }
+        add_combat_dealt(&mut self.recipients, source, to, amount)
     }
 
     fn keeps_lifelink(&self) -> bool {
@@ -604,7 +617,11 @@ impl<L: Layout> Tally<L> for Totals<L> {
     }
 
     fn offer(&self, s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
-        match_combat_dealt(s, t, &self.totals)
+        match_combat_dealt(s, t, &self.recipients)?;
+        match &self.sources {
+            Some(sources) => match_dealt_totals(s, t, sources),
+            None => Ok(()),
+        }
     }
 }
 
@@ -636,7 +653,7 @@ fn deal_keeping<L: Layout>(
     let dealt = assigned.iter().try_for_each(|a| {
         let Some(to) = a.to else { return Ok(()) };
         let game = &mut Game::new(s, t, sink);
-        let was = shields && matches!(to, Recipient::Permanent(r) if shielded.contains(r.slot));
+        let was = shields && crate::replacement::dealt_to_any_of(game.state(), t, to, shielded);
         let (amount, to, now, lifelink) = damage::dealt_in_combat(
             game,
             a.source,

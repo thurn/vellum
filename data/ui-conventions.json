@@ -4024,6 +4024,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "An exchange of life totals",
+      "rule": "\"You may exchange life totals\" asks \"Exchange life totals with your opponent?\" over both totals, with Take Action and Decline, as other optional effects do. Nothing is asked when the totals are equal or can't be exchanged. Both totals change at the same time with the motion any life change has, and cards drawn for the life lost follow it."
+    },
+    {
+      "kind": "not-seen",
       "name": "An exile cost counted by card types",
       "rule": "A cost that exiles any number of cards from a graveyard with a number of card types among them, as Nethergoyf's escape, opens the graveyard chooser that Uro's escape opens, titled \"Choose Cards\", with the types counted so far as the line under it, \"Card types 3/4\", as the inspector counts Delirium. \"Submit\" stays dim until the cards picked have the types asked for. Until then a card that adds no type the picked cards lack is outlined as one that cannot be picked, because the engine takes the cards from the bottom up and offers a card that adds no type only after the types are met. Once they are met, any other card above may still be picked, and \"Cancel\" takes the cost back.",
       "arena": {
@@ -4094,6 +4099,11 @@
       "kind": "not-seen",
       "name": "Bolster",
       "rule": "Bolster puts its counters on the creature with the least toughness; a tie is the existing pick prompt, and the counters show in the counter badge. No recording shows bolster."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Both players revealing a card for one effect",
+      "rule": "When one effect has both players each reveal the top card of their library, each library shows its card face up on its owner's side, and both cards join Revealed Cards together, the viewer's own included. Any life lost for them follows."
     },
     {
       "kind": "not-seen",
@@ -4321,6 +4331,11 @@
           }
         ]
       }
+    },
+    {
+      "kind": "not-seen",
+      "name": "Damage dealt to a creature instead of its controller",
+      "rule": "Damage that would be dealt to a player and is dealt to a creature instead flies or strikes at that creature from the start. It never goes to the player first."
     },
     {
       "kind": "not-seen",

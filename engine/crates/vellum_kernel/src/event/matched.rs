@@ -169,6 +169,14 @@ pub enum MatchedEvent<L: Layout> {
         player: Seat,
         amount: L::Life,
     },
+    /// `source` dealt `amount` damage in all at one time, to every recipient: only from the
+    /// rules, once a combat damage step or an instruction has dealt its damage. Of a stack of
+    /// tokens, what each token dealt.
+    DealtTotal {
+        source: ObjectRef<L>,
+        amount: L::Count,
+        combat: bool,
+    },
     /// `count` counters of `kind` were put on `object` by the player `by`, or its controller
     /// with `None` ([`Event::CountersAdded`]): from
     /// [`Event::matched_secondary`] only.
@@ -271,6 +279,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::Acted { .. } => EventKind::Acted,
             Self::TappedForMana { .. } => EventKind::TappedForMana,
             Self::Played { .. } => EventKind::Played,
+            Self::DealtTotal { .. } => EventKind::DealtTotal,
         }
     }
 }

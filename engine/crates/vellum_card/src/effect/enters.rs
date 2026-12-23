@@ -33,12 +33,14 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
         | Filter::Renowned
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -204,6 +206,7 @@ impl Effect {
             | Effect::AddProduct { .. }
             | Effect::Modify { .. }
             | Effect::ChangeText { .. }
+            | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageFrom { .. } | Effect::Fight(..)
             | Effect::Attach { .. }

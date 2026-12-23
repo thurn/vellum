@@ -71,6 +71,7 @@ impl Effect {
             Effect::Attach { .. }
             | Effect::Mutate(_)
             | Effect::CopySpell { .. }
+            | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)

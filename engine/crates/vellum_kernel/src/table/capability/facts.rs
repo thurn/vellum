@@ -214,10 +214,12 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         ) => Capability::ManaValueAmount.bit(),
         Node::Filter(
             Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Chosen(vellum_card::ChosenKind::CardName),
         ) => Capability::SameName.bit(),
         Node::Objects(Objects::Convoked) => Capability::ReadsConvokers.bit(),
+        Node::Objects(Objects::RevealedBy(_)) => Capability::ReadsRevealed.bit(),
         Node::Objects(Objects::Paid(_)) => Capability::ReadsPaid.bit(),
         Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),

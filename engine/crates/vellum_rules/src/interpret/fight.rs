@@ -55,19 +55,25 @@ pub(crate) fn instruction<L: Layout>(
     let (first, second) = (first.into(), second.into());
     let (from_first, from_second) = (power(a), power(b));
     let mut excess = Excess::new(run.game().table);
-    let mut deal = |source, to, amount| -> Result<u64, Full> {
+    let mut deal = |source, to, amount| -> Result<L::Count, Full> {
         let game = run.game();
         let to = Recipient::Permanent(to);
         let lethal = excess.lethal(game.state, game.table, source, to);
         let (dealt, to, _) = damage::dealt(game, source, to, amount, false, false, None)?;
         excess.note(lethal, dealt, to)?;
-        Ok(dealt.to_u64())
+        Ok(dealt)
     };
     let dealt = if a == b {
-        deal(first, first, count::<L>(from_first.saturating_mul(2))?)?
+        let dealt = deal(first, first, count::<L>(from_first.saturating_mul(2))?)?;
+        damage::dealt_in_all(run.game(), first, dealt)?;
+        dealt.to_u64()
     } else {
         let (to_second, to_first) = (count::<L>(from_first)?, count::<L>(from_second)?);
-        deal(first, second, to_second)?.saturating_add(deal(second, first, to_first)?)
+        let one = deal(first, second, to_second)?;
+        let other = deal(second, first, to_first)?;
+        damage::dealt_in_all(run.game(), first, one)?;
+        damage::dealt_in_all(run.game(), second, other)?;
+        one.to_u64().saturating_add(other.to_u64())
     };
     excess.keep(run);
     Outcome::of(fought, u32::try_from(dealt).map_err(|_| Full::here())?)
@@ -149,6 +155,7 @@ pub(crate) fn deal_from<L: Layout>(
         )?;
         shielded |= shield;
         total = total.checked_add(dealt).ok_or_else(Full::here)?;
+        damage::dealt_in_all(run.game(), source.into(), dealt)?;
     }
     if let Some(prevented) = prevented {
         prevented.put(run.game())?;

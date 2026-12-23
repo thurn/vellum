@@ -4,8 +4,24 @@ use vellum_card::{Condition, Dealing, DealtTo, Subject, Trigger, TriggerEvent, T
 
 use super::leak;
 
-/// Vary who was dealt the damage or whether it was combat damage.
-fn damage_event(dealing: Dealing, to: DealtTo) -> TriggerEvent {
+/// Vary who was dealt the damage or whether it was combat damage, or for "deals N or more
+/// damage" the number: one more than printed. Any other event is returned as it is.
+fn damage_event(event: TriggerEvent) -> TriggerEvent {
+    let TriggerEvent::DealsDamage {
+        dealing,
+        to,
+        at_least,
+    } = event
+    else {
+        return event;
+    };
+    if let Some(n) = at_least {
+        return TriggerEvent::DealsDamage {
+            dealing,
+            to,
+            at_least: Some(n + 1),
+        };
+    }
     match (dealing, to) {
         (_, DealtTo::PlayerOrPlaneswalker | DealtTo::Permanent(_))
         | (Dealing::Any | Dealing::Noncombat, DealtTo::Player) => {
@@ -83,7 +99,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         // Cycling discards the card: any discard, cycling or not.
         Event::Casts | Event::Cycles => Event::Discards,
         Event::CombatDamageBatch => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
-        Event::DealsDamage { dealing, to } => damage_event(dealing, to),
+        damage @ Event::DealsDamage { .. } => damage_event(damage),
         // A spell only, or a spell or an ability.
         Event::BecomesTargetOfSpellOrAbility => Event::BecomesTargetOfSpell,
         Event::BecomesTargetOfSpell

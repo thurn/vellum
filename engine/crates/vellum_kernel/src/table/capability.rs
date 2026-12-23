@@ -582,6 +582,10 @@ vellum_card::bit_kinds! {
         /// A card has a static ability that gives some spells a keyword cost, such as
         /// web-slinging, so casting offers that way.
         KeyedCostRule = 145,
+        /// An instruction reads which cards each player revealed earlier in the same resolution
+        /// ([`vellum_card::Objects::RevealedBy`]), so an instruction that reveals cards notes who
+        /// revealed each.
+        ReadsRevealed = 146,
     }
     numbers below Capabilities::BITS;
 }

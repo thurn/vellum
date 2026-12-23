@@ -29,6 +29,15 @@ pub(super) struct Dealt<L: Layout> {
     pub(super) combat: bool,
 }
 
+/// Whether damage counts for `dealing`, combat damage with `combat`.
+pub(super) const fn counts(dealing: Dealing, combat: bool) -> bool {
+    match dealing {
+        Dealing::Any => true,
+        Dealing::Combat => combat,
+        Dealing::Noncombat => !combat,
+    }
+}
+
 /// The source's side ([`TriggerEvent::DealsDamage`]): the damage counts when `dealing` accepts
 /// it, combat or noncombat, and the recipient is one `to` accepts. "Whenever this deals damage"
 /// has the source as the trigger's object and the ability's controller as its player;
@@ -65,12 +74,7 @@ pub(super) fn source_side<L: Layout>(
         dealing,
         to: toward,
     } = kind;
-    let counts = match dealing {
-        Dealing::Any => true,
-        Dealing::Combat => combat,
-        Dealing::Noncombat => !combat,
-    };
-    if !counts {
+    if !counts(dealing, combat) {
         return None;
     }
     let whose = |player: Seat| is_for(whose, player, you);
@@ -265,6 +269,80 @@ pub(crate) fn add_combat_dealt<L: Layout>(
         source,
         amount,
     })
+}
+
+/// What each source dealt in all in a combat damage step. A game with more sources than `Small`
+/// holds continues in `Large`.
+pub(crate) type SourceTotals<L> = <L as Layout>::Queue<(ObjectRef<L>, <L as Layout>::Count), 64>;
+
+/// Adds the combat damage `source` dealt to one recipient to its total for the step.
+#[cold]
+#[inline(never)]
+pub(crate) fn add_source_dealt<L: Layout>(
+    sources: &mut SourceTotals<L>,
+    source: ObjectRef<L>,
+    amount: L::Count,
+) -> Result<(), Full> {
+    if amount.is_zero() {
+        return Ok(());
+    }
+    if let Some(total) = (sources.as_mut_slice().iter_mut()).find(|total| total.0 == source) {
+        total.1 = total.1.checked_add(amount).ok_or_else(Full::here)?;
+        return Ok(());
+    }
+    sources.push((source, amount))
+}
+
+/// Offers what each source dealt in all in a combat damage step ([`match_dealt_total`]).
+#[cold]
+#[inline(never)]
+pub(crate) fn match_dealt_totals<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sources: &SourceTotals<L>,
+) -> Result<(), Full> {
+    for &(source, amount) in sources.iter() {
+        match_dealt_total(s, t, source, amount, true)?;
+    }
+    Ok(())
+}
+
+/// Offers the `amount` of damage `source` dealt at one time, to every recipient, to the triggers
+/// on "deals N or more damage" ([`TriggerEvent::DealsDamage`] with `at_least`), once all of it is
+/// dealt (see CR 510.2). Each token of a stack is a source of its own share. Damage that was all
+/// prevented was not dealt (see CR 603.2g).
+#[cold]
+#[inline(never)]
+pub(crate) fn match_dealt_total<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    source: ObjectRef<L>,
+    amount: L::Count,
+    combat: bool,
+) -> Result<(), Full> {
+    use vellum_kernel::UnsignedNumber as _;
+    let members = if s.is_current(source) {
+        s.multiplicity(source.slot)
+    } else {
+        1
+    };
+    let amount = if members > 1 {
+        L::Count::try_from_u64(amount.to_u64() / members).ok_or_else(Full::here)?
+    } else {
+        amount
+    };
+    if amount.is_zero() {
+        return Ok(());
+    }
+    super::match_kind(
+        s,
+        t,
+        &MatchedEvent::DealtTotal {
+            source,
+            amount,
+            combat,
+        },
+    )
 }
 
 /// After a step's combat damage is dealt, offers each recipient's total to the triggers that

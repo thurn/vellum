@@ -219,9 +219,10 @@ impl Evaluate for Filter {
             // Only a resolution names the other objects or chooses a name, and its interpreter
             // reads them itself (`vellum_rules`' `Scene::passing`): here there is no object
             // or name to compare with.
-            Filter::SameNameAs(_) | Filter::OneOf(_) | Filter::Chosen(ChosenKind::CardName) => {
-                false
-            }
+            Filter::SameNameAs(_)
+            | Filter::OneOf(_)
+            | Filter::AttachedTo(_)
+            | Filter::Chosen(ChosenKind::CardName) => false,
             Filter::InZone(zone) => o.zone == zone,
             // The filters of a few mechanics are read out of line too, so the common ones'
             // match stays as small as it was.
@@ -229,6 +230,7 @@ impl Evaluate for Filter {
             | Filter::All(_)
             | Filter::AnyOf(_)
             | Filter::Stat { .. }
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::Renowned
             | Filter::RingBearer(_)
@@ -408,9 +410,11 @@ fn matches_printed(
         | Filter::Token
         | Filter::Commander
         | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Renowned
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -576,10 +580,12 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::Chosen(_)
         | Filter::Named(_)
         | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
         | Filter::Renowned
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

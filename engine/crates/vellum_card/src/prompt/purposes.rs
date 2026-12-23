@@ -500,4 +500,8 @@ purposes! {
     ///
     /// [CR 303.4f]: https://yawgatog.com/resources/magic-rules/#R3034f
     Enchant = "enchant" => Pick,
+    /// Whether to exchange life totals with another player as an optional effect (see
+    /// CR 701.12c). The prompt's count is the deciding player's life total, and its most the
+    /// other player's, each 0 for a total below it.
+    MayExchangeLife = "may-exchange-life" => YesNo,
 }

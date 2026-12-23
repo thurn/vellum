@@ -54,6 +54,7 @@ pub(super) fn instruction<L: Layout>(
         | Objects::ExceptThose(_)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
+        | Objects::RevealedBy(_)
         | Objects::DrawnThisTurn(_)
         | Objects::Carried
         | Objects::CarriedYouControl

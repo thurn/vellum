@@ -156,6 +156,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             to: Toward::Anything | Toward::Permanent,
             ..
         })
+        | ClassifiedTrigger::DealsTotal { .. }
         | ClassifiedTrigger::ClassLevel(_)
         | ClassifiedTrigger::BecomesMonstrous
         // The face with the ability is the one up after the event, so only "this" is matched.
@@ -392,6 +393,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::RingTempted
         | EventKind::Acted
         | EventKind::TappedForMana
+        | EventKind::DealtTotal
         | EventKind::DiscardBatch
         | EventKind::Played => Err(Unmatched::Delayed),
     }
@@ -608,6 +610,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::Transformed
             | EventKind::RingTempted
             | EventKind::DesignationTaken
+            | EventKind::DealtTotal
             | EventKind::DiscardBatch
             | EventKind::TappedForMana
             | EventKind::Played),

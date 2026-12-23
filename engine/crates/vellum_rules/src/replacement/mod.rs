@@ -40,7 +40,7 @@ mod destruction;
 mod finality;
 mod tokens;
 pub(crate) use counters::{Counters, Entering, counters, entering_counters};
-pub(crate) use damage::{Damage, Prevented, damage, puts_counters};
+pub(crate) use damage::{Damage, Prevented, damage, dealt_to_any_of, puts_counters};
 pub(crate) use destruction::destruction;
 pub(crate) use tokens::{Tokens, only_multiplied, tokens};
 

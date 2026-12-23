@@ -200,6 +200,20 @@ pub(super) fn fires<L: Layout>(
                 words,
             )
         }
+        MatchedEvent::DealtTotal {
+            source,
+            amount,
+            combat,
+        } => {
+            use vellum_kernel::UnsignedNumber as _;
+            let ClassifiedTrigger::DealsTotal { dealing, at_least } = classified else {
+                return Ok(None);
+            };
+            (damage::counts(dealing, combat)
+                && amount.to_u64() >= u64::from(at_least)
+                && subject.matches(source, words))
+            .then(|| info(Some(source), you, amount))
+        }
         MatchedEvent::DesignationTaken {
             player,
             designation,

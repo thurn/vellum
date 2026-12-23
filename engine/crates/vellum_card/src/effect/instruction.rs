@@ -533,11 +533,11 @@ pub enum Effect {
         words: crate::TextWords,
         duration: Duration,
     },
-    /// "Exchange control of [first] and [second]": each permanent gets the other's controller,
-    /// together, for the rest of the game, unless one side names no permanent
-    /// ([CR 701.12a](https://yawgatog.com/resources/magic-rules/#R70112a)): "if the entire
-    /// exchange can't be completed, no part of the exchange occurs."
+    /// "Exchange control of [first] and [second]". Its rules are on the docs of
+    /// `build::exchange_control`.
     ExchangeControl(Objects, Objects),
+    /// "Exchange life totals with [player]". Its rules are on the docs of `build::exchange_life`.
+    ExchangeLife { with: Players },
     /// "Attach [objects] to [host]": an Equipment the objects name moves onto the one creature `to`
     /// names ([CR 701.3a](https://yawgatog.com/resources/magic-rules/#R7013a)): "To attach an Aura,
     /// Equipment, or Fortification to an object or player means to take it from where it currently

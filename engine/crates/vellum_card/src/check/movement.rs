@@ -121,6 +121,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::AddProduct { .. }
         | Effect::Modify { .. }
         | Effect::ChangeText { .. }
+        | Effect::ExchangeLife { .. }
         | Effect::ExchangeControl(..)
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)
@@ -187,6 +188,7 @@ impl Moved {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::All { .. }
             | Objects::InZoneOf { .. }
@@ -219,6 +221,7 @@ impl Moved {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
             | Objects::CarriedYouControl
@@ -276,6 +279,7 @@ impl super::Scope<'_> {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
             | Objects::CarriedYouControl

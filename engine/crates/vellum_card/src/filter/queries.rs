@@ -61,11 +61,13 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -122,11 +124,13 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -180,11 +184,13 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -226,6 +232,7 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Stat { .. }
@@ -234,6 +241,7 @@ impl Filter {
             | Filter::Not(_)
             | Filter::AnyOf(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -249,12 +257,15 @@ impl Filter {
     }
 
     /// Whether this names other objects of the resolution ([`Filter::SameNameAs`],
-    /// [`Filter::OneOf`]) or compares names with a
+    /// [`Filter::OneOf`], [`Filter::AttachedTo`]) or compares names with a
     /// chosen name ([`Filter::Chosen`] of [`ChosenKind::CardName`]), itself or through a filter
     /// it is made of.
     pub const fn compares_names(&self) -> bool {
         match self {
-            Filter::SameNameAs(_) | Filter::OneOf(_) | Filter::Chosen(ChosenKind::CardName) => true,
+            Filter::SameNameAs(_)
+            | Filter::OneOf(_)
+            | Filter::AttachedTo(_)
+            | Filter::Chosen(ChosenKind::CardName) => true,
             Filter::Not(filter) => filter.compares_names(),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 let mut i = 0;
@@ -293,6 +304,7 @@ impl Filter {
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -334,6 +346,7 @@ impl Filter {
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::FaceDown
             | Filter::Saddled
@@ -347,7 +360,9 @@ impl Filter {
             // A chosen name is offered and compared only by a resolution; every other chosen
             // value is remembered by the permanent too, and read where the filter is.
             Filter::Chosen(kind) => matches!(kind, ChosenKind::CardName),
-            Filter::SameNameAs(objects) | Filter::OneOf(objects) => objects.needs_a_resolution(),
+            Filter::SameNameAs(objects) | Filter::OneOf(objects) | Filter::AttachedTo(objects) => {
+                objects.needs_a_resolution()
+            }
             Filter::Stat { value, .. } => match value {
                 StatValue::X => true,
                 StatValue::Amount(amount) => amount.needs_a_resolution(),
@@ -412,11 +427,13 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -470,11 +487,13 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -531,11 +550,13 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -592,11 +613,13 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -671,12 +694,14 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -728,12 +753,14 @@ impl Filter {
             | Filter::Commander
             | Filter::Named(_)
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown

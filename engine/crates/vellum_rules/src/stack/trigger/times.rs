@@ -73,7 +73,8 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::Crime { .. }
         | MatchedEvent::RingTempted { .. }
         | MatchedEvent::Acted { .. }
-        | MatchedEvent::TappedForMana { .. } => 1,
+        | MatchedEvent::TappedForMana { .. }
+        | MatchedEvent::DealtTotal { .. } => 1,
     }
 }
 
@@ -89,6 +90,7 @@ fn members<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> u64 {
 /// Computes the trigger batch `(count, per_member)` for a trigger firing in a batch-capable
 /// layout (`State<Large>`), scaling by source multiplicity `Ms` and event multiplicity `Me`
 /// (see CR 603.2c). Returns `None` when the resulting count is zero.
+#[allow(clippy::too_many_lines)] // One exhaustive match, an arm per event.
 pub(super) fn batch<L: Layout>(
     s: &State<L>,
     t: &GameTable,
@@ -125,6 +127,9 @@ pub(super) fn batch<L: Layout>(
         } => pair_count(source, object, &trigger.subject, ms, multiplicity.get())
             .saturating_mul(base),
         MatchedEvent::Damage {
+            source: dmg_source, ..
+        }
+        | MatchedEvent::DealtTotal {
             source: dmg_source, ..
         } => pair_count(
             source,

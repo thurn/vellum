@@ -122,6 +122,7 @@ impl Change {
             | Rewrite::Choose(..)
             | Rewrite::Madness
             | Rewrite::RevealAndShuffleIntoLibrary
+            | Rewrite::DealtTo(_)
             | Rewrite::PreventAll
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::EntersUnless { .. }

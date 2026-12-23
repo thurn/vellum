@@ -103,6 +103,7 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::ExceptThose(_)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
+        | Objects::RevealedBy(_)
         | Objects::DrawnThisTurn(_)
         | Objects::InZoneOf { .. }
         | Objects::CardsIn { .. }
@@ -256,6 +257,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown
@@ -267,6 +269,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::SharesCreatureTypeWithThis
             | Filter::Targets { .. }
             | Filter::SameNameAs(_)
+            | Filter::AttachedTo(_)
             | Filter::OneOf(_)
             | Filter::Chosen(_)
             | Filter::Not(_)

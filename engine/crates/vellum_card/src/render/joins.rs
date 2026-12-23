@@ -293,16 +293,17 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
             Effect::Draw { .. },
             Effect::Discard { .. } | Effect::PutBack { .. }
         ) | (
-            Effect::Discard { .. } | Effect::ShuffleInto { .. } | Effect::PutAnyOnBottom { .. },
+            // "Target player scries X, then draws a card".
+            Effect::Discard { .. }
+                | Effect::DiscardAtRandom { .. }
+                | Effect::ShuffleInto { .. }
+                | Effect::PutAnyOnBottom { .. }
+                | Effect::Scry { .. },
             Effect::Draw { .. }
         ) | (
             // "You get X {E}, then you may pay any amount of {E}".
             Effect::AddPlayerCounters { .. },
             Effect::MayPayAnyCounters { .. }
-        ) | (
-            // "Target player scries X, then draws a card".
-            Effect::Scry { .. },
-            Effect::Draw { .. }
         ) | (
             Effect::Exile(Objects::InZoneOf { .. }),
             Effect::ShuffleInto { .. }
@@ -338,6 +339,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::Paid(_)
                         | Objects::Other(_)
                         | Objects::All { .. }
+                        | Objects::RevealedBy(_)
                         | Objects::DrawnThisTurn(_)
                 )
         ) | (
@@ -370,10 +372,6 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
             // "Counter target spell, then proliferate."
             Effect::Counter(_),
             Effect::Proliferate
-        ) | (
-            // "Discard a card at random, then draw two cards."
-            Effect::DiscardAtRandom { .. },
-            Effect::Draw { .. }
         ) | (
             // "Mill two cards, then you may return a permanent card from your graveyard to your
             // hand." The optional step must be the milling player's own and must not name a
@@ -451,6 +449,7 @@ const fn gains_excess_damage(effect: &Effect) -> bool {
 /// Whether Oracle text joins two instructions with "and": a player losing life and you
 /// gaining it, one player gaining life and getting counters, creating tokens and exiling cards,
 /// or putting counters on something and drawing a card (Yawgmoth, Thran Physician).
+#[allow(clippy::too_many_lines)] // One match, a pattern per pair of instructions.
 pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&Effect>) -> bool {
     if let (
         Effect::GainLife { player: first, .. },
@@ -501,6 +500,17 @@ pub(super) fn joined_by_and(before: &Effect, after: &Effect, following: Option<&
     matches!(
         (before, after),
         (
+            // "Draw a card and put a +1/+1 counter on this creature."
+            Effect::Draw {
+                player: Players::You,
+                count: Amount::Fixed(1),
+            },
+            Effect::AddCounters {
+                objects: Objects::This,
+                count: Amount::Fixed(1),
+                ..
+            }
+        ) | (
             Effect::CreateTokens {
                 player: Players::You,
                 ..

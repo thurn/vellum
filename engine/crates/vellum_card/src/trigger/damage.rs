@@ -101,7 +101,26 @@ impl Trigger {
     /// creature deals combat damage to a creature, tap that creature" is
     /// [`Trigger::DEALS_COMBAT_DAMAGE_TO_A_CREATURE`].
     pub const fn deals_damage(subject: Subject, dealing: Dealing, to: DealtTo) -> Trigger {
-        Trigger::of(TriggerEvent::DealsDamage { dealing, to }, subject)
+        Trigger::of(
+            TriggerEvent::DealsDamage {
+                dealing,
+                to,
+                at_least: None,
+            },
+            subject,
+        )
+    }
+
+    /// "Whenever [subject] deals [n] or more damage", the total it deals at one time.
+    pub const fn deals_at_least(subject: Subject, n: u8) -> Trigger {
+        Trigger::of(
+            TriggerEvent::DealsDamage {
+                dealing: Dealing::Any,
+                to: DealtTo::Anything,
+                at_least: Some(n),
+            },
+            subject,
+        )
     }
 
     /// "Whenever this creature is dealt damage" (Boros Reckoner, every enrage card).

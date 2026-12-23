@@ -102,6 +102,14 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         (&mut *self.game, &mut *self.resolving)
     }
 
+    /// Records that `player` revealed `cards` in this resolution, for the instructions after the
+    /// one that revealed them ([`Objects::RevealedBy`](vellum_card::Objects::RevealedBy)).
+    pub(crate) fn note_revealed(&mut self, player: Seat, cards: Bitboard<L::Slot>) {
+        let revealed =
+            (self.registers.revealed).get_or_insert_with(|| Table::filled(Bitboard::EMPTY));
+        revealed[player.index()] |= cards;
+    }
+
     /// Keeps `value` as what this resolution chose, for the instructions after the one that
     /// chose it ([`vellum_card::Condition::HasChosenName`]).
     pub(crate) fn remember_chosen(&mut self, value: ChosenValue<L>) {

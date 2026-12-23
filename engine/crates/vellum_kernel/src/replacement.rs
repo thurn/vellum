@@ -217,7 +217,12 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 damage_recipients(matching.to)?;
                 mask = mask | ReplacementKind::Damage;
             }
-            (Replaced::DamageTo(players), Rewrite::PreventAll) => {
+            // A redirection (see CR 614.9) is to the permanent with the ability or its host.
+            (
+                Replaced::DamageTo(players),
+                Rewrite::PreventAll
+                | Rewrite::DealtTo(vellum_card::Objects::AttachedTo | vellum_card::Objects::This),
+            ) => {
                 if !reads(&players) {
                     return Err(Unreplaced::Players);
                 }
@@ -281,6 +286,7 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 | Rewrite::Plus(_)
                 | Rewrite::PlusAmount(_)
                 | Rewrite::Madness
+                | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::EntersUnless { .. }

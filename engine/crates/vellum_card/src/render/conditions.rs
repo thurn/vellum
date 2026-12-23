@@ -9,6 +9,7 @@ use crate::ids::Zone;
 use designations::holding;
 pub(super) use designations::{taking, time_of_day};
 use turn_history::cast_zone;
+use without_you::without_you;
 
 /// Echo's intervening "if" (CR 702.30a).
 const ECHO_DUE: &str =
@@ -22,6 +23,7 @@ mod is;
 mod players_who;
 mod tally;
 mod turn_history;
+mod without_you;
 
 impl Ctx {
     /// A condition, as it follows "if" or "as long as": "you do", "it was kicked", "an
@@ -231,6 +233,7 @@ impl Ctx {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
             | Objects::CarriedYouControl
@@ -694,6 +697,7 @@ fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::ExceptThose(_)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
+        | Objects::RevealedBy(_)
         | Objects::DrawnThisTurn(_)
         | Objects::Carried
         | Objects::CarriedYouControl
@@ -703,58 +707,6 @@ fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::Everywhere(_)
         | Objects::Paid(_)
         | Objects::Other(_) => None,
-    }
-}
-
-/// The filter without its "you control", when it has one.
-fn without_you(filter: Filter) -> Option<Filter> {
-    match filter {
-        Filter::Whose(Players::You) => Some(Filter::Any),
-        Filter::All([first, Filter::Whose(Players::You)]) => Some(*first),
-        Filter::All([Filter::Whose(Players::You), second]) => Some(*second),
-        Filter::Any
-        | Filter::Types(_)
-        | Filter::Supertypes(_)
-        | Filter::SubtypeWord(_)
-        | Filter::ColorWords(_)
-        | Filter::Colorless
-        | Filter::SharesColorWithThis
-        | Filter::Colored
-        | Filter::Whose(_)
-        | Filter::Owned(_)
-        | Filter::Attacking
-        | Filter::Unblocked
-        | Filter::Blocking
-        | Filter::Blocked
-        | Filter::EnteredThisTurn
-        | Filter::DealtDamageThisTurn
-        | Filter::AttackedThisTurn
-        | Filter::WithCounter(_)
-        | Filter::Tapped
-        | Filter::Token
-        | Filter::Commander
-        | Filter::Named(_)
-        | Filter::SameNameAs(_)
-        | Filter::OneOf(_)
-        | Filter::Chosen(_)
-        | Filter::Stat { .. }
-        | Filter::ManaCostIs(_)
-        | Filter::Keywords(_)
-        | Filter::Renowned
-        | Filter::Unpaired
-        | Filter::RingBearer(_)
-        | Filter::FaceDown
-        | Filter::Saddled
-        | Filter::Modified
-        | Filter::Equipped
-        | Filter::Enchanted { .. }
-        | Filter::Multicolored
-        | Filter::SharesCreatureTypeWithThis
-        | Filter::Targets { .. }
-        | Filter::Not(_)
-        | Filter::All(_)
-        | Filter::AnyOf(_)
-        | Filter::InZone(_) => None,
     }
 }
 

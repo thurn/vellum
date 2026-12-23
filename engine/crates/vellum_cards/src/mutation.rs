@@ -57,6 +57,12 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "the creature card comes from the library of the player who controls the trigger, and every card in a player's library is one they own",
     ),
     (
+        "Parker Luck",
+        "ability 0, step 2",
+        "Players::EachPlayer",
+        "only the two target players reveal cards in this resolution, so the cards every player revealed are the cards those two revealed",
+    ),
+    (
         "Shelldock Isle",
         "ability 3",
         "Players::EachOpponent",

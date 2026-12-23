@@ -196,6 +196,7 @@ impl Effect {
             | Effect::AddManaOfKind { .. }
             | Effect::AddManaUntilEndOfCombat { .. }
             | Effect::AddProduct { .. }
+            | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageFrom { .. } | Effect::Fight(..)
             | Effect::Attach { .. }
@@ -359,6 +360,7 @@ impl Effect {
             | Effect::AddProduct { .. }
             | Effect::Modify { .. }
             | Effect::ChangeText { .. }
+            | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageFrom { .. }
             | Effect::Fight(..)

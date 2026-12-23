@@ -151,6 +151,7 @@ impl Scope<'_> {
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::Multiply(_)
                 | Rewrite::Plus(_)
+                | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::PreventAndAddCounters(_)
                 | Rewrite::EntersUnless { .. }
@@ -243,7 +244,12 @@ impl Scope<'_> {
             modifications = both(modifications, checked);
             i += 1;
         }
-        let affected = match &layer.affected {
+        both(self.affected(layer), both(condition, modifications))
+    }
+
+    /// The objects a static ability affects.
+    const fn affected(self, layer: &LayerSpec) -> Checked {
+        match &layer.affected {
             Objects::Everywhere(filter) => {
                 if admits_everywhere(layer) {
                     self.filter(filter)
@@ -269,6 +275,7 @@ impl Scope<'_> {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
             | Objects::CarriedYouControl
@@ -277,8 +284,7 @@ impl Scope<'_> {
             | Objects::CardsIn { .. }
             | Objects::Paid(_)
             | Objects::Other(_)) => self.objects(affected),
-        };
-        both(affected, both(condition, modifications))
+        }
     }
 
     /// Instructions in the order written (CR 608.2c): each is read after what those before
@@ -523,9 +529,9 @@ impl Scope<'_> {
                     Err(Malformed::ZoneOf)
                 }
             },
-            Objects::CardsIn { players, .. } | Objects::DrawnThisTurn(players) => {
-                self.players(players)
-            }
+            Objects::CardsIn { players, .. }
+            | Objects::DrawnThisTurn(players)
+            | Objects::RevealedBy(players) => self.players(players),
             Objects::LibraryTop { players, count } => {
                 both(self.players(players), self.amount(count))
             }
@@ -674,7 +680,9 @@ impl Scope<'_> {
                     self.amount(amount)
                 }
             },
-            Filter::SameNameAs(objects) | Filter::OneOf(objects) => self.objects(objects),
+            Filter::SameNameAs(objects) | Filter::OneOf(objects) | Filter::AttachedTo(objects) => {
+                self.objects(objects)
+            }
             // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
             Filter::Targets { .. } => Err(Malformed::SpellTargets),
             // Only amplify's entering choice passes the source it compares with.
@@ -706,6 +714,7 @@ impl Scope<'_> {
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown

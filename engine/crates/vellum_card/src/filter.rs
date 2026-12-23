@@ -116,6 +116,25 @@ pub enum Filter {
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     OneOf(&'static crate::Objects),
+    /// Is attached to one of these objects ([CR 701.3a]): "To attach an Aura, Equipment, or
+    /// Fortification to an object or player means to take it from where it currently is and put
+    /// it onto that object or player." With [`crate::Objects::AttachedTo`], With Great Power's
+    /// "each Aura and Equipment attached to it" counts what is attached to the enchanted
+    /// creature, itself among them. A static ability's amount reads it as its layer applies,
+    /// and the instructions of a resolving spell or ability as they read [`Filter::OneOf`]
+    /// ([`Filter::compares_names`]).
+    ///
+    /// [CR 701.3a]: https://yawgatog.com/resources/magic-rules/#R7013a
+    AttachedTo(&'static crate::Objects),
+    /// A creature with the greatest value of this stat among the creatures its controller
+    /// controls, or tied for it: Kraven the Hunter's "a creature an opponent controls with the
+    /// greatest power among creatures that player controls". A "dies" trigger reads it before
+    /// the creature moves ([CR 603.10a]): "Some zone-change triggers look back in time. These are
+    /// leaves-the-battlefield abilities". So of creatures that die together, each tied for the
+    /// greatest passes. An object that is no creature on the battlefield never does.
+    ///
+    /// [CR 603.10a]: https://yawgatog.com/resources/magic-rules/#R60310a
+    GreatestOfController(Stat),
     /// Has a mana value, power or toughness that compares with a number as `cmp` says:
     /// Disdainful Stroke's "spell with mana value 4 or greater", Repeal's "nonland permanent
     /// with mana value X", casualty's "a creature with power N or greater" ([`Stat`],

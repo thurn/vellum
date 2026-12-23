@@ -1,5 +1,6 @@
-//! Wording of an instruction that depends on a permanent being attached, and of the condition
-//! "if you didn't create a token this way" after an instruction that may.
+//! Wording of an instruction that depends on a permanent being attached, and of the conditions
+//! "if you didn't create a token this way" and "if you lost life this way" after an instruction
+//! that may do so.
 
 use super::Ctx;
 use super::conditions::kind_of;
@@ -43,6 +44,22 @@ impl Ctx {
             effect,
             crate::Effect::CreateCopies { .. } | crate::Effect::CreateTokens { .. }
         )
+    }
+
+    /// Whether an instruction, or one it may do, exchanges life totals: what "if you lost life
+    /// this way" after it asks about.
+    pub(super) fn exchanges_life(effect: &crate::Effect) -> bool {
+        if let crate::Effect::May { effect, .. } = effect {
+            return Ctx::exchanges_life(effect);
+        }
+        matches!(effect, crate::Effect::ExchangeLife { .. })
+    }
+
+    /// The instruction after "if you lost life this way, ".
+    pub(super) fn if_life_lost(&mut self, then: &crate::Effect) -> Vec<String> {
+        let mut clauses = self.effect(then);
+        super::clauses::prefix(&mut clauses, "if you lost life this way, ");
+        clauses
     }
 
     /// The instruction after "if you didn't create a token this way, ".

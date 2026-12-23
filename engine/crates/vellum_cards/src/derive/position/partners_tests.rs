@@ -80,9 +80,12 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
         | Filter::Commander => (false, true),
-        Filter::Stat { .. } | Filter::SameNameAs(_) | Filter::OneOf(_) | Filter::Chosen(_) => {
-            (false, false)
-        }
+        Filter::Stat { .. }
+        | Filter::GreatestOfController(_)
+        | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
+        | Filter::OneOf(_)
+        | Filter::Chosen(_) => (false, false),
         Filter::Not(part) => {
             let (t, f) = printed_outcomes(*part);
             (f, t)

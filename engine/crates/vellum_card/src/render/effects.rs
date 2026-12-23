@@ -118,6 +118,7 @@ impl Ctx {
                 let (first, second) = (self.objects(first), self.objects(second));
                 vec![format!("exchange control of {first} and {second}")]
             }
+            Effect::ExchangeLife { with } => vec![self.life_exchange(with)],
             Effect::DealDamageFrom { from, to, amount } => {
                 let plural = self.is_plural(from);
                 let subject = self.objects(from);
@@ -356,6 +357,7 @@ impl Ctx {
                             TriggerEvent::DealsDamage {
                                 dealing: Dealing::Combat,
                                 to: DealtTo::Player,
+                                ..
                             }
                         )
                     });

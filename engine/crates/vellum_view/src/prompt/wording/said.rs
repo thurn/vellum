@@ -548,6 +548,13 @@ impl Holes<'_> {
             }),
             Purpose::MayShuffle => Said::may(Msg::prompt_may_shuffle_title()),
             Purpose::MayDraw => Said::may(Msg::prompt_may_draw_title()),
+            Purpose::MayExchangeLife => Said {
+                subtitle: Msg::prompt_may_exchange_life_subtitle(
+                    i64::from(self.count),
+                    i64::from(self.most),
+                ),
+                ..Said::may(Msg::prompt_may_exchange_life_title())
+            },
             Purpose::Fight => Said::may(named(
                 self.source,
                 |card| Msg::prompt_may_fight_title(card),

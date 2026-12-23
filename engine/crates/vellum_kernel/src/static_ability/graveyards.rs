@@ -42,6 +42,7 @@ impl GraveyardScope {
             | Objects::ExceptThose(_)
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked
+            | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Carried
             | Objects::CarriedYouControl
@@ -110,6 +111,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
         | Filter::Renowned
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -119,6 +121,7 @@ pub fn reads_printed(filter: Filter) -> bool {
         | Filter::Enchanted { .. }
         | Filter::SharesCreatureTypeWithThis
         | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }

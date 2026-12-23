@@ -117,6 +117,7 @@ fn numbers() {
         (Capability::ReadsGranter, 143),
         (Capability::SharingTargets, 144),
         (Capability::KeyedCostRule, 145),
+        (Capability::ReadsRevealed, 146),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");
@@ -142,6 +143,7 @@ fn numbers() {
         (EventKind::TappedForMana, 37),
         (EventKind::DiscardBatch, 38),
         (EventKind::Played, 39),
+        (EventKind::DealtTotal, 40),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");

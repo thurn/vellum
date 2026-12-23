@@ -5,13 +5,14 @@ use crate::Amount;
 use crate::characteristics::Keywords;
 use crate::cost::CostPart;
 use crate::counter::CounterKind;
-use crate::effect::Players;
+use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::ExceptIx;
 use crate::prompt::Purpose;
 
 mod damage_match;
+mod dealt_to;
 mod draws;
 mod entry_choice;
 pub use damage_match::DamageMatch;
@@ -285,24 +286,6 @@ impl Replacement {
         }
     }
 
-    /// "Prevent all damage that would be dealt to [players]" (Glacial Chasm, Solitary
-    /// Confinement), "you" being the permanent's controller.
-    pub const fn prevents_damage_to(players: Players) -> Replacement {
-        Replacement {
-            replaces: Replaced::DamageTo(players),
-            rewrite: Rewrite::PreventAll,
-        }
-    }
-
-    /// "If damage would be dealt to [this permanent], prevent that damage and put that many
-    /// [kind] counters on it." (Anti-Venom, Horrifying Healer)
-    pub const fn prevents_damage_for_counters(kind: CounterKind) -> Replacement {
-        Replacement {
-            replaces: Replaced::DamageToThis,
-            rewrite: Rewrite::PreventAndAddCounters(kind),
-        }
-    }
-
     /// "If a source would deal damage to a permanent or player, it deals [N times] that damage
     /// to that permanent or player instead." (Furnace of Rath)
     pub const fn multiplies_damage(n: u8) -> Replacement {
@@ -531,6 +514,15 @@ pub enum Rewrite {
     ///
     /// [CR 615.5]: https://yawgatog.com/resources/magic-rules/#R6155
     PreventAndAddCounters(CounterKind),
+    /// Deals the damage ([`Replaced::DamageTo`]) to this permanent instead, a redirection effect
+    /// ([CR 614.9]): "Some effects replace damage dealt to one battle, creature, planeswalker, or
+    /// player with the same damage dealt to another battle, creature, planeswalker, or player;
+    /// such effects are called redirection effects." It is not prevention, so damage that can't
+    /// be prevented is redirected too. With no such permanent on the battlefield it does
+    /// nothing. The engine reads [`Objects::AttachedTo`] and [`Objects::This`].
+    ///
+    /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+    DealtTo(Objects),
     /// Madness's discard ([`Replaced::Discarded`]): the card is discarded but put into exile
     /// rather than its owner's graveyard, and madness's triggered ability triggers
     /// ([CR 702.35a](https://yawgatog.com/resources/magic-rules/#R70235a)): "that player
@@ -717,6 +709,7 @@ impl ChosenKind {
             | Purpose::MaySearch
             | Purpose::MayDraw
             | Purpose::MayShuffle
+            | Purpose::MayExchangeLife
             | Purpose::Room
             | Purpose::Dungeon
             | Purpose::Move

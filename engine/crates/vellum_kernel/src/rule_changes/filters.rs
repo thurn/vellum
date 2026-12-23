@@ -12,6 +12,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         // What a spell targets is no permanent's.
         Filter::Chosen(_)
         | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
@@ -36,6 +37,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Blocked
         | Filter::EnteredThisTurn
         | Filter::Renowned
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -92,6 +94,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Renowned
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -102,6 +105,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Targets { .. }

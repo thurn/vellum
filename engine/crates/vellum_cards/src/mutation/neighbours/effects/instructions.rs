@@ -170,6 +170,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::ChooseAtRandom(among) => {
             objects_of(among, Effect::ChooseAtRandom, &mut add);
         }
+        Effect::ExchangeLife { with } => modify::exchange_life(with, &mut add),
         Effect::LookAt { player, cards } => {
             for (name, player) in chooser(player) {
                 add(Kind::EffectPlayers, name, Effect::LookAt { player, cards });

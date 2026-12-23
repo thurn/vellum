@@ -10,7 +10,8 @@
 //! The instruction and the condition apply rules that other modules own: choosing a card
 //! name (`vellum_kernel`'s table of names) and mill. A filter that compares names with an
 //! object the resolution names ([`Filter::SameNameAs`]), or asks for such an object itself
-//! ([`Filter::OneOf`]), is read here too.
+//! ([`Filter::OneOf`]) or for what is attached to one ([`Filter::AttachedTo`]), is read here
+//! too.
 //!
 //! Implements: none. It carries out rules that other modules implement.
 
@@ -139,6 +140,8 @@ impl<L: Layout> Scene<'_, L> {
         match filter {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),
             Filter::OneOf(objects) => self.objects(*objects).contains(slot),
+            Filter::AttachedTo(objects) => (self.s.object(slot).attached_to())
+                .is_some_and(|host| self.objects(*objects).contains(host)),
             Filter::Chosen(ChosenKind::CardName) => self.has_the_chosen_name(slot),
             // Another value is compared as X ([`ChosenValue::x`]): the one this resolution
             // chose, else the one its source chose as it entered.
@@ -188,6 +191,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Renowned
+            | Filter::GreatestOfController(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown

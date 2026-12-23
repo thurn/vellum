@@ -639,6 +639,7 @@ fn discards_of<L: Layout>(
         | Effect::AddProduct { .. }
         | Effect::Modify { .. }
         | Effect::ChangeText { .. }
+        | Effect::ExchangeLife { .. }
         | Effect::ExchangeControl(..)
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)

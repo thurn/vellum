@@ -111,6 +111,7 @@ impl Effect {
             | Effect::Monstrosity(_)
             | Effect::Adapt(_)
             | Effect::EndTurn
+            | Effect::ExchangeLife { .. }
             | Effect::ExchangeControl(..)
             | Effect::DealDamageFrom { .. } | Effect::Fight(..)
             | Effect::Exile(_)

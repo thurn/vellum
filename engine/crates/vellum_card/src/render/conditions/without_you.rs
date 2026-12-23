@@ -1,0 +1,58 @@
+//! A filter without its "you control".
+
+use crate::effect::Players;
+use crate::filter::Filter;
+
+/// The filter without its "you control", when it has one.
+pub(super) fn without_you(filter: Filter) -> Option<Filter> {
+    match filter {
+        Filter::Whose(Players::You) => Some(Filter::Any),
+        Filter::All([first, Filter::Whose(Players::You)]) => Some(*first),
+        Filter::All([Filter::Whose(Players::You), second]) => Some(*second),
+        Filter::Any
+        | Filter::Types(_)
+        | Filter::Supertypes(_)
+        | Filter::SubtypeWord(_)
+        | Filter::ColorWords(_)
+        | Filter::Colorless
+        | Filter::SharesColorWithThis
+        | Filter::Colored
+        | Filter::Whose(_)
+        | Filter::Owned(_)
+        | Filter::Attacking
+        | Filter::Unblocked
+        | Filter::Blocking
+        | Filter::Blocked
+        | Filter::EnteredThisTurn
+        | Filter::DealtDamageThisTurn
+        | Filter::AttackedThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Tapped
+        | Filter::Token
+        | Filter::Commander
+        | Filter::Named(_)
+        | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
+        | Filter::OneOf(_)
+        | Filter::Chosen(_)
+        | Filter::Stat { .. }
+        | Filter::ManaCostIs(_)
+        | Filter::Keywords(_)
+        | Filter::Renowned
+        | Filter::GreatestOfController(_)
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Saddled
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::Multicolored
+        | Filter::SharesCreatureTypeWithThis
+        | Filter::Targets { .. }
+        | Filter::Not(_)
+        | Filter::All(_)
+        | Filter::AnyOf(_)
+        | Filter::InZone(_) => None,
+    }
+}

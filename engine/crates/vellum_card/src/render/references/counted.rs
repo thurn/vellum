@@ -63,6 +63,7 @@ impl Ctx {
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)
+            | Objects::RevealedBy(_)
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)

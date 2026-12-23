@@ -415,6 +415,7 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::ExchangeControl(first, second) => {
                 continuous::exchange_instruction(self, first, second)?
             }
+            Effect::ExchangeLife { with } => life::exchange_instruction(self, with)?,
             Effect::DealDamageFrom { from, to, amount } => {
                 fight::deal_from(self, from, to, amount)?
             }

@@ -212,7 +212,19 @@ pub enum TriggerEvent {
     ///
     /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
     /// [CR 603.2g]: https://yawgatog.com/resources/magic-rules/#R6032g
-    DealsDamage { dealing: Dealing, to: DealtTo },
+    ///
+    /// With `at_least`, "deals N or more damage" (Spinneret and Spiderling's "deals 4 or more
+    /// damage"): it counts all the damage the source deals at one time, to every recipient
+    /// ([CR 510.2]): "all combat damage that's been assigned is dealt simultaneously." So it
+    /// triggers once for a combat damage step or an instruction, with the total. Its `to` is
+    /// [`DealtTo::Anything`], and `check` refuses any other.
+    ///
+    /// [CR 510.2]: https://yawgatog.com/resources/magic-rules/#R5102
+    DealsDamage {
+        dealing: Dealing,
+        to: DealtTo,
+        at_least: Option<u8>,
+    },
     /// When a face-down permanent turns face up (see CR 708.8).
     TurnedFaceUp,
     /// "When [subject] becomes monstrous" ([CR 701.37a]): the monstrosity action made it

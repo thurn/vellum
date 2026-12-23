@@ -198,7 +198,8 @@ impl Effect {
             | Effect::RingTempts(player)
             | Effect::LoseGame(player)
             | Effect::ControlPlayer(player)
-            | Effect::ExtraTurn(player, _) => Operands::of_players(player),
+            | Effect::ExtraTurn(player, _)
+            | Effect::ExchangeLife { with: player } => Operands::of_players(player),
             Effect::RollDie(crate::Roll { player, .. }) => Operands::of_players(player),
             Effect::ChooseValue { player, among, .. } => Operands::of_players(player).filter(*among),
             Effect::CopySpell { spells, count, .. } => Operands::of_objects(spells).amount(count),

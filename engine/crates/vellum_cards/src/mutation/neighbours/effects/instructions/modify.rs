@@ -1,9 +1,9 @@
 //! Neighbouring values of the instructions that change objects for a duration.
 
-use vellum_card::{Duration, Effect};
+use vellum_card::{Duration, Effect, Players};
 
 use super::super::super::continuous::modify_neighbours;
-use super::super::super::operands::objects;
+use super::super::super::operands::{objects, recipients};
 use super::Kind;
 
 /// The objects an instruction modifies, and its modifications and their duration, each changed
@@ -86,5 +86,12 @@ pub(super) fn change_text(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
                 mutant,
             );
         }
+    }
+}
+
+/// The player an instruction exchanges life totals with, changed.
+pub(super) fn exchange_life(with: Players, add: &mut impl FnMut(Kind, String, Effect)) {
+    for (name, with) in recipients(with) {
+        add(Kind::EffectPlayers, name, Effect::ExchangeLife { with });
     }
 }

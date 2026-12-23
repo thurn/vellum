@@ -260,7 +260,12 @@ fn alternative_event(
         Event::Acts(acts) if acts.has(Act::Crews) => Event::Acts(Acts::of(Act::Saddles)),
         // Preserve the defending player, the recipient or the amount dealt.
         Event::BecomesBlocked { by: None } => Event::Attacks,
-        Event::DealsDamage { dealing, to } => Event::DealsDamage {
+        Event::DealsDamage {
+            dealing,
+            to,
+            at_least,
+        } => Event::DealsDamage {
+            at_least,
             dealing: if dealing == Dealing::Combat {
                 Dealing::Noncombat
             } else {

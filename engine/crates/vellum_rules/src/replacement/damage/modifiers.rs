@@ -16,7 +16,7 @@ use crate::state::State;
 use crate::table::GameTable;
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients};
+use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients, Types};
 
 /// Adds the static abilities that change how much damage `p` deals: "it deals double that
 /// damage instead" ([`Rewrite::Multiply`]) and "it deals that much damage plus N instead"
@@ -146,6 +146,86 @@ pub(super) fn prevented_to_player<L: Layout>(
     Ok(())
 }
 
+/// The static abilities that deal damage to a permanent instead of to `player`
+/// ([`Rewrite::DealtTo`]): "All damage that would be dealt to you is dealt to enchanted creature
+/// instead", each with the permanent it names. One that names no permanent on the battlefield
+/// does not apply (see CR 614.9).
+pub(super) fn redirections<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    player: Seat,
+) -> impl Iterator<Item = (Candidate<L::Slot>, &'static Ability, Seat, L::Slot)> + 'a {
+    let redirects = |_, a: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::DamageTo(players),
+            rewrite: Rewrite::DealtTo(to),
+        } if a.kind() == AbilityKind::Replacement => Some((players, to)),
+        _ => None,
+    };
+    super::super::replacements(s, t, ReplacementKind::Damage, redirects).filter_map(
+        move |(slot, ability, a, (players, to))| {
+            let you = s.controller(slot);
+            if !crate::filter::is_for(&players, player, you) {
+                return None;
+            }
+            let to_this = matches!(to, Objects::This);
+            let host = redirected_to(s, slot, to_this)?;
+            let candidate = Candidate {
+                key: Key::Ability(slot, ability),
+                change: Change::RedirectTo { to_this },
+                at: 0,
+                shown: Some(slot),
+            };
+            Some((candidate, a, you, host))
+        },
+    )
+}
+
+/// The permanent the redirection of the permanent in `slot` names: that permanent, or the one
+/// it is attached to, while it is one that damage can be dealt to ([CR 614.9]): "If one of those
+/// permanents is no longer on the battlefield when the damage would be redirected, or is no
+/// longer a battle, creature, or planeswalker when the damage would be redirected, the effect
+/// does nothing."
+///
+/// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+pub(super) fn redirected_to<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    to_this: bool,
+) -> Option<L::Slot> {
+    if to_this {
+        Some(slot)
+    } else {
+        s.object(slot).attached_to()
+    }
+    .filter(|&host| {
+        s.object(host).on_battlefield()
+            && s.derived(host).types.intersects(
+                Types::CREATURE
+                    .union(Types::PLANESWALKER)
+                    .union(Types::BATTLE),
+            )
+    })
+}
+
+/// Adds the [`redirections`] of damage to `player`. They are no prevention effects, so they
+/// apply to damage that can't be prevented too. Out of line: only a game with such a card or
+/// another damage replacement comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn redirected<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    add: &mut impl FnMut(Candidate<L::Slot>) -> Result<(), Full>,
+) -> Result<(), Full> {
+    for (candidate, ability, ..) in redirections(s, t, player) {
+        crate::coverage::hit(ability);
+        add(candidate)?;
+    }
+    Ok(())
+}
+
 /// The effect of `found` to apply next, or none when none applies.
 ///
 /// One that prevents all the damage is applied first, favoring effects that persist,
@@ -153,10 +233,12 @@ pub(super) fn prevented_to_player<L: Layout>(
 /// shields, which is what the affected player would choose. A shield counter that prevents
 /// damage counts as using nothing up once it has removed a counter for damage dealt at the
 /// same time, and otherwise comes after a shield that prevents the next damage, which ends
-/// with the turn while the counter stays.
+/// with the turn while the counter stays. When the damage could be redirected instead, the
+/// permanent it goes to is dealt it if that is applied first, so the choice is offered, the
+/// prevention by default.
 ///
-/// What is left are shields of an amount, multipliers and additions. Effects of one of those
-/// kinds give the same damage in any order, so shields are applied in the order they began,
+/// What is left are shields of an amount, multipliers, additions and redirections. Effects of
+/// one of those kinds give the same damage in any order, so shields are applied in the order they began,
 /// and multipliers and additions in the order found. Effects of two kinds give different
 /// damage in different orders (Furnace of Rath's ruling: "That player can either (a) prevent 4
 /// damage first and then let Furnace of Rath double the remaining 1 damage, taking 2 damage,
@@ -165,13 +247,14 @@ pub(super) fn prevented_to_player<L: Layout>(
 /// deal, including preventing some of it, the player being dealt damage or the controller of
 /// the permanent being dealt damage chooses an order in which to apply those effects."). So
 /// the affected player chooses which applies next (see CR 616.1), offered the first of each
-/// kind: a shield, a multiplier, an addition, the first offered by default. A shield whose
-/// card is in no public zone cannot be shown, and is applied first without asking.
+/// kind: a shield, a multiplier, an addition, a redirection, the first offered by default. A
+/// shield whose card is in no public zone cannot be shown, and is applied first without asking.
 ///
 /// An ability of the permanent that prevents the damage and puts that many counters on it
 /// ([`Change::PreventForCounters`]) is chosen over every effect that only prevents, which would
 /// leave it less or nothing to count. Against a multiplier or an addition the order changes how
-/// many counters it puts, so the player chooses, offered the ability last.
+/// many counters it puts, so the player chooses, offered the ability last. It never meets a
+/// redirection, which is of damage to a player.
 pub(super) fn choose<L: Layout>(
     game: &mut Game<'_, L>,
     p: &Damage<L>,
@@ -180,25 +263,26 @@ pub(super) fn choose<L: Layout>(
     let found = || found.iter().flatten().copied();
     let counter = Change::ShieldCounter { prevents: true };
     let for_counters = found().find(|c| matches!(c.change, Change::PreventForCounters { .. }));
-    if for_counters.is_none()
-        && let Some(all) = found()
-            .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
-            .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
-            .or_else(|| found().find(|c| c.change == counter))
-    {
-        return Ok(Some(all));
+    let redirect = found().find(|c| matches!(c.change, Change::RedirectTo { .. }));
+    let prevention = found()
+        .find(|c| c.change == Change::PreventAll || (c.change == counter && p.shielded))
+        .or_else(|| found().find(|c| c.change == Change::PreventNextTime))
+        .or_else(|| found().find(|c| c.change == counter))
+        .filter(|_| for_counters.is_none());
+    if prevention.is_some() && redirect.is_none() {
+        return Ok(prevention);
     }
     let shield = found()
         .find(|c| c.change == Change::PreventSome)
         .filter(|_| for_counters.is_none());
     let multiplier = found().find(|c| matches!(c.change, Change::Multiply(_)));
     let plus = found().find(|c| matches!(c.change, Change::Plus(_)));
-    let kinds = [shield, multiplier, plus, for_counters];
+    let kinds = [prevention, shield, multiplier, plus, for_counters, redirect];
     let mut offered = kinds.iter().flatten().copied();
     let (Some(first), Some(_)) = (offered.next(), offered.next()) else {
         return Ok(for_counters.or_else(|| found().next()));
     };
-    if let Some(shield) = shield
+    if let Some(shield) = prevention.or(shield)
         && shield.shown.is_none()
     {
         return Ok(Some(shield));

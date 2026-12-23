@@ -93,11 +93,23 @@ pub(super) fn passes<L: Layout>(
         // The card table admits it only in an effect that begins in layer 7, once layer 6 has
         // given and taken every keyword (see CR 613.1f).
         Filter::Keywords(keywords) => d.keywords.matches(keywords),
+        // "Each Aura and Equipment attached to it": to the host of the permanent with the
+        // ability, or to that permanent itself. An emblem's ability has neither.
+        Filter::AttachedTo(objects) => by.at.is_some_and(|at| {
+            let source = s.battlefield()[at];
+            let host = if matches!(objects, vellum_card::Objects::This) {
+                Some(source)
+            } else {
+                s.object(source).attached_to()
+            };
+            host.is_some() && s.object(s.battlefield()[i]).attached_to() == host
+        }),
         Filter::Not(filter) => !passes(s, t, *filter, i, by),
         Filter::All(filters) => filters.iter().all(|&filter| passes(s, t, filter, i, by)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
         Filter::Stat { .. }
         | Filter::Renowned
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
@@ -180,12 +192,14 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
         | Filter::Renowned
+        | Filter::GreatestOfController(_)
         | Filter::Unpaired
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
+        | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(
             ChosenKind::CardName | ChosenKind::Player | ChosenKind::Opponent | ChosenKind::Word,

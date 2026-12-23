@@ -185,10 +185,12 @@ fn noncombat_damage(
             TriggerEvent::DealsDamage {
                 dealing: Dealing::Any | Dealing::Noncombat,
                 to,
+                ..
             } => Some((t, to)),
             TriggerEvent::DealsDamage {
                 dealing: Dealing::Combat,
                 to: DealtTo::Anything,
+                ..
             } => Some((t, DealtTo::Anything)),
             _ => None,
         }

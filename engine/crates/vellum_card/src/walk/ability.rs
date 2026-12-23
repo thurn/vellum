@@ -205,6 +205,7 @@ impl Ability {
                 | Rewrite::EntersPrepared
                 | Rewrite::BecomesDay
                 | Rewrite::Madness
+                | Rewrite::DealtTo(_)
                 | Rewrite::PreventAll
                 | Rewrite::RevealAndShuffleIntoLibrary => {}
             }

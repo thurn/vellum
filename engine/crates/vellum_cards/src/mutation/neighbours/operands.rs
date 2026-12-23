@@ -478,6 +478,12 @@ fn sets(which: Objects, valid: &dyn Fn(Objects) -> bool) -> Neighbours<Objects> 
                 .map(|(name, p)| (name, Objects::DrawnThisTurn(leak(p))))
                 .collect()
         }
+        Objects::RevealedBy(who) => {
+            recipients_matching(*who, &|p| valid(Objects::RevealedBy(leak(p))))
+                .into_iter()
+                .map(|(name, p)| (name, Objects::RevealedBy(leak(p))))
+                .collect()
+        }
         _ => references(which)
             .into_iter()
             .filter(|&(_, changed)| valid(changed))

@@ -4,11 +4,12 @@
 //! damage to players, and static abilities that multiply damage or add to it
 //! ([`modifiers`]).
 //!
-//! Implements: CR 122.1c, CR 615.6, CR 615.9, CR 615.12, CR 702.16e, CR 702.16j
+//! Implements: CR 122.1c, CR 614.9, CR 615.6, CR 615.9, CR 615.12, CR 702.16e, CR 702.16j
 //!
 //! [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
 //! [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
 
+use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, Effect, ObjectAbility};
 use crate::continuous::rule_change;
 use crate::filter::Evaluate;
@@ -109,6 +110,37 @@ pub(crate) fn damage<L: Layout>(
     replaced(game, proposal, together)
 }
 
+/// Whether damage that would be dealt to `to` would be dealt to one of `permanents`: to it, or
+/// for a player to the permanent that is dealt it instead (see CR 614.9).
+pub(crate) fn dealt_to_any_of<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    to: Recipient<L>,
+    permanents: Bitboard<L::Slot>,
+) -> bool {
+    match to {
+        Recipient::Permanent(r) => permanents.contains(r.slot),
+        Recipient::Player(player) => {
+            redirects_to(s, t, player).is_some_and(|host| permanents.contains(host))
+        }
+    }
+}
+
+/// The permanent a static ability redirects damage that would be dealt to `player` to, if any:
+/// what the combat damage step asks to know whether that permanent's shield counters already
+/// prevented damage of the step ([`Damage::shielded`]). Out of line: only a game with shield
+/// counters asks.
+#[cold]
+#[inline(never)]
+fn redirects_to<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Option<L::Slot> {
+    if !(s.replacing()).is_some_and(|r| r.replaces(ReplacementKind::Damage)) {
+        return None;
+    }
+    modifiers::redirections(s, t, player)
+        .next()
+        .map(|(_, _, _, host)| host)
+}
+
 /// Whether the shield counters' prevention effect applies to `p` ([CR 122.1c]): its recipient
 /// is a permanent with a shield counter on it, or one whose last counter that effect removed
 /// for damage dealt at the same time ([`Damage::shielded`]), which it still prevents. Read
@@ -191,6 +223,13 @@ enum Change {
     Multiply(u8),
     /// Adds N to it: "it deals that much damage plus N instead".
     Plus(u32),
+    /// Deals it to the permanent with the ability, or to that permanent's host, instead of to
+    /// the player ([CR 614.9]): "Some effects replace damage dealt to one battle, creature,
+    /// planeswalker, or player with the same damage dealt to another battle, creature,
+    /// planeswalker, or player; such effects are called redirection effects."
+    ///
+    /// [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
+    RedirectTo { to_this: bool },
     /// The prevention effect of shield counters ([CR 122.1c]): "If damage would be dealt to
     /// this permanent, prevent that damage and remove a shield counter from it." It removes
     /// one counter however many the permanent has, unless [`Damage::shielded`] says one was
@@ -278,6 +317,17 @@ fn replaced<L: Layout>(
                 } else {
                     p.amount
                 }
+            }
+            Change::RedirectTo { to_this } => {
+                if let Key::Ability(source, _) = c.key
+                    && let Some(host) = modifiers::redirected_to(game.state(), source, to_this)
+                {
+                    p.to = Recipient::Permanent(game.state().object_ref(host));
+                    if game.table().can(Capability::Morph) {
+                        turn_up_before_damage(game, &p)?;
+                    }
+                }
+                p.amount
             }
             Change::ShieldCounter { prevents } => {
                 if !p.shielded
@@ -386,6 +436,9 @@ fn candidates<L: Layout>(
         .is_some_and(|r| r.replaces(ReplacementKind::Damage))
     {
         modifiers::changed(s, t, p, &mut add)?;
+        if let Recipient::Player(player) = p.to {
+            modifiers::redirected(s, t, player, &mut add)?;
+        }
     }
     Ok(found)
 }
@@ -562,6 +615,7 @@ fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
         | Effect::AddProduct { .. }
         | Effect::Modify { .. }
         | Effect::ChangeText { .. }
+        | Effect::ExchangeLife { .. }
         | Effect::ExchangeControl(..)
         | Effect::DealDamageFrom { .. }
         | Effect::Fight(..)

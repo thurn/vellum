@@ -10569,6 +10569,22 @@
   ],
   "Mishra's Bauble": [],
   "Mister Immortal": [],
+  "Mister Negative": [
+    {
+      "published_at": "2025-09-19",
+      "hash": "a99cad0bfc64",
+      "scenario": [
+        "No exchange happens when the player with less life can't gain life"
+      ]
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "d4b7c9bd51b8",
+      "scenario": [
+        "The life gained in an exchange triggers Ajani's Pridemate"
+      ]
+    }
+  ],
   "Misty Rainforest": [],
   "Mockingbird": [
     {
@@ -14392,6 +14408,27 @@
       "scenario": [
         "Spider-Verse copies one spell from the graveyard each turn",
         "Spider-Verse's other trigger on the stack does nothing after a copy"
+      ]
+    }
+  ],
+  "Spinneret and Spiderling": [
+    {
+      "published_at": "2025-09-19",
+      "hash": "ea75dc17ed07",
+      "scenario": [
+        "Three other Spiders attacking put a counter on Spinneret and Spiderling"
+      ]
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "edf62ec78d68",
+      "covered": "CastTerms::played"
+    },
+    {
+      "published_at": "2025-09-19",
+      "hash": "14757acec79c",
+      "scenario": [
+        "Spinneret and Spiderling attacking with one other creature is one Spider"
       ]
     }
   ],

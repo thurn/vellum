@@ -1866,6 +1866,11 @@ recordings do not show them.
   and nothing appears on the table; Gideon's emblem shows only in the creatures'
   raised power and toughness (0VsYGs88NXA 57:06.5, UrGalw_f35w 29:49.5,
   SN9QFe2kM4Y 1:06:00.5).
+- **An exchange of life totals.** "You may exchange life totals" asks "Exchange
+  life totals with your opponent?" over both totals, with Take Action and
+  Decline, as other optional effects do. Nothing is asked when the totals are
+  equal or can't be exchanged. Both totals change at the same time with the
+  motion any life change has, and cards drawn for the life lost follow it.
 - **An exile cost counted by card types.** A cost that exiles any number of
   cards from a graveyard with a number of card types among them, as Nethergoyf's
   escape, opens the graveyard chooser that Uro's escape opens, titled "Choose
@@ -1933,6 +1938,10 @@ recordings do not show them.
 - **Bolster.** Bolster puts its counters on the creature with the least
   toughness; a tie is the existing pick prompt, and the counters show in the
   counter badge. No recording shows bolster.
+- **Both players revealing a card for one effect.** When one effect has both
+  players each reveal the top card of their library, each library shows its card
+  face up on its owner's side, and both cards join Revealed Cards together, the
+  viewer's own included. Any life lost for them follows.
 - **Cards a look returns.** Cards a look puts back into a library fly straight
   to it. The opponent's look at the top of their library that is not a scry
   lifts nothing: while they choose, their library lies as it was; each card it
@@ -2124,6 +2133,9 @@ recordings do not show them.
   stack. Whether the land could still be played is unknown (by-lzl, by-9fb).
   Arena shows no chooser before these cycles (RwKoGGUmw2k 19:23.5, WQiYBv23buw
   45:29.5).
+- **Damage dealt to a creature instead of its controller.** Damage that would be
+  dealt to a player and is dealt to a creature instead flies or strikes at that
+  creature from the start. It never goes to the player first.
 - **Day and night.** Once a card makes it day or night, a single game-wide badge
   reading "Day" or "Night" stands at the end of the viewer's designation badges'
   row. No recording shows day or night in gameplay.
