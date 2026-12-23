@@ -183,6 +183,13 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::ColorsSpent) => Capability::ColorsSpent.bit(),
         Node::Amount(Amount::ManaSpent(Objects::This))
         | Node::Condition(Condition::SpentMana(_)) => Capability::ManaSpent.bit(),
+        // Read of a spell countered in response: the kernel keeps what was spent on it as
+        // it leaves the stack (see CR 608.2h).
+        Node::Amount(Amount::ManaSpent(Objects::TriggeredOn)) => {
+            Capability::ManaSpent.bit()
+                | Capability::ManaSpentOnAnySpell.bit()
+                | Capability::ReadsDepartedTriggeringSpell.bit()
+        }
         Node::Amount(Amount::ManaSpent(_)) => {
             Capability::ManaSpent.bit() | Capability::ManaSpentOnAnySpell.bit()
         }

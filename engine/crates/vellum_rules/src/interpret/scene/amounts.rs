@@ -183,6 +183,12 @@ impl<L: Layout> Scene<'_, L> {
                 |scene, slot| scene.s.devoured_of(slot).to_i64(),
                 |_| 0,
             ),
+            // See CR 608.2h: "if it’s no longer in that zone ... the effect uses the
+            // object’s last known information." What was spent on a spell countered before
+            // Prompto Argentum's trigger resolves is read from the row kept as it left.
+            Amount::ManaSpent(Objects::TriggeredOn) if self.triggered_on().is_none() => {
+                self.departed_triggered_on_mana_spent()
+            }
             Amount::ManaSpent(objects) => self.total(
                 objects,
                 |scene, slot| i64::from(scene.s.mana_spent(slot)),
@@ -443,6 +449,16 @@ impl<L: Layout> Scene<'_, L> {
         self.s
             .last_known(object)
             .map_or(0, |row| color_count(row.derived.colors))
+    }
+
+    /// The mana spent to cast the spell the ability triggered on, which has left the stack,
+    /// from the row kept as it left; zero with no such row.
+    #[cold]
+    #[inline(never)]
+    fn departed_triggered_on_mana_spent(&self) -> i64 {
+        (self.subject.info.object)
+            .and_then(|object| self.s.departed_spell(object))
+            .map_or(0, |spell| spell.mana_spent.to_i64())
     }
 
     /// Whether this is a station ability whose cost tapped a creature that stations with its

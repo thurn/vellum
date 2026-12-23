@@ -162,7 +162,8 @@ vellum_card::bit_kinds! {
         UsesPermanentToCast = 28,
         /// A card can be cast from its owner's library while they search it.
         CastWhileSearching = 29,
-        /// A cast trigger reads the card types of the spell that caused it to trigger.
+        /// A cast trigger reads the card types, colors or mana spent of the spell that caused
+        /// it to trigger.
         ReadsDepartedTriggeringSpell = 30,
         /// A card has banding or "bands with other", so combat can declare attacking bands and
         /// change who assigns damage.

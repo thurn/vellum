@@ -6,6 +6,17 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **The mana spent on a countered spell read as 0.** A cast trigger that asks
+  how much mana was spent on the spell, resolving after that spell was
+  countered, read nothing, because `Amount::ManaSpent(Objects::TriggeredOn)`
+  totaled only objects still current. The mana spent is last known information
+  (CR 608.2h). The row kept for a departed spell (`DepartedSpell` in
+  `vellum_kernel/src/last_known.rs`) now holds it. Guard: "The mana spent on a
+  countered spell still makes Prompto's Treasure" in
+  `vellum_cards/src/library/references.rs`, played by XMage and Forge too. No
+  type yet forces each amount read of the triggering spell to say what it reads
+  once the spell has left.
+
 - **A ward trigger on the stack showed the text of another ability.** Targeting
   Sunset Saboteur put its ward trigger on the stack with the words of its attack
   trigger. The session and the client find an ability's printed words by

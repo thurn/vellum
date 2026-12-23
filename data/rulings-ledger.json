@@ -12618,6 +12618,15 @@
       "untestable": "It needs a copy of a spell on the stack, and no scenario copies Prismatic Ending."
     }
   ],
+  "Prompto Argentum": [
+    {
+      "published_at": "2025-06-06",
+      "hash": "db2ee9ccb5fd",
+      "scenario": [
+        "The mana spent on a countered spell still makes Prompto's Treasure"
+      ]
+    }
+  ],
   "Propaganda": [
     {
       "published_at": "2004-10-04",

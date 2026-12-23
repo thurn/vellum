@@ -154,6 +154,7 @@ impl<L: Layout> Relayout for DepartedSpell<L> {
             copiable: self.copiable.relayout(),
             types: self.types,
             colors: self.colors,
+            mana_spent: number(self.mana_spent),
             modes: self.modes,
             damage_shares: self.damage_shares.relayout(),
         }

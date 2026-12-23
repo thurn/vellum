@@ -3,12 +3,13 @@
 //! ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)), an Aura's own card in
 //! the graveyard ([CR 400.7f](https://yawgatog.com/resources/magic-rules/#R4007f)), and the
 //! permanent whose effect gave an object the ability
-//! ([CR 201.5a](https://yawgatog.com/resources/magic-rules/#R2015a)).
+//! ([CR 201.5a](https://yawgatog.com/resources/magic-rules/#R2015a)), and the mana spent on a
+//! spell that has left the stack.
 
 use vellum_card::Zone;
 use vellum_engine::DecisionKind;
 use vellum_scenario::{P0, P1, Scenario};
-use vellum_scenario_types::{Action, ME, Resolve, THEM};
+use vellum_scenario_types::{Action, ME, Resolve, THEM, stack};
 
 use crate::{names, props};
 
@@ -21,6 +22,44 @@ const WATCHWOLF: &str = props::GREEN_WHITE_CREATURE.card;
 const BOUNCE: &str = props::REMOVAL.card;
 const BOLT: &str = names::LIGHTNING_BOLT;
 const ALLY: &str = "Ally Token";
+const PROMPTO: &str = names::PROMPTO_ARGENTUM;
+const CONCENTRATE: &str = names::CONCENTRATE;
+const COUNTER: &str = names::COUNTERSPELL;
+const TREASURE: &str = "Treasure Token";
+const BIRDS: &str = names::BIRDS_OF_PARADISE;
+
+/// "If at least four mana was spent to cast it" is asked again as the ability resolves (see CR
+/// 603.4), of a spell countered in response: the mana spent is its last known information (see
+/// CR 608.2h).
+const SPELL_COUNTERED: &[Scenario] =
+    &[
+        Scenario::new("The mana spent on a countered spell still makes Prompto's Treasure")
+            .interaction(&[CONCENTRATE, BIRDS])
+            .battlefield(
+                P0,
+                &[
+                    PROMPTO,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                    names::ISLAND,
+                ],
+            )
+            // XMage's harness replays the counter's own taps only for a player with a source of any
+            // color; left to choose them beside a Treasure, it cannot play this.
+            .battlefield(P1, &[names::ISLAND, names::ISLAND, BIRDS])
+            .hand(P0, &[CONCENTRATE])
+            .hand(P1, &[COUNTER])
+            .actions(&[
+                ME.casts(CONCENTRATE),
+                stack(2),
+                THEM.casts(COUNTER),
+                ME.controls(TREASURE, 0),
+                Resolve,
+                ME.has(Zone::Graveyard, CONCENTRATE, 1),
+                ME.controls(TREASURE, 1),
+            ]),
+    ];
 
 /// "Sacrifice this Aura: Exile enchanted creature."
 const SACRIFICED: &[Scenario] = &[
@@ -220,4 +259,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (DESTINY, ITS_CARD),
     (BOOMERANG, GRANTER),
     (BALLAD, DESTROYED),
+    (PROMPTO, SPELL_COUNTERED),
 ];

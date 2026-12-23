@@ -28,7 +28,7 @@ use crate::bitboard::Bitboard;
 use crate::counters::KnownCounters;
 use crate::fixed::Full;
 use crate::invariants::{Violation, check};
-use crate::layout::{Layout, Queue, Small};
+use crate::layout::{Layout, Number, Queue, Small};
 use crate::object::{Derived, ObjectRef};
 use crate::query::Copiable;
 use crate::reference::{Permanent, Spell};
@@ -202,6 +202,9 @@ pub struct DepartedSpell<L: Layout = Small> {
     /// The spell's colors, including continuous effects, if a cast trigger can read them, as
     /// Ancient Cornucopia's "for each of that spell's colors".
     pub colors: vellum_card::Colors,
+    /// The mana spent to cast the spell ([`crate::Memo::ManaSpent`]), if a cast trigger can
+    /// read it, as Prompto Argentum's "if at least four mana was spent to cast it".
+    pub mana_spent: L::Count,
     /// The modes announced as the spell was cast (see CR 707.10).
     pub modes: vellum_card::ModePicks,
     /// The shares announced as the spell was cast (see CR 707.10).
@@ -217,6 +220,9 @@ impl<L: Layout> std::hash::Hash for DepartedSpell<L> {
         // it did before they were kept.
         if !self.colors.is_empty() {
             self.colors.hash(h);
+        }
+        if self.mana_spent != L::Count::default() {
+            self.mana_spent.hash(h);
         }
         self.modes.hash(h);
         if !self.damage_shares.is_empty() {
@@ -468,6 +474,12 @@ impl<L: Layout> State<L> {
                 self.colors(t, spell.slot())
             } else {
                 vellum_card::Colors::NONE
+            },
+            mana_spent: if triggering {
+                L::Count::try_from_u64(u64::from(self.mana_spent(spell.slot())))
+                    .ok_or(Full::here())?
+            } else {
+                L::Count::default()
             },
         };
         self.departed_spells.push(row)
