@@ -95,51 +95,17 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
             },
         );
     }
-    // "During your turn", dropped, and waterbending for the mana value, for nothing instead.
-    if terms.during_your_turn {
+    for (name, terms) in other_terms(terms) {
         add(
             Kind::FreeCast,
-            "on any turn".to_owned(),
+            name.to_owned(),
             Effect::PermitCast {
                 player,
                 cards,
                 duration,
-                terms: CastTerms {
-                    during_your_turn: false,
-                    ..terms
-                },
+                terms,
             },
         );
-    }
-    if terms.waterbends_mana_value {
-        for (name, changed) in [
-            (
-                "for nothing instead",
-                CastTerms {
-                    waterbends_mana_value: false,
-                    free: true,
-                    ..terms
-                },
-            ),
-            (
-                "for its mana cost",
-                CastTerms {
-                    waterbends_mana_value: false,
-                    ..terms
-                },
-            ),
-        ] {
-            add(
-                Kind::FreeCast,
-                name.to_owned(),
-                Effect::PermitCast {
-                    player,
-                    cards,
-                    duration,
-                    terms: changed,
-                },
-            );
-        }
     }
     if duration == Duration::EndOfYourNextTurn {
         for other in [Duration::EndOfTurn, Duration::UntilYourNextEndStep] {
@@ -150,6 +116,31 @@ pub(super) fn permit_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Ef
             );
         }
     }
+}
+
+/// "During your turn", dropped, and waterbending for the mana value replaced by a free cast and
+/// by the mana cost.
+fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
+    let mut out = Vec::new();
+    if terms.during_your_turn {
+        let during_your_turn = false;
+        out.push((
+            "on any turn",
+            CastTerms {
+                during_your_turn,
+                ..terms
+            },
+        ));
+    }
+    if terms.waterbends_mana_value {
+        let cost = CastTerms {
+            waterbends_mana_value: false,
+            ..terms
+        };
+        out.push(("for nothing instead", cost.free()));
+        out.push(("for its mana cost", cost));
+    }
+    out
 }
 
 /// A free cast becomes one that pays, and one that pays a free one. An offer that casts face
