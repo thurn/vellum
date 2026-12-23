@@ -268,14 +268,6 @@
       "owner"
     ]
   },
-  "Stormchaser's Talent": {
-    "reason": "wording",
-    "note": "The renderer names the Class where Oracle refers to it as this Class; both identify the source of the enters trigger.",
-    "missing": [
-      "class"
-    ],
-    "extra": []
-  },
   "Tamiyo, Inquisitive Student // Tamiyo, Seasoned Scholar": {
     "reason": "wording",
     "note": "To investigate is to create a Clue token, which the renderer says instead.",
@@ -521,13 +513,6 @@
       "during"
     ],
     "extra": []
-  },
-  "Invasion Submersible": {
-    "reason": "wording",
-    "note": "Oracle says the Vehicle \"becomes an artifact creature. Put three +1/+1 counters on it\"; the renderer adds \"in addition to its other types\" (it keeps being a Vehicle) and names ~ for \"it\". Same instructions.",
-    "diff": [
-      "Invasion Submersible: exhaust — waterbend {3} : ~ becomes an artifact creature {+in addition to its other types+} . put three +1/+1 counters on [-it-] {+~+} ."
-    ]
   },
   "Otter-Penguin": {
     "reason": "wording",
@@ -1284,6 +1269,71 @@
     "extra": [
       "may",
       "you"
+    ]
+  },
+  "Consumed by Greed": {
+    "reason": "wording",
+    "note": "\"That player controls of their choice\" is \"they control\": the targeted opponent sacrifices and chooses among the creatures tied for the greatest power among theirs.",
+    "missing": [],
+    "extra": [
+      "choice",
+      "player"
+    ]
+  },
+  "Early Winter": {
+    "reason": "wording",
+    "note": "The opponent chooses an enchantment they control and it is exiled, which is what \"exiles an enchantment they control\" does.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Flamecache Gecko": {
+    "reason": "wording",
+    "note": "Adding {B} and then {R} in one resolution, with no chance to act between them, leaves the same mana as adding {B}{R}.",
+    "missing": [],
+    "extra": [],
+    "order": "add -> add, add"
+  },
+  "Kastral, the Windcrested": {
+    "reason": "wording",
+    "note": "Cards from your own hand or graveyard enter under your control anyway, so \"under your control\" adds nothing.",
+    "missing": [],
+    "extra": [
+      "control"
+    ]
+  },
+  "Scavenger's Talent": {
+    "reason": "wording",
+    "note": "A card from your own graveyard enters under your control anyway, so \"under your control\" adds nothing.",
+    "missing": [],
+    "extra": [
+      "control"
+    ]
+  },
+  "Starfall Invocation": {
+    "reason": "wording",
+    "note": "A card is only put into its owner's graveyard, so a creature card you own put into a graveyard this way is one put into your graveyard this way.",
+    "missing": [],
+    "extra": [
+      "own",
+      "you"
+    ]
+  },
+  "Thought-Stalker Warlock": {
+    "reason": "wording",
+    "note": "\"That player\" is the targeted opponent the card calls \"they\": they reveal and discard the card you choose, or else discard a card.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
+  },
+  "Valley Flamecaller": {
+    "reason": "wording",
+    "note": "The \"source you control\" is the Lizard, Mouse, Otter or Raccoon you control, and \"to that permanent or player\" names the recipient the card already names.",
+    "missing": [],
+    "extra": [
+      "source"
     ]
   }
 }

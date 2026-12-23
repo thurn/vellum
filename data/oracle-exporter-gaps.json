@@ -2195,5 +2195,83 @@
     "card": "Sorceress's Schemes",
     "scenario": "Sorceress's Schemes returns an exiled card with flashback you own",
     "gap": "XMage's test player does not take an exiled card from the target queue for this target, so the exporter's addTarget is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Bandit's Talent",
+    "scenario": "generated 2: cast from hand",
+    "gap": "XMage asks the opponent whether to discard a nonland card instead of two cards in a way the exporter's answer does not match, so XMage keeps one card more."
+  },
+  {
+    "oracle": "forge",
+    "card": "Consumed by Greed",
+    "scenario": "Consumed by Greed with a gift takes one of the strongest creatures and returns a card",
+    "gap": "The Forge script's game ends before the gift spell's targets are chosen."
+  },
+  {
+    "oracle": "forge",
+    "card": "Into the Flood Maw",
+    "scenario": "Into the Flood Maw promised returns an artifact and gives a tapped Fish",
+    "gap": "Forge chooses the target before the script has promised the gift, so it offers no noncreature permanent."
+  },
+  {
+    "oracle": "forge",
+    "card": "Long River's Pull",
+    "scenario": "generated 3: cast with options 1 in response to Oust from hand",
+    "gap": "Forge chooses the target before the script has promised the gift, so it offers no noncreature spell."
+  },
+  {
+    "oracle": "forge",
+    "card": "Manifold Mouse",
+    "scenario": "generated 13: cast from hand with filter partners",
+    "gap": "The Forge script has nothing on the stack where the scenario resolves the beginning of combat trigger."
+  },
+  {
+    "oracle": "forge",
+    "card": "Manifold Mouse",
+    "scenario": "generated 5: to BeginningOfCombat of turn 4 on the battlefield",
+    "gap": "The Forge script has nothing on the stack where the scenario resolves the beginning of combat trigger."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Muerra, Trash Tactician",
+    "scenario": "generated 45: expend mana on spells on the battlefield",
+    "gap": "XMage asks a color for the mana of the first main phase trigger in a way the exporter gives no answer to."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ruthless Negotiation",
+    "scenario": "generated 10: cast graveyard option 0 from the graveyard",
+    "gap": "XMage asks a target while the spell is cast for its flashback cost that the exporter does not answer."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scavenger's Talent",
+    "scenario": "Scavenger's Talent sacrifices three others and returns a creature card",
+    "gap": "The Forge script gives no answer to the choice of the three permanents to sacrifice."
+  },
+  {
+    "oracle": "forge",
+    "card": "Scavenger's Talent",
+    "scenario": "a Talent sacrificed with other permanents triggers for each of them",
+    "gap": "The Forge script cannot name which of two Talents to level, and Forge offers no Level 2 ability."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wear Down",
+    "scenario": "generated 5: cast with options 1 from hand with regeneration shields",
+    "gap": "Forge does not finish: it loops while collecting the legal attackers."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Whiskervale Forerunner",
+    "scenario": "Whiskervale Forerunner puts a revealed creature onto the battlefield",
+    "gap": "XMage asks for the revealed card and the yes-or-no in an order the exporter's commands do not match."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Whiskervale Forerunner",
+    "scenario": "generated 6: target the source with removal on the battlefield",
+    "gap": "XMage asks for the revealed card and the yes-or-no in an order the exporter's commands do not match."
   }
 ]
