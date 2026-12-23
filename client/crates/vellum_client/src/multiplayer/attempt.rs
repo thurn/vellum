@@ -12,8 +12,10 @@ use std::time::Instant;
 
 use serde_json::{Value, json};
 use vellum_link::{LinkError, Route};
+use vellum_telemetry::Event;
 
-use crate::ffi::library_log::mask::mask;
+use crate::app::telemetry::join_finished;
+use crate::ffi::library_log::{mask::mask, rate_limits};
 
 /// What the player pressed to join.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -103,6 +105,9 @@ pub(super) fn link_dropped(attempt: Option<&str>, error: &LinkError) {
 /// The guest's side of one press of Join.
 pub struct Attempt {
     id: String,
+    kind: Kind,
+    /// [`rate_limits`] at the start.
+    rate_limits: u64,
     started: Instant,
     progress: Mutex<Progress>,
 }
@@ -127,6 +132,8 @@ impl Attempt {
         );
         Self {
             id,
+            kind,
+            rate_limits: rate_limits(),
             started: Instant::now(),
             progress: Mutex::default(),
         }
@@ -166,17 +173,29 @@ impl Attempt {
         );
     }
 
-    /// Records how the attempt ended. Only the first call records anything.
+    /// Records how the attempt ended, in the journal and as `join_finished`. Only the first call records anything.
     pub(super) fn finish(&self, outcome: &str, route: Option<Route>, error: Option<&LinkError>) {
         let mut progress = self.progress();
         if std::mem::replace(&mut progress.finished, true) {
             return;
         }
+        let stage = progress.stage.map(Stage::name);
+        let ms = millis(self.started);
+        join_finished(&Event::JoinFinished {
+            kind: self.kind.name().to_owned(),
+            outcome: outcome.to_owned(),
+            stage: stage.map(str::to_owned),
+            ms,
+            tries: progress.tries,
+            relay: progress.relay,
+            route: route.map(route_name).map(str::to_owned),
+            throttled: rate_limits() > self.rate_limits,
+        });
         let data = json!({
             "attempt": self.id,
             "outcome": outcome,
-            "stage": progress.stage.map(Stage::name),
-            "ms": millis(self.started),
+            "stage": stage,
+            "ms": ms,
             "tries": progress.tries,
             "relay": progress.relay,
             "route": route.map(route_name),

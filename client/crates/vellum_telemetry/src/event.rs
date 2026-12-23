@@ -166,6 +166,29 @@ pub enum Event {
         /// `mouse`, `touch`, `keyboard` or `controller`.
         input_kind: String,
     },
+    /// One press of Join, as the guest's app saw it end: welcomed, failed or cancelled.
+    /// Attempts are rare, so it is sent after the first hour too. An error is told by the
+    /// stage and the outcome only, never by its text.
+    JoinFinished {
+        /// `join`, `rejoin` or `open game`.
+        kind: String,
+        /// `welcomed`, `cancelled`, `bad invite`, `offline`, `no answer`,
+        /// `version mismatch`, `room full` or `game started`.
+        outcome: String,
+        /// The furthest stage reached: `endpoint`, `relay`, `dial`, `stream`, `hello` or
+        /// `welcome`. `None` when none was, as for a bad invite.
+        stage: Option<String>,
+        /// From the press to the end, in milliseconds.
+        ms: u64,
+        /// How many times the host was dialled.
+        tries: u32,
+        /// The guest's home relay, as its index in the app's list of relays.
+        relay: Option<u8>,
+        /// `memory`, `local`, `direct` or `relayed`, once the host was reached.
+        route: Option<String>,
+        /// Whether a relay warned during the attempt that it was rate-limiting this app.
+        throttled: bool,
+    },
     /// Something failed: a save, a resume, an image download, or a stall.
     Error {
         /// What failed.
@@ -229,6 +252,7 @@ impl Event {
             Self::GameFinished { .. } => "game_finished",
             Self::FramesSummary { .. } => "frames_summary",
             Self::PromptAnswered { .. } => "prompt_answered",
+            Self::JoinFinished { .. } => "join_finished",
             Self::Error { .. } => "error",
             Self::UpdateApplied { .. } => "update_applied",
             Self::UpdateFailed { .. } => "update_failed",
@@ -250,7 +274,10 @@ impl Event {
             | Self::UpdateApplied { .. } => 1,
             Self::Error { .. } => 5,
             Self::UpdateFailed { .. } => 8,
-            Self::ConsentAnswered | Self::TierChanged { .. } | Self::PromptAnswered { .. } => 0,
+            Self::ConsentAnswered
+            | Self::TierChanged { .. }
+            | Self::PromptAnswered { .. }
+            | Self::JoinFinished { .. } => 0,
         }
     }
 
@@ -264,6 +291,7 @@ impl Event {
                 | Self::TierChanged { .. }
                 | Self::GameFinished { .. }
                 | Self::FramesSummary { .. }
+                | Self::JoinFinished { .. }
                 | Self::Error { .. }
                 | Self::UpdateApplied { .. }
                 | Self::UpdateFailed { .. }

@@ -1,6 +1,7 @@
 //! What two apps record of a join over a relay on loopback: a join that succeeds, one whose
 //! host does not answer and one from an app that reaches no relay. Every packet of a link
-//! crosses the relay, as between players whose networks block a direct path.
+//! crosses the relay, as between players whose networks block a direct path. Also the
+//! `join_finished` analytics event of the guest's app.
 
 use std::sync::Arc;
 use std::sync::mpsc::{Receiver, channel};
@@ -9,6 +10,7 @@ use std::time::{Duration, Instant};
 use app_client::command::{OpenRoom, Reply, SessionCommand};
 use app_client::{Input, JoinFailure, JoinState};
 use serde_json::Value;
+use vellum_client::app::telemetry::Hooks;
 use vellum_client::multiplayer::connect::{guest_within, open_endpoint};
 use vellum_client::multiplayer::{connect, identity_key_path};
 use vellum_client::session::{Session, Setup};
@@ -19,6 +21,8 @@ use vellum_net::Limits;
 use vellum_session::journal;
 use vellum_shell::{Dirs, Profile};
 use vellum_test_relay::TestRelay;
+
+use super::telemetry::{data_dir, events_named, logs_on, unreachable};
 
 /// Only a hang reaches this.
 const WAIT: Duration = Duration::from_secs(60);
@@ -276,4 +280,76 @@ fn both_apps_record_a_join_and_one_that_nothing_answers() {
         &[alone.public_key(), offline.public_key()],
     ));
     assert_private(&all);
+}
+
+#[test]
+fn each_join_sends_one_analytics_event_only_while_analytics_are_on() {
+    // Joins report to the run that started last in the process.
+    if !super::close::isolated(
+        "multiplayer_log::each_join_sends_one_analytics_event_only_while_analytics_are_on",
+    ) {
+        return;
+    }
+    let data = data_dir("join-finished");
+    let hooks = Hooks::start(data.0.clone(), Some(&logs_on()), unreachable());
+    // Past the first hour of matches, the event is still sent.
+    hooks.telemetry().unwrap().set_match_tenths(600);
+
+    let relay = TestRelay::start();
+    let mut host = App::new(relay.network(), DIAL, JOIN);
+    let reply = host.session.run(SessionCommand::OpenRoom(OpenRoom {
+        format: None,
+        seats: 2,
+        deck: "dimir-hogaak".into(),
+        name: HOST_NAME.into(),
+    }));
+    assert!(matches!(reply, Reply::Done(Ok(()))), "{reply:?}");
+    let invite = host.invite();
+    let mut guest = App::new(relay.network(), Limits::MULTIPLAYER, WAIT);
+    guest.join(&invite);
+    guest.invite();
+
+    let mut mistaken = App::new(relay.network(), DIAL, JOIN);
+    mistaken.join("not an invite");
+    assert_eq!(mistaken.failure(), JoinFailure::BadInvite);
+
+    let key = host.public_key();
+    drop(host);
+    let absent = Invite { relay: 0, key }.link();
+    let mut impatient = App::new(relay.network(), Limits::MULTIPLAYER, WAIT);
+    impatient.join(&absent);
+    let reply = impatient.session.run(SessionCommand::CancelJoin);
+    assert!(matches!(reply, Reply::Done(Ok(()))), "{reply:?}");
+
+    let events = events_named(&hooks, "join_finished");
+    let mut outcomes: Vec<&str> = events
+        .iter()
+        .filter_map(|e| e["outcome"].as_str())
+        .collect();
+    outcomes.sort_unstable();
+    assert_eq!(outcomes, ["bad invite", "cancelled", "welcomed"]);
+    let welcomed = events.iter().find(|e| e["outcome"] == "welcomed").unwrap();
+    assert_eq!(welcomed["kind"], "join");
+    assert_eq!(welcomed["stage"], "welcome");
+    assert_eq!(welcomed["tries"], 1);
+    assert_eq!(welcomed["relay"], 0);
+    assert_eq!(welcomed["route"], "relayed");
+    assert_eq!(welcomed["throttled"], false);
+    assert!(welcomed["ms"].is_u64(), "{welcomed:?}");
+    // No error text, and nothing that names a player, a key or a machine.
+    let sent = serde_json::to_string(&events).unwrap();
+    assert!(events.iter().all(|e| !e.contains_key("error")), "{sent}");
+    let mut private = secrets(&invite, &[key, guest.public_key()]);
+    private.push("not an invite".to_owned());
+    for secret in private {
+        assert!(!sent.contains(&secret), "{secret} in {sent}");
+    }
+
+    let off = data_dir("join-finished-off");
+    let hooks = Hooks::start(off.0.clone(), Some(&Default::default()), unreachable());
+    let mut silent = App::new(relay.network(), DIAL, JOIN);
+    silent.join("not an invite");
+    assert_eq!(silent.failure(), JoinFailure::BadInvite);
+    hooks.flush();
+    assert!(!off.0.join("telemetry").exists());
 }
