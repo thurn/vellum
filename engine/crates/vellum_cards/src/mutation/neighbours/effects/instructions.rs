@@ -750,11 +750,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             // Every kind doubled, against +1/+1 counters alone.
             if kind.is_none() {
                 let kind = Some(vellum_card::CounterKind::PlusOne);
-                add(
-                    Kind::PlacedCounter,
-                    "+1/+1 counters alone".to_owned(),
-                    Effect::DoubleCounters { objects, kind },
-                );
+                let name = "+1/+1 counters alone".to_owned();
+                add(Kind::PlacedCounter, name, Effect::DoubleCounters { objects, kind });
             }
             objects_of(objects, |objects| Effect::DoubleCounters { objects, kind }, &mut add);
         }
