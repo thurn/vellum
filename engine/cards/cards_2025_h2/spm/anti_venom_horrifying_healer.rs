@@ -7,6 +7,7 @@
 //! If damage would be dealt to Anti-Venom, prevent that damage and put that many +1/+1 counters on
 //! him.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
