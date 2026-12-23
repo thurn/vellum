@@ -6,6 +6,16 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **A restricted target was checked against the wrong thing once things moved.**
+  With three or more players, Omega still tapped a permanent that had passed to
+  another opponent, because "that opponent" was not recorded when the target was
+  chosen (CR 608.2b). A copy of Qutrub Forayer's trigger could not move both
+  targets to another graveyard, because the first new target had to share a
+  graveyard with the second old one (CR 707.10c). `Target::for_opponent` now
+  records the opponent, and only targets already changed bind a later one
+  (`casting/targets/restricted.rs`). Guard: a scenario for each case in
+  `vellum_cards/src/library/targets_and_piles.rs`.
+
 - **The mana spent on a countered spell read as 0.** A cast trigger that asks
   how much mana was spent on the spell, resolving after that spell was
   countered, read nothing, because `Amount::ManaSpent(Objects::TriggeredOn)`

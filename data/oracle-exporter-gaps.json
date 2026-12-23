@@ -1,5 +1,11 @@
 [
   {
+    "oracle": "forge",
+    "card": "Qutrub Forayer",
+    "scenario": "A copy of Qutrub Forayer's trigger takes two cards of another graveyard",
+    "gap": "Forge asks for each new target of the copy in turn and offers only cards in the graveyard of the other target as it still is, so the script cannot move both to another graveyard."
+  },
+  {
     "oracle": "xmage",
     "card": "Grafdigger's Cage",
     "scenario": "Grafdigger's Cage puts both manifest dread cards into the graveyard",
@@ -10,6 +16,12 @@
     "card": "Mister Negative",
     "scenario": "No exchange happens when the player with less life can't gain life",
     "gap": "XMage asks whether to exchange life totals even when the exchange can't happen. The exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Omega, Heartless Evolution",
+    "scenario": "Omega leaves alone a permanent that has moved to another opponent",
+    "gap": "XMage asks for the value of Dominate's X. Vellum fills it in from the chosen target without asking, so the exporter has no answer to this extra choice."
   },
   {
     "oracle": "xmage",
@@ -28,6 +40,12 @@
     "card": "Paradox Haze",
     "scenario": "two Auras give one player three upkeeps",
     "gap": "XMage test commands address a step by turn and step name, so the exporter cannot place priority and stack assertions in its second and third occurrences."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Qutrub Forayer",
+    "scenario": "A copy of Qutrub Forayer's trigger takes two cards of another graveyard",
+    "gap": "XMage asks for each new target of the copy in turn and offers only cards in the graveyard of the other target as it still is, so the script cannot move both to another graveyard."
   },
   {
     "oracle": "xmage",
@@ -2024,24 +2042,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Retrieve the Esper",
-    "scenario": "generated 2: cast with options 1 from the graveyard",
-    "gap": "The script cannot cast a card for its own flashback cost in XMage, so no Robot Warrior token is created there."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Spider-Woman, Stunning Savior",
-    "scenario": "generated 3: return a creature from exile on the battlefield",
-    "gap": "XMage puts the starting permanents onto the battlefield as if they entered, so the opponent's Geist of the Moors enters tapped under Spider-Woman. The exporter does not untap it, and Vellum starts it untapped."
-  },
-  {
-    "oracle": "xmage",
-    "card": "Sorceress's Schemes",
-    "scenario": "Sorceress's Schemes returns an exiled card with flashback you own",
-    "gap": "XMage's test player does not take an exiled card from the target queue for this target, so the exporter's addTarget is left unused."
-  },
-  {
-    "oracle": "xmage",
     "card": "Ambrosia Whiteheart",
     "scenario": "generated 11: cast from hand with filter partners",
     "gap": "XMage asks which permanent to return as a choice of up to one while the enters ability resolves. The exporter's answer to this optional choice does not match what XMage asks for."
@@ -2135,5 +2135,23 @@
     "card": "Steelswarm Operator",
     "scenario": "generated 3: spend restricted Blue mana on the battlefield",
     "gap": "The scenario stops with Silver Raven's scry on the stack. XMage resolves it anyway and asks which card to scry, and the exporter has no answer."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Retrieve the Esper",
+    "scenario": "generated 2: cast with options 1 from the graveyard",
+    "gap": "The script cannot cast a card for its own flashback cost in XMage, so no Robot Warrior token is created there."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Spider-Woman, Stunning Savior",
+    "scenario": "generated 3: return a creature from exile on the battlefield",
+    "gap": "XMage puts the starting permanents onto the battlefield as if they entered, so the opponent's Geist of the Moors enters tapped under Spider-Woman. The exporter does not untap it, and Vellum starts it untapped."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Sorceress's Schemes",
+    "scenario": "Sorceress's Schemes returns an exiled card with flashback you own",
+    "gap": "XMage's test player does not take an exiled card from the target queue for this target, so the exporter's addTarget is left unused."
   }
 ]

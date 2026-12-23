@@ -24,6 +24,26 @@ use crate::replacement::event::Sink;
 use crate::state::{CastStep, Casting, State, Target};
 use crate::table::GameTable;
 
+/// Records on `target`, the permanent at `slot`, the opponent it is chosen for, where its
+/// spec is "for each opponent, ... that opponent controls" (see CR 601.2c). With one opponent
+/// there is nothing to tell apart.
+fn for_each_opponent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    target: Target<L>,
+    slot: L::Slot,
+) -> Target<L> {
+    let entry = top(s);
+    if s.opponents_of(entry.controller()).count() > 1
+        && target_spec(s, t, entry, c.spec).is_some_and(|spec| spec.per_opponent)
+    {
+        target.for_opponent(s.controller(slot))
+    } else {
+        target
+    }
+}
+
 /// The open question of the machine.
 pub(crate) fn decision<L: Layout>(
     s: &State<L>,
@@ -185,7 +205,7 @@ pub(crate) fn perform<L: Layout>(
                 (Some(Opt::Object(slot)), _) | (_, Some(slot)) => {
                     let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
                     let slot = crate::objects::copy::peel_spell_copy(s, t, sink, slot)?;
-                    Target::object(c.spec, s.object_ref(slot))
+                    for_each_opponent(s, t, &c, Target::object(c.spec, s.object_ref(slot)), slot)
                 }
                 _ => unreachable!("a target"),
             };
