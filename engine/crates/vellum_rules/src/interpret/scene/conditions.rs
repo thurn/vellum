@@ -147,9 +147,8 @@ impl<L: Layout> Scene<'_, L> {
                 if let Some(spell) =
                     (self.subject.info.object).and_then(|object| self.s.departed_spell(object)) =>
             {
-                (spell.copiable.face(self.t).subtypes)
-                    .read(&self.words())
-                    .contains(word.read(&self.words()))
+                (spell.copiable.excepted_subtypes(self.t))
+                    .contains(self.t.subtypes(), word.read(&self.words()))
             }
             Condition::Is(names, filter) => {
                 // Except for its damage history, what a target was is not kept (`Known` holds
