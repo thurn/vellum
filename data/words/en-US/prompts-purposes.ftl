@@ -263,7 +263,7 @@ prompt-card-type =
 prompt-parity =
     .title = Choose Odd or Even
     .unnamed = Choose odd or even.
-# `$parity` is "Odd" or "Even"; `$yours` and `$theirs` count creatures.
+# Composed: as the question above. `$parity` is "Odd" or "Even"; `$yours` and `$theirs` count creatures.
 prompt-parity-option = { $parity }: { $yours } of yours, { $theirs } of theirs
 
 # Arena: xc8o0M3H124 8:47.0 (Pithing Needle), 4NAmeM3Eoj4 17:27.0 (Disruptor Flute). A
