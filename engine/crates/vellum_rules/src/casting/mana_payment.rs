@@ -130,8 +130,9 @@ impl<L: Layout> PermanentCost<L> {
         if mana.is_zero() {
             return Ok(true);
         }
+        let mut as_paid = mana;
         if !self
-            .plans(s, t, &mut Sink::off(), mana, exclude, true, paying)?
+            .plans(s, t, &mut Sink::off(), &mut as_paid, exclude, true, paying)?
             .is_empty()
         {
             return Ok(true);
@@ -166,6 +167,23 @@ impl<L: Layout> PermanentCost<L> {
 
     #[allow(clippy::too_many_arguments)]
     fn plans(
+        &self,
+        s: &State<L>,
+        t: &GameTable,
+        sink: &mut Sink<L>,
+        cost: &mut PaymentCost<L>,
+        exclude: Bitboard<L::Slot>,
+        greedy: bool,
+        paying: Paying<L>,
+    ) -> Result<Plans<L>, Full> {
+        mana::plans_matching(s, t, self.player, cost, exclude, paying, |cost| {
+            self.plans_for(s, t, sink, cost, exclude, greedy, paying)
+        })
+    }
+
+    /// [`Self::plans`] for one cost without monocolored hybrid symbols.
+    #[allow(clippy::too_many_arguments)]
+    fn plans_for(
         &self,
         s: &State<L>,
         t: &GameTable,
@@ -256,19 +274,13 @@ pub(super) fn plans<L: Layout>(
         return payment.plans(s, t, sink, cost, greedy);
     }
     let exclude = spent_by_entry(s, t, entry);
-    match PermanentCost::of_entry(t, entry, c.cost_choice()) {
-        Some(other) => other.plans(s, t, sink, *cost, exclude, greedy, paying),
-        None => mana::plans(
-            s,
-            t,
-            sink,
-            entry.controller(),
-            *cost,
-            exclude,
-            greedy,
-            paying,
-        ),
+    if let Some(other) = PermanentCost::of_entry(t, entry, c.cost_choice()) {
+        return other.plans(s, t, sink, cost, exclude, greedy, paying);
     }
+    let player = entry.controller();
+    mana::plans_matching(s, t, player, cost, exclude, paying, |cost| {
+        mana::plans(s, t, sink, player, cost, exclude, greedy, paying)
+    })
 }
 
 /// Offers the next choices of a manual mana payment.

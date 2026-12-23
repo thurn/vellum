@@ -229,12 +229,13 @@ fn begin_payment<L: Layout>(
     }
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
-        let plans = plans(s, t, sink, player, remaining, greedy)?;
+        let mut as_paid = remaining;
+        let plans = plans(s, t, sink, player, &mut as_paid, greedy)?;
         debug_assert!(!plans.is_empty(), "a cost offered is payable");
         if let Some(plan) = plans.only()
             && !crate::turn::stops::asks_payment(s, player)
         {
-            pay_plan(s, t, sink, player, remaining, plan)?;
+            pay_plan(s, t, sink, player, as_paid, plan)?;
             return pay_other_parts(s, t, sink, permanent, cost, 0);
         }
     }
@@ -313,7 +314,7 @@ pub(crate) fn special_action_payment<L: Layout, N: UnsignedNumber>(
             )?),
         )
     } else {
-        let plans = plans(s, t, sink, player, remaining, false)?;
+        let plans = plans(s, t, sink, player, &mut { remaining }, false)?;
         let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
         for i in 0..plans.len() {
             list.push(Opt::Plan(index::<L>(i)))?;
@@ -400,25 +401,20 @@ pub(crate) fn perform<L: Layout>(
     }
 }
 
-/// The payment plans for the special action's mana cost, `remaining`.
+/// The payment plans for the special action's mana cost, `remaining`, which is set to the cost
+/// they pay where it has monocolored hybrid symbols (`mana::plans_matching`).
 pub(crate) fn plans<L: Layout, N: UnsignedNumber>(
     s: &State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
     player: Seat,
-    remaining: ManaCost<N>,
+    remaining: &mut ManaCost<N>,
     greedy: bool,
 ) -> Result<mana::Plans<L>, Full> {
-    mana::plans(
-        s,
-        t,
-        sink,
-        player,
-        remaining,
-        Bitboard::EMPTY,
-        greedy,
-        mana::Paying::NOTHING,
-    )
+    let (none, paying) = (Bitboard::EMPTY, mana::Paying::NOTHING);
+    mana::plans_matching(s, t, player, remaining, none, paying, |cost| {
+        mana::plans(s, t, sink, player, cost, none, greedy, paying)
+    })
 }
 
 pub(crate) fn pay_plan<L: Layout, N: UnsignedNumber>(
@@ -456,11 +452,11 @@ pub(crate) fn pay_mana<L: Layout, N: UnsignedNumber>(
     t: &GameTable,
     sink: &mut Sink<L>,
     player: Seat,
-    remaining: ManaCost<N>,
+    mut remaining: ManaCost<N>,
     option: Opt<L>,
 ) -> Result<ManaCost<N>, Full> {
     Ok(if let Opt::Plan(i) = option {
-        let plans = plans(s, t, sink, player, remaining, false)?;
+        let plans = plans(s, t, sink, player, &mut remaining, false)?;
         pay_plan(
             s,
             t,

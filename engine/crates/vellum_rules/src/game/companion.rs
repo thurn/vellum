@@ -149,7 +149,7 @@ pub(crate) fn begin<L: Layout>(
     s.give_priority(player);
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
-        let plans = face_down::plans(s, t, sink, player, COST, greedy)?;
+        let plans = face_down::plans(s, t, sink, player, &mut { COST }, greedy)?;
         debug_assert!(!plans.is_empty(), "the action is offered only when payable");
         if let Some(plan) = plans.only()
             && !crate::turn::stops::asks_payment(s, player)

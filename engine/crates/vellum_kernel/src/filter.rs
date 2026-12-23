@@ -332,8 +332,8 @@ fn matches_printed(
     let mana_value = || {
         front
             .cost
-            .total(u64::from(x_paid))
-            .saturating_add(back.map_or(0, |f| f.cost.total(0)))
+            .mana_value_with_x(u64::from(x_paid))
+            .saturating_add(back.map_or(0, |f| f.cost.mana_value_with_x(0)))
     };
     let printed_colors = || {
         let combined = front.colors.union(back.map_or(Colors::NONE, |f| f.colors));

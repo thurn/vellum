@@ -12,14 +12,15 @@
 //! [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Face, SpecIx, TargetSpec, Words};
+use crate::card::{Ability, Face, ManaCost, SpecIx, TargetSpec, Words};
 use crate::continuous::spell_cost::{target_raise, targets_only_raise};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::state::{CastStep, Casting, ObjectRef, StackEntry, StackItem, State, TARGETS, Target};
 use crate::table::{Capability, GameTable};
-use vellum_kernel::UnsignedNumber as _;
+use vellum_card::mana::{HybridCounts as _, SymbolCount};
+use vellum_kernel::UnsignedNumber;
 
 use super::{Itself, TargetSet, candidates_through, paid, printed_on};
 
@@ -91,9 +92,7 @@ pub(super) fn affordable<L: Layout>(
         if delta <= 0 && only_raise {
             return Ok(true);
         }
-        let mut raised = cost;
-        raised.generic = add(raised.generic, delta);
-        payability.covers(s, t, c, entry, raised)
+        payability.covers(s, t, c, entry, raised(cost, delta))
     };
     let mut with: L::Queue<Target<L>, TARGETS> = entry.targets.clone();
     let mut pays = |target: Target<L>| -> Result<bool, Full> {
@@ -190,8 +189,7 @@ fn affordable_equip<L: Layout>(
     let payability = super::super::costs::Payability::of(s, t, entry);
     let mut objects = Bitboard::EMPTY;
     for slot in set.objects.sorted(|slot| slot) {
-        let mut lowered = cost;
-        lowered.generic = add(lowered.generic, -i64::from(less(slot)));
+        let lowered = raised(cost, -i64::from(less(slot)));
         if payability.covers(s, t, c, entry, lowered)? {
             objects.insert(slot);
         }
@@ -406,11 +404,25 @@ fn has_payable_completion<L: Layout>(
     Ok(false)
 }
 
+/// `cost`, a total cost, with `raise` generic mana more, or less where it is negative.
+pub(in crate::casting) fn raised<N: UnsignedNumber, S: SymbolCount>(
+    mut cost: ManaCost<N, S>,
+    mut raise: i64,
+) -> ManaCost<N, S> {
+    if cost.hybrid.has_monocolored() {
+        if raise < 0 {
+            return crate::mana::paying_generic(cost, raise.unsigned_abs());
+        }
+        let (symbols, rest) = cost.hybrid.monocolored().raised(raise.unsigned_abs());
+        cost.hybrid = cost.hybrid.with_monocolored(symbols);
+        raise = i64::try_from(rest).unwrap_or(i64::MAX);
+    }
+    cost.generic = add(cost.generic, raise);
+    cost
+}
+
 /// `generic` changed by `raise`, at least zero.
-pub(in crate::casting) fn add<N: vellum_kernel::layout::UnsignedNumber>(
-    generic: N,
-    raise: i64,
-) -> N {
+fn add<N: UnsignedNumber>(generic: N, raise: i64) -> N {
     let total = i64::try_from(generic.to_u64())
         .unwrap_or(i64::MAX)
         .saturating_add(raise);

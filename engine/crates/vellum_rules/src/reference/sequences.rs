@@ -178,6 +178,10 @@ pub(super) fn reference_sequences_with<L: Layout>(
     exclude: Bitboard<L::Slot>,
     spare: &[u8],
 ) -> Option<bool> {
+    let whole = |cost| reference_sequences_with(s, t, player, cost, paying, exclude, spare);
+    if let Some(costs) = super::halves(cost) {
+        return super::either_pays(costs.map(whole));
+    }
     let pool = super::outlets::pool_units(s, t, player, exclude)?;
     let mut spare = spare.to_vec();
     if paying.reads_restrictions(t) {

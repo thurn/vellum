@@ -1463,30 +1463,41 @@ for effects that refer to them. `KeepMostPayable` compares plans while
 preserving later options, `Greedy` selects a legal inexpensive plan, and
 `Manual` offers individual activations and spending choices.
 
-A cost holds its two-color hybrid symbols in `ManaCost::hybrid`, a count of
-three bits for each of the ten pairs. The prefilter and the matching treat a
-hybrid symbol as one that mana of either of its two colors pays, and each hybrid
-path sits behind one check that the cost has no hybrid symbol, so a game with no
-hybrid cost pays nothing for them. Monocolored hybrid symbols ({2/W}) are not
-held yet: a card with one stays incomplete until a card that needs them adds
-them.
+A cost holds its hybrid symbols in `ManaCost::hybrid`, one word whose two top
+bits say what the other thirty count, since no printed cost has symbols of two
+kinds: two-color symbols (three bits for each of the ten pairs), Phyrexian
+symbols or monocolored symbols such as `{2/W}`. The prefilter and the matching
+treat a two-color symbol as one that mana of either of its colors pays, and each
+hybrid path sits behind one check that the cost has no hybrid symbol, so a game
+with no hybrid cost pays nothing for them.
+
+**Monocolored hybrid symbols** (CR 107.4e) are one mana of a color or two of any
+type. `Monocolored` counts them by color. The choice of halves stays open until
+the mana is paid, so it also keeps the generic mana that a reduction took off
+the symbols that will be paid as `{2}`, and the least mana that a minimum
+leaves. `Monocolored::ways` lists the costs that the symbols can be paid as, at
+most eight for three symbols. A cost can be paid when one of those can
+(`mana/monocolored.rs`). A payment asks nothing: `mana::plans_matching` takes
+the one whose plan uses the fewest sources, then the one that leaves the most
+colors untapped. Each symbol counts two in the mana value, so
+`ManaCost::mana_value` is not `ManaCost::total`, the least mana that pays.
 
 **Phyrexian symbols** (CR 107.4f) are held without growing `ManaCost`, which the
 state holds by value (`size_of::<ManaCost>() == 12` is asserted). `{B/P}` is
 stored as an ordinary symbol of its color, and how many of the symbols are
-Phyrexian (up to three, all of one color) is a count in the two top bits of
-`Hybrid`'s word (`ManaCost::phyrexian`, `phyrexian_color`, `paying_life`). A
-cost with Phyrexian symbols of two colors, a hybrid Phyrexian symbol or more
-than three of them is refused when the card table is built. Because
-`Hybrid::is_empty` is false for such a cost, it takes the hybrid paths, which
-find no pair. For each Phyrexian symbol the player chooses mana or 2 life
-(`Purpose::PhyrexianCost`, one number per symbol), in `casting/phyrexian.rs`,
-and only in a game with `Capability::Phyrexian`. The rollout pays life only for
-a symbol it cannot pay with mana, and only while more than 5 life remains.
-`Memo::ColorsSpent` records the colors of the mana spent on a spell, a bit per
-color, for `Amount::ColorsSpent` (converge, and Prismatic Ending's mana-value
-limit). It is written only in a game with `Capability::ColorsSpent`, and a copy
-of the spell has none.
+Phyrexian (up to three, all of one color) is a count in `Hybrid`'s word
+(`ManaCost::phyrexian`, `phyrexian_color`, `paying_life`). A cost with Phyrexian
+symbols of two colors, a hybrid Phyrexian symbol or more than three of them is
+refused when the card table is built. Because `Hybrid::is_empty` is false for
+such a cost, it takes the hybrid paths, which find no pair. For each Phyrexian
+symbol the player chooses mana or 2 life (`Purpose::PhyrexianCost`, one number
+per symbol), in `casting/phyrexian.rs`, and only in a game with
+`Capability::Phyrexian`. The rollout pays life only for a symbol it cannot pay
+with mana, and only while more than 5 life remains. `Memo::ColorsSpent` records
+the colors of the mana spent on a spell, a bit per color, for
+`Amount::ColorsSpent` (converge, and Prismatic Ending's mana-value limit). It is
+written only in a game with `Capability::ColorsSpent`, and a copy of the spell
+has none.
 
 What becomes a decision:
 

@@ -7,10 +7,10 @@ use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::mana_memory::REMEMBERED_MANA;
 use vellum_kernel::{Number, Slot};
 
-use super::KINDS;
 use super::remembered::RESTRICTED;
 use super::solver::Plan;
 use super::sources::Sources;
+use super::{KINDS, monocolored};
 use crate::card::ManaCost;
 use crate::layout::{Layout, Small, Table, UnsignedNumber};
 
@@ -308,6 +308,9 @@ fn pays_hybrid(
     if total < cost.total(0) {
         return false;
     }
+    if cost.hybrid.has_monocolored() {
+        return pays_monocolored(cost, total, &cover);
+    }
     let present = symbol_kinds(cost) | cost.hybrid.colors();
     let mut mask = present;
     while mask != 0 {
@@ -322,6 +325,21 @@ fn pays_hybrid(
         mask = (mask - 1) & present;
     }
     true
+}
+
+/// [`pays_hybrid`] for a cost with monocolored hybrid symbols ([CR 107.4e]): "a monocolored
+/// hybrid symbol such as {2/B} can be paid with either one black mana or two mana of any type".
+/// The cost is paid when one of the costs without them is.
+///
+/// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
+#[cold]
+#[inline(never)]
+fn pays_monocolored(
+    cost: ManaCost<impl UnsignedNumber, impl SymbolCount>,
+    total: u64,
+    cover: &dyn Fn(u8, u64) -> bool,
+) -> bool {
+    monocolored::equivalents(cost).any(|cost| pays(cost, total, cover))
 }
 
 /// Whether `plan` (whose total units equal `cost.total(0)` with no multi-mana source tapped)
@@ -452,7 +470,8 @@ pub(super) fn exact_pays<L: Layout, const MEMORY: bool>(
 /// Pays one unit toward `remaining`: a colored or colorless symbol of its kind if one is
 /// left, then a hybrid symbol with a half of its kind, generic mana otherwise. Paying a symbol
 /// of the unit's own kind first is never worse, and a hybrid symbol before generic mana
-/// neither: generic mana takes any unit. Between two hybrid pairs that share the kind, it pays
+/// neither: generic mana takes any unit. A monocolored hybrid symbol of the unit's color is paid
+/// before generic mana too, and one of another color after it, as half of its {2}. Between two hybrid pairs that share the kind, it pays
 /// the first in [`crate::card::Hybrid::PAIRS`] order.
 ///
 /// Returns whether the unit paid anything. A unit that no part of `remaining` takes (see
@@ -464,8 +483,8 @@ pub(crate) fn pay_unit<N: UnsignedNumber, S: SymbolCount>(
 ) -> bool {
     if remaining.symbols[kind] != S::NO_SYMBOLS {
         remaining.symbols[kind] -= S::from(1);
-    } else if let Some(pair) = hybrid_pair(*remaining, kind) {
-        remaining.hybrid = remaining.hybrid.without_one(pair);
+    } else if !remaining.hybrid.is_empty() && pay_hybrid_unit(remaining, kind) {
+        return true;
     } else if !remaining.generic.is_zero() {
         remaining.generic -= N::ONE;
     } else {
@@ -481,25 +500,32 @@ pub(crate) fn helps<S: SymbolCount>(
 ) -> bool {
     remaining.symbols[kind] != S::NO_SYMBOLS
         || !remaining.generic.is_zero()
-        || hybrid_pair(remaining, kind).is_some()
+        || (!remaining.hybrid.is_empty() && helps_hybrid(remaining, kind))
 }
 
-/// The first hybrid pair of `remaining` with a half of `kind` (see CR 107.4e).
-#[inline]
-fn hybrid_pair(
-    remaining: ManaCost<impl UnsignedNumber, impl SymbolCount>,
-    kind: usize,
-) -> Option<u8> {
-    if remaining.hybrid.is_empty() {
-        None
-    } else {
-        first_pair_with(remaining.hybrid, kind)
-    }
-}
-
-/// [`hybrid_pair`] of a cost with hybrid symbols, out of line.
+/// [`pay_unit`] toward the hybrid symbols of `remaining`, out of line.
 #[cold]
 #[inline(never)]
+fn pay_hybrid_unit<S: SymbolCount>(
+    remaining: &mut ManaCost<impl UnsignedNumber, S>,
+    kind: usize,
+) -> bool {
+    if let Some(pair) = first_pair_with(remaining.hybrid, kind) {
+        remaining.hybrid = remaining.hybrid.without_one(pair);
+        return true;
+    }
+    monocolored::pay_unit(remaining, kind)
+}
+
+/// Whether a unit of `kind` can pay part of the hybrid symbols of `remaining`, out of line. A
+/// monocolored symbol takes a unit of any kind, toward its {2}.
+#[cold]
+#[inline(never)]
+fn helps_hybrid<S: SymbolCount>(remaining: ManaCost<impl UnsignedNumber, S>, kind: usize) -> bool {
+    remaining.hybrid.has_monocolored() || first_pair_with(remaining.hybrid, kind).is_some()
+}
+
+/// The first hybrid pair with a half of `kind` (see CR 107.4e).
 fn first_pair_with(hybrid: impl vellum_card::mana::HybridCounts, kind: usize) -> Option<u8> {
     hybrid
         .pairs()
@@ -549,5 +575,18 @@ mod tests {
         assert!(units(&[(G, 4)]).pays(leyline));
         assert!(!units(&[(W, 2), (U, 2)]).pays(leyline));
         assert!(units(&[(W, 1), (U, 1), (B, 1), (G, 1)]).pays(leyline));
+    }
+
+    /// Spectral Procession's {2/W}{2/W}{2/W} is paid by three Plains, by six Islands, or by two
+    /// Plains and two Islands, and not by two Plains and one Island.
+    #[test]
+    fn a_monocolored_hybrid_symbol_is_paid_by_its_color_or_any_two() {
+        let procession = mana("{2/W}{2/W}{2/W}");
+        assert!(units(&[(W, 3)]).pays(procession));
+        assert!(units(&[(U, 6)]).pays(procession));
+        assert!(units(&[(W, 2), (U, 2)]).pays(procession));
+        assert!(!units(&[(W, 2), (U, 1)]).pays(procession));
+        assert!(!units(&[(U, 5)]).pays(procession));
+        assert!(units(&[(W | U, 1), (B, 1), (G, 2)]).pays(mana("{2/U}{2/B}{2/R}")));
     }
 }

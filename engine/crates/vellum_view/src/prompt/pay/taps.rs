@@ -469,6 +469,22 @@ pub(super) fn outlook<L: Layout>(
     })
 }
 
+/// Takes one mana of `kind`, or of none a cost names, off a cost with monocolored hybrid
+/// symbols such as {2/W}: a symbol of its color, else generic mana, else half of a symbol's {2}.
+fn pay_monocolored(rest: &mut ManaCost, kind: Option<usize>) {
+    let symbols = rest.hybrid.monocolored();
+    let (left, generic) = match kind.and_then(|kind| symbols.paying_color(kind)) {
+        Some(paid) => paid,
+        None if rest.generic > 0 => {
+            rest.generic -= 1;
+            return;
+        }
+        None => symbols.paying_generic(1),
+    };
+    rest.hybrid = rest.hybrid.with_monocolored(left);
+    rest.generic += generic;
+}
+
 /// What `roles`, the ways the permanents picked pay, leave of the cost begun at `first` in
 /// `before`, as the screen writes it: for a cost the prompt counts, the `remaining` of it;
 /// for mana, the cost less each unit paid, a unit of mana paying a symbol of its own kind
@@ -494,6 +510,7 @@ fn unpaid<L: Layout>(
             match (kind, hybrid) {
                 (Some(kind), _) if rest.symbols[kind] > 0 => rest.symbols[kind] -= 1,
                 (_, Some(pair)) => rest.hybrid = rest.hybrid.without_one(pair),
+                _ if rest.hybrid.has_monocolored() => pay_monocolored(&mut rest, kind),
                 _ => rest.generic = rest.generic.saturating_sub(1),
             }
         }

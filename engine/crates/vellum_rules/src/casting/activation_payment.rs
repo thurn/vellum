@@ -201,14 +201,19 @@ impl<L: Layout> ActivationPayment<L> {
     ) -> Result<Plans<L>, Full> {
         let printed = *cost;
         let matched = self.matching_cost(s, t, printed)?;
-        let plans = self.plans_matching(s, t, sink, printed, matched, greedy)?;
-        if matched == printed || !plans.is_empty() {
-            *cost = matched;
-            return Ok(plans);
+        if matched != printed {
+            let plans = self.plans_matching(s, t, sink, printed, matched, greedy)?;
+            if !plans.is_empty() {
+                *cost = matched;
+                return Ok(plans);
+            }
         }
         // A source that ends the permission might have been assigned an off-color by the
         // relaxed matcher. Give it a chance to produce the printed color.
-        self.plans_matching(s, t, sink, printed, printed, greedy)
+        let (paying, exclude) = (self.paying(s, t), self.exclude);
+        mana::plans_matching(s, t, self.player, cost, exclude, paying, |cost| {
+            self.plans_matching(s, t, sink, cost, cost, greedy)
+        })
     }
 
     fn plans_matching(
@@ -505,6 +510,7 @@ pub(super) fn has_colored_symbols(
     cost: ManaCost<impl vellum_kernel::UnsignedNumber, impl SymbolCount>,
 ) -> bool {
     cost.hybrid.has_pairs()
+        || cost.hybrid.has_monocolored()
         || cost.symbols[..5]
             .iter()
             .any(|&n| n != <_ as SymbolCount>::NO_SYMBOLS)

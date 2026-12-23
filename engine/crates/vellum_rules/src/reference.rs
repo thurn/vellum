@@ -29,6 +29,7 @@ use crate::mana::{self, Funds, Paying, Scan};
 use crate::replacement::event::Sink;
 use crate::state::State;
 use crate::table::{Capability, GameTable};
+use vellum_card::Monocolored;
 
 mod combat;
 mod grants;
@@ -60,6 +61,8 @@ fn check(ok: bool, what: &'static str, at: Option<At>) -> Result<(), Violation> 
 const PROBES: &[ManaCost] = &[
     crate::card::mana("{W/U}{W/U}"),
     crate::card::mana("{1}{W/B}{U}"),
+    crate::card::mana("{2/W}{2/U}{2/B}"),
+    crate::card::mana("{1}{2/R}{2/G}{G}"),
     crate::card::mana("{G/W}{G/U}{B/G}{R/G}"),
     ManaCost::new(1, [0; 6]),
     ManaCost::new(2, [0; 6]),
@@ -188,7 +191,12 @@ fn check_payments<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Resul
     let outlets = rich && outlets::controls_outlet(s, t, player);
     // Every land in the hand costs nothing, and cards share costs: one answer checks them all.
     let mut checked: Fixed<ManaCost, 64> = Fixed::new();
-    for cost in PROBES.iter().copied().chain(hand).chain(abilities) {
+    // The sequence searches try every way to pay such a cost, too many for each position.
+    let probes = PROBES
+        .iter()
+        .copied()
+        .filter(|cost| !(rich && cost.hybrid.has_monocolored()));
+    for cost in probes.chain(hand).chain(abilities) {
         let Some(scan) = &scan else { break };
         // X is announced before payment, as 0 here.
         let cost = ManaCost { x: 0, ..cost };
@@ -580,6 +588,9 @@ fn controls<L: Layout>(
 /// See [CR 601.2h](https://yawgatog.com/resources/magic-rules/#R6012h): "The player pays the total
 /// cost. ... Partial payments are not allowed."
 fn reference_pays(units: &[u8], cost: ManaCost) -> bool {
+    if let Some(ways) = halves(cost) {
+        return ways.iter().any(|&way| reference_pays(units, way));
+    }
     let count = usize::try_from(cost.symbol_count()).expect("a cost's symbols fit a usize");
     if units.len() < count + usize::from(cost.generic) {
         return false;
@@ -611,6 +622,33 @@ fn reference_pays(units: &[u8], cost: ManaCost) -> bool {
         }
     }
     true
+}
+
+/// `cost` with one of its monocolored hybrid symbols paid with its color and with two generic
+/// mana (see CR 107.4e), or `None` with no such symbol.
+fn halves(cost: ManaCost) -> Option<[ManaCost; 2]> {
+    let symbols = cost.hybrid.monocolored();
+    let color = (0..5).find(|&color| symbols.count(color) > 0)?;
+    let mut counts = std::array::from_fn(|c| symbols.count(c));
+    counts[color] -= 1;
+    let rest = ManaCost {
+        hybrid: cost.hybrid.with_monocolored(Monocolored::new(counts)),
+        ..cost
+    };
+    let (mut colored, mut generic) = (rest, rest);
+    colored.symbols[color] += 1;
+    generic.generic += 2;
+    Some([colored, generic])
+}
+
+/// Whether either of the [`halves`] of a cost pays, by the answers for each: `None` where
+/// neither says yes and one cannot say.
+fn either_pays(answers: [Option<bool>; 2]) -> Option<bool> {
+    if answers.contains(&Some(true)) {
+        return Some(true);
+    }
+    let [first, second] = answers;
+    Some(first? || second?)
 }
 
 /// Finds a unit for `symbol`, moving the symbols already matched to other units as needed.
@@ -669,6 +707,16 @@ mod tests {
             &[U, U],
             ManaCost::new(1, [0, 2, 0, 0, 0, 0])
         ));
+    }
+
+    #[test]
+    fn the_reference_pays_a_monocolored_symbol_with_its_color_or_two_mana() {
+        let two = mana("{2/W}{2/U}");
+        assert!(reference_pays(&[W, U], two));
+        assert!(reference_pays(&[B, B, U], two));
+        assert!(reference_pays(&[B, B, B, B], two));
+        assert!(!reference_pays(&[B, B, B], two));
+        assert!(!reference_pays(&[W, W], two));
     }
 
     #[test]

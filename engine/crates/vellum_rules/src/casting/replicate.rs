@@ -171,6 +171,13 @@ pub(super) fn add_cost<S: SymbolCount>(
             .try_with_count(index, sum)
             .ok_or_else(Full::here)?;
     }
+    if rep.hybrid.has_monocolored() {
+        for _ in 0..replicates {
+            let (symbols, more) = cost.hybrid.monocolored().plus(rep.hybrid.monocolored());
+            cost.hybrid = cost.hybrid.with_monocolored(symbols);
+            cost.generic = add(cost.generic, more)?;
+        }
+    }
     Ok(cost)
 }
 

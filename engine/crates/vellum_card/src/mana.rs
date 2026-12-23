@@ -2,12 +2,16 @@
 
 mod debug;
 mod devotion;
+mod hybrid;
+mod monocolored;
 mod payment;
 mod reduce;
 mod restriction;
 mod terms;
 
 pub use devotion::devotion_symbols;
+pub use hybrid::Hybrid;
+pub use monocolored::Monocolored;
 pub use payment::{HybridCounts, SymbolCount};
 pub use restriction::{AlsoPays, ManaRestriction};
 
@@ -34,8 +38,8 @@ pub struct ManaCost<N = u8, S: SymbolCount = u8> {
     /// ([CR 107.3a](https://yawgatog.com/resources/magic-rules/#R1073a)): their value is
     /// announced as the spell is cast or the ability activated.
     pub x: u8,
-    /// Its two-color hybrid symbols, such as {W/B}, and how many of its symbols are
-    /// Phyrexian.
+    /// Its two-color hybrid symbols, such as {W/B}, its monocolored ones, such as {2/W}, or how
+    /// many of its symbols are Phyrexian.
     pub hybrid: S::Hybrid,
 }
 
@@ -102,7 +106,9 @@ impl ManaCost {
             index += 1;
         }
         sum.x = sum.x.saturating_add(other.x);
-        sum.hybrid = sum.hybrid.plus(other.hybrid);
+        let (hybrid, generic) = sum.hybrid.plus(other.hybrid);
+        sum.hybrid = hybrid;
+        sum.generic = sum.generic.saturating_add(generic);
         sum
     }
 
@@ -126,17 +132,29 @@ impl ManaCost {
     ///
     /// A hybrid symbol counts one ([CR 202.3f]): "When calculating the mana value of an object
     /// with a hybrid mana symbol in its mana cost, use the largest component of each hybrid
-    /// symbol." Both halves of a two-color hybrid symbol are one mana.
+    /// symbol." Both halves of a two-color hybrid symbol are one mana, and {2/W} counts two.
     ///
     /// [CR 202.3f]: https://yawgatog.com/resources/magic-rules/#R2023f
     pub fn mana_value(self) -> u8 {
-        let value = self.generic + self.symbols.iter().sum::<u8>();
-        if self.hybrid.is_empty() {
-            value
+        u8::try_from(self.mana_value_with_x(0)).unwrap_or(u8::MAX)
+    }
+
+    /// [`ManaCost::mana_value`] while each {X} is `x`, as it is for a spell on the stack
+    /// ([CR 202.3e]): "X is treated as the number chosen for it while the object is on the
+    /// stack." More than [`ManaCost::total`], the least mana that pays the cost, where it has a
+    /// monocolored hybrid symbol.
+    ///
+    /// [CR 202.3e]: https://yawgatog.com/resources/magic-rules/#R2023e
+    #[inline]
+    pub fn mana_value_with_x(self, x: u64) -> u64 {
+        let single = self.symbols.iter().map(|&n| u32::from(n)).sum::<u32>();
+        let hybrid = if self.hybrid.is_empty() {
+            0
         } else {
-            // At most seven of each of ten pairs.
-            value + u8::try_from(self.hybrid.total_cold()).unwrap_or(u8::MAX)
-        }
+            self.hybrid.mana_value()
+        };
+        (u64::from(self.generic) + u64::from(single) + u64::from(hybrid))
+            .saturating_add(u64::from(self.x).saturating_mul(x))
     }
 
     /// This cost with every colored and hybrid symbol moved into its generic part, leaving
@@ -246,7 +264,8 @@ impl<N, S: SymbolCount> ManaCost<N, S> {
 }
 
 impl<N> ManaCost<N> {
-    /// How many colored, colorless and hybrid symbols the compact cost holds.
+    /// How many colored, colorless and hybrid symbols the compact cost holds. Monocolored hybrid
+    /// symbols count the least mana that pays them ([`Monocolored::least_mana`]).
     #[inline]
     pub fn symbol_count(self) -> u32 {
         let single = self.symbols.iter().map(|&n| u32::from(n)).sum::<u32>();
@@ -303,209 +322,6 @@ impl<N: std::hash::Hash, S: SymbolCount> std::hash::Hash for ManaCost<N, S> {
         if !self.hybrid.is_empty() {
             self.hybrid.hash(h);
         }
-    }
-}
-
-/// The two-color hybrid symbols of a cost, counted by pair ([CR 107.4e]): "Each one represents
-/// a cost that can be paid in one of two ways, as represented by the two halves of the symbol.
-/// A hybrid symbol such as {W/U} can be paid with either white or blue mana".
-///
-/// Three bits count each of the ten pairs of [`Hybrid::PAIRS`], up to seven symbols of a pair:
-/// Figure of Destiny's six {R/W} are the most a printed cost has. The counts take four bytes,
-/// which keeps [`ManaCost`] small enough for a decision's prompt (`Prompt`) and an ability
-/// to keep their sizes. A cost of no hybrid symbol has no pair counted, so a payment checks
-/// [`Hybrid::is_empty`] once and goes on as before.
-///
-/// The ten counts take thirty bits. The last two count the cost's Phyrexian symbols, from 0
-/// to 3 ([`Hybrid::phyrexian`]), which the cost's `symbols` also hold as symbols of their
-/// color: every other method here reads the pairs alone.
-///
-/// Monocolored hybrid symbols ({2/W}, {C/W}) are not held yet: a card with one is not
-/// complete ([`crate::mana_notation::read`] refuses it) until a card that needs it adds it
-/// here.
-///
-/// [CR 107.4e]: https://yawgatog.com/resources/magic-rules/#R1074e
-#[derive(Clone, Copy, Default, PartialEq, Eq, Hash)]
-pub struct Hybrid([u8; 4]);
-
-/// Each pair with its count, such as `Hybrid { W/B: 2 }`.
-impl std::fmt::Debug for Hybrid {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        const LETTERS: [char; 5] = ['W', 'U', 'B', 'R', 'G'];
-        f.write_str("Hybrid {")?;
-        for (i, (pair, n)) in self.pairs().enumerate() {
-            let mut halves = (0..5).filter(|&c| pair & (1 << c) != 0).map(|c| LETTERS[c]);
-            let (a, b) = (halves.next().unwrap_or('?'), halves.next().unwrap_or('?'));
-            let sep = if i == 0 { " " } else { ", " };
-            write!(f, "{sep}{a}/{b}: {n}")?;
-        }
-        f.write_str(" }")
-    }
-}
-
-impl Hybrid {
-    pub const NONE: Hybrid = Hybrid([0; 4]);
-
-    /// The ten pairs, each as a bit per [`ManaColor`] index, in the order Oracle text writes
-    /// them: the allied pairs {W/U}, {U/B}, {B/R}, {R/G}, {G/W}, then the enemy pairs {W/B},
-    /// {U/R}, {B/G}, {R/W}, {G/U}.
-    pub const PAIRS: [u8; 10] = crate::mana_notation::HYBRID_PAIRS;
-
-    /// The most symbols of one pair it counts.
-    pub const MOST: u8 = 7;
-
-    /// The bits of the word that count the pairs: the two above them count Phyrexian symbols.
-    const PAIR_BITS: u32 = (1 << 30) - 1;
-
-    /// The pairs' counts, with the Phyrexian count masked off.
-    const fn word(self) -> u32 {
-        u32::from_le_bytes(self.0) & Hybrid::PAIR_BITS
-    }
-
-    /// The whole word, Phyrexian count included.
-    const fn raw(self) -> u32 {
-        u32::from_le_bytes(self.0)
-    }
-
-    /// How many of the cost's symbols are Phyrexian, from 0 to 3 (see [`ManaCost::phyrexian`]).
-    #[inline]
-    pub const fn phyrexian(self) -> u8 {
-        (self.raw() >> 30) as u8
-    }
-
-    /// The same with `n` Phyrexian symbols, at most three.
-    #[must_use]
-    pub const fn with_phyrexian(self, n: u8) -> Hybrid {
-        let n = if n > 3 { 3 } else { n };
-        Hybrid::of_word(self.word() | ((n as u32) << 30))
-    }
-
-    const fn of_word(word: u32) -> Hybrid {
-        Hybrid(word.to_le_bytes())
-    }
-
-    /// The index in [`Hybrid::PAIRS`] of the pair of `colors`, two bits of
-    /// [`ManaColor`] indices.
-    pub const fn pair(colors: u8) -> Option<usize> {
-        let mut i = 0;
-        while i < Hybrid::PAIRS.len() {
-            if Hybrid::PAIRS[i] == colors {
-                return Some(i);
-            }
-            i += 1;
-        }
-        None
-    }
-
-    /// Whether it has no symbol and no Phyrexian count: the one test a payment makes before it
-    /// goes on as for a cost of no hybrid symbol. A cost with Phyrexian symbols and no pair
-    /// takes the paths of hybrid costs, which find no pair in it.
-    #[inline]
-    pub const fn is_empty(self) -> bool {
-        self.raw() == 0
-    }
-
-    /// Whether it counts a symbol of some pair.
-    pub const fn has_pairs(self) -> bool {
-        self.word() != 0
-    }
-
-    /// How many symbols of the pair at `pair` in [`Hybrid::PAIRS`] it has.
-    pub const fn count(self, pair: usize) -> u8 {
-        ((self.word() >> (3 * pair)) & 0b111) as u8
-    }
-
-    /// The same with `n` symbols of the pair at `pair`, at most [`Hybrid::MOST`].
-    #[must_use]
-    pub const fn with_count(self, pair: usize, n: u8) -> Hybrid {
-        let n = if n > Hybrid::MOST { Hybrid::MOST } else { n };
-        let shift = 3 * pair;
-        Hybrid::of_word((self.raw() & !(0b111 << shift)) | ((n as u32) << shift))
-    }
-
-    /// How many symbols it has in all: the counts' low, middle and high bits, each set of
-    /// bits counted at once.
-    pub const fn total(self) -> u32 {
-        const LOW: u32 = 0b001_001_001_001_001_001_001_001_001_001;
-        let word = self.word();
-        (word & LOW).count_ones()
-            + 2 * (word & (LOW << 1)).count_ones()
-            + 4 * (word & (LOW << 2)).count_ones()
-    }
-
-    /// The colors of its symbols, a bit per [`ManaColor`] index.
-    pub const fn colors(self) -> u8 {
-        let mut bits = 0;
-        let mut i = 0;
-        while i < Hybrid::PAIRS.len() {
-            if self.count(i) > 0 {
-                bits |= Hybrid::PAIRS[i];
-            }
-            i += 1;
-        }
-        bits
-    }
-
-    /// [`Hybrid::total`], out of line: the costs a game with no hybrid symbol pays read only
-    /// [`Hybrid::is_empty`].
-    #[cold]
-    #[inline(never)]
-    fn total_cold(self) -> u32 {
-        self.total()
-    }
-
-    /// Both costs' symbols, each pair's count at most [`Hybrid::MOST`], and their Phyrexian
-    /// symbols, at most three.
-    #[must_use]
-    pub const fn plus(self, other: Hybrid) -> Hybrid {
-        if other.is_empty() {
-            return self;
-        }
-        let mut sum = self.with_phyrexian(self.phyrexian() + other.phyrexian());
-        if !other.has_pairs() {
-            return sum;
-        }
-        let mut i = 0;
-        while i < Hybrid::PAIRS.len() {
-            sum = sum.with_count(i, self.count(i) + other.count(i));
-            i += 1;
-        }
-        sum
-    }
-
-    /// Each pair it has symbols of, as a bit per [`ManaColor`] index, with how many.
-    pub fn pairs(self) -> impl Iterator<Item = (u8, u8)> {
-        (0..Hybrid::PAIRS.len())
-            .map(move |i| (Hybrid::PAIRS[i], self.count(i)))
-            .filter(|&(_, n)| n > 0)
-    }
-
-    /// Subtracts the pair counts in `paid`, leaving the Phyrexian count intact.
-    ///
-    /// # Panics
-    ///
-    /// If any pair has been overpaid.
-    #[must_use]
-    pub fn after_paying(self, paid: Hybrid) -> Hybrid {
-        let mut remaining = self;
-        for (colors, count) in paid.pairs() {
-            let index = Hybrid::pair(colors).expect("a hybrid pair");
-            remaining = remaining.with_count(index, self.count(index) - count);
-        }
-        remaining
-    }
-
-    /// The same with one symbol of `colors`' pair fewer.
-    ///
-    /// # Panics
-    ///
-    /// If it has no symbol of that pair.
-    #[must_use]
-    pub fn without_one(self, colors: u8) -> Hybrid {
-        let pair = Hybrid::pair(colors).expect("a hybrid pair");
-        let n = self.count(pair);
-        assert!(n > 0, "a hybrid symbol of the pair");
-        self.with_count(pair, n - 1)
     }
 }
 
@@ -741,7 +557,7 @@ impl Term {
 ///
 /// # Panics
 ///
-/// On anything else, monocolored hybrid and snow symbols included, and on Phyrexian symbols
+/// On anything else, snow symbols included, and on Phyrexian symbols
 /// [`crate::mana_notation::read`] refuses: in a `const` or `static`, at compile time.
 pub const fn mana(notation: &str) -> ManaCost {
     match parse_mana(notation) {
@@ -763,7 +579,7 @@ pub const fn parse_mana(notation: &str) -> Result<ManaCost, &'static str> {
             generic: read.generic,
             symbols: read.symbols,
             x: read.x,
-            hybrid: Hybrid(read.hybrid.to_le_bytes()),
+            hybrid: Hybrid::of_word(read.hybrid),
         }),
         Err(why) => Err(why),
     }

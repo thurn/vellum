@@ -363,6 +363,9 @@ pub(in crate::derive::recipe) fn lands_for_mana_spent(
             paid[color] += 1;
         }
     }
+    for (color, paid) in paid.iter_mut().enumerate().take(5) {
+        *paid += usize::from(price.hybrid.monocolored().count(color));
+    }
     // Any remaining required color can pay part of the generic cost.
     let missing: usize = paid
         .iter()

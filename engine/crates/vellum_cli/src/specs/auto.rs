@@ -585,6 +585,15 @@ pub(super) fn fund_cast(catalog: &'static Catalog, def: &CardDef, mut board: Sce
             ));
         }
     }
+    // Each symbol such as {2/W} is paid with its color too.
+    for (color, basic) in basics.into_iter().enumerate().take(5) {
+        if catalog.cards.cards().iter().any(|d| d.name == basic) {
+            permanents.extend(std::iter::repeat_n(
+                Permanent::new(basic),
+                usize::from(cost.hybrid.monocolored().count(color)),
+            ));
+        }
+    }
     permanents.extend(std::iter::repeat_n(
         Permanent::new(ISLAND),
         usize::from(cost.generic) + 2,

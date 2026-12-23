@@ -43,10 +43,58 @@ fn mana_reads_hybrid_symbols() {
     );
 }
 
+/// Reaper King's {2/W}{2/U}{2/B}{2/R}{2/G} has mana value 10 and is every color, and each
+/// symbol counts once toward devotion to its color.
+#[test]
+fn mana_reads_monocolored_hybrid() {
+    use super::{Monocolored, devotion_symbols};
+    use crate::characteristics::Colors;
+    let king = mana("{2/W}{2/U}{2/B}{2/R}{2/G}");
+    assert_eq!(king.hybrid.monocolored(), Monocolored::new([1; 5]));
+    assert_eq!((king.mana_value(), king.total(0)), (10, 5));
+    assert_eq!(mana("{X}{2/R}{2/R}").mana_value_with_x(3), 7);
+    assert_eq!(king.color_bits(), 0b11111);
+    assert!(!king.is_empty() && !king.hybrid.has_pairs());
+    assert_eq!(king.phyrexian(), 0);
+    let processions = mana("{2/W}{2/W}{2/W}").plus(mana("{1}{2/W}{2/U}"));
+    assert_eq!(processions, mana("{1}{2/W}{2/W}{2/W}{2/W}{2/U}"));
+    assert_eq!(devotion_symbols(processions, Colors(0b00001)), 4);
+    assert_eq!(devotion_symbols(processions, Colors(0b00011)), 5);
+    assert_eq!(
+        format!("{:?}", mana("{2/B}{2/G}")),
+        "ManaCost { generic: 0, symbols: [0, 0, 0, 0, 0, 0], x: 0, hybrid: Hybrid { 2/B: 1, 2/G: 1 } }"
+    );
+}
+
+/// A cost holds one kind of hybrid symbol, so a sum of two kinds keeps the other kind and
+/// counts {2/W} as {2}.
+#[test]
+fn a_sum_of_two_kinds_of_hybrid_symbols_counts_monocolored_ones_as_generic() {
+    assert_eq!(mana("{W/B}").plus(mana("{2/W}{2/U}")), mana("{4}{W/B}"));
+    assert_eq!(mana("{2/W}").plus(mana("{1}{B/P}")), mana("{3}{B/P}"));
+    assert_eq!(mana("{W/B}").plus(mana("{B/P}")), mana("{B}{W/B}"));
+}
+
+/// The printed notation of a cost and the mana that pays it in a wider layout are the same
+/// symbols.
+#[test]
+fn a_payment_keeps_monocolored_hybrid_symbols() {
+    let printed = mana("{1}{2/R}{2/W}{2/B}");
+    let wide = printed.try_map_symbols::<u64>().expect("a wide payment");
+    assert_eq!((wide.total(0), wide.payment_symbols()), (4, 3));
+    assert_eq!(wide.prompt_cost(), printed);
+}
+
+#[test]
+#[should_panic(expected = "hybrid symbols of one kind")]
+fn mana_refuses_two_kinds_of_hybrid() {
+    mana("{2/W}{W/U}");
+}
+
 #[test]
 #[should_panic(expected = "a mana symbol a cost cannot hold")]
-fn mana_refuses_monocolored_hybrid() {
-    mana("{2/W}");
+fn mana_refuses_colorless_hybrid() {
+    mana("{C/W}");
 }
 
 /// A Phyrexian symbol is a symbol of its color, counted as Phyrexian: Dismember's

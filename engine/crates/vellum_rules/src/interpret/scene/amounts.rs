@@ -664,9 +664,9 @@ fn known_mana_value<L: Layout>(
 ) -> i64 {
     let up = row.copiable.face(t);
     let cost = if !up.uses_front_mana_value() || row.is_token() || up.is_melded() {
-        up.cost.total(0)
+        up.cost.mana_value_with_x(0)
     } else {
-        row.copiable.front_face(t).cost.total(0)
+        row.copiable.front_face(t).cost.mana_value_with_x(0)
     };
     i64::try_from(cost).unwrap_or(i64::MAX)
 }

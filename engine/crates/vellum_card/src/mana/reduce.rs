@@ -11,7 +11,10 @@ impl ManaCost {
     /// mana ([CR 118.7b]): "If a cost is reduced by an amount of colored or colorless mana, but
     /// the cost doesn't require mana of that type, the cost is reduced by that amount of
     /// generic mana." A hybrid symbol of `by` reduces a symbol of its own pair, else one of
-    /// either color, else one generic mana: the half the payer would choose ([CR 118.7e]).
+    /// either color, else one generic mana: the half the payer would choose ([CR 118.7e]). A
+    /// monocolored one, such as {2/W}, reduces two generic mana where that many are left, else a
+    /// symbol of its color. A monocolored symbol of this cost is reduced by its color, and by
+    /// generic mana as [`super::Monocolored::reduced`] says.
     /// Nothing goes below zero, and `by`'s X counts as nothing. The X of this cost stays.
     ///
     /// [CR 702.193b]: https://yawgatog.com/resources/magic-rules/#R702193b
@@ -39,12 +42,42 @@ impl ManaCost {
                 }
             }
         }
+        if by.hybrid.has_monocolored() || cost.hybrid.has_monocolored() {
+            return cost.reduced_by_monocolored(by, excess);
+        }
         cost.generic = u8::try_from(u32::from(cost.generic).saturating_sub(excess)).unwrap_or(0);
         let colored: u32 = cost.symbols[..5].iter().map(|&n| u32::from(n)).sum();
         if u32::from(cost.hybrid.phyrexian()) > colored {
             cost.hybrid = cost
                 .hybrid
                 .with_phyrexian(u8::try_from(colored).unwrap_or(u8::MAX));
+        }
+        cost
+    }
+
+    /// The rest of [`ManaCost::reduced_by`] where either cost has monocolored hybrid symbols:
+    /// `self` has lost the symbols `by`'s other symbols take, and `excess` is the generic mana
+    /// those leave to take.
+    #[cold]
+    #[inline(never)]
+    fn reduced_by_monocolored(self, by: &ManaCost, mut excess: u32) -> ManaCost {
+        let mut cost = self;
+        for color in 0..5 {
+            for _ in 0..by.hybrid.monocolored().count(color) {
+                let generic = u32::from(cost.generic).saturating_sub(excess);
+                if generic < 2 && cost.symbols[color] > 0 {
+                    cost.symbols[color] -= 1;
+                } else {
+                    excess += 2;
+                }
+            }
+        }
+        let less = u64::from(excess).saturating_sub(u64::from(cost.generic));
+        cost.generic = u8::try_from(u32::from(cost.generic).saturating_sub(excess)).unwrap_or(0);
+        if cost.hybrid.has_monocolored() {
+            let (symbols, generic) = cost.hybrid.monocolored().reduced(less);
+            cost.hybrid = cost.hybrid.with_monocolored(symbols);
+            cost.generic = cost.generic.saturating_add(generic);
         }
         cost
     }
@@ -66,6 +99,14 @@ mod tests {
         assert_eq!(mana("{4}{G/U}").reduced_by(&mana("{3}{G/U}")), mana("{1}"));
         assert_eq!(mana("{4}{U}").reduced_by(&mana("{G/U}")), mana("{4}"));
         assert_eq!(mana("{4}{W}").reduced_by(&mana("{G/U}")), mana("{3}{W}"));
+    }
+
+    #[test]
+    fn monocolored_hybrid_mana_reduces_two_generic_or_its_color() {
+        let by = mana("{2/W}{2/W}");
+        assert_eq!(mana("{5}{W}").reduced_by(&by), mana("{1}{W}"));
+        assert_eq!(mana("{3}{W}").reduced_by(&by), mana("{1}"));
+        assert_eq!(mana("{1}{U}").reduced_by(&by), mana("{U}"));
     }
 
     #[test]

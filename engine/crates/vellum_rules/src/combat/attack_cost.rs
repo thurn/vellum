@@ -399,10 +399,12 @@ fn plus<N: vellum_kernel::UnsignedNumber>(
     a: ManaCost<N>,
     b: ManaCost<N>,
 ) -> Result<ManaCost<N>, Full> {
+    let (hybrid, more) = a.hybrid.plus(b.hybrid);
     let generic = a
         .generic
         .to_u64()
         .checked_add(b.generic.to_u64())
+        .and_then(|generic| generic.checked_add(more.into()))
         .and_then(N::try_from_u64)
         .ok_or(Full::here())?;
     let mut symbols = a.symbols;
@@ -413,7 +415,7 @@ fn plus<N: vellum_kernel::UnsignedNumber>(
         generic,
         symbols,
         x: 0,
-        hybrid: a.hybrid.plus(b.hybrid),
+        hybrid,
     })
 }
 
@@ -453,12 +455,13 @@ fn begin_payment<L: Layout>(
     let player = s.turn().active();
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
-        let plans = face_down::plans(s, t, sink, player, owed, greedy)?;
+        let mut as_paid = owed;
+        let plans = face_down::plans(s, t, sink, player, &mut as_paid, greedy)?;
         debug_assert!(!plans.is_empty(), "an attack offered is paid for");
         if let Some(plan) = plans.only()
             && !crate::turn::stops::asks_payment(s, player)
         {
-            face_down::pay_plan(s, t, sink, player, owed, plan)?;
+            face_down::pay_plan(s, t, sink, player, as_paid, plan)?;
             return Ok(true);
         }
     }

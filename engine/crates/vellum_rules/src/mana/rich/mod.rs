@@ -57,7 +57,7 @@ pub(super) use objects::pays_with_objects;
 pub(super) use outlets::pays_through_outlets;
 pub(crate) use outlets::{Outlet, outlets};
 use payability::each_pool_payment;
-pub(super) use plans::{each_plan, plans};
+pub(super) use plans::{each_plan, plan_taps, plans};
 pub(super) use reach::out_of_reach;
 use recount::pays_as_counted;
 pub(super) use recount::pays_with_sources;
@@ -317,6 +317,11 @@ fn pays_from_units_with<L: Layout>(
     spare: &RichSupply,
     memo: Option<(&mut PaysMemo, usize)>,
 ) -> Result<bool, Full> {
+    if cost.hybrid.has_monocolored() {
+        return super::monocolored::any(cost, |cost| {
+            pays_from_units_with(base, sources, taps, rem_used, extra_used, cost, spare, None)
+        });
+    }
     let mut restricted = *spare;
     for (i, &(_, kind, _)) in sources.remembered().iter().enumerate() {
         if rem_used & (1 << i) == 0 {

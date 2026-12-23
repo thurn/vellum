@@ -336,9 +336,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         )
     {
         return targets.refusal(least, &now.probe, |x, raise| {
-            let mut cost = base(x);
-            cost.generic = target_costs::add(cost.generic, raise);
-            cost_refusal(x, cost)
+            cost_refusal(x, target_costs::raised(base(x), raise))
         });
     }
     // A spell that costs less for some targets may be payable with those alone, which the check
@@ -371,9 +369,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
         || (target_costs::priced(t)
             && !target_costs::some_payable(s, t, ability, face, player, itself, 0, &mut |raise| {
                 let x = u64::from(least.unwrap_or(0));
-                let mut cost = base(x);
-                cost.generic = target_costs::add(cost.generic, raise);
-                Ok(cost_refusal(x, cost).is_none())
+                Ok(cost_refusal(x, target_costs::raised(base(x), raise)).is_none())
             })
             .unwrap_or(true)))
     .then_some(Refusal::Target)

@@ -18,7 +18,7 @@ use std::path::Path;
 use vellum_card_store::Record;
 
 /// The engine's reader of mana cost notation, which `vellum_card::mana` builds a cost with: a
-/// printed cost it refuses, such as a monocolored hybrid one, keeps a card from being
+/// printed cost it refuses, such as a snow one, keeps a card from being
 /// complete.
 #[path = "../../vellum_card/src/mana_notation.rs"]
 mod mana_notation;

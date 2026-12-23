@@ -31,6 +31,8 @@ use crate::replacement::event::Event;
 use crate::resolution::Resolution;
 use crate::state::{Zone, ZoneKey};
 
+use vellum_kernel::layout::PaymentCost;
+
 use super::waterbend;
 
 mod optional;
@@ -179,12 +181,17 @@ fn pay_owing<L: Layout>(
     }
     let greedy = game.state.profile().payment == Payment::Greedy;
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
-    let plans = mana::plans(s, t, sink, player, cost, none, greedy, paying)?;
+    let printed = cost;
+    let mut cost: PaymentCost<L> =
+        (cost.map_generic(L::Mana::from).try_map_symbols()).expect("printed symbols fit");
+    let plans = mana::plans_matching(s, t, player, &mut cost, none, paying, |cost| {
+        mana::plans(s, t, sink, player, cost, none, greedy, paying)
+    })?;
     let mut opts: L::Queue<Opt<L>, OPTIONS> = Default::default();
     for i in 0..plans.len() {
         opts.push(Opt::Plan(index::<L>(i)))?;
     }
-    let plan = mana.cost(cost).part(Part::Plan);
+    let plan = mana.cost(printed).part(Part::Plan);
     let Opt::Plan(i) = choices::pay(game, resolution, player, opts.as_slice(), plan)? else {
         unreachable!("a plan");
     };

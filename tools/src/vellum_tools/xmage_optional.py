@@ -46,6 +46,13 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
     """Whether XMage asks a yes or no before picking a card, and which queue it uses."""
     for ability in exporter.cards.abilities(card):
         instructions = cast(list[Json], ability.get("instructions", []))
+        if any(
+            i["kind"] == "Dig" and i.get("top") and i.get("optional")
+            for i in instructions
+        ):
+            # "You may put one of those cards back on top of your library": XMage's look takes
+            # up to one card as a target, with no yes or no.
+            return (False, "addTarget")
         previous: Json | None = None
         for choose, move in pairwise(instructions):
             before, previous = previous, choose

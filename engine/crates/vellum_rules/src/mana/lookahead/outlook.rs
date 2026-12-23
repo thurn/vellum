@@ -259,7 +259,7 @@ impl<L: Layout> Lookahead<'_, L> {
                 *n = n.saturating_add(k);
             }
             if !l.cost.hybrid.is_empty() {
-                next.hybrid = plus_hybrid(next.hybrid, l.cost.hybrid);
+                add_hybrid(&mut next, l.cost.hybrid);
             }
             // The supply is copied only for a set that might be paid.
             if next.total(0) > most {
@@ -289,11 +289,13 @@ impl<L: Layout> Lookahead<'_, L> {
     }
 }
 
-/// Both sets of hybrid symbols, out of line: a game with no hybrid cost never adds any.
+/// Adds hybrid symbols to a cost, out of line: a game with no hybrid cost never adds any.
 #[cold]
 #[inline(never)]
-fn plus_hybrid(a: Hybrid, b: Hybrid) -> Hybrid {
-    a.plus(b)
+fn add_hybrid(cost: &mut ManaCost, more: Hybrid) {
+    let (hybrid, generic) = cost.hybrid.plus(more);
+    cost.hybrid = hybrid;
+    cost.generic = cost.generic.saturating_add(generic);
 }
 
 /// What `plan` leaves the rest of the turn ([`Outlook`]): with its leftover mana, and with

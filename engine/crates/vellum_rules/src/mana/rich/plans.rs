@@ -671,7 +671,7 @@ fn next_permutation(order: &mut [usize]) -> bool {
 }
 
 /// Total number of sources a plan taps (plain sources plus rich steps).
-pub(super) fn plan_taps<L: Layout>(plan: PlanRef<'_, L>) -> usize {
+pub(in crate::mana) fn plan_taps<L: Layout>(plan: PlanRef<'_, L>) -> usize {
     let base: usize = plan.taps.as_slice().iter().map(|&n| usize::from(n)).sum();
     let extra = plan.sequence.map_or(0, |seq| seq.steps.len());
     base + extra

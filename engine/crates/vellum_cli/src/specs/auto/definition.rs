@@ -151,7 +151,7 @@ pub(super) fn lands(
         for (m, n) in most.iter_mut().zip(cost.symbols) {
             *m = (*m).max(n);
         }
-        total = total.max(cost.generic + cost.symbols.iter().sum::<u8>());
+        total = total.max(cost.mana_value());
     }
     let mut out = Vec::new();
     for (color, &n) in most.iter().enumerate() {
