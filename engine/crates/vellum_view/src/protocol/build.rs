@@ -10,7 +10,6 @@ use vellum_engine::layout::Queue;
 use vellum_engine::state::{
     CounterKind, Duration, Memo, ObjectMarks, ObjectRef, Pending, StackEntry,
 };
-use vellum_engine::table::Capability;
 use vellum_engine::{
     Decision, GameTable, Layout, Observation, Outcome, Seat, SlotId, Small, State, Zone, ZoneKey,
 };
@@ -519,37 +518,6 @@ fn is_transformed<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Sl
             .is_some_and(|card| t.def(card).shape == Shape::Transforming)
 }
 
-/// Whether the table marks a permanent as staying tapped, as MTG Arena chains it.
-/// A rule or effect can keep it tapped in its controller's untap step. A stun counter also
-/// replaces untapping ([CR 122.1d]: "If a permanent with a stun counter on it would become
-/// untapped, instead remove a stun counter from it.").
-///
-/// [CR 122.1d]: https://yawgatog.com/resources/magic-rules/#R1221d
-fn doesnt_untap<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> bool {
-    let object = obs.object(slot);
-    object.zone() == Zone::Battlefield
-        && object.is_tapped()
-        && (vellum_engine::UnsignedNumber::to_u64(obs.counters(slot).get(CounterKind::Stun)) > 0
-            || vellum_engine::stays_tapped_in_untap(obs.shown(), t, slot))
-}
-
-/// Whether the permanent in `slot` carries a mark that keeps it tapped through its
-/// controller's next untap step: a skip mark, or an exert by its controller (see CR 701.43a:
-/// "you choose to have it not untap during your next untap step"). One exerted by a player who
-/// no longer controls it untaps in its controller's untap step. Without
-/// `Capability::SkipsUntap` no game writes either mark.
-fn skips_next_untap<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> bool {
-    if !t.can(Capability::SkipsUntap) {
-        return false;
-    }
-    let controller = obs.controller(slot);
-    let marked = |memo: Memo<L>| {
-        matches!(memo, Memo::Marks(m)
-            if m.intersects(ObjectMarks::SKIPS_NEXT_UNTAP) || m.exerter() == Some(controller))
-    };
-    obs.memos(slot).iter().any(marked)
-}
-
 fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> ObjectView {
     let o = obs.object(slot);
     let on_battlefield = o.zone() == Zone::Battlefield;
@@ -638,8 +606,8 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         token_printing: crate::card_records::shown_token_printing(t, obs, slot, &o),
         combat: combat_view(obs, &o),
         named_counters: Vec::new(),
-        doesnt_untap: doesnt_untap(t, obs, slot),
-        skips_next_untap: on_battlefield && skips_next_untap(t, obs, slot),
+        doesnt_untap: objects::doesnt_untap(t, obs, slot),
+        skips_next_untap: on_battlefield && objects::skips_next_untap(t, obs, slot),
         renowned: on_battlefield && obs.shown().marks(slot).contains(ObjectMarks::RENOWNED),
         paired_with: on_battlefield
             .then(|| obs.shown().paired_with(slot))

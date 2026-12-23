@@ -1,9 +1,10 @@
-//! Per-object subviews: hand costs, combat roles, and counters.
+//! Per-object subviews: hand costs, combat roles, counters, and whether it stays tapped.
 
 use vellum_card::{Amount, Designation, Node, Players};
 use vellum_engine::state::{
     AttackTarget, CombatRole, CounterKind, Memo, Object, ObjectMarks, Zone,
 };
+use vellum_engine::table::Capability;
 use vellum_engine::{GameTable, Layout, Observation, SlotId as _};
 
 use super::super::{Combat, CounterView, DesignationView, LevelBar, ObjectId, StationView};
@@ -320,4 +321,43 @@ pub(super) fn station<L: Layout>(
     let counters =
         vellum_engine::UnsignedNumber::to_u64(obs.counters(slot).get(CounterKind::Charge));
     StationView::of(counters, thresholds)
+}
+
+/// Whether the table marks a permanent as staying tapped, as MTG Arena chains it.
+/// A rule or effect can keep it tapped in its controller's untap step. A stun counter also
+/// replaces untapping ([CR 122.1d]: "If a permanent with a stun counter on it would become
+/// untapped, instead remove a stun counter from it.").
+///
+/// [CR 122.1d]: https://yawgatog.com/resources/magic-rules/#R1221d
+pub(super) fn doesnt_untap<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> bool {
+    let object = obs.object(slot);
+    object.zone() == Zone::Battlefield
+        && object.is_tapped()
+        && (vellum_engine::UnsignedNumber::to_u64(obs.counters(slot).get(CounterKind::Stun)) > 0
+            || vellum_engine::stays_tapped_in_untap(obs.shown(), t, slot))
+}
+
+/// Whether the permanent in `slot` carries a mark that keeps it tapped through its
+/// controller's next untap step: a skip mark, or an exert by its controller (see CR 701.43a:
+/// "you choose to have it not untap during your next untap step"). One exerted by a player who
+/// no longer controls it untaps in its controller's untap step. Without
+/// `Capability::SkipsUntap` no game writes either mark.
+pub(super) fn skips_next_untap<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> bool {
+    if !t.can(Capability::SkipsUntap) {
+        return false;
+    }
+    let controller = obs.controller(slot);
+    let marked = |memo: Memo<L>| {
+        matches!(memo, Memo::Marks(m)
+            if m.intersects(ObjectMarks::SKIPS_NEXT_UNTAP) || m.exerter() == Some(controller))
+    };
+    obs.memos(slot).iter().any(marked)
 }
