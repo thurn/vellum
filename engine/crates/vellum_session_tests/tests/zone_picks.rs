@@ -7,7 +7,7 @@ use crate::play;
 
 use play::{Play, cards};
 use vellum_cards::names::{
-    ABHORRENT_OCULUS, COUNTERSPELL, CURRENCY_CONVERTER, ELITE_SPELLBINDER, GURMAG_ANGLER, ISLAND,
+    ABHORRENT_OCULUS, ALPHARAEL_DREAMING_ACOLYTE, COUNTERSPELL, CURRENCY_CONVERTER, ELITE_SPELLBINDER, GURMAG_ANGLER, ISLAND,
     MANA_CRYPT, MANA_DRAIN, MANA_TITHE, MURKTIDE_REGENT, NETHERGOYF, OUST, PLAINS, REPRIEVE,
     SNAPCASTER_MAGE, STOCK_UP, SUBTLETY, SWAMP, THIRST_FOR_DISCOVERY, THUNDERTRAP_TRAINER,
     TRINKET_MAGE, TUNDRA,
@@ -356,6 +356,33 @@ fn a_look_at_a_hand_opens_with_its_one_card_picked() {
     assert_eq!(
         play.named(COUNTERSPELL, ZoneName::Exile, Side::OPPONENT),
         [counterspell]
+    );
+}
+
+/// The human casts Alpharael, drawing a Mana Crypt and a Plains.
+const ALPHARAEL: Scenario = Scenario::new("discard unless artifact")
+    .at(3, P0, TurnStep::PrecombatMain)
+    .hand(P0, &[ALPHARAEL_DREAMING_ACOLYTE, COUNTERSPELL])
+    .permanents(
+        P0,
+        &[
+            Permanent::new(ISLAND),
+            Permanent::new(ISLAND),
+            Permanent::new(SWAMP),
+        ],
+    )
+    .library(P0, &[MANA_CRYPT, PLAINS, PLAINS, PLAINS])
+    .library(P1, &[PLAINS; 4]);
+
+/// The discard names the card that answers it alone, as the discarding card does.
+#[test]
+fn a_discard_unless_an_artifact_asks_for_an_artifact_card() {
+    let mut play = Play::scenario(&ALPHARAEL);
+    cast_to(&mut play, Purpose::Discard);
+    let prompt = play.prompt();
+    assert!(
+        prompt.starts_with("pick discard: Discard an artifact card or two cards.\n"),
+        "{prompt}"
     );
 }
 

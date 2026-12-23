@@ -212,7 +212,7 @@ prompt-discard =
             [1] Discard a card.
            *[other] Discard { prompt-number-word } cards.
         }
-    .instead = Discard a basic land card or { prompt-number-word } cards.
+    .instead = Discard { $what } or { prompt-number-word } cards.
     .named = Discard { $what }.
     .whether = Discard { $what }?
     .whether-unnamed = Discard a card?

@@ -337,11 +337,14 @@ impl Holes<'_> {
                     Msg::prompt_discard_title(one),
                 ))
             }
-            Purpose::Discard => Said::picks(if part == Part::Instead {
-                Msg::prompt_discard_instead(most)
-            } else {
-                Msg::prompt_discard_title(one)
-            }),
+            // "Discard two cards unless you discard an artifact card": one of those the
+            // filter names alone, or the cards the effect discards.
+            Purpose::Discard if part == Part::Instead => Said::picks(named(
+                what,
+                |what| Msg::prompt_discard_instead(what, most),
+                Msg::prompt_discard_title(one),
+            )),
+            Purpose::Discard => Said::picks(Msg::prompt_discard_title(one)),
             Purpose::Cleanup => Said::picks(Msg::prompt_cleanup_title(one)),
             Purpose::PutOnBottom => Said {
                 counted: Msg::prompt_done(),

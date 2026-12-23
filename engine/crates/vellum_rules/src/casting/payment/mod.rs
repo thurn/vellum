@@ -371,7 +371,9 @@ fn unless_discards<L: Layout>(
         Some(count) => discard.most(u16::from(count)).part(Part::Instead),
         None => discard.most(1).part(Part::Whether),
     };
-    may_discard(game, resolution, player, cards, prompt)
+    resolution.described_by(filter, |resolution| {
+        may_discard(game, resolution, player, cards, prompt)
+    })
 }
 
 /// Returns the filter and count when `cost` is a pure sacrifice cost of one or more
