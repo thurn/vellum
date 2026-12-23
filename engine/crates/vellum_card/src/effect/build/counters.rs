@@ -27,6 +27,22 @@ pub const fn distribute_counters(kind: CounterKind, total: u8) -> Effect {
     }
 }
 
+/// [`Effect::DistributeCounters`]: "distribute [count] [kind] counters among any number of
+/// [objects]", which are no targets, as Crashing Wave's "tapped creatures your opponents
+/// control". You divide them as the spell or ability resolves ([CR 608.2d]): "If an effect
+/// divides or distributes something, such as damage or counters, as a player chooses among any
+/// number of untargeted players and/or objects, the player chooses the amount and division such
+/// that each chosen player or object receives at least one of whatever is being divided."
+///
+/// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
+pub const fn distribute_among(objects: Objects, kind: CounterKind, count: u8) -> Effect {
+    Effect::DistributeCounters {
+        objects,
+        kind,
+        count,
+    }
+}
+
 /// [`Effect::Earthbend`]: "earthbend [count]", of the land `target` names.
 pub const fn earthbend(target: Objects, count: Amount) -> Effect {
     Effect::Earthbend { target, count }

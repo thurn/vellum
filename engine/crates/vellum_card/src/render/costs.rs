@@ -339,6 +339,11 @@ impl Ctx {
                     .map(|c| {
                         if c.parts().is_empty() {
                             format!("pay {}", mana_text_in_pair_order(c.mana))
+                        } else if matches!(
+                            c.measure(),
+                            Some(Measure::ForGeneric(_) | Measure::ForGenericX)
+                        ) {
+                            format!("waterbend {}", mana_text(c.mana))
                         } else if c.mana.is_zero() {
                             list(&self.cost_actions(*c), "and")
                         } else {

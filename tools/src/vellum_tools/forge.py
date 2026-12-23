@@ -21,6 +21,7 @@ from .forge_payment import (
     mixed_mana,
     payment,
     record_payment_pick,
+    refuse_cost_choice,
     refuse_unexported_pick,
     replays_plan,
     resolve_after_choice,
@@ -57,6 +58,7 @@ from .card_facts import (
 )
 from .forge_abilities import ability_selector as ability_selector
 from .forge_casting import cast_cost, casting_option, placed_face, splices_onto_cast
+from .distribution import add_shares, replays_share
 from .forge_commander import CommanderMark, commander_setup
 from .trigger_facts import forge_trigger_pick
 
@@ -279,14 +281,7 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             raise Unsupported("a chosen payment plan")
         if action["kind"] == "Priority" and pick["pick"] == "Card":
             raise Unsupported("a mana ability activated at priority")
-        if purpose in ("exile-cost", "exile-other-cost"):
-            # Forge's AI pays a spell's costs itself (AiCostDecision), asking its controller
-            # nothing.
-            raise Unsupported("a choice of the cards an exile cost takes")
-        if purpose == "remove-counter-kind":
-            # Forge's AI pays a cost's counters itself (AiCostDecision) and chooses the kinds
-            # an effect removes with its own logic, asking its controller nothing.
-            raise Unsupported("a choice of the kind of counter to remove")
+        refuse_cost_choice(purpose)
         if action["kind"] == "ChooseUpTo" and pick["pick"] == "Cast":
             raise Unsupported("casting while searching a library")
         if action["kind"] == "TriggerOrder" and pick["pick"] == "Trigger":
@@ -560,7 +555,9 @@ def export(
                     # different position, usually after the choice had resolved.
                     unchecked += 1
                     continue
-                if splices_onto_cast(steps, action, purpose):
+                if splices_onto_cast(steps, action, purpose) or replays_share(
+                    steps, purpose
+                ):
                     unchecked += 1
                     continue
                 converted = step(action, described, purpose)
@@ -571,6 +568,7 @@ def export(
                         steps.append({"op": "resolve"})
                     add_position_details(converted, position)
                     add_mode_mana(converted, action, position)
+                    add_shares(converted, described, trace, i)
                     if purpose in ("unless-pays", "may-pay") and i + 1 < len(trace):
                         add_unless_payment(converted, trace[i + 1], described)
                     kind = converted.get("kind")

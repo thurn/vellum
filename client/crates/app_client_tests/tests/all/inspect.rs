@@ -756,6 +756,7 @@ fn inspecting_stack_spells_shows_declared_x_including_zero_and_omits_non_x() {
             targets: Vec::new(),
             x: 2,
             paid: Vec::new(),
+            taps_to_pay: None,
             count: 1,
         },
         StackItem::Spell {
@@ -763,6 +764,7 @@ fn inspecting_stack_spells_shows_declared_x_including_zero_and_omits_non_x() {
             targets: Vec::new(),
             x: 0,
             paid: Vec::new(),
+            taps_to_pay: None,
             count: 1,
         },
         StackItem::Spell {
@@ -770,6 +772,7 @@ fn inspecting_stack_spells_shows_declared_x_including_zero_and_omits_non_x() {
             targets: Vec::new(),
             x: 0,
             paid: Vec::new(),
+            taps_to_pay: None,
             count: 1,
         },
     ];

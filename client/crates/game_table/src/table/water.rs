@@ -1,6 +1,6 @@
-//! The water round an ability on the stack whose cost was a waterbend cost, as MTG Arena draws it
-//! from the moment the cost is asked for until the ability resolves (`Z7v8MeRXmR0` 6:39.9 to
-//! 6:44.0). The wave the ability leaves as it resolves is the `water-wave` effect.
+//! The water round a spell or ability on the stack with a waterbend cost, as MTG Arena draws
+//! it from the moment the cost is asked for until it resolves (`Z7v8MeRXmR0` 6:39.9 to
+//! 6:44.0). The wave it leaves as it resolves is the `water-wave` effect.
 
 use glam::{Affine3A, Quat, Vec2, Vec3};
 use kit_base::atlas::Tier;

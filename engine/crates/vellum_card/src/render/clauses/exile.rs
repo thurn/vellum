@@ -15,6 +15,52 @@ enum Exiled {
 }
 
 impl Ctx {
+    /// "For each creature card exiled this way, create a token that's a copy of it", after the
+    /// exile of the targets: the copies of what the instruction before moved, one of each. A
+    /// delay after them names several: "sacrifice those tokens" (Foggy Swamp Visions).
+    pub(in crate::render) fn copies_of_exiled(
+        &mut self,
+        previous: Option<&Effect>,
+        effect: &Effect,
+    ) -> Option<Vec<String>> {
+        match (previous?, effect) {
+            (
+                Effect::Exile(Objects::Target(spec)),
+                Effect::CreateCopies {
+                    of: Objects::Those, ..
+                },
+            ) => Some(self.copy_each_exiled(*spec, effect)),
+            (
+                Effect::CreateCopies {
+                    of: Objects::Those, ..
+                },
+                Effect::Delay {
+                    ability,
+                    object: Some(Objects::Those),
+                    ..
+                },
+            ) => Some(self.delay(*ability, Some(Objects::Those), Some(true))),
+            _ => None,
+        }
+    }
+
+    fn copy_each_exiled(&mut self, exiled: crate::SpecIx, copies: &Effect) -> Vec<String> {
+        let filter = self
+            .targets
+            .get(exiled.index())
+            .map_or(crate::Filter::Any, |spec| spec.filter);
+        let card = self
+            .noun(filter, Kind::Card(None))
+            .singular(Kind::Card(None));
+        self.plural = false;
+        let mut clauses = self.effect(copies);
+        if let Some(first) = clauses.first_mut() {
+            first.insert_str(0, &format!("for each {card} exiled this way, "));
+        }
+        self.plural = true;
+        clauses
+    }
+
     /// "Exile up to one target nonland permanent and up to one target nonland permanent card
     /// from a graveyard": two exiles in a row, each of a target of its own, are one sentence.
     pub(super) fn exile_two_targets(&mut self, first: &Effect, second: &Effect) -> Option<String> {

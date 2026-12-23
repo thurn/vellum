@@ -90,6 +90,14 @@ fn a_delayed_trigger_with_a_duration_waits_for_its_event_in_the_state() {
         ),
         Ok(None)
     );
+    // "Whenever a creature dies this turn" waits for each death; without a duration, which of
+    // several simultaneous deaths fires it would be a choice.
+    let dies = Trigger::of(TriggerEvent::Dies, creature);
+    assert_eq!(
+        listens_to(&dies.until(vellum_card::Duration::EndOfTurn), B),
+        Ok(None)
+    );
+    assert_eq!(listens_to(&dies.next(), B), Err(Unmatched::Delayed));
     // A permanent's ability is matched on its own attacks only.
     assert_eq!(listens_to(&attacks, B), Err(Unmatched::Subject));
     // A step's beginning is matched by `fire_step`, which removes what fires.

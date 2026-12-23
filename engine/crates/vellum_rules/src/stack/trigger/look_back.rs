@@ -37,6 +37,7 @@ pub(crate) fn match_look_back<L: Layout>(
     let to = |(slot, to, _): (L::Slot, Zone, Reason)| (slot, to);
     if !s.delayed().is_empty() {
         crate::stack::delayed_triggers::fire_on_leaving(s, t, leaving.clone().map(to))?;
+        super::delayed::match_leaving(s, t, leaving.clone())?;
     }
     if t.can_any([
         Capability::LooksBackOnLeaving,

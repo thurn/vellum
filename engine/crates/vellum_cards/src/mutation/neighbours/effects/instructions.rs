@@ -664,11 +664,12 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 add(Kind::EffectPlayers, name, Effect::RingTempts(player));
             }
         }
-        Effect::ControlPlayer(player) => {
-            for (name, player) in recipients(player) {
-                add(Kind::EffectPlayers, name, Effect::ControlPlayer(player));
-            }
-        }
+        Effect::ControlPlayer(player, span) => turn::control_player(player, span, &mut add),
+        Effect::DistributeCounters {
+            objects,
+            kind,
+            count,
+        } => counters::distributed(objects, kind, count, &mut add),
         Effect::AdditionalStep(_) | Effect::RestartGame { .. } | Effect::EndTurn => {
             add(Kind::SequenceStep, turn::omission(effect), Effect::NOTHING);
         }

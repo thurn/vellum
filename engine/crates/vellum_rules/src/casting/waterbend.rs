@@ -1,8 +1,9 @@
-//! Waterbending outside a printed activation cost of a fixed amount: the cost a casting
-//! permission has a spell's caster pay ("you may cast the exiled card by waterbending {X}
-//! rather than paying its mana cost"), an ability's "Waterbend {X}", and the payment a player
-//! makes while a spell or ability resolves ("unless you waterbend {2}", "Ward—Waterbend {4}").
-//! The steps of `parts` tap the permanents for a spell or an ability on the stack.
+//! Waterbending outside a printed activation cost of a fixed amount: a spell's additional cost
+//! ("waterbend {5}", "waterbend {X}", "you may waterbend {4}"), the cost a casting permission
+//! has a spell's caster pay ("you may cast the exiled card by waterbending {X} rather than
+//! paying its mana cost"), an ability's "Waterbend {X}", and the payment a player makes
+//! while a spell or ability resolves ("unless you waterbend {2}", "Ward—Waterbend {4}"). The
+//! steps of `parts` tap the permanents for a spell or an ability on the stack.
 //!
 //! Implements: CR 701.67
 //!
@@ -12,7 +13,8 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{
-    CostAction, CostPart, Face, FaceIx, Flow, ManaCost, Prompt, Purpose, Stop, Types,
+    Castings, CostAction, CostPart, Face, FaceIx, Flow, ManaCost, Measure, Prompt, Purpose, Stop,
+    Types,
 };
 use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
@@ -33,8 +35,8 @@ use vellum_kernel::layout::PaymentCost;
 use super::costs::spent_by_entry;
 use super::{convoke, delve, parts, start};
 
-/// What a spell cast by waterbending has its caster do rather than pay generic mana. A part of
-/// no cost printed on the spell's card, which the casting steps name by [`PART`].
+/// What a spell with a waterbend cost has its caster do rather than pay generic mana, for every
+/// waterbend cost in its total cost at once. The casting steps name it by [`PART`].
 pub(super) static WATERBEND: CostPart = CostPart::waterbend(u8::MAX);
 
 /// The index the casting steps give [`WATERBEND`] among a spell's parts, past any it prints and
@@ -42,7 +44,8 @@ pub(super) static WATERBEND: CostPart = CostPart::waterbend(u8::MAX);
 pub(super) const PART: u8 = u8::MAX - 3;
 
 /// How much generic mana of the cost of the spell `entry` its caster may tap artifacts and
-/// creatures for, as the permission it was cast by says.
+/// creatures for: what its own waterbend cost has ([`printed`]), and what the permission it was
+/// cast by says.
 ///
 /// [CR 701.67b](https://yawgatog.com/resources/magic-rules/#R70167b): "If a waterbend cost
 /// is part of the total cost to cast a spell or activate an ability (usually because the
@@ -51,11 +54,72 @@ pub(super) const PART: u8 = u8::MAX - 3;
 /// waterbend cost, even if the total cost to cast that spell or activate that ability
 /// includes other generic mana components."
 #[inline]
-pub(super) fn most<L: Layout>(s: &State<L>, entry: &StackEntry<L>) -> u8 {
+#[allow(clippy::disallowed_methods, reason = "the face being cast")]
+pub(super) fn most<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> u8 {
     match entry.item {
-        StackItem::Spell { object, .. } => s.cost_waterbend(object),
+        StackItem::Spell {
+            object,
+            card,
+            face,
+            costs,
+            ..
+        } => {
+            let printed = printed(t, t.def(card).face(face), costs, entry.x.to_u64());
+            s.cost_waterbend(object)
+                .saturating_add(printed.unwrap_or(0))
+        }
         StackItem::Activated { .. } | StackItem::Triggered { .. } => 0,
     }
+}
+
+/// The generic mana in the waterbend cost among the costs of casting `face` with `costs`, with X
+/// at `x`: its additional cost's ([`CostPart::spell_waterbend`]), or that of an option the
+/// caster chose to pay. None where no waterbend cost is paid.
+#[inline]
+fn printed(t: &GameTable, face: &Face, costs: Castings, x: u64) -> Option<u8> {
+    if face.waterbends() {
+        printed_amount(t, face, costs, x)
+    } else {
+        None
+    }
+}
+
+#[cold]
+#[inline(never)]
+fn printed_amount(t: &GameTable, face: &Face, costs: Castings, x: u64) -> Option<u8> {
+    parts::ordered(t, face, costs).find_map(|part| {
+        let part = part
+            .spell_waterbend()
+            .and_then(|cost| cost.parts().first())
+            .unwrap_or(part);
+        let CostPart::Chosen(CostAction::Tap, chosen) = part else {
+            return None;
+        };
+        if let Measure::ForGeneric(n) = chosen.measure {
+            Some(n)
+        } else {
+            (chosen.measure == Measure::ForGenericX).then(|| u8::try_from(x).unwrap_or(u8::MAX))
+        }
+    })
+}
+
+/// Whether the costs of the spell `entry`, as far as they are chosen, include a waterbend cost.
+/// A copy of a spell counts, as it copies the choice of its costs (see [CR 707.10]).
+///
+/// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+#[allow(clippy::disallowed_methods, reason = "the face being cast")]
+pub fn waterbends<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> bool {
+    let StackItem::Spell {
+        object,
+        card,
+        face,
+        costs,
+        ..
+    } = entry.item
+    else {
+        return false;
+    };
+    printed(t, t.def(card).face(face), costs, 0).is_some() || s.cost_waterbend(object) > 0
 }
 
 /// The untapped artifacts and creatures `player` controls. One that came under their control
@@ -127,9 +191,10 @@ pub(super) fn pays<L: Layout>(
     }
 }
 
-/// Whether `player` could cast the card in `slot` as `face`, paying `cost`, under a permission
-/// that has them waterbend for it. `increase` is the generic mana the way of casting adds: none
-/// for a cast that uses no such permission.
+/// Whether `player` could cast the card in `slot` as `face`, paying `cost`, by waterbending: for
+/// the card's own waterbend cost, with X at `x`, or under a permission that has them waterbend
+/// for it. `increase` is the generic mana the way of casting adds: none for a cast that uses no
+/// such permission. None of `used` pays.
 #[allow(clippy::too_many_arguments)]
 pub(super) fn card_pays<L: Layout>(
     s: &State<L>,
@@ -139,20 +204,22 @@ pub(super) fn card_pays<L: Layout>(
     slot: L::Slot,
     face_index: FaceIx,
     face: &Face,
-    costs: crate::card::Castings,
+    costs: Castings,
     increase: u8,
     cost: PaymentCost<L>,
+    x: u64,
+    used: Bitboard<L::Slot>,
 ) -> bool {
-    if increase == 0 {
-        return false;
+    let mut most = printed(t, face, costs, x).unwrap_or(0);
+    if increase > 0 {
+        let permission = start::permission(s, player, slot, face_index);
+        most = most.saturating_add(permission.map_or(0, |p| p.terms.waterbend()));
     }
-    let most = start::permission(s, player, slot, face_index).map_or(0, |p| p.terms.waterbend());
     if most == 0 {
         return false;
     }
     let cost = after_delve(s, t, player, slot, face, costs, cost);
     let paying = Paying::casting(s, t, slot, face_index);
-    let used = Bitboard::EMPTY;
     pays(s, t, Some(funds), player, face, cost, most, used, paying)
 }
 
@@ -163,7 +230,7 @@ fn after_delve<L: Layout>(
     player: Seat,
     slot: L::Slot,
     face: &Face,
-    costs: crate::card::Castings,
+    costs: Castings,
     cost: PaymentCost<L>,
 ) -> PaymentCost<L> {
     if !delve::delves(face) {
@@ -173,8 +240,8 @@ fn after_delve<L: Layout>(
     delve::after_delving::<L>(cost, delve::delve_most(t, face, costs, cards))
 }
 
-/// Whether what is being cast or activated can pay `cost` by waterbending: a spell cast by a
-/// permission that says so, or an ability with a waterbend cost, whose amount is read with the X
+/// Whether what is being cast or activated can pay `cost` by waterbending: a spell with a
+/// waterbend cost of its own or by the permission it is cast by, or an ability with a waterbend cost, whose amount is read with the X
 /// in `entry`.
 #[cold]
 #[inline(never)]
@@ -196,7 +263,7 @@ pub(super) fn entry_pays<L: Layout>(
     else {
         return ability_pays(s, t, c.player, entry, cost);
     };
-    let most = most(s, entry);
+    let most = most(s, t, entry);
     if most == 0 {
         return Ok(false);
     }

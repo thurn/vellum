@@ -126,7 +126,7 @@ impl<L: Layout> Relayout for Payload<L> {
             Payload::Regeneration => Payload::Regeneration,
             Payload::Copy(values) => Payload::Copy(values.relayout()),
             Payload::Text(change) => Payload::Text(change),
-            Payload::Control(controller) => Payload::Control(controller),
+            Payload::Control(controller, when) => Payload::Control(controller, when),
             Payload::InPhase(rule, step) => Payload::InPhase(rule, step),
             Payload::RuleWith(rule, other) => Payload::RuleWith(
                 rule,
@@ -253,7 +253,7 @@ impl<L: Layout> State<L> {
                 | Payload::Prevent(_)
                 | Payload::Copy(_)
                 | Payload::Text(_)
-                | Payload::Control(_)
+                | Payload::Control(..)
                 | Payload::ExtraTurn(_)
                 | Payload::InPhase(..)
                 | Payload::Mana(_) => None,

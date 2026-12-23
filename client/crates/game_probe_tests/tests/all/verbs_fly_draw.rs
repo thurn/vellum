@@ -84,6 +84,7 @@ fn moved(view: &mut vellum_protocol::protocol::PlayerView, slot: ObjectId, zone:
         targets: Vec::new(),
         x: 0,
         paid: Vec::new(),
+        taps_to_pay: None,
         count: 1,
     });
     if let Some(item) = &item {

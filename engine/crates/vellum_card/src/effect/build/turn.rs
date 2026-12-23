@@ -1,10 +1,15 @@
 //! Builders for instructions that change the turn or end the game.
 
-use crate::{AbilityIx, Effect, Filter, Objects, PlayerDesignation, Players};
+use crate::{AbilityIx, ControlSpan, Effect, Filter, Objects, PlayerDesignation, Players};
 
 /// [`Effect::ControlPlayer`]: "you control [player] during that player's next turn".
 pub const fn control_player(player: Players) -> Effect {
-    Effect::ControlPlayer(player)
+    Effect::ControlPlayer(player, ControlSpan::NextTurn)
+}
+
+/// [`Effect::ControlPlayer`]: "you control [player] during their next combat phase".
+pub const fn control_player_in_combat(player: Players) -> Effect {
+    Effect::ControlPlayer(player, ControlSpan::NextCombatPhase)
 }
 
 /// [`Effect::ExtraTurn`]: "[player] takes an extra turn after this one".

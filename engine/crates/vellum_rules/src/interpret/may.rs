@@ -216,6 +216,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::PutCountersOf { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
+        | Effect::DistributeCounters { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
@@ -253,7 +254,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::Venture { .. }
         | Effect::RingTempts(_)
         | Effect::LoseGame(_)
-        | Effect::ControlPlayer(_)
+        | Effect::ControlPlayer(..)
         | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep
         | Effect::OnStack(_)

@@ -619,6 +619,7 @@ fn discards_of<L: Layout>(
         | Effect::AddCounters { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
+        | Effect::DistributeCounters { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
@@ -660,7 +661,7 @@ fn discards_of<L: Layout>(
         | Effect::Venture { .. }
         | Effect::RingTempts(_)
         | Effect::LoseGame(_)
-        | Effect::ControlPlayer(_)
+        | Effect::ControlPlayer(..)
         | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep
         | Effect::OnStack(_)

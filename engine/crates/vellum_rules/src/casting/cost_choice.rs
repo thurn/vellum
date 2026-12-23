@@ -94,9 +94,16 @@ pub(super) fn with_spell_choice<L: Layout>(
     face: &Face,
     c: &Casting<L>,
     cost: ManaCost<u64>,
+    x: u64,
 ) -> ManaCost<u64> {
-    match c.cost_choice() {
-        Some(chosen) => plus(cost, among(face.additional_cost)[usize::from(chosen)].mana),
+    let alternatives = among(face.additional_cost);
+    // A cost with one alternative, "waterbend {X}", is no choice. X is announced before the
+    // step that chooses, and what the player can pay bounds it.
+    let chosen = c
+        .cost_choice()
+        .or_else(|| (alternatives.len() == 1).then_some(0));
+    match chosen {
+        Some(chosen) => plus(cost, alternatives[usize::from(chosen)].mana, x),
         None => cost,
     }
 }
@@ -115,10 +122,16 @@ pub(super) fn with_ability_choice<L: Layout>(
     }
 }
 
-fn plus(base: ManaCost<u64>, mana: ManaCost) -> ManaCost<u64> {
-    base.map_generic(|_| 0u8)
-        .plus(mana)
-        .map_generic(|generic| base.generic.saturating_add(u64::from(generic)))
+/// `base` with `mana` added, its {X} as `x` generic mana: an alternative of
+/// [`crate::card::CostPart::spell_waterbend`] may have {X}, as Crashing Wave's "waterbend {X}".
+fn plus(base: ManaCost<u64>, mana: ManaCost, x: u64) -> ManaCost<u64> {
+    let xs = u64::from(mana.x).saturating_mul(x);
+    let mana = ManaCost { x: 0, ..mana };
+    base.map_generic(|_| 0u8).plus(mana).map_generic(|generic| {
+        base.generic
+            .saturating_add(u64::from(generic))
+            .saturating_add(xs)
+    })
 }
 
 /// Whether `player` has what it takes to pay the parts of the alternative `cost`, of the
@@ -183,11 +196,12 @@ pub(super) fn least_spell_cost<L: Layout>(
     slot: L::Slot,
     face: &Face,
     base: ManaCost<u64>,
+    x: u64,
 ) -> ManaCost<u64> {
     if !t.can(Capability::CostChoices) || face.additional_cost.is_empty() {
         return base;
     }
-    least_cost(s, t, player, slot, among(face.additional_cost), base)
+    least_cost(s, t, player, slot, among(face.additional_cost), base, x)
 }
 
 #[cold]
@@ -199,6 +213,7 @@ fn least_cost<L: Layout>(
     slot: L::Slot,
     alternatives: &'static [Cost],
     base: ManaCost<u64>,
+    x: u64,
 ) -> ManaCost<u64> {
     if alternatives.is_empty() {
         return base;
@@ -207,7 +222,7 @@ fn least_cost<L: Layout>(
         .map_or(ManaCost::generic(u8::MAX), |index| {
             alternatives[usize::from(index)].mana
         });
-    plus(base, mana)
+    plus(base, mana, x)
 }
 
 /// The index of the alternative whose mana [`least_spell_cost`] adds to the cost of casting

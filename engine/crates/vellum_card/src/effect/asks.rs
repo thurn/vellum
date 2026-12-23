@@ -78,6 +78,7 @@ impl Effect {
             | Effect::OnStack(_)
             | Effect::EndTurn
             | Effect::Proliferate
+            | Effect::DistributeCounters { .. }
             | Effect::PutIntoLibrary {
                 position:
                     LibraryPosition::TopOrBottom
@@ -212,7 +213,7 @@ impl Effect {
             | Effect::WinGame(_)
             | Effect::TakeDesignation { .. }
             | Effect::LoseGame(_)
-            | Effect::ControlPlayer(_)
+            | Effect::ControlPlayer(..)
             | Effect::AdditionalStep(_)
             | Effect::AdditionalPhases { .. }
             | Effect::ExtraTurn(..) => false,
@@ -342,6 +343,7 @@ impl Effect {
             | Effect::AddCounters { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
+            | Effect::DistributeCounters { .. }
             | Effect::RemoveCounters { .. }
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
@@ -381,7 +383,7 @@ impl Effect {
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
             | Effect::LoseGame(_)
-            | Effect::ControlPlayer(_)
+            | Effect::ControlPlayer(..)
             | Effect::RestartGame { .. }
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)

@@ -648,6 +648,7 @@ impl Builder<'_> {
                 targets: Vec::new(),
                 x: 0,
                 paid: Vec::new(),
+                taps_to_pay: None,
                 count: 1,
             })
     }

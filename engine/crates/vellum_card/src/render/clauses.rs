@@ -733,7 +733,8 @@ impl Ctx {
         if first_graveyard_target && !said.ends_with(" graveyard") {
             // "Exile up to X target cards from graveyards": X targets may come from several.
             let several = matches!(objects, Objects::Target(spec)
-                if self.targets.get(spec.index()).is_some_and(|t| t.up_to_x || t.up_to_carried));
+                if self.targets.get(spec.index())
+                    .is_some_and(|t| t.up_to_x || t.exactly_x || t.up_to_carried));
             said.push_str(if several {
                 " from graveyards"
             } else {

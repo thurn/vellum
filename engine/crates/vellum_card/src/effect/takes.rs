@@ -114,6 +114,7 @@ impl Effect {
             | Effect::AddCounters { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
+            | Effect::DistributeCounters { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::RemoveCounters { .. }
@@ -173,7 +174,7 @@ impl Effect {
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
             | Effect::LoseGame(_)
-            | Effect::ControlPlayer(_)
+            | Effect::ControlPlayer(..)
             | Effect::RestartGame { .. }
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)

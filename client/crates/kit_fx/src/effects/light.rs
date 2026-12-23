@@ -37,12 +37,13 @@ pub fn write(
             .or_else(|| Some(reach_at(run.tinted_by?, 0)?.colors));
         let half = builder.card() * 0.5;
         let left_from = (run.left_from).map(|mut pose| {
-            // Light that stays where a card was lies on the table once the card has left, so the
-            // cards that close up over the place cover it.
+            // Light that stays where a card lay on the table lies there itself once the card has
+            // left, so the cards that close up over the place cover it. Where a spell stood on
+            // the stack, nearer the camera, light laid on the table would jump and shrink.
             let there = reach_at(run.on, 0).is_some_and(|reach| {
                 reach.pose.opacity > 0.0 && reach.pose.position.abs_diff_eq(pose.position, 0.01)
             });
-            if run.definition.stays && !there {
+            if run.definition.stays && effects.on_table(pose.position.z) && !there {
                 pose.position.z = -UNDER * effects.lift() * pose.scale;
             }
             Reach::plain(pose, half * pose.scale)

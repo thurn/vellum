@@ -304,10 +304,14 @@ fn create_sized<L: Layout>(
 /// that are copies of [object]" (see [CR 707.2]): "the copy acquires the copiable values of the
 /// original object's characteristics". Once the ability's source leaves or the effect
 /// moves a target, the copy uses last-known information (see CR 608.2h). An exiled token
-/// has ceased to exist ([CR 111.7]) and is copied all the same. The outcome is the tokens.
+/// has ceased to exist ([CR 111.7]) and is copied all the same. A card that an instruction
+/// before put into a public zone is copied there (see [CR 400.7j]): "If an effect causes an object
+/// to move to a public zone, other parts of that effect can find that object." The outcome is
+/// the tokens.
 ///
 /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 /// [CR 111.7]: https://yawgatog.com/resources/magic-rules/#R1117
+/// [CR 400.7j]: https://yawgatog.com/resources/magic-rules/#R4007j
 pub(crate) fn create_copies_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
@@ -378,6 +382,22 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         };
         let x = sized_x(table, what, run.state().x_of(object.slot()));
         copy(run.resolving(), what, copies, x)?;
+    }
+    // The cards an instruction before moved, as "for each creature card exiled this way" names
+    // them, are copied where they are now (see CR 400.7j).
+    if matches!(of, Objects::Those) {
+        let table = run.game().table;
+        let cards =
+            (run.scene().objects(of)).filter(|slot| !run.state().object(slot).on_battlefield());
+        for card in cards.sorted(|card| card) {
+            let what = run.state().copiable(card);
+            copy(
+                run.resolving(),
+                what,
+                count,
+                sized_x(table, what, L::Count::ZERO),
+            )?;
+        }
     }
     // A target for each place at most, in the order they were chosen.
     let mut moved: L::Queue<_, TARGETS> = Default::default();

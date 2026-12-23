@@ -339,6 +339,13 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
             Ok(None)
         }
         EventKind::Leaves if once && matches!(trigger.subject, Subject::This) => Ok(None),
+        // "Whenever a creature dies this turn": offered each permanent as it leaves, before it
+        // moves (see CR 603.10a).
+        EventKind::Dies | EventKind::Leaves
+            if !once && !trigger.batched && matches!(trigger.subject, Subject::A(_)) =>
+        {
+            Ok(None)
+        }
         // Other events are offered to the delayed-trigger store as they happen, matched as a
         // permanent's ability is but with no source permanent to name ("this").
         EventKind::Enters

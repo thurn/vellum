@@ -98,11 +98,10 @@ class Exporter:
         self.faces = faces
         self.export = export
         self.cards = Cards(cast(Json, entry.get("cards", {})), faces.oracle)
-        self.cards.track_merges(cast(list[Json], entry["actions"]))
-        xmage_guards.drop_inert_grants(
-            self.cards, cast(Json, entry["setup"]), cast(list[Json], entry["actions"])
-        )
+        actions = cast(list[Json], entry["actions"])
+        self.cards.track_merges(actions)
         setup = cast(Json, entry["setup"])
+        xmage_guards.drop_inert_grants(self.cards, setup, actions)
         self.setup: Json = setup
         self.first_turn: int = cast(int, setup["turn"])
         self.restore_first_draw: bool = (
@@ -119,7 +118,7 @@ class Exporter:
         self.passes = xmage_guards.MissedPasses()
         # The scenario as `run` walks it: the actions, their positions, the index of the one at
         # hand, and the answers an earlier command already took (by `id`).
-        self.actions: list[Json] = cast(list[Json], entry["actions"])
+        self.actions: list[Json] = actions
         self.trace: list[Position] = []
         self.index = 0
         self.taken: set[int] = set()
@@ -140,9 +139,9 @@ class Exporter:
         self.payments = Payments(self.cards, player_cards)
         # Targets of an "up to N" spec still to come when fewer than N were announced.
         self.targets_short: int | None = None
-        # The printed index of the one mode chosen for the last modal spell, or None where
-        # there were several.
+        # The printed index of the last modal spell's one mode, or None if it had several.
         self.mode_picked: int | None = None
+        self.announced_x: int | None = None  # The last X, which a target may count.
         # Conspire's taps use XMage's choice queue after the optional cost answer.
         self.conspire_taps_pending = 0
         # After retargeting a copy, queue asserts and Resolves for the player who retargeted it.
@@ -495,6 +494,7 @@ class Exporter:
             self.emit(f"resolveTop({self.at(p)}, {who});")
             self.passes.resolved(self.waiting)
             meld_partner(self, p)
+            xmage_division.resolving(self, who, p)
             self.lines.extend(
                 resolution_skips(
                     self.cards,

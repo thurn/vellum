@@ -454,6 +454,35 @@ fn waterbend_resolves(act: &Act, found: &Table) -> bool {
     })
 }
 
+/// Whether `act` takes a spell with a waterbend cost off the stack as it resolves: to the
+/// battlefield, or away.
+pub(super) fn waterbend_spell_resolves(act: &Act, found: &Table) -> bool {
+    let card = match act {
+        Act::Fly {
+            from: ZoneName::Stack,
+            object,
+            ..
+        } if object.zone == ZoneName::Battlefield => object.slot,
+        Act::Vanish {
+            subject: Subject::Object { slot },
+            from: ZoneName::Stack,
+            why: Why::Resolve,
+            ..
+        } => *slot,
+        _ => return false,
+    };
+    found.stack.iter().any(|entry| {
+        matches!(
+            entry.item,
+            StackItem::Spell {
+                slot,
+                taps_to_pay: Some(true),
+                ..
+            } if slot == card
+        )
+    })
+}
+
 /// The original spell on the stack whose triggered ability produced a spell copy.
 pub(super) fn spell_copy_source(
     act: &Act,

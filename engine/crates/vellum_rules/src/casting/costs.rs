@@ -117,8 +117,8 @@ pub(super) fn spell_cost<L: Layout>(
     targets: usize,
 ) -> Result<PaymentCost<L>, Full> {
     let mut cost = base_spell_cost(face, costs, t.keyed_grants(), x, increase, free);
-    if c.cost_choice().is_some() {
-        cost = super::cost_choice::with_spell_choice(face, c, cost);
+    if !face.additional_cost.is_empty() {
+        cost = super::cost_choice::with_spell_choice(face, c, cost, x);
     }
     if t.can(Capability::CostedModes) {
         cost = chosen_mode_cost(s, spell, face, costs, cost);

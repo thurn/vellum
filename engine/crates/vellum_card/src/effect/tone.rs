@@ -123,6 +123,7 @@ impl Effect {
                 }
             }
             Effect::AddCounters { objects, kind, .. }
+            | Effect::DistributeCounters { objects, kind, .. }
             | Effect::DoubleCounters {
                 objects,
                 kind: Some(kind),
@@ -187,7 +188,7 @@ impl Effect {
             | Effect::DiscardAtRandom { player, .. }
             | Effect::Mill { player, .. }
             | Effect::LoseGame(player)
-            | Effect::ControlPlayer(player)
+            | Effect::ControlPlayer(player, _)
             | Effect::SacrificeChosen { player, .. } => {
                 if is_target_player(player, target) {
                     ToneAcc::One(TargetTone::Harmful)

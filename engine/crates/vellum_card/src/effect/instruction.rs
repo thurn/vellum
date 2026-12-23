@@ -451,19 +451,21 @@ pub enum Effect {
     /// "Put [count] [kind] counters on [objects]"
     /// ([CR 122.1](https://yawgatog.com/resources/magic-rules/#R1221)): "A counter is a
     /// marker placed on an object or player that modifies its characteristics and/or
-    /// interacts with a rule, ability, or effect." Seasoned Cryomancer and Impede Momentum
-    /// put stun counters on creatures.
+    /// interacts with a rule, ability, or effect."
     AddCounters {
         objects: Objects,
         kind: CounterKind,
         count: Amount,
     },
+    /// "Distribute [count] [kind] counters among any number of [objects]", which are no targets.
+    DistributeCounters {
+        objects: Objects,
+        kind: CounterKind,
+        count: u8,
+    },
     /// "Remove [count] [kind] counters from [objects]" (CR 122.1), or all each has (CR 609.3).
     /// With no kind, counters of any kinds, which the controller of the spell or ability
-    /// chooses one at a time as it resolves (CR 608.2d): Loch Mare's "Remove a counter from
-    /// this creature" and Heartless Act's "Remove up to three counters from target creature",
-    /// where `up_to` lets them stop early. Vampire Hexmage's "remove all counters" is
-    /// [`Effect::RemoveAllCounters`].
+    /// chooses one at a time as it resolves (CR 608.2d). `up_to` lets them stop early.
     RemoveCounters {
         objects: Objects,
         kind: Option<CounterKind>,
@@ -650,11 +652,9 @@ pub enum Effect {
     /// "[Player] loses the game" ([CR 104.3e](https://yawgatog.com/resources/magic-rules/#R1043e)):
     /// "An effect may state that a player loses the game."
     LoseGame(Players),
-    /// "You control [player] during that player's next turn"
-    /// ([CR 724.1](https://yawgatog.com/resources/magic-rules/#R7241)): "Some cards allow a player
-    /// to control another player during that player's next turn. This effect applies to the
-    /// next turn that the affected player actually takes." "You" controls what is resolving.
-    ControlPlayer(Players),
+    /// "You control [player] during [span]" ([CR 724.1](https://yawgatog.com/resources/magic-rules/#R7241)):
+    /// "Some cards allow a player to control another player during that player's next turn."
+    ControlPlayer(Players, super::ControlSpan),
     /// "[Player] takes an extra turn after this one" (CR 500.7). Add extra turns in
     /// APNAP order, newest first. May create an ability that triggers only in that turn.
     ExtraTurn(Players, Option<AbilityIx>),

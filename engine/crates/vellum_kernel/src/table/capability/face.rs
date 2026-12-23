@@ -597,6 +597,11 @@ fn casting_capabilities(face: &Face) -> Capabilities {
     }
     found |= timing_capabilities(face);
     found |= cost_choice_capabilities(face);
+    // A spell's waterbend cost taps artifacts and creatures for generic mana, as improvise does
+    // (see CR 701.67a).
+    if face.waterbends() {
+        found |= Capability::PaysWithObjects.bit();
+    }
     for option in face.casting {
         if let CastingOption::Alternative {
             condition: Some(condition),

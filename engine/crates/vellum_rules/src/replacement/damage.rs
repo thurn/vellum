@@ -595,6 +595,7 @@ fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
         | Effect::AddCounters { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
+        | Effect::DistributeCounters { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
@@ -636,7 +637,7 @@ fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
         | Effect::Venture { .. }
         | Effect::RingTempts(_)
         | Effect::LoseGame(_)
-        | Effect::ControlPlayer(_)
+        | Effect::ControlPlayer(..)
         | Effect::RestartGame { .. }
         | Effect::CumulativeUpkeep
         | Effect::OnStack(_)

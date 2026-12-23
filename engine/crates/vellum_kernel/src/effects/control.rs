@@ -7,16 +7,34 @@
 //! controller then answers that player's decisions ([`State::decider`]) and learns what they
 //! learn, from the turn's start on, and keeps it (see [CR 724.4]; `State::sharer`).
 //!
+//! An entry may wait for the player's next combat phase instead ([`ControlSpan`]).
+//! [`State::begin_step`] applies it as that phase begins, and the entry then stays, naming who
+//! decides for the player once the phase ends ([`Controlling::UntilCombatEnds`]):
+//! [`State::end_combat`] takes it.
+//!
 //! [CR 724.1]: https://yawgatog.com/resources/magic-rules/#R7241
 //! [CR 724.1a]: https://yawgatog.com/resources/magic-rules/#R7241a
 //! [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
 //!
-//! Implements: CR 724.1a, CR 724.9
+//! Implements: CR 724.1a, CR 724.2, CR 724.9
+
+use vellum_card::ControlSpan;
 
 use super::{Affects, ContinuousEffect, Effects, Kinds, LayerChange, Payload};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::state::State;
+
+/// When a player-controlling effect applies.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum Controlling {
+    /// It waits for the affected player's next turn or combat phase.
+    Waiting(ControlSpan),
+    /// A control of this combat phase alone is under way. As the phase ends, the entry's player
+    /// decides for the affected player again: the player who controls their whole turn, or
+    /// they themselves.
+    UntilCombatEnds,
+}
 
 impl<L: Layout> Effects<L> {
     /// Ends every player-controlling effect waiting for `player`'s turn, which begins now,
@@ -40,17 +58,123 @@ impl<L: Layout> Effects<L> {
     #[inline(never)]
     fn cold_take_control(&mut self, player: Seat) -> Option<Seat> {
         let on = |e: &ContinuousEffect<L>| match (e.affected, e.payload) {
-            (Affects::Player(p), Payload::Control(controller)) if p == player => Some(controller),
+            (Affects::Player(p), Payload::Control(controller, Controlling::Waiting(span)))
+                if p == player =>
+            {
+                Some((controller, span))
+            }
             _ => None,
         };
-        // The entries are in the order they began, so the last is the one created last.
-        let controller = self.entries.iter().filter_map(on).last()?;
-        self.end(|e| on(e).is_none());
+        // The entries are in the order they began, so the last is the one created last. It also
+        // overwrites the control of a combat phase created before it.
+        let (last, (controller, _)) = (self.entries.iter().enumerate())
+            .filter_map(|(i, e)| on(e).map(|found| (i, found)))
+            .filter(|(_, (_, span))| *span == ControlSpan::NextTurn)
+            .last()?;
+        let overwritten = self
+            .entries
+            .iter()
+            .take(last + 1)
+            .filter(|e| on(e).is_some());
+        let ending = std::cell::Cell::new(overwritten.count());
+        self.end(|e| {
+            let ends = on(e).is_some() && ending.get() > 0;
+            if ends {
+                ending.set(ending.get() - 1);
+            }
+            !ends
+        });
         (controller != player).then_some(controller)
+    }
+
+    /// Applies the control waiting for `player`'s combat phase, which begins now, that was
+    /// created last (see CR 724.1a), and returns its controller, or none if no control waits.
+    /// Its entry then keeps `resumes`, who decides for `player` once the phase ends.
+    #[cold]
+    #[inline(never)]
+    fn take_combat_control(&mut self, player: Seat, resumes: Seat) -> Option<Seat> {
+        let waits = |e: &ContinuousEffect<L>| match (e.affected, e.payload) {
+            (
+                Affects::Player(p),
+                Payload::Control(controller, Controlling::Waiting(ControlSpan::NextCombatPhase)),
+            ) if p == player => Some(controller),
+            _ => None,
+        };
+        let last = self.entries.iter().rposition(|e| waits(e).is_some())?;
+        let entry = &mut self.entries.as_mut_slice()[last];
+        let controller = waits(entry)?;
+        entry.payload = Payload::Control(resumes, Controlling::UntilCombatEnds);
+        self.end(|e| waits(e).is_none());
+        Some(controller)
+    }
+
+    /// Ends the control of `player`'s combat phase, which ends now, and returns who decides for
+    /// them again, or none if no such control was under way ([CR 724.2]): some cards "allow a
+    /// player to control another player for a limited duration."
+    ///
+    /// [CR 724.2]: https://yawgatog.com/resources/magic-rules/#R7242
+    #[cold]
+    #[inline(never)]
+    fn end_combat_control(&mut self, player: Seat) -> Option<Seat> {
+        let under_way = |e: &ContinuousEffect<L>| match (e.affected, e.payload) {
+            (Affects::Player(p), Payload::Control(resumes, Controlling::UntilCombatEnds))
+                if p == player =>
+            {
+                Some(resumes)
+            }
+            _ => None,
+        };
+        let resumes = self.entries.iter().find_map(under_way)?;
+        self.end(|e| under_way(e).is_none());
+        Some(resumes)
     }
 }
 
 impl<L: Layout> State<L> {
+    /// The active player's combat phase begins: a control waiting for it applies, and its
+    /// controller sees what that player sees (see [CR 724.4]). With no effects waiting, one AND.
+    ///
+    /// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
+    #[inline]
+    pub(crate) fn begin_combat_control(&mut self) {
+        if self.effects.kinds.0 & Kinds::CONTROL == 0 {
+            return;
+        }
+        let active = self.turn.active;
+        let resumes = self.turn.controller.unwrap_or(active);
+        if let Some(controller) = self.effects.take_combat_control(active, resumes) {
+            self.set_turn_controller((controller != active).then_some(controller));
+        }
+    }
+
+    /// The combat phase ends, and with it a control of the active player during that phase
+    /// alone. A player who controls the whole turn controls them again, unless that player has
+    /// left the game (see CR 800.4b).
+    #[inline]
+    pub(crate) fn release_combat_control(&mut self) {
+        if self.effects.kinds.0 & Kinds::CONTROL == 0 {
+            return;
+        }
+        let active = self.turn.active;
+        if let Some(resumes) = self.effects.end_combat_control(active) {
+            let resumes = Some(resumes).filter(|&p| p != active && self.players().contains(p));
+            self.set_turn_controller(resumes);
+        }
+    }
+
+    /// Makes `controller` the player who decides for the active player, and shows them what
+    /// that player sees (see [CR 724.4]). What the active player learns from then on, the
+    /// controller learns too (`State::sharer`).
+    ///
+    /// [CR 724.4]: https://yawgatog.com/resources/magic-rules/#R7244
+    pub(crate) fn set_turn_controller(&mut self, controller: Option<Seat>) {
+        self.turn.controller = controller;
+        if let Some(controller) = controller {
+            let seen = self.knowledge[self.turn.active.index()];
+            self.knowledge[controller.index()] |= seen;
+        }
+    }
+
     /// Ends every continuous effect that gives `player`, who has left the game, control of an
     /// object or of a player (see [CR 800.4a]): "any effects which give that player control of
     /// any objects or players end." It ends every effect on `player` too: a rule changed for
@@ -65,7 +189,10 @@ impl<L: Layout> State<L> {
     pub fn end_effects_of_departed(&mut self, player: Seat) {
         let done = self.effects.end(|e| match (e.affected, e.payload) {
             (Affects::Player(p), _) if p == player => false,
-            (_, Payload::Layer(LayerChange::Control(p)) | Payload::Control(p)) => p != player,
+            // A control of this combat phase stays, to say that it ends with the phase
+            // (`State::release_combat_control`).
+            (_, Payload::Control(_, Controlling::UntilCombatEnds)) => true,
+            (_, Payload::Layer(LayerChange::Control(p)) | Payload::Control(p, _)) => p != player,
             _ => true,
         });
         self.settle_ended(done);
@@ -84,13 +211,19 @@ mod tests {
     use crate::ids::{CardId, CardIx, Seat, Slot, SlotId};
     use crate::layout::Small;
     use crate::profile::Profile;
-    use crate::state::{Continuous, Duration, State};
+    use crate::state::{Continuous, Duration, State, TurnStep};
+    use vellum_card::ControlSpan;
 
-    /// Starts a player-controlling effect: `by` controls `whom`.
+    /// Starts a player-controlling effect: `by` controls `whom` during their next turn.
     fn control(s: &mut State<Small>, whom: Seat, by: Seat) {
+        control_during(s, whom, by, ControlSpan::NextTurn);
+    }
+
+    fn control_during(s: &mut State<Small>, whom: Seat, by: Seat, span: ControlSpan) {
         let control = Continuous::Control {
             controlled: whom,
             controller: by,
+            span,
         };
         s.start_effect(CardIx::FIRST, control, Duration::Indefinite)
             .unwrap();
@@ -142,6 +275,64 @@ mod tests {
         control(&mut s, Seat::P0, Seat::P1);
         s.begin_turn(&t).unwrap();
         assert_eq!(s.decider(Seat::P0), Seat::P1);
+    }
+
+    /// CR 724.2: a control of the next combat phase begins with that phase and ends with it.
+    #[test]
+    fn a_combat_control_lasts_for_one_combat_phase() {
+        let mut s = State::<Small>::empty(Profile::EXACT);
+        let t = crate::rule_changes::fixtures::table();
+        s.set_starting_player(Seat::P0);
+        s.begin_turn(&t).unwrap();
+        control_during(&mut s, Seat::P1, Seat::P0, ControlSpan::NextCombatPhase);
+        // P0's own combat phase leaves it waiting.
+        let _ = s.begin_step(TurnStep::BeginningOfCombat);
+        assert_eq!(s.turn().controller(), None);
+        s.end_combat();
+
+        s.begin_turn(&t).unwrap();
+        assert_eq!(s.decider(Seat::P1), Seat::P1, "it waits for combat");
+        for step in [TurnStep::BeginningOfCombat, TurnStep::DeclareAttackers] {
+            let _ = s.begin_step(step);
+            assert_eq!(s.decider(Seat::P1), Seat::P0);
+        }
+        s.end_combat();
+        assert_eq!(s.decider(Seat::P1), Seat::P1);
+        assert!(s.effects().is_empty());
+
+        let _ = s.begin_step(TurnStep::BeginningOfCombat);
+        assert_eq!(
+            s.decider(Seat::P1),
+            Seat::P1,
+            "a second combat phase is free"
+        );
+    }
+
+    /// CR 724.1a: a control of the whole turn overwrites a combat phase's created before it, and
+    /// is overwritten during combat by one created after it.
+    #[test]
+    fn a_turn_control_and_a_combat_control_overwrite_each_other() {
+        let combat = ControlSpan::NextCombatPhase;
+        for turn_last in [true, false] {
+            let mut s = State::<Small>::empty(Profile::EXACT);
+            let t = crate::rule_changes::fixtures::table();
+            s.set_starting_player(Seat::P0);
+            s.begin_turn(&t).unwrap();
+            if turn_last {
+                control_during(&mut s, Seat::P1, Seat::P1, combat);
+                control(&mut s, Seat::P1, Seat::P0);
+            } else {
+                control(&mut s, Seat::P1, Seat::P0);
+                control_during(&mut s, Seat::P1, Seat::P1, combat);
+            }
+            s.begin_turn(&t).unwrap();
+            assert_eq!(s.decider(Seat::P1), Seat::P0);
+            let _ = s.begin_step(TurnStep::BeginningOfCombat);
+            let during = if turn_last { Seat::P0 } else { Seat::P1 };
+            assert_eq!(s.decider(Seat::P1), during);
+            s.end_combat();
+            assert_eq!(s.decider(Seat::P1), Seat::P0, "the turn's control resumes");
+        }
     }
 
     /// CR 724.4: the controller knows what the controlled player knows during the turn, and

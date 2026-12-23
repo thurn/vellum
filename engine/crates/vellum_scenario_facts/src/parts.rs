@@ -49,6 +49,7 @@ pub(crate) fn target_facts(spec: &TargetSpec) -> TargetFacts {
         kind: variant(&spec.kind),
         count: spec.count,
         optional: spec.optional,
+        count_x: spec.up_to_x || spec.exactly_x,
         other: spec.other,
         distinct: spec.distinct,
     }

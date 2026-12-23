@@ -70,6 +70,7 @@ fn asked() -> Client {
         x: 0,
         paid: Vec::new(),
         count: 1,
+        taps_to_pay: None,
     };
     let mut view = view.build();
     view.stack = vec![trigger("Mountain"), spell, trigger("Swamp")];

@@ -386,6 +386,7 @@ fn declared_x_resolves_per_stack_spell_including_zero_and_modes() {
         targets: Vec::new(),
         x,
         paid: Vec::new(),
+        taps_to_pay: None,
         count: 1,
     };
     view.stack = vec![
@@ -462,6 +463,7 @@ fn declared_x_waits_for_x_prompt_and_survives_playback() {
             targets: Vec::new(),
             x: 2,
             paid: Vec::new(),
+            taps_to_pay: None,
             count: 1,
         },
         StackItem::Spell {
@@ -469,6 +471,7 @@ fn declared_x_waits_for_x_prompt_and_survives_playback() {
             targets: Vec::new(),
             x: 0,
             paid: Vec::new(),
+            taps_to_pay: None,
             count: 1,
         },
     ];
@@ -521,6 +524,7 @@ fn declared_x_waits_for_x_prompt_and_survives_playback() {
             targets: Vec::new(),
             x: 4,
             paid: Vec::new(),
+            taps_to_pay: None,
             count: 1,
         }),
         origin: None,

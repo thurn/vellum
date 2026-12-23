@@ -79,7 +79,8 @@ impl Ctx {
         noun.indefinite(Kind::Spell)
     }
 
-    /// An instruction whose words depend on an optional cast or an owner's choice before it.
+    /// An instruction whose words depend on an optional cast, an owner's choice or an exile
+    /// before it.
     pub(super) fn after_choice(
         &mut self,
         previous: Option<&Effect>,
@@ -112,7 +113,7 @@ impl Ctx {
             self.state_you = true;
             return Some(self.effect(effect));
         }
-        None
+        self.copies_of_exiled(previous, effect)
     }
 
     /// "If you don't cast that card this way, put it into your hand."

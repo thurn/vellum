@@ -17,6 +17,7 @@ mod arrival;
 mod costs;
 mod names;
 mod parts;
+mod targets;
 use names::{amount_value, objects_name, players_name, rule_fact, variant};
 use parts::{
     KeyedFacts, casting_facts, keyed_facts, mana_facts, mana_text, mode_targets, take_fact,
@@ -27,6 +28,7 @@ mod tests;
 
 pub use costs::{CostFacts, PartFacts};
 use costs::{cost_facts, part_facts};
+pub use targets::TargetFacts;
 
 /// One card: its faces, front first.
 #[derive(Debug, Serialize)]
@@ -202,22 +204,6 @@ pub struct CastingFacts {
     /// An overload's or cleave's changed text: the face's ability the spell has instead.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub ability: Option<String>,
-}
-
-/// One instance of the word "target".
-#[derive(Debug, Serialize)]
-pub struct TargetFacts {
-    /// What it may choose: Permanent, Spell, `SpellOrPermanent`, `GraveyardCard` or Player.
-    pub kind: String,
-    pub count: u8,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub optional: bool,
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub other: bool,
-    /// "Another target" among a spell's targets: never what an earlier target of the same
-    /// ability or mode chose.
-    #[serde(skip_serializing_if = "std::ops::Not::not")]
-    pub distinct: bool,
 }
 
 /// One instruction of effect data. "May", "if", "each player" and sequences are not

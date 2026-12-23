@@ -640,6 +640,7 @@ impl Scope<'_> {
             | Effect::AddCounters { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
+            | Effect::DistributeCounters { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::RemoveCounters { .. }
             | Effect::RemoveAllCounters(_)
@@ -673,7 +674,7 @@ impl Scope<'_> {
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
             | Effect::LoseGame(_)
-            | Effect::ControlPlayer(_)
+            | Effect::ControlPlayer(..)
             | Effect::RestartGame { .. }
             | Effect::EndTurn
             | Effect::AdditionalStep(_)

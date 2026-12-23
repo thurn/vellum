@@ -1,6 +1,6 @@
 //! Neighbouring values of instructions that change the turn.
 
-use vellum_card::{AbilityIx, Effect, Players, TimeOfDay};
+use vellum_card::{AbilityIx, ControlSpan, Effect, Players, TimeOfDay};
 
 use super::{Kind, players};
 
@@ -23,6 +23,30 @@ pub(super) fn extra_turn(
             Effect::ExtraTurn(player, None),
         );
     }
+}
+
+/// Another player controlled, or the same player during the other span.
+pub(super) fn control_player(
+    player: Players,
+    span: ControlSpan,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    for (name, player) in super::recipients(player) {
+        add(
+            Kind::EffectPlayers,
+            name,
+            Effect::ControlPlayer(player, span),
+        );
+    }
+    let other = match span {
+        ControlSpan::NextTurn => ControlSpan::NextCombatPhase,
+        ControlSpan::NextCombatPhase => ControlSpan::NextTurn,
+    };
+    add(
+        Kind::ModifyDuration,
+        format!("{other:?}"),
+        Effect::ControlPlayer(player, other),
+    );
 }
 
 /// The name of the neighbour that omits an instruction which only changes the course of the

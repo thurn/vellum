@@ -116,6 +116,7 @@ impl Effect {
                 | Effect::AddCounters { .. }
                 | Effect::Earthbend { .. }
                 | Effect::AddPlayerCounters { .. }
+                | Effect::DistributeCounters { .. }
                 | Effect::MayPayAnyCounters { .. }
                 | Effect::MayPay { .. }
                 | Effect::RemoveCounters { .. }
@@ -155,7 +156,7 @@ impl Effect {
                 | Effect::Venture { .. }
                 | Effect::RingTempts(_)
                 | Effect::LoseGame(_)
-                | Effect::ControlPlayer(_)
+                | Effect::ControlPlayer(..)
                 | Effect::RestartGame { .. }
                 | Effect::CumulativeUpkeep
                 | Effect::OnStack(_)
@@ -175,14 +176,14 @@ impl Effect {
     pub fn placed_counter(&self) -> Option<CounterKind> {
         match self {
             Effect::Keyword(keyword) => keyword.placed_counter(),
-            Effect::AddCounters { kind, .. } | Effect::AddPlayerCounters { kind, .. } => {
-                Some(*kind)
-            }
+            Effect::AddCounters { kind, .. }
+            | Effect::DistributeCounters { kind, .. }
+            | Effect::AddPlayerCounters { kind, .. }
+            | Effect::MoveCounter { kind, .. } => Some(*kind),
             Effect::Earthbend { .. } | Effect::Monstrosity(_) | Effect::Adapt(_) => {
                 Some(CounterKind::PlusOne)
             }
             Effect::PutOntoBattlefield(put) => put.counters.map(|(kind, _)| kind),
-            Effect::MoveCounter { kind, .. } => Some(*kind),
             // Doubling counters, and putting as many as another object has, only adds counters
             // of a kind already present; removing or paying counters places none.
             Effect::DoubleCounters { .. }
@@ -301,7 +302,7 @@ impl Effect {
             | Effect::Venture { .. }
             | Effect::RingTempts(_)
             | Effect::LoseGame(_)
-            | Effect::ControlPlayer(_)
+            | Effect::ControlPlayer(..)
             | Effect::RestartGame { .. }
             | Effect::CumulativeUpkeep
             | Effect::OnStack(_)

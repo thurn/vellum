@@ -120,6 +120,7 @@ fn escape_case_requires_a_graveyard_cast_with_escape_paid() {
         targets: vec![],
         x: 0,
         paid: vec![PaidCost::Escape],
+        taps_to_pay: None,
         count: 1,
     });
     assert_eq!(case_of(&act, &table, &[&act]), Some("escape"));
@@ -283,6 +284,47 @@ fn waterbend_resolution(found: &mut BTreeSet<String>) {
         &table,
         [("waterbend resolves", leaves(Why::Resolve))],
     );
+}
+
+/// A spell with a waterbend cost leaves the same wave where it stood, besides what its card does
+/// as it goes: a permanent spell on its way to the battlefield, and an instant or sorcery.
+#[test]
+fn a_waterbent_spell_leaves_a_wave_as_it_resolves() {
+    let spell = object(1);
+    let names = |act: &Act, taps_to_pay| -> Vec<String> {
+        let mut table = Table::empty(20);
+        table.stack.push(Entry {
+            item: StackItem::Spell {
+                slot: ObjectId(1),
+                targets: Vec::new(),
+                x: 0,
+                paid: Vec::new(),
+                taps_to_pay,
+                count: 1,
+            },
+            id: None,
+        });
+        (effects_of(act, &table, None).into_iter())
+            .map(|effect| effect.name)
+            .collect()
+    };
+    let leaves = |why| Act::Vanish {
+        subject: spell,
+        from: ZoneName::Stack,
+        why,
+        object: None,
+        at: None,
+    };
+    let landed = card(1, ZoneName::Battlefield, Side::YOU);
+    let lands = fly(ZoneName::Stack, Why::Resolve, landed);
+    let wave = "water-wave".to_owned();
+    for act in [leaves(Why::Resolve), lands] {
+        let mut with_wave = names(&act, None);
+        assert!(!with_wave.contains(&wave));
+        with_wave.push(wave.clone());
+        assert_eq!(names(&act, Some(true)), with_wave);
+    }
+    assert!(!names(&leaves(Why::Counter), Some(true)).contains(&wave));
 }
 
 fn record_sequence<const N: usize>(
@@ -505,6 +547,7 @@ fn spell_copy_pulses_original_spell_from_stack_trigger() {
             targets: vec![],
             x: 0,
             paid: vec![],
+            taps_to_pay: None,
             count: 1,
         },
         id: None,
@@ -546,6 +589,7 @@ fn spell_copy_pulses_original_spell_from_stack_trigger() {
             targets: vec![],
             x: 0,
             paid: vec![],
+            taps_to_pay: None,
             count: 1,
         }),
     };

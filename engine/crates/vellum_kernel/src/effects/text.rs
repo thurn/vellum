@@ -127,7 +127,7 @@ impl<L: Layout> State<L> {
                 | Payload::Regeneration
                 | Payload::Prevent(_)
                 | Payload::Copy(_)
-                | Payload::Control(_)
+                | Payload::Control(..)
                 | Payload::ExtraTurn(_)
                 | Payload::InPhase(..)
                 | Payload::Mana(_) => continue,

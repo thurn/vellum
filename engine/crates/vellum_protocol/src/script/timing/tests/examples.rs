@@ -21,6 +21,7 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
             targets: vec![TargetRef::Object { slot: ObjectId(1) }],
             x: 0,
             paid: Vec::new(),
+            taps_to_pay: None,
             count: 1,
         },
         id: None,
@@ -33,6 +34,7 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
             x: 0,
             paid: vec![crate::protocol::PaidCost::WebSlinging],
             count: 1,
+            taps_to_pay: None,
         },
         id: None,
     });
@@ -285,6 +287,7 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
                     targets: vec![],
                     x: 0,
                     paid: vec![PaidCost::Escape],
+                    taps_to_pay: None,
                     count: 1,
                 }),
                 origin: None,

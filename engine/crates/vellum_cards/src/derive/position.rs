@@ -1,10 +1,10 @@
 //! The positions generated scenarios start from: basic lands, the designated props and the
 //! card, which the position holds only where the card starts.
 
-use vellum_card::{Amount, CastingOption, CostAction, CostPart, Measure};
+use vellum_card::{Amount, CostAction, CostPart, Measure};
 use vellum_engine::card::{
-    Ability, AbilityKind, Behavior, CardDef, Cost, Effect, Face, FaceIx, Keywords, ManaColor,
-    ManaCost, Objects, Players, Rewrite, Supertypes, TriggerEvent, Types,
+    Ability, AbilityKind, Behavior, CardDef, Cost, Effect, Face, FaceIx, Keywords, Objects,
+    Players, Rewrite, Supertypes, TriggerEvent, Types,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{TurnStep, Zone};
@@ -15,7 +15,10 @@ use super::play::Stimulus;
 use super::witness::Witness;
 use crate::{names, props};
 
+use funds::{colorless_symbols, more_lands};
+
 pub(super) mod apart;
+mod funds;
 pub(super) mod partners;
 pub(super) mod targets;
 
@@ -649,136 +652,6 @@ fn interaction_cards(cards: impl Iterator<Item = &'static str>) -> Vec<&'static 
     cards.sort_unstable();
     cards.dedup();
     cards
-}
-
-/// Supplement the base lands for the card's colored costs: a Mountain for each {R} and a Forest
-/// for each {G}, and the Plains, Islands or Swamps that a cost needs beyond those in [`LANDS`],
-/// as Doomsday's {B}{B}{B} needs a third Swamp. Battlefield openings also need to pay the
-/// visible face's activation costs.
-fn more_lands(def: &'static CardDef, place: Place) -> Vec<&'static str> {
-    let abilities = match place {
-        Place::Battlefield(face) => def.face(face).abilities,
-        _ => &[],
-    };
-    let most = |color: ManaColor| {
-        // The costs that cast the card from a graveyard: escape's and flashback's, and an
-        // option a permission casts it from there with, as blitz's.
-        let escape = def
-            .faces
-            .iter()
-            .flat_map(|face| face.casting.iter().map(move |option| (face, option)))
-            .filter(|(face, option)| {
-                place == Place::Graveyard
-                    && (option.from_graveyard()
-                        || face.casts_self_using(Zone::Graveyard, option.option_kind()))
-            })
-            .map(|(_, option)| option.cost());
-        let printed = def.faces.iter().map(|face| {
-            let symbols = |cost: ManaCost| u16::from(cost.symbols[color.index()]);
-            // A spell can pay both kickers in the same cast.
-            let kicker: u16 =
-                face.casting
-                    .iter()
-                    .filter_map(|option| match *option {
-                        CastingOption::Kicker { cost, .. }
-                        | CastingOption::Additional { cost, .. } => Some(symbols(cost)),
-                        _ => None,
-                    })
-                    .sum();
-            symbols(face.cost) + kicker + most_mode_mana(face, symbols)
-        });
-        printed
-            .chain(escape.map(|cost| u16::from(cost.symbols[color.index()])))
-            .chain(
-                abilities
-                    .iter()
-                    .filter(|ability| ability.zones().contains(Zone::Battlefield))
-                    .map(|ability| u16::from(ability.cost().mana.symbols[color.index()])),
-            )
-            .max()
-            .unwrap_or(0)
-    };
-    let mut lands = Vec::new();
-    for (color, land) in [
-        (ManaColor::White, names::PLAINS),
-        (ManaColor::Blue, names::ISLAND),
-        (ManaColor::Black, names::SWAMP),
-    ] {
-        let have = LANDS.iter().filter(|&&l| l == land).count();
-        lands.extend(vec![land; usize::from(most(color)).saturating_sub(have)]);
-    }
-    lands.extend(vec![names::MOUNTAIN; usize::from(most(ManaColor::Red))]);
-    lands.extend(vec![names::FOREST; usize::from(most(ManaColor::Green))]);
-    let total = def
-        .faces
-        .iter()
-        .filter_map(|face| {
-            let extra = most_mode_mana(face, |cost| {
-                u16::try_from(cost.total(0)).unwrap_or(u16::MAX)
-            });
-            (extra != 0)
-                .then(|| usize::try_from(face.cost.total(0)).unwrap_or(0) + usize::from(extra))
-        })
-        .max()
-        .unwrap_or(0);
-    lands.extend(std::iter::repeat_n(
-        names::PLAINS,
-        total.saturating_sub(LANDS.len() + lands.len()),
-    ));
-    without(&lands, def.name)
-}
-
-/// An opening funds the most expensive set of mode picks for each kind of mana, so
-/// every tier can appear among the answers the generator walks.
-fn most_mode_mana(face: &Face, amount: impl Fn(ManaCost) -> u16) -> u16 {
-    let Some(modal) = face.spell_ability().and_then(Ability::modes) else {
-        return 0;
-    };
-    if !modal.has_mode_costs() {
-        return 0;
-    }
-    let mut costs: Vec<_> = modal.modes.iter().map(|mode| amount(mode.cost)).collect();
-    costs.sort_unstable_by(|a, b| b.cmp(a));
-    let picks = modal.extra.map_or(modal.choose.max, |extra| extra.max);
-    if modal.repeat {
-        return costs.first().copied().unwrap_or(0) * u16::from(picks);
-    }
-    costs.into_iter().take(usize::from(picks)).sum()
-}
-
-/// How many one-mana colorless sources can be needed in one payment. An additional
-/// cost can be paid alongside the printed or an alternative cost.
-fn colorless_symbols(def: &CardDef, place: Place) -> usize {
-    let symbols =
-        |cost: vellum_card::ManaCost| usize::from(cost.symbols[ManaColor::Colorless.index()]);
-    let casting = def.faces.iter().map(|face| {
-        let mut base = symbols(face.cost);
-        let mut additional = 0;
-        for &option in face.casting {
-            if option.is_alternative() {
-                base = base.max(symbols(option.cost()));
-            } else {
-                additional += symbols(option.cost());
-            }
-        }
-        base + additional
-            + usize::from(most_mode_mana(face, |cost| {
-                u16::from(cost.symbols[ManaColor::Colorless.index()])
-            }))
-    });
-    let (face, zone) = match place {
-        Place::Hand => (FaceIx::FRONT, Zone::Hand),
-        Place::Battlefield(face) | Place::Mana(face, _) => (face, Zone::Battlefield),
-        Place::Graveyard => (FaceIx::FRONT, Zone::Graveyard),
-        Place::Exile => (FaceIx::FRONT, Zone::Exile),
-    };
-    let activations = def
-        .face(face)
-        .abilities
-        .iter()
-        .filter(|ability| ability.zones().contains(zone))
-        .map(|ability| symbols(ability.cost().mana));
-    casting.chain(activations).max().unwrap_or_default()
 }
 
 /// What a scenario does before its opening: for a card on the battlefield with an ability

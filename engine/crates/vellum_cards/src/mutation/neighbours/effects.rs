@@ -377,6 +377,7 @@ fn record(effect: &Effect, neighbours: &[(Kind, String, Effect)]) {
             effect,
             Effect::AddCounters { .. }
                 | Effect::AddPlayerCounters { .. }
+                | Effect::DistributeCounters { .. }
                 | Effect::MoveCounter { .. }
                 | Effect::PutCountersOf { .. }
                 | Effect::PutOntoBattlefield(_)

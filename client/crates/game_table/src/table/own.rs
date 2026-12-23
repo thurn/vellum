@@ -305,7 +305,7 @@ fn mythic_stack(
     builder.draw(glows, draw);
 }
 
-/// Writes the Baseline tier's aura round a mythic rare spell or a waterbend ability
+/// Writes the Baseline tier's aura round a mythic rare spell or a waterbend cost
 /// (`super::water`) on the stack: two `OUTLINE` glows
 /// hugging the card's edge, the outer in the spell's `tint` and the inner paler, breathing in
 /// brightness out of step with each other. The `HALO` sprite this aura once used spreads its

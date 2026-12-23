@@ -21,6 +21,7 @@ use crate::state::{CounterKind, ObjectRef, State, Zone};
 use crate::table::GameTable;
 
 pub(crate) mod any;
+pub(crate) mod distribute;
 mod together;
 pub(crate) use together::{Together, listened};
 

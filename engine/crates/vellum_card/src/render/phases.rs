@@ -321,12 +321,21 @@ impl Ctx {
         format!("{} during that phase", self.rule_change(rule))
     }
 
-    /// "You control target player during that player's next turn".
-    pub(super) fn control_player(&mut self, player: Players) -> Vec<String> {
-        vec![format!(
-            "you control {} during that player's next turn",
-            self.player(player)
-        )]
+    /// "You control target player during that player's next turn", and "during their next turn"
+    /// of a player the effect has named already.
+    pub(super) fn control_player(
+        &mut self,
+        player: Players,
+        span: crate::ControlSpan,
+    ) -> Vec<String> {
+        let named =
+            matches!(player, Players::Target(n) if self.mentioned.get(n.index()) == Some(&true));
+        let when = match span {
+            crate::ControlSpan::NextTurn if named => "their next turn",
+            crate::ControlSpan::NextTurn => "that player's next turn",
+            crate::ControlSpan::NextCombatPhase => "their next combat phase",
+        };
+        vec![format!("you control {} during {when}", self.player(player))]
     }
 }
 
