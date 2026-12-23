@@ -259,6 +259,7 @@ prompt-basic-land-type =
 prompt-card-type =
     .title = Choose Card Type
     .unnamed = Choose a card type.
+# Composed: on "Choose Color"; no recording shows odd or even chosen.
 prompt-parity =
     .title = Choose Odd or Even
     .unnamed = Choose odd or even.
