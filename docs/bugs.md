@@ -16,7 +16,13 @@ fixed in the same session. Newest first.
   card text refuses an entry whose note relies on two players, a static
   ability's condition refuses the summed life of several opponents and reads the
   lowest instead (`Amount::Fewest`), and three-seat scenarios in
-  `engine/crates/vellum_cards/src/library/multiplayer.rs` play both cards.
+  `engine/crates/vellum_cards/src/library/multiplayer.rs` play both cards. The
+  word comparison behind that check also counted "your opponents" and "an
+  opponent" as the same word, so either card would have passed with no entry
+  once an oracle had confirmed it in a two-player game. It now tells them apart,
+  and no entry can allow a card to name every opponent where Oracle names one.
+  The `rulings` check refuses a ruling skipped as untestable because games have
+  two players or no commander.
 
 - **A modal double-faced permanent ignored an instruction to transform it.** The
   engine turned over only cards with one mana cost, whose back face is always

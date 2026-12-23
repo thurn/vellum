@@ -75,10 +75,6 @@ def compared(oracle: str, rendered: str) -> Diff:
     ("oracle", "rendered"),
     [
         (
-            "This creature gets +1/+1 as long as you control a Mountain.",
-            "As long as you control a Mountain, this creature gets +1/+1.",
-        ),
-        (
             "Tap target creature. That creature doesn't untap.",
             "Tap target creature. It doesn't untap.",
         ),
@@ -157,7 +153,7 @@ def test_an_entry_for_a_card_that_now_has_the_same_words_fails() -> None:
 
 
 def test_an_entry_may_not_rely_on_a_game_of_two_players() -> None:
-    diff = compared("They lose 1 life.", "Your opponents lose 1 life.")
+    diff = compared("They lose 1 life.", "That player loses 1 life.")
     entry = {"reason": "wording", "diff": diff.lines}
     for note in (
         "The game has two players, so these are the same.",
@@ -167,6 +163,34 @@ def test_an_entry_may_not_rely_on_a_game_of_two_players() -> None:
         pinned: Json = {"Bear": {**entry, "note": note}}
         (problem,) = card_text.problems({"Bear": diff}, pinned, {}, ())
         assert "games have up to six" in problem
+
+
+def test_every_opponent_is_not_the_one_opponent_that_oracle_names() -> None:
+    """The texts of Villainous Wrath and Bloodghast as they were when both misplayed."""
+    for oracle, rendered in (
+        (
+            "Target opponent loses life equal to the number of creatures they control.",
+            "Target opponent loses life equal to the number of creatures your opponents control.",
+        ),
+        (
+            "This has haste as long as an opponent has 10 or less life.",
+            "This has haste as long as each opponent's life total is at most 10.",
+        ),
+    ):
+        diff = compared(oracle, rendered)
+        (unpinned,) = card_text.problems({"Bear": diff}, {}, {}, ())
+        assert "Bear differs from its Oracle text" in unpinned
+        pinned: Json = {"Bear": entry(diff=diff)}
+        (refused,) = card_text.problems({"Bear": diff}, pinned, {}, ())
+        assert "names every opponent where Oracle does not" in refused
+
+
+def test_each_opponent_and_your_opponents_are_the_same_words() -> None:
+    diff = compared(
+        "Creatures your opponents control get -1/-1.",
+        "Creatures each opponent controls get -1/-1.",
+    )
+    assert card_text.problems({"Bear": diff}, {}, {}, ()) == []
 
 
 def test_drafts_and_cards_no_oracle_confirmed_need_their_exact_text(

@@ -35,7 +35,8 @@ measurements behind them.
 
 - **Exact rules for one card pool.** The main decks and sideboards of the decks
   V1 supports, kept in `docs/sample-decks/`. Two players, 60-card decks with
-  15-card sideboards, best of three, both decklists public (**D19**). Nothing is
+  15-card sideboards, best of three, both decklists public (**D19**). Cards must
+  also be correct in games of up to six players, such as Commander. Nothing is
   approximated inside the engine.
 
 - **Search throughput.** The targets, in the `search` build (§18),

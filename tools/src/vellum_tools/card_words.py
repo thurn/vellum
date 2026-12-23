@@ -46,6 +46,9 @@ NUMBERS: dict[str, str] = {
     )
 }
 
+# The word that stands for all of a player's opponents, however a text names them.
+EVERY_OPPONENT = "every-opponent"
+
 # Phrases that Oracle and the renderer use for one another.
 PHRASES: list[tuple[str, str]] = [
     # A condition made of filler alone: without it, what follows always happens.
@@ -57,7 +60,9 @@ PHRASES: list[tuple[str, str]] = [
     (r"\bless than or equal to\b", "at most"),
     (r"\bgreater than or equal to\b", "at least"),
     (r"\bpermanent that's one or more colors\b", "colored permanent"),
-    (r"\byour opponents\b", "each opponent"),
+    # Every opponent is not the same as one of them ("target opponent", "an opponent"). The two
+    # agree only in a game of two players, so XMage and Forge cannot tell them apart in one.
+    (r"\b(?:each opponent|(?:your )?opponents)\b", EVERY_OPPONENT),
     (r"\b(\w+) or more\b", r"at least \1"),
     (r"\b(\w+) or less\b", r"at most \1"),
     (r"\b(?:do|does|did|is|are|has|have)n't\b", "not"),

@@ -416,3 +416,26 @@ def test_weak_batches_resume_after_the_last_card_and_filter_evidence(
     assert shown[3] == "Last card: Tundra"
     assert card.run_rulings(ruling_args("--weak", "--after", "Tundra"), sources) == 0
     assert capsys.readouterr().out == ""
+
+
+@pytest.mark.parametrize(
+    ("reason", "refused"),
+    [
+        ("Vellum plays only two-player games.", True),
+        ("Scenarios support two seats.", True),
+        ("Vellum does not support the Commander variant.", True),
+        ("Vellum plays two-player games, so no teammate can attack.", False),
+        ("The scenario cannot show an order that nobody sees.", False),
+    ],
+)
+def test_a_ruling_is_not_untestable_because_games_have_two_players(
+    reason: str, refused: bool
+) -> None:
+    ruling = entry(FIRST, untestable=reason)
+    pinned = frozenset({(CARD, str(ruling["hash"]))})
+    ledger: dict[str, object] = {CARD: [ruling]}
+    found = rulings.two_player_problems(ledger, frozenset())
+    assert [("three-seat scenario" in line) for line in found] == [True] * refused
+    # A pinned ruling passes while it still gives that reason, and must be removed after.
+    stale = rulings.two_player_problems(ledger, pinned)
+    assert ["remove it" in line for line in stale] == [True] * (not refused)

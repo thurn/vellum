@@ -153,7 +153,9 @@ ruling. Complete each entry with exactly one of these fields.
   rules library in `vellum_cards/src/library/`.
 - `covered` names a documented vocabulary entry or rules-library scenario
   that already shows the ruling.
-- `untestable` explains why a scenario cannot show the ruling.
+- `untestable` explains why a scenario cannot show the ruling. A ruling that
+  needs several opponents or a commander is testable: write a three-seat
+  scenario as `vellum_cards/src/library/multiplayer.rs` does.
 - `failing` is one sentence saying what Vellum does and what the rules require
   when a scenario on an open ticket fails. Replace it with `scenario` when the
   bug is fixed.

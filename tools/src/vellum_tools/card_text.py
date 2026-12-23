@@ -137,6 +137,12 @@ def problems(
             found.append(f"{name}: reason must be one of {', '.join(REASONS)}")
         if not str(entry.get("note", "")).strip():
             found.append(f"{name}: say in `note` why the texts differ")
+        differs = card_words.difference(diffs[name]) if name in diffs else None
+        if differs and card_words.EVERY_OPPONENT in differs.extra:
+            found.append(
+                f"{name}: the definition names every opponent where Oracle does not, and no "
+                "entry can allow that: name the player that Oracle names"
+            )
         if TWO_PLAYERS.search(str(entry.get("note", ""))):
             found.append(
                 f"{name}: `note` relies on a game of two players, and games have up to six: "

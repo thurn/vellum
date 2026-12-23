@@ -18,6 +18,9 @@ Key = tuple[str, str]
 
 LEDGER: Path = paths.REPO / "data" / "rulings-ledger.json"
 GROUPS: Path = paths.REPO / "data" / "rulings-groups.json"
+# The rulings skipped because games have two players before the check refused that reason: the
+# hashes of each card's. Remove a ruling when its ledger entry changes. Never add one.
+SKIPPED_FOR_TWO_PLAYERS: Path = paths.REPO / "data" / "rulings-two-player.json"
 LIBRARY_DIR = "engine/crates/vellum_cards/src/library"
 LIBRARY: Path = paths.REPO / LIBRARY_DIR
 JUDGE_QUESTIONS = "data/judge-questions.json"
@@ -33,6 +36,17 @@ DISPOSITIONS = {
 HASH: re.Pattern[str] = re.compile(r"[0-9a-f]{12}")
 DISPOSITION_MESSAGE = f"needs exactly one of {', '.join(sorted(DISPOSITIONS))}"
 IDENTITY = {"published_at", "hash"}
+# A reason that skips a ruling because games have two players or no commander. Games seat up to
+# six and Commander is implemented, so a three-seat scenario can play such a ruling
+# (`library/multiplayer.rs`).
+TWO_PLAYERS: re.Pattern[str] = re.compile(
+    r"\b(?:two|2)[- ](?:players?|seats?)\b|\bno commanders?\b"
+    r"|\bnot (?:support|implement|built|use)\b[^.]*\bcommander\b"
+    r"|\bcommander\b[^.]*\b(?:not (?:built|supported|implemented|use)|outside)\b",
+    re.IGNORECASE,
+)
+# Teams are not implemented, so a ruling about them is untestable whatever the player count.
+TEAMS: re.Pattern[str] = re.compile(r"two-headed giant|teammate", re.IGNORECASE)
 SCENARIO_BUILDER: re.Pattern[str] = re.compile(
     r"\bfn\s+(\w+)\s*\(\s*name:\s*&'static str\b[^)]*\)\s*->\s*Scenario\b"
 )
@@ -358,6 +372,35 @@ def evidence_problems(
     )
 
 
+def two_player_problems(
+    ledger: dict[str, object], skipped: frozenset[tuple[str, str]]
+) -> list[str]:
+    """Each ruling called untestable because games have two players or no commander, unless
+    `skipped` holds it, and each ruling in `skipped` whose entry no longer says so."""
+    relying: set[tuple[str, str]] = set()
+    for name, entries in ledger.items():
+        for entry in cast(list[object], entries) if isinstance(entries, list) else []:
+            reason = (
+                cast(Json, entry).get("untestable") if isinstance(entry, dict) else ""
+            )
+            if (
+                isinstance(reason, str)
+                and TWO_PLAYERS.search(reason)
+                and not TEAMS.search(reason)
+            ):
+                relying.add((name, str(cast(Json, entry).get("hash"))))
+    return [
+        f"{name}: {digest} is untestable only in a game of two players without commanders: "
+        "write a three-seat scenario (library/multiplayer.rs), or give the true reason"
+        for name, digest in sorted(relying - skipped)
+    ] + [
+        f"{name}: {digest} no longer relies on two players: remove it from "
+        f"data/{SKIPPED_FOR_TWO_PLAYERS.name}"
+        for name, digest in sorted(skipped - relying)
+        if name in ledger
+    ]
+
+
 def problems(
     entries: dict[Key, Json],
     rulings: list[Json],
@@ -549,14 +592,25 @@ def audit_sources(root: Path) -> list[str]:
 
 
 def audit_tree(root: Path, bulk: Path) -> list[str]:
-    return audit(
-        root / "data" / LEDGER.name,
-        bulk,
-        store_path=root / "data" / card_store.STORE.name,
-        cards=root / "engine" / "cards",
-        library=root / LIBRARY_DIR,
-        groups_path=root / "data" / GROUPS.name,
-    ) + audit_sources(root)
+    ledger = root / "data" / LEDGER.name
+    pinned = root / "data" / SKIPPED_FOR_TWO_PLAYERS.name
+    skipped = frozenset(
+        (name, str(digest))
+        for name, digests in (load(pinned) if pinned.is_file() else {}).items()
+        for digest in cast(list[object], digests)
+    )
+    return (
+        two_player_problems(load(ledger), skipped)
+        + audit(
+            ledger,
+            bulk,
+            store_path=root / "data" / card_store.STORE.name,
+            cards=root / "engine" / "cards",
+            library=root / LIBRARY_DIR,
+            groups_path=root / "data" / GROUPS.name,
+        )
+        + audit_sources(root)
+    )
 
 
 def step() -> int:

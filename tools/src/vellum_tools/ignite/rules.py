@@ -571,6 +571,7 @@ CHECKS: tuple[Check, ...] = (
         (
             "data/rulings-ledger.json",
             "data/rulings-groups.json",
+            "data/rulings-two-player.json",
             rulings.JUDGE_QUESTIONS,
             rulings.RULES_EXAMPLES,
             RULES_VERSION,
