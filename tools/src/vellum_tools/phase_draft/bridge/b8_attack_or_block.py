@@ -11,7 +11,8 @@ Equipment, and "This creature can't attack or block [unless <condition>]." on a 
   "alone" from "This creature can't attack or block alone." and the second clause from
   "..., and its activated abilities can't be activated." without a trace in the JSON.
 - `condition` is null, or, with "unless <clause>", the condition that lifts the ban. That
-  one is read through `CONDITIONS` and negated: `.only_if(&Condition::Not(&..))`. A
+  one is read through `CONDITIONS` and negated: `.only_if(&Condition::Not(&..))`. Phase
+  sometimes gives the negated condition itself (see `b9_negated.lifted_ban`). A
   condition without "unless", or "unless" without a condition, is rejected.
 """
 
@@ -19,11 +20,11 @@ from __future__ import annotations
 
 import re
 
-from ..amounts import condition as read_condition
 from ..build import Ability, Build
 from ..node import Node, Unsupported
 from ..registry import CONDITIONED_STATIC_MODES
 from ..statics_rules import quiet, rule
+from .b9_negated import lifted_ban
 
 SENTENCE: re.Pattern[str] = re.compile(
     r"^(?P<subject>~|This creature|Enchanted creature|Equipped creature) can't attack or "
@@ -81,8 +82,7 @@ def cant_attack_or_block(node: Node, build: Build) -> Ability:
         f"Ability::rule_change(&{rule(f'Governed::AttackOrBlock({objects})', 'Never')})"
     )
     if condition is not None:
-        lifted = read_condition(condition, build)
-        builder += f".only_if(&Condition::Not(&{lifted}))"
+        builder += f".only_if(&{lifted_ban(condition, build)})"
     return Ability(builder)
 
 
