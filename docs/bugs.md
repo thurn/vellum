@@ -38,6 +38,7 @@ fixed in the same session. Newest first.
   settles both questions. Guard: the tests in
   `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave_questions.rs`
   have a player concede at each of them.
+
 - **An ability was offered when the permanent its cost taps had to make its
   mana.** With no other land than a second Heap Gate, Heap Gate's Treasure
   ability was offered, and the game crashed paying it: the other Gate can't both
