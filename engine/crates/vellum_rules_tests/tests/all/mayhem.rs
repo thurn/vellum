@@ -121,6 +121,19 @@ static DISCOUNT: CardDef = vellum_card::card(
         ))])],
 );
 
+/// "The first spell you cast from your graveyard each turn costs {2} less to cast."
+static FIRST_DISCOUNT: CardDef = vellum_card::card(
+    "Test Mayhem First Discount",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::rule_change(&RuleChange::nth_spell_costs(
+            1,
+            Players::You,
+            Filter::InZone(CardZone::Graveyard),
+            SpellCost::Less(2),
+        ))])],
+);
+
 /// An instant with no mana cost: "You gain 1 life."
 static COSTLESS: CardDef = vellum_card::card(
     "Test Mayhem Costless",
@@ -153,7 +166,18 @@ static PLAYED: CardDef = vellum_card::card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &GOBLIN, &BOLT, &OUTLET, &MILL, &ENGINE, &GRANTER, &DISCOUNT, &COSTLESS, &GAIN, &PLAYED,
+    &LAND,
+    &GOBLIN,
+    &BOLT,
+    &OUTLET,
+    &MILL,
+    &ENGINE,
+    &GRANTER,
+    &DISCOUNT,
+    &FIRST_DISCOUNT,
+    &COSTLESS,
+    &GAIN,
+    &PLAYED,
 ]);
 const DECK: &Decklist = &[
     (40, "Test Land"),
@@ -164,6 +188,7 @@ const DECK: &Decklist = &[
     (1, "Test Mayhem Engine"),
     (1, "Test Mayhem Granter"),
     (1, "Test Mayhem Discount"),
+    (1, "Test Mayhem First Discount"),
     (1, "Test Mayhem Costless"),
     (2, "Test Mayhem Gain"),
     (3, "Test Mayhem Land"),
@@ -511,6 +536,20 @@ fn only_a_spell_cast_from_the_graveyard_costs_less() {
     assert_eq!(untapped, 0, "{{4}} less {{2}} takes both lands");
     g.pass_both();
     assert_eq!(g.s.player(g.me).life(), life + 1);
+}
+
+/// "The first spell you cast from your graveyard each turn costs {2} less": the spell cast from
+/// the hand to discard the card is not the first of them.
+#[test]
+fn a_spell_cast_from_the_hand_is_not_the_first_from_the_graveyard() {
+    let (mut g, bolt) = discarded(BOLT.name);
+    g.give(g.me, GRANTER.name, Zone::Battlefield);
+    assert!(!granted(&mut g, bolt), "{{4}} with two lands");
+    g.give(g.me, FIRST_DISCOUNT.name, Zone::Battlefield);
+    assert!(granted(&mut g, bolt));
+    g.pick(with_mayhem(bolt));
+    settle(&mut g);
+    assert_eq!(g.s.object(bolt).zone(), Zone::Stack);
 }
 
 #[test]

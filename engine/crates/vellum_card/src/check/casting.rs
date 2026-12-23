@@ -3,8 +3,9 @@
 use super::{Checked, Malformed, Moved, Scope, Source};
 use crate::{Ability, CastingOption, Face};
 
-/// A face's restriction and its alternative costs may refer only to facts available
-/// when casting begins (see CR 601.3). The restriction precedes all choices of costs.
+/// A face's restriction, its permission to be cast as though it had flash and its alternative
+/// costs may refer only to facts available when casting begins (see CR 601.3). The
+/// restriction and the permission precede all choices of costs.
 pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
     let scope = Scope {
         face,
@@ -14,18 +15,23 @@ pub(super) const fn conditions(face: &Face, has_source: bool) -> Checked {
         source: Source::of_ability(has_source),
         moved: Moved::NONE,
     };
-    if let Some(condition) = face.cast_condition {
-        if condition.needs_a_resolution() || condition.names_paid() {
-            return Err(Malformed::CastCondition);
+    let as_it_is_cast = [face.cast_condition, face.flash_if];
+    let mut i = 0;
+    while i < as_it_is_cast.len() {
+        if let Some(condition) = as_it_is_cast[i] {
+            if condition.needs_a_resolution() || condition.names_paid() {
+                return Err(Malformed::CastCondition);
+            }
+            if let Err(error) = (Scope {
+                source: Source::ProposedSpell,
+                ..scope
+            })
+            .condition(condition)
+            {
+                return Err(error);
+            }
         }
-        if let Err(error) = (Scope {
-            source: Source::ProposedSpell,
-            ..scope
-        })
-        .condition(condition)
-        {
-            return Err(error);
-        }
+        i += 1;
     }
     let mut option = 0;
     while option < face.casting.len() {

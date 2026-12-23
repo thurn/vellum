@@ -69,6 +69,7 @@ impl Face {
             use_of_face: FaceUse::Bestowed,
             additional_cost: self.additional_cost,
             cast_condition: self.cast_condition,
+            flash_if: self.flash_if,
             grants: self.grants,
             excepts: self.excepts,
             flavor_words: self.flavor_words,

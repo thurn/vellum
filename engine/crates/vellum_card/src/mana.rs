@@ -167,6 +167,24 @@ impl ManaCost {
     }
 }
 
+impl<S: SymbolCount> ManaCost<u64, S> {
+    /// This cost with every symbol moved into its generic part, `{C}` symbols too: how a player
+    /// may pay it when "mana of any type can be spent" ([CR 609.4b]): "this affects only how the
+    /// player may pay a cost. It doesn't change that cost, and it doesn't change what mana was
+    /// actually spent to pay that cost."
+    ///
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    #[must_use]
+    pub fn as_any_type(self) -> ManaCost<u64, S> {
+        ManaCost {
+            generic: self.generic.saturating_add(S::total_symbols(self)),
+            symbols: [S::NO_SYMBOLS; 6],
+            x: self.x,
+            hybrid: Default::default(),
+        }
+    }
+}
+
 impl<N, S: SymbolCount> ManaCost<N, S> {
     /// Changes the representation of the generic part, keeping the printed symbols.
     #[inline]

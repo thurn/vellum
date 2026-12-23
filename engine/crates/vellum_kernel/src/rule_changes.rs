@@ -46,6 +46,9 @@ pub(crate) struct RuleChanges {
     pub(crate) changes_land_plays: bool,
     /// All kinds of activation prohibition, so listing activations can test one set.
     prohibiting_activation: Rules,
+    /// Those that change the cost of only the nth matching spell a player casts each turn, so
+    /// that the matching spells are counted ([`crate::trackers::Tallies::matching`]).
+    counting_spells: Rules,
     /// Those that stop activating the abilities of the permanents of some card types for each
     /// player, as "Activated abilities of artifacts can't be activated." does, and the card
     /// types of each, by number: read without finding the permanents that make them.
@@ -72,6 +75,7 @@ impl Default for RuleChanges {
             restricting_attacks: Rules::NONE,
             changes_land_plays: false,
             prohibiting_activation: Rules::NONE,
+            counting_spells: Rules::NONE,
             locking_types: Rules::NONE,
             locked_types: Vec::new(),
             changes_x_options: false,
@@ -91,7 +95,11 @@ impl RuleChanges {
             return Ok(id);
         }
         let kind = RuleKind::of(rule)?;
-        if self.list.len() == Rules::CAPACITY {
+        let counts_spells = matches!(rule.what, Governed::SpellCosts { nth: Some(_), .. });
+        if self.list.len() == Rules::CAPACITY
+            || (counts_spells
+                && self.counting_spells.iter().count() == crate::trackers::MATCHING_PLACES)
+        {
             return Err(Unchecked::Rules);
         }
         if let Governed::KeyedCost { keyword, cost, .. } = rule.what
@@ -112,10 +120,14 @@ impl RuleChanges {
                     vellum_card::Tally::SpellsCast,
                     vellum_card::Span::ThisTurn,
                 )),
+                nth: None,
             }
         ) {
             let taxes = &mut self.of_kind[RuleKind::SpellCountTax.index()];
             *taxes = taxes.with(id);
+        }
+        if counts_spells {
+            self.counting_spells = self.counting_spells.with(id);
         }
         if kind == RuleKind::SpellCap {
             let cant_cast = &mut self.of_kind[RuleKind::CantCast.index()];
@@ -259,6 +271,11 @@ impl RuleChanges {
     #[inline]
     pub(crate) fn of_players(&self) -> Rules {
         self.of_players
+    }
+
+    #[inline]
+    pub(crate) fn counting_spells(&self) -> Rules {
+        self.counting_spells
     }
 
     #[inline]

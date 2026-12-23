@@ -1,15 +1,18 @@
 //! How many times a trigger triggers on one event: once, or once for each occurrence the
 //! event holds.
 //!
-//! Implements: none. The trigger module declares the rule of occurrences (CR 603.2).
+//! Implements: none. The trigger module declares the rules of occurrences and additional times.
 
 use super::draw;
 use crate::card::{Subject, Trigger, TriggerEvent};
+use crate::continuous::rule_change::makers;
+use crate::filter::Evaluate;
 use crate::layout::Layout;
 use crate::replacement::event::{MatchedEvent, Recipient};
+use crate::state::{AbilityRef, RuleKind, TriggeredAbility, Zone};
 use crate::state::{ObjectRef, State};
 use crate::table::GameTable;
-use vellum_card::DamageTaker;
+use vellum_card::{DamageTaker, Governed};
 use vellum_kernel::stacks::{TokenMultiplicity as _, TriggerBatch as _};
 
 /// How many times a trigger that fires on `e` triggers: for a draw event, as many as the cards it
@@ -84,6 +87,53 @@ fn members<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> u64 {
     } else {
         1
     }
+}
+
+/// How many additional times the ability `of` triggers, of the permanent it is on ([CR 603.2d]): "An ability may state that a triggered ability triggers additional times. In this
+/// case, rather than simply determining that such an ability has triggered, determine how many
+/// times it should trigger, then that ability triggers that many times." Each permanent that
+/// says so adds one. Its filter is read of the source, which is still where it was as an ability
+/// that looks back in time is matched, so permanents that leave together count each other. One
+/// test in a game with no such card.
+///
+/// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
+#[inline]
+pub(super) fn additional<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+) -> u64 {
+    if t.rules_of(RuleKind::TriggersAgain).is_empty() {
+        return 0;
+    }
+    said_to_trigger_again(s, t, of)
+}
+
+#[cold]
+#[inline(never)]
+fn said_to_trigger_again<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    of: &AbilityRef<L, TriggeredAbility>,
+) -> u64 {
+    let Some(source) = of.source.filter(|&source| s.is_current(source)) else {
+        return 0;
+    };
+    if s.object(source.slot).zone() != Zone::Battlefield {
+        return 0;
+    }
+    let mut again = 0u64;
+    for (maker, id, you) in makers(s, t, RuleKind::TriggersAgain) {
+        let Governed::TriggersAgain { sources } = t.rule(id).what else {
+            unreachable!("a rule change of the kind that has abilities trigger again");
+        };
+        if of.controller.seat() == you
+            && sources.matches(s, t, source.slot, you, &s.words_of(maker))
+        {
+            again = again.saturating_add(s.multiplicity(maker));
+        }
+    }
+    again
 }
 
 /// Computes the trigger batch `(count, per_member)` for a trigger firing in a batch-capable

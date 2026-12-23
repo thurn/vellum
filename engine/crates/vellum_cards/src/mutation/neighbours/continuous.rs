@@ -18,7 +18,10 @@ use blocked_by::blocked_by_neighbours;
 use combat::combat_neighbours;
 use keyed::keyed_cost_neighbours;
 use modifications::modifications_of;
-use small::{activate_abilities, player_rule_neighbours, skipped_steps};
+use small::{
+    activate_abilities, lands_from_the_other_zone, player_rule_neighbours, skipped_steps,
+    zone_governed,
+};
 use spells::{ability_cost_neighbours, spell_cap_neighbours, spell_cost_neighbours};
 
 pub(super) fn abilities(ability: &Ability) -> Vec<(&'static str, Kind, String, Ability)> {
@@ -536,33 +539,6 @@ fn rules_in(rule: &RuleChange, is_static: bool) -> Vec<(Kind, String, RuleChange
     out
 }
 
-fn zone_governed(what: Governed) -> Neighbours<Governed> {
-    use Governed as G;
-    if let G::CastFromZone { zones, spells } = what {
-        return filters(spells)
-            .into_iter()
-            .map(|(name, spells)| (name, G::CastFromZone { zones, spells }))
-            .collect();
-    }
-    let G::EnterFromZone { objects, from } = what else {
-        unreachable!("a source-zone restriction");
-    };
-    filters(objects)
-        .into_iter()
-        .map(|(name, objects)| (name, G::EnterFromZone { objects, from }))
-        .collect()
-}
-
-/// `PlayLandsFrom` accepts only a graveyard and a library: the other one.
-fn lands_from_the_other_zone(zone: Zone) -> Neighbours<Governed> {
-    let other = if zone == Zone::Library {
-        Zone::Graveyard
-    } else {
-        Zone::Library
-    };
-    vec![(format!("from {other:?}"), Governed::PlayLandsFrom(other))]
-}
-
 #[expect(clippy::too_many_lines, reason = "one arm per kind of rule change")]
 fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
     use Governed as G;
@@ -611,6 +587,9 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::BlockAnyNumber(o) => objects_of(o, G::BlockAnyNumber),
         G::UntapInUntapStep(o) => objects_of(o, G::UntapInUntapStep),
         G::LegendRule(o) => objects_of(o, G::LegendRule),
+        G::UntapDuringUntapStepOf { objects, players } => objects_of(objects, |objects| {
+            G::UntapDuringUntapStepOf { objects, players }
+        }),
         G::Counter(
             o @ Objects::All {
                 filter: Filter::Any,
@@ -684,7 +663,31 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             mana_abilities,
         } => activate_abilities(sources, mana_abilities),
         G::SpellCap { spells, limit } => spell_cap_neighbours(spells, limit),
-        G::SpellCosts { spells, change } => spell_cost_neighbours(spells, change),
+        G::SpellCosts {
+            spells,
+            change,
+            nth,
+        } => spell_cost_neighbours(spells, change, nth),
+        G::TriggersAgain { sources } => filters(sources)
+            .into_iter()
+            .map(|(name, sources)| (name, G::TriggersAgain { sources }))
+            .collect(),
+        G::CastExiledWithThis { flash, any_mana } => vec![
+            (
+                format!("flash {}", !flash),
+                G::CastExiledWithThis {
+                    flash: !flash,
+                    any_mana,
+                },
+            ),
+            (
+                format!("any type of mana {}", !any_mana),
+                G::CastExiledWithThis {
+                    flash,
+                    any_mana: !any_mana,
+                },
+            ),
+        ],
         G::AbilityCosts(cost) => ability_cost_neighbours(cost),
         G::AlternativeCost { spells, from, cost } => {
             let mut out: Neighbours<Governed> = filters(spells)

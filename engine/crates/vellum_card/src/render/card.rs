@@ -203,6 +203,9 @@ fn opening_paragraphs(
     if let Some(condition) = face.cast_condition {
         lines.push(ctx.cast_restriction(*condition));
     }
+    if let Some(condition) = face.flash_if {
+        lines.push(ctx.flash_permission(*condition));
+    }
     if face.keywords.contains(Keywords::DEVOID) {
         lines.push("Devoid (This card has no color.)".to_owned());
     }

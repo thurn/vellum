@@ -498,12 +498,13 @@ pub(super) fn cast_sources<L: Layout>(
     cards
 }
 
-/// The capabilities of a game whose players may cast cards from a graveyard or from the top
-/// of a library at priority, which [`cast_sources`] and [`Ways::shared`] test in one AND.
-const ELSEWHERE: [Capability; 3] = [
+/// The capabilities of a game whose players may cast cards from a graveyard, from the top of a
+/// library or from among the cards a permanent exiled at priority, which [`cast_sources`] and [`Ways::shared`] test in one AND.
+const ELSEWHERE: [Capability; 4] = [
     Capability::CastsFromGraveyard,
     Capability::GraveyardCasts,
     Capability::LibraryTop,
+    Capability::CastsExiled,
 ];
 
 /// The top card of `player`'s library, if a rule change in force for them lets them cast a
@@ -552,8 +553,9 @@ fn library_top_permits<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, fac
 }
 
 /// The cards in `player`'s graveyard that could be cast for their printed escape or
-/// flashback cost, their own static ability, or a permanent's permission, and the top card of
-/// their library if a rule change lets them cast it.
+/// flashback cost, their own static ability, or a permanent's permission, the top card of
+/// their library if a rule change lets them cast it, and the cards a permanent that exiled them
+/// lets the player cast.
 #[cold]
 #[inline(never)]
 fn graveyard_sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bitboard<L::Slot> {
@@ -567,7 +569,7 @@ fn graveyard_sources<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Bi
     if !t.rules_of(RuleKind::CastFromLibraryTop).is_empty() {
         cards |= library_top_source(s, t, player);
     }
-    cards
+    cards | super::super::exiled::castable_from_exile(s, t, player)
 }
 
 /// The cards in `player`'s graveyard that they have permission to play, regardless of timing

@@ -41,10 +41,16 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
     cost: ManaCost<u64, S>,
 ) -> Result<ManaCost<u64, S>, Full> {
     let of_kind = t.rules_of(RuleKind::SpellCost);
-    if of_kind.is_empty() {
-        return Ok(cost);
+    let cost = if of_kind.is_empty() {
+        cost
+    } else {
+        changed_cost(s, t, of_kind, player, spell, face, x, cost)?
+    };
+    // "Mana of any type can be spent to cast those spells", of the total as it stands.
+    if t.can(Capability::CastsExiled) && s.paid_with_any_type(s.object_ref(spell)) {
+        return Ok(cost.as_any_type());
     }
-    changed_cost(s, t, of_kind, player, spell, face, x, cost)
+    Ok(cost)
 }
 
 /// Active spell-cost rule changes for one player in one state, cached once per decision.
@@ -80,11 +86,12 @@ impl<L: Layout> SpellCosts<L> {
             for id in own.common(rules).iter() {
                 let rule = t.rule(id);
                 if !filter::is_for(&rule.players, player, d.controller)
+                    || !would_be_the_nth(s, t, id, player)
                     || !cost_rule_holds(s, t, slot, id, lost)
                 {
                     continue;
                 }
-                let Governed::SpellCosts { spells, change } = rule.what else {
+                let Governed::SpellCosts { spells, change, .. } = rule.what else {
                     unreachable!("a rule change about what a spell costs");
                 };
                 if spells == Filter::Any
@@ -139,7 +146,7 @@ impl<L: Layout> SpellCosts<L> {
             return None;
         }
         let drop_at = |rule: &vellum_card::RuleChange| {
-            let Governed::SpellCosts { spells, change } = rule.what else {
+            let Governed::SpellCosts { spells, change, .. } = rule.what else {
                 return None;
             };
             last_drop_in_filter(spells, spells, face, change)
@@ -191,7 +198,7 @@ impl<L: Layout> SpellCosts<L> {
             own_changes(s, t, player, spell, face, x, &mut changes)?;
         }
         for (id, source) in self.active[..usize::from(self.len)].iter().flatten() {
-            let Governed::SpellCosts { spells, change } = t.rule(*id).what else {
+            let Governed::SpellCosts { spells, change, .. } = t.rule(*id).what else {
                 unreachable!("a rule change about what a spell costs");
             };
             let applies = if !cast_from_its_zone(s, t, player, spell, spells) {
@@ -413,7 +420,7 @@ fn own_changes<L: Layout>(
         let Some(rule) = ability.rule() else {
             continue;
         };
-        let Governed::SpellCosts { spells, change } = rule.what else {
+        let Governed::SpellCosts { spells, change, .. } = rule.what else {
             continue;
         };
         // "If it targets a creature with flying" asks for the targets chosen so far, none
@@ -427,6 +434,9 @@ fn own_changes<L: Layout>(
         if !ability.zones().contains(Zone::Stack)
             || !filter::is_for(&rule.players, player, player)
             || !applies
+            || !t
+                .rule_id(rule)
+                .is_none_or(|id| would_be_the_nth(s, t, id, player))
             || !interpret::condition_holds_for(s, t, spell, player, ability)
         {
             continue;
@@ -464,6 +474,47 @@ fn cost_rule_holds<L: Layout>(
         crate::coverage::hit(ability);
     }
     holds
+}
+
+/// Whether the next spell `player` casts that the filter of `id` accepts is the one it is about:
+/// always, but for a change to only the nth such spell each turn ("the first non-Lemur creature
+/// spell with flying you cast during each of your turns"). The spell whose cost is being
+/// determined has yet to become cast, so it is not among those counted (see [CR 601.2i]):
+/// "Once the steps described in 601.2a-h are completed ... the spell becomes cast."
+///
+/// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+#[inline]
+fn would_be_the_nth<L: Layout>(s: &State<L>, t: &GameTable, id: RuleId, player: Seat) -> bool {
+    let Governed::SpellCosts { nth: Some(nth), .. } = t.rule(id).what else {
+        return true;
+    };
+    s.matching_cast(t, id, player).to_u64() + 1 == u64::from(nth)
+}
+
+/// Counts `spell`, with `face`, that `player` just cast with `x` for each rule change that is about
+/// the nth such spell of a turn ([`would_be_the_nth`]), whether or not a permanent that says it
+/// is on the battlefield yet: "the first ... spell you cast during each of your turns" is the
+/// first of the turn, not the first since the permanent arrived. Out of line: only a game with
+/// such a card comes here.
+#[cold]
+#[inline(never)]
+pub(crate) fn count_matching_casts<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    face: &Face,
+    x: u64,
+) -> Result<(), Full> {
+    for id in t.rules_counting_spells().iter() {
+        let Governed::SpellCosts { spells, .. } = t.rule(id).what else {
+            unreachable!("a rule change about what a spell costs");
+        };
+        if accepts(spells, face, x) && cast_from_its_zone(s, t, player, spell, spells) {
+            s.count_matching(t, id, player)?;
+        }
+    }
+    Ok(())
 }
 
 /// A tax for earlier spells adds zero to the caster's first spell; no source of that tax
@@ -543,10 +594,11 @@ fn changed_cost<L: Layout, S: SymbolCount>(
         }
         for id in own.common(matching).iter() {
             let rule = t.rule(id);
-            let Governed::SpellCosts { spells, change } = rule.what else {
+            let Governed::SpellCosts { spells, change, .. } = rule.what else {
                 unreachable!("a rule change about what a spell costs");
             };
             if filter::is_for(&rule.players, player, d.controller)
+                && would_be_the_nth(s, t, id, player)
                 && (spells != Filter::Chosen(vellum_card::ChosenKind::CardName)
                     || has_chosen_name(s, t, slot, spell, face))
                 && (!spells.reads_spell_targets()
@@ -674,7 +726,7 @@ pub(crate) fn target_raise<L: Layout>(
     {
         for ability in face.abilities {
             if let Some(rule) = ability.rule()
-                && let Governed::SpellCosts { spells, change } = rule.what
+                && let Governed::SpellCosts { spells, change, .. } = rule.what
                 && spells.reads_spell_targets()
                 && ability.zones().contains(Zone::Stack)
                 && filter::is_for(&rule.players, player, player)
@@ -691,7 +743,7 @@ pub(crate) fn target_raise<L: Layout>(
     for (slot, d) in s.permanents_with_derived() {
         for id in s.definition(slot).rules(t).common(rules).iter() {
             let rule = t.rule(id);
-            let Governed::SpellCosts { spells, change } = rule.what else {
+            let Governed::SpellCosts { spells, change, .. } = rule.what else {
                 unreachable!("a rule change about what a spell costs");
             };
             if spells.reads_spell_targets()
@@ -715,7 +767,7 @@ pub(crate) fn target_raise<L: Layout>(
 #[inline(never)]
 pub(crate) fn targets_only_raise(t: &GameTable) -> bool {
     t.rules_of(RuleKind::SpellCost).iter().all(|id| {
-        let Governed::SpellCosts { spells, change } = t.rule(id).what else {
+        let Governed::SpellCosts { spells, change, .. } = t.rule(id).what else {
             return true;
         };
         !spells.reads_spell_targets() || matches!(change, SpellCost::More(_) | SpellCost::MoreBy(_))

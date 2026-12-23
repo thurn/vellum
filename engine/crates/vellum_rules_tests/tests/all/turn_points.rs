@@ -64,6 +64,7 @@ static EXTRA_COMBAT: CardDef = card(
         .abilities(&[Ability::spell().effect(&Effect::AdditionalPhases {
             after: TurnPhase::Main,
             phases: &[TurnPhase::Combat, TurnPhase::Main],
+            only: None,
         })])],
 );
 

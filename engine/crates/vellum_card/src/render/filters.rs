@@ -596,7 +596,7 @@ impl Noun {
     }
 
     /// Appends a suffix that reads the same for singular and plural nouns.
-    fn suffix(&mut self, text: String) {
+    pub(super) fn suffix(&mut self, text: String) {
         self.suffixes.push(Suffix::Fixed(text));
     }
 

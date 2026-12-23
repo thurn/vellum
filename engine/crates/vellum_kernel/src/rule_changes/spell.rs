@@ -167,6 +167,7 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::Colorless
         | Filter::Colored
         | Filter::Named(_)
+        | Filter::Keywords(_)
         | Filter::ManaCostIs(_) => true,
         Filter::Stat {
             stat: Stat::ManaValue,
@@ -187,7 +188,6 @@ fn of_spell_characteristics(filter: Filter, allow_mana_value_at_most: bool) -> b
         | Filter::Token
         | Filter::Commander
         | Filter::Stat { .. }
-        | Filter::Keywords(_)
         | Filter::Renowned
         | Filter::Unpaired
         | Filter::RingBearer(_)

@@ -17,8 +17,13 @@ pub(super) fn spell_cap_neighbours(spells: Filter, limit: u8) -> Neighbours<Gove
 }
 
 /// The neighbours of a change to what spells cost: its number one higher and one lower, or
-/// its amount's neighbours, and its filter's.
-pub(super) fn spell_cost_neighbours(spells: Filter, change: SpellCost) -> Neighbours<Governed> {
+/// its amount's neighbours, and its filter's. Of a change to only the nth spell, the next one,
+/// and every spell.
+pub(super) fn spell_cost_neighbours(
+    spells: Filter,
+    change: SpellCost,
+    nth: Option<u8>,
+) -> Neighbours<Governed> {
     let mut out: Neighbours<_> = match change {
         SpellCost::LessBy(amount) | SpellCost::MoreBy(amount) => operands::amounts(*amount)
             .into_iter()
@@ -29,7 +34,14 @@ pub(super) fn spell_cost_neighbours(spells: Filter, change: SpellCost) -> Neighb
                 } else {
                     SpellCost::LessBy(amount)
                 };
-                (name, Governed::SpellCosts { spells, change })
+                (
+                    name,
+                    Governed::SpellCosts {
+                        spells,
+                        change,
+                        nth,
+                    },
+                )
             })
             .collect(),
         // Strive's increase for each target beyond the first: one generic mana more or less.
@@ -39,7 +51,11 @@ pub(super) fn spell_cost_neighbours(spells: Filter, change: SpellCost) -> Neighb
                     SpellCost::PerExtraTarget(leak(vellum_card::ManaCost { generic, ..*per }));
                 (
                     format!("per target +{generic}"),
-                    Governed::SpellCosts { spells, change },
+                    Governed::SpellCosts {
+                        spells,
+                        change,
+                        nth,
+                    },
                 )
             })
             .collect(),
@@ -54,6 +70,7 @@ pub(super) fn spell_cost_neighbours(spells: Filter, change: SpellCost) -> Neighb
                     Governed::SpellCosts {
                         spells,
                         change: SpellCost::LessMana(leak(fewer)),
+                        nth,
                     },
                 )
             })
@@ -75,17 +92,38 @@ pub(super) fn spell_cost_neighbours(spells: Filter, change: SpellCost) -> Neighb
                         Governed::SpellCosts {
                             spells,
                             change: build(n),
+                            nth,
                         },
                     )
                 })
                 .collect()
         }
     };
-    out.extend(
-        filters(spells)
-            .into_iter()
-            .map(|(name, spells)| (name, Governed::SpellCosts { spells, change })),
-    );
+    out.extend(filters(spells).into_iter().map(|(name, spells)| {
+        (
+            name,
+            Governed::SpellCosts {
+                spells,
+                change,
+                nth,
+            },
+        )
+    }));
+    if let Some(n) = nth {
+        for (name, nth) in [
+            ("the next one".to_owned(), Some(n.saturating_add(1))),
+            ("every one".to_owned(), None),
+        ] {
+            out.push((
+                name,
+                Governed::SpellCosts {
+                    spells,
+                    change,
+                    nth,
+                },
+            ));
+        }
+    }
     out
 }
 

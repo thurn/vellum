@@ -582,6 +582,13 @@ vellum_card::bit_kinds! {
         /// A card has a static ability that gives some spells a keyword cost, such as
         /// web-slinging, so casting offers that way.
         KeyedCostRule = 145,
+        /// A face says "If ..., you may cast this spell as though it had flash", so the priority
+        /// decision reads the face's condition before it holds the spell to sorcery timing.
+        FlashConditions = 146,
+        /// A permanent lets its controller cast the cards it exiled
+        /// ([`vellum_card::Governed::CastExiledWithThis`]), so the priority decision looks for
+        /// those cards, and a cast from exile reads the permission's terms.
+        CastsExiled = 147,
     }
     numbers below Capabilities::BITS;
 }

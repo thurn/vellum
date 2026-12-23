@@ -42,6 +42,19 @@ pub(super) fn neighbours(
             valid,
         ));
     }
+    if let Some(condition) = face.flash_if {
+        let build = |c| Face {
+            flash_if: Some(leak(c)),
+            ..copy()
+        };
+        out.extend(conditions(
+            prefix,
+            "flash condition",
+            *condition,
+            build,
+            valid,
+        ));
+    }
     for (index, option) in face.casting.iter().enumerate() {
         let node = format!("casting option {index}");
         let mut remaining = face.casting.to_vec();
@@ -258,10 +271,10 @@ fn record_fixed_option_parts(node: &str, parts: &[vellum_card::CostPart]) {
 }
 
 /// Calls `visit` with each node of `face` that [`vellum_card::CardDef::walk`] meets outside its abilities:
-/// its cast condition, the conditions of its alternative costs, and the parts of its
+/// its cast and flash conditions, the conditions of its alternative costs, and the parts of its
 /// additional cost and of its casting options.
 pub(super) fn face_walk(face: &Face, visit: &mut dyn FnMut(Node<'_>)) {
-    if let Some(condition) = face.cast_condition {
+    for condition in [face.cast_condition, face.flash_if].into_iter().flatten() {
         condition.walk(visit);
     }
     for option in face.casting {

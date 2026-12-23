@@ -52,7 +52,7 @@ pub use vellum_kernel::{Misfit, PlayerSet};
 pub use vellum_rules::{
     AdvanceUntil, Counts, CustomBody, Game, Resolution, Scratch, Together, activation_mana, apply,
     apply_decided, assigned_combat_damage, attack_refusal, cant_gain_life, cast_payable,
-    castable_from_graveyard, check_references, check_state_based_actions,
+    castable_from_exile, castable_from_graveyard, check_references, check_state_based_actions,
     choosing_emerge_sacrifice, chosen_cost_being_paid, concede, converge_x, cost_alternatives,
     cost_being_cast, cost_from_exile, cost_in_hand, custom_body, decision as compute_decision,
     defender_stops, flashback_paid, interchangeable, keeps_unspent_mana, land_plays_left,

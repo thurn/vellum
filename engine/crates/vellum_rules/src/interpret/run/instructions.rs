@@ -429,8 +429,14 @@ impl<L: Layout> Run<'_, '_, L> {
                 continuous::turns::control_player_instruction(self, players)?
             }
             Effect::AdditionalStep(step) => crate::turn::additional_step(self.game(), step)?,
-            Effect::AdditionalPhases { after, phases } => {
-                crate::turn::additional_phases(self.game(), after, phases)?
+            Effect::AdditionalPhases {
+                after,
+                phases,
+                only,
+            } => {
+                let entry = &self.resolution().entry;
+                let by = (entry.card(), entry.controller());
+                crate::turn::additional_phases(self.game(), by, after, phases, only)?
             }
             Effect::ExtraTurn(players, ability) => {
                 continuous::turns::extra_turn_instruction(self, players, ability)?

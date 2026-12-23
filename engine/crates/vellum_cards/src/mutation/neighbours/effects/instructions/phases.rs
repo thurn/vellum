@@ -1,14 +1,18 @@
 //! Changes to the sequence of phases added by an instruction.
 
-use vellum_card::{Effect, TurnPhase};
+use vellum_card::Effect;
 
-use super::{Kind, leak_slice};
+use super::{Kind, leak, leak_slice};
 
-pub(super) fn neighbours(
-    after: TurnPhase,
-    phases: &'static [TurnPhase],
-    add: &mut impl FnMut(Kind, String, Effect),
-) {
+pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let &Effect::AdditionalPhases {
+        after,
+        phases,
+        only,
+    } = effect
+    else {
+        unreachable!("an instruction that adds phases");
+    };
     for (index, phase) in phases.iter().enumerate() {
         let mut changed = phases.to_vec();
         changed.remove(index);
@@ -18,6 +22,7 @@ pub(super) fn neighbours(
             Effect::AdditionalPhases {
                 after,
                 phases: leak_slice(changed),
+                only,
             },
         );
     }
@@ -33,6 +38,30 @@ pub(super) fn neighbours(
             Effect::AdditionalPhases {
                 after,
                 phases: leak_slice(changed),
+                only,
+            },
+        );
+    }
+    let Some(rule) = only else {
+        return;
+    };
+    add(
+        Kind::SequenceStep,
+        "omit the restriction on the added phase".to_owned(),
+        Effect::AdditionalPhases {
+            after,
+            phases,
+            only: None,
+        },
+    );
+    for (kind, name, rule) in super::super::super::continuous::rules(rule) {
+        add(
+            kind,
+            format!("added phase: {name}"),
+            Effect::AdditionalPhases {
+                after,
+                phases,
+                only: Some(leak(rule)),
             },
         );
     }

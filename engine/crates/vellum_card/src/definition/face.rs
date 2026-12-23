@@ -57,6 +57,12 @@ pub struct Face {
     /// cost (see [CR 601.3](https://yawgatog.com/resources/magic-rules/#R6013)). Defiant
     /// Stand checks the current combat and Hewed Stone Retainers counts earlier spells.
     pub cast_condition: Option<&'static Condition>,
+    /// "If ..., you may cast this spell as though it had flash": while the condition holds for
+    /// the player who would cast it, the spell may be cast any time they could cast an instant
+    /// ([CR 702.8a](https://yawgatog.com/resources/magic-rules/#R7028a)): "'Flash' means 'You
+    /// may play this card any time you could cast an instant.'" It is read of the card in
+    /// whatever zone it is cast from. Serpent of the Pass counts Lesson cards in your graveyard.
+    pub flash_if: Option<&'static Condition>,
     /// Abilities this face grants to another object rather than has itself, such as the crew
     /// ability of Swift Reconfiguration's "Enchanted permanent is a Vehicle artifact with crew
     /// 5". [`Modification::Grant`](crate::Modification::Grant) names one by its index here.
@@ -214,6 +220,7 @@ impl Face {
                     use_of_face: FaceUse::Prototype,
                     additional_cost: self.additional_cost,
                     cast_condition: self.cast_condition,
+                    flash_if: self.flash_if,
                     grants: self.grants,
                     excepts: self.excepts,
                     flavor_words: self.flavor_words,
@@ -587,6 +594,15 @@ impl Face {
         }
     }
 
+    /// "If [condition], you may cast this spell as though it had flash" ([`Face::flash_if`]).
+    #[must_use]
+    pub const fn flash_if(self, condition: &'static Condition) -> Face {
+        Face {
+            flash_if: Some(condition),
+            ..self
+        }
+    }
+
     /// "As an additional cost to cast this spell, [parts]" ([`Face::additional_cost`]).
     #[must_use]
     pub const fn additional_cost(self, additional_cost: &'static [CostPart]) -> Face {
@@ -651,6 +667,7 @@ impl Face {
         use_of_face: FaceUse::Playable,
         additional_cost: &[],
         cast_condition: None,
+        flash_if: None,
         grants: &[],
         excepts: &[],
         flavor_words: &[],

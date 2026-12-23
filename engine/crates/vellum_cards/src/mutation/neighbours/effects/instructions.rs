@@ -713,7 +713,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
         Effect::AdditionalStep(_) | Effect::RestartGame { .. } | Effect::EndTurn => {
             add(Kind::SequenceStep, turn::omission(effect), Effect::NOTHING);
         }
-        Effect::AdditionalPhases { after, phases } => phases::neighbours(after, phases, &mut add),
+        Effect::AdditionalPhases { .. } => phases::neighbours(effect, &mut add),
         Effect::ExtraTurn(player, ability) => turn::extra_turn(player, ability, &mut add),
         Effect::ItBecomes(time) => turn::other_time(time, &mut add),
         Effect::ChangeSpeed { player, by } => {

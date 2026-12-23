@@ -662,9 +662,14 @@ pub enum Effect {
     AdditionalStep(crate::TurnStep),
     /// Adds these phases, in order, immediately after the current phase if it matches `after`
     /// (see CR 500.8). A spell may do this during another player's turn.
+    ///
+    /// `only` is a restriction on attacking that lasts for the first of the added phases, a
+    /// combat phase, and for no other: "Only land creatures can attack during that combat
+    /// phase." is that the creatures that aren't lands can't. Bumi, Unleashed.
     AdditionalPhases {
         after: TurnPhase,
         phases: &'static [TurnPhase],
+        only: Option<&'static crate::RuleChange>,
     },
     /// "End the turn" ([CR 725.1](https://yawgatog.com/resources/magic-rules/#R7251)): stop
     /// resolving, exile the stack and go to cleanup. The skipped steps trigger nothing. An ability

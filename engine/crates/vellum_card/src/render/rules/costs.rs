@@ -1,0 +1,308 @@
+//! The templates of a rule change to what spells cost, and of the alternative costs one gives.
+
+use super::super::Ctx;
+use super::super::filters::Kind;
+use super::super::words::number;
+use crate::continuous::{Governed, RuleChange, SpellCost, When};
+use crate::effect::{Amount, Objects, Players};
+use crate::filter::Filter;
+
+impl Ctx {
+    /// Renders a cost change with the affected spells as the subject.
+    pub(super) fn spell_cost_change(
+        &mut self,
+        spells: Filter,
+        change: SpellCost,
+        nth: Option<u8>,
+        players: Players,
+        who: &str,
+    ) -> String {
+        if matches!(
+            change,
+            SpellCost::MoreBy(&Amount::Tally(
+                Players::You,
+                crate::Tally::SpellsCast,
+                crate::Span::ThisTurn,
+            ))
+        ) && spells == Filter::Any
+            && players == Players::EachPlayer
+        {
+            return "each spell a player casts costs {1} more to cast for each other spell that player has cast this turn".to_owned();
+        }
+        let cast = match players {
+            Players::EachPlayer => String::new(),
+            Players::You => "you cast".to_owned(),
+            Players::EachOpponent => "your opponents cast".to_owned(),
+            Players::Target(_)
+            | Players::ControllerOf(_)
+            | Players::OwnerOf(_)
+            | Players::Enchanted
+            | Players::DefendingPlayer
+            | Players::GiftRecipient
+            | Players::Chosen
+            | Players::MostLife
+            | Players::ThatPlayer
+            | Players::SubgameNonwinners
+            | Players::EachOther(_) => format!("{who} casts"),
+        };
+        let mut noun = if spells == Filter::Chosen(crate::ChosenKind::CardName) {
+            let mut noun = self.noun(Filter::Any, Kind::Spell);
+            noun.prepend_suffix("with the chosen name".to_owned());
+            noun
+        } else {
+            self.noun(spells, Kind::Spell)
+        };
+        // "Spells you cast from your graveyard": the zone follows the caster.
+        let from = match spells.cast_zone() {
+            None => String::new(),
+            Some(crate::Zone::Exile) => "from exile".to_owned(),
+            Some(zone) => {
+                let whose = self.possessive(players);
+                format!("from {whose} {}", super::super::filters::zone_name(zone))
+            }
+        };
+        let cast = [cast, from];
+        let cast: Vec<&str> = (cast.iter().map(String::as_str))
+            .filter(|part| !part.is_empty())
+            .collect();
+        let cast = cast.join(" ");
+        if nth.is_some() {
+            // "The first creature spell with flying you cast": after what the spell is.
+            noun.suffix(cast);
+        } else if !cast.is_empty() {
+            noun.prepend_suffix(cast);
+        }
+        if let Some(nth) = nth {
+            return self.nth_spell_cost_change(nth, &noun.singular(Kind::Spell), change);
+        }
+        match change {
+            SpellCost::More(n) => {
+                format!("{} cost {{{n}}} more to cast", noun.plural(Kind::Spell))
+            }
+            SpellCost::Less(n) => {
+                format!("{} cost {{{n}}} less to cast", noun.plural(Kind::Spell))
+            }
+            SpellCost::MoreBy(amount) => {
+                let amount = self.amount(*amount);
+                format!(
+                    "{} cost {{X}} more to cast, where X is {amount}",
+                    noun.plural(Kind::Spell)
+                )
+            }
+            SpellCost::LessBy(amount) => {
+                let less = self.less_by(*amount, "cast");
+                format!("{} cost {less}", noun.plural(Kind::Spell))
+            }
+            SpellCost::LessMana(mana) => format!(
+                "{} cost {} less to cast",
+                noun.plural(Kind::Spell),
+                super::super::words::mana_text(*mana)
+            ),
+            SpellCost::AtLeast(n) => {
+                let n = number(n);
+                format!(
+                    "each {} that would cost less than {n} mana to cast costs \
+                     {n} mana to cast",
+                    noun.singular(Kind::Spell)
+                )
+            }
+            SpellCost::PerExtraTarget(_) => unreachable!("the load check keeps it on the spell"),
+        }
+    }
+
+    /// "The first non-Lemur creature spell with flying you cast each turn costs {1} less to
+    /// cast": one spell, whichever way its cost changes. `spell` is its singular noun.
+    fn nth_spell_cost_change(&mut self, nth: u8, spell: &str, change: SpellCost) -> String {
+        let one = format!(
+            "the {} {spell} each turn costs",
+            super::super::words::ordinal(nth)
+        );
+        match change {
+            SpellCost::More(n) => format!("{one} {{{n}}} more to cast"),
+            SpellCost::Less(n) => format!("{one} {{{n}}} less to cast"),
+            SpellCost::MoreBy(amount) => {
+                let amount = self.amount(*amount);
+                format!("{one} {{X}} more to cast, where X is {amount}")
+            }
+            SpellCost::LessBy(amount) => format!("{one} {}", self.less_by(*amount, "cast")),
+            SpellCost::LessMana(mana) => format!(
+                "{one} {} less to cast",
+                super::super::words::mana_text(*mana)
+            ),
+            SpellCost::AtLeast(n) => format!("{one} at least {} mana to cast", number(n)),
+            SpellCost::PerExtraTarget(_) => unreachable!("the load check keeps it on the spell"),
+        }
+    }
+
+    /// An alternative cost a rule gives: "you may cast spells from your hand without paying
+    /// their mana costs", or "you may pay {1} rather than pay the mana cost for creature
+    /// spells you cast".
+    pub(super) fn alternative_cost(&mut self, rule: &RuleChange, who: &str) -> String {
+        let Governed::AlternativeCost { spells, from, cost } = rule.what else {
+            unreachable!("an alternative cost");
+        };
+        let players = rule.players;
+        let noun = self.noun(spells, Kind::Spell).plural(Kind::Spell);
+        if cost != crate::mana::ManaCost::NONE {
+            let caster = if players == Players::You {
+                "you"
+            } else {
+                "they"
+            };
+            let price = super::super::words::mana_text_in_pair_order(cost);
+            return format!(
+                "{who} may pay {price} rather than pay the mana cost for {noun} {caster} cast"
+            );
+        }
+        let place = match from {
+            None => String::new(),
+            Some(crate::Zone::Exile) => " from exile".to_owned(),
+            Some(zone) => {
+                let whose = self.possessive(players);
+                let zone = match zone {
+                    crate::Zone::Graveyard => "graveyard",
+                    crate::Zone::Library => "library",
+                    crate::Zone::Hand
+                    | crate::Zone::Battlefield
+                    | crate::Zone::Exile
+                    | crate::Zone::Stack
+                    | crate::Zone::Nowhere
+                    | crate::Zone::Merged
+                    | crate::Zone::Command => "hand",
+                };
+                format!(" from {whose} {zone}")
+            }
+        };
+        let timing = if rule.when == When::AsInstant {
+            " and as though they had flash"
+        } else {
+            ""
+        };
+        let who = if rule.when == When::AsInstant && players == Players::EachPlayer {
+            "any player"
+        } else {
+            who
+        };
+        format!("{who} may cast {noun}{place} without paying their mana costs{timing}")
+    }
+
+    /// What a spell's own static ability makes it cost: "this spell costs {1} less to cast for
+    /// each creature on the battlefield".
+    ///
+    /// `spells` asks what the spell itself targets, if anything ([`Filter::Targets`]): "this
+    /// spell costs {1} less to cast if it targets a creature with flying".
+    pub(in crate::render) fn own_spell_cost(
+        &mut self,
+        spells: Filter,
+        change: SpellCost,
+    ) -> String {
+        let cost = self.own_spell_cost_change(change);
+        if let Filter::Targets { what, only } = spells {
+            format!(
+                "{cost} if it targets {}",
+                self.targeted_by_spell(*what, only)
+            )
+        } else {
+            cost
+        }
+    }
+
+    fn own_spell_cost_change(&mut self, change: SpellCost) -> String {
+        match change {
+            SpellCost::More(n) => format!("this spell costs {{{n}}} more to cast"),
+            SpellCost::Less(n) => format!("this spell costs {{{n}}} less to cast"),
+            SpellCost::MoreBy(amount) => {
+                let amount = self.amount(*amount);
+                format!("this spell costs {{X}} more to cast, where X is {amount}")
+            }
+            SpellCost::LessBy(amount) => {
+                format!("this spell costs {}", self.less_by(*amount, "cast"))
+            }
+            SpellCost::LessMana(mana) => format!(
+                "this spell costs {} less to cast",
+                super::super::words::mana_text(*mana)
+            ),
+            SpellCost::AtLeast(n) => {
+                let n = number(n);
+                format!("this spell costs at least {n} mana to cast")
+            }
+            SpellCost::PerExtraTarget(cost) => format!(
+                "this spell costs {} more to cast for each target beyond the first",
+                super::super::words::mana_text(*cost)
+            ),
+        }
+    }
+
+    /// "{1} less to cast for each [object]", or "{X} less to cast, where X is [amount]".
+    pub(in crate::render) fn less_by(&mut self, amount: Amount, action: &str) -> String {
+        match amount {
+            Amount::Count(objects) => {
+                let mut each = self.one_of_counted(*objects);
+                // "for each creature on the battlefield", where no controller names the zone.
+                if matches!(
+                    objects,
+                    Objects::All {
+                        zone: crate::Zone::Battlefield,
+                        ..
+                    }
+                ) && !each.contains(" control")
+                {
+                    each.push_str(" on the battlefield");
+                }
+                format!("{{1}} less to {action} for each {each}")
+            }
+            Amount::Counters(objects, kind) => format!(
+                "{{1}} less to {action} for each {} counter on {}",
+                kind.name(),
+                self.objects(objects)
+            ),
+            Amount::AllCounters(objects) => format!(
+                "{{1}} less to {action} for each counter on {}",
+                self.objects(*objects)
+            ),
+            other @ (Amount::Fixed(_)
+            | Amount::X
+            | Amount::ThatMany
+            | Amount::Carried
+            | Amount::ThoseOf(_)
+            | Amount::Times(..)
+            | Amount::Plus(..)
+            | Amount::Difference(..)
+            | Amount::DividedBy { .. }
+            | Amount::Half { .. }
+            | Amount::Greatest(..)
+            | Amount::Distinct(..)
+            | Amount::Party(_)
+            | Amount::Power(_)
+            | Amount::Toughness(_)
+            | Amount::Devoured(_)
+            | Amount::Blockers { .. }
+            | Amount::Divided { .. }
+            | Amount::PlayersAttacked
+            | Amount::ManaValue(_)
+            | Amount::ColorsOf(_)
+            | Amount::CreatureTypesOf(_)
+            | Amount::AtMost(..)
+            | Amount::Life(_)
+            | Amount::Most(..)
+            | Amount::Fewest(..)
+            | Amount::Speed(_)
+            | Amount::Tally(..)
+            | Amount::UnspentMana(_)
+            | Amount::ExcessDamage(_)
+            | Amount::GreatestSharingCreatureType(_)
+            | Amount::TimesResolvedThisTurn
+            | Amount::SpellsCastBefore
+            | Amount::TimesReplicated
+            | Amount::TimesKicked
+            | Amount::ColorsSpent
+            | Amount::ManaSpent(_)
+            | Amount::PlayerCounters(..)
+            | Amount::PlayersWho(..)
+            | Amount::Devotion { .. }
+            | Amount::If { .. }) => {
+                format!("{{X}} less to {action}, where X is {}", self.amount(other))
+            }
+        }
+    }
+}

@@ -277,6 +277,47 @@ impl Ctx {
         })]
     }
 
+    /// The phases an [`Effect::AdditionalPhases`] adds, then the restriction that comes with them.
+    pub(super) fn added_phases(&mut self, effect: &Effect) -> Vec<String> {
+        let &Effect::AdditionalPhases {
+            after,
+            phases,
+            only,
+        } = effect
+        else {
+            unreachable!("an instruction that adds phases");
+        };
+        let mut clauses = additional_phases(after, phases);
+        clauses.extend(only.map(|rule| self.attackers_of_that_phase(rule)));
+        clauses
+    }
+
+    /// "Only land creatures can attack during that combat phase": the restriction an added
+    /// combat phase comes with, said of the creatures it leaves free to attack.
+    fn attackers_of_that_phase(&mut self, rule: &crate::RuleChange) -> String {
+        let kind = super::filters::Kind::Permanent;
+        if let crate::Governed::Attack {
+            attackers: Objects::All { filter, .. },
+            unless_defender_controls: None,
+        } = rule.what
+        {
+            if let crate::Filter::All(
+                [
+                    creature @ crate::Filter::Types(crate::Types::CREATURE),
+                    crate::Filter::Not(free),
+                ],
+            ) = filter
+            {
+                let free = self.noun(**free, kind).singular(kind);
+                let creatures = self.noun(*creature, kind).plural(kind);
+                return format!("only {free} {creatures} can attack during that combat phase");
+            }
+            let creatures = self.noun(filter, kind).plural(kind);
+            return format!("{creatures} can't attack during that combat phase");
+        }
+        format!("{} during that phase", self.rule_change(rule))
+    }
+
     /// "You control target player during that player's next turn".
     pub(super) fn control_player(&mut self, player: Players) -> Vec<String> {
         vec![format!(
@@ -295,8 +336,8 @@ pub(super) fn additional_step(step: crate::TurnStep) -> Vec<String> {
 }
 
 /// "After this main phase, there is an additional combat phase followed by an additional
-/// main phase".
-pub(super) fn additional_phases(after: TurnPhase, phases: &[TurnPhase]) -> Vec<String> {
+/// main phase". A combat phase is "this phase".
+fn additional_phases(after: TurnPhase, phases: &[TurnPhase]) -> Vec<String> {
     if phases.is_empty() {
         return Vec::new();
     }
@@ -305,10 +346,11 @@ pub(super) fn additional_phases(after: TurnPhase, phases: &[TurnPhase]) -> Vec<S
         .map(|&phase| format!("an additional {} phase", name(phase)))
         .collect::<Vec<_>>()
         .join(" followed by ");
-    vec![format!(
-        "after this {} phase, there is {added}",
-        name(after)
-    )]
+    let this = match after {
+        TurnPhase::Combat => String::new(),
+        TurnPhase::Beginning | TurnPhase::Main | TurnPhase::Ending => format!("{} ", name(after)),
+    };
+    vec![format!("after this {this}phase, there is {added}")]
 }
 
 fn name(phase: TurnPhase) -> &'static str {

@@ -51,6 +51,19 @@ pub(super) fn named_by(ability: &Ability, rules: &mut RuleChanges) -> Result<Rep
     Ok(replaces)
 }
 
+/// Whether `rule` is what `ability` says of a phase it adds
+/// ([`vellum_card::Effect::AdditionalPhases`]).
+fn comes_with_a_phase(ability: &Ability, rule: &'static RuleChange) -> bool {
+    let vellum_card::Behavior::Data(effect) = ability.body() else {
+        return false;
+    };
+    effect.any(&|instruction| {
+        matches!(instruction, vellum_card::Effect::AdditionalPhases { only: Some(only), .. }
+            if std::ptr::eq(*only, rule))
+    })
+}
+
+#[allow(clippy::too_many_lines)] // One arm per shape of rule change.
 fn number_for(
     ability: &Ability,
     rule: &'static RuleChange,
@@ -166,7 +179,14 @@ fn number_for(
                 Err(Unchecked::Rule)
             }
         }
-        (false, false) if kind.started_on_a_permanent() => Ok(Replaces::NONE),
+        // "Only land creatures can attack during that combat phase": a restriction that comes with
+        // a phase the ability adds, which the declaration of attackers reads for that phase.
+        (false, false)
+            if kind.started_on_a_permanent()
+                || (kind == RuleKind::CreaturesCantAttack && comes_with_a_phase(ability, rule)) =>
+        {
+            Ok(Replaces::NONE)
+        }
         (false, false) => Err(Unchecked::Rule),
     }
 }

@@ -1,0 +1,77 @@
+//! What effects make one spell cost ([`CostChange`]).
+//!
+//! Implements: none. Stores the cost changes that casting reads (see CR 601.2f).
+
+use super::{Affects, Kinds, Payload};
+use crate::layout::Layout;
+use crate::object::ObjectRef;
+use crate::state::State;
+
+/// A change to what the affected spell costs, applied as its total cost is determined
+/// (see [CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f)): "The total cost is the
+/// mana cost or alternative cost (as determined in rule 601.2b), plus all additional costs
+/// and cost increases, and minus all cost reductions."
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum CostChange {
+    /// It costs this much generic mana more.
+    Increase(u8),
+    /// Its cost includes "waterbend" of this much generic mana, which its caster pays rather than
+    /// its mana cost: it costs this much more than the mana cost they do not pay, and they may
+    /// tap an artifact or creature rather than pay each of it (see CR 701.67a).
+    Waterbend(u8),
+    /// "Mana of any type can be spent to cast" it: every symbol of its cost may be paid with any
+    /// mana ([`vellum_card::ManaCost::as_any_type`]).
+    AnyType,
+}
+
+impl<L: Layout> State<L> {
+    /// The generic mana the cost changes on the spell `object` add to its cost
+    /// (see [CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f): "plus all additional
+    /// costs and cost increases"). With no cost change live on any object, one AND.
+    #[inline]
+    pub fn cost_increase(&self, object: ObjectRef<L>) -> u64 {
+        let affected = Affects::object(object);
+        self.effects
+            .of(Kinds::COST)
+            .iter()
+            .filter(|e| e.affected == affected)
+            .fold(0, |total, e| {
+                if let Payload::Cost(CostChange::Increase(n) | CostChange::Waterbend(n)) = e.payload
+                {
+                    total + u64::from(n)
+                } else {
+                    total
+                }
+            })
+    }
+
+    /// How much of the generic mana in the cost of the spell `object` its caster may tap
+    /// artifacts and creatures for, as the permission it was cast by says
+    /// ([`CostChange::Waterbend`]).
+    #[inline]
+    pub fn cost_waterbend(&self, object: ObjectRef<L>) -> u8 {
+        let affected = Affects::object(object);
+        self.effects
+            .of(Kinds::COST)
+            .iter()
+            .filter(|e| e.affected == affected)
+            .fold(0, |total: u8, e| {
+                if let Payload::Cost(CostChange::Waterbend(n)) = e.payload {
+                    total.saturating_add(n)
+                } else {
+                    total
+                }
+            })
+    }
+
+    /// Whether mana of any type can be spent to cast the spell `object`
+    /// ([`CostChange::AnyType`]). With no cost change live on any object, one AND.
+    #[inline]
+    pub fn paid_with_any_type(&self, object: ObjectRef<L>) -> bool {
+        let affected = Affects::object(object);
+        self.effects
+            .of(Kinds::COST)
+            .iter()
+            .any(|e| e.affected == affected && e.payload == Payload::Cost(CostChange::AnyType))
+    }
+}

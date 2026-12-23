@@ -73,6 +73,14 @@ impl GameTable {
         self.rule_changes.restricting_attacks()
     }
 
+    /// The rule changes that are about only the nth matching spell a player casts each turn
+    /// ([`vellum_card::Governed::SpellCosts`]), whose matching spells are counted as they become
+    /// cast ([`crate::State::count_matching`]).
+    #[inline]
+    pub fn rules_counting_spells(&self) -> Rules {
+        self.rule_changes.counting_spells()
+    }
+
     /// The rule changes that stop activating some abilities, of any kind
     /// ([`RuleKind::CantActivateNamed`], [`RuleKind::CantActivateFiltered`],
     /// [`RuleKind::CantActivateMana`]).

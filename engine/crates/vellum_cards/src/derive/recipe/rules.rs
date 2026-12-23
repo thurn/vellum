@@ -50,8 +50,15 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
             let index = u8::try_from(ability_index).unwrap_or(u8::MAX);
             if let Some(rule) = ability.rule() {
                 match rule.what {
-                    Governed::SpellCosts { spells, change } => {
+                    Governed::SpellCosts {
+                        spells,
+                        change,
+                        nth,
+                    } => {
                         out.extend(cost_openings(def, place, spells, change));
+                        if nth.is_some() {
+                            out.extend(second_spell_opening(def, place, spells, change));
+                        }
                     }
                     Governed::KeyedCost { spells, .. } => {
                         out.extend(keyed_openings(def, place, spells));
@@ -449,6 +456,47 @@ fn keyed_openings(def: &'static CardDef, place: Place, spells: Filter) -> Vec<Op
             Some(out)
         })
         .collect()
+}
+
+/// Two matching spells cast in a row: a change to only the nth of a turn's spells
+/// ([`Governed::SpellCosts`]) lowers or raises the cost of one of them.
+fn second_spell_opening(
+    def: &'static CardDef,
+    place: Place,
+    spells: Filter,
+    change: SpellCost,
+) -> Option<Opening> {
+    let mut out = Opening {
+        label: "cast two matching spells".to_owned(),
+        ..cost_openings(def, place, spells, change)
+            .into_iter()
+            .next()?
+    };
+    // The first is held on the stack where the payment is all that differs. Here it resolves,
+    // so that the second is cast at sorcery speed.
+    let _held = out.stimuli.pop();
+    let casts = out.stimuli.clone();
+    let card = out.start.setup.players[P0.index()].hand.last().copied()?;
+    out.hand(P0, card);
+    let cost = CARDS.get(card)?.front().cost;
+    for (land, symbols) in [
+        names::PLAINS,
+        names::ISLAND,
+        names::SWAMP,
+        names::MOUNTAIN,
+        names::FOREST,
+        names::WASTES,
+    ]
+    .into_iter()
+    .zip(cost.symbols)
+    {
+        for _ in 0..symbols {
+            out.permanent(P0, land);
+        }
+    }
+    out.stimuli.extend(casts);
+    out.stimuli.push(Stimulus::Hold);
+    Some(out)
 }
 
 /// The spell with the fewest abilities, then the cheapest, among the props first, that matches `filter` as `player` casts it, has at

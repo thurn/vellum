@@ -53,7 +53,7 @@ impl CardDef {
             for ability in face.abilities.iter().chain(face.grants) {
                 ability.walk(visit);
             }
-            if let Some(condition) = face.cast_condition {
+            for condition in [face.cast_condition, face.flash_if].into_iter().flatten() {
                 condition.walk(visit);
             }
             for option in face.casting {

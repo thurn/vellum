@@ -294,10 +294,11 @@ impl Modification {
 }
 
 impl crate::RuleChange {
+    #[allow(clippy::too_many_lines)] // One arm per rule a card may change.
     fn walk(&self, visit: Visit) {
         self.players.walk(visit);
         match &self.what {
-            Governed::SpellCosts { spells, change } => {
+            Governed::SpellCosts { spells, change, .. } => {
                 spells.walk(visit);
                 if let crate::SpellCost::LessBy(amount) | crate::SpellCost::MoreBy(amount) = change
                 {
@@ -306,6 +307,7 @@ impl crate::RuleChange {
             }
             Governed::CastSpells(filter)
             | Governed::CastFromLibraryTop(filter)
+            | Governed::TriggersAgain { sources: filter }
             | Governed::CastFromZone { spells: filter, .. }
             | Governed::EnterFromZone {
                 objects: filter, ..
@@ -336,6 +338,10 @@ impl crate::RuleChange {
             }
             | Governed::AttackOrBlock(objects) => {
                 objects.walk(visit);
+            }
+            Governed::UntapDuringUntapStepOf { objects, players } => {
+                objects.walk(visit);
+                players.walk(visit);
             }
             Governed::BlockedBy { attackers, by } => {
                 attackers.walk(visit);
@@ -383,6 +389,7 @@ impl crate::RuleChange {
                 ..
             })
             | Governed::CastNamed(_)
+            | Governed::CastExiledWithThis { .. }
             | Governed::Player(_)
             | Governed::PreventDamage
             | Governed::TakeStep(_)

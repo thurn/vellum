@@ -13,9 +13,15 @@ use super::PlayerRules;
 mod another_cost;
 mod assigns;
 mod blocked_by;
+mod hand_size;
+mod spell_cost;
+mod when;
 mod words;
 pub use assigns::Assigns;
 pub use blocked_by::BlockedBy;
+pub use hand_size::HandSize;
+pub use spell_cost::SpellCost;
+pub use when::When;
 use words::{combat_words, cost_words, player_words, spells};
 
 /// A change to a rule of the game rather than to an object's characteristics
@@ -48,18 +54,6 @@ pub static GOADED: RuleChange = RuleChange {
     when: When::AsUsual,
 };
 
-/// How a continuous effect changes the hand limit (see [CR 402.2]): "Each player has a
-/// maximum hand size, which is normally seven cards."
-///
-/// [CR 402.2]: https://yawgatog.com/resources/magic-rules/#R4022
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub enum HandSize {
-    /// An increase or reduction, as on Trusted Advisor and Thought Devourer.
-    Plus(i8),
-    /// A new limit, as on Recycle and Null Profusion.
-    Set(u8),
-}
-
 /// What a [`RuleChange`] governs the timing of.
 #[derive(Clone, Copy, Debug)]
 pub enum Governed {
@@ -88,6 +82,15 @@ pub enum Governed {
     Block(Objects),
     /// Untapping these permanents during their controller's untap step.
     UntapInUntapStep(Objects),
+    /// "Untap this artifact during each other player's untap step.": the permanents untap in
+    /// the untap step of each of these players, together with that player's own permanents
+    /// ([CR 502.3]): "Then they untap them all simultaneously." It is no choice, and an effect
+    /// that keeps a permanent tapped during its controller's untap step says nothing of another
+    /// player's. Made with [`When::AsUsual`] for "you", whom `players` is read for. Bender's
+    /// Waterskin says it of itself.
+    ///
+    /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+    UntapDuringUntapStepOf { objects: Objects, players: Players },
     /// The creature may block any number of attackers. This changes the limit of one in
     /// [CR 509.1a], which says "For each of the chosen creatures, the defending player chooses one
     /// creature for it to block". Use with [`When::AsUsual`] and read it during declaration.
@@ -145,8 +148,19 @@ pub enum Governed {
     /// always may be. A [`Filter::InZone`] in `spells` is the zone the spell is cast from, as
     /// "Spells you cast from your graveyard cost {2} less to cast." says.
     ///
+    /// With `nth`, it changes only the cost of the nth of those spells each player casts in a
+    /// turn, counting the ones cast before the permanent that says it arrived: "The first
+    /// non-Lemur creature spell with flying you cast during each of your turns costs {1} less
+    /// to cast." is the first, on a static ability whose condition is that it is your turn. A
+    /// spell counts once it becomes cast ([CR 601.2i]), so not while its own cost is determined.
+    ///
     /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-    SpellCosts { spells: Filter, change: SpellCost },
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    SpellCosts {
+        spells: Filter,
+        change: SpellCost,
+        nth: Option<u8>,
+    },
     /// What activating the activated abilities of some sources costs, as "Enchanted
     /// artifact's activated abilities cost {2} less to activate." says
     /// ([`super::AbilityCost`]). Made with [`When::AsUsual`].
@@ -401,6 +415,29 @@ pub enum Governed {
     ///
     /// [CR 704.5j]: https://yawgatog.com/resources/magic-rules/#R7045j
     LegendRule(Objects),
+    /// "If a triggered ability of an Ally you control triggers, that ability triggers an
+    /// additional time." ([CR 603.2d]): "An ability may state that a triggered ability triggers
+    /// additional times. In this case, rather than simply determining that such an ability has
+    /// triggered, determine how many times it should trigger, then that ability triggers that
+    /// many times." The filter is of the source, a permanent, read for the controller of the
+    /// permanent that says it, who must control the triggered ability too. Each permanent that
+    /// says it adds one, so two make an ability trigger three times. A delayed triggered
+    /// ability is not one its source has, so it is left alone. Made with [`When::AsUsual`] for
+    /// "you", as Katara, the Fearless says it.
+    ///
+    /// [CR 603.2d]: https://yawgatog.com/resources/magic-rules/#R6032d
+    TriggersAgain { sources: Filter },
+    /// "You may cast cards exiled with this creature": a permission to cast each card its linked
+    /// abilities exiled ([CR 607.2a]), for as long as the card stays in exile, this permanent
+    /// stays on the battlefield and the static ability's condition holds ([CR 601.3]): "A player
+    /// can begin to cast a spell only if a rule or effect allows that player to cast it". With
+    /// `flash`, "you may cast them as though they had flash", and with `any_mana`, "mana of any
+    /// type can be spent to cast those spells", for their `{C}` symbols too. Made with
+    /// [`When::AsUsual`] for "you", as Azula, Cunning Usurper says it during your turn.
+    ///
+    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    CastExiledWithThis { flash: bool, any_mana: bool },
 }
 
 impl Governed {
@@ -411,6 +448,7 @@ impl Governed {
             Governed::ActivateLoyaltyAbilities(objects)
             | Governed::Block(objects)
             | Governed::UntapInUntapStep(objects)
+            | Governed::UntapDuringUntapStepOf { objects, .. }
             | Governed::BlockAnyNumber(objects)
             | Governed::Attack {
                 attackers: objects, ..
@@ -459,65 +497,11 @@ impl Governed {
             | Governed::ExtraLandPlays(_)
             | Governed::PlayLandsFrom(_)
             | Governed::CastFromLibraryTop(_)
+            | Governed::TriggersAgain { .. }
+            | Governed::CastExiledWithThis { .. }
             | Governed::SpendAsAnyColor(_) => None,
         }
     }
-}
-
-/// How a [`Governed::SpellCosts`] changes a spell's total cost ([CR 601.2f]).
-///
-/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum SpellCost {
-    /// "Cost {N} more to cast": a cost increase of N generic mana.
-    More(u8),
-    /// Raises the generic cost by the amount evaluated as the total cost is determined.
-    MoreBy(&'static Amount),
-    /// "Cost {N} less to cast": a cost reduction, which reduces only generic mana and never
-    /// below none ([CR 601.2f]): "If the mana component of the total cost is reduced to
-    /// nothing by cost reduction effects, it is considered to be {0}. It can't be reduced to
-    /// less than {0}."
-    ///
-    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-    Less(u8),
-    /// "Cost {1} less to cast for each [object]": a cost reduction of as much generic mana as
-    /// the amount is as the total cost is determined, with the same limits as [`Less`]
-    /// ([CR 601.2f]). Read with the object with the ability as "this" and its controller as
-    /// "you": of a spell's own ability ([`crate::Ability::affinity`]), the spell and its
-    /// caster. Affinity for artifacts, "This spell costs {1} less to cast for each creature on
-    /// the battlefield.", and "Creature spells you cast cost {1} less to cast for each +1/+1
-    /// counter on this creature." say it.
-    ///
-    /// [`Less`]: SpellCost::Less
-    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-    LessBy(&'static Amount),
-    /// "Cost {W}{U}{B}{R}{G} less to cast": a cost reduction by an amount of mana with colored
-    /// or colorless symbols. Each symbol takes away one of its type ([CR 118.7c]): "If a cost is
-    /// reduced by an amount of colored mana that exceeds its mana component of that color, the
-    /// cost's mana component of that color is reduced to nothing and the cost's generic mana
-    /// component is reduced by the difference." The reduction has no {X}, hybrid or Phyrexian
-    /// symbol. Aang, Master of Elements's.
-    ///
-    /// [CR 118.7c]: https://yawgatog.com/resources/magic-rules/#R1187c
-    LessMana(&'static ManaCost),
-    /// "Each spell that would cost less than N mana to cast costs N mana to cast": a floor on
-    /// the total mana, X counted at its value, applied after every increase and reduction,
-    /// as an effect that directly affects the total cost ([CR 601.2f]): "Once the total
-    /// cost is determined, any effects that directly affect the total cost are applied."
-    /// The difference is generic mana, which any type of mana pays.
-    ///
-    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-    AtLeast(u8),
-    /// Strive's "This spell costs {2}{U} more to cast for each target beyond the first.": a
-    /// cost increase of this cost, colored symbols too, once for each target the spell has
-    /// beyond its first, added to the total cost before reductions ([CR 601.2f]): "The total
-    /// cost is the mana cost or alternative cost (as determined in rule 601.2b), plus all
-    /// additional costs and cost increases, and minus all cost reductions." It is said only by a
-    /// spell's own static ability, which works on the stack: Aerial Formation's and Consign to
-    /// Dust's ([`crate::Ability::strive`]).
-    ///
-    /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
-    PerExtraTarget(&'static ManaCost),
 }
 
 /// Affinity for artifacts ([`crate::Ability::affinity`]): "This spell costs {1} less to cast
@@ -573,31 +557,6 @@ pub enum Named {
     Chosen,
 }
 
-/// When a [`RuleChange`] has what it governs done.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum When {
-    /// "Only any time they could cast a sorcery": a restriction, which beats a permission
-    /// ([CR 101.2](https://yawgatog.com/resources/magic-rules/#R1012)): "When a rule or
-    /// effect allows or directs something to happen, and another effect states that it
-    /// can't happen, the 'can't' effect takes precedence."
-    OnlyAsSorcery,
-    /// "Any time they could cast an instant", "as though it had flash"
-    /// ([CR 702.8a](https://yawgatog.com/resources/magic-rules/#R7028a)): "'Flash' means
-    /// 'You may play this card any time you could cast an instant.'" A permission.
-    AsInstant,
-    /// "Can't": never, a restriction that beats any permission (CR 101.2), as "This
-    /// creature can't block." is.
-    Never,
-    /// When the rules already have it done: the change is to something else about it, as a
-    /// [`Governed::SpellCosts`] is to what a spell costs.
-    AsUsual,
-    /// When the player chooses: the player may choose not to follow the rule, as "You may
-    /// choose not to untap this artifact during your untap step." says of the untap. Amber
-    /// Prison, Rubinia Soulsinger, Rust Tick. Only [`Governed::UntapInUntapStep`] of the
-    /// permanent itself takes it.
-    Optionally,
-}
-
 impl RuleChange {
     /// The rule can change which X values are legal by capping the spell's mana value.
     pub fn limits_cast_mana_value(&self) -> bool {
@@ -610,7 +569,30 @@ impl RuleChange {
     pub const fn spell_costs(players: Players, spells: Filter, change: SpellCost) -> RuleChange {
         RuleChange {
             players,
-            what: Governed::SpellCosts { spells, change },
+            what: Governed::SpellCosts {
+                spells,
+                change,
+                nth: None,
+            },
+            when: When::AsUsual,
+        }
+    }
+
+    /// "The first [spell] [players] cast each turn costs ...", or the nth: a change to what
+    /// casting only the `nth` spell that `spells` accepts costs ([`Governed::SpellCosts`]).
+    pub const fn nth_spell_costs(
+        nth: u8,
+        players: Players,
+        spells: Filter,
+        change: SpellCost,
+    ) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::SpellCosts {
+                spells,
+                change,
+                nth: Some(nth),
+            },
             when: When::AsUsual,
         }
     }
@@ -712,9 +694,15 @@ impl RuleChange {
                 Governed::SpellCosts {
                     spells: filter,
                     change,
+                    nth,
                 },
                 _,
-            ) => cost_words(spells(filter), change),
+            ) => {
+                let paid = cost_words(spells(filter), change);
+                nth.map_or(paid.clone(), |n| {
+                    format!("{paid}, for number {n} of them each turn")
+                })
+            }
             (Governed::AbilityCosts(cost), _) => format!(
                 "paying {} less to activate the abilities of {}",
                 cost.less,
@@ -774,6 +762,15 @@ impl RuleChange {
                     "able to cast {} from the top of their library",
                     spells(filter)
                 )
+            }
+            (Governed::UntapDuringUntapStepOf { .. }, _) => {
+                "with permanents that untap during other players' untap steps".to_owned()
+            }
+            (Governed::TriggersAgain { .. }, _) => {
+                "with triggered abilities that trigger an additional time".to_owned()
+            }
+            (Governed::CastExiledWithThis { .. }, _) => {
+                "able to cast the cards a permanent exiled".to_owned()
             }
             (Governed::SpendAsAnyColor(_), _) => {
                 "spending mana as though it were mana of any color to activate some abilities"

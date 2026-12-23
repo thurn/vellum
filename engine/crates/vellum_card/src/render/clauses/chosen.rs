@@ -153,6 +153,65 @@ impl Ctx {
         }))
     }
 
+    /// "Target opponent exiles a nontoken creature they control, then they exile a nonland card
+    /// from their graveyard": a player chooses and exiles one object of theirs, then another
+    /// (Azula, Cunning Usurper).
+    pub(super) fn exiles_in_turn(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [choose, exile, then_choose, then_exile] = effects else {
+            return None;
+        };
+        let (player, first) = Self::own_exile(choose, exile)?;
+        let (same, second) = Self::own_exile(then_choose, then_exile)?;
+        if player != same {
+            return None;
+        }
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        let clause = self.clause(player, ("exile", "exiles"), |ctx| {
+            let (first, second) = (ctx.one_of_theirs(first), ctx.one_of_theirs(second));
+            format!("{first}, then they exile {second}")
+        });
+        Some(vec![clause])
+    }
+
+    /// The player who chooses one object of their own to exile, and what they choose among.
+    fn own_exile(choose: &Effect, exile: &Effect) -> Option<(Players, Objects)> {
+        let &Effect::Choose {
+            player,
+            among: among @ Objects::InZoneOf { players, .. },
+            optional: false,
+            hidden: false,
+            ..
+        } = choose
+        else {
+            return None;
+        };
+        (player == *players
+            && matches!(
+                exile,
+                Effect::Exile(Objects::Those) | Effect::ExileLinked(Objects::Those)
+            ))
+        .then_some((player, among))
+    }
+
+    /// "A nontoken creature they control", "a nonland card from their graveyard".
+    fn one_of_theirs(&mut self, among: Objects) -> String {
+        let Objects::InZoneOf { zone, filter, .. } = among else {
+            unreachable!("the objects of one player");
+        };
+        let kind = super::super::filters::Kind::of_zone(zone);
+        let one = self.noun(filter, kind).indefinite(kind);
+        if zone == crate::Zone::Battlefield {
+            format!("{one} they control")
+        } else {
+            format!(
+                "{one} from their {}",
+                super::super::filters::zone_name(zone)
+            )
+        }
+    }
+
     /// A player chooses a permanent they control, then sacrifices the chosen permanent.
     pub(super) fn chosen_sacrifice(&mut self, effects: &[Effect]) -> Option<String> {
         let [

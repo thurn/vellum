@@ -548,6 +548,18 @@ fn keyed_capabilities(keyword: vellum_card::CostKeyword) -> Capabilities {
     }
 }
 
+/// What a face's own conditions on when it can be cast read: "Cast this spell only ..." and
+/// "If ..., you may cast this spell as though it had flash".
+fn timing_capabilities(face: &Face) -> Capabilities {
+    let read = |condition: Option<&vellum_card::Condition>, capability: Capability| {
+        condition.map_or(Capabilities::NONE, |condition| {
+            capability.bit() | facts_read_by_condition(condition)
+        })
+    };
+    read(face.cast_condition, Capability::CastConditions)
+        | read(face.flash_if, Capability::FlashConditions)
+}
+
 /// The capabilities that come from a face's casting options, costs and permissions.
 #[allow(clippy::too_many_lines)] // One exhaustive match, a line per option.
 fn casting_capabilities(face: &Face) -> Capabilities {
@@ -574,9 +586,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
     {
         found |= Capability::PlayerCounters.bit();
     }
-    if let Some(condition) = face.cast_condition {
-        found |= Capability::CastConditions.bit() | facts_read_by_condition(condition);
-    }
+    found |= timing_capabilities(face);
     found |= cost_choice_capabilities(face);
     for option in face.casting {
         if let CastingOption::Alternative {

@@ -124,12 +124,18 @@ impl<L: Layout, const TARGETS: bool> Situation<L, TARGETS> {
         x: u64,
         cost: ManaCost<u64>,
     ) -> Result<ManaCost<u64>, Full> {
-        if t.rules_of(RuleKind::SpellCost).is_empty() {
-            return Ok(cost);
+        let cost = if t.rules_of(RuleKind::SpellCost).is_empty() {
+            cost
+        } else {
+            self.spell_costs
+                .get_or_init(|| rule_change::SpellCosts::of(s, t, self.player))
+                .apply(s, t, self.player, spell, face, x, cost)?
+        };
+        // "Mana of any type can be spent to cast those spells": the spell will be paid for so.
+        if super::exiled::permission(s, t, self.player, spell).is_some_and(|p| p.any_mana) {
+            return Ok(cost.as_any_type());
         }
-        self.spell_costs
-            .get_or_init(|| rule_change::SpellCosts::of(s, t, self.player))
-            .apply(s, t, self.player, spell, face, x, cost)
+        Ok(cost)
     }
 
     /// `Full` if a check needed more classes of sources than [`Funds`] holds, so that its answer was
@@ -194,7 +200,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     let spell = || s.copiable(slot).turned(t, face_index);
     let min_x =
         || u64::from(x_range_start(face, costs, t.keyed_grants(), from.free()).unwrap_or(0));
-    if !timing_checked && !in_time(s, t, now, face, from) {
+    if !timing_checked && !in_time(s, t, now, slot, face, from) {
         return Some(Refusal::Timing { by: None });
     }
     if prohibits_cast(s, t, player, slot, spell, face, min_x, &now.probe) {
@@ -387,7 +393,7 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
                 let face = def.face(f);
                 face.playable()
                     && (!SEARCH || face.permits_cast_while_searching())
-                    && in_time(s, t, now, face, from)
+                    && in_time(s, t, now, slot, face, from)
             }) || (special && special::in_time(s, t, now, slot, def, from))
         })
     });

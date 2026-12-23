@@ -116,6 +116,13 @@ pub(super) fn queue_batched_zone_trigger<L: Layout>(
     if let Some(words) = words {
         pending.words = Some(s.capture_ability_words(words)?);
     }
-    s.queue_trigger(pending)?;
+    let again = if t.can(Capability::AbilityUsedThisTurn) && a.is_once_each_turn() {
+        0
+    } else {
+        super::times::additional(s, t, &of)
+    };
+    for _ in 0..=again {
+        s.queue_trigger(pending)?;
+    }
     Ok(true)
 }

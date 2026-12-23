@@ -2,10 +2,7 @@
 //!
 //! Implements: none. Estimates which costs a player may still face.
 
-use crate::card::{
-    Ability, AbilityKind, CostAction, Face, Keywords, ManaCost, Rewrite, Timing, Types,
-};
-use crate::continuous::rule_change;
+use crate::card::{Ability, AbilityKind, CostAction, Face, ManaCost, Rewrite, Timing, Types};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small, Table};
@@ -22,6 +19,7 @@ use super::Taps;
 use super::rich::Sequence;
 use super::solver::{Plan, PlanRef, Plans, each_plan};
 use super::sources::{Sources, can_tap, controlled};
+use crate::casting::instant_speed;
 
 /// A cost the player might want to pay later: a card's mana cost, or an ability's
 /// activation cost and the permanent it taps.
@@ -267,16 +265,6 @@ fn sorcery_window<L: Layout>(
             .any(|(step, _)| matches!(step, TurnStep::PrecombatMain | TurnStep::PostcombatMain)))
 }
 
-/// Whether `player` may cast `face` at instant speed, as casting decides: an instant
-/// (see [CR 117.1a](https://yawgatog.com/resources/magic-rules/#R1171a)), a face with flash
-/// (see [CR 702.8a](https://yawgatog.com/resources/magic-rules/#R7028a)), or a sorcery given flash
-/// by a rule change. Casting's own check is kept apart: the hot priority path inlines it.
-fn instant_speed<L: Layout>(s: &State<L>, t: &GameTable, face: &Face, player: Seat) -> bool {
-    face.types.intersects(Types::INSTANT)
-        || face.keywords.contains(Keywords::FLASH)
-        || rule_change::cast_as_instant(s, t, player, face)
-}
-
 /// Whether a land `player` plays now enters untapped, by its face's replacement abilities, as
 /// [`event`] decides as it enters
 /// (see [CR 614.1c](https://yawgatog.com/resources/magic-rules/#R6141c)): "Effects that read
@@ -340,10 +328,10 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
     // A transforming card's back face is never cast: "A double-faced spell is cast with its
     // front face up by default" (see [CR 712.8](https://yawgatog.com/resources/magic-rules/#R7128)).
     // A land is played, not cast (see [CR 305.1](https://yawgatog.com/resources/magic-rules/#R3051)).
-    let castable = |face: &Face| {
+    let castable = |slot: L::Slot, face: &Face| {
         face.playable()
             && !face.types.intersects(Types::LAND)
-            && (sorcery || instant_speed(s, t, face, player))
+            && (sorcery || instant_speed(s, t, slot, face, player))
     };
     let activatable = |a: &Ability| match a.timing() {
         Timing::Instant => true,
@@ -356,11 +344,11 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
     // the order it meets the costs in can decide, and the slots are where the game's
     // randomness dealt the cards.
     let hand = s.hand_by_definition(player);
-    for card in hand.iter().filter_map(|&slot| s.card_behind(slot)) {
+    for (slot, card) in (hand.iter()).filter_map(|&slot| Some((slot, s.card_behind(slot)?))) {
         let def = t.def(card);
         for f in def.face_ixs() {
             let face = def.face(f);
-            if castable(face) {
+            if castable(slot, face) {
                 ahead.add(face.cost, None);
             }
             if land_drop
@@ -389,7 +377,7 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
         };
         for face_index in def.face_ixs() {
             let face = def.face(face_index);
-            if p.terms.allows_face(face_index) && castable(face) {
+            if p.terms.allows_face(face_index) && castable(p.card.slot, face) {
                 let cost = face.cost;
                 ahead.add(
                     // Heuristic future cost bounded by `ManaCost`'s `u8` generic field.
@@ -402,6 +390,15 @@ fn ahead<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> Ahead<L> {
             }
         }
     }
+    // The cards a permanent exiled and lets the player cast.
+    ahead = crate::casting::castable_from_exile(s, t, player).fold(ahead, |mut ahead, slot| {
+        for face in s.card_def(t, slot).into_iter().flat_map(|def| def.faces) {
+            if castable(slot, face) {
+                ahead.add(face.cost, None);
+            }
+        }
+        ahead
+    });
     for (slot, a, taps) in activations(s, t, player).filter(|&(_, a, _)| activatable(a)) {
         let mut cost = crate::continuous::ability_cost::reduced_mana(s, t, player, slot, a);
         if crate::continuous::rule_change::spends_as_any_color(s, t, player, slot) {

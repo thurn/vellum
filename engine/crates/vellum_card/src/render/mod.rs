@@ -98,7 +98,7 @@ pub use filters::{
     render_divided_recipients, render_optional_target_subject, render_target_subject,
 };
 pub use mobilize::mobilize_trigger_label;
-pub use turn_points::render_cast_condition;
+pub use turn_points::{render_cast_condition, render_flash_permission};
 pub use words::{mana_text, mana_text_in_pair_order};
 
 use crate::ability::AbilityKind;
