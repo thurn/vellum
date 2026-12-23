@@ -1821,5 +1821,17 @@
     "card": "Terminal Velocity",
     "scenario": "generated 14: put a permanent from hand with only P0 holding a match from hand",
     "gap": "The exporter's answer to the optional choice of a card in hand is not one XMage accepts here. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Larval Scoutlander",
+    "scenario": "generated 21: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage asks for the optional sacrifice of a land or Lander as a target choice, and the exporter's answer for it does not match the prompt, so the choice is left unused."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Seriema",
+    "scenario": "generated 4: activate ability 1 on the battlefield with filter partners",
+    "gap": "XMage asks an extra choice while the enters trigger searches for a legendary creature card, and the exporter has no answer for it."
   }
 ]
