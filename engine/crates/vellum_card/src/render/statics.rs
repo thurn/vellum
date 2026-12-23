@@ -205,6 +205,16 @@ impl Ctx {
         }
     }
 
+    /// `text`, what a static ability that lets you play cards says, under its condition: "during
+    /// your turn, you may play cards from your graveyard".
+    pub(super) fn under_condition(&mut self, ability: &Ability, text: String) -> String {
+        match ability.condition().copied() {
+            Some(Condition::TurnOf(Players::You)) => format!("during your turn, {text}"),
+            Some(condition) => self.while_condition(ability, condition, &text),
+            None => text,
+        }
+    }
+
     /// `text` of a static ability with the condition it holds under: "as long as you control an
     /// artifact, this creature has flying", and "it" where the condition names the object first.
     fn while_condition(&mut self, ability: &Ability, condition: Condition, text: &str) -> String {

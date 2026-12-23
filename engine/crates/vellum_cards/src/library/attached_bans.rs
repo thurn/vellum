@@ -40,6 +40,53 @@ pub const CANT_ATTACK_OR_BLOCK: &[Scenario] = &[Scenario::new(
     ME.life(20),
 ])];
 
+const SANCTUM: &str = names::STUCK_IN_SUMMONERS_SANCTUM;
+
+/// "Enchanted permanent doesn't untap during its controller's untap step and its activated
+/// abilities can't be activated." ([CR 602.5]): "A player can't begin to activate an ability
+/// that's prohibited from being activated." Another permanent's abilities are untouched.
+///
+/// [CR 602.5]: https://yawgatog.com/resources/magic-rules/#R6025
+pub const CANT_ACTIVATE: &[Scenario] = &[
+    Scenario::new("the abilities of a permanent stuck in Summoner's Sanctum can't be activated")
+        .interaction(&[names::MOGG_FANATIC])
+        .hand(P0, &[SANCTUM])
+        .battlefield(P0, &[names::ISLAND, names::ISLAND, names::ISLAND])
+        .battlefield(P1, &[names::MOGG_FANATIC])
+        .library(P1, &[names::ISLAND])
+        .actions(&[
+            ME.casts(SANCTUM),
+            Resolve,
+            Resolve,
+            THEM.tapped(names::MOGG_FANATIC, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            THEM.tapped(names::MOGG_FANATIC, 1),
+            THEM.can_activate(names::MOGG_FANATIC, false),
+        ]),
+    Scenario::new("a mana ability of a permanent stuck in Summoner's Sanctum can't be activated")
+        .interaction(&[names::KRARK_CLAN_IRONWORKS, names::BONESPLITTER])
+        .hand(P0, &[SANCTUM])
+        .battlefield(P0, &[names::ISLAND, names::ISLAND, names::ISLAND])
+        .hand(P1, &[names::BONESPLITTER, names::PLAINS])
+        .battlefield(
+            P1,
+            &[names::KRARK_CLAN_IRONWORKS, props::COLORLESS_CREATURE.card],
+        )
+        .library(P1, &[names::ISLAND])
+        .actions(&[
+            ME.casts(SANCTUM),
+            ME.targets(names::KRARK_CLAN_IRONWORKS),
+            Resolve,
+            Resolve,
+            advance_to(2, TurnStep::PrecombatMain),
+            // To pass, or to play one of two lands: the Ironworks pays for no artifact.
+            THEM.deciding(DecisionKind::Priority, 3),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(names::PACIFISM, CANT_ATTACK_OR_BLOCK)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (names::PACIFISM, CANT_ATTACK_OR_BLOCK),
+    (SANCTUM, CANT_ACTIVATE),
+];

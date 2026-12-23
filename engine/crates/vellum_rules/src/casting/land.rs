@@ -444,9 +444,8 @@ pub(crate) fn rule_lands<L: Layout>(
     t: &GameTable,
     player: Seat,
 ) -> Bitboard<L::Slot> {
-    let in_force = s
-        .rules_for(player)
-        .common(t.rules_of(RuleKind::PlayLandsFrom));
+    let in_force =
+        crate::continuous::rule_change::permissions(s, t, player, RuleKind::PlayLandsFrom);
     let mut lands = Bitboard::EMPTY;
     for zone in [Zone::Graveyard, Zone::Library] {
         if !in_force

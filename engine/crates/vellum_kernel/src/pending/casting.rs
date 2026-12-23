@@ -126,8 +126,10 @@ impl<L: Layout> Casting<L> {
 
     const GRAVEYARD_PERMISSION: u8 = 1 << 7;
 
-    /// The spell uses [`vellum_card::Ability::cast_from_graveyard_each_turn`]. The permission
-    /// limits the value of X and is used as the spell becomes cast.
+    /// The spell is cast under a permanent's permission to cast from a graveyard:
+    /// [`vellum_card::Ability::cast_from_graveyard_each_turn`], or a rule change
+    /// ([`vellum_card::Governed::CastFromGraveyard`]). The permission limits the value of X, and
+    /// is used, or the life it asks for is paid, as the spell becomes cast.
     #[inline]
     pub fn from_graveyard_permission(&self) -> bool {
         self.packed & Self::GRAVEYARD_PERMISSION != 0

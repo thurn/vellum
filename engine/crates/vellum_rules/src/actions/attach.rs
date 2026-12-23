@@ -49,7 +49,8 @@ fn is_creature<L: Layout>(s: &State<L>, aura: L::Slot) -> bool {
 /// ([CR 702.5a]): "The enchant ability restricts what an Aura spell can target
 /// and what an Aura can enchant." Protection also restricts the attachment, even
 /// if the Aura entered without targeting (see [CR 702.16j]): "Such a permanent or
-/// player can't be targeted by spells or abilities and can't be enchanted by Auras."
+/// player can't be targeted by spells or abilities and can't be enchanted by Auras." Protection
+/// from a player stops the Auras that player controls (see CR 702.16k).
 ///
 /// [CR 702.5a]: https://yawgatog.com/resources/magic-rules/#R7025a
 /// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
@@ -61,7 +62,9 @@ pub(crate) fn may_enchant_player<L: Layout>(
 ) -> bool {
     s.players().contains(player)
         && !is_creature(s, aura)
-        && !crate::continuous::rule_change::protected_from_everything(s, t, player)
+        && !crate::continuous::rule_change::protected_from(s, t, player, || {
+            Some(s.controller(aura))
+        })
         && may_enchant_host(s, t, aura, |_, spec| {
             !spec.put_with_this && crate::casting::player_matches(spec, player, s.controller(aura))
         })

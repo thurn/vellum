@@ -480,11 +480,62 @@ pub const COMBAT_DAMAGE_UNPREVENTABLE: &[Scenario] = &[
         ]),
 ];
 
+const VIRTUE: &str = names::ABSOLUTE_VIRTUE;
+
+/// "You have protection from each of your opponents." ([CR 702.16k]): damage from the sources an
+/// opponent controls is prevented and their spells can't target the player, though their
+/// creatures may attack. The player's own spells still deal them damage.
+///
+/// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
+pub const PROTECTION_FROM_OPPONENTS: &[Scenario] = &[
+    Scenario::new("an opponent's attack and spell deal no damage to Absolute Virtue's controller")
+        .interaction(&[names::FLAME_RIFT])
+        .battlefield(P0, &[GROUND, names::MOUNTAIN, names::MOUNTAIN])
+        .hand(P0, &[names::FLAME_RIFT])
+        .permanents(P1, &[Permanent::new(VIRTUE).tapped()])
+        .actions(&[
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.passes(),
+            ME.attacks_with(GROUND),
+            advance_to(1, TurnStep::PostcombatMain),
+            THEM.life(20),
+            ME.casts(names::FLAME_RIFT),
+            Resolve,
+            THEM.life(20),
+            ME.life(16),
+        ]),
+    Scenario::new("Absolute Virtue's controller is dealt damage by their own spell")
+        .interaction(&[names::FLAME_RIFT])
+        .battlefield(P0, &[VIRTUE, names::MOUNTAIN, names::MOUNTAIN])
+        .hand(P0, &[names::FLAME_RIFT])
+        .actions(&[
+            ME.casts(names::FLAME_RIFT),
+            Resolve,
+            ME.life(16),
+            THEM.life(16),
+        ]),
+    Scenario::new("an opponent's spell can't target Absolute Virtue's controller")
+        .interaction(&[names::LIGHTNING_BOLT])
+        .battlefield(P0, &[names::MOUNTAIN])
+        .hand(P0, &[names::LIGHTNING_BOLT])
+        .battlefield(P1, &[VIRTUE])
+        .actions(&[
+            ME.casts(names::LIGHTNING_BOLT),
+            // The caster and the creature.
+            ME.deciding(DecisionKind::Target, 2),
+            ME.targets(VIRTUE),
+            Resolve,
+            THEM.life(20),
+            THEM.controls(VIRTUE, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (WATERSKIN, UNTAPS_WITH_OPPONENTS),
     (BUMI, RESTRICTED_COMBAT),
+    (VIRTUE, PROTECTION_FROM_OPPONENTS),
     (MOMO, FIRST_MATCHING_SPELL),
     (WEFTWALKING, FIRST_SPELL_FREE),
     (BALOTH, COMBAT_DAMAGE_UNPREVENTABLE),

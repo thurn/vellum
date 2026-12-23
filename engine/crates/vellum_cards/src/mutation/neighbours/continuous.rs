@@ -10,6 +10,7 @@ use super::{Kind, Neighbours, costs, here, leak, leak_slice, noted, operands, ta
 mod assigns;
 mod blocked_by;
 mod combat;
+mod graveyard;
 mod keyed;
 mod library_top;
 mod modifications;
@@ -748,6 +749,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         G::CastFromLibraryTop { spells, pay_life } => {
             library_top::neighbours(filters(spells), spells, pay_life)
         }
+        G::CastFromGraveyard { .. } => graveyard::neighbours(what),
         G::Player(changes) => player_rule_neighbours(changes),
         G::MaximumHandSize(vellum_card::HandSize::Plus(n)) => costs::signed(n)
             .map(|n| {

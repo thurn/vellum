@@ -1,0 +1,75 @@
+//! Which objects a rule change names ([`Governed::about`]).
+
+use super::Governed;
+use crate::effect::Objects;
+
+impl Governed {
+    /// The objects this is about, if it names some: "this creature" of "This creature can't
+    /// block.", "target creature" of "Target creature must be blocked this turn if able."
+    pub const fn about(&self) -> Option<Objects> {
+        match *self {
+            Governed::ActivateLoyaltyAbilities(objects)
+            | Governed::Block(objects)
+            | Governed::UntapInUntapStep(objects)
+            | Governed::UntapDuringUntapStepOf { objects, .. }
+            | Governed::BlockAnyNumber(objects)
+            | Governed::Attack {
+                attackers: objects, ..
+            }
+            | Governed::Counter(objects)
+            | Governed::MustBlock(objects)
+            | Governed::MustBeBlocked(objects)
+            | Governed::BeBlocked(objects)
+            | Governed::BlockedBy {
+                attackers: objects, ..
+            }
+            | Governed::AssignsCombatDamage {
+                creatures: objects, ..
+            }
+            | Governed::BlocksOnly {
+                blockers: objects, ..
+            }
+            | Governed::BlocksIfAble {
+                blockers: objects, ..
+            }
+            | Governed::AttackDespiteDefender(objects)
+            | Governed::MustAttack(objects)
+            | Governed::AttacksPlayerIfAble(objects)
+            | Governed::AttacksOthersIfAble(objects)
+            | Governed::Alone {
+                creatures: objects, ..
+            }
+            | Governed::AttackOrBlock(objects)
+            | Governed::StationsWith {
+                creatures: objects, ..
+            }
+            | Governed::LegendRule(objects)
+            | Governed::RemoveDamageInCleanup(objects) => Some(objects),
+            Governed::CastSpells(_)
+            | Governed::SpellCap { .. }
+            | Governed::CastNamed(_)
+            | Governed::CastFromZone { .. }
+            | Governed::EnterFromZone { .. }
+            | Governed::TakeStep(_)
+            | Governed::ActivateAbilities { .. }
+            | Governed::CounterAny
+            | Governed::PreventDamage { .. }
+            | Governed::SpellCosts { .. }
+            | Governed::AbilityCosts(_)
+            | Governed::AlternativeCost { .. }
+            | Governed::KeyedCost { .. }
+            | Governed::Player(_)
+            | Governed::Goaded
+            | Governed::CombatLimit { .. }
+            | Governed::AttackCost(_)
+            | Governed::MaximumHandSize(_)
+            | Governed::ExtraLandPlays(_)
+            | Governed::PlayLandsFrom(_)
+            | Governed::CastFromLibraryTop { .. }
+            | Governed::CastFromGraveyard { .. }
+            | Governed::TriggersAgain { .. }
+            | Governed::CastExiledWithThis { .. }
+            | Governed::SpendAsAnyColor(_) => None,
+        }
+    }
+}

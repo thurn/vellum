@@ -45,6 +45,7 @@ impl Ctx {
         if changes.contains(PlayerRules::SHROUD) {
             clauses.push(self.stated(players, verb, |_| "shroud".to_owned()));
         }
+        self.protection_from_opponents(players, changes, verb, &mut clauses);
         for (bit, action) in [
             (PlayerRules::CANT_LOSE_GAME, "lose"),
             (PlayerRules::CANT_WIN_GAME, "win"),
@@ -114,6 +115,23 @@ impl Ctx {
             clauses.push(clause);
         }
         clauses.join(" and ")
+    }
+
+    /// "You have protection from each of your opponents"
+    /// ([`PlayerRules::PROTECTION_FROM_OPPONENTS`]).
+    fn protection_from_opponents(
+        &mut self,
+        players: Players,
+        changes: PlayerRules,
+        verb: (&str, &str),
+        clauses: &mut Vec<String>,
+    ) {
+        if changes.contains(PlayerRules::PROTECTION_FROM_OPPONENTS) {
+            let whose = self.possessive(players);
+            clauses.push(self.stated(players, verb, |_| {
+                format!("protection from each of {whose} opponents")
+            }));
+        }
     }
 
     /// "You don't lose unspent red mana as steps and phases end", "if you would lose unspent

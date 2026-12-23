@@ -28,8 +28,28 @@ pub(super) fn zone_name(zone: Zone) -> &'static str {
 /// A number of things as Oracle text spells it: "a card", "two cards", up to ten, then
 /// digits ("11 cards").
 pub(super) fn number(n: u8) -> String {
-    const WORDS: [&str; 11] = [
-        "zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten",
+    const WORDS: [&str; 21] = [
+        "zero",
+        "one",
+        "two",
+        "three",
+        "four",
+        "five",
+        "six",
+        "seven",
+        "eight",
+        "nine",
+        "ten",
+        "eleven",
+        "twelve",
+        "thirteen",
+        "fourteen",
+        "fifteen",
+        "sixteen",
+        "seventeen",
+        "eighteen",
+        "nineteen",
+        "twenty",
     ];
     WORDS
         .get(usize::from(n))

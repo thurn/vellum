@@ -85,6 +85,15 @@ fn number_for(
         return Err(Unchecked::Filter);
     }
     match (is_static, of_players) {
+        // "As long as [this] attacked this turn, you may play ...": kept, as the condition of a
+        // rule change asked of a permanent is, for whoever reads the permission.
+        (true, true)
+            if kind.permits_playing()
+                && (ability.condition()).is_some_and(crate::static_ability::reads_as_asked) =>
+        {
+            rules.keep_condition(id, ability.condition(), first)?;
+            Ok(Replaces::PLAYER_RULE_CHANGE)
+        }
         (true, true)
             if ability
                 .condition()

@@ -64,6 +64,8 @@ pub use costs::{
 pub(crate) use departed::settle as settle_departed;
 pub use divide::divides_among;
 pub use exiled::castable_from_exile;
+pub(crate) use graveyard::counter_entering;
+pub use graveyard::graveyard_life_cost;
 pub use legal::{
     Action, Failure, castable_from_graveyard, library_life_cost, miracle_payable,
     payable_responses, phyrexian_least_life, pointless, why,

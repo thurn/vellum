@@ -5,6 +5,7 @@
 use super::{Affects, Kinds, Payload};
 use crate::layout::Layout;
 use crate::object::ObjectRef;
+use crate::rule_changes::RuleId;
 use crate::state::State;
 
 /// A change to what the affected spell costs, applied as its total cost is determined
@@ -26,6 +27,10 @@ pub enum CostChange {
     /// (see CR 118.9), as the rule change that let it be cast from the top of a library says
     /// (`vellum_card`'s [`Governed::CastFromLibraryTop`](vellum_card::Governed)).
     LifeForMana,
+    /// It was cast from a graveyard as this rule change allows (`vellum_card`'s
+    /// [`Governed::CastFromGraveyard`](vellum_card::Governed)), which may ask for life beside its
+    /// other costs (see CR 118.8) and may have the permanent it becomes enter with a counter.
+    FromGraveyard(RuleId),
 }
 
 impl<L: Layout> State<L> {
@@ -73,6 +78,22 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn paid_with_any_type(&self, object: ObjectRef<L>) -> bool {
         self.has_cost_change(object, CostChange::AnyType)
+    }
+
+    /// The rule change that let the spell `object` be cast from a graveyard, if one did
+    /// ([`CostChange::FromGraveyard`]). With no cost change live on any object, one AND.
+    #[inline]
+    pub fn cast_from_graveyard_by(&self, object: ObjectRef<L>) -> Option<RuleId> {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::COST).iter())
+            .filter(|e| e.affected == affected)
+            .find_map(|e| {
+                if let Payload::Cost(CostChange::FromGraveyard(rule)) = e.payload {
+                    Some(rule)
+                } else {
+                    None
+                }
+            })
     }
 
     /// Whether the cost change `change` is on the spell `object`. With no cost change live on

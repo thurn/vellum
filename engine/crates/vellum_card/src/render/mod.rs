@@ -73,6 +73,7 @@ mod permissions;
 pub use permissions::opponents_exiled_counter_card;
 mod phases;
 mod player_rules;
+mod plays;
 mod prevention;
 mod references;
 mod removals;

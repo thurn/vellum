@@ -30,6 +30,7 @@ mod composed;
 mod counter;
 mod legends;
 mod locks;
+mod makers;
 mod named;
 mod player;
 mod player_targets;
@@ -42,7 +43,12 @@ pub(crate) use cast_limit::{CastProbe, prohibits_cast_at_x};
 pub(crate) use counter::protects_abilities;
 pub(crate) use legends::exempt_legends;
 pub(crate) use locks::{Lock, mana_locked, prohibitions, simple_lock_types, unprohibited};
-pub use player::{cant_gain_life, keeps_unspent_mana, maximum_hand, protected_from_everything};
+pub(crate) use makers::{makers, permissions};
+pub(crate) use player::protected_from;
+pub use player::{
+    cant_gain_life, keeps_unspent_mana, maximum_hand, protected_from_everything,
+    protected_from_opponents,
+};
 pub(crate) use player::{
     draws_allowed, life_can_change, life_can_rise, limits_draws, player_rule_any, settle_for_draws,
     unspent_mana,
@@ -202,7 +208,8 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
         | Governed::CastExiledWithThis { .. }
-        | Governed::CastFromLibraryTop { .. } => unreachable!("a rule change about casting"),
+        | Governed::CastFromLibraryTop { .. }
+        | Governed::CastFromGraveyard { .. } => unreachable!("a rule change about casting"),
     }
 }
 
@@ -616,6 +623,19 @@ pub(crate) fn own_rule_holds<L: Layout>(
     own.iter().any(|id| own_condition_holds(s, t, slot, id))
 }
 
+/// Whether a static ability keeps the permanent in `slot` tapped during its controller's untap
+/// step (see CR 502.3): its own, or that of an Aura or Equipment attached to it, "Enchanted
+/// creature doesn't untap during its controller's untap step."
+pub(crate) fn static_untap_lock<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    let of_kind = t.rules_of(RuleKind::StaysTapped);
+    let own = object_rules(s, t, slot).common(of_kind);
+    // An Aura's "Enchanted creature doesn't untap" is not of the Aura.
+    own.iter().any(|id| {
+        t.rule(id).what.about() != Some(vellum_card::Objects::AttachedTo)
+            && own_condition_holds(s, t, slot, id)
+    }) || super::combat_rules::attached_ban(s, t, slot, of_kind)
+}
+
 /// Whether a static rule or an ongoing effect keeps a permanent tapped during its controller's
 /// untap step. The client uses this to mark a tapped permanent
 /// (see [CR 502.3](https://yawgatog.com/resources/magic-rules/#R5023)): "effects can keep one or
@@ -623,7 +643,7 @@ pub(crate) fn own_rule_holds<L: Layout>(
 pub fn stays_tapped_in_untap<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
     let kind = t.rules_of(RuleKind::StaysTapped);
     !kind.is_empty()
-        && (own_rule_holds(s, t, slot, RuleKind::StaysTapped)
+        && (static_untap_lock(s, t, slot)
             || !s
                 .effect_rules_on(s.object_ref(slot))
                 .common(kind)
@@ -706,29 +726,6 @@ pub(super) fn own_condition_holds<L: Layout>(
         crate::coverage::hit(ability);
     }
     holds
-}
-
-/// The permanents whose static ability makes a rule change of `kind`, one asked of the
-/// permanents that say it, with the rule and the permanent's controller, whose condition holds
-/// now. Out of line: a reader comes here only in a game with a card that says one.
-#[cold]
-#[inline(never)]
-pub(crate) fn makers<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    kind: RuleKind,
-) -> impl Iterator<Item = (L::Slot, RuleId, Seat)> {
-    let of_kind = t.rules_of(kind);
-    let lost = s.any_abilities_lost();
-    s.permanents_with_derived().flat_map(move |(maker, d)| {
-        let made = object_rules(s, t, maker).common(of_kind);
-        made.iter()
-            .filter(move |&id| {
-                (!lost || maker_of(s, t, maker, id).is_some())
-                    && own_condition_holds(s, t, maker, id)
-            })
-            .map(move |id| (maker, id, d.controller))
-    })
 }
 
 pub(crate) use super::spell_cost::SpellCosts;

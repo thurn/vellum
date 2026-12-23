@@ -530,6 +530,15 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
     }
 }
 
+/// Whether a static ability's permission to play cards may have `condition` although the layers
+/// don't read it: whether the permanent attacked this turn, as "As long as The Lunar Whale
+/// attacked this turn, you may play the top card of your library." says. The layers put such a
+/// permission in force without asking, and the rules read the condition as the player is offered
+/// what they may play, so declaring an attacker marks no layer result stale.
+pub(crate) fn reads_as_asked(condition: &vellum_card::Condition) -> bool {
+    *condition == vellum_card::Condition::Is(Objects::This, Filter::AttackedThisTurn)
+}
+
 /// The first static ability of a card's faces, or of the abilities they grant, that the
 /// layers cannot apply.
 pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {

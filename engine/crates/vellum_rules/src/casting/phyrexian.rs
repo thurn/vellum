@@ -130,7 +130,15 @@ fn options<L: Layout>(
     let entry = top(s);
     let payability = Payability::of(s, t, entry);
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    let owed = match entry.item {
+        StackItem::Spell { object, .. } => super::graveyard::life_owed(s, t, object),
+        StackItem::Activated { .. } | StackItem::Triggered { .. } => 0,
+    };
     for life in 0..=mana::life_symbols(s, t, c.player, symbols(t, entry, c.free())) {
+        // The life a permission to cast it from a graveyard asks for is paid too.
+        if owed > 0 && !life::can_pay(s, t, c.player, (2 * life).saturating_add(owed)) {
+            break;
+        }
         let chosen = Casting {
             step: CastStep::TargetCount,
             phyrexian_life: life,

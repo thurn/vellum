@@ -375,9 +375,11 @@ impl Badges {
                 (ZoneName::Stack, _) if face.is_some_and(ListedFace::is_adventure_active) => {
                     Some(self.book)
                 }
-                // The view gives a cost in a graveyard only to a card with mayhem as its one
-                // way to be cast (`ObjectView::cost`).
-                (ZoneName::Graveyard, _) if object.cost.is_some() => Some(self.mayhem),
+                // Besides a cost with life in it, the view gives a cost in a graveyard only to a
+                // card with mayhem as its one way to be cast (`ObjectView::cost`).
+                (ZoneName::Graveyard, _) if object.cost.is_some() && !object.costs_life() => {
+                    Some(self.mayhem)
+                }
                 (ZoneName::Stack, _) if cast_for == Some(PaidCost::WebSlinging) => Some(self.web),
                 (ZoneName::Stack, _) if cast_for == Some(PaidCost::Mayhem) => Some(self.mayhem),
                 _ => None,

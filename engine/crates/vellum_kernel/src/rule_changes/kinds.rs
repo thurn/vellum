@@ -35,6 +35,18 @@ impl RuleKind {
                 | RuleKind::ExtraLandPlays
                 | RuleKind::PlayLandsFrom
                 | RuleKind::CastFromLibraryTop
+                | RuleKind::CastFromGraveyard
+        )
+    }
+
+    /// Whether a change of this kind lets players play cards from another zone, which is asked
+    /// only as they are offered what they may play. Its static ability may have a condition that
+    /// the layers don't read ([`crate::static_ability::reads_as_asked`]).
+    #[inline]
+    pub(super) const fn permits_playing(self) -> bool {
+        matches!(
+            self,
+            RuleKind::PlayLandsFrom | RuleKind::CastFromLibraryTop | RuleKind::CastFromGraveyard
         )
     }
 

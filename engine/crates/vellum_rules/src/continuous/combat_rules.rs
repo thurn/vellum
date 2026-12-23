@@ -81,8 +81,9 @@ fn combat_rules_in_force<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) 
 }
 
 /// Whether an Aura or Equipment attached to the creature in `slot` bans it from attacking or
-/// blocking, as Pacifism's "Enchanted creature can't attack or block." does: a rule of
-/// `of_kind` ([`RuleKind::CantAttack`] or [`RuleKind::CantBlock`]) about
+/// blocking, as Pacifism's "Enchanted creature can't attack or block." does, or keeps it from
+/// untapping, as Watery Grasp does: a rule of `of_kind` ([`RuleKind::CantAttack`],
+/// [`RuleKind::CantBlock`] or [`RuleKind::StaysTapped`]) about
 /// [`vellum_card::Objects::AttachedTo`] that a static ability of the attached permanent still
 /// makes and whose condition holds. These are restrictions (see [CR 508.1c]): "effects that say
 /// a creature can't attack, or that it can't attack unless some condition is met", and (see

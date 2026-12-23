@@ -206,14 +206,20 @@ fn player_rules_of<L: Layout>(
             continue;
         };
         // See CR 611.3a: the effect "applies at any given moment to whatever its text indicates."
-        if let Some(condition) = ability.condition()
-            && !super::apply::holds_after_layers(s, t, i, condition)
-        {
-            continue;
+        // A condition the layers don't read is asked by whoever reads the permission
+        // ([`crate::continuous::rule_change::permissions`]).
+        let mut asked_later = false;
+        if let Some(condition) = ability.condition() {
+            asked_later = t.rule_condition(id).is_some();
+            if !asked_later && !super::apply::holds_after_layers(s, t, i, condition) {
+                continue;
+            }
         }
         // The rule is in force for those players from here: the ability did what it
         // says, as one that changes a permanent does as its layer applies.
-        crate::coverage::hit(ability);
+        if !asked_later {
+            crate::coverage::hit(ability);
+        }
         // Each player's set is a union: the order they are met in is nothing.
         for player in s.players().in_seat_order() {
             if filter::is_for(&rule.players, player, controller) {

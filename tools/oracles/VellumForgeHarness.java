@@ -2393,9 +2393,11 @@ public final class VellumForgeHarness {
                         Player activator = player(a);
                         boolean offered = false;
                         for (Card card : controlled(activator, a.get("card").getAsString())) {
+                            // Forge asks what stops an activation (CR 602.5) apart from canPlay.
                             if (card.getAllPossibleAbilities(activator, true).stream()
                                     .anyMatch(sa -> sa.isActivatedAbility() && !sa.isManaAbility()
                                             && sa.canPlay()
+                                            && sa.checkRestrictions(card, activator)
                                             && ComputerUtilCost.canPayCost(sa, activator, false)
                                             && hasTargets(sa))) {
                                 offered = true;

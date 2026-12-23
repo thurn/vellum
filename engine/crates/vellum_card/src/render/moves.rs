@@ -426,6 +426,12 @@ impl Ctx {
                 Found::OntoBattlefieldTapped => {
                     format!("{put} {it} onto the battlefield tapped")
                 }
+                Found::DifferentNamesOntoBattlefieldTapped => {
+                    // "Up to two basic land cards and/or Town cards with different names".
+let many = noun.some_of_each(Kind::Card(None));
+                    let cards = format!("up to {}", c.count_of(count, &one, &many));
+                    return format!("{library} library for {cards} with different names, {put} {it} onto the battlefield tapped, then {shuffle}");
+                }
                 Found::Split { first, rest } => {
                     let two = matches!(count, Amount::Fixed(2));
                     c.found_split(player, (first, rest), put, two)
@@ -473,7 +479,8 @@ impl Ctx {
             let it = if several { "them" } else { "it" };
             let found = match found {
                 Found::OntoBattlefieldTappedWithoutShuffle
-                | Found::DifferentNamesOpponentSplit { .. } => unreachable!("library search only"),
+                | Found::DifferentNamesOpponentSplit { .. }
+                | Found::DifferentNamesOntoBattlefieldTapped => unreachable!("library search only"),
                 Found::Exile => format!("{} {it}", c.verb("exile", "exiles")),
                 Found::ExileFaceDown => format!("{} {it} face down", c.verb("exile", "exiles")),
                 Found::ToHand | Found::ItToHand => {

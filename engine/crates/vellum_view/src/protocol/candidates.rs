@@ -677,7 +677,9 @@ fn cast_candidate<L: Layout>(
             });
             Some(Msg::prompt_candidate_without_paying(others))
         } else {
-            casting_options(options)
+            let words = casting_options(options);
+            casting_costs.extend(super::costs::graveyard_life(t, obs, slot));
+            words
         }
     } else {
         None

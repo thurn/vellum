@@ -55,6 +55,53 @@ pub fn protected_from_everything<L: Layout>(s: &State<L>, t: &GameTable, player:
     player_rule(s, t, player, PlayerRules::PROTECTION_FROM_EVERYTHING)
 }
 
+/// Whether `player` has protection from everything `by` controls: from everything, or from each
+/// of their opponents if `by` is one (see [CR 702.16k]): "A permanent or player with protection
+/// from a specific player has protection from each object that player controls". One AND while
+/// no card in the game makes a change to players.
+///
+/// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
+#[inline]
+pub(crate) fn protected_from<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    by: impl FnOnce() -> Option<Seat>,
+) -> bool {
+    let of_kind = t.rules_of(RuleKind::Player);
+    if of_kind.is_empty() {
+        return false;
+    }
+    let rules = s.rules_for(player).common(of_kind);
+    let protections =
+        PlayerRules::PROTECTION_FROM_EVERYTHING.union(PlayerRules::PROTECTION_FROM_OPPONENTS);
+    !rules.is_empty() && makes_any(t, rules, protections) && protected(s, t, player, rules, by)
+}
+
+/// [`protected_from`] while `rules`, changes to `player`, are in force.
+#[cold]
+#[inline(never)]
+fn protected<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    rules: Rules,
+    by: impl FnOnce() -> Option<Seat>,
+) -> bool {
+    makes(t, rules, PlayerRules::PROTECTION_FROM_EVERYTHING)
+        || (makes(t, rules, PlayerRules::PROTECTION_FROM_OPPONENTS)
+            && by().is_some_and(|by| s.opponents_of(player).contains(by)))
+}
+
+/// Whether `player` has protection from each of their opponents, for showing it on them (see
+/// [CR 702.16k]). One AND while no card in the game makes a change to players.
+///
+/// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
+#[inline]
+pub fn protected_from_opponents<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {
+    player_rule(s, t, player, PlayerRules::PROTECTION_FROM_OPPONENTS)
+}
+
 /// Whether a rule change in force says `player` can't gain life, for showing it on them (see
 /// [CR 119.7]): "If an effect says that a player can't gain life, that player can't make an
 /// exchange such that the player's life total would become higher". One AND while no card in the

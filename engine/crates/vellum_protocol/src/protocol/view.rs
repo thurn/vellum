@@ -480,6 +480,8 @@ pub struct ObjectRecord {
     /// cast from there this turn in no other way (CR 702.187b).
     /// On top of the viewer's library, where they may cast it for life rather than its mana
     /// cost (CR 118.9): the life, as "4 life".
+    /// In the viewer's graveyard, where they may cast it for life beside its other costs
+    /// (CR 118.8): both, as "{2}, 3 life" ([`ObjectView::costs_life`]).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cost: Option<String>,
     /// On the battlefield: its face up has a mana ability ([CR 605.1a]): "An activated ability

@@ -149,6 +149,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::TriggersAgain { .. }
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
+        | Governed::CastFromGraveyard { .. }
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)

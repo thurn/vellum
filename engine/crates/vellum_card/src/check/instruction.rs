@@ -4,7 +4,7 @@ use super::costs::{may_pay_cost, ward_cost_ok};
 use super::{Checked, Malformed, Scope, both};
 use crate::ability::AbilityKind;
 use crate::continuous::Duration;
-use crate::effect::{Amount, DividedTotal, Effect, Objects, Operands, Players, Recipients};
+use crate::effect::{Amount, DividedTotal, Effect, Found, Objects, Operands, Players, Recipients};
 use crate::ids::Zone;
 use crate::prompt::Shape;
 
@@ -98,20 +98,21 @@ impl Scope<'_> {
             Effect::Search {
                 filter,
                 count,
-                found: crate::Found::RevealOneOfEachToHand,
+                found: Found::RevealOneOfEachToHand,
                 ..
             } if !matches!(
                 (filter, count),
-                (crate::Filter::AnyOf([_, _]), crate::Amount::Fixed(2))
+                (crate::Filter::AnyOf([_, _]), Amount::Fixed(2))
             ) =>
             {
                 Err(Malformed::SearchRestriction)
             }
             Effect::SearchZones {
                 found:
-                    crate::Found::RevealOneOfEachToHand
-                    | crate::Found::DifferentNamesOpponentSplit { .. }
-                    | crate::Found::OntoBattlefieldTappedWithoutShuffle,
+                    Found::RevealOneOfEachToHand
+                    | Found::DifferentNamesOpponentSplit { .. }
+                    | Found::DifferentNamesOntoBattlefieldTapped
+                    | Found::OntoBattlefieldTappedWithoutShuffle,
                 ..
             } => Err(Malformed::SearchRestriction),
             Effect::Keyword(keyword) => keyword.check(),
@@ -694,8 +695,7 @@ impl Scope<'_> {
     }
 }
 
-/// Whether `token` can be created X/X ([`Effect::CreateSizedTokens`]): one face with
-/// [`crate::Ability::sized_by_x`].
+/// Whether [`Effect::CreateSizedTokens`] can make `token`: one face [`crate::Ability::sized_by_x`].
 const fn sized_token(token: &crate::CardDef) -> Checked {
     let [face] = token.faces else {
         return Err(Malformed::SizedToken);

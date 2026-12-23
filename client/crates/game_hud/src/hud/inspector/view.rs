@@ -33,12 +33,20 @@ use kit_ui::input::{FaceId, FaceSize, Rect};
 use kit_ui::layout::{FloatLook, Layer};
 use kit_ui::widgets::tip_label;
 
-/// Shows the player's public protection in the inspector's float.
-pub(super) fn show_player_protection(layer: &mut Layer, profile: Profile<'_>, side: SeatSide) {
-    let title = PlayerDesignation::ProtectionFromEverything.title();
-    // Arena's reminder text at uzg_P976qhc 42:19.5.
-    let reminder =
-        "A player with protection from everything can't be targeted, dealt damage, or enchanted.";
+/// Shows the public protection of the player on `side`, one of `designations`, in the
+/// inspector's float. Protection from everything is named rather than a lesser one beside it.
+pub(super) fn show_player_protection(
+    layer: &mut Layer,
+    profile: Profile<'_>,
+    side: SeatSide,
+    designations: &[PlayerDesignation],
+) {
+    let Some((title, reminder)) = designations
+        .iter()
+        .find_map(|shown| Some((shown.title(), shown.protection_reminder()?)))
+    else {
+        return;
+    };
     let compact = profile.size_class() == kit_base::data::profiles::SizeClass::Compact;
     let mut tip = if compact {
         tip_label(title.to_owned()).name(title)

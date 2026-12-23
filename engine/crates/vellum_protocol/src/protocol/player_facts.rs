@@ -55,6 +55,8 @@ pub enum PlayerDesignation {
     CitysBlessing,
     /// A rule change says the player can't gain life.
     CantGainLife,
+    /// The player has protection from each of their opponents.
+    ProtectionFromOpponents,
 }
 
 impl PlayerDesignation {
@@ -67,6 +69,32 @@ impl PlayerDesignation {
             Self::Initiative => "The Initiative",
             Self::CitysBlessing => "The City's Blessing",
             Self::CantGainLife => "Can't gain life",
+            Self::ProtectionFromOpponents => "Protection from Opponents",
+        }
+    }
+
+    /// Whether the effect is a protection, which the player's life shows with a crest.
+    #[must_use]
+    pub const fn protects(self) -> bool {
+        self.protection_reminder().is_some()
+    }
+
+    /// What a protection keeps from the player, for the inspector, or `None` for an effect that
+    /// is no protection.
+    #[must_use]
+    pub const fn protection_reminder(self) -> Option<&'static str> {
+        match self {
+            // Arena's reminder text at uzg_P976qhc 42:19.5.
+            Self::ProtectionFromEverything => Some(
+                "A player with protection from everything can't be targeted, dealt damage, or \
+                 enchanted.",
+            ),
+            // The reminder text Absolute Virtue prints, said of any player.
+            Self::ProtectionFromOpponents => Some(
+                "A player with protection from their opponents can't be targeted, dealt damage, \
+                 or enchanted by anything their opponents control.",
+            ),
+            Self::Monarch | Self::Initiative | Self::CitysBlessing | Self::CantGainLife => None,
         }
     }
 }

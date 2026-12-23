@@ -287,6 +287,11 @@ pub(super) fn entering<L: Layout>(
     if t.can(Capability::Saga) {
         crate::saga::entering(s, t, slot, &mut entry, copied)?;
     }
+    if t.can(Capability::CastsFromGraveyard)
+        && let Some(kind) = crate::casting::counter_entering(s, t, slot)
+    {
+        others::add(&mut entry, kind, L::Count::from(1))?;
+    }
     if s.replacing()
         .is_some_and(|r| r.replaces(ReplacementKind::Counters))
     {

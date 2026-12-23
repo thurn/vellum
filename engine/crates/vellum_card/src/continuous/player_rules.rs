@@ -11,7 +11,8 @@ use super::Governed;
 ///
 /// Bits 0 to 15 are the constants below (bits 5 to 9 the colors of hexproof). Bits 16 to 21 and
 /// 22 to 27 say what happens to mana the player would lose as a step or phase ends
-/// ([`PlayerRules::unspent_mana`]). Bits 28 to 31 are free.
+/// ([`PlayerRules::unspent_mana`]). Bit 28 is protection from opponents, and bits 29 to 31 are
+/// free.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct PlayerRules(u32);
 
@@ -155,6 +156,18 @@ impl PlayerRules {
     ///
     /// [CR 702.18a]: https://yawgatog.com/resources/magic-rules/#R70218a
     pub const SHROUD: PlayerRules = PlayerRules(1 << 15);
+
+    /// "You have protection from each of your opponents" ([CR 702.16k]): "A permanent or player
+    /// with protection from a specific player has protection from each object that player
+    /// controls and protection from each object that player owns not controlled by another
+    /// player, regardless of that object’s characteristic values." The player can't be targeted
+    /// by an opponent's spells and abilities or enchanted by their Auras, and damage from
+    /// sources an opponent controls is prevented. Nothing else changes, so an opponent's
+    /// creatures may attack the player, and the player loses life as an opponent's effect says.
+    /// Absolute Virtue says it.
+    ///
+    /// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
+    pub const PROTECTION_FROM_OPPONENTS: PlayerRules = PlayerRules(1 << 28);
 
     /// "You have hexproof from [color]" for each supplied color.
     pub const fn hexproof_from(colors: Colors) -> PlayerRules {

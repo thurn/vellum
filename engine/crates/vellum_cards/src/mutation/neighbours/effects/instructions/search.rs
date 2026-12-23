@@ -1,12 +1,16 @@
 //! Neighbours of library and outside-the-game search instructions.
 
-use vellum_card::{Effect, ExileMatch, Filter};
+use vellum_card::{Effect, ExileMatch, Filter, Found};
 
 use super::super::super::Kind;
 use super::super::super::operands::{amounts, amounts_matching, recipients};
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::accepted;
 
+#[allow(
+    clippy::too_many_lines,
+    reason = "one arm per search instruction, each with its filter and count"
+)]
 pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     match effect {
         Effect::Wish { filter } => {
@@ -57,6 +61,20 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             }
             for (name, count) in amounts(count) {
                 add(Kind::Amount, name, with(filter, count));
+            }
+            // Cards that may share a name.
+            if found == Found::DifferentNamesOntoBattlefieldTapped {
+                let changed = Effect::Search {
+                    player,
+                    filter,
+                    count,
+                    found: Found::OntoBattlefieldTapped,
+                };
+                add(
+                    Kind::SearchFilter,
+                    "names that may be the same".to_owned(),
+                    changed,
+                );
             }
         }
         Effect::SearchZones { .. } => search_zones(effect, add),

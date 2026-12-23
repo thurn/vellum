@@ -4086,6 +4086,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A player protected from their opponents",
+      "rule": "Protection from each of your opponents (Absolute Virtue) shows the gold shield that protection from everything does around the player's life orb. Inspecting the life total shows \"Protection from Opponents\" and a reminder that nothing their opponents control can target, damage or enchant the player."
+    },
+    {
+      "kind": "not-seen",
       "name": "A player waited for",
       "rule": "When a player's app loses its link to a game that several people's apps play, the game waits at that player's decisions, and every other player sees \"Waiting for <name>\" in a tooltip's label next to that player's orb: below an orb in the window's top half and above one in its bottom half, or across the middle band on the phone pager. On the host's app a \"Let AI play\" action button stands beside the label, which hands the seat to the AI until the player's app connects again, and the line goes once it is pressed. Arena has no game of several human players."
     },
@@ -4336,6 +4341,11 @@
       "kind": "not-seen",
       "name": "Casting free by a rule",
       "rule": "A spell cast without paying its mana cost because a rule allows it, as Omniscience does for the spells in its controller's hand, is cast from the same click as any other: the click on the card casts it, and the spell goes on the stack with no payment step, where paying could change nothing because its cost has no {X} and it reads nothing about the mana spent on it (converge). Where paying could matter, the card opens the chooser of \"Choosing how to cast\", and the free way has \"Cast With\" over \"Alternate Cost\", as an alternative cost of the card does. The opponent sees an ordinary cast: Arena's recording of Omniscience shows the free spells on the stack like any other (hLEgbzXzmhM 22:13, 22:32), with no prompt and no cost on the card, and does not show the casting player's own prompt."
+    },
+    {
+      "kind": "not-seen",
+      "name": "Casting from the graveyard for life",
+      "rule": "A card in your graveyard that costs life beside its mana cost, as Noctis, Prince of Lucis lets you cast artifacts, shows both where its mana cost is: \"{2}, 3 life\"."
     },
     {
       "kind": "not-seen",

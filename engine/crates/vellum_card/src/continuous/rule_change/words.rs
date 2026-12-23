@@ -37,6 +37,10 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
             PlayerRules::PROTECTION_FROM_EVERYTHING,
             "protection from everything",
         ),
+        (
+            PlayerRules::PROTECTION_FROM_OPPONENTS,
+            "protection from each of their opponents",
+        ),
         (PlayerRules::HEXPROOF, "hexproof"),
         (PlayerRules::SHROUD, "shroud"),
         (
@@ -167,6 +171,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::TriggersAgain { .. }
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
+        | Governed::CastFromGraveyard { .. }
         | Governed::SpendAsAnyColor(_)
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)

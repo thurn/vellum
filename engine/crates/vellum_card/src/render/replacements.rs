@@ -284,6 +284,9 @@ impl Ctx {
                         ]
                     )
             );
+        // "If a card or token would be put into your graveyard from anywhere": a graveyard holds
+        // what its player owns, so the owner says whose it is (Hades, Sorcerer of Eld).
+        let your_graveyard = zone == Zone::Graveyard && objects == Filter::Owned(&Players::You);
         // "If a permanent would be put into a graveyard, exile it instead": the filter is the
         // battlefield, so the move is from there and Oracle text does not say "from anywhere"
         // (Samurai of the Pale Curtain).
@@ -295,7 +298,7 @@ impl Ctx {
             "a permanent".to_owned()
         } else if this_card {
             self.this.clone()
-        } else if objects == Filter::Any {
+        } else if objects == Filter::Any || your_graveyard {
             "a card or token".to_owned()
         } else if opponents_graveyard {
             "a card".to_owned()
@@ -305,6 +308,7 @@ impl Ctx {
         };
         let place = match zone {
             Zone::Graveyard if opponents_graveyard => "an opponent's graveyard".to_owned(),
+            Zone::Graveyard if your_graveyard => "your graveyard".to_owned(),
             Zone::Exile => "exile".to_owned(),
             zone @ (Zone::Library
             | Zone::Hand

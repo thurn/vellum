@@ -73,9 +73,7 @@ fn rules<'a, L: Layout>(
     t: &'a GameTable,
     player: Seat,
 ) -> impl Iterator<Item = (vellum_card::Filter, bool)> + 'a {
-    let in_force = s
-        .rules_for(player)
-        .common(t.rules_of(RuleKind::CastFromLibraryTop));
+    let in_force = rule_change::permissions(s, t, player, RuleKind::CastFromLibraryTop);
     in_force.iter().map(|id| {
         let Governed::CastFromLibraryTop { spells, pay_life } = t.rule(id).what else {
             unreachable!("a rule of kind CastFromLibraryTop");

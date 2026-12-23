@@ -85,3 +85,16 @@ impl Ctx {
         false
     }
 }
+
+impl Noun {
+    /// Several, whole alternatives joined too: "basic land cards and/or Town cards".
+    pub(in crate::render) fn some_of_each(&self, kind: Kind) -> String {
+        if self.alternatives.is_empty() {
+            return self.phrase_joined(kind, true, "and/or");
+        }
+        let each: Vec<_> = (self.alternatives.iter())
+            .map(|one| one.plural(kind))
+            .collect();
+        list(&each, "and/or")
+    }
+}

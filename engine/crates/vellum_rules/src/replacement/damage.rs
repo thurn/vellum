@@ -146,14 +146,24 @@ fn turn_up_before_damage<L: Layout>(game: &mut Game<'_, L>, p: &Damage<L>) -> Re
     Ok(())
 }
 
-/// Whether the damage would be dealt to a player with protection from everything, which
-/// prevents it ([CR 702.16j]): "All damage that would be dealt to such a permanent or player is
-/// prevented." One AND while no card in the game gives a player protection.
+/// Whether the damage would be dealt to a player with protection from its source, which
+/// prevents it: from everything ([CR 702.16j]), "All damage that would be dealt to such a
+/// permanent or player is prevented.", or from each of their opponents, one of whom controls the
+/// source (see [CR 702.16k]). The source's controller is read as it is or as it last existed (see
+/// CR 608.2h), or its owner if it has none. One AND while no card in the game gives a player protection.
 ///
 /// [CR 702.16j]: https://yawgatog.com/resources/magic-rules/#R70216j
+/// [CR 702.16k]: https://yawgatog.com/resources/magic-rules/#R70216k
 #[inline]
 fn player_protected<L: Layout>(s: &State<L>, t: &GameTable, p: &Damage<L>) -> bool {
-    matches!(p.to, Recipient::Player(player) if rule_change::protected_from_everything(s, t, player))
+    let controller = || {
+        if s.is_current(p.source) {
+            s.controller_or_owner(p.source.slot)
+        } else {
+            s.last_known(p.source).map(|known| known.derived.controller)
+        }
+    };
+    matches!(p.to, Recipient::Player(player) if rule_change::protected_from(s, t, player, controller))
 }
 
 /// A replacement or prevention effect of damage, by where it comes from: what [CR 614.5]

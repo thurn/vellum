@@ -26,6 +26,17 @@ pub(super) fn cost_to_cast<L: Layout>(
         return vellum_engine::library_life_cost(obs.shown(), t, obs.viewer(), slot)
             .map(|life| format!("{life} life"));
     }
+    // A card the viewer may cast from their graveyard for life beside its other costs (see
+    // CR 118.8) shows both: "{2}, 3 life".
+    if object.zone() == Zone::Graveyard
+        && let Some(life) = vellum_engine::graveyard_life_cost(obs.shown(), t, obs.viewer(), slot)
+    {
+        let mana = obs.shown().copiable(slot).face(t).cost;
+        return Some(format!(
+            "{}, {life} life",
+            vellum_card::render::mana_text(mana)
+        ));
+    }
     let cost = if object.zone() == Zone::Exile {
         vellum_engine::cost_from_exile(obs.shown(), t, obs.viewer(), slot)
     } else if object.owner() == Some(obs.viewer())

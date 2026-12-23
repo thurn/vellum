@@ -207,6 +207,20 @@ pub(super) fn for_life(life: u8, others: Option<Msg>) -> (CastingCost, Msg) {
     (cost, words)
 }
 
+/// The life that casting the card in `slot` from the viewer's graveyard costs beside its other
+/// costs (CR 118.8), if a permission asks for some.
+pub(super) fn graveyard_life<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<CastingCost> {
+    let life = vellum_engine::graveyard_life_cost(obs.shown(), t, obs.viewer(), slot)?;
+    Some(CastingCost {
+        kind: CastingName::Additional,
+        mana: format!("{life} life"),
+    })
+}
+
 /// A part of a cost that exiles a card, in a label: "exile a blue card".
 fn exile_text(part: &CostPart) -> Option<Msg> {
     let CostPart::Chosen(CostAction::Exile, chosen) = part else {

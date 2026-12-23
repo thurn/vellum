@@ -66,7 +66,7 @@ pub(crate) fn candidates<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::
             continue;
         }
         let locked = !locks.is_empty()
-            && (rule_change::own_rule_holds(s, t, slot, RuleKind::StaysTapped)
+            && (rule_change::static_untap_lock(s, t, slot)
                 || !s
                     .effect_rules_on(s.object_ref(slot))
                     .common(locks)
