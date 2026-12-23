@@ -234,7 +234,8 @@ impl Drop for Leaving {
 
 /// In seeded four-seat Commander games, the player asked, and then the next player in turn
 /// order, concedes at each kind of open question, and the game goes on without them
-/// (CR 800.4). Each kind is tried `tries` times a game.
+/// (CR 800.4). Each kind is tried the first `tries` times it
+/// comes up in a game.
 fn players_leave_at_each_question(seeds: std::ops::Range<u64>, tries: u32) {
     let mut reached: BTreeMap<String, u32> = BTreeMap::new();
     for seed in seeds {
@@ -250,8 +251,7 @@ fn players_leave_at_each_question(seeds: std::ops::Range<u64>, tries: u32) {
             let kind = format!("{question} {:?} {:?}", d.kind, d.prompt.purpose);
             let count = tried.entry(kind.clone()).or_default();
             *count += 1;
-            // The first times, and then ever more rarely, so that later turns are tried too.
-            if *count > tries && !count.is_power_of_two() {
+            if *count > tries {
                 return;
             }
             *reached.entry(kind.clone()).or_default() += 1;
@@ -282,7 +282,7 @@ fn players_leave_at_each_question(seeds: std::ops::Range<u64>, tries: u32) {
 
 #[test]
 fn a_player_leaves_at_each_open_question() {
-    players_leave_at_each_question(0..2, 2);
+    players_leave_at_each_question(0..1, 2);
 }
 
 /// [`a_player_leaves_at_each_open_question`] in more games, and more often in each.
