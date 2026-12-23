@@ -394,9 +394,9 @@ pub enum ShapeBody {
     /// One entry of a list.
     Catalog {
         entries: Vec<Msg>,
-        /// The cards the player looked at just before this choice, which the prompt holds up
-        /// over the entries: "look at an opponent's hand, then choose a card type". Empty for
-        /// any other list.
+        /// The cards the prompt holds up over the entries: those the player looked at just
+        /// before this choice ("look at an opponent's hand, then choose a card type"), or the
+        /// land that asks for a basic land type as it enters. Empty for any other list.
         #[serde(default, skip_serializing_if = "Vec::is_empty")]
         about: Vec<ObjectId>,
         /// The entry chosen, by index.

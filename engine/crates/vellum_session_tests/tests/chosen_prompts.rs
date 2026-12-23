@@ -5,8 +5,8 @@ use crate::play::Play;
 use vellum_cards::names::{
     BARTER_IN_BLOOD, COLDSTEEL_HEART, CONVINCING_MIRAGE, EARTH_KINGDOM_SOLDIER,
     FERTILE_IMAGINATION, FOREST, FURY, GLIMMER_LENS, GRIZZLY_BEARS, HEI_BAI_SPIRIT_OF_BALANCE,
-    ISLAND, JOO_DEE_ONE_OF_MANY, MOUNTAIN, NYXATHID, ORNITHOPTER, PLAINS, STUFFY_DOLL, SWAMP,
-    TRINKET_MAGE, WETLAND_SAMBAR,
+    ISLAND, JOO_DEE_ONE_OF_MANY, MOUNTAIN, MULTIVERSAL_PASSAGE, NYXATHID, ORNITHOPTER, PLAINS,
+    STUFFY_DOLL, SWAMP, TRINKET_MAGE, WETLAND_SAMBAR,
 };
 use vellum_scenario::prelude::{ME, P0, P1, Resolve, Scenario};
 use vellum_session::prompt::{ButtonId, Click, Purpose, ShapeBody};
@@ -97,6 +97,33 @@ fn catalog_instructions_name_the_source_and_offer_the_types() {
         assert!(
             matches!(&prompt.body, ShapeBody::Catalog { entries, .. } if entries.len() == count)
         );
+    }
+}
+
+/// A basic land type is chosen with the card that asks in sight. A land that asks as it enters is
+/// on no stack, so the prompt holds it up. An Aura spell that asks stands on the stack.
+#[test]
+fn a_land_that_asks_for_its_type_is_held_up() {
+    let mut land = Play::scenario(&Scenario::new("a land asks").hand(P0, &[MULTIVERSAL_PASSAGE]));
+    land.choose(|c| matches!(c, Candidate::PlayLand { .. }));
+    let mut aura = cast(
+        &Scenario::new("an Aura asks")
+            .battlefield(P0, &[ISLAND; 2])
+            .hand(P0, &[CONVINCING_MIRAGE]),
+    );
+    if aura.decision().prompt.is(Purpose::Target) {
+        aura.choose(|_| true);
+    }
+    for (play, held_up) in [(&land, &[MULTIVERSAL_PASSAGE][..]), (&aura, &[])] {
+        let prompt = &play.decision().prompt;
+        assert!(prompt.is(Purpose::BasicLandType));
+        let ShapeBody::Catalog { about, .. } = &prompt.body else {
+            panic!("a list of land types, not {:?}", prompt.body);
+        };
+        let names: Vec<_> = (about.iter())
+            .map(|&card| play.object(card).name.as_deref().unwrap())
+            .collect();
+        assert_eq!(names, held_up);
     }
 }
 

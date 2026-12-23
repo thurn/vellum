@@ -2826,7 +2826,10 @@ recordings do not show them.
   "Decline" (qF4GF-vfc8Y 1:06:28.5).
 - **Words: choosing a basic land type.** The color chooser shows a mana symbol
   beside each basic land type. Under "Choose Basic Land Type" it asks "Choose a
-  basic land type."
+  basic land type." A land that asks as it enters is not on the stack, so the
+  prompt holds it up over one row of tiles, as a choice of a card type after a
+  look at a hand does. A tile shows the mana symbol over the land type. A narrow
+  phone window puts the row on two lines.
 - **Words: choosing a card type.** The color chooser shows an icon beside each
   card type. Under "Choose Card Type" it asks "Choose a card type."
 - **Words: choosing a card type after a look at a hand.** When a permanent has
