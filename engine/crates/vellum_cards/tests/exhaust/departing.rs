@@ -10,7 +10,8 @@
 
 use vellum_card::{Ability, AbilityKind, Amount, CardDef, CounterKind, Effect, Node, Objects};
 use vellum_cards::{CARDS, derive, names};
-use vellum_engine::{DecisionKind, Number as _, StackEntry, Step, TurnStep, Zone};
+use vellum_engine::state::StackEntry;
+use vellum_engine::{DecisionKind, Number as _, Step, TurnStep, Zone};
 use vellum_scenario::{Action, Live, P0, P1, Permanent, Scenario, setup_source, source};
 
 /// What an ability reads of its source.
