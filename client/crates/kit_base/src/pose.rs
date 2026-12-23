@@ -36,6 +36,29 @@ impl Interval {
 pub struct StepTime {
     pub number: usize,
     pub follows: Follows,
+    /// Whether the rest of the step's act was dropped after what this times, because a later
+    /// step moves the object on from there. Until that step begins, the object is held in the
+    /// middle of an act, not at rest. It is kept here, in room that is free, because a
+    /// [`Segment`] has none.
+    pub cut: bool,
+}
+
+impl StepTime {
+    /// The step of index `number`, whose act is whole.
+    #[must_use]
+    pub const fn new(number: usize, follows: Follows) -> Self {
+        Self {
+            number,
+            follows,
+            cut: false,
+        }
+    }
+
+    /// Whether both keep to the same time of the same step, whether or not either was cut.
+    #[must_use]
+    pub fn is_with(self, other: Self) -> bool {
+        self.number == other.number && self.follows == other.follows
+    }
 }
 
 /// Which of a step's times something it made keeps to. A step's end is always its start plus
@@ -352,10 +375,6 @@ pub struct Segment {
     /// a script laid out again as it starts can move it with that time; `None` for one no step
     /// made, which stays where it is.
     pub step: Option<StepTime>,
-    /// Whether the rest of its step's act was dropped because a later step moves the object on
-    /// from where this segment leaves it. Until that step begins, the object is held in the
-    /// middle of an act, not at rest.
-    pub cut: bool,
 }
 
 impl Segment {
@@ -372,7 +391,6 @@ impl Segment {
             shape: Shape::Line,
             turning: None,
             step: None,
-            cut: false,
         }
     }
 }

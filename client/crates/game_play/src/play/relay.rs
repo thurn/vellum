@@ -273,12 +273,7 @@ fn shift(compiled: &mut Compiled, end: u64) {
         (Some(old), Some(new)) => later(old, new, time.follows),
         _ => 0,
     };
-    let start = |number: usize| {
-        later_of(StepTime {
-            number,
-            follows: Follows::Start,
-        })
-    };
+    let start = |number: usize| later_of(StepTime::new(number, Follows::Start));
     let segment_later = |segment: &kit_base::pose::Segment| segment.step.map_or(0, later_of);
     for track in tracks
         .iter_mut()

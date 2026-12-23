@@ -112,10 +112,7 @@ fn a_track_keeps_its_segments_in_start_order() {
 #[test]
 fn a_card_held_within_its_steps_act_is_paused() {
     let of = |number, mut segment: Segment| {
-        segment.step = Some(StepTime {
-            number,
-            follows: Follows::Start,
-        });
+        segment.step = Some(StepTime::new(number, Follows::Start));
         segment
     };
     let mut track = Track::default();
@@ -138,10 +135,7 @@ fn a_card_held_within_its_steps_act_is_paused() {
 #[test]
 fn a_card_held_where_a_later_step_cuts_its_act_short_is_paused() {
     let of = |number, mut segment: Segment| {
-        segment.step = Some(StepTime {
-            number,
-            follows: Follows::Start,
-        });
+        segment.step = Some(StepTime::new(number, Follows::Start));
         segment
     };
     let mut track = Track::default();
@@ -165,10 +159,7 @@ fn a_card_held_where_a_later_step_cuts_its_act_short_is_paused() {
 /// pile it goes to.
 #[test]
 fn a_card_fading_where_it_lies_is_not_crossing_the_table() {
-    let step = Some(StepTime {
-        number: 1,
-        follows: Follows::Start,
-    });
+    let step = Some(StepTime::new(1, Follows::Start));
     let mut fading = Track::default();
     let vanish = Segment {
         shape: Shape::Fading,
@@ -327,17 +318,11 @@ fn bowed_and_vertical_verb_segments_over_the_same_spot_are_tracked() {
     assert!(bowed_track.settled(500 * MS));
 
     let settle = Segment {
-        step: Some(StepTime {
-            number: 1,
-            follows: Follows::Room,
-        }),
+        step: Some(StepTime::new(1, Follows::Room)),
         ..segment(100 * MS, 0, high, low)
     };
     let verb = Segment {
-        step: Some(StepTime {
-            number: 2,
-            follows: Follows::Start,
-        }),
+        step: Some(StepTime::new(2, Follows::Start)),
         ..segment(300 * MS, 400 * MS, high, low)
     };
     assert!(!settle.shifts());
