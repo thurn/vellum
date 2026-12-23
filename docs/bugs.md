@@ -30,6 +30,7 @@ fixed in the same session. Newest first.
   settles both questions. Guard: the tests in
   `engine/crates/vellum_rules_tests/tests/all/multiplayer/leave_questions.rs`
   have a player concede at each of them.
+
 - **An ability that triggers only once each turn triggered on every sacrifice.**
   Tolls of War ("Whenever you sacrifice a permanent during your turn, create a
   1/1 white Ally creature token. This ability triggers only once each turn.")
