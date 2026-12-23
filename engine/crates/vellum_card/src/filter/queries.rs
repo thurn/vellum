@@ -398,10 +398,9 @@ impl Filter {
         )
     }
 
-    /// Whether it refuses what the ability's source is attached to, as the "other" of
-    /// "enchanted creature deals damage ... to any other target" does:
-    /// `Filter::Not(&Filter::OneOf(&Objects::AttachedTo))`. A target spec reads it of its
-    /// source; no filter evaluation knows what that is attached to.
+    /// Whether it refuses what the ability's source is attached to, as "any other target" does
+    /// beside "enchanted creature deals damage": `Not(&OneOf(&Objects::AttachedTo))`. A target
+    /// spec reads it of its source; no filter evaluation knows what that is attached to.
     pub fn excludes_attached_host(&self) -> bool {
         if let Filter::All(filters) = self {
             return filters.iter().any(Filter::excludes_attached_host);
