@@ -3295,5 +3295,10 @@
     "label": "The landing gate of a train's repair, and of its adaptation to staging, runs the builds and lints, the checks that failed on the train and what the next generation forces, and leaves the client's test families to the train. On December 23 the client-platform-test family alone took 16.6 minutes of the gate of train 31's repair, and the next generation still ran seven of the train's own failures.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A UI sweep of a set files a small interface fault, whose cause and file it has found, at tier:sonnet with an inline review instead of tier:high. The sweep of Marvel's Spider-Man filed all of its faults at tier:high, among them a missing mana symbol case and a wrong prompt wording.",
+    "metric": "bead.dollars",
+    "expect": "down"
   }
 ]

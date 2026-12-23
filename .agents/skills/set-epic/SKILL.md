@@ -402,8 +402,12 @@ Children of the Playable epic, in the order they can start:
   lists from both seats on desktop and phone, and asks the questions of section 2. It is
   `tier:light`, because most of it is looking. It fixes what comes from a card's own files
   or its words. It files each fault in shared prompt, layout or animation code as a
-  `tier:high` ticket under the Playable epic, with the card, the moment, the seat, what is
-  wrong and an estimate, and searches the epic's open tickets first. Then it runs
+  ticket under the Playable epic, with the card, the moment, the seat, what is
+  wrong and an estimate, and searches the epic's open tickets first. Before it files, it
+  spends a few minutes finding the cause in the code. A fault that meets the
+  `ignite` skill's definition of a small interface fault gets the `sonnet` labels, and its
+  body names the cause, the file and the cases that the reviewer must try. Any other is
+  `tier:high`. Then it runs
   `just set seen <names>`. It passes `--corpus` for a card that shows a new kind of
   prompt, table state or effect, so that the landing gate guards it from then on, and
   then runs `just client corpus --update`. It covers the set's Phase drafts too, which

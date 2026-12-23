@@ -145,6 +145,12 @@ mechanism is released waiting for the oracle work.
   older and smaller models. Its design or body lists the cases that the reviewer
   must try (the "Engine review" text in the `set-epic` skill).
 
+  Give the same three labels to a small interface fault: one whose ticket names the
+  cause and the file, and whose fix is a missing case, a wrong condition or a wording
+  in a form that exists. It is `tier:high` when the cause is unknown, when the fix
+  changes where shared layout puts things, how something moves or how an arrow is
+  drawn, or when someone must first decide how it should look.
+
   Use `tier:light` for card files written in existing vocabulary, tooling,
   tests, check repairs, ports, declarations, and refactors whose ticket names
   every file to change. These run on every provider (`[pool.models]` in `ignite.toml`). A tier named
