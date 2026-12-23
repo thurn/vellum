@@ -446,6 +446,8 @@ fn mode_line(mode: &crate::Mode, tiered: bool, text: String) -> String {
         && mode.cost.is_empty()
     {
         format!("{label} — {text}")
+    } else if mode.pawprints != 0 {
+        format!("{} — {text}", "{P}".repeat(usize::from(mode.pawprints)))
     } else if let Some(label) = mode.label {
         format!("{label} — {} — {text}", mana_text(mode.cost))
     } else if tiered {
@@ -518,7 +520,12 @@ impl Ctx {
         modes: impl IntoIterator<Item = &'static crate::Mode>,
     ) -> String {
         let count = super::words::number(modal.choose.min);
-        let mut text = if modal.tiered {
+        let mut text = if modal.choose.budget != 0 {
+            format!(
+                "Choose up to {} {{P}} worth of modes. You may choose the same mode more than once.",
+                super::words::number(modal.choose.budget)
+            )
+        } else if modal.tiered {
             "Tiered".to_owned()
         } else if modal.spree {
             "Spree".to_owned()
@@ -561,8 +568,13 @@ impl Ctx {
             text.push('\n');
             text.push_str(&shared);
         }
-        // Spree's modes are printed with a plus sign before each cost instead of a bullet.
-        let bullet = if modal.spree { "\n" } else { "\n• " };
+        // Spree's modes are printed with a plus sign before each cost instead of a bullet, and
+        // modes chosen within a budget with their pawprints.
+        let bullet = if modal.spree || modal.choose.budget != 0 {
+            "\n"
+        } else {
+            "\n• "
+        };
         for mode in modes {
             text.push_str(bullet);
             let paragraph = mode_of_shared(mode, modal.shared.is_some())

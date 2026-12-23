@@ -22,7 +22,7 @@ use super::wording::{cast_caption, improvise_caption, keyword_caption};
 use super::{ButtonId, ButtonKind, Click, PromptButton, PromptView, ShapeBody};
 use crate::protocol::{Candidate, CandidateView, CastingCost, CastingName, DecisionView};
 use crate::protocol::{HandKeyword, ObjectId, mana_text};
-use vellum_protocol::prompt::{ModeSelection, WayDisplay};
+use vellum_protocol::prompt::{ModeOption, ModeSelection, WayDisplay};
 
 /// The state of a prompt of the mode shape.
 #[derive(Clone, Debug)]
@@ -36,7 +36,8 @@ pub struct Mode {
     confirm: Option<u16>,
     /// A spree spell's chooser, and that of a spell choosing "one or both" or "one or more",
     /// holds every mode picked, each press toggling one, and answers them all with its Pay or
-    /// Done button.
+    /// Done button. So does that of a spell with a budget of pawprints, where each press adds a
+    /// pick or takes one back.
     spree: bool,
     selection: Option<ModeSelection>,
     displays: Vec<WayDisplay>,
@@ -177,9 +178,9 @@ impl Mode {
             Vec::new()
         };
         let spree = purpose == Purpose::Modes
-            && selection
-                .as_ref()
-                .is_some_and(|selection| selection.spree.is_some() || selection.range);
+            && selection.as_ref().is_some_and(|selection| {
+                selection.spree.is_some() || selection.range || selection.budget.is_some()
+            });
         let confirm = if spree {
             push_spree_actions(
                 &mut buttons,
@@ -389,6 +390,9 @@ fn spree_clicked(
     buttons: &mut [PromptButton],
     button: ButtonId,
 ) -> Clicked {
+    if let Some(left) = selection.pawprints_left() {
+        return budget_clicked(selection, left, button);
+    }
     match button {
         ButtonId::Option { index } => {
             let Some(mode) = (selection.options.iter()).position(|o| o.candidate == Some(index))
@@ -424,6 +428,46 @@ fn spree_clicked(
             let steps = modes
                 .map(|(mode, _)| Step::One(part, Want::Number(mode)))
                 .chain([Step::One(part, Want::Pass)]);
+            Clicked::Answers(Run::new(Purpose::Modes, steps))
+        }
+        _ => Clicked::Same,
+    }
+}
+
+/// A press on the chooser of a spell with a budget of pawprints, of which `left` are unspent: a
+/// mode's adds a pick of it while it fits, the one beside it takes a pick back, and Done answers
+/// with every pick in printed order, a repeated mode in a row, and then the pass that ends the
+/// choice ([CR 700.2i](https://yawgatog.com/resources/magic-rules/#R7002i): "its controller can
+/// choose any number of modes such that the total number of pawprint symbols listed for the
+/// chosen modes is not greater than the specified number"). With the budget spent the engine
+/// asks for no pass.
+fn budget_clicked(selection: &mut ModeSelection, left: u8, button: ButtonId) -> Clicked {
+    let mode_at = |index| {
+        let at = |option: &ModeOption| option.candidate == Some(index);
+        selection.options.iter().position(at)
+    };
+    match button {
+        ButtonId::Option { index } => {
+            let fits = |&mode: &usize| selection.options[mode].pawprints.unwrap_or(0) <= left;
+            let Some(mode) = mode_at(index).filter(fits) else {
+                return Clicked::Same;
+            };
+            selection.picked[mode] += 1;
+            Clicked::Changed
+        }
+        ButtonId::Unpick { index } => {
+            let Some(mode) = mode_at(index).filter(|&mode| selection.picked[mode] > 0) else {
+                return Clicked::Same;
+            };
+            selection.picked[mode] -= 1;
+            Clicked::Changed
+        }
+        ButtonId::Confirm => {
+            let steps = (0u64..)
+                .zip(&selection.picked)
+                .flat_map(|(mode, &n)| std::iter::repeat_n(mode, usize::from(n)))
+                .map(|mode| Step::One(Part::Pick, Want::Number(mode)))
+                .chain([Step::One(Part::Pick, Want::Pass)]);
             Clicked::Answers(Run::new(Purpose::Modes, steps))
         }
         _ => Clicked::Same,
@@ -473,7 +517,7 @@ fn push_spree_actions(
 /// the ability chooses "up to" a number and so may choose none.
 fn toggled_confirm(selection: Option<&ModeSelection>) -> PromptButton {
     match selection {
-        Some(selection) if selection.range => labelled(
+        Some(selection) if selection.range || selection.budget.is_some() => labelled(
             ButtonId::Confirm,
             Msg::prompt_done(),
             selection.optional || selection.picked.iter().any(|&n| n > 0),

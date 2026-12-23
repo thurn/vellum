@@ -34,6 +34,7 @@ mod damage_order;
 mod decide;
 mod dungeon;
 mod learn;
+mod pawprints;
 pub(crate) mod play;
 mod policy;
 mod proliferate;

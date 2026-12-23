@@ -88,6 +88,11 @@ prompt-modes =
     .remaining = { $most } options remaining
     .repeat = You may choose the same option more than once, { $most } options remaining
 
+# Arena: sPb-ekv9d1c 1:12:39 to 1:12:48; yL8aHeztXdY 47:20 to 47:24 (the heading and
+# instruction over modes chosen within a budget of pawprints).
+prompt-modes-budget = Choose Modes
+    .repeat = You may choose the same option more than once.
+
 # Arena: iRr-GeSF0lI 24:13.0, 36:28.5 (the heading and instruction over a spree spell's modes).
 prompt-spree =
     .title = Spree

@@ -211,11 +211,19 @@ def queue_answer(
         max_modes = action.get("mode_max")
         if max_modes is None:
             max_modes = p.mode_max
-        if isinstance(max_modes, int):
+        if isinstance(max_modes, int) and p.mode_pawprints:
+            # XMage asks for modes until the budget of pawprints is spent, however many were
+            # chosen, so count what is left of it as that many modes more.
+            spent = sum(p.mode_pawprints[picked] for _, picked in exporter.modes)
+            exporter.mode_max = len(exporter.modes) + max_modes - spent
+        elif isinstance(max_modes, int):
             # XMage asks for a spree's modes until told to stop, even after the last one.
             exporter.mode_max = max(exporter.mode_max, max_modes + bool(p.mode_costs))
         return
     if kind == "Mode" and what == "Pass":
+        if p.mode_pawprints and not exporter.modes:
+            # A budget of pawprints may be spent on no mode at all, which XMage asks about too.
+            exporter.emit(f"setModeChoice({who}, TestPlayer.MODE_SKIP);")
         exporter.queue_modes(skip=True)
         return
     if action.get("purpose", p.purpose) == "surveil":

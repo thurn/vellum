@@ -271,3 +271,43 @@ def test_optional_extra_mode_pass_exports_for_both_oracles() -> None:
         'setModeChoice(playerA, "3");',
         "setModeChoice(playerA, TestPlayer.MODE_SKIP);",
     ]
+
+
+@pytest.mark.parametrize(
+    ("picks", "skipped"),
+    [([1, 2], False), ([0, 0, 2], False), ([1, 1], True), ([], True)],
+)
+def test_xmage_stops_asking_once_a_budget_of_pawprints_is_spent(
+    picks: list[int], skipped: bool
+) -> None:
+    entry = fixture("single")
+    actions = cast(list[Json], entry["actions"])
+    trace = cast(list[Json], entry["trace"])
+    casting: Json = {"name": EDICT, "spell": True, "controller": 0}
+    answers = [mode(n) for n in picks]
+    if skipped:
+        answers.append(answer("Mode", {"pick": "Pass"}))
+    entry["actions"] = [actions[0], *answers, *actions[2:]]
+    entry["trace"] = [
+        trace[0],
+        *(
+            dict(
+                position("Mode", [casting]),
+                purpose="modes",
+                mode_max=5,
+                mode_pawprints=[1, 2, 3],
+            )
+            for _ in answers
+        ),
+        *trace[2:],
+    ]
+    faces = xmage_java.Faces.load(card_store.STORE)
+    (export,) = xmage_export.export_all(
+        [entry], faces, {EDICT, TEFERI, LION, "Swamp", "Island"}
+    )
+    assert export.unsupported is None, export.unsupported
+    queued = [line for line in export.body if line.startswith("setModeChoice(")]
+    assert queued == [
+        *(f'setModeChoice(playerA, "{n + 1}");' for n in picks),
+        *(["setModeChoice(playerA, TestPlayer.MODE_SKIP);"] if skipped else []),
+    ]

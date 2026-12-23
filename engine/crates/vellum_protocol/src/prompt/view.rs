@@ -287,6 +287,9 @@ pub enum ButtonId {
     /// One of the answers a mode, a yes or no or a number offers as buttons: a candidate of
     /// the open decision, by index.
     Option { index: u16 },
+    /// Takes back one pick of the mode that is candidate `index`, in a chooser that holds
+    /// picks which may repeat ([`ModeSelection::budget`]).
+    Unpick { index: u16 },
     /// On the choice among a card's ways, an activated ability of the card that the priority
     /// does not offer now, by how many activated abilities its face lists before it
     /// ([`CandidateView::nth`](crate::protocol::CandidateView::nth)): shown in the card's
@@ -502,6 +505,22 @@ pub struct ModeSelection {
     /// Done button also answers with no mode picked.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub optional: bool,
+    /// For "Choose up to five {P} worth of modes", the budget of pawprints. The chooser then
+    /// holds every pick, a mode as often as it fits, until its Done button: what is left is
+    /// this less each option's `pawprints` times its `picked`.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub budget: Option<u8>,
+}
+
+impl ModeSelection {
+    /// How many pawprints of the budget the modes picked leave, or none where the spell has no
+    /// budget.
+    pub fn pawprints_left(&self) -> Option<u8> {
+        let spent = (self.options.iter().zip(&self.picked))
+            .map(|(option, &picked)| option.pawprints.unwrap_or(0).saturating_mul(picked))
+            .fold(0, u8::saturating_add);
+        Some(self.budget?.saturating_sub(spent))
+    }
 }
 
 /// The text and live decision index of a mode shown in the chooser.
@@ -517,6 +536,9 @@ pub struct ModeOption {
     /// The mode's printed name, such as "Conceal" or a tier's "Fira". `label` begins with it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub name: Option<String>,
+    /// The pawprints printed before this mode, which a pick of it spends.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub pawprints: Option<u8>,
 }
 
 impl ModeOption {

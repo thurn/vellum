@@ -100,6 +100,10 @@ pub struct Position {
     /// The additional mana costs of a costed prompt's modes, in printed order.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mode_costs: Vec<String>,
+    /// The pawprints of the modes of a spell that chooses them within a budget, in printed order.
+    /// The budget is then `mode_max`.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub mode_pawprints: Vec<u8>,
     /// At a choice among modes "that haven't been chosen", the printed places of those that have
     /// been and are not offered.
     #[serde(skip_serializing_if = "Vec::is_empty")]

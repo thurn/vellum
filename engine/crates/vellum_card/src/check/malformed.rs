@@ -198,7 +198,8 @@ pub enum Malformed {
     /// of modes (without "the same mode more than once"), or a range other than "one or both"
     /// (`{1, 2}` of two modes), "one or more" (`{1, n}` of `n` modes) and "up to X"
     /// ([`crate::ModeCount::up_to`] of `n` modes). Spree's count is its
-    /// own ([`crate::Modal::spree`]).
+    /// own ([`crate::Modal::spree`]), and so is a budget of pawprints
+    /// ([`crate::ModeCount::pawprints`]), which each mode must weigh on and repeat within.
     ModeRange,
     /// What an object was, asked after an instruction of the same effect moved it, where the
     /// interpreter keeps no such answer
@@ -468,7 +469,7 @@ impl Malformed {
                 "a prohibition on casting or entering from a zone needs valid source zones and `When::Never`"
             }
             Malformed::ModeRange => {
-                "`Modal.choose` is `ModeCount::exactly(n)` with 1 <= n <= 4 and no more than the modes (unless `repeat`), or `ModeCount::range(1, n)` of a spell of n <= 4 modes (\"Choose one or both\" or \"Choose one or more\"), or `ModeCount::up_to` of the ability's n <= 4 modes: escalate any other count in `data/card-escalations.json`"
+                "`Modal.choose` is `ModeCount::exactly(n)` with 1 <= n <= 5 and no more than the modes (unless `repeat`), or `ModeCount::range(1, n)` of a spell of n <= 5 modes (\"Choose one or both\" or \"Choose one or more\"), or `ModeCount::up_to` of the ability's n <= 5 modes, or `ModeCount::pawprints(n)` with n <= 5, `repeating()` and every mode `Mode::pawprints(1..=n)`: escalate any other count in `data/card-escalations.json`"
             }
             Malformed::LastKnown => {
                 "a condition or amount reads an object that an earlier instruction of the same effect moved: read it before the move, or read it of a target or `Objects::Those`, whose controller and numbers are kept"

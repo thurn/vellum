@@ -654,6 +654,12 @@ impl Ctx {
                 "{} for each card you've discarded this turn",
                 super::words::with_article(singular)
             ),
+            // Season of Loss's "Draw a card for each creature that died under your control this
+            // turn."
+            Amount::Tally(Players::You, Tally::CreaturesDied, Span::ThisTurn) => format!(
+                "{} for each creature that died under your control this turn",
+                super::words::with_article(singular)
+            ),
             Amount::PlayersWho(players, condition) => format!(
                 "{} for each {}",
                 super::words::with_article(singular),

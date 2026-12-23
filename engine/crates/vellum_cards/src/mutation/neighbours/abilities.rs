@@ -237,6 +237,14 @@ fn body_neighbours(
     }
 }
 
+/// The numbers of pawprints one fewer and one more than `pawprints`, neither of them 0: none for
+/// a modal that counts modes, which has 0.
+fn one_away(pawprints: u8) -> impl Iterator<Item = u8> {
+    [pawprints.saturating_sub(1), pawprints + 1]
+        .into_iter()
+        .filter(move |&other| pawprints != 0 && other != 0)
+}
+
 /// A mode numbers its targets from zero. Rebuild only that mode when checking a
 /// target or instruction, leaving the other modes and their targets alone.
 fn mode_neighbours(
@@ -258,6 +266,18 @@ fn mode_neighbours(
                 ..modal.choose
             }),
         ));
+    }
+    // One pawprint more or fewer to spend (see CR 700.2i).
+    for budget in one_away(modal.choose.budget) {
+        let changed = choosing(ModeCount::pawprints(budget));
+        if valid(changed).is_ok() {
+            out.push((
+                format!("{at}, modes"),
+                Kind::Amount,
+                format!("up to {budget} pawprints"),
+                changed,
+            ));
+        }
     }
     if let Some(&amount) = modal.choose.up_to {
         let found = at_node(&format!("{at}, modes"), || {
@@ -311,6 +331,17 @@ fn mode_neighbours(
             }))
         };
         let at = format!("{at}, mode {m}");
+        for pawprints in one_away(mode.pawprints) {
+            let changed = with_mode(mode.pawprints(pawprints));
+            if valid(changed).is_ok() {
+                out.push((
+                    at.clone(),
+                    Kind::Amount,
+                    format!("{pawprints} pawprints"),
+                    changed,
+                ));
+            }
+        }
         let mut effects = Vec::new();
         let mode = *mode;
         let check = instruction_check(valid, move |effect| with_mode(Mode { effect, ..mode }));

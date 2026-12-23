@@ -103,8 +103,11 @@ fn choices_left<L: Layout>(
     if let CastStep::Modes(picks) = c.step {
         return picks.is_empty();
     }
-    let modal = (entry.ability_in(t)).is_some_and(|ability| ability.modes().is_some());
-    if modal && s.entry_modes(entry).is_empty() {
+    // A spell with a budget of pawprints may have chosen no mode (see CR 700.2i).
+    let must_choose = (entry.ability_in(t))
+        .and_then(vellum_card::Ability::modes)
+        .is_some_and(|modal| modal.choose.budget == 0);
+    if must_choose && s.entry_modes(entry).is_empty() {
         return false;
     }
     let mut ahead = *c;

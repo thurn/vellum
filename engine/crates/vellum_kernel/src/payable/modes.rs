@@ -11,7 +11,7 @@ use super::Unpayable;
 /// more modes on a condition, nor an X to announce (see CR 700.2a and see CR 700.2b). Only a
 /// triggered ability may choose "up to" an amount or a mode that hasn't been chosen, and none
 /// may repeat a mode, since its stack entry keeps a bit for each
-/// ([`crate::stack::TriggerModes`]).
+/// ([`crate::stack::TriggerModes`]). Only a spell has a budget of pawprints (see CR 700.2i).
 fn modal_kind_supported(
     face: &vellum_card::Face,
     ability: &Ability,
@@ -25,13 +25,28 @@ fn modal_kind_supported(
         && ability.cost().mana.x == 0;
     match ability.kind() {
         AbilityKind::Spell => plain && face.is_instant_or_sorcery(),
-        AbilityKind::Activated => plain && uncosted,
-        AbilityKind::Triggered => uncosted && !modal.repeat,
+        AbilityKind::Activated => plain && uncosted && modal.choose.budget == 0,
+        AbilityKind::Triggered => uncosted && !modal.repeat && modal.choose.budget == 0,
         AbilityKind::Mana
         | AbilityKind::Static
         | AbilityKind::Replacement
         | AbilityKind::ManaChange => false,
     }
+}
+
+/// The most targets a choice of `modal`'s modes within its budget of pawprints can have, where
+/// the mode at each printed place has `counts` of them: 0 where modes are counted. For each
+/// number of pawprints up to the budget, the best choice ends with some mode that fits.
+fn most_targets_within_budget(modal: &vellum_card::Modal, counts: &[usize]) -> usize {
+    let budget = usize::from(modal.choose.budget.min(vellum_card::ModePicks::MAX_PICKS));
+    let mut most = [0; vellum_card::ModePicks::MAX_PICKS as usize + 1];
+    for spent in 1..=budget {
+        most[spent] = (modal.modes.iter().zip(counts))
+            .filter(|(mode, _)| (1..=spent).contains(&usize::from(mode.pawprints)))
+            .map(|(mode, targets)| targets + most[spent - usize::from(mode.pawprints)])
+            .fold(most[spent - 1], usize::max);
+    }
+    most[budget]
 }
 
 /// A modal spell must fit the packed mode picks and the stack entry's target list.
@@ -58,6 +73,7 @@ pub(super) fn check_modes(
                     option.cost().x != 0 || option.cost().phyrexian() != 0
                         || matches!(option, vellum_card::CastingOption::Replicate(_))
                 })))
+        || (modal.choose.budget != 0 && (modal.spree || modal.has_mode_costs()))
         || !modal_kind_supported(face, ability, modal)
         || !ability.targets().is_empty()
         || !(2..=ModePicks::MAX_MODES).contains(&modal.modes.len())
@@ -111,9 +127,12 @@ pub(super) fn check_modes(
             .map(|spec| usize::from(spec.count))
             .sum();
     }
+    let within_budget = most_targets_within_budget(modal, &counts);
     counts.sort_unstable_by(|a, b| b.cmp(a));
     let choose = usize::from(max_choose);
-    let max_targets = if modal.repeat {
+    let max_targets = if modal.choose.budget != 0 {
+        within_budget
+    } else if modal.repeat {
         choose * counts[0]
     } else {
         counts[..choose].iter().sum()

@@ -9,8 +9,8 @@ use vellum_messages::Msg;
 use vellum_protocol::prompt::{ModeOption, ModeSelection};
 
 use super::wording::{
-    Does, Holes, cancel_word, end_words, modal_target_title, mode_subtitle, pile_word, range_words,
-    spree_words, tiered_words,
+    Does, Holes, budget_words, cancel_word, end_words, modal_target_title, mode_subtitle,
+    pile_word, range_words, spree_words, tiered_words,
 };
 use super::{Lies, PromptView, ShapeBody, Words};
 use crate::protocol::ObjectId;
@@ -248,12 +248,16 @@ fn show_modes<L: Layout>(
         })
         .flatten();
     // With one legal mode, the player picks it directly (krskVfn2v5Q 16:53.0).
-    let range = !modal.spree && modal.extra.is_none() && modal.choose.is_range();
+    let budget = (modal.choose.budget != 0).then_some(modal.choose.budget);
+    let range =
+        !modal.spree && modal.extra.is_none() && modal.choose.is_range() && budget.is_none();
     let single = range && picks.is_empty() && d.len() == 1;
     if modal.tiered {
         (view.title, view.subtitle) = tiered_words();
     } else if modal.spree {
         (view.title, view.subtitle) = spree_words();
+    } else if budget.is_some() {
+        (view.title, view.subtitle) = budget_words();
     } else if single {
         view.count = Some(1);
         view.words.confirm = Msg::default();
@@ -291,12 +295,14 @@ fn show_modes<L: Layout>(
                     additional_cost: (modal.tiered || !mode.cost.is_empty())
                         .then(|| mana_text(mode.cost)),
                     name: mode.label.map(str::to_owned),
+                    pawprints: (mode.pawprints != 0).then_some(mode.pawprints),
                 })
                 .collect(),
             spree,
             shared: None,
             range: range && !single,
-            optional: modal.choose.up_to.is_some(),
+            optional: modal.choose.up_to.is_some() || budget.is_some(),
+            budget,
         }),
         displays: Vec::new(),
     };
@@ -350,6 +356,7 @@ fn show_choices<L: Layout>(
                 candidate: Some(index),
                 additional_cost: None,
                 name: None,
+                pawprints: None,
             })
         })
         .collect();
@@ -367,6 +374,7 @@ fn show_choices<L: Layout>(
             shared: None,
             range: false,
             optional: false,
+            budget: None,
         }),
         displays: Vec::new(),
     };

@@ -40,8 +40,8 @@ pub(crate) enum Written {
 }
 
 impl Written {
-    /// Parses "press confirm", "press decline", "press auto", "press passOn" or "press
-    /// option <n>" for a button, "player you", "player opponent" or "player <n>" for a player (the `n`th after the
+    /// Parses "press confirm", "press decline", "press auto", "press passOn", "press
+    /// option <n>" or "press unpick <n>" for a button, "player you", "player opponent" or "player <n>" for a player (the `n`th after the
     /// viewer in turn order), "drop
     /// <pile> <at> <card>" for a card dropped into a pile, "move <item> <at>" for an item of
     /// an order moved, "number <n>" for a number prompt's value or "number <n> <card>" for
@@ -56,6 +56,9 @@ impl Written {
             ["press", "auto"] => Ok(Written::Press(ButtonId::Auto)),
             ["press", "passOn"] => Ok(Written::Press(ButtonId::PassOn)),
             ["press", "option", n] => Ok(Written::Press(ButtonId::Option {
+                index: super::number(text, n)?,
+            })),
+            ["press", "unpick", n] => Ok(Written::Press(ButtonId::Unpick {
                 index: super::number(text, n)?,
             })),
             ["press", ..] => Err(format!("{text:?}: no such button")),

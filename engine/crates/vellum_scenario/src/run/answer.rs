@@ -293,6 +293,25 @@ fn mode_costs<L: Layout>(
         .map(|mode| vellum_card::render::mana_text(mode.cost))
 }
 
+/// The pawprints of each mode of a spell that chooses them within a budget, in printed order
+/// ([`vellum_card::ModeCount::pawprints`]): an oracle may ask for modes until the budget is spent.
+pub(super) fn mode_pawprints<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    purpose: Option<Purpose>,
+) -> Vec<u8> {
+    purpose
+        .filter(|&purpose| purpose == Purpose::Modes)
+        .and_then(|_| s.stack().last())
+        .and_then(|entry| entry.ability_in(t))
+        .and_then(vellum_engine::card::Ability::modes)
+        .filter(|modal| modal.choose.budget != 0)
+        .into_iter()
+        .flat_map(|modal| modal.modes)
+        .map(|mode| mode.pawprints)
+        .collect()
+}
+
 /// The costs of the modes of a choice among them ([`mode_costs`]) and the modes chosen before
 /// ([`modes_gone`]).
 pub(super) fn modes<L: Layout>(
