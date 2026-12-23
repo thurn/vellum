@@ -236,8 +236,9 @@ impl Copy for DepartedSpell<Small> {}
 
 /// The capabilities under which a departing object's last known information may be needed
 /// ([`State::record_departing_sources`]).
-const DEPARTING_SOURCES: [Capability; 5] = [
+const DEPARTING_SOURCES: [Capability; 6] = [
     Capability::ReadsFormerAttachments,
+    Capability::ReadsPaid,
     Capability::Lifelink,
     Capability::Deathtouch,
     Capability::DamageKeywords,
@@ -271,7 +272,8 @@ impl<L: Layout> State<L> {
     /// Records what the objects in `slots`, about to move, may still be asked once they have:
     /// the damage abilities and controller of a source ([`State::record_damage_source`])
     /// and an ability source's colors for hexproof from them
-    /// ([`State::record_target_source`]) in a game with hexproof. A game with none of them pays
+    /// ([`State::record_target_source`]) in a game with hexproof, and what a card a cost chose
+    /// was ([`State::record_paid_card`]). A game with none of them pays
     /// one test.
     #[inline]
     pub fn record_departing_sources(
@@ -302,6 +304,9 @@ impl<L: Layout> State<L> {
                 Capability::DamageKeywords,
             ]) {
                 self.record_damage_source(t, slot)?;
+            }
+            if t.can(Capability::ReadsPaid) {
+                self.record_paid_card(t, slot)?;
             }
             if t.can(Capability::Hexproof) {
                 self.record_target_source(t, slot)?;
@@ -370,6 +375,24 @@ impl<L: Layout> State<L> {
                 .delayed()
                 .iter()
                 .any(|delayed| delayed.of.source == source)
+        {
+            self.record_source(t, slot, self.keywords(t, slot))?;
+        }
+        Ok(())
+    }
+
+    /// Remembers a departing card, in exile say, that a spell's cost chose, for the spell to read
+    /// as it resolves (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the
+    /// object's last known information." A permanent's row is written as it leaves the battlefield
+    /// (`vellum_rules`' `look_back`).
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    fn record_paid_card(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
+        let card = Some(self.object_ref(slot));
+        if self.permanent_at(slot).is_none()
+            && self.stack().iter().any(|entry| entry.paid() == card)
         {
             self.record_source(t, slot, self.keywords(t, slot))?;
         }

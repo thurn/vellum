@@ -18,5 +18,5 @@ pub static CARD: CardDef = Printed::AllFatesStalker
             Filter::All(&[creature(), Filter::Not(&Filter::Subtype(Subtype::Assassin))]),
         )),
     ])
-    .casting(&[CastingOption::Warp(mana("{1}{W}"))])
+    .casting(&[CastingOption::warp(mana("{1}{W}"))])
     .card();

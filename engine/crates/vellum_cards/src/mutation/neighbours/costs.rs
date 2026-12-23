@@ -1,8 +1,8 @@
 //! Neighbours of the mana and nonmana parts of a cost.
 
-use vellum_card::{Cost, CostAction, CostPart, ManaCost, Measure, Zone};
+use vellum_card::{Cost, CostAction, CostPart, ManaCost, Measure, Objects, Zone};
 
-use super::{Kind, Neighbours, leak_slice, noted, operands, targets};
+use super::{Kind, Neighbours, leak, leak_slice, noted, operands, targets};
 
 pub(super) fn unsigned(n: u8) -> impl Iterator<Item = u8> {
     [n.checked_sub(1), n.checked_add(1)].into_iter().flatten()
@@ -180,6 +180,12 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             out.extend(chosen_filters(chosen, CostPart::Materials));
             out
         }
+        // "Choose a creature you control or a warped creature card": one alternative alone, and
+        // each alternative's filter.
+        CostPart::Choose(&objects) => chosen_objects(objects)
+            .into_iter()
+            .map(|(name, objects)| (name, CostPart::Choose(leak(objects))))
+            .collect(),
         CostPart::OneOf(options) => {
             let mut out = Vec::new();
             for (index, &option) in options.iter().enumerate() {
@@ -194,6 +200,32 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             }
             out
         }
+    }
+}
+
+/// The neighbours of what a [`CostPart::Choose`] names.
+fn chosen_objects(objects: Objects) -> Neighbours<Objects> {
+    if let Objects::And(one, other) = objects {
+        let mut out = vec![
+            ("only the first".to_owned(), *one),
+            ("only the second".to_owned(), *other),
+        ];
+        out.extend(
+            (chosen_objects(*one).into_iter())
+                .map(|(name, one)| (format!("first {name}"), Objects::And(leak(one), other))),
+        );
+        out.extend(
+            (chosen_objects(*other).into_iter())
+                .map(|(name, other)| (format!("second {name}"), Objects::And(one, leak(other)))),
+        );
+        out
+    } else if let Objects::All { zone, filter } = objects {
+        targets::filters_in(filter, targets::Scope::for_zone(zone))
+            .into_iter()
+            .map(|(name, filter)| (name, Objects::All { zone, filter }))
+            .collect()
+    } else {
+        Vec::new()
     }
 }
 

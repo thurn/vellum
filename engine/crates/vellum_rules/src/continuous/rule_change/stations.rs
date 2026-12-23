@@ -112,6 +112,8 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::GreatestOfController(_)
         | Filter::ManaCostIs(_)
         | Filter::InZone(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::EnteredThisTurn

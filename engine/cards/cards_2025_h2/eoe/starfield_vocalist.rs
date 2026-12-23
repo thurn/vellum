@@ -24,5 +24,5 @@ static ENTERING_TRIGGERS_AGAIN: RuleChange = RuleChange {
 
 pub static CARD: CardDef = Printed::StarfieldVocalist
     .abilities(&[Ability::rule_change(&ENTERING_TRIGGERS_AGAIN)])
-    .casting(&[CastingOption::Warp(mana("{1}{U}"))])
+    .casting(&[CastingOption::warp(mana("{1}{U}"))])
     .card();

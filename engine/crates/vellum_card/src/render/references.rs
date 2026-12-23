@@ -498,6 +498,10 @@ impl Ctx {
             Amount::Power(Objects::Target(n)) if self.named_graveyard_card(n) => {
                 "that card's power".to_owned()
             }
+            // "The power of the chosen creature or card" (Close Encounter).
+            Amount::Power(Objects::Paid(action @ crate::CostAction::Choose)) => {
+                format!("the power of {}", self.paid_noun(action))
+            }
             Amount::Power(objects) => format!("{} power", self.objects_possessive(objects)),
             Amount::Toughness(objects) => {
                 format!("{} toughness", self.objects_possessive(objects))

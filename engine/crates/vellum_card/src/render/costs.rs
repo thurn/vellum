@@ -46,6 +46,7 @@ pub(super) fn paid(cost: Cost) -> String {
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
+            | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::ExileGranter => {
@@ -386,6 +387,7 @@ impl Ctx {
             }
             CostPart::This(CostAction::Exile) => format!("exile {}", self.this),
             CostPart::This(CostAction::Reveal) => "reveal this card".to_owned(),
+            CostPart::This(CostAction::Choose) => format!("choose {}", self.this),
             CostPart::This(CostAction::RemoveCounter(Some(kind))) => {
                 format!(
                     "remove {} counter from {}",
@@ -417,6 +419,7 @@ impl Ctx {
             }
             CostPart::Chosen(action, chosen) => return self.chosen(action, chosen),
             CostPart::Materials(chosen) => return self.materials(chosen),
+            CostPart::Choose(objects) => format!("choose {}", self.choosable(*objects)?),
             CostPart::Loyalty(_) => return None,
             CostPart::Life(n) => format!("pay {n} life"),
             CostPart::LifeFor(&amount) => format!("pay {}", self.quantity(amount, "life")),
@@ -472,6 +475,7 @@ impl Ctx {
             CostAction::Discard => "discard",
             CostAction::Exile => "exile",
             CostAction::Reveal => "reveal",
+            CostAction::Choose => "choose",
             CostAction::RemoveCounter(_) => "remove a counter from",
             CostAction::RemoveCounters(..) => "remove counters from",
             CostAction::PutCounters(..) => unreachable!("said by `put_counters`"),
@@ -641,6 +645,31 @@ impl Ctx {
     /// Craft's materials as its reminder text says them: "exile a creature you
     /// control or a creature card from your graveyard", "exile three creatures you control
     /// and/or creature cards from your graveyard".
+    fn choosable(&mut self, objects: Objects) -> Option<String> {
+        if let Objects::And(one, other) = objects {
+            return Some(format!(
+                "{} or {}",
+                self.choosable(*one)?,
+                self.choosable(*other)?
+            ));
+        }
+        let Objects::All { zone, filter } = objects else {
+            return None;
+        };
+        let kind = if zone == Zone::Battlefield {
+            Kind::Permanent
+        } else {
+            Kind::Card(None)
+        };
+        let noun = self.noun(filter, kind).indefinite(kind);
+        Some(if zone == Zone::Exile {
+            format!("{noun} in exile")
+        } else {
+            noun
+        })
+    }
+
+    /// Craft's materials.
     fn materials(&mut self, chosen: Chosen) -> Option<String> {
         // The materials are never the object the cost is on, which the cost exiles itself.
         let chosen = Chosen {
@@ -673,6 +702,7 @@ fn blight_chosen() -> Chosen {
         | CostPart::DiscardHand
         | CostPart::PayCounters(..)
         | CostPart::Mill(_)
+        | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::ExileGranter => unreachable!("blight chooses a creature"),
@@ -705,6 +735,7 @@ pub(super) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         | CostPart::DiscardHand
         | CostPart::PayCounters(..)
         | CostPart::Mill(_)
+        | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::ExileGranter => None,
@@ -739,6 +770,16 @@ pub fn render_tapped_permanents(filter: Filter, n: u8, words: &Words) -> String 
         other: false,
         measure: Measure::Count(n),
     })
+}
+
+/// What an additional cost has its payer choose among ([`CostPart::Choose`]): "a creature you
+/// control or a warped creature card you own in exile".
+pub fn render_choosable(objects: Objects, words: &Words) -> Option<String> {
+    let mut ctx = Ctx {
+        words: *words,
+        ..Ctx::bare(AbilityKind::Spell)
+    };
+    ctx.choosable(objects)
 }
 
 /// What a battlefield cost chooses, with its article or count, read through text changes.

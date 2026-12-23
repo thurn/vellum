@@ -190,6 +190,8 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Named(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired

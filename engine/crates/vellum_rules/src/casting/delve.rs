@@ -265,6 +265,7 @@ pub(super) fn delve_most<S: SlotId>(
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
+            | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::ExileGranter => 0,

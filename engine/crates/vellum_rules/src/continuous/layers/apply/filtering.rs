@@ -111,6 +111,8 @@ pub(super) fn passes<L: Layout>(
         Filter::All(filters) => filters.iter().all(|&filter| passes(s, t, filter, i, by)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
         Filter::Stat { .. }
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
@@ -195,6 +197,8 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Commander
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

@@ -78,7 +78,7 @@ impl From<CastingOption> for CastingName {
             },
             CastingOption::Evoke { .. } => CastingName::Evoke,
             CastingOption::Dash(_) => CastingName::Dash,
-            CastingOption::Warp(_) => CastingName::Warp,
+            CastingOption::Warp { .. } => CastingName::Warp,
             CastingOption::Alternative { .. } => CastingName::Alternative,
             CastingOption::Escape { .. } => CastingName::Escape,
             CastingOption::Mutate { .. } => CastingName::Mutate,

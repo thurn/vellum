@@ -1,10 +1,11 @@
 //! The casts for an alternative cost that a rule change in force gives a spell: free, as
 //! Omniscience does, or for a keyword cost, as "Each legendary spell you cast that's one or
-//! more colors has web-slinging {G}{W}{U}." does.
+//! more colors has web-slinging {G}{W}{U}." and "Artifact cards and red creature cards in your
+//! hand have warp {2}{R}." do.
 //!
 //! Implements: none. The keyword's own rules are `casting::keyed`'s (see CR 702.188a).
 
-use crate::card::{Castings, Face, FaceIx, Governed};
+use crate::card::{Castings, Face, FaceIx, Governed, GrantedKeyword};
 use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
@@ -19,7 +20,9 @@ use super::{Situation, Ways, keep_furthest, refused_on_face};
 
 /// The keyword costs that the rule changes in force give `face` as the card in `slot` is
 /// proposed as a spell, by their numbers in the game's [`GameTable::keyed_grants`]. The filter
-/// reads the characteristics of the face being cast, in whatever zone the card is.
+/// reads the characteristics of the face being cast, in whatever zone the card is. Warp is given
+/// to a card in its owner's hand, so the card must have it there too: a card whose other face the
+/// filter accepts does not (see CR 712.6a).
 fn numbers<L: Layout, const TARGETS: bool>(
     s: &State<L>,
     t: &GameTable,
@@ -32,18 +35,21 @@ fn numbers<L: Layout, const TARGETS: bool>(
         .common(t.rules_of(RuleKind::KeyedCost));
     t.keyed_grants().iter().filter_map(move |(number, grant)| {
         let given = in_force.iter().any(|id| {
-            let Governed::KeyedCost {
-                spells,
-                keyword,
-                cost,
-            } = t.rule(id).what
-            else {
-                unreachable!("a rule of kind KeyedCost");
-            };
-            (keyword, cost) == (grant.keyword, grant.cost) && rule_change::accepts(spells, face, 0)
+            let what = t.rule(id).what;
+            what.keyed_grant() == Some(grant)
+                && if let Governed::KeyedCost { spells, .. }
+                | Governed::GrantWarp { cards: spells, .. } = what
+                {
+                    rule_change::accepts(spells, face, 0)
+                } else {
+                    unreachable!("a rule of kind KeyedCost")
+                }
         });
         let holds = |condition| crate::interpret::holds_for(s, t, slot, now.player, condition);
-        (given && grant.keyword.condition().is_none_or(holds)).then_some(number)
+        (given
+            && grant.condition().is_none_or(holds)
+            && (grant.keyword != GrantedKeyword::Warp || s.is_given_warp(t, slot)))
+        .then_some(number)
     })
 }
 
@@ -69,6 +75,8 @@ fn each<L: Layout, const TARGETS: bool>(
     visit: &mut dyn FnMut(Castings, u8) -> Result<bool, Full>,
 ) -> Result<(), Full> {
     for number in numbers(s, t, now, slot, face) {
+        // A card with warp is cast for it from a hand alone (see CR 702.185a).
+        let from_graveyard = !Castings::NONE.with_keyed(number).pays_granted_warp();
         if ways.plain && !ways.alternative {
             for costs in option_sets::<false>(face, true, in_own_hand, |_| false) {
                 let costs = costs.with_keyed(number);
@@ -79,14 +87,14 @@ fn each<L: Layout, const TARGETS: bool>(
                 }
             }
         }
-        if ways.granted_retrace {
+        if from_graveyard && ways.granted_retrace {
             for costs in option_sets::<false>(face, true, || false, |_| false) {
                 if !visit(costs.with_retrace().with_keyed(number), 0)? {
                     return Ok(());
                 }
             }
         }
-        if ways.printed_graveyard {
+        if from_graveyard && ways.printed_graveyard {
             for costs in option_sets::<true>(face, true, || false, |_| false) {
                 if !visit(costs.with_keyed(number), 0)? {
                     return Ok(());

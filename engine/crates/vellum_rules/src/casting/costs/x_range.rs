@@ -39,7 +39,7 @@ pub(in crate::casting) fn x_range_start(
                 | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Dash(_)
-                | CastingOption::Warp(_)
+                | CastingOption::Warp { .. }
                 | CastingOption::Alternative { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }

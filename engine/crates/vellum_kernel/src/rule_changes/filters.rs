@@ -36,6 +36,8 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Blocking
         | Filter::Blocked
         | Filter::EnteredThisTurn
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
@@ -95,6 +97,8 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

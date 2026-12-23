@@ -2,7 +2,7 @@
 //! may be cast with.
 
 use crate::counter::CounterKind;
-use crate::effect::Amount;
+use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::mana::ManaCost;
@@ -11,8 +11,9 @@ mod casting;
 mod parts;
 pub use casting::{
     BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind,
-    CastingKinds, CastingOption, Castings, CostKeyword, ESCAPE_EXILES, KeyedGrant, KeyedGrants,
-    OptionKind, OptionTrigger, RETRACE_PARTS, ReducedBy, ReducingKeyword, RewritingKeyword,
+    CastingKinds, CastingOption, Castings, CostKeyword, ESCAPE_EXILES, GrantedKeyword, KeyedGrant,
+    KeyedGrants, OptionKind, OptionTrigger, RETRACE_PARTS, ReducedBy, ReducingKeyword,
+    RewritingKeyword,
 };
 use parts::{BLIGHT, CREW, EVIDENCE, LOYALTY, STATION};
 
@@ -140,6 +141,18 @@ pub enum CostPart {
     ///
     /// [CR 201.5a]: https://yawgatog.com/resources/magic-rules/#R2015a
     ExileGranter,
+    /// "Choose a creature you control or a warped creature card you own in exile": one of these
+    /// objects, to which nothing happens as the cost is paid ([CR 118.1]): "To pay a cost, a
+    /// player carries out the instructions specified by the spell, ability, or effect that
+    /// contains that cost." It is chosen, not targeted ([CR 115.10a]): "Just because an object
+    /// or player is being affected by a spell or ability doesn't make that object or player a
+    /// target of that spell or ability." The objects are an [`Objects::All`] of one zone or an
+    /// [`Objects::And`] of them, read for the player paying, and the effect names the one
+    /// chosen as [`Objects::Paid`] of [`CostAction::Choose`]. Close Encounter has it.
+    ///
+    /// [CR 118.1]: https://yawgatog.com/resources/magic-rules/#R1181
+    /// [CR 115.10a]: https://yawgatog.com/resources/magic-rules/#R11510a
+    Choose(&'static Objects),
 }
 
 /// What paying a cost part does to an object.
@@ -197,6 +210,8 @@ pub enum CostAction {
     /// means to put N -1/-1 counters on a creature you control." Wild Unraveling and
     /// Bogslither's Embrace both offer blight as a cost.
     PutCounters(CounterKind, u8),
+    /// "Choose" it, and nothing more ([`CostPart::Choose`]).
+    Choose,
 }
 
 /// The objects a cost part is paid with, which the player paying chooses as they pay
@@ -322,7 +337,9 @@ impl Cost {
                 CostPart::This(CostAction::Discard) => kinds::DISCARD,
                 CostPart::This(_) => kinds::THIS,
                 CostPart::Loyalty(_) => kinds::LOYALTY,
-                CostPart::Chosen(..) | CostPart::Materials(_) => kinds::CHOSEN,
+                CostPart::Chosen(..) | CostPart::Materials(_) | CostPart::Choose(_) => {
+                    kinds::CHOSEN
+                }
                 CostPart::Life(_)
                 | CostPart::LifeFor(_)
                 | CostPart::GenericFor(_)
@@ -425,6 +442,7 @@ impl Cost {
             | CostPart::DiscardHand
             | CostPart::PayCounters(..)
             | CostPart::Mill(_)
+            | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::ExileGranter => None,
@@ -456,6 +474,7 @@ impl Cost {
             | CostAction::RemoveCounter(_)
             | CostAction::RemoveCounters(..)
             | CostAction::PutCounters(..)
+            | CostAction::Choose
             | CostAction::ReturnToHand => {
                 self.kinds & kinds::THIS != 0
                     && self
@@ -563,7 +582,8 @@ impl Cost {
                     | CostAction::Reveal
                     | CostAction::RemoveCounter(_)
                     | CostAction::RemoveCounters(..)
-                    | CostAction::PutCounters(..) => false,
+                    | CostAction::PutCounters(..)
+                    | CostAction::Choose => false,
                 },
                 CostPart::Materials(_) => true,
                 CostPart::This(_)
@@ -576,7 +596,8 @@ impl Cost {
                 | CostPart::LifeFor(_)
                 | CostPart::GenericFor(_)
                 | CostPart::DiscardAtRandom(_)
-                | CostPart::ExileGranter => false,
+                | CostPart::ExileGranter
+                | CostPart::Choose(_) => false,
             })
     }
 
@@ -623,6 +644,7 @@ impl Cost {
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
+            | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::ExileGranter => None,
@@ -649,6 +671,7 @@ impl Cost {
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
+            | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::ExileGranter => None,
@@ -664,6 +687,7 @@ impl Cost {
         }
         self.parts.iter().find_map(|part| match part {
             CostPart::Chosen(_, chosen) | CostPart::Materials(chosen) => Some(chosen.measure),
+            CostPart::Choose(_) => Some(Measure::Count(1)),
             CostPart::This(_)
             | CostPart::Loyalty(_)
             | CostPart::Life(_)

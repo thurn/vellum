@@ -503,6 +503,7 @@ fn other_parts_payable<L: Layout>(
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::Mill(_)
+        | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
         | CostPart::ExileGranter => {
@@ -552,6 +553,7 @@ fn pay_other_parts<L: Layout>(
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
+            | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
             | CostPart::ExileGranter => {

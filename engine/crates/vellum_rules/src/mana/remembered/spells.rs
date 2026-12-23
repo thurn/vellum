@@ -50,6 +50,8 @@ pub(crate) fn may_pay_for(filter: Filter, spell: &Face) -> bool {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
@@ -126,6 +128,8 @@ pub(super) fn spell_has_chosen(
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

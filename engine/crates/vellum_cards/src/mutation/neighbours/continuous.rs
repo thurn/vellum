@@ -19,12 +19,12 @@ mod small;
 mod spells;
 use blocked_by::blocked_by_neighbours;
 use combat::combat_neighbours;
-use keyed::keyed_cost_neighbours;
+use keyed::{grant_warp_neighbours, keyed_cost_neighbours};
 use modifications::modifications_of;
 use same::{loses_what_it_cant_have, only_adds_noncreatures};
 use small::{
     activate_abilities, lands_from_the_other_zone, player_rule_neighbours, skipped_steps,
-    triggers_again, zone_governed,
+    triggers_again, you_control, zone_governed,
 };
 use spells::{
     ability_cost_neighbours, alternative_cost_neighbours, spell_cap_neighbours,
@@ -494,21 +494,6 @@ fn for_each_rewrite(
     out
 }
 
-/// The neighbours of "enters tapped unless you control `n` or more [`filter`]": another count,
-/// and the filter's neighbours.
-fn you_control(n: u8, filter: &'static Filter) -> impl Iterator<Item = (String, Rewrite)> {
-    let counts = costs::unsigned(n).map(move |n| {
-        (
-            n.to_string(),
-            Rewrite::EntersTappedUnlessYouControl(n, filter),
-        )
-    });
-    let filters = filters(*filter)
-        .into_iter()
-        .map(move |(name, f)| (name, Rewrite::EntersTappedUnlessYouControl(n, leak(f))));
-    counts.chain(filters)
-}
-
 pub(super) fn rules(rule: &RuleChange) -> Vec<(Kind, String, RuleChange)> {
     rules_in(rule, false)
 }
@@ -723,6 +708,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             keyword,
             cost,
         } => keyed_cost_neighbours(spells, keyword, cost),
+        G::GrantWarp { cards, cost } => grant_warp_neighbours(cards, cost),
         // Goaded: only `Effect::Goad` starts it, as the one shared `GOADED`, and that effect's
         // own neighbours change what it goads.
         G::Goaded => Vec::new(),

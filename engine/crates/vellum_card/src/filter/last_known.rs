@@ -48,6 +48,7 @@ impl Filter {
             | Filter::Equipped
             | Filter::FaceDown
             | Filter::GreatestOfController(_)
+            | Filter::HasWarp
             | Filter::InZone(_)
             | Filter::Keywords(_)
             | Filter::ManaCostIs(_)
@@ -71,6 +72,7 @@ impl Filter {
             | Filter::Targets { .. }
             | Filter::Unblocked
             | Filter::Unpaired
+            | Filter::Warped
             | Filter::Whose(_)
             | Filter::WithCounter(_) => false,
         }

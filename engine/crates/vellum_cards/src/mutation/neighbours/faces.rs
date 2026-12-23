@@ -198,6 +198,9 @@ fn casting_option_parts(
         CastingOption::Blitz { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Blitz { cost, parts });
         }
+        CastingOption::Warp { cost, parts } => {
+            push_parts(parts, &|parts| CastingOption::Warp { cost, parts });
+        }
         CastingOption::Entwine { cost, parts } => {
             push_parts(parts, &|parts| CastingOption::Entwine { cost, parts });
         }

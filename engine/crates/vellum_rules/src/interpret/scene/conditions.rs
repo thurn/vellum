@@ -189,6 +189,12 @@ impl<L: Layout> Scene<'_, L> {
                 !objects.is_empty()
                     && !objects.any(|slot| self.s.marks(slot).contains(ObjectMarks::COUNTERS_PUT))
             }
+            // See CR 702.33d: a permanent remembers each kind of cost its spell paid, and one that
+            // no spell became remembers none.
+            Condition::WasCastWith(names, kind) => {
+                let objects = self.objects(names);
+                !objects.is_empty() && objects.all(|slot| self.s.paid(slot, kind))
+            }
             // See CR 504.1: whether each of the players has drawn a card in their own draw step
             // this turn, counted in a game with a card that asks
             // (`vellum_kernel`'s `Capability::DrewInDrawStep`).

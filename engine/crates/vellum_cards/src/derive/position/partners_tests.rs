@@ -43,6 +43,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             ..
         }
         | Filter::ManaCostIs(_)
+        | Filter::HasWarp
         | Filter::Keywords(_) => (true, true),
         Filter::InZone(zone) => (zone == Zone::Battlefield, zone != Zone::Battlefield),
         Filter::Whose(players) | Filter::Owned(players) => match *players {
@@ -69,6 +70,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::DealtDamageThisTurn
         | Filter::AttackedThisTurn
         | Filter::WithCounter(_)
+        | Filter::Warped
         | Filter::Renowned
         | Filter::RingBearer(_)
         | Filter::FaceDown

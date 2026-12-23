@@ -486,6 +486,15 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
             found |= facts_read_by_condition(condition);
         }
     }
+    if let Governed::GrantWarp { cost, .. } = rule.what {
+        // A spell cast for the cost creates the delayed ability of a printed warp.
+        const WARP: Ability = Ability::warp();
+        found |= Capability::KeyedCostRule.bit()
+            | Capability::CastResolutionTriggers.bit()
+            | super::body::body_capabilities(WARP.body())
+            | facts_read_by(&WARP);
+        found |= Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian);
+    }
     if let Governed::Player(changes) = rule.what {
         found |=
             Capabilities::when(

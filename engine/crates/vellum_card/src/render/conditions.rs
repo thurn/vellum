@@ -48,6 +48,7 @@ impl Ctx {
             Condition::TributeNotPaid => "tribute wasn't paid".to_owned(),
             Condition::ItIs(time) => format!("it's {}", time_of_day(time)),
             Condition::Paid(kind) => self.paid_condition(kind, true),
+            Condition::WasCastWith(objects, kind) => self.was_cast_with(objects, kind, true),
             Condition::SpentMana(cost) => {
                 format!("{} was spent to cast it", super::words::mana_text(cost))
             }
@@ -300,6 +301,7 @@ impl Ctx {
             Condition::ItIs(crate::TimeOfDay::Neither) => "it's day or night".to_owned(),
             Condition::ItIs(time) => format!("it isn't {}", time_of_day(time)),
             Condition::Paid(kind) => self.paid_condition(kind, false),
+            Condition::WasCastWith(objects, kind) => self.was_cast_with(objects, kind, false),
             Condition::SpentMana(cost) => {
                 format!("{} wasn't spent to cast it", super::words::mana_text(cost))
             }

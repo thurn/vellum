@@ -25,5 +25,5 @@ pub static CARD: CardDef = Printed::DrixFatemaker
             modifications: &[Modification::AddKeywords(Keywords::TRAMPLE)],
         }),
     ])
-    .casting(&[CastingOption::Warp(mana("{1}{G}"))])
+    .casting(&[CastingOption::warp(mana("{1}{G}"))])
     .card();

@@ -41,7 +41,7 @@ mod soulbond;
 pub(super) use commander::says_the_next;
 pub(super) use entry::{fabricate_choice, may_add_counter_clauses};
 pub(super) use firebending::firebending_label;
-pub(super) use permanent_costs::{blitz_line, cast_self_using, permissions_using};
+pub(super) use permanent_costs::{blitz_line, cast_self_using, permissions_using, warp_line};
 
 /// What [`Modification::GrantMayhem`] gives a card, as Oracle text says it.
 const GRANTED_MAYHEM: &str = "mayhem. The mayhem cost is equal to its mana cost";

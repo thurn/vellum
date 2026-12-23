@@ -29,7 +29,7 @@ GIFT = {
 }
 CASTING = {
     "Dash": ("CastingOption::Dash({cost})", ("Ability::dash()",)),
-    "Warp": ("CastingOption::Warp({cost})", ()),
+    "Warp": ("CastingOption::warp({cost})", ()),
     "Miracle": ("CastingOption::Miracle({cost})", ("Ability::miracle()",)),
     "Disturb": ("CastingOption::Disturb({cost})", ()),
     "Blitz": (

@@ -478,6 +478,8 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::Chosen(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

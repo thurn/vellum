@@ -8,12 +8,12 @@
 //! Warp {1}{U} (You may cast this card from your hand for its warp cost. Exile this creature at the
 //! beginning of the next end step, then you may cast it from exile on a later turn.)
 // End of the generated card header.
-// Phase draft a9a959fedda0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 999cdbcbc675: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::StarbreachWhale
     .keywords(Keywords::FLYING)
     .abilities(&[when_enters(&surveil(you(), 2))])
-    .casting(&[CastingOption::Warp(mana("{1}{U}"))])
+    .casting(&[CastingOption::warp(mana("{1}{U}"))])
     .card();

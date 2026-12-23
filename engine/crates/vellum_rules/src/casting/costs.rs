@@ -606,6 +606,26 @@ pub fn chosen_cost_being_paid<L: Layout>(
     Some((action, chosen, s.entry_words(entry)))
 }
 
+/// The objects that the additional cost being paid has its payer choose among, as "a creature
+/// you control or a warped creature card you own in exile" ([`vellum_card::CostPart::Choose`]),
+/// and the words it reads through.
+pub fn objects_being_chosen<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+) -> Option<(&'static vellum_card::Objects, Words)> {
+    let (CostAction::Choose, ..) = chosen_cost_being_paid(s, t)? else {
+        return None;
+    };
+    let Pending::Casting(c) = s.pending() else {
+        return None;
+    };
+    let entry = top(s);
+    Some((
+        super::parts::chosen_among(t, entry, c)?,
+        s.entry_words(entry),
+    ))
+}
+
 /// Whether the caster is choosing the permanent for the spell's emerge cost, or the creature
 /// for its harmonize cost (see CR 702.180b). See CR 702.119c, "You choose which
 /// permanent to sacrifice as you choose to pay a spell's emerge cost (see rule 601.2b), and you

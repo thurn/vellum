@@ -363,6 +363,9 @@ pub enum Malformed {
     /// [`crate::Measure::ForGenericX`] ([`crate::CostPart::waterbend_x`]) in a cost whose mana
     /// has no {X} for it to pay.
     GenericX,
+    /// A [`crate::CostPart::Choose`] that names anything but the objects of one zone
+    /// ([`crate::Objects::All`]) or several such sets together ([`crate::Objects::And`]).
+    Choose,
 }
 
 impl Malformed {
@@ -649,6 +652,9 @@ impl Malformed {
             }
             Malformed::CastInstead => {
                 "`CastTerms::instead` is the whole cost of the cast, of generic mana alone: drop `free` or `waterbends_mana_value`, or the colored, hybrid or {X} part of the cost"
+            }
+            Malformed::Choose => {
+                "`CostPart::choose(&objects)` chooses among `Objects::All { zone, filter }`, or several of those joined by `Objects::And`"
             }
             Malformed::GenericX => {
                 "`CostPart::waterbend_x()` pays for the {X} of the mana cost beside it: give that cost an {X}, or use `CostPart::waterbend(n)`"

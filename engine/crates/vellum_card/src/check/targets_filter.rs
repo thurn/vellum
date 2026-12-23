@@ -64,6 +64,8 @@ impl Scope<'_> {
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
             | Filter::Keywords(_)
+            | Filter::HasWarp
+            | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(_)
             | Filter::Unpaired
@@ -176,6 +178,8 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

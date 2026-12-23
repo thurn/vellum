@@ -4025,6 +4025,11 @@
     },
     {
       "kind": "not-seen",
+      "name": "A cost that chooses a creature or a warped card",
+      "rule": "A cost that only chooses an object, as Close Encounter's does, is the existing single pick under the card's own words, \"Choose a creature you control or a warped creature card you own in exile.\" Each object is picked where it lies: a creature on the battlefield, and a warped card at the right end of the hand's fan with its warp badge. One click answers."
+    },
+    {
+      "kind": "not-seen",
       "name": "A creature put onto the battlefield until the end step",
       "rule": "A creature that Sneak Attack puts onto the battlefield, and that is sacrificed at the beginning of the next end step, carries no mark of it. It arrives as any creature put onto the battlefield from the hand does, and the sacrifice shows as any other sacrifice. Living weapon is the same: the Germ arrives and the Equipment attaches as \"Equipment\" says. In the recordings both Sneak Attack games ended in concessions before an end step."
     },

@@ -94,8 +94,8 @@ pub enum RuleKind {
     ///
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     AlternativeCost,
-    /// The spells some players cast have a keyword that names another way to pay for them
-    /// ([`Governed::KeyedCost`]), an alternative cost too (see [CR 118.9]). Its cost is one of
+    /// The spells some players cast, or the cards in their hands, have a keyword that names
+    /// another way to pay for them ([`Governed::KeyedCost`], [`Governed::GrantWarp`]), an alternative cost too (see [CR 118.9]). Its cost is one of
     /// the game's [`crate::GameTable::keyed_grants`].
     ///
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
@@ -366,7 +366,10 @@ impl RuleKind {
             | (Governed::AlternativeCost { spells, .. }, When::AsUsual | When::AsInstant) => {
                 of_cost(rule.what, spells).and_then(for_players)
             }
-            (Governed::KeyedCost { spells, .. }, When::AsUsual) => {
+            (
+                Governed::KeyedCost { spells, .. } | Governed::GrantWarp { cards: spells, .. },
+                When::AsUsual,
+            ) => {
                 if !of_a_spells_characteristics(spells) {
                     return Err(Unchecked::Filter);
                 }
@@ -641,6 +644,7 @@ impl RuleKind {
                 | Governed::Counter(_)
                 | Governed::SpellCosts { .. }
                 | Governed::AlternativeCost { .. }
+                | Governed::GrantWarp { .. }
                 | Governed::KeyedCost { .. }
                 | Governed::Player(_)
                 | Governed::CounterAny

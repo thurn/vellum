@@ -182,6 +182,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::SpellCosts { .. }
         | Governed::AbilityCosts(_)
         | Governed::AlternativeCost { .. }
+        | Governed::GrantWarp { .. }
         | Governed::KeyedCost { .. }
         | Governed::CounterAny
         | Governed::PreventDamage { .. }
@@ -246,6 +247,8 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::Keywords(_)
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

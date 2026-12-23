@@ -294,6 +294,8 @@ fn last_drop_in_filter(
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
@@ -636,6 +638,8 @@ fn targeted<L: Layout>(
         | Filter::OneOf(_)
         | Filter::Chosen(_)
         | Filter::Stat { .. }
+        | Filter::HasWarp
+        | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

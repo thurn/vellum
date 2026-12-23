@@ -22,6 +22,15 @@ pub enum TargetKind {
     ///
     /// [CR 115.1]: https://yawgatog.com/resources/magic-rules/#R1151
     GraveyardOrExiledCard,
+    /// A face-up card in exile, whoever owns it, such as "target exiled card with warp"
+    /// ([CR 115.2]): "Only permanents are legal targets for spells and abilities, unless a
+    /// spell or ability (a) specifies that it can target an object in another zone or a
+    /// player". Blade of the Swarm has it. A card exiled face down has no characteristics
+    /// ([CR 406.3]), so no filter that asks for any accepts it.
+    ///
+    /// [CR 115.2]: https://yawgatog.com/resources/magic-rules/#R1152
+    /// [CR 406.3]: https://yawgatog.com/resources/magic-rules/#R4063
+    ExiledCard,
     /// A player. The filter is [`Filter::Any`] for "target player" or [`Filter::Whose`], read
     /// for players, for "target opponent".
     Player,
@@ -66,6 +75,7 @@ impl TargetKind {
             | TargetKind::SpellOrPermanent
             | TargetKind::GraveyardCard
             | TargetKind::GraveyardOrExiledCard
+            | TargetKind::ExiledCard
             | TargetKind::Player
             | TargetKind::PermanentOrPlayer => None,
         }
@@ -508,6 +518,11 @@ impl TargetSpec {
                     .union(Types::BATTLE),
             ),
         )
+    }
+
+    /// "Target exiled card [that passes `filter`]", whoever owns it.
+    pub const fn exiled_card(filter: Filter) -> TargetSpec {
+        TargetSpec::one(TargetKind::ExiledCard, filter)
     }
 
     /// "Target creature".

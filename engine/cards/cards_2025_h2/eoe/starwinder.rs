@@ -6,7 +6,7 @@
 //! Warp {2}{U}{U} (You may cast this card from your hand for its warp cost. Exile this creature at
 //! the beginning of the next end step, then you may cast it from exile on a later turn.)
 // End of the generated card header.
-// Phase draft 76b8ab6b6ede: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 00020e678c1f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};
@@ -27,5 +27,5 @@ pub static CARD: CardDef = Printed::Starwinder
             count: Amount::Carried,
         },
     ))])
-    .casting(&[CastingOption::Warp(mana("{2}{U}{U}"))])
+    .casting(&[CastingOption::warp(mana("{2}{U}{U}"))])
     .card();

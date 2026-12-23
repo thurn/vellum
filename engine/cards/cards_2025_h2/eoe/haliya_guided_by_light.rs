@@ -30,5 +30,5 @@ pub static CARD: CardDef = Printed::HaliyaGuidedByLight
             &draw(you(), 1),
         )),
     ])
-    .casting(&[CastingOption::Warp(mana("{W}"))])
+    .casting(&[CastingOption::warp(mana("{W}"))])
     .card();

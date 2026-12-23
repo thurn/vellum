@@ -41,23 +41,6 @@ impl Ctx {
                 }
                 return format!("{it} {verb} kicked");
             }
-            CastingKind::Offspring => "offspring",
-            CastingKind::Replicate => "replicate",
-            CastingKind::Impending => "impending",
-            CastingKind::Overload => "overload",
-            CastingKind::Evoke => "evoke",
-            CastingKind::Dash => "dash",
-            CastingKind::Warp => "warp",
-            CastingKind::Miracle => "miracle",
-            CastingKind::Alternative => "alternative",
-            CastingKind::Mutate => "mutate",
-            CastingKind::Flashback => "flashback",
-            CastingKind::Madness => "madness",
-            CastingKind::Blitz => "blitz",
-            CastingKind::Spectacle => "spectacle",
-            CastingKind::Surge => "surge",
-            CastingKind::Sneak => "sneak",
-            CastingKind::Mayhem => "mayhem",
             CastingKind::WebSlinging => {
                 let verb = if paid { "was" } else { "wasn't" };
                 return format!("{it} {verb} cast using web-slinging");
@@ -96,6 +79,23 @@ impl Ctx {
                     format!("{it} didn't escape")
                 };
             }
+            CastingKind::Offspring
+            | CastingKind::Replicate
+            | CastingKind::Impending
+            | CastingKind::Overload
+            | CastingKind::Evoke
+            | CastingKind::Dash
+            | CastingKind::Warp
+            | CastingKind::Miracle
+            | CastingKind::Alternative
+            | CastingKind::Mutate
+            | CastingKind::Flashback
+            | CastingKind::Madness
+            | CastingKind::Blitz
+            | CastingKind::Spectacle
+            | CastingKind::Surge
+            | CastingKind::Sneak
+            | CastingKind::Mayhem => cost_name(kind),
         };
         let whose = if it == "it" {
             "its".to_owned()
@@ -106,6 +106,51 @@ impl Ctx {
             "{whose} {name} cost {} paid",
             if paid { "was" } else { "wasn't" }
         )
+    }
+}
+
+/// The name of the cost of `kind`: "its [name] cost".
+const fn cost_name(kind: CastingKind) -> &'static str {
+    match kind {
+        CastingKind::Kicker | CastingKind::SecondKicker => "kicker",
+        CastingKind::Offspring => "offspring",
+        CastingKind::Replicate => "replicate",
+        CastingKind::Impending => "impending",
+        CastingKind::Overload => "overload",
+        CastingKind::Evoke => "evoke",
+        CastingKind::Dash => "dash",
+        CastingKind::Warp => "warp",
+        CastingKind::Miracle => "miracle",
+        CastingKind::Alternative => "alternative",
+        CastingKind::Mutate => "mutate",
+        CastingKind::Flashback => "flashback",
+        CastingKind::Madness => "madness",
+        CastingKind::Blitz => "blitz",
+        CastingKind::Spectacle => "spectacle",
+        CastingKind::Surge => "surge",
+        CastingKind::Sneak => "sneak",
+        CastingKind::Mayhem => "mayhem",
+        CastingKind::WebSlinging => "web-slinging",
+        CastingKind::Foretell => "foretell",
+        CastingKind::Escape => "escape",
+        CastingKind::Bargain => "bargain",
+        CastingKind::Gift => "gift",
+        CastingKind::Evidence | CastingKind::Additional => "additional",
+    }
+}
+
+impl Ctx {
+    /// "That creature was cast for its warp cost" ([`crate::Condition::WasCastWith`]).
+    pub(super) fn was_cast_with(
+        &mut self,
+        objects: Objects,
+        kind: CastingKind,
+        was: bool,
+    ) -> String {
+        let what = self.objects(objects);
+        let verb = if was { "was" } else { "wasn't" };
+        let name = cost_name(kind);
+        format!("{what} {verb} cast for its {name} cost")
     }
 }
 
@@ -120,6 +165,7 @@ pub(super) fn paid_object(action: CostAction) -> &'static str {
         CostAction::Discard => "the discarded card",
         CostAction::Exile => "the exiled card",
         CostAction::Reveal => "the revealed card",
+        CostAction::Choose => "the chosen creature or card",
         CostAction::RemoveCounter(_) | CostAction::RemoveCounters(..) => "it",
         // CR 701.68c: "This phrase refers to the object that the player who was instructed to
         // blight chose to put -1/-1 counters on when blighting."
@@ -181,6 +227,26 @@ impl super::Ctx {
             }
             _ => base.to_owned(),
         }
+    }
+
+    /// "Artifact cards and red creature cards in your hand have warp {2}{R}"
+    /// ([`crate::Governed::GrantWarp`]).
+    pub(super) fn hand_has_warp(&mut self, cards: Filter, cost: crate::mana::ManaCost) -> String {
+        let kind = super::filters::Kind::Card(None);
+        let either = if let Filter::AnyOf(filters) = cards {
+            filters
+        } else {
+            &[cards]
+        };
+        let nouns: Vec<String> = either
+            .iter()
+            .map(|&filter| self.noun(filter, kind).plural(kind))
+            .collect();
+        format!(
+            "{} in your hand have warp {}",
+            super::words::list(&nouns, "and"),
+            mana_text(cost)
+        )
     }
 
     /// A keyword cost a rule gives spells: "each legendary spell you cast that's one or more

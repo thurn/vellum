@@ -11,7 +11,7 @@ use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::{self, Reason, Sink};
-use crate::state::{State, Zone};
+use crate::state::{StackItem, State, Zone};
 use crate::table::GameTable;
 use crate::zones::counters;
 
@@ -45,7 +45,8 @@ pub(super) fn removes<L: Layout>(s: &State<L>, action: CostAction) -> bool {
         | CostAction::RemoveCounter(_)
         | CostAction::RemoveCounters(..)
         | CostAction::PutCounters(..)
-        | CostAction::ReturnToHand => false,
+        | CostAction::ReturnToHand
+        | CostAction::Choose => false,
     }
 }
 
@@ -159,8 +160,31 @@ pub(super) fn pay_with_source<L: Layout>(
             }
             Ok(())
         }
-        CostAction::ReturnToHand | CostAction::PutCounters(..) => {
+        CostAction::ReturnToHand | CostAction::PutCounters(..) | CostAction::Choose => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }
     }
+}
+
+/// Exiles the permanent that granted the ability on top of the stack
+/// ([`CostPart::ExileGranter`]), which [`CostPart::ExileGranter`]'s payment keeps out of the
+/// mana payment, so it is still there.
+#[cold]
+#[inline(never)]
+pub(super) fn pay_with_granter<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    let StackItem::Activated {
+        paid: Some(granter),
+        ..
+    } = top(s).item
+    else {
+        unreachable!("an ability a permanent grants keeps that permanent");
+    };
+    let player = top(s).controller();
+    let mut game = Game::new(s, t, sink);
+    let exiled = Bitboard::single(granter.slot);
+    crate::zones::move_all_by(&mut game, player, exiled, Zone::Exile, Reason::Exile)
 }

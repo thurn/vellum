@@ -28,7 +28,7 @@ pub static CARD: CardDef = Printed::LoadingZone
         false,
         Rewrite::Multiply(2),
     ))])
-    .casting(&[CastingOption::Warp(mana("{G}"))])
+    .casting(&[CastingOption::warp(mana("{G}"))])
     .card();
 
 #[cfg(feature = "scenarios")]

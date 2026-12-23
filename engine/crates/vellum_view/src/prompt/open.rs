@@ -201,6 +201,13 @@ fn word_selection<L: Layout>(
             view.title = Msg::prompt_may_copy_tokens_title(copied.name(t));
             view.words.yes = Msg::prompt_may_copy_tokens_yes();
         }
+        // "Choose a creature you control or a warped creature card you own in exile."
+        Purpose::Choose
+            if let Some((objects, words)) = vellum_engine::objects_being_chosen(obs.shown(), t)
+                && let Some(what) = vellum_card::render::render_choosable(*objects, &words) =>
+        {
+            view.title = Msg::prompt_choose_from_exile(what);
+        }
         Purpose::Choose if d.prompt.places == [Place::Graveyard, Place::Battlefield] => {
             view.subtitle = Msg::prompt_choose_graveyard();
         }

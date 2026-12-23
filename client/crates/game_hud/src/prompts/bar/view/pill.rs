@@ -546,7 +546,13 @@ fn pill_slot(
         let bounds = if in_band {
             Rect { y, ..preferred }
         } else {
-            rect(slots.bar.x, y, slots.bar.width, height)
+            // The words end before the phase button, where the profile puts it in the corner.
+            let width = slots
+                .phase_corner
+                .map(|corner| (corner, corner.x - gap - slots.bar.x))
+                .filter(|(corner, width)| y < corner.bottom() && y + tall(*width) > corner.y)
+                .map_or(slots.bar.width, |(_, width)| width);
+            rect(slots.bar.x, y, width, height)
         };
         let high = |width: f32| {
             if width >= needed { height } else { tall(width) }

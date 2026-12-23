@@ -362,7 +362,17 @@ impl Objects {
         let ends = (decision.candidates.iter()).any(|c| c.option == Candidate::Done);
         let objects = &table.view.objects;
         let zone = |&slot: &ObjectId| object(objects, slot).map(|o| o.zone);
-        let shown = |slot| matches!(zone(slot), Some(ZoneName::Battlefield | ZoneName::Stack));
+        // A cost that chooses a creature or a warped card in exile is picked where both lie: a
+        // warped card its owner may cast waits in their hand's fan.
+        let fan = vellum_engine::objects_being_chosen(table.shown, table.t).is_some();
+        let in_fan = |&slot: &ObjectId| {
+            fan && object(objects, slot).is_some_and(|o| {
+                o.zone == ZoneName::Exile && (o.castable_from_exile || o.castable_from_exile_later)
+            })
+        };
+        let shown = |slot| {
+            matches!(zone(slot), Some(ZoneName::Battlefield | ZoneName::Stack)) || in_fan(slot)
+        };
         let mut eligible: Vec<Subject> = offered.iter().copied().map(card).collect();
         with_stand_ins(table, &mut eligible);
         let tray = if offered.iter().all(shown) {

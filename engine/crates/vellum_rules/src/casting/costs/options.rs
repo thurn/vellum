@@ -98,8 +98,10 @@ impl From {
 /// [CR 702.103a]: https://yawgatog.com/resources/magic-rules/#R702103a
 /// [CR 702.103d]: https://yawgatog.com/resources/magic-rules/#R702103d
 ///
-/// Warp is a hand-only option ([CR 702.185a]): "You may cast this card from your hand by
-/// paying [cost] rather than its mana cost".
+/// Warp is an option from a hand ([CR 702.185a]): "You may cast this card from your hand by
+/// paying [cost] rather than its mana cost". A face that says so may use it from its owner's
+/// graveyard too ([`Face::casts_self_using`]), and from there only it: "You may cast this card
+/// from your graveyard using its warp ability."
 ///
 /// [CR 702.185a]: https://yawgatog.com/resources/magic-rules/#R702185a
 ///
@@ -191,7 +193,13 @@ pub(super) fn option_sets_for<
                 | CastingOption::Squad(_) => {
                     return false;
                 }
-                CastingOption::Warp(_) if !in_own_hand() => return false,
+                CastingOption::Warp { .. }
+                    if !(in_own_hand()
+                        || GRAVEYARD
+                            && face.casts_self_using(Zone::Graveyard, OptionKind::Warp)) =>
+                {
+                    return false;
+                }
                 CastingOption::Alternative {
                     condition: Some(condition),
                     ..
@@ -252,7 +260,7 @@ pub(super) fn option_sets_for<
                 | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }
                 | CastingOption::Dash(_)
-                | CastingOption::Warp(_)
+                | CastingOption::Warp { .. }
                 | CastingOption::Alternative { .. }
                 | CastingOption::Mutate { .. }
                 | CastingOption::Bargain

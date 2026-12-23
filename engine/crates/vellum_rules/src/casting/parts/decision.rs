@@ -4,8 +4,8 @@
 use super::{
     Bitboard, Candidates, CastStep, Casting, CostAction, DELVE_PART, Decision, DecisionKind, Full,
     GameTable, Layout, Measure, PayingObjects, Pending, Prompt, Purpose, Queue, Sink, StackEntry,
-    StackItem, State, Zone, candidates_through, collapse, collapse_in_order, convoke, event,
-    graveyard_start, itself, keyword_purpose, materials, moving, part_at, part_being_paid,
+    StackItem, State, Zone, candidates_through, choose, collapse, collapse_in_order, convoke,
+    event, graveyard_start, itself, keyword_purpose, materials, moving, part_at, part_being_paid,
     pay_mana, pay_with_all, purpose, step, step_count, substitute_options, top, total_cost, totals,
     waterbend,
 };
@@ -36,6 +36,11 @@ pub(super) fn choices<L: Layout>(
     if materials::is_materials(part_at(t, entry, paying.part)) {
         let words = s.entry_words(entry);
         let able = materials::candidates(s, t, c.player, itself(entry), chosen, words);
+        return Ok(collapse(s, able & !picked));
+    }
+    if let Some(objects) = choose::objects(part_at(t, entry, paying.part)) {
+        let words = s.entry_words(entry);
+        let able = choose::candidates(s, t, c.player, itself(entry), objects, words);
         return Ok(collapse(s, able & !picked));
     }
     let able = candidates_through(
@@ -230,6 +235,7 @@ pub(super) fn pay_with<L: Layout>(
         | CostAction::RemoveCounter(_)
         | CostAction::RemoveCounters(..)
         | CostAction::PutCounters(..)
+        | CostAction::Choose
         | CostAction::ReturnToHand => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }

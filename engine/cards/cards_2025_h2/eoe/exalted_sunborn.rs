@@ -18,7 +18,7 @@ pub static CARD: CardDef = Printed::ExaltedSunborn
         Players::You,
         Rewrite::Multiply(2),
     ))])
-    .casting(&[CastingOption::Warp(mana("{1}{W}"))])
+    .casting(&[CastingOption::warp(mana("{1}{W}"))])
     .card();
 
 #[cfg(feature = "scenarios")]

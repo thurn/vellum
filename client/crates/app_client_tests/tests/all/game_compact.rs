@@ -371,6 +371,42 @@ fn asked_with(stack: &[&str], permanents: &[&str]) -> Input {
     Input::Update(update)
 }
 
+/// A question of two lines that the rows push up to the top right corner ends before the phase
+/// button there. The check "text overlaps nothing" allows a control over a line of text, as a
+/// button stands over a fading notice, so it does not see this button cover the question's end.
+#[test]
+fn a_long_question_ends_before_the_phase_button() {
+    const QUESTION: &str =
+        "Choose a creature you control or a warped creature card you own in exile.";
+    for (width, height) in PHONES {
+        let mut view = ViewBuilder::new();
+        view.card(ZoneName::Hand, Side::YOU, "Island");
+        view.card(ZoneName::Stack, Side::YOU, "Close Encounter");
+        for side in [Side::YOU, Side::OPPONENT] {
+            for (name, kind) in [("Bears", CardType::Creature), ("Forest", CardType::Land)] {
+                view.card(ZoneName::Battlefield, side, name).types = vec![kind];
+            }
+        }
+        let Input::Update(mut update) = deciding(prompt(QUESTION)) else {
+            unreachable!("`deciding` gives an update")
+        };
+        let built = view.build();
+        update.view.objects = built.objects;
+        update.view.stack = built.stack;
+        update.view.battlefield = built.battlefield;
+        update.view.players = built.players;
+        let mut client = compact(width, height);
+        client.handle(Input::Update(update));
+        let frame = client.frame(0);
+        let pill = edges(frame, find(frame, Role::Text, QUESTION));
+        let phase = edges(frame, find(frame, Role::Button, "Phase"));
+        assert!(
+            pill.2 <= phase.0 || pill.3 <= phase.1 || pill.1 >= phase.3,
+            "{width}x{height}: the question {pill:?} runs under the phase button {phase:?}"
+        );
+    }
+}
+
 // The generic checks cannot tell whether an empty log draws a blank list or closes when pressed.
 #[test]
 fn empty_log_sheet_can_be_closed() {

@@ -57,6 +57,7 @@ impl Governed {
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
             | Governed::AlternativeCost { .. }
+            | Governed::GrantWarp { .. }
             | Governed::KeyedCost { .. }
             | Governed::Player(_)
             | Governed::Goaded

@@ -23,5 +23,5 @@ pub static CARD: CardDef = Printed::CodecrackerHound
         },
         LibraryRest::Graveyard,
     ))])
-    .casting(&[CastingOption::Warp(mana("{2}{U}"))])
+    .casting(&[CastingOption::warp(mana("{2}{U}"))])
     .card();

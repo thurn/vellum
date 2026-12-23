@@ -30,7 +30,7 @@ const RETURNED: TargetSpec = TargetSpec::graveyard_card(Filter::All(&[
 
 pub static CARD: CardDef = Printed::AstelliReclaimer
     .keywords(Keywords::FLYING)
-    .casting(&[CastingOption::Warp(mana("{2}{W}"))])
+    .casting(&[CastingOption::warp(mana("{2}{W}"))])
     .abilities(&[when_enters(&return_to_battlefield(target())).target(&RETURNED)])
     .card();
 

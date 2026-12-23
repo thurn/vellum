@@ -7,7 +7,7 @@
 //! Warp {2}{R} (You may cast this card from your hand for its warp cost. Exile this creature at the
 //! beginning of the next end step, then you may cast it from exile on a later turn.)
 // End of the generated card header.
-// Phase draft 3433c51fec48: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 7eff36ab6b67: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -25,5 +25,5 @@ pub static CARD: CardDef = Printed::NovaHellkite
             to: Recipients::Permanents(target()),
             amount: Amount::Fixed(1),
         })])
-    .casting(&[CastingOption::Warp(mana("{2}{R}"))])
+    .casting(&[CastingOption::warp(mana("{2}{R}"))])
     .card();

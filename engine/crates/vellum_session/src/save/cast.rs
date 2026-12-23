@@ -1,6 +1,6 @@
 //! How a save names a cast: its card, its face and the options it pays.
 
-use vellum_engine::card::{CastingOption, Castings, FaceIx};
+use vellum_engine::card::{Castings, FaceIx};
 use vellum_engine::{GameTable, Layout, State};
 
 use super::{Act, CastingName, Obj};
@@ -18,7 +18,7 @@ pub(super) fn act<L: Layout>(
     let granted = costs.granted_keyed();
     let given = granted
         .and_then(|number| t.keyed_grants().get(number))
-        .map(|grant| CastingOption::keyed(grant.keyword, grant.cost).into());
+        .map(|grant| CastingName::from(grant.option()));
     Act::Cast {
         card,
         back: face == FaceIx::BACK,

@@ -41,6 +41,10 @@ fn returns_to_hand(part: &CostPart) -> bool {
     matches!(part, CostPart::Chosen(CostAction::ReturnToHand, _))
 }
 
+fn only_chooses(part: &CostPart) -> bool {
+    matches!(part, CostPart::Choose(_))
+}
+
 fn supplies_cost_objects(part: &CostPart) -> bool {
     returns_to_hand(part) || moves_to_graveyard(part)
 }
@@ -50,7 +54,8 @@ pub(super) fn has_moving_parts(t: &GameTable, face: &Face, costs: Castings) -> b
         .any(supplies_cost_objects)
 }
 
-/// Return permanents before paying costs that use cards from hand. Pay sacrifices and
+/// Choose what a part only chooses first, while every object is still where it is
+/// ([`super::choose`]). Return permanents before paying costs that use cards from hand. Pay sacrifices and
 /// discards before exiling cards. [CR 601.2h] lets a player pay these costs "in any order"
 /// and says "Partial payments are not allowed."
 ///
@@ -61,14 +66,18 @@ pub(in crate::casting) fn ordered_parts<'a>(
     costs: Castings,
 ) -> impl Iterator<Item = &'static CostPart> + use<'a> {
     face.cost_parts(costs, t.keyed_grants())
-        .filter(|part| returns_to_hand(part))
+        .filter(|part| only_chooses(part))
+        .chain(
+            face.cost_parts(costs, t.keyed_grants())
+                .filter(|part| returns_to_hand(part)),
+        )
         .chain(
             face.cost_parts(costs, t.keyed_grants())
                 .filter(|part| moves_to_graveyard(part)),
         )
         .chain(
             face.cost_parts(costs, t.keyed_grants())
-                .filter(|part| !supplies_cost_objects(part)),
+                .filter(|part| !supplies_cost_objects(part) && !only_chooses(part)),
         )
 }
 
@@ -183,6 +192,12 @@ struct Payment<'a, L: Layout> {
 
 impl<L: Layout> Payment<'_, L> {
     fn can_finish(&self, s: &State<L>, parts: &[CostPartRef]) -> Result<bool, Full> {
+        if let Some((&CostPartRef(CostPart::Choose(objects)), tail)) = parts.split_first() {
+            return Ok(
+                super::choose::payable(s, self.t, self.player, self.spell, objects)
+                    && self.can_finish(s, tail)?,
+            );
+        }
         if let Some((&CostPartRef(part @ CostPart::Chosen(action, chosen)), tail)) =
             parts.split_first()
             && supplies_cost_objects(part)
@@ -271,7 +286,8 @@ impl<L: Layout> Payment<'_, L> {
                 CostPart::Life(n) if !life::can_pay(s, self.t, self.player, *n) => {
                     return Ok(false);
                 }
-                CostPart::Life(_) => {}
+                // A choice was made before the parts that share objects ([`ordered_parts`]).
+                CostPart::Life(_) | CostPart::Choose(_) => {}
                 CostPart::PayCounters(kind, _) => {
                     if !super::counter_parts_fit(s, self.t, self.player, *kind, || {
                         parts.iter().map(|part| part.0)
@@ -413,6 +429,9 @@ pub(crate) fn pay_with_all<L: Layout>(
     player: Seat,
     objects: Bitboard<L::Slot>,
 ) -> Result<(), Full> {
+    if action == CostAction::Choose {
+        return Ok(());
+    }
     if (action, chosen.zone) == (CostAction::Tap, Zone::Battlefield) {
         // Station's "Tap another untapped creature you control" (see CR 702.184a).
         let mut permanents = s.permanents_in(objects);

@@ -60,6 +60,23 @@ fn cost_parts(parts: Vec<Msg>) -> Msg {
     chain(parts, Msg::prompt_candidate_cost_and).unwrap_or_default()
 }
 
+/// The mana and the parts of an alternative cost: "{B}, pay 2 life", "exile a blue card".
+fn whole_cost(cost: ManaCost, parts: &[CostPart]) -> Msg {
+    let mut words = Vec::new();
+    if cost != ManaCost::NONE {
+        words.push(Msg::literal(mana_text(cost)));
+    }
+    words.extend(parts.iter().filter_map(|part| match part {
+        CostPart::Life(n) => Some(Msg::prompt_candidate_life(Arg::Number((*n).into()))),
+        // The card renderer's rules text for the payment: card text, which is data.
+        CostPart::PayCounters(kind, n) => Some(Msg::literal(vellum_card::render::counter_payment(
+            *kind, *n,
+        ))),
+        part => exile_text(part),
+    }));
+    cost_parts(words)
+}
+
 /// How a cast paying the options in `options` reads after "Cast <name>", so that the casts of
 /// one card tell apart, or None when it reads as a plain cast
 /// ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b): "If the spell has
@@ -83,7 +100,10 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                 CastingOption::Kicker { cost, .. } => Msg::prompt_candidate_with_kicker(mana(cost)),
                 CastingOption::Offspring(cost) => Msg::prompt_candidate_with_offspring(mana(cost)),
                 CastingOption::Dash(cost) => Msg::prompt_candidate_with_dash(mana(cost)),
-                CastingOption::Warp(cost) => Msg::prompt_candidate_with_warp(mana(cost)),
+                // "{B}, pay 2 life", as Timeline Culler's.
+                CastingOption::Warp { cost, parts } => {
+                    Msg::prompt_candidate_with_warp(whole_cost(cost, parts))
+                }
                 CastingOption::Miracle(cost) => Msg::prompt_candidate_with_miracle(mana(cost)),
                 CastingOption::Impending { cost, counters } => {
                     Msg::prompt_candidate_with_impending(Arg::Number(counters.into()), mana(cost))
@@ -101,22 +121,7 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
                     Msg::prompt_candidate_with_evoke(cost_parts(words))
                 }
                 CastingOption::Alternative { cost, parts, .. } => {
-                    let mut words = Vec::new();
-                    if cost != ManaCost::NONE {
-                        words.push(Msg::literal(mana(cost)));
-                    }
-                    words.extend(parts.iter().filter_map(|part| match part {
-                        CostPart::Life(n) => {
-                            Some(Msg::prompt_candidate_life(Arg::Number((*n).into())))
-                        }
-                        // The card renderer's rules text for the payment: card text, which is
-                        // data.
-                        CostPart::PayCounters(kind, n) => Some(Msg::literal(
-                            vellum_card::render::counter_payment(*kind, *n),
-                        )),
-                        part => exile_text(part),
-                    }));
-                    Msg::prompt_candidate_for(cost_parts(words))
+                    Msg::prompt_candidate_for(whole_cost(cost, parts))
                 }
                 // CR 702.138a: escape lets a player cast a card from their graveyard for its
                 // escape cost, whether printed or granted.
@@ -174,11 +179,13 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
     chain(parts, Msg::prompt_candidate_joined)
 }
 
-/// The casting `option` of `face` with its mana, the gift it promises, or with its whole cost where a flashback or kicker cost
-/// has parts that are not mana.
+/// The casting `option` of `face` with its mana, the gift it promises, or with its whole cost
+/// where a flashback, kicker or warp cost has parts that are not mana.
 pub(super) fn option_cost(option: CastingOption, face: &Face) -> CastingCost {
     let mana = match option {
-        CastingOption::Flashback { cost, parts } | CastingOption::Kicker { cost, parts, .. }
+        CastingOption::Flashback { cost, parts }
+        | CastingOption::Kicker { cost, parts, .. }
+        | CastingOption::Warp { cost, parts }
             if !parts.is_empty() =>
         {
             vellum_card::render::render_cost(&Cost::of(cost, parts))

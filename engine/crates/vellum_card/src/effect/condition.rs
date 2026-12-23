@@ -28,6 +28,15 @@ pub enum Condition {
     ///
     /// [CR 702.33d]: https://yawgatog.com/resources/magic-rules/#R70233d
     Paid(CastingKind),
+    /// "If that creature was cast for its warp cost": there is such an object, and each one's
+    /// own spell was cast with this kind of cost, whoever cast it. It reads of any permanent
+    /// what [`Condition::Paid`] reads of the ability's own source. A permanent that was not cast,
+    /// as a token or a copy of a permanent, paid nothing ([CR 707.2]): "Other effects
+    /// (including type-changing and text-changing effects), status, counters, and stickers are
+    /// not copied." Full Bore says it of its target.
+    ///
+    /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
+    WasCastWith(Objects, CastingKind),
     /// One amount against another: "if you control three or more artifacts", "if it has a
     /// time counter on it".
     Compare(Amount, Comparison, Amount),
@@ -345,6 +354,7 @@ impl Condition {
             }
             Condition::EnteredThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
+            | Condition::WasCastWith(objects, _)
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
@@ -406,6 +416,7 @@ impl Condition {
             Condition::Is(objects, _)
             | Condition::EnteredThisTurn(objects)
             | Condition::FirstCountersThisTurn(objects)
+            | Condition::WasCastWith(objects, _)
             | Condition::Token(objects)
             | Condition::OnBattlefield(objects)
             | Condition::Cast(objects)
@@ -455,6 +466,7 @@ impl Condition {
                     conditions.iter().any(|condition| condition.any(test))
                 }
                 Condition::Did
+                | Condition::WasCastWith(..)
                 | Condition::Paid(_)
                 | Condition::SpentMana(_)
                 | Condition::AbilityNotUsedThisTurn

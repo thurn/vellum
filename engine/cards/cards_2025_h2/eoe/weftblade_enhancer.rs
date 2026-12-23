@@ -16,5 +16,5 @@ pub static CARD: CardDef =
             when_enters(&add_counters(target(), CounterKind::PlusOne, 1))
                 .target(&TargetSpec::up_to(2, TargetKind::Permanent, creature())),
         ])
-        .casting(&[CastingOption::Warp(mana("{2}{W}"))])
+        .casting(&[CastingOption::warp(mana("{2}{W}"))])
         .card();

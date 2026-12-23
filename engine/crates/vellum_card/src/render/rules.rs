@@ -334,6 +334,7 @@ impl Ctx {
                 keyword,
                 cost,
             } => return self.keyed_cost(spells, &who, keyword, cost),
+            Governed::GrantWarp { cards, cost } => return self.hand_has_warp(cards, cost),
             Governed::SpendAsAnyColor(filter) => {
                 let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
                 return format!(
@@ -373,6 +374,7 @@ impl Ctx {
     /// A combat requirement, restriction or cost to attack, said of the creatures it is about
     /// or, of a cost to attack, of the players `who` it protects: "All creatures able to block
     /// this creature do so.", "No more than one creature can attack each combat."
+    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per rule.
     fn combat_rule(&mut self, what: Governed, who: &str) -> String {
         match what {
             Governed::MustBlock(objects) => {
@@ -453,6 +455,7 @@ impl Ctx {
             | Governed::SpellCosts { .. }
             | Governed::AbilityCosts(_)
             | Governed::AlternativeCost { .. }
+            | Governed::GrantWarp { .. }
             | Governed::KeyedCost { .. }
             | Governed::Player(_)
             | Governed::MaximumHandSize(_)
