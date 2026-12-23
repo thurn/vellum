@@ -637,49 +637,16 @@ fn deal_keeping<L: Layout>(
         let Some(to) = a.to else { return Ok(()) };
         let game = &mut Game::new(s, t, sink);
         let was = shields && matches!(to, Recipient::Permanent(r) if shielded.contains(r.slot));
-        let (amount, to, now, lifelink) = match (
-            L::Multiplicity::SUPPORTED && a.source_mult.get() > 1,
+        let (amount, to, now, lifelink) = damage::dealt_in_combat(
+            game,
+            a.source,
+            to,
+            a.amount,
+            a.source_mult.get(),
             keeps_lifelink,
-        ) {
-            (true, false) => damage::dealt_stacked::<L, true>(
-                game,
-                a.source,
-                to,
-                a.amount,
-                a.source_mult.get(),
-                true,
-                was,
-                prevented.as_mut(),
-            )?,
-            (true, true) => damage::dealt_stacked::<L, false>(
-                game,
-                a.source,
-                to,
-                a.amount,
-                a.source_mult.get(),
-                true,
-                was,
-                prevented.as_mut(),
-            )?,
-            (false, false) => damage::dealt_gaining::<L, true>(
-                game,
-                a.source,
-                to,
-                a.amount,
-                true,
-                was,
-                prevented.as_mut(),
-            )?,
-            (false, true) => damage::dealt_gaining::<L, false>(
-                game,
-                a.source,
-                to,
-                a.amount,
-                true,
-                was,
-                prevented.as_mut(),
-            )?,
-        };
+            was,
+            prevented.as_mut(),
+        )?;
         if shields
             && now
             && let Recipient::Permanent(r) = to

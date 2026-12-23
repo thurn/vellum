@@ -724,7 +724,7 @@
       "Iron Spider, Stark Upgrade: {T} : put a +1/+1 counter on each {+creature+} artifact [-creature and/or-] {+or+} Vehicle you control ."
     ]
   },
-  "Miles Morales": {
+  "Miles Morales // Ultimate Spider-Man": {
     "reason": "wording",
     "note": "The renderer leaves out \"each of\" before the targeted creatures, names the source again where Oracle says \"he\", and joins the two kinds of permanent with \"or\" where Oracle says \"each Spider and legendary creature\". Each permanent of either kind is doubled once either way.",
     "diff": [

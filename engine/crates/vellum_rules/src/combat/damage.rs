@@ -33,8 +33,10 @@ use crate::table::{Capability, GameTable};
 use crate::{continuous, continuous::rule_change, interpret::choices, replacement};
 
 pub(crate) mod excess;
+mod in_combat;
 mod one_gain;
 
+pub(crate) use in_combat::dealt_in_combat;
 pub(crate) use one_gain::OneGain;
 
 /// Deals `amount` damage from `source` to a player or a permanent, combat damage with
