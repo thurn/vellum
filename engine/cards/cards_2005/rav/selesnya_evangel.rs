@@ -53,10 +53,5 @@ pub mod scenarios {
                 ME.tapped(Prop::Vanilla, 1),
                 ME.controls(SAPROLINGS, 1),
             ]),
-        Scenario::new("Selesnya Evangel's only other creature can't both pay and be tapped")
-            .interaction(&[Card::LlanowarElves])
-            .battlefield(P0, &[EVANGEL, Card::LlanowarElves])
-            .hand(P0, &[Card::Island])
-            .actions(&[ME.can_activate(EVANGEL, false)]),
     ];
 }

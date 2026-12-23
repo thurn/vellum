@@ -320,41 +320,41 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     });
     now.funds(s, t).is_some_and(|funds| {
         let pays = |spent: Bitboard<L::Slot>| {
-        let payment = checks_remaining_costs.then(|| {
-            ActivationPayment::new(
-                s.object_ref(slot),
-                player,
-                spent,
-                a,
-                s.ability_words(slot, ability),
-            )
-        });
-        if let Some((_, action, chosen, most)) = substitute {
-            let words = s.ability_words(slot, ability);
-            let objects = parts::candidates_through(s, t, player, slot, action, chosen, words);
-            let cost = cost
-                .map_generic(L::Mana::from)
-                .try_map_symbols()
-                .expect("printed symbols fit");
-            let Some(payment) = payment else {
-                return parts::payable_with_substitutes(
-                    s, t, funds, cost, most, objects, spent, paying,
-                );
-            };
-            parts::after_free_substitutes(s, t, funds, cost, most, objects, spent, paying)
-                .map_or(true, |cost| payment.payable_with_funds(s, t, funds, cost))
-        } else if let Some(payment) = payment {
-            payment.payable_with_funds(
-                s,
-                t,
-                funds,
-                cost.map_generic(L::Mana::from)
+            let payment = checks_remaining_costs.then(|| {
+                ActivationPayment::new(
+                    s.object_ref(slot),
+                    player,
+                    spent,
+                    a,
+                    s.ability_words(slot, ability),
+                )
+            });
+            if let Some((_, action, chosen, most)) = substitute {
+                let words = s.ability_words(slot, ability);
+                let objects = parts::candidates_through(s, t, player, slot, action, chosen, words);
+                let cost = cost
+                    .map_generic(L::Mana::from)
                     .try_map_symbols()
-                    .expect("printed symbols fit"),
-            )
-        } else {
-            funds.pays_for(s, t, cost, spent, paying)
-        }
+                    .expect("printed symbols fit");
+                let Some(payment) = payment else {
+                    return parts::payable_with_substitutes(
+                        s, t, funds, cost, most, objects, spent, paying,
+                    );
+                };
+                parts::after_free_substitutes(s, t, funds, cost, most, objects, spent, paying)
+                    .map_or(true, |cost| payment.payable_with_funds(s, t, funds, cost))
+            } else if let Some(payment) = payment {
+                payment.payable_with_funds(
+                    s,
+                    t,
+                    funds,
+                    cost.map_generic(L::Mana::from)
+                        .try_map_symbols()
+                        .expect("printed symbols fit"),
+                )
+            } else {
+                funds.pays_for(s, t, cost, spent, paying)
+            }
         };
         // A permanent the cost taps cannot also have tapped for its mana.
         match tapped.flatten() {
