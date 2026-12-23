@@ -368,7 +368,9 @@ impl Badges {
                 // A creature card whose power and toughness its ability defines (the protocol
                 // tells them outside the battlefield only then) wears the plaque with the
                 // numbers it has now, not the `*` its face prints.
-                None => self.write_plaque((object, face), corner, (card, on), &mut left, builder),
+                None => {
+                    self.write_plaque((object, face), corner, (card, on), &mut left, builder);
+                }
             }
             if object.zone == ZoneName::Stack && copies > 1 {
                 self.write_copies_badge(copies, corner, (card, on), &mut left, builder);
@@ -393,8 +395,9 @@ impl Badges {
             return None;
         }
         // Copies beneath the top card peek out of the pile but share its plaque.
+        let mut room = corner.x;
         if copies > 0 {
-            self.write_plaque((object, face), corner, (card, on), &mut left, builder);
+            room = self.write_plaque((object, face), corner, (card, on), &mut left, builder);
         }
         if copies > 1 {
             self.write_copies_badge(copies, corner, (card, on), &mut left, builder);
@@ -419,21 +422,19 @@ impl Badges {
         }
         // A copy's label on the foot, at its left.
         let x = -corner.x + self.tuning().counter.left * self.em();
-        let mut x = x;
+        let mut foot = tags::Foot::new(x, room);
         if copies > 0
             && let Some(count) = object.devotion
         {
-            x += self.write_devotion(count, corner, (card, on), &mut left, builder);
+            foot.x += self.write_devotion(count, corner, (card, on), &mut left, builder);
         }
         if let Some(line) = self.tags.copy(object).filter(|_| on.show_copy_label) {
-            x += self.copy_label(line, x, (card, on), builder)
-                + self.tuning().copy.padding_x * self.em();
+            self.foot_label(line, &mut foot, (card, on), builder);
         }
         // Renowned, paired, suspected and harnessed permanents wear their status in the copy
         // label's style, beside it.
         for line in self.tags.statuses(object) {
-            x += self.copy_label(line, x, (card, on), builder)
-                + self.tuning().copy.padding_x * self.em();
+            self.foot_label(line, &mut foot, (card, on), builder);
         }
         self.write_discs(object, copies, corner, (card, on), &mut left, builder);
         if let Some(chapters) = object.saga_chapters {

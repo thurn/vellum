@@ -49,7 +49,8 @@ impl Badges {
     }
 
     /// Draws the plaque of `object`, its power and toughness, its loyalty or its defense, at
-    /// the foot of a card's right edge, if it has one.
+    /// the foot of a card's right edge, if it has one. Returns where the room for labels at the
+    /// foot ends: the plaque's left edge, or the face's right one with no plaque there.
     pub(super) fn write_plaque(
         &self,
         (object, face): (&ObjectView, Option<&ListedFace>),
@@ -57,9 +58,9 @@ impl Badges {
         (card, on): (Affine3A, &On),
         left: &mut usize,
         builder: &mut FrameBuilder,
-    ) {
+    ) -> f32 {
         let Some((label, fill)) = plaque(object, face) else {
-            return;
+            return corner.x;
         };
         let em = self.em();
         let plaque = self.tuning().plaque;
@@ -96,5 +97,10 @@ impl Badges {
             numerals,
         };
         let _ = self.badge(&plate, (None, &label), (card, on), left, builder);
+        if landscape {
+            corner.x
+        } else {
+            at.x - width / 2.0
+        }
     }
 }

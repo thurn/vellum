@@ -242,7 +242,65 @@ impl Tags {
     }
 }
 
+/// Where the next label at a card's foot goes, in millimetres from the face's middle.
+pub(super) struct Foot {
+    /// Where a row of labels starts.
+    start: f32,
+    /// The next label's left edge.
+    pub x: f32,
+    /// Where the room at the foot ends, at the plaque.
+    end: f32,
+    /// How many rows above the foot the next label is.
+    row: u8,
+}
+
+impl Foot {
+    pub fn new(start: f32, end: f32) -> Foot {
+        Foot {
+            start,
+            x: start,
+            end,
+            row: 0,
+        }
+    }
+
+    /// The left edge and row of a label `width` wide, `gap` before the one after it. One that
+    /// would run into the plaque, or past the card's edge at `edge` above it, starts a row above.
+    fn next(&mut self, width: f32, gap: f32, edge: f32) -> (f32, u8) {
+        let end = if self.row == 0 { self.end } else { edge };
+        if self.x + width > end && (self.row == 0 || self.x > self.start) {
+            self.x = self.start;
+            self.row += 1;
+        }
+        let x = self.x;
+        self.x += width + gap;
+        (x, self.row)
+    }
+}
+
 impl Badges {
+    /// Writes the label `line` of a copy or a status onto `card` at `foot`, in a row above the
+    /// plaque when the foot has no room left for it.
+    pub(super) fn foot_label(
+        &self,
+        line: &Line,
+        foot: &mut Foot,
+        (card, on): (Affine3A, &On),
+        builder: &mut FrameBuilder,
+    ) {
+        let gap = self.tuning().copy.padding_x * self.em();
+        let size = self.copy_size(line);
+        let (x, row) = foot.next(size.x, gap, -foot.start);
+        if row == 0 {
+            let _ = self.copy_label(line, x, (card, on), builder);
+            return;
+        }
+        let plaque = self.tuning().plaque;
+        let above = -self.sizes().card.height / 2.0 + (plaque.bottom + plaque.height) * self.em();
+        let middle = above + gap + size.y / 2.0 + f32::from(row - 1) * (size.y + gap);
+        let _ = self.copy_label_at(line, Vec2::new(x, middle), (card, on), builder);
+    }
+
     /// Writes a copy's label, `line`, onto `card` with its left edge `x` millimetres from the
     /// face's middle, on the card's foot, if the frame has room for its
     /// records. Returns how wide it is, or zero when it was left out.
@@ -493,6 +551,17 @@ mod tests {
         battle.types = vec![vellum_protocol::protocol::CardType::Battle];
         battle.designations = vec![DesignationView::Protector { side: protector }];
         battle
+    }
+
+    #[test]
+    fn a_label_with_no_room_beside_the_plaque_goes_above_it() {
+        let mut foot = Foot::new(-10.0, 0.0);
+        let mut place = |width| foot.next(width, 1.0, 10.0);
+        assert_eq!(place(4.0), (-10.0, 0));
+        assert_eq!(place(5.0), (-5.0, 0));
+        assert_eq!(place(8.0), (-10.0, 1));
+        assert_eq!(place(11.0), (-1.0, 1));
+        assert_eq!(place(3.0), (-10.0, 2));
     }
 
     #[test]

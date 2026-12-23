@@ -756,6 +756,11 @@
       "at": "end",
       "shows": "Pressing Slickshot Show-Off in hand opens “Choose One”, with the ordinary cast next to the “Plot” option for {1}{R}."
     },
+    "Suspected and harnessed permanents": {
+      "recording": "the-soul-stone/returns-a-creature-in-the-upkeep-after-it-is-harnessed",
+      "at": "end",
+      "shows": "card \"The Soul Stone\" battlefield.yours.lands"
+    },
     "Suspended cards and time counters": {
       "recording": "living-end/swaps-the-creatures-of-both-graveyards-and-battlefields-0",
       "at": "end",
