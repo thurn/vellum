@@ -10,9 +10,8 @@ use crate::characteristics::Keywords;
 use crate::continuous::{
     Added, Duration, Governed, ManaChange, Modification, PlayerRules, RuleChange, Tapped, When,
 };
-use crate::effect::{Amount, CastFace, CastTerms, Comparison, Effect, Objects, Players};
+use crate::effect::{Amount, CastFace, CastTerms, Effect, Objects, Players};
 use crate::filter::Filter;
-use crate::filter::{Stat, StatValue};
 use crate::ids::Zone;
 
 /// What a choice from exile takes when restricted by owner and counter.
@@ -28,45 +27,6 @@ const PAY_LIFE_FOR_MANA: &str = "if you cast a spell this way, pay life equal to
      rather than pay its mana cost";
 
 impl Ctx {
-    /// "Until end of turn, you may play the card you own exiled this way and each other card
-    /// exiled this way with lesser mana value than it without paying their mana costs."
-    pub(super) fn play_those_under_yours(
-        &mut self,
-        player: Players,
-        cards: Objects,
-        duration: Duration,
-        terms: CastTerms,
-    ) -> Option<Vec<String>> {
-        let Objects::Matching(
-            &Objects::Those,
-            Filter::AnyOf(
-                &[
-                    Filter::Owned(&Players::You),
-                    Filter::Stat {
-                        stat: Stat::ManaValue,
-                        cmp: Comparison::LessThan,
-                        value: StatValue::Amount(&Amount::ManaValue(yours)),
-                    },
-                ],
-            ),
-        ) = cards
-        else {
-            return None;
-        };
-        if player != Players::You
-            || duration != Duration::EndOfTurn
-            || terms != CastTerms::PLAIN.played().free()
-            || yours != Objects::Matching(&Objects::Those, Filter::Owned(&Players::You))
-        {
-            return None;
-        }
-        Some(vec![
-            "until end of turn, you may play the card you own exiled this way and each other \
-             card exiled this way with lesser mana value than it without paying their mana costs"
-                .to_owned(),
-        ])
-    }
-
     /// Wording for choosing an opponent-owned card with a counter and then playing it.
     pub(super) fn choose_exiled_to_play(effects: &[Effect]) -> Option<Vec<String>> {
         if let [

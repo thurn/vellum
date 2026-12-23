@@ -4,9 +4,50 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::number;
-use crate::effect::{Amount, Condition, Effect, Players, Taken};
+use crate::continuous::Duration;
+use crate::effect::{Amount, CastTerms, Comparison, Condition, Effect, Objects, Players, Taken};
+use crate::filter::{Filter, Stat, StatValue};
 
 impl Ctx {
+    /// "Until end of turn, you may play the card you own exiled this way and each other card
+    /// exiled this way with lesser mana value than it without paying their mana costs."
+    pub(super) fn play_those_under_yours(
+        &mut self,
+        player: Players,
+        cards: Objects,
+        duration: Duration,
+        terms: CastTerms,
+    ) -> Option<Vec<String>> {
+        let Objects::Matching(
+            &Objects::Those,
+            Filter::AnyOf(
+                &[
+                    Filter::Owned(&Players::You),
+                    Filter::Stat {
+                        stat: Stat::ManaValue,
+                        cmp: Comparison::LessThan,
+                        value: StatValue::Amount(&Amount::ManaValue(yours)),
+                    },
+                ],
+            ),
+        ) = cards
+        else {
+            return None;
+        };
+        if player != Players::You
+            || duration != Duration::EndOfTurn
+            || terms != CastTerms::PLAIN.played().free()
+            || yours != Objects::Matching(&Objects::Those, Filter::Owned(&Players::You))
+        {
+            return None;
+        }
+        Some(vec![
+            "until end of turn, you may play the card you own exiled this way and each other \
+             card exiled this way with lesser mana value than it without paying their mana costs"
+                .to_owned(),
+        ])
+    }
+
     /// "Look at the top card of your library. If it's an artifact or creature card, you may
     /// reveal it and put it into your hand. If you put a card into your hand this way, ..."
     pub(super) fn look_and_take(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
