@@ -2153,5 +2153,17 @@
     "card": "Sorceress's Schemes",
     "scenario": "Sorceress's Schemes returns an exiled card with flashback you own",
     "gap": "XMage's test player does not take an exiled card from the target queue for this target, so the exporter's addTarget is left unused."
+  },
+  {
+    "oracle": "forge",
+    "card": "Valley Rally",
+    "scenario": "generated 12: cast with options 1 from hand with exclusive partners",
+    "gap": "With the gift promised on this board, the Forge harness ends the game before the first step and never uses the answer that names the creature to gain first strike. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Valley Rally",
+    "scenario": "generated 16: cast with options 1 and on to the next upkeep from hand with exclusive partners",
+    "gap": "With the gift promised on this board, the Forge harness ends the game before the first step and never uses the answer that names the creature to gain first strike. XMage plays the scenario."
   }
 ]
