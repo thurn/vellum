@@ -175,11 +175,13 @@ impl Ctx {
         let additional = self
             .trigger
             .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Step(TurnStep::Draw)));
-        // "Whenever an opponent draws their second card each turn, you draw two cards."
-        self.state_you |= self.trigger.is_some_and(|trigger| {
-            matches!(trigger.event, TriggerEvent::Draws(_))
-                && trigger.whose == Players::EachOpponent
-        });
+        // "Whenever an opponent draws their second card each turn, you draw two cards." After
+        // "if you do", which has said who acts, it is "draw a card" again (Mind's Eye).
+        self.state_you |= !self.after_if_you_do
+            && self.trigger.is_some_and(|trigger| {
+                matches!(trigger.event, TriggerEvent::Draws(_))
+                    && trigger.whose == Players::EachOpponent
+            });
         if !additional {
             return self.cards(player, ("draw", "draws"), count);
         }
@@ -273,7 +275,9 @@ impl Ctx {
         let saved_it = self.this_is_it;
         self.this_is_it |= names_this;
         let saved_target = named_target.map(|target| self.named_condition_target.replace(target));
+        let saved_do = std::mem::replace(&mut self.after_if_you_do, did);
         let mut clauses = self.effect(then);
+        self.after_if_you_do = saved_do;
         if let Some(saved_target) = saved_target {
             self.named_condition_target = saved_target;
         }

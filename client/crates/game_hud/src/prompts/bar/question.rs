@@ -103,7 +103,7 @@ pub(super) fn scale_short_dock(dock: Element, profile: Profile) -> Element {
     scale_short_dock_above(dock, profile, 0.0)
 }
 
-/// `scale_short_dock` for a dock of `rows` stacked rows, which stands above the viewer's back
+/// `scale_short_dock` for a dock of `buttons` stacked buttons, under a title if `titled`, which stands above the viewer's back
 /// row of permanents where its corner place would cover them. On a short window the five
 /// buttons of a payment with many ways to pay reached up over that row, and a permanent under
 /// them had no area left to press. The row's edges come from the table's camera, so the dock
@@ -112,7 +112,7 @@ pub(super) fn scale_short_dock(dock: Element, profile: Profile) -> Element {
 pub(super) fn scale_short_dock_clear(
     mut dock: Element,
     profile: Profile,
-    rows: usize,
+    (buttons, titled): (usize, bool),
     input: &HudIn,
 ) -> Element {
     let Some(slot) = profile.slot(SlotName::PromptBar) else {
@@ -121,8 +121,16 @@ pub(super) fn scale_short_dock_clear(
     let window = profile.window();
     let scale = (window.size.height / size::SHORT_WINDOW_HEIGHT).min(1.0);
     let bounds = slot.rect;
-    // The dock's box as the corner place gives it, estimated from its row count.
-    let height = rows as f32 * (size::BUTTON_HEIGHT + space::S) * scale;
+    // The dock's box as the corner place gives it, estimated from its row count. A title of one
+    // line takes a button's height at the standard font scale, and more when text is enlarged.
+    let rows = buttons + usize::from(titled);
+    let taller_title = if titled {
+        let line = type_style::TITLE.size * type_style::TITLE.line_height;
+        line * (input.font_scale - 1.0).max(0.0)
+    } else {
+        0.0
+    };
+    let height = (rows as f32 * (size::BUTTON_HEIGHT + space::S) + taller_title) * scale;
     let foot = if scale < 1.0 {
         let t = ((size::SHORT_WINDOW_HEIGHT - window.size.height)
             / (size::SHORT_WINDOW_HEIGHT - size::MIN_WINDOW_HEIGHT))

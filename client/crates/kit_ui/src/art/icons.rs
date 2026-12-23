@@ -560,14 +560,6 @@ const WIDGETS: [Artwork; 72] = [
             },
         ],
     },
-    // Two curling lines of wind, the corner badge of an airbent card (`table::badges`).
-    mark(
-        AIRBEND,
-        &[stroked(
-            "M1.2 7 H10.6 A2.9 2.9 0 1 0 7.7 4.1 A1.35 1.35 0 0 0 10.2 4.8 M3.4 10 H12.2 A2.3 2.3 0 1 1 9.9 12.3 A1.05 1.05 0 0 1 11.8 11.8",
-            1.6,
-        )],
-    ),
     // A horizontal rift star corner badge (`table::badges`).
     mark(
         WARP,
@@ -795,5 +787,13 @@ const WIDGETS: [Artwork; 72] = [
                 0.9,
             ),
         ],
+    ),
+    // Two curling lines of wind, the corner badge of an airbent card (`table::badges`).
+    mark(
+        AIRBEND,
+        &[stroked(
+            "M1.2 7 H10.6 A2.9 2.9 0 1 0 7.7 4.1 A1.35 1.35 0 0 0 10.2 4.8 M3.4 10 H12.2 A2.3 2.3 0 1 1 9.9 12.3 A1.05 1.05 0 0 1 11.8 11.8",
+            1.6,
+        )],
     ),
 ];

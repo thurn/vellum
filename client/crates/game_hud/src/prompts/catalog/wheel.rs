@@ -63,6 +63,17 @@ pub(super) fn view(mana: &ManaSelection, decline: Option<&PromptButton>, input: 
     if let Some(remaining) = mana.remaining {
         panel.children.push(progress(&mana.picked, remaining));
     }
+    // The row of picked mana makes the panel taller, and in a small window its top then reaches
+    // the stack's front card. The panel moves down to stand below the card.
+    let drop = mana
+        .remaining
+        .and(crate::prompts::bar::front_of_stack(input))
+        .zip(ring.style.height)
+        .filter(|(card, _)| card.x < slot.right() && slot.x < card.right())
+        .map_or(0.0, |(card, ring)| {
+            let height = ring + space::S + size::MANA_WHEEL_PROGRESS;
+            (card.bottom() + space::S - (slot.centre().y - height / 2.0)).max(0.0)
+        });
     panel.children.push(ring);
     if let Some(decline) = decline {
         panel.children.push(
@@ -79,7 +90,7 @@ pub(super) fn view(mana: &ManaSelection, decline: Option<&PromptButton>, input: 
         .filter(|pool| pool.y > slot.y && pool.x < slot.right() && slot.x < pool.right())
         .map_or(0.0, |pool| (slot.bottom() + space::S - pool.y).max(0.0));
     panel.anchor = Some(Anchor::Point(
-        slot.centre() - Vec2::new(0.0, lift),
+        slot.centre() + Vec2::new(0.0, drop - lift),
         Vec2::splat(0.5),
     ));
     panel.layer_depth = LayerDepth::AboveCards;

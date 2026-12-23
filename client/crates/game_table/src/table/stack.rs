@@ -427,6 +427,20 @@ impl Layout {
         let (cascade, region, _) = anchored(data, camera, self.target);
         Some(to_screen_bounds(camera, cascade.reservation(region)))
     }
+
+    /// The box of the stack's front item at its full size, from top left to bottom right in
+    /// logical points, where the stack is anchored to the window. The items beneath it may reach
+    /// further left, within `stack_reservation`.
+    #[must_use]
+    pub fn stack_front(&self, camera: &Camera) -> Option<(Vec2, Vec2)> {
+        let StackPlacement::Anchored(data) = &self.stack else {
+            return None;
+        };
+        let (_, region, _) = anchored(data, camera, self.target);
+        let half = Vec2::X * region.size.x / 2.0;
+        let top = region.foot + Vec2::Y * region.size.y;
+        Some(to_screen_bounds(camera, (region.foot - half, top + half)))
+    }
 }
 
 fn to_screen_bounds(camera: &Camera, (low, high): (Vec2, Vec2)) -> (Vec2, Vec2) {

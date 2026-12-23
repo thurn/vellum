@@ -206,6 +206,8 @@ struct Ctx {
     other_subject: bool,
     /// Whether the next player clause names "you" as its subject ([`Ctx::clause`]).
     state_you: bool,
+    /// Whether the instruction being written follows "if you do", which already names "you".
+    after_if_you_do: bool,
     /// Whether the ability being written works only in a graveyard, so that "this card" is
     /// in its owner's graveyard.
     in_graveyard: bool,
@@ -327,6 +329,7 @@ impl Ctx {
             exiled_this_way: None,
             other_subject: false,
             state_you: false,
+            after_if_you_do: false,
             in_graveyard: false,
             words: Words::NONE,
             x: None,

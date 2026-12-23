@@ -19,6 +19,7 @@ use vellum_protocol::prompt::ButtonId;
 use super::feature::{Command, Details, Inputs, ViewKey};
 
 pub use graveyards::ZONE_TABS;
+pub(super) use heading::front_of_stack;
 pub use kit_ui::widgets::{captioned, captioned_dock, dock_sized};
 pub use proposal::modal as shortcut_modal;
 pub use title::title;
