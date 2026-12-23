@@ -258,6 +258,26 @@ fn on_table(
     (clear_life_orb(bounds, words, slots, scene), None)
 }
 
+/// The room the stacked buttons take at the right end of the strip whose foot is at `over`: a
+/// button's least width, or as much as they were laid out with where a longer label, such as
+/// "Cast Lightning Bolt", makes them wider and they stand on the pill's line. The least width
+/// where the wider room would leave the pill too narrow for the longest word of `asks`.
+fn stacked_width(asks: &str, over: f32, slots: &PromptSlots) -> f32 {
+    let metrics = &slots.metrics;
+    let line = metrics.pill_text * type_style::TITLE.line_height + metrics.pill_padding;
+    let most = slots.asked.width
+        - metrics.gap
+        - 2.0 * metrics.pill_padding
+        - slots.word_width(asks).max(metrics.button_min_width);
+    (slots.scene.and_then(PlacementScene::prompt_stack))
+        .filter(|stack| stack.y < over && stack.bottom() > over - line)
+        .map(|stack| slots.asked.right() - stack.x)
+        .filter(|&taken| taken <= most)
+        .map_or(metrics.button_min_width, |taken| {
+            taken.max(metrics.button_min_width)
+        })
+}
+
 /// The left and right edges available to the pill at `place` before checking `split_gap`.
 fn pill_span(asks: &str, place: PillPlace, slots: &PromptSlots<'_>) -> (f32, f32) {
     let room = |taken: f32| {
@@ -270,7 +290,7 @@ fn pill_span(asks: &str, place: PillPlace, slots: &PromptSlots<'_>) -> (f32, f32
     let (left, right) = match place {
         PillPlace::Middle => (0.0, 0.0),
         PillPlace::Beside { left, right } => (room(left), room(right)),
-        PillPlace::Over(_) => (0.0, room(slots.metrics.button_min_width)),
+        PillPlace::Over(over) => (0.0, room(stacked_width(asks, over, slots))),
     };
     let area = if matches!(place, PillPlace::Over(_)) {
         slots.asked

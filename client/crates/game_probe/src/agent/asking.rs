@@ -26,15 +26,26 @@ fn is_question(frame: &Frame, index: u32) -> bool {
         })
 }
 
+/// Whether element `index` is one of the buttons that change a recipient's share of a division,
+/// which stand in a region named after the share.
+fn changes_share(frame: &Frame, index: u32) -> bool {
+    seen::in_or_under(frame, index, |parent| {
+        let name = frame.name(parent.name);
+        parent.role == Role::Region && (name.starts_with("share ") || name == "player share")
+    })
+}
+
 /// Asking control: no control is drawn over a line of what a prompt asks, as the phone's phase
 /// button stood over the end of a question as wide as the screen. "Text overlaps nothing"
 /// allows a control over a line of text, because a button may stand over a notice that fades,
 /// but a question stays until it is answered and must be readable all that time. A line under a
-/// panel that holds the control, such as an open menu, is not judged.
+/// panel that holds the control, such as an open menu, is not judged. Nor are the buttons that
+/// change a share of a division (`prompts::divide`): beside a small card with no clear place they
+/// stand over the question's edge, because without them the prompt could not be answered.
 #[must_use]
 pub fn asking_control(frame: &Frame, context: &Context) -> Vec<Fault> {
     let controls: Vec<(u32, Rect)> = seen::flat_controls(frame)
-        .filter(|&index| seen::opaque(frame, context, index))
+        .filter(|&index| seen::opaque(frame, context, index) && !changes_share(frame, index))
         .filter_map(|index| {
             let rect = visible_bounds(&frame.resolved[index as usize])?;
             Some((index, seen::shrunk(rect)?))
