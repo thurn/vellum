@@ -114,6 +114,8 @@ ProducedReader = Callable[[Node, Build, str], str]
 # A card-level field's value: the abilities it adds and the Oracle text of each.
 CardFieldReader = Callable[[object, Build], list[tuple[str, Ability]]]
 # A face's whole `triggers` list: the indexes consumed and their abilities, or None.
+# The ability's build and how many permanents are sacrificed: who sacrifices them.
+SacrificerReader = Callable[[Build, int], str]
 TriggerList = Callable[[list[Node], Build], tuple[set[int], list[Ability]] | None]
 
 
@@ -220,6 +222,10 @@ GRANTED_KEYWORDS: Registry[Callable[[object, Build], str]] = Registry(
 )
 GATES: Registry[Modifier] = Registry("condition", "gate", bridge_only=True)
 TRIGGER_LISTS: Ordered[TriggerList] = Ordered("triggers", bridge_only=True)
+# The `controller` of a `Sacrifice` filter: the `Players` expression of who sacrifices.
+SACRIFICERS: Registry[SacrificerReader] = Registry(
+    "controller", "effect:Sacrifice.controller", bridge_only=True
+)
 
 
 class Listed(Protocol):
@@ -255,4 +261,5 @@ ALL: dict[str, Listed] = {
     "GRANTED_KEYWORDS": GRANTED_KEYWORDS,
     "GATES": GATES,
     "TRIGGER_LISTS": TRIGGER_LISTS,
+    "SACRIFICERS": SACRIFICERS,
 }

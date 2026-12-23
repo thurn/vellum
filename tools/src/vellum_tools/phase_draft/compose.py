@@ -13,6 +13,7 @@ from .build import Ability, Build
 from .costs import cost, restrictions
 from .effects import effect
 from .node import COLORS, Json, Node, Unsupported, fixed, items, node_kind, tag
+from .chains import without_if_you_do
 from .registry import (
     EFFECTS,
     FOLDS,
@@ -308,7 +309,11 @@ def ability(
             drafted = follow(follows, original, drafted, build, outer)
         named_targets(drafted, description)
         return drafted
-    folded = fold(body, duration, child, build) if not parent else None
+    # A search is several Phase nodes, so it is folded after "If you do" too.
+    searches = follows == "IfYouDo" and body.fields.get("type") == "SearchLibrary"
+    if searches:
+        child = without_if_you_do(child)
+    folded = fold(body, duration, child, build) if not parent or searches else None
     if optional_targeting and folded is not None:
         raise Unsupported("ability.optional_targeting on a folded chain")
     targets_before = len(build.targets)

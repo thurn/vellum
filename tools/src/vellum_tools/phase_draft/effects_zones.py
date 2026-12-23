@@ -13,7 +13,14 @@ from .amounts import amount
 from .build import Build, Target
 from .effects import affected, targeted
 from .node import Node, Unsupported, fixed, items, node_kind, number
-from .registry import DURATIONS, EFFECTS, PERMISSION_DURATIONS, Reader, duration_key
+from .registry import (
+    DURATIONS,
+    EFFECTS,
+    PERMISSION_DURATIONS,
+    SACRIFICERS,
+    Reader,
+    duration_key,
+)
 from .targets import STACK, filter_of, target, typed_filters
 
 # The "this Equipment" an attach effect moves is not a field of the Phase node, so the
@@ -127,12 +134,18 @@ def sacrifice(code: Node, build: Build) -> str:
         raise Unsupported(
             "target.properties: unsupported on Sacrifice", "effect:Sacrifice.properties"
         )
-    if chosen.take("controller") is not None:
+    controller = chosen.take("controller")
+    if controller is not None and scope.all_players:
         raise Unsupported(
-            "target.controller: unsupported on Sacrifice", "effect:Sacrifice.controller"
+            "target.controller: unsupported with player_scope on Sacrifice",
+            "effect:Sacrifice.controller",
         )
-    players = "each_player()" if scope.all_players else "you()"
-    return f"sacrifice_chosen({players}, {filter_of(chosen, build)}, {count})"
+    filter_ = filter_of(chosen, build)
+    if controller is not None:
+        players = SACRIFICERS.reader(controller)(build, count)
+    else:
+        players = "each_player()" if scope.all_players else "you()"
+    return f"sacrifice_chosen({players}, {filter_}, {count})"
 
 
 HAND_CHOICE: re.Pattern[str] = re.compile(

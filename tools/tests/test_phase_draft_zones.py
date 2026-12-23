@@ -7,9 +7,10 @@ from typing import Any, cast
 
 import pytest
 
-from vellum_tools import phase_draft
+from vellum_tools import card_store, draft, phase_draft
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-draft-zones.json"
+SACRIFICE_FIXTURE: Path = FIXTURE.with_name("phase-draft-sacrifice.json")
 
 
 def node(key: str) -> dict[str, Any]:
@@ -94,14 +95,6 @@ def test_rejects_an_attach_whose_attached_object_the_text_does_not_name() -> Non
     with pytest.raises(phase_draft.Unsupported) as raised:
         phase_draft.ability(node("attach_equip"))
     assert raised.value.node_kind == "effect.attached"
-
-
-def test_rejects_a_sacrifice_that_names_the_opponents_permanents() -> None:
-    ability = node("sacrifice_chosen")
-    ability["effect"]["target"]["controller"] = "Opponent"
-    with pytest.raises(phase_draft.Unsupported) as raised:
-        phase_draft.ability(ability)
-    assert raised.value.node_kind == "effect:Sacrifice.controller"
 
 
 def test_rejects_a_counter_whose_payment_the_text_does_not_describe() -> None:
@@ -348,3 +341,99 @@ def test_every_supported_color_subset_encodes_the_same_bits() -> None:
         literal = match.group(1)
         assert int(literal, 2) == mask
         assert all(len(group) <= 4 for group in literal[2:].split("_")), literal
+
+
+def sacrifice_card(key: str, old: str = "", new: str = "") -> draft.Draft:
+    """The draft of a fixture card, with `old` replaced by `new` in all of its JSON."""
+    data = cast(dict[str, Any], json.loads(SACRIFICE_FIXTURE.read_text()))
+    entry = cast(card_store.Json, json.loads(json.dumps(data[key]).replace(old, new)))
+    name, text = str(entry["name"]), str(entry["oracle_text"])
+    face = {"name": name, "type_line": "Creature", "oracle_text": text}
+    if key == "abzan":
+        face["type_line"] = "Sorcery"
+    record: card_store.Json = {"name": name, "layout": "normal", "faces": [face]}
+    return draft.compose(record, entry, tuple)
+
+
+@pytest.mark.parametrize(
+    ("key", "expected"),
+    [
+        (
+            "springbloom",
+            "when_enters(&sequence(&[may(you(), &sacrifice_chosen(you(), Filter::Types("
+            "Types::LAND), 1)), if_then(Condition::Did, &Effect::Search { player: "
+            "Players::You, filter: Filter::All(&[Filter::Types(Types::LAND), "
+            "Filter::Supertypes(Supertypes::BASIC)]), count: Amount::Fixed(2), "
+            "found: Found::OntoBattlefieldTapped })]))",
+        ),
+        (
+            "abzan",
+            "Ability::spell().target(&TargetSpec::player()).effect(&sequence(&["
+            "sacrifice_chosen(target_player(), Filter::Types(Types::ENCHANTMENT), 1), "
+            "bolster(1)]))",
+        ),
+        (
+            "slug",
+            "Ability::triggered(&Trigger::step(TurnStep::Upkeep, Players::EachPlayer))"
+            ".effect(&sacrifice_chosen(that_player(), Filter::Types(Types::ARTIFACT), 1))",
+        ),
+        ("underminer", "sacrifice_chosen(that_player(), Filter::Any, 1)"),
+        ("blade", "sacrifice_chosen(target_player(), "),
+    ],
+)
+def test_translates_a_sacrifice_by_the_player_the_filter_names(
+    key: str, expected: str
+) -> None:
+    proposal = sacrifice_card(key)
+    assert proposal.complete, proposal.unresolved
+    assert expected in proposal.expression
+
+
+def test_a_target_opponent_who_sacrifices_is_one_opponent() -> None:
+    proposal = sacrifice_card("blade")
+    assert "target(&TargetSpec::opponent())" in proposal.expression
+    assert "each_opponent" not in proposal.expression
+
+
+@pytest.mark.parametrize(
+    ("key", "old", "new", "kind"),
+    [
+        (
+            "slug",
+            "sacrifices an artifact",
+            "sacrifices all artifacts",
+            "effect:Sacrifice.controller:ScopedPlayer",
+        ),
+        (
+            "slug",
+            '"ScopedPlayer"',
+            '"DefendingPlayer"',
+            "effect:Sacrifice.controller:DefendingPlayer",
+        ),
+        (
+            "abzan",
+            "Target player sacrifices",
+            "Each player sacrifices",
+            "effect:Sacrifice.controller:TargetPlayer",
+        ),
+        (
+            "abzan",
+            '"TargetPlayer"',
+            '"TargetOpponent"',
+            "effect:Sacrifice.controller:TargetOpponent",
+        ),
+        (
+            "springbloom",
+            "you may sacrifice",
+            "any opponent may sacrifice",
+            "effect:Sacrifice.controller:You",
+        ),
+        ("abzan", "Bolster 1", "Support 1", "effect:Bolster.wording"),
+    ],
+)
+def test_rejects_a_sacrificer_the_text_does_not_name(
+    key: str, old: str, new: str, kind: str
+) -> None:
+    proposal = sacrifice_card(key, old, new)
+    assert not proposal.complete
+    assert kind in {clause.node_kind for clause in proposal.unresolved}
