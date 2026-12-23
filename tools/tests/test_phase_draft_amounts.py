@@ -6,7 +6,8 @@ from typing import cast
 
 import pytest
 
-from vellum_tools import card_store, phase_draft
+from vellum_tools import card_store, phase_draft, render_diff
+from vellum_tools.phase_draft import shapes
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-amounts.json"
 
@@ -159,3 +160,97 @@ def test_when_you_do_is_a_reflexive_ability_with_its_own_targets() -> None:
         "Ability::triggered(&Trigger::REFLEXIVE).target(&TargetSpec::creature())"
         ".effect(&exile_until_this_leaves(target()))"
     ]
+
+
+def shaped(name: str, field: str, index: int = 0) -> dict[str, object]:
+    """The node as drafting reads it, after `shapes`."""
+    entry = card(name)
+    text = str(entry["oracle_text"])
+    context = render_diff.Context((str(entry["name"]),))
+    read = shapes.card(cast(dict[str, object], entry), text.splitlines(), context)
+    return cast(list[dict[str, object]], read[field])[index]
+
+
+def drafted_ability(node: object) -> str:
+    return phase_draft.ability(node, phase_draft.Build()).expression()
+
+
+def drafted_trigger(node: object) -> str:
+    return phase_draft.triggered(node, phase_draft.Build()).expression()
+
+
+def changed(node: dict[str, object], old: str, new: str) -> object:
+    text = json.dumps(node)
+    assert old in text
+    return json.loads(text.replace(old, new))
+
+
+def refusal(node: object, *, triggered: bool = False) -> str:
+    with pytest.raises(phase_draft.Unsupported) as error:
+        (drafted_trigger if triggered else drafted_ability)(node)
+    return error.value.node_kind
+
+
+def test_a_clamp_at_zero_is_removed_from_any_quantity() -> None:
+    node = shaped("armored_armadillo", "abilities")
+    assert drafted_ability(node) == (
+        'Ability::activated(Cost::mana(mana("{3}{W}"))).effect(&modify(this(), '
+        "&[Modification::plus_pt_by(&Amount::Toughness(Objects::This), "
+        "&Amount::Fixed(0))], Duration::EndOfTurn))"
+    )
+
+
+def test_a_clamp_at_another_minimum_is_refused() -> None:
+    raw = cast(dict[str, object], section("armored_armadillo", "abilities"))
+    other = changed(raw, '"minimum": 0', '"minimum": 1')
+    context = render_diff.Context(("Armored Armadillo",))
+    read = shapes.card({"abilities": [other]}, [], context)
+    assert refusal(cast(list[object], read["abilities"])[0]) == "qty:ClampMin"
+
+
+def test_the_source_scope_is_this_permanent_after_it_is_sacrificed() -> None:
+    assert drafted_ability(shaped("aerie_ouphes", "abilities")).endswith(
+        "Effect::DealDamage { to: Recipients::Permanents(target()), "
+        "amount: Amount::Power(Objects::This) })"
+    )
+
+
+def test_a_dead_creatures_own_power() -> None:
+    assert drafted_trigger(shaped("bottle_golems", "triggers")) == (
+        "Ability::triggered(&Trigger::DIES).effect(&Effect::GainLife { player: you(), "
+        "amount: Amount::Power(Objects::This) })"
+    )
+
+
+def test_the_demonstrative_scope_is_the_triggers_object() -> None:
+    node = shaped("rakdos_joins_up", "triggers", 1)
+    assert drafted_trigger(node).endswith(
+        "amount: Amount::Power(Objects::TriggeredOn) })"
+    )
+
+
+def test_a_demonstrative_that_could_be_a_target_is_refused() -> None:
+    node = changed(
+        shaped("rakdos_joins_up", "triggers", 1),
+        '"type_filters": [], "controller": "Opponent"',
+        '"type_filters": ["Creature"], "controller": "Opponent"',
+    )
+    assert refusal(node, triggered=True) == "qty:Power.scope"
+
+
+def test_a_target_deals_its_power_back() -> None:
+    assert drafted_ability(shaped("karplusan_yeti", "abilities")) == (
+        "Ability::activated(Cost::TAP).target(&TargetSpec::creature()).effect("
+        "&sequence(&[Effect::DealDamage { to: Recipients::Permanents(target()), "
+        "amount: Amount::Power(Objects::This) }, Effect::DealDamageFrom { from: target(), "
+        "to: this(), amount: Amount::Power(target()) }]))"
+    )
+
+
+def test_a_bite_back_at_a_target_that_is_not_any_creature_is_refused() -> None:
+    node = changed(
+        shaped("karplusan_yeti", "abilities"),
+        '"controller": null',
+        '"controller": "Opponent"',
+    )
+    assert refusal(node) == "effect:DealDamage.damage_source@back"

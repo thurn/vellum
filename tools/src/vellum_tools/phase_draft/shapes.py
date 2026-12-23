@@ -483,28 +483,13 @@ def convert(value: object, field: str) -> object:
     if not isinstance(value, dict):
         return value
     node = {key: convert(item, key) for key, item in cast(Json, value).items()}
+    # A Vellum `Amount` is never negative (CR 107.1b), so a minimum of 0 adds nothing.
     if (
         node.get("type") == "ClampMin"
         and node.get("minimum") == 0
         and set(node) == {"type", "inner", "minimum"}
     ):
-        inner = node["inner"]
-        if isinstance(inner, dict) and tag(inner) == "Ref":
-            qty = inner.get("qty")
-            if tag(qty) in (
-                "ObjectCount",
-                "HandSize",
-                "GraveyardSize",
-                "CountersOnSelf",
-                "DistinctCardTypesInZone",
-                "LifeGainedThisTurn",
-                "OpponentLifeLostThisTurn",
-            ) or (
-                isinstance(qty, dict)
-                and tag(qty) == "Aggregate"
-                and qty.get("property") == "ManaValue"
-            ):
-                return inner
+        return node["inner"]
     if field == "duration" and node == {
         "UntilNextStepOf": {"step": "Untap", "player": YOU}
     }:
