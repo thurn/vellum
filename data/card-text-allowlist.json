@@ -105,6 +105,14 @@
       "battlefield"
     ]
   },
+  "Harnesser of Storms": {
+    "reason": "wording",
+    "note": "\"If you do\" only guards the permission against a declined exile, when there is no \"that card\" to play.",
+    "missing": [],
+    "extra": [
+      "if-done"
+    ]
+  },
   "Illvoi Infiltrator": {
     "reason": "wording",
     "note": "A static restriction that applies \"if\" you have cast two spells applies exactly as long as you have.",
@@ -492,6 +500,15 @@
     "missing": [],
     "extra": [
       "3"
+    ]
+  },
+  "Zoraline, Cosmos Caller": {
+    "reason": "wording",
+    "note": "A card returned from your graveyard is yours, so it returns under its owner's control, which is what the renderer prints.",
+    "missing": [],
+    "extra": [
+      "control",
+      "owner"
     ]
   },
   "Zuko's Conviction": {
