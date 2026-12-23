@@ -3,7 +3,7 @@
 //!
 //! Implements: CR 115.9b, CR 115.9c, CR 700.9
 
-use vellum_card::{CastingOption, Objects, Recipients, Stat, StatValue, Subtype, Words, Zone};
+use vellum_card::{CastingOption, Face, Objects, Recipients, Stat, StatValue, Subtype, Words, Zone};
 
 use super::{Evaluate, Filter, is_for};
 use crate::ids::{Seat, SlotId as _};
@@ -475,6 +475,10 @@ fn printed_flashback<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> b
     let object = s.object(slot);
     !object.is_token()
         && !object.face().is_face_down()
-        && (t.def(s.card(slot)).front().casting.iter())
-            .any(|option| matches!(option, CastingOption::Flashback { .. }))
+        && prints_flashback(t.def(s.card(slot)).front())
+}
+
+/// Whether `face` prints a flashback cost.
+pub(super) fn prints_flashback(face: &Face) -> bool {
+    (face.casting.iter()).any(|option| matches!(option, CastingOption::Flashback { .. }))
 }
