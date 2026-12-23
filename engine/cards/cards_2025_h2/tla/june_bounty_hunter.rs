@@ -39,14 +39,15 @@ pub static CARD: CardDef = Printed::JuneBountyHunter
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[Scenario::new(
-        "June stays blockable beside Secret Tunnel, whose rule has no condition",
-    )
-    .battlefield(P0, &[Card::JuneBountyHunter, Card::SecretTunnel])
-    .battlefield(P1, &[Card::WallOfStone])
-    .actions(&[
-        ME.attacks_with(Card::JuneBountyHunter),
-        ME.done_attacking(),
-        THEM.deciding(DecisionKind::Blocker, 2),
-    ])];
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("June stays blockable beside Secret Tunnel, whose rule has no condition")
+                .battlefield(P0, &[Card::JuneBountyHunter, Card::SecretTunnel])
+                .battlefield(P1, &[Card::WallOfStone])
+                .actions(&[
+                    ME.attacks_with(Card::JuneBountyHunter),
+                    ME.done_attacking(),
+                    THEM.deciding(DecisionKind::Blocker, 2),
+                ]),
+        ];
 }

@@ -56,3 +56,25 @@ pub static CARD: CardDef = card_with_shape(
             ]),
     ],
 );
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    pub const SCENARIOS: &[Scenario] =
+        &[
+            Scenario::new("Avatar Aang sees the earthbend that animates a land")
+                .battlefield(P0, &[Card::AvatarAang, Card::Forest, Card::Forest])
+                .hand(P0, &[Card::BadgermoleCub])
+                .library(P0, &[Card::Island; 2])
+                .actions(&[
+                    ME.casts(Card::BadgermoleCub),
+                    Resolve,
+                    ME.targets(Card::Forest),
+                    Resolve,
+                    ME.creature(Card::Forest, true),
+                    Resolve,
+                    ME.has(Zone::Hand, Card::Island, 1),
+                ]),
+        ];
+}

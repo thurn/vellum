@@ -215,7 +215,10 @@ impl RuleChanges {
     /// Whether the abilities that make the rule change `id` have different conditions.
     #[inline]
     pub(crate) fn conditions_differ(&self, id: RuleId) -> bool {
-        !self.differing_conditions.common(Rules::NONE.with(id)).is_empty()
+        !self
+            .differing_conditions
+            .common(Rules::NONE.with(id))
+            .is_empty()
     }
 
     /// The condition of the static ability that makes the rule change `id` for its own

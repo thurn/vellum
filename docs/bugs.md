@@ -57,6 +57,20 @@ fixed in the same session. Newest first.
   `vellum_cards/src/library/references.rs`, played by XMage and Forge too. No
   type yet forces each amount read of the triggering spell to say what it reads
   once the spell has left.
+- **Some pairs of cards could not be in the same game.** A game with June,
+  Bounty Hunter and Secret Tunnel, or with Tiger-Dillo and The Lion-Turtle,
+  failed to build. Each pair writes the same rule change on a different
+  condition, and the compiler gives two identical constants one address, so both
+  got one rule number, which kept one condition. Such a number is now marked and
+  each permanent reads its own ability's condition. Guard: a scenario for each
+  pair in `june_bounty_hunter.rs` and `tiger_dillo.rs`.
+
+- **Earthbending or airbending could read stale characteristics.** A game with
+  Avatar Aang stopped in a debug build as a land was earthbent: the abilities
+  that trigger on a bend were looked for before the continuous effects had been
+  applied to the changed permanents. `player_acted` now applies them first, for
+  every act. Guard: the kernel's "derived read while dirty" assertion, and a
+  scenario in `avatar_aang.rs`.
 
 - **A ward trigger on the stack showed the text of another ability.** Targeting
   Sunset Saboteur put its ward trigger on the stack with the words of its attack

@@ -576,7 +576,7 @@ fn countered_never<L: Layout>(
     let own = s.definition(slot).rules(t).common(of_spell);
     own.iter().any(|id| own_condition_holds(s, t, slot, id))
         || (!by_controller.is_empty()
-        && counter::protects_spell(s, t, spell, entry.controller(), by_controller))
+            && counter::protects_spell(s, t, spell, entry.controller(), by_controller))
 }
 
 /// Whether a static ability of the permanent in `slot` whose condition holds makes a rule
@@ -744,10 +744,13 @@ pub(super) fn any_maker_holds<L: Layout>(
     let rule = t.rule(id);
     s.abilities(t, slot).any(|(index, ability)| {
         ability.kind() == AbilityKind::Static
-            && ability.rule().is_some_and(|named| std::ptr::eq(named, rule))
+            && ability
+                .rule()
+                .is_some_and(|named| std::ptr::eq(named, rule))
             && ability.condition().is_none_or(|c| {
-                interpret::without_a_scene(s, slot, c)
-                    .unwrap_or_else(|| interpret::static_condition_holds(s, t, slot, index, ability))
+                interpret::without_a_scene(s, slot, c).unwrap_or_else(|| {
+                    interpret::static_condition_holds(s, t, slot, index, ability)
+                })
             })
     })
 }
