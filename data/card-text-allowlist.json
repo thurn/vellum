@@ -870,5 +870,27 @@
       "and/or"
     ],
     "extra": []
+  },
+  "Faller's Faithful": {
+    "reason": "wording",
+    "note": "The renderer words \"that creature wasn't dealt damage this turn\" as \"it isn't a card that was dealt damage this turn\", which the engine reads of the targeted creature, departed or not, so both gate the draw on the same thing.",
+    "missing": [
+      "wasn't"
+    ],
+    "extra": [
+      "not",
+      "was"
+    ]
+  },
+  "Invasive Maneuvers": {
+    "reason": "wording",
+    "note": "The renderer words the one damage instruction as an amount of 5 with a Spacecraft or 3 otherwise, which is the same single damage event the card's \"instead\" makes.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "deal, deal -> deal"
   }
 }
