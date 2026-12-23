@@ -259,7 +259,16 @@ impl Effect {
                 ..Operands::of_objects(objects)
             },
             Effect::DealDamageFrom { from, to, amount } => Operands {
-                to: Some(to),
+                to: match *to {
+                    Recipients::Permanents(objects) | Recipients::Both(_, objects) => {
+                        Some(objects)
+                    }
+                    Recipients::Players(_) => None,
+                },
+                players: match *to {
+                    Recipients::Players(players) | Recipients::Both(players, _) => Some(players),
+                    Recipients::Permanents(_) => None,
+                },
                 ..Operands::of_objects(from).amount(amount)
             },
             Effect::Attach { objects, to }

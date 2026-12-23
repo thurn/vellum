@@ -106,6 +106,7 @@ impl Ctx {
     /// on top are "up to" `top`: "Put up to one of them on top of your library and the rest
     /// on the bottom of your library in a random order", or, when the rest are exiled, "You
     /// may put one of those cards back on top of your library. Exile the rest."
+    #[allow(clippy::too_many_lines)] // One sentence shape per way of taking cards.
     pub(super) fn dig(
         &mut self,
         player: Players,
@@ -197,6 +198,12 @@ impl Ctx {
             }
             Taken::Choose(&choose) => self.dig_choose(player, choose),
         };
+        // "Put any number of land cards from among them onto the battlefield tapped, then
+        // shuffle."
+        if rest == LibraryRest::Shuffled {
+            let shuffle = self.verb("shuffle", "shuffles");
+            return vec![looks, format!("{takes}, then {shuffle}")];
+        }
         let rest_clause = if top == 0 && rest == LibraryRest::Exile {
             self.clause(player, ("exile", "exiles"), |_| "the rest".to_owned())
         } else {
@@ -688,7 +695,9 @@ fn other_place(rest: LibraryRest, library: &str) -> String {
     match rest {
         LibraryRest::Bottom(_) => format!("on the bottom of {library} library"),
         LibraryRest::Top => format!("on top of {library} library"),
-        LibraryRest::Graveyard | LibraryRest::Exile => dig_rest_place(rest, library),
+        LibraryRest::Graveyard | LibraryRest::Exile | LibraryRest::Shuffled => {
+            dig_rest_place(rest, library)
+        }
     }
 }
 

@@ -200,7 +200,11 @@ impl Ctx {
                     to: recipient,
                     amount,
                 },
-            ) if from == to && from == source && to == recipient && *doubled == amount => {
+            ) if *to == crate::Recipients::Permanents(from)
+                && from == source
+                && to == recipient
+                && *doubled == amount =>
+            {
                 let mut clauses = self.effect(instruction);
                 let condition = self.condition(condition);
                 clauses.push(format!(

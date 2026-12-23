@@ -9,10 +9,15 @@ use crate::effect::{Amount, Comparison, Condition, Effect, Objects, Players};
 /// The condition after "unless" where Oracle text says "[instruction] unless [condition]" for
 /// an instruction done when `condition`, its negation, holds: "unless you attacked this turn",
 /// and the life you lose "unless you control a Villain".
-pub(super) const fn unless(condition: Condition, then: &Effect) -> Option<&'static Condition> {
+pub(super) fn unless(condition: Condition, then: &Effect) -> Option<&'static Condition> {
     let Condition::Not(inner) = condition else {
         return None;
     };
+    // "Sacrifice this Aura unless a nonland permanent left the battlefield this turn or a spell
+    // was warped this turn."
+    if *inner == Condition::VOID && matches!(then, Effect::Sacrifice(Objects::This)) {
+        return Some(inner);
+    }
     match (inner, then) {
         (
             Condition::Compare(

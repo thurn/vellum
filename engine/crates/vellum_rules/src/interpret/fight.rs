@@ -3,11 +3,12 @@
 //!
 //! Implements: CR 701.14
 
-use vellum_card::{Objects, Types};
+use vellum_card::{Objects, Recipients, Types};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use crate::bitboard::Bitboard;
 use crate::combat::damage;
+use crate::combat::damage::OneGain;
 use crate::combat::damage::excess::Excess;
 use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
@@ -116,13 +117,24 @@ fn count<L: Layout>(amount: i64) -> Result<L::Count, Full> {
 /// the named sources deal damage, and a missing source doesn't stop the others.
 ///
 /// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
+/// [`Effect::DealDamageFrom`](vellum_card::Effect::DealDamageFrom): each permanent in `from`
+/// deals damage to `to` ([CR 120.2b]): "Damage may be dealt as an effect of a spell or
+/// ability." One permanent alone is the bite most cards print.
+///
+/// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
 pub(crate) fn deal_from<L: Layout>(
     run: &mut Run<'_, '_, L>,
     from: Objects,
-    to: Objects,
+    to: &'static Recipients,
     amount: vellum_card::Amount,
 ) -> Result<Outcome<L>, Full> {
     use crate::layout::Queue;
+    let to = match *to {
+        Recipients::Permanents(objects) => objects,
+        Recipients::Players(_) | Recipients::Both(..) => {
+            return deal_from_to_any(run, from, *to, amount);
+        }
+    };
     let mut targets = run.permanents(to);
     let Some(target) = run.state().next_permanent(&mut targets) else {
         return Ok(Outcome::NOTHING);
@@ -161,4 +173,71 @@ pub(crate) fn deal_from<L: Layout>(
         prevented.put(run.game())?;
     }
     Ok(Outcome::of_count(Bitboard::single(target.slot()), total))
+}
+
+/// [`deal_from`] to players, or to players and permanents. Each source's damage is dealt to all
+/// of them and gains its controller life once for its lifelink ([CR 702.15e]): "If a source
+/// with lifelink deals damage to multiple players and/or permanents at the same time, ... that
+/// source's controller gains life once". A source that has left the battlefield, as the
+/// enchanted creature lethal damage was dealt to has, still deals its damage as it last
+/// existed ([CR 608.2h]): "the effect uses the object's last known information."
+///
+/// [CR 702.15e]: https://yawgatog.com/resources/magic-rules/#R70215e
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+fn deal_from_to_any<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    from: Objects,
+    to: Recipients,
+    amount: vellum_card::Amount,
+) -> Result<Outcome<L>, Full> {
+    use crate::layout::Queue;
+    let (players, permanents) = match to {
+        Recipients::Players(players) => (Some(players), None),
+        Recipients::Permanents(objects) => (None, Some(objects)),
+        Recipients::Both(players, objects) => (Some(players), Some(objects)),
+    };
+    let mut sources = L::Queue::<_, 8>::default();
+    let mut present = run.permanents(from);
+    while let Some(source) = run.state().next_permanent(&mut present) {
+        let n = if amount == vellum_card::Amount::Power(from) {
+            count::<L>(run.state().derived(source.slot()).power.to_i64().max(0))?
+        } else {
+            run.scene().amount(amount)?
+        };
+        sources.push((source.into(), n))?;
+    }
+    if sources.as_slice().is_empty()
+        && let Some(source) = run.scene().departed(from)
+    {
+        sources.push((source, run.scene().amount(amount)?))?;
+    }
+    let mut total = L::Count::default();
+    let mut damaged = Bitboard::EMPTY;
+    let mut to_players = false;
+    for &(source, n) in sources.as_slice() {
+        let mut gain = OneGain::new(run.game().table);
+        if let Some(players) = players {
+            for player in run.in_turn_order(players) {
+                let (dealt, _) = gain.deal(run.game(), source, Recipient::Player(player), n)?;
+                to_players |= !dealt.is_zero();
+                total = total.checked_add(dealt).ok_or_else(Full::here)?;
+            }
+        }
+        if let Some(objects) = permanents {
+            let mut left = run.permanents(objects);
+            damaged = left.slots();
+            while let Some(permanent) = run.state().next_permanent(&mut left) {
+                let to = Recipient::Permanent(permanent.into());
+                let (dealt, _) = gain.deal(run.game(), source, to, n)?;
+                total = total.checked_add(dealt).ok_or_else(Full::here)?;
+            }
+        }
+        gain.gain(run.game())?;
+    }
+    Ok(Outcome {
+        did: to_players,
+        ..Outcome::of_count(damaged, total)
+    })
 }

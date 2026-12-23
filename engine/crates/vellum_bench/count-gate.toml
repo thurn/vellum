@@ -59,6 +59,8 @@ tolerance_percent = 1.0
 # and the environment's strings, which the benchmark process reads at startup.
 # The recorded revision counted 930,500,833. Replacing SipHash in the mandatory-loop check
 # (`vellum_kernel::repeats`) then lowered it to 836,959,844, both counted in a cloud container.
+# Raised under reason 5 to 837,466,863 for conditional cast permissions and the other second
+# halves of effects, as the commit that raised it says.
 [profile.m-7502c9a2]
 revision = "d56c029a9d573d93fd4ca591a56b238a0b2a2efe"
 fixture = "lucca-champion-decisions/v1"
@@ -72,7 +74,7 @@ rustc = "rustc 1.98.1 (48a229cea 2026-09-01)"
 gungraun = "gungraun-runner 0.20.0"
 
 [profile.m-7502c9a2.limits]
-instructions = 836_959_844
+instructions = 837_466_863
 
 # Cloud containers judge against cygnus's limits (`calibration.CLOUD`). The count benchmarks are
 # built as static musl binaries for generic x86-64 (no `target-cpu`), so no host C library or C

@@ -158,6 +158,7 @@ pub(super) fn choose_from_look<L: Layout>(
 ///   down.
 /// - [`LibraryRest::Graveyard`]: the cards go there together, without a pick.
 /// - [`LibraryRest::Exile`]: the cards are exiled together, face up, without a pick.
+/// - [`LibraryRest::Shuffled`]: they stay, and `player` shuffles their library once.
 pub(crate) fn put_rest<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -184,6 +185,7 @@ pub(crate) fn put_rest<L: Layout>(
         LibraryRest::Top => order_on_top(game, resolution, player, &mut left, top, None)?,
         LibraryRest::Graveyard => revealed::rest_to_graveyard(game, player, left)?,
         LibraryRest::Exile => revealed::rest_to_exile(game, player, left)?,
+        LibraryRest::Shuffled => crate::actions::shuffle::shuffle(game, player)?,
     }
     Ok(())
 }

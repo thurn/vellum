@@ -320,6 +320,10 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
     match (take, rest) {
         (Taken::FaceDown(1..), LibraryRest::Bottom(LibraryOrder::Random)) if *top == 0 => Ok(()),
         (Taken::FaceDown(_), _) => Err(Malformed::Dig),
+        // "Then shuffle" is worded only after a choice of cards to put somewhere.
+        (take, LibraryRest::Shuffled) if !matches!(take, Taken::Choose(_)) || *top > 0 => {
+            Err(Malformed::Dig)
+        }
         _ if library.is_some() => Err(Malformed::Dig),
         _ => Ok(()),
     }

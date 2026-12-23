@@ -187,7 +187,7 @@ fn recipients(
 
 pub(super) fn from_objects(
     from: vellum_card::Objects,
-    to: vellum_card::Objects,
+    to: &'static Recipients,
     amount: Amount,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
@@ -196,7 +196,21 @@ pub(super) fn from_objects(
         |from| Effect::DealDamageFrom { from, to, amount },
         add,
     );
-    objects_of(to, |to| Effect::DealDamageFrom { from, to, amount }, add);
+    for (name, to) in recipients(*to, operands::recipients, |to| Effect::DealDamageFrom {
+        from,
+        to: leak(to),
+        amount,
+    }) {
+        add(
+            Kind::DamageRecipients,
+            name,
+            Effect::DealDamageFrom {
+                from,
+                to: leak(to),
+                amount,
+            },
+        );
+    }
     for (name, amount) in amounts(amount) {
         add(
             Kind::Amount,

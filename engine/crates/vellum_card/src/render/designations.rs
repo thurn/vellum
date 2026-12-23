@@ -32,7 +32,9 @@ impl Ctx {
                 .unwrap_or_else(|| format!("Revolt — {text}")),
             // Void is no designation: its condition alone tells a void ability
             // ([`Condition::VOID`]).
-            Designation::None if ability.condition() == Some(&Condition::VOID) => {
+            Designation::None
+                if ability.condition() == Some(&Condition::VOID) || unless_void(ability) =>
+            {
                 format!("Void — {text}")
             }
             Designation::None
@@ -334,4 +336,13 @@ impl Ctx {
             format!("{speed} speed increases by {by}")
         }
     }
+}
+
+/// Whether the ability does something "unless" void is on, which its effect asks: Chorale of
+/// the Void's "Void — At the beginning of your end step, sacrifice this Aura unless ...".
+fn unless_void(ability: &Ability) -> bool {
+    if let crate::Behavior::Data(crate::Effect::If { condition, .. }) = ability.body() {
+        return *condition == Condition::Not(&Condition::VOID);
+    }
+    false
 }

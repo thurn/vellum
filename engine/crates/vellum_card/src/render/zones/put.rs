@@ -114,7 +114,10 @@ impl Ctx {
                 LibraryRest::Graveyard => {
                     format!("all other cards revealed this way into {library} graveyard")
                 }
-                rest @ (LibraryRest::Bottom(_) | LibraryRest::Top | LibraryRest::Exile) => {
+                rest @ (LibraryRest::Bottom(_)
+                | LibraryRest::Top
+                | LibraryRest::Exile
+                | LibraryRest::Shuffled) => {
                     format!("the rest {}", dig_rest_place(rest, &library))
                 }
             };
@@ -218,7 +221,16 @@ impl Ctx {
             self.targets.get(spec.index()).is_some_and(|target|
                 target.kind == crate::TargetKind::GraveyardCard));
         let (verbs, destination) = if from_graveyard && onto.under.is_some() {
-            if what.ends_with(" graveyard") {
+            if let Objects::Target(spec) = onto.objects
+                && (self.targets.get(spec.index()))
+                    .is_some_and(|target| target.filter.reads_defending_player())
+            {
+                // The filter names the graveyard's owner.
+                what = what
+                    .replacen(" they own", "", 1)
+                    .replacen(" from a graveyard", "", 1);
+                what.push_str(" from defending player's graveyard");
+            } else if what.ends_with(" graveyard") {
                 what = what.replacen(" in ", " from ", 1);
             } else {
                 what.push_str(" from a graveyard");
@@ -235,7 +247,13 @@ impl Ctx {
                 if plural { "each of them" } else { "it" }
             )
         });
-        let rest = format!(" {destination} the battlefield{tapped} under {control}{counters}");
+        // "Onto the battlefield under your control tapped and attacking" names the control
+        // first.
+        let rest = if from_graveyard && onto.attacking.is_some() && onto.under.is_some() {
+            format!(" {destination} the battlefield under {control}{tapped}{counters}")
+        } else {
+            format!(" {destination} the battlefield{tapped} under {control}{counters}")
+        };
         self.discarded = None;
         self.those_named = None;
         let clause = self.clause(Players::You, verbs, |_| format!("{what}{rest}"));

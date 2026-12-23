@@ -3,6 +3,7 @@
 
 use super::{Checked, Malformed};
 use crate::cost::{Chosen, CostAction, CostPart, Measure};
+use crate::effect::PermitStatus;
 use crate::ids::Zone;
 use crate::{CastTerms, Cost, Face, ManaCost};
 
@@ -21,6 +22,10 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 /// Whether the cost a permission has its caster pay rather than the mana cost is generic mana
 /// alone, and the cast has one such cost and is not free too ([`Malformed::CastInstead`]).
 pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
+    // A condition is kept as the permission's status, which holds one thing.
+    if terms.only_if.is_some() && !matches!(terms.status, PermitStatus::None) {
+        return Err(Malformed::Permitted);
+    }
     if terms.waterbends_mana_value && (terms.free || terms.instead.is_some()) {
         return Err(Malformed::CastInstead);
     }

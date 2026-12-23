@@ -204,3 +204,19 @@ impl CardDef {
 
 #[cfg(test)]
 mod tests;
+
+impl CardDef {
+    /// The condition on the permission to cast that one of this card's abilities grants
+    /// ([`crate::CastTerms::only_if`]): "you may play it if you control a Kavu". A card grants
+    /// one such condition.
+    pub fn permit_condition(&self) -> Option<&'static crate::Condition> {
+        (self.faces.iter())
+            .flat_map(|face| face.abilities)
+            .find_map(|ability| {
+                if let crate::Behavior::Data(effect) = ability.body() {
+                    return effect.permit_condition();
+                }
+                (ability.modes()?.modes.iter()).find_map(|mode| mode.effect.permit_condition())
+            })
+    }
+}

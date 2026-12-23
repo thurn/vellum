@@ -672,6 +672,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
                 vellum_card::LibraryRest::Top => "Top".to_owned(),
                 vellum_card::LibraryRest::Graveyard => "Graveyard".to_owned(),
                 vellum_card::LibraryRest::Exile => "Exile".to_owned(),
+                vellum_card::LibraryRest::Shuffled => "Shuffled".to_owned(),
             });
         }
         Effect::Search { found, .. } | Effect::SearchZones { found, .. } => {

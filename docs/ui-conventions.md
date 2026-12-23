@@ -2102,6 +2102,10 @@ recordings do not show them.
 - **Choosing new targets.** A spell whose targets may each be kept or changed
   asks "Choose a target." for each one, with Decline keeping that target, the
   existing target prompt. A changed target's arrow moves to the new target.
+- **Choosing odd or even.** A spell that asks odd or even as it resolves uses
+  the short catalog a color choice uses, titled "Choose Odd or Even". Each entry
+  also counts the creatures that choice would destroy, the viewer's and everyone
+  else's: "Even: 1 of yours, 2 of theirs".
 - **Choosing the deck.** The deck screen of a Single Player format chooses each
   player's deck from a dropdown: Your Deck on the left and Opponent's Deck on
   the right, each a button showing the chosen deck that opens the list of decks

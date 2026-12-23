@@ -230,7 +230,8 @@ pub(crate) const UNLESS: Prompt = Prompt::new(Purpose::UnlessPays);
 /// ([CR 118.12a](https://yawgatog.com/resources/magic-rules/#R11812a)): "This means the same
 /// thing as '[A player may do something else]. If [that player doesn't], [do something].'"
 /// With no such player, no one pays. The outcome is the effect's, or nothing when the cost
-/// was paid.
+/// was paid, except for whether it was done: "If they do" after it asks whether the cost was
+/// paid ([`vellum_card::Condition::Did`]).
 ///
 /// The cost is mana, life, mana and life together, the discard of one card, the sacrifice
 /// of one or more permanents, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard or sacrifice.
@@ -294,7 +295,9 @@ pub(crate) fn unless_instruction<L: Layout>(
         }
         _ => no_primitive(&cost),
     };
-    run.carry_out_or_nothing((!paid).then_some(effect))
+    run.carry_out_or_nothing((!paid).then_some(effect))?;
+    run.paid_instead(paid);
+    Ok(())
 }
 
 /// The objects an [`Effect::Unless`] question for mana is about: the permanents that a no would

@@ -327,7 +327,10 @@ impl Scope<'_> {
                 duration: Duration::UntilYourNextTurn,
                 ..
             } => Err(Malformed::Permitted),
-            Effect::PermitCast { terms, .. } => super::cast_terms(terms),
+            Effect::PermitCast { terms, .. } => match terms.only_if {
+                Some(condition) => both(super::cast_terms(terms), self.condition(condition)),
+                None => super::cast_terms(terms),
+            },
             // What a permanent enters changed to is settled as it arrives, so it reads nothing.
             Effect::PutOntoBattlefield(PutOnto { changed, .. })
                 if !super::movement::enters_changed(changed) =>

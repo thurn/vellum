@@ -130,6 +130,18 @@ impl<L: Layout> Scene<'_, L> {
                     && objects.all(|slot| self.s.was_damaged(slot))
                     && moved.all(|known| known.damaged)
             }
+            // "If it was attacking", asked of a permanent the effect has since moved
+            // ([CR 506.4]): "A permanent is removed from combat if it leaves the battlefield".
+            // See CR 608.2h: "the effect uses the object’s last known information."
+            //
+            // [CR 506.4]: https://yawgatog.com/resources/magic-rules/#R5064
+            Condition::Is(names, Filter::Attacking) => {
+                let objects = self.objects(names);
+                let mut moved = self.moved(names).peekable();
+                (!objects.is_empty() || moved.peek().is_some())
+                    && self.passing(objects, Filter::Attacking) == objects
+                    && moved.all(|known| known.attacking)
+            }
             // Whether the permanent the ability triggered on had counters as it last existed is
             // read from the row kept as it left the battlefield (see CR 608.2h).
             Condition::Is(Objects::TriggeredOn, Filter::WithCounter(kind))

@@ -46,6 +46,11 @@ const BASIC_LAND_TYPE_COUNT: u8 = 5;
 /// How many card types a choice of one offers.
 const CARD_TYPE_COUNT: u8 = 9;
 
+/// The two parities, in the order they are offered and numbered.
+pub const PARITIES: [&str; PARITY_COUNT as usize] = ["Odd", "Even"];
+
+const PARITY_COUNT: u8 = 2;
+
 /// The card types a choice of one offers, in the rules' order (see [CR 205.2a]): "The card
 /// types are artifact, battle, conspiracy, creature, dungeon, enchantment, instant, kindred,
 /// land, phenomenon, plane, planeswalker, scheme, sorcery, and vanguard." Only the nine a game
@@ -86,6 +91,8 @@ pub enum ChosenValue<L: Layout = Small> {
     BasicLandType(u8),
     /// A card type, by its place in [`CARD_TYPES`].
     CardType(u8),
+    /// Odd (0) or even (1).
+    Parity(u8),
 }
 
 /// Filler for a fixed-capacity list's unused places, never a value of its own.
@@ -107,6 +114,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Player(_) => ChosenKind::Player,
             ChosenValue::BasicLandType(_) => ChosenKind::BasicLandType,
             ChosenValue::CardType(_) => ChosenKind::CardType,
+            ChosenValue::Parity(_) => ChosenKind::Parity,
         }
     }
 
@@ -123,6 +131,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenKind::Word => Some(0..TextWord::COUNT),
             ChosenKind::BasicLandType => Some(0..BASIC_LAND_TYPE_COUNT),
             ChosenKind::CardType => Some(0..CARD_TYPE_COUNT),
+            ChosenKind::Parity => Some(0..PARITY_COUNT),
             ChosenKind::Color
             | ChosenKind::CreatureType
             | ChosenKind::CardName
@@ -163,7 +172,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenKind::CardName
             | ChosenKind::Word
             | ChosenKind::BasicLandType
-            | ChosenKind::CardType => PlayerSet::NOBODY,
+            | ChosenKind::CardType
+            | ChosenKind::Parity => PlayerSet::NOBODY,
         };
         s.players_in_turn_order_from(chooser, players)
     }
@@ -188,6 +198,10 @@ impl<L: Layout> ChosenValue<L> {
                 CARD_TYPES.get(usize::from(n))?;
                 ChosenValue::CardType(n)
             }
+            ChosenKind::Parity => {
+                PARITIES.get(usize::from(n))?;
+                ChosenValue::Parity(n)
+            }
             ChosenKind::CardName => match named {
                 Some(n) => ChosenValue::Name(Some(L::Card::try_from_index(usize::from(n))?)),
                 None => ChosenValue::Name(None),
@@ -206,7 +220,10 @@ impl<L: Layout> ChosenValue<L> {
             ),
             ChosenValue::CreatureType(n) => n.unwrap_or(ANOTHER),
             ChosenValue::Name(card) => card.map_or(ANOTHER, |c| byte(c.index())),
-            ChosenValue::Word(n) | ChosenValue::BasicLandType(n) | ChosenValue::CardType(n) => n,
+            ChosenValue::Word(n)
+            | ChosenValue::BasicLandType(n)
+            | ChosenValue::CardType(n)
+            | ChosenValue::Parity(n) => n,
             ChosenValue::Player(seat) => seat.get(),
         }
     }
@@ -236,6 +253,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Player(seat) => format!("Player {}", seat.index() + 1),
             ChosenValue::BasicLandType(n) => BASIC_LAND_TYPES[usize::from(n)].to_owned(),
             ChosenValue::CardType(n) => CARD_TYPES[usize::from(n)].1.to_owned(),
+            ChosenValue::Parity(n) => PARITIES[usize::from(n)].to_owned(),
         }
     }
 
@@ -275,7 +293,11 @@ impl<L: Layout> ChosenValue<L> {
                 subtypes.contains(t.subtypes(), subtype)
             }
             ChosenValue::CardType(n) => types.intersects(CARD_TYPES[usize::from(n)].0),
-            ChosenValue::Name(_) | ChosenValue::Word(_) | ChosenValue::Player(_) => false,
+            // A mana value is no characteristic given here: the filter reads it itself.
+            ChosenValue::Name(_)
+            | ChosenValue::Word(_)
+            | ChosenValue::Player(_)
+            | ChosenValue::Parity(_) => false,
         }
     }
 
@@ -298,7 +320,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Name(_)
             | ChosenValue::Player(_)
             | ChosenValue::BasicLandType(_)
-            | ChosenValue::CardType(_) => None,
+            | ChosenValue::CardType(_)
+            | ChosenValue::Parity(_) => None,
         }
     }
 
@@ -312,7 +335,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Name(_)
             | ChosenValue::Word(_)
             | ChosenValue::BasicLandType(_)
-            | ChosenValue::CardType(_) => None,
+            | ChosenValue::CardType(_)
+            | ChosenValue::Parity(_) => None,
         }
     }
 
@@ -326,7 +350,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Word(_)
             | ChosenValue::Player(_)
             | ChosenValue::BasicLandType(_)
-            | ChosenValue::CardType(_) => true,
+            | ChosenValue::CardType(_)
+            | ChosenValue::Parity(_) => true,
         }
     }
 
@@ -341,6 +366,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Player(seat) => ChosenValue::Player(seat),
             ChosenValue::BasicLandType(n) => ChosenValue::BasicLandType(n),
             ChosenValue::CardType(n) => ChosenValue::CardType(n),
+            ChosenValue::Parity(n) => ChosenValue::Parity(n),
         }
     }
 }

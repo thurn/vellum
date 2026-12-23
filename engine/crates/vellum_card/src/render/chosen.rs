@@ -23,6 +23,7 @@ pub(super) const fn kind(kind: ChosenKind) -> &'static str {
         ChosenKind::Opponent => "an opponent",
         ChosenKind::BasicLandType => "a basic land type",
         ChosenKind::CardType => "a card type",
+        ChosenKind::Parity => "odd or even",
     }
 }
 
@@ -40,6 +41,7 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
         // `check` refuses a filter of these: a chosen player is `Filter::Whose`.
         ChosenKind::Player | ChosenKind::Opponent => "of the chosen player",
         ChosenKind::Word => "with the chosen word",
+        ChosenKind::Parity => "with mana value of the chosen quality",
     }
 }
 
@@ -55,6 +57,7 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
         ChosenKind::CardName => ("name", "names"),
         ChosenKind::Word => ("word", "words"),
         ChosenKind::Player | ChosenKind::Opponent => ("player", "players"),
+        ChosenKind::Parity => ("quality", "qualities"),
     };
     if set {
         format!("{verb} the chosen {noun}")

@@ -305,7 +305,9 @@ fn finish_objects<L: Layout>(t: &GameTable, obs: Observation<'_, L>, objects: &m
                 exile_airbent.insert(slot);
             }
             if terms.player == obs.viewer() {
-                if terms.available_on(obs.turn()) {
+                if terms.available_on(obs.turn())
+                    && vellum_engine::permission_met(state, t, &permission)
+                {
                     exile.insert(slot);
                 } else {
                     exile_later.insert(slot);

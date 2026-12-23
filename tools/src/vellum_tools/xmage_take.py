@@ -54,18 +54,26 @@ def flush_look_take(exporter: Exporter) -> None:
     """Flushes a `Taken::Choose` look (`dig_choose`) queued across `ChooseUpTo` answers."""
     if exporter.look_take is None:
         return
-    who, cards = exporter.look_take
+    who, cards, chosen = exporter.look_take
     exporter.look_take = None
-    if cards:
+    if chosen:
+        # A look whose rest is shuffled: XMage picks with `Player.choose`, from the choices.
+        picked = java_string("^".join(cards)) if cards else "TestPlayer.CHOICE_SKIP"
+        exporter.emit(f"setChoice({who}, {picked});")
+    elif cards:
         queue_take(exporter, who, cards)
     else:
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
 
 
-def look_take(exporter: Exporter, who: str, p: Position, card: str | None) -> None:
+def look_take(
+    exporter: Exporter, who: str, p: Position, card: str | None, source: str | None
+) -> None:
     """Queues or flushes one `ChooseUpTo` answer of a `Taken::Choose` look (`dig_choose`)."""
     if exporter.look_take is None:
-        exporter.look_take = (who, [])
+        dig = exporter.cards.instruction(source or "", "Dig")
+        shuffled = dig is not None and dig.get("rest") == "Shuffled"
+        exporter.look_take = (who, [], shuffled)
     if card is not None:
         exporter.look_take[1].append(p.object_name(card))
     else:

@@ -386,14 +386,15 @@ pub enum Effect {
     /// battles, creatures, planeswalkers, and players." The source is the object the ability is on,
     /// or the spell ([CR 120.2b](https://yawgatog.com/resources/magic-rules/#R1202b)).
     DealDamage { to: Recipients, amount: Amount },
-    /// Each permanent in `from` deals damage to a permanent simultaneously. When
+    /// Each permanent in `from` deals damage to `to` simultaneously: a permanent, or players
+    /// and permanents, as "any other target" and "each opponent" name. When
     /// `amount` reads the power of `from`, it reads each source's own power.
     /// See [CR 120.2b]: "Damage may be dealt as an effect of a spell or ability."
     ///
     /// [CR 120.2b]: https://yawgatog.com/resources/magic-rules/#R1202b
     DealDamageFrom {
         from: Objects,
-        to: Objects,
+        to: &'static Recipients,
         amount: Amount,
     },
     /// Prevents matching damage this turn ([CR 615.1a](https://yawgatog.com/resources/magic-rules/#R6151a)):

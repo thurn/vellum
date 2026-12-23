@@ -428,6 +428,8 @@ purposes! {
     /// kindred, land, phenomenon, plane, planeswalker, scheme, sorcery, and vanguard."
     /// Fertile Imagination's "Choose a card type."
     CardType = "card-type" => Catalog,
+    /// Odd or even, chosen as a spell resolves: Mutinous Massacre's "Choose odd or even."
+    Parity = "parity" => Catalog,
     /// Which kind of counter to remove next from the object the prompt is about, where an
     /// effect or a cost removes counters of any kind and it has more than one kind, or the
     /// removal is "up to" a number (see CR 608.2d and see CR 601.2h): Heartless Act's "Remove

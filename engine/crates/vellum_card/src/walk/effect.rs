@@ -399,6 +399,11 @@ impl Effect {
                 {
                     condition.walk(visit);
                 }
+                if let Effect::PermitCast { terms, .. } = self
+                    && let Some(condition) = terms.only_if
+                {
+                    condition.walk(visit);
+                }
                 for modification in self.modifications() {
                     modification.walk(visit);
                 }

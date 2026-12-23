@@ -87,12 +87,28 @@ impl Ctx {
                 return format!("{what} entered under {whose} control");
             }
         }
+        // The instruction before moved it out of combat: "If it was attacking".
+        if let Condition::Is(objects, Filter::Attacking) = condition
+            && let Some(
+                Effect::ReturnToHand(moved) | Effect::Exile(moved) | Effect::Sacrifice(moved),
+            ) = previous
+            && *moved == objects
+        {
+            return "it was attacking".to_owned();
+        }
         // Another player declined: "If they don't, ...".
         if condition == Condition::Not(&Condition::Did)
             && let Some(Effect::May { player, .. }) = previous
             && *player != Players::You
         {
             return "they don't".to_owned();
+        }
+        // Another player paid what "unless" asked: "If they do, ...".
+        if condition == Condition::Did
+            && let Some(Effect::Unless { player, .. }) = previous
+            && *player != Players::You
+        {
+            return "they do".to_owned();
         }
         self.condition(condition)
     }

@@ -237,6 +237,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.outcome.did = true;
     }
 
+    /// What "if they do" reads after an [`Effect::Unless`]: whether its cost was paid, not
+    /// whether the effect that a no lets happen did anything.
+    pub(crate) fn paid_instead(&mut self, paid: bool) {
+        self.registers.outcome.did = paid;
+    }
+
     /// Carries out the effect an [`Effect::If`], [`Effect::May`] or [`Effect::Unless`] came
     /// to, whose outcome is then its own; one that came to nothing did nothing.
     pub(crate) fn carry_out_or_nothing(&mut self, effect: Option<&'static Effect>) -> Flow {
