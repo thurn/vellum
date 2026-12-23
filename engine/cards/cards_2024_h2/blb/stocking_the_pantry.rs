@@ -15,9 +15,12 @@ pub static CARD: CardDef = Printed::StockingThePantry
     .abilities(&[
         Ability::triggered(
             &const {
-                Trigger::counters_put(Some(CounterKind::PlusOne), Subject::A(creature_you_control()))
-                    .whose(Players::You)
-                    .batched()
+                Trigger::counters_put(
+                    Some(CounterKind::PlusOne),
+                    Subject::A(creature_you_control()),
+                )
+                .whose(Players::You)
+                .batched()
             },
         )
         .effect(&add_counters(this(), CounterKind::Supply, 1)),
