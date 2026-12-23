@@ -548,6 +548,7 @@ class Exporter:
             xmage_exile.flashback(self, action, p, name)
             return
         self.prepare(who, p, starts=True)
+        xmage_costs.phyrexian_life(self, who, self.faces.mana_cost.get(card, ""))
         if objects is None:
             self.pay(who, p, None)
         else:
@@ -718,7 +719,8 @@ class Exporter:
         taps_itself = xmage_guards.taps_itself(self.cards, written, how, index)
         if taps_itself:
             xmage_guards.refuse_tapped_by_xmage(self, who, card)
-        self.prepare(who, p, starts=True)
+        # Foretell and plot are special actions, which use no stack (CR 116.2).
+        self.prepare(who, p, starts=not text.startswith(("Foretell", "Plot")))
         # Only a {T} cost taps the source for itself; otherwise Vellum may have tapped it for mana.
         self.pay(who, p, card if taps_itself else None)
         remove_any_counters(self, who, written, how, index)
@@ -730,6 +732,8 @@ class Exporter:
         self.emit(
             activate_on_stack(self.at(p), who, f"{card}\t{text}", p.spell_on_top())
         )
+        if text.startswith("Crew"):
+            xmage_costs.crew_picks(self, who, p)
 
     def answer(
         self,

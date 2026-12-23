@@ -21,7 +21,7 @@ from .mana_symbols import (
     has_variable_mana_tap,
     made_for_taps,
     priced_mana_text,
-    untapped_counter_mana,
+    untapped_taps,
 )
 from .xmage_java import REPEATED, java_string
 from .xmage_trace import ObjectPayment, Position
@@ -148,13 +148,12 @@ class Payments:
         source for mana of any color needs a choice the trace doesn't record.
         """
         self.as_made = False
-        # A source whose mana costs only a counter is never tapped, so each mana it made is one
-        # activation to replay, as a tap of it would be.
         taps = taps + [
             cast(str, m["source"])
             for m in mana
-            if untapped_counter_mana(self.cards.abilities(cast(str, m["source"])))
-            for _ in range(cast(int, m.get("amount", 1)))
+            for _ in range(
+                untapped_taps(self.cards.abilities(cast(str, m["source"])), m)
+            )
         ]
         if any(map(self.cards.sacrificed_for_mana_of_any_color, taps)):
             raise Unsupported("a payment with mana whose color XMage asks")
@@ -346,8 +345,9 @@ class Payments:
                     self.cards.taps_for_one_mana(name)
                     and text == "{T}: Add " + SYMBOLS[color]
                 )
+                # "Any color" holds whatever types a land gains (`tapChangedMana`).
                 if not fixed_one_mana and text != self.cards.mana_text(name):
-                    text = None
+                    text = text if (text or "").endswith("any color") else None
             elif text is None:
                 text = self.cards.replaced_mana_source_text(name)
                 if text is None and len(produced) == 1:

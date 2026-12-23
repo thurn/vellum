@@ -244,6 +244,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     private static final class VellumTestPlayer extends TestPlayer {
         private final Set<UUID> declaredAttackers = new HashSet<>();
         private static final Pattern GENERIC_PAYMENT = Pattern.compile("Pay \\{([0-9]+)\\}\\?");
+        private static final Pattern CREW_POWER = Pattern.compile("selected power (-?[0-9]+) of ([0-9]+)");
         private String castCost;
         private PaymentReplay payment;
         private final Map<String, Integer> startingLore = new HashMap<>();
@@ -251,12 +252,17 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         /** The counters each aliased setup permanent starts with, put on without an event. */
         private final Map<String, Map.Entry<CounterType, Integer>> startingCounters = new HashMap<>();
 
+        /** XMage's own player, asked what the script leaves to XMage. */
+        private final TestComputerPlayer computer;
+
         VellumTestPlayer(TestComputerPlayer computerPlayer) {
             super(computerPlayer);
+            this.computer = computerPlayer;
         }
 
         VellumTestPlayer(final VellumTestPlayer player) {
             super(player);
+            this.computer = player.computer;
         }
 
         @Override
@@ -412,9 +418,23 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     return true;
                 }
             }
+            if (crewed(target, game) && (getChoices().isEmpty()
+                    || !selectable(getChoices().get(0), outcome, target, source, game, null))) {
+                // Vellum stops asking once the crewing creatures have the power needed, where
+                // XMage offers more: stop there.
+                return false;
+            }
             return withOptional(
                     name -> selectable(name, outcome, target, source, game, null),
                     () -> super.choose(outcome, target, source, game, options));
+        }
+
+        private static boolean crewed(Target target, Game game) {
+            if (!target.getClass().getName().startsWith("mage.abilities.keyword.CrewCost")) {
+                return false;
+            }
+            Matcher power = CREW_POWER.matcher(target.getMessage(game));
+            return power.find() && Integer.parseInt(power.group(1)) >= Integer.parseInt(power.group(2));
         }
 
         @Override
@@ -542,6 +562,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                                     && ability.getSourceObject(game) instanceof Permanent source
                                     && source.getName().equals(attacker.getName())
                                     && one.toString().equals(ability.toString()));
+            // The same ability of identically named permanents (two Sagas' first chapters):
+            // either order does the same, and Vellum does not ask it.
+            alike = alike || one != null && one.getSourceObject(game) != null
+                    && abilities.stream().allMatch(ability ->
+                            ability.getSourceObject(game) != null
+                                    && ability.getSourceObject(game).getName()
+                                            .equals(one.getSourceObject(game).getName())
+                                    && ability.getRule().equals(one.getRule()));
             if (!abilities.isEmpty()
                     && (alike || matchingProvoke || matchingSquadCopies(one, abilities, game)
                             || abilities.stream().allMatch(ProwessAbility.class::isInstance))) {
@@ -611,7 +639,25 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 getChoices().remove(0);
                 getChoices().addAll(0, amounts);
             }
+            if (type.getHeader().startsWith("Assign combat damage")
+                    && (getChoices().isEmpty() || !getChoices().get(0).startsWith("X="))) {
+                // Vellum assigns combat damage among blockers without asking here.
+                return computer.getMultiAmountWithIndividualConstraints(
+                        outcome, messages, totalMin, totalMax, type, game);
+            }
             return super.getMultiAmountWithIndividualConstraints(outcome, messages, totalMin, totalMax, type, game);
+        }
+
+        /** Whether the next queued choice answers `choice`. */
+        private boolean queuedAnswers(Choice choice) {
+            if (getChoices().isEmpty()) {
+                return false;
+            }
+            String next = getChoices().get(0);
+            next = next.startsWith(OPTIONAL) ? optionalValue(next) : next;
+            return choice.isKeyChoice()
+                    ? choice.getKeyChoices().containsKey(next) || choice.getKeyChoices().containsValue(next)
+                    : choice.getChoices().contains(next);
         }
 
         @Override
@@ -648,6 +694,18 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                     Assert.fail("Cast cost " + wanted + " is missing from " + choice.getKeyChoices().values());
                 }
             }
+            if ((choice.isManaColorChoice() || "Pick a mana type".equals(choice.getMessage()))
+                    && manaColor < 0 && !queuedAnswers(choice)) {
+                // A source XMage chose to pay with asks a color the script does not know:
+                // XMage picks the one the cost needs, as in any payment left to it.
+                boolean strict = getStrictChooseMode();
+                setChooseStrictMode(false);
+                try {
+                    return computer.choose(outcome, choice, game);
+                } finally {
+                    setChooseStrictMode(strict);
+                }
+            }
             // An optional choice left from an earlier question that XMage did not ask (a reorder
             // of identical cards) waits outside the queue unless this question can take it.
             return withOptional(
@@ -676,6 +734,13 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                 long sources = keys.stream().map(key -> objectsMap.get(key).getName()).distinct().count();
                 if (sources == 1) {
                     return 0;
+                }
+                // The order of two effects that both only tap an entering land changes
+                // nothing, and Vellum does not ask it.
+                for (int i = 0; i < keys.size(); i++) {
+                    if (effectsMap.get(keys.get(i)).contains("nonbasic lands enter tapped")) {
+                        return i;
+                    }
                 }
                 if ("Yes".equals(next) || "No".equals(next)) {
                     for (int i = 0; i < keys.size(); i++) {
@@ -738,6 +803,14 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
                         return false;
                     }
                 }
+            }
+            String next = getChoices().isEmpty() ? "" : getChoices().get(0);
+            next = next.startsWith(OPTIONAL) ? optionalValue(next) : next;
+            if (!next.equals("Yes") && !next.equals("No")) {
+                // Vellum asks no yes or no where the player cannot pay or has nothing to
+                // choose (CR 118.3), where XMage asks anyway. The scenario's assertions catch
+                // a Vellum that did the thing without asking.
+                return false;
             }
             return withOptional(
                     answer -> answer.equals("Yes") || answer.equals("No"),
