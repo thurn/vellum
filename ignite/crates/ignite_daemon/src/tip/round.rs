@@ -684,6 +684,11 @@ impl TipVerifier {
         result
     }
 
+    /// Whether a train's culprit search is under way.
+    pub(super) fn searching_train(&self) -> bool {
+        self.search.as_ref().is_some_and(|s| s.train)
+    }
+
     pub(super) fn train_search_expired(&self, ctx: &Context) -> bool {
         self.search
             .as_ref()

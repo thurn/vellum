@@ -114,7 +114,8 @@ fn relist(tx: &Transaction<'_>, pin: &Pin, platform: Os, now: Timestamp) -> Resu
 }
 
 /// Fill `response` with what `ignite train show` prints: the report `ignite fleet` shows, every
-/// platform's evidence counts for the latest train's pin, and that train's journal.
+/// platform's evidence counts for the latest train's pin, and that train's landings and journal. A helper
+/// searches a verifying train's failures from the counts and the landings.
 pub fn show(
     conn: &Connection,
     policy: &Policy,
@@ -124,6 +125,7 @@ pub fn show(
     response.status = super::status(conn)?;
     response.report = super::report(conn, Some(policy), now)?.map(Box::new);
     if let Some(last) = latest(conn)? {
+        response.groups = super::groups(conn, last.record.pin.train)?;
         response.evidence_counts = progress::evidence_counts(conn, &last.record.pin)?;
         (response.journal, response.remedies) = journal::entries(conn, last.record.pin.train)?;
         response.generations = super::generations::entries(conn, &last.record.pin)?;

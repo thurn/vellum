@@ -544,6 +544,8 @@ pub struct TipVerifier {
     recovery: Option<Arc<train::Claim>>,
     train_conflicts: Option<train::ConflictStreak>,
     propagate_races: Option<train::PropagateRaces>,
+    /// The failures of a verifying train this machine has searched as a helper.
+    searched: Option<train::Searched>,
     /// Backoff after a zero-run, zero-verdict train round on an unchanged head and repair state.
     train_idle: Option<train::IdleBackoff>,
     /// The wall time of the current train generation's rounds on this platform.
@@ -638,6 +640,7 @@ impl TipVerifier {
             recovery: None,
             train_conflicts: None,
             propagate_races: None,
+            searched: None,
             train_idle: None,
             train_spent: None,
             swept: None,

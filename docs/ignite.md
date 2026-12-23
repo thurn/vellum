@@ -5631,6 +5631,18 @@ only at its end. A repair ended the searches of trains 27 to 30 and 32 before
 then, so those trains recorded no culprit and reverted nothing, although each
 repair but train 27's took longer than the 30-minute window.
 
+That search cannot start until the canonical host's round is over, so a machine
+that takes portable batches begins it earlier. When no batch is free and the
+hub has failures from the round still under way, the machine searches for their
+culprits. Each helper starts with a different family, and gives way before its
+next probe when a batch is free or the train moves. It reports no culprit. Its
+listings and results are stored at the hub, and the canonical host's search,
+which visits the same commits, reads the stored passes and failures there
+instead of building those commits again. The canonical host still confirms each
+culprit with fresh runs of its own, so no landing is reverted on a helper's
+word. The first check of train 31 failed at 1:22 AM on December 23, and its
+search could not start until 3:19 AM. On train 32 the wait was 54 minutes.
+
 A repair ticket and the `reverted` guide tell the worker what to do when the
 product is right and only a test is wrong: delete the test if it protects
 nothing a player or caller would notice, or redesign it, before considering a

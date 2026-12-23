@@ -4,10 +4,10 @@
 use super::*;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-const HELPER: &str = "helper";
+pub(super) const HELPER: &str = "helper";
 
 /// A check of the portable family `family`.
-fn portable(family: &str, hash: char) -> TipCheck {
+pub(super) fn portable(family: &str, hash: char) -> TipCheck {
     let mut check = check(family, hash);
     check.check = name(&format!("{family}:{family}"));
     check.key.check = check.check.clone();
@@ -17,7 +17,7 @@ fn portable(family: &str, hash: char) -> TipCheck {
 
 /// A fleet whose train is verified on Linux alone, with two portable families at the cut and a
 /// third machine, `helper`, which `[train] helpers` names when `with_helper` is set.
-fn fleet(with_helper: bool) -> (Fleet, Context) {
+pub(super) fn fleet(with_helper: bool) -> (Fleet, Context) {
     let mut fleet = Fleet::new();
     if with_helper {
         fleet.linux.config.train.helpers = vec![HELPER.into()];
@@ -92,7 +92,7 @@ fn runners(fleet: &Fleet) -> Vec<(String, String)> {
     runs
 }
 
-fn owner_round(fleet: &Fleet) -> TipOutcome {
+pub(super) fn owner_round(fleet: &Fleet) -> TipOutcome {
     fleet.local().round(&fleet.linux, 0).unwrap().unwrap().1
 }
 

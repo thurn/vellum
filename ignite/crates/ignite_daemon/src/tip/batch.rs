@@ -156,16 +156,24 @@ impl Search<'_> {
             return Ok(None);
         }
         self.verifier.require_machine_on()?;
-        Ok(Some(
-            self.verifier
-                .probe(self.ctx, at, names, fresh)
-                .into_iter()
-                .map(|run| {
-                    let outcome = super::culprit::probe_outcome(&run);
-                    (run.check, outcome)
-                })
-                .collect(),
-        ))
+        let mut outcomes = if fresh {
+            Outcomes::new()
+        } else {
+            self.verifier.stored_verdicts(self.ctx, at, names)
+        };
+        let rest: Vec<_> = names
+            .iter()
+            .filter(|name| !outcomes.contains_key(name))
+            .cloned()
+            .collect();
+        if !rest.is_empty() {
+            let runs = self.verifier.probe(self.ctx, at, &rest, fresh);
+            outcomes.extend(runs.into_iter().map(|run| {
+                let outcome = super::culprit::probe_outcome(&run);
+                (run.check, outcome)
+            }));
+        }
+        Ok(Some(outcomes))
     }
 
     fn confirm_range(

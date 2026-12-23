@@ -31,20 +31,24 @@ use crate::server::Context;
 
 impl TipVerifier {
     /// The train's head when the hub has a portable batch for this host, which it has just
-    /// leased to it. The round's own request resumes that lease. `None` when this host is not
-    /// on the roster, no batch is free, or the hub cannot say: an older hub rejects the request.
+    /// leased to it, or has failures this host can search (see [`super::early`]). The round's
+    /// own request resumes the lease. `None` when this host is not on the roster, there is
+    /// neither, or the hub cannot say: an older hub rejects the request.
     pub(in crate::tip) fn portable_candidate(&self, ctx: &Context) -> Option<Selected> {
         if !ctx.config.train_helper(&self.host) || self.machine_is_off() {
             return None;
         }
         match take(ctx, &self.host) {
-            Ok(grant) => grant.map(|grant| Selected {
-                commit: grant.pin.head.clone(),
-                descendant: None,
-                pin: Some(grant.pin),
-                recovery: None,
-                portable: true,
-            }),
+            Ok(grant) => grant
+                .map(|grant| grant.pin)
+                .or_else(|| self.unsearched(ctx).map(|found| found.record.pin))
+                .map(|pin| Selected {
+                    commit: pin.head.clone(),
+                    descendant: None,
+                    pin: Some(pin),
+                    recovery: None,
+                    portable: true,
+                }),
             Err(error) => {
                 eprintln!("ignite: no portable train batch: {error}");
                 None
@@ -52,8 +56,9 @@ impl TipVerifier {
         }
     }
 
-    /// Runs the train's portable batches at the selected head until the hub has none left for
-    /// this host or hands out a batch of another generation.
+    /// Runs the train's portable batches at the selected head, and searches its failures while
+    /// no batch is free, until the hub has neither left for this host or hands out a batch of
+    /// another generation.
     pub(in crate::tip) fn help_train(
         &mut self,
         ctx: &Context,
@@ -68,6 +73,9 @@ impl TipVerifier {
             require_running()?;
             self.require_machine_on()?;
             let Some(grant) = take(ctx, &self.host)? else {
+                if self.search_early(ctx, &pin)? {
+                    continue;
+                }
                 break;
             };
             if grant.pin != pin {
@@ -153,7 +161,7 @@ impl TipVerifier {
 }
 
 /// Asks the hub for a portable batch of a family this host runs.
-fn take(ctx: &Context, host: &str) -> Result<Option<Grant>> {
+pub(super) fn take(ctx: &Context, host: &str) -> Result<Option<Grant>> {
     let families = ctx
         .config
         .machine(host)

@@ -3435,5 +3435,10 @@
     "label": "After a worker rebases and resolves a conflict, the landing's gate judges only the families that can read a file whose patch changed, and carries over the rest from the verdict before the rebase. Of 59 repeat gates of engine changes to December 23, 22 had an unchanged engine patch and still compiled `engine-bins` again, up to 945 CPU-seconds each.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A machine that helps a release train searches for the culprits of its failures while the train still verifies, and the canonical host's search reuses its listings and results. The search used to wait for the whole round: train 31's first check failed 1 hour and 57 minutes before its search could start, and train 32's 54 minutes before.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

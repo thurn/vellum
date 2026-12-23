@@ -18,7 +18,7 @@ use crate::tip::batch::Watch;
 use crate::tip::{Culprit, ListingPhase, TipCheck, TipLanding, TipOutcome, TipVerifier, touches};
 
 /// A train can bisect every failing check across a full six-hour cut.
-const TRAIN_SEARCH_SECONDS: f64 = 3.0 * 60.0 * 60.0;
+pub(in crate::tip::train) const TRAIN_SEARCH_SECONDS: f64 = 3.0 * 60.0 * 60.0;
 
 /// A culprit the hub has recorded, which waits for the repair window to end.
 struct Confirmed<'a> {
@@ -29,7 +29,10 @@ struct Confirmed<'a> {
 
 /// The failed checks by family, in the order to search them: build checks first, then the
 /// family with the fewest landings that could have broken it, because it needs the fewest probes.
-fn search_order<'a>(checks: Vec<&'a TipCheck>, groups: &[TipLanding]) -> Vec<Vec<&'a TipCheck>> {
+pub(in crate::tip::train) fn search_order<'a>(
+    checks: Vec<&'a TipCheck>,
+    groups: &[TipLanding],
+) -> Vec<Vec<&'a TipCheck>> {
     let mut families = BTreeMap::<_, Vec<_>>::new();
     for check in checks {
         families.entry(&check.family).or_default().push(check);

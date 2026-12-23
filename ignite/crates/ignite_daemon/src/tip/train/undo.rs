@@ -24,6 +24,7 @@ use crate::tip::{
 const MAX_TRIALS: usize = 32;
 
 mod attribute;
+pub(super) use attribute::{TRAIN_SEARCH_SECONDS, search_order};
 
 struct Undo {
     target: Commit,
@@ -229,7 +230,7 @@ impl TipVerifier {
 
     /// Git groups a run of commits by ticket. A single receipt can include
     /// several tickets, and bisection must never split that bundle.
-    fn cut_landings(
+    pub(super) fn cut_landings(
         &self,
         ctx: &Context,
         record: &Record,

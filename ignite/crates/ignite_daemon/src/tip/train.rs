@@ -24,6 +24,7 @@ use crate::server::Context;
 mod after;
 mod delivery;
 mod discover;
+mod early;
 mod idle;
 mod incomplete;
 mod interim;
@@ -45,6 +46,7 @@ mod watch;
 mod witnesses;
 
 pub(super) use after::{TrainPollSchedule, oldest_first};
+pub(super) use early::Searched;
 pub(super) use idle::IdleBackoff;
 use idle::RepairState;
 use lease::VerifyNotice;

@@ -620,7 +620,7 @@ fn helps(ctx: &Context, host: &str, check: &TipCheck) -> bool {
 /// portable families to the canonical hosts in ordinary tip rounds, is not consulted: until
 /// December 18 it kept cygnus from sweeping `client-interface` and `script`, whose train batches
 /// it ran.
-fn runs_on(ctx: &Context, host: &str, family: &str) -> bool {
+pub(super) fn runs_on(ctx: &Context, host: &str, family: &str) -> bool {
     ctx.config.machine(host).is_none_or(|machine| {
         machine
             .families
