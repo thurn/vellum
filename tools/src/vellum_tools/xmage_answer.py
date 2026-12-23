@@ -20,7 +20,7 @@ from .trigger_facts import (
     trigger_selector,
     xmage_trigger_text,
 )
-from . import xmage_commander, xmage_evidence, xmage_exile, xmage_guards
+from . import xmage_commander, xmage_counters, xmage_evidence, xmage_exile, xmage_guards
 from .xmage_retarget import retargets, unchanged_targets
 from .xmage_untap import KEEP_TAPPED, keep_tapped_answer
 from .xmage_costs import (
@@ -465,6 +465,10 @@ def queue_answer(
         xmage_exile.tap_cost(exporter, who, p, card)
     elif action.get("purpose", p.purpose) == "enlist":
         xmage_exile.enlist(exporter, who, p, card)
+    elif (
+        action.get("purpose", p.purpose) == xmage_counters.PURPOSE and card is not None
+    ):
+        xmage_counters.picked(exporter, who, p, p.object_name(card))
     elif action.get("purpose", p.purpose) == "return-to-hand-cost" and card is not None:
         exporter.emit(return_cost_choice(who, p.object_name(card)))
     elif kind == "Target" and action.get("purpose") == "retarget":

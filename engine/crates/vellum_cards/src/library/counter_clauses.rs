@@ -2,9 +2,8 @@
 //! damage ([CR 122.1](https://yawgatog.com/resources/magic-rules/#R1221)), and an object that
 //! becomes colorless.
 
-use vellum_engine::card::Colors;
-use vellum_engine::state::{CounterKind, Zone};
-use vellum_engine::{DecisionKind, FaceIx, TurnStep};
+use vellum_engine::card::{Colors, FaceIx};
+use vellum_engine::{DecisionKind, TurnStep, Zone, state::CounterKind};
 use vellum_scenario::{Action, P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 

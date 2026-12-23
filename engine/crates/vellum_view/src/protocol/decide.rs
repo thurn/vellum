@@ -458,43 +458,38 @@ fn decision_what<L: Layout>(
         }
         // A discard that no cost asks falls through to the questions below.
         if paying.is_some() || d.prompt.purpose != Purpose::Discard {
-            return paying.and_then(|(action, chosen, words)| match (d.prompt.purpose, action) {
-                (Purpose::ReturnToHandCost, CostAction::ReturnToHand) => {
-                    let chosen = vellum_card::Chosen {
-                        measure: Measure::Count(u8::try_from(d.prompt.most).unwrap_or(u8::MAX)),
-                        ..*chosen
-                    };
-                    // The title says "you control" itself, as Arena's "Return an Island you
-                    // control to its owner's hand." does, so a filter that names its
-                    // controller, as ninjutsu's does, is not said twice.
-                    render_cost_permanents(chosen, &words).map(|what| {
-                        match what.strip_suffix(" you control") {
-                            Some(shorter) => shorter.to_owned(),
-                            None => what,
-                        }
-                    })
+            return paying.and_then(|(action, chosen, words)| {
+                // What is left to pay with, of the number the cost takes.
+                let left = vellum_card::Chosen {
+                    measure: Measure::Count(u8::try_from(d.prompt.most).unwrap_or(u8::MAX)),
+                    ..*chosen
+                };
+                match (d.prompt.purpose, action) {
+                    (Purpose::ReturnToHandCost, CostAction::ReturnToHand) => {
+                        // The title says "you control" itself, as Arena's "Return an Island you
+                        // control to its owner's hand." does, so a filter that names its
+                        // controller, as ninjutsu's does, is not said twice.
+                        render_cost_permanents(left, &words).map(|what| {
+                            match what.strip_suffix(" you control") {
+                                Some(shorter) => shorter.to_owned(),
+                                None => what,
+                            }
+                        })
+                    }
+                    (Purpose::Sacrifice, CostAction::Sacrifice) => {
+                        render_cost_permanents(left, &words)
+                    }
+                    (Purpose::RemoveCountersAmong, CostAction::RemoveCounter(Some(kind))) => {
+                        render_counters_among(kind, left, &words)
+                    }
+                    // Retrace's "Discard a land card." (Arena, `IEXcjBn3BXk 32:07.5`) names its cards
+                    // as an exile cost does.
+                    (Purpose::Discard, CostAction::Discard)
+                    | (Purpose::ExileCost | Purpose::ExileOtherCost, CostAction::Exile) => {
+                        Some(render_card_filter(chosen.filter, &words))
+                    }
+                    _ => None,
                 }
-                (Purpose::Sacrifice, CostAction::Sacrifice) => {
-                    let chosen = vellum_card::Chosen {
-                        measure: Measure::Count(u8::try_from(d.prompt.most).unwrap_or(u8::MAX)),
-                        ..*chosen
-                    };
-                    render_cost_permanents(chosen, &words)
-                }
-                (Purpose::RemoveCountersAmong, CostAction::RemoveCounter(Some(kind))) => {
-                    let chosen = vellum_card::Chosen {
-                        measure: Measure::Count(u8::try_from(d.prompt.most).unwrap_or(u8::MAX)),
-                        ..*chosen
-                    };
-                    render_counters_among(kind, chosen, &words)
-                }
-                // Retrace's "Discard a land card." (Arena, `IEXcjBn3BXk 32:07.5`) names its cards
-                // as an exile cost does.
-                (Purpose::Discard, CostAction::Discard)
-                | (Purpose::ExileCost | Purpose::ExileOtherCost, CostAction::Exile) => {
-                    Some(render_card_filter(chosen.filter, &words))
-                }
-                _ => None,
             });
         }
     }

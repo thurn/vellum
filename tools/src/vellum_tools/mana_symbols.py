@@ -321,6 +321,12 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             continue
         if part["action"] == "ReturnToHand" and part.get("of") == "Chosen":
             return ", ".join([*words, "Return "])
+        if part["action"] == "RemoveCounter" and part.get("of") == "Chosen":
+            # "Remove two +1/+1 counters from among artifacts you control".
+            kind = cast(str, part["counter"])
+            counter = _COUNTER_WORDS.get(kind, kind.lower())
+            count = _NUMBER_WORDS[cast(int, part["count"])]
+            return ", ".join([*words, f"Remove {count} {counter} counters from among"])
         if part.get("of") != "This":
             return None
         action = part["action"]
