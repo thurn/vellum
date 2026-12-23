@@ -17,9 +17,10 @@
 
 use std::hash::{Hash, Hasher};
 
-use vellum_card::{Colors, Span};
+use vellum_card::{Colors, Filter, Span, Words};
 
 use crate::bitboard::Bitboard;
+use crate::filter::Evaluate;
 use crate::fit::{Misfit, fits_number};
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
@@ -438,6 +439,12 @@ impl<L: Layout> State<L> {
     }
 }
 
+/// The bit of the kind of spell with this number in [`Count::SpellKindsCast`], for the numbers a
+/// count can hold: 0 to 62.
+fn spell_kind_bit(number: usize) -> Option<i64> {
+    (number < 63).then(|| 1 << number)
+}
+
 impl<L: Layout> State<L> {
     /// Adds one to `player`'s `count` for the rest of the turn: the rules call it as the
     /// thing happens. In a game no card of which reads the count it writes nothing, at the
@@ -553,6 +560,51 @@ impl<L: Layout> State<L> {
             let cast = &mut self.trackers.colors_cast[player.index()];
             *cast = cast.union(colors);
         }
+    }
+
+    /// Notes which of the kinds of spell a card of the game asks about
+    /// ([`Tallies::cast_filters`]) the spell in `slot` is, as `player` casts it. In a game
+    /// whose cards ask about none it writes nothing, at the cost of one load of the table.
+    /// [`Full`] if a kind's number is past the bits of [`Layout::Count`].
+    #[inline]
+    pub fn note_spell_kinds(
+        &mut self,
+        t: &GameTable,
+        player: Seat,
+        slot: L::Slot,
+    ) -> Result<(), Full> {
+        if t.tallies().cast_filters().is_empty() {
+            return Ok(());
+        }
+        self.note_kinds_of(t, player, slot)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn note_kinds_of(&mut self, t: &GameTable, player: Seat, slot: L::Slot) -> Result<(), Full> {
+        let before = (self.counted(t, Count::SpellKindsCast, Span::ThisTurn, player)).to_i64();
+        let mut noted = before;
+        for (number, filter) in t.tallies().cast_filters().iter().enumerate() {
+            if filter.matches(self, t, slot, player, &Words::NONE) {
+                noted |= spell_kind_bit(number).ok_or(Full::here())?;
+            }
+        }
+        if noted != before {
+            // The new bits alone are added, so none carries into another.
+            let new = L::Count::try_from_i64(noted - before).ok_or(Full::here())?;
+            self.count_by(t, Count::SpellKindsCast, player, new)?;
+        }
+        Ok(())
+    }
+
+    /// Whether `player` cast a spell this turn that `filter` accepted as it became cast, for a
+    /// filter some card of the game asks about ([`Tallies::cast_filters`]).
+    pub fn cast_spell_kind(&self, t: &GameTable, filter: &Filter, player: Seat) -> bool {
+        let cast = (self.counted(t, Count::SpellKindsCast, Span::ThisTurn, player)).to_i64();
+        (t.tallies().cast_filters().iter())
+            .position(|&asked| asked == filter)
+            .and_then(spell_kind_bit)
+            .is_some_and(|bit| cast & bit != 0)
     }
 
     /// The colors of the spells `player` cast this turn. None, in a game without

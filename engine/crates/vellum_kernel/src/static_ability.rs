@@ -324,6 +324,15 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
                 filter,
             },
             _,
+        )
+        // The greatest mana value among the permanents a filter accepts, which copy effects
+        // alone change, before every layer (see CR 202.3).
+        | Amount::Greatest(
+            Stat::ManaValue,
+            &Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
         ) if read_by_the_layers(filter) => Ok(()),
         // A devotion counts the mana costs of the permanents the controller controls: copy
         // effects, the only ones that change a mana cost, apply before every layer. The

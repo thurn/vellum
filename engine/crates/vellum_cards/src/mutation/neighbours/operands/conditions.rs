@@ -137,6 +137,7 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
+        Condition::CastSpellThisTurn(who, filter) => cast_spell_parts(who, filter, rebuild, valid),
         _ => Vec::new(),
     }
 }
@@ -278,6 +279,24 @@ fn is_parts(
         objects_matching(which, &|o| valid(rebuild(Condition::Is(o, filter))))
             .into_iter()
             .map(|(name, o)| (name, Condition::Is(o, filter))),
+    );
+    out
+}
+
+/// The neighbours of "[who] cast a spell [filter] this turn": its players and its filter.
+fn cast_spell_parts(
+    who: Players,
+    filter: &'static Filter,
+    rebuild: &dyn Fn(Condition) -> Condition,
+    valid: &dyn Fn(Condition) -> bool,
+) -> Neighbours<Condition> {
+    let players = |p| Condition::CastSpellThisTurn(p, filter);
+    let spell = |f| Condition::CastSpellThisTurn(who, leak(f));
+    let mut out = player_condition(who, players, rebuild, valid);
+    out.extend(
+        targets::filters_matching(*filter, Scope::Stack, &|f| valid(rebuild(spell(f))))
+            .into_iter()
+            .map(|(name, f)| (name, spell(f))),
     );
     out
 }

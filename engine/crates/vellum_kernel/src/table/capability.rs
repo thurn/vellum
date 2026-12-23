@@ -12,7 +12,7 @@ use vellum_card::{Amount, Condition, Draws, Effect, Modification, Objects};
 mod body;
 mod face;
 mod facts;
-pub(in crate::table) use facts::tallies_read;
+pub(in crate::table) use facts::{cast_filters, tallies_read};
 mod set;
 
 pub use set::Capabilities;

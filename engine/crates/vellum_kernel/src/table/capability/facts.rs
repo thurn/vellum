@@ -174,6 +174,7 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Amount(Amount::TimesResolvedThisTurn) => Capability::CountsResolutions.bit(),
         Node::Filter(Filter::AttackedThisTurn) => Capability::AttackedThisTurn.bit(),
         Node::Condition(Condition::CastSpellOfColor(..)) => Capability::SpellColorsCast.bit(),
+        Node::Condition(Condition::CastSpellThisTurn(..)) => Capability::TracksSpellCasts.bit(),
         Node::Condition(Condition::Cast(_)) => Capability::RemembersCast.bit(),
         Node::Condition(Condition::CastFrom(..)) => Capability::RemembersCastZone.bit(),
         Node::Condition(Condition::YouDiscarded(_)) => Capability::Mayhem.bit(),
@@ -291,8 +292,25 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
     (reads, layers)
 }
 
-/// A visitor that adds to `reads` each count and span a tally node reads, skipping the tally of
-/// a comparison read from its flag, and sets `seen` if any [`Amount::Tally`] is visited.
+/// The filters of the spells the cards of `defs` ask whether a player cast this turn
+/// ([`Condition::CastSpellThisTurn`]), each once, in the order the cards name them.
+pub(in crate::table) fn cast_filters(defs: &[&CardDef]) -> Vec<&'static Filter> {
+    let mut filters = Vec::new();
+    for def in defs {
+        def.walk(&mut |node| {
+            if let Node::Condition(&Condition::CastSpellThisTurn(_, filter)) = node
+                && !filters.contains(&filter)
+            {
+                filters.push(filter);
+            }
+        });
+    }
+    filters
+}
+
+/// A visitor that adds to `reads` each count and span a tally node reads, with the kinds of spell
+/// a condition asks about ([`Count::SpellKindsCast`]), skipping the tally of a comparison read
+/// from its flag, and sets `seen` if any [`Amount::Tally`] is visited.
 fn tally_reader<'a>(
     reads: &'a mut Vec<(Count, Span)>,
     seen: &'a mut bool,
@@ -308,6 +326,11 @@ fn tally_reader<'a>(
         {
             *seen = true;
             flagged = Some(core::ptr::from_ref(left));
+        } else if matches!(node, Node::Condition(Condition::CastSpellThisTurn(..))) {
+            let read = (Count::SpellKindsCast, Span::ThisTurn);
+            if !reads.contains(&read) {
+                reads.push(read);
+            }
         } else if let Node::Amount(amount @ Amount::Tally(_, tally, span)) = node {
             *seen = true;
             if flagged != Some(core::ptr::from_ref(amount))

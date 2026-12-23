@@ -12,8 +12,7 @@ mod reads;
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::static_ability::{self, GraveyardScope};
 
-use vellum_card::mana::devotion_symbols;
-use vellum_card::{Amount, Modification, Words, Zone};
+use vellum_card::{Amount, Modification, Stat, Words, Zone};
 
 use crate::bitboard::Bitboard;
 use crate::card::Objects;
@@ -23,7 +22,7 @@ use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{AbilityMask, Derived, GrantRow, GrantSource, LayerChange};
 use crate::table::GameTable;
-use filtering::passes;
+use filtering::{devotion, greatest_mana_value, passes};
 
 pub(crate) use filtering::filter_reads;
 pub(super) use members::{emblem_members, holds_after_layers, holds_from_base, static_members};
@@ -659,6 +658,13 @@ fn defined<L: Layout>(
                 .fold(Colors::NONE, |colors, i| colors.union(s.rows()[i].colors));
             colors.0.count_ones() as usize
         }
+        Amount::Greatest(
+            Stat::ManaValue,
+            &Objects::All {
+                zone: Zone::Battlefield,
+                filter,
+            },
+        ) => greatest_mana_value(s, t, filter, by)?,
         Amount::Count(objects) => {
             let (scope, filter) = static_ability::graveyard_cards(objects)
                 .expect("card table checks graveyard amounts");
@@ -751,28 +757,6 @@ fn defined<L: Layout>(
 /// ([`static_ability::reads_each`]).
 fn read_member<Slot>(member: Option<Slot>) -> Slot {
     member.expect("a part that reads each permanent is read for each")
-}
-
-/// The devotion to `colors` of `you`, the controller after layer 2 of the permanent whose
-/// ability reads it (see CR 700.5): the symbols of those colors in the mana costs of the
-/// permanents `you` control as the layers so far left them, each cost after copy effects,
-/// which apply before every layer (see CR 700.5a). A stack of tokens counts each token.
-pub(super) fn devotion<L: Layout>(
-    s: &Rederive<'_, L>,
-    t: &GameTable,
-    colors: Colors,
-    you: Seat,
-) -> usize {
-    s.battlefield()
-        .iter()
-        .zip(s.rows())
-        .filter(|(_, row)| row.controller == you)
-        .map(|(&slot, _)| {
-            let symbols = devotion_symbols(s.copiable(slot).mana_cost(t), colors);
-            let each = usize::try_from(symbols).unwrap_or(usize::MAX);
-            each.saturating_mul(usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX))
-        })
-        .fold(0, usize::saturating_add)
 }
 
 /// Layer 7c's counters ([CR 613.4c]): "Effects and counters that modify power and/or

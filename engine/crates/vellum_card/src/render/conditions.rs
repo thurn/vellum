@@ -8,6 +8,7 @@ use crate::filter::Filter;
 use crate::ids::Zone;
 use designations::holding;
 pub(super) use designations::{taking, time_of_day};
+use turn_history::cast_zone;
 
 /// Echo's intervening "if" (CR 702.30a).
 const ECHO_DUE: &str =
@@ -116,6 +117,9 @@ impl Ctx {
             }
             Condition::CastSpellOfColor(players, colors) => {
                 self.cast_spell_of_color(players, colors, true)
+            }
+            Condition::CastSpellThisTurn(players, filter) => {
+                self.cast_spell_this_turn(players, *filter, true)
             }
             Condition::MeldPair(partner) => {
                 let noun = self.noun(partner, Kind::Permanent);
@@ -325,6 +329,9 @@ impl Ctx {
             }
             Condition::CastSpellOfColor(players, colors) => {
                 self.cast_spell_of_color(players, colors, false)
+            }
+            Condition::CastSpellThisTurn(players, filter) => {
+                self.cast_spell_this_turn(players, *filter, false)
             }
             Condition::Not(inner) => self.condition(*inner),
             Condition::Compare(left, comparison, right)
@@ -785,16 +792,4 @@ const fn invert_comparison(comparison: Comparison) -> Option<Comparison> {
         Comparison::LessThan => Comparison::AtLeast,
         Comparison::Equal => return None,
     })
-}
-
-/// The zone a spell was cast from, as "if you cast it from your hand" says it.
-const fn cast_zone(zone: Zone) -> &'static str {
-    match zone {
-        Zone::Hand => "your hand",
-        Zone::Graveyard => "your graveyard",
-        Zone::Library => "your library",
-        Zone::Command => "the command zone",
-        Zone::Exile => "exile",
-        Zone::Battlefield | Zone::Stack | Zone::Nowhere | Zone::Merged => "another zone",
-    }
 }

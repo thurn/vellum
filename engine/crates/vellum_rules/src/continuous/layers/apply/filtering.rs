@@ -2,11 +2,14 @@
 //!
 //! Implements: none. Filter evaluation for the layer effects in the parent module.
 
-use vellum_card::{ChosenKind, Comparison, Stat, StatValue, Subtype};
+use vellum_card::mana::devotion_symbols;
+use vellum_card::{ChosenKind, Colors, Comparison, Stat, StatValue, Subtype};
 use vellum_kernel::derive::Rederive;
 
 use super::Reader;
 use crate::filter::{self, Filter};
+use crate::fixed::Full;
+use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::{Characteristics, Zone};
 use crate::table::GameTable;
@@ -224,4 +227,47 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             .iter()
             .fold(Characteristics::NONE, |r, &f| r.union(filter_reads(f))),
     }
+}
+
+/// The devotion to `colors` of `you`, the controller after layer 2 of the permanent whose
+/// ability reads it (see CR 700.5): the symbols of those colors in the mana costs of the
+/// permanents `you` control as the layers so far left them, each cost after copy effects,
+/// which apply before every layer (see CR 700.5a). A stack of tokens counts each token.
+pub(super) fn devotion<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    colors: Colors,
+    you: Seat,
+) -> usize {
+    s.battlefield()
+        .iter()
+        .zip(s.rows())
+        .filter(|(_, row)| row.controller == you)
+        .map(|(&slot, _)| {
+            let symbols = devotion_symbols(s.copiable(slot).mana_cost(t), colors);
+            let each = usize::try_from(symbols).unwrap_or(usize::MAX);
+            each.saturating_mul(usize::try_from(s.multiplicity(slot)).unwrap_or(usize::MAX))
+        })
+        .fold(0, usize::saturating_add)
+}
+
+/// "The greatest mana value among [permanents]" that pass `filter`, and 0 with none, as a
+/// power that a characteristic-defining ability sets (see [CR 613.4a]): "Layer 7a: Effects from
+/// characteristic-defining abilities that define power and/or toughness are applied." No layer
+/// changes a mana value, and a token copy has that of what it copies (see CR 202.3).
+///
+/// [CR 613.4a]: https://yawgatog.com/resources/magic-rules/#R6134a
+#[cold]
+#[inline(never)]
+pub(super) fn greatest_mana_value<L: Layout>(
+    s: &Rederive<'_, L>,
+    t: &GameTable,
+    filter: Filter,
+    by: Reader,
+) -> Result<usize, Full> {
+    let greatest = (0..s.battlefield().len())
+        .filter(|&i| passes(s, t, filter, i, by))
+        .map(|i| s.mana_value(t, s.battlefield()[i]))
+        .max();
+    usize::try_from(greatest.unwrap_or(0)).map_err(|_| Full::here())
 }

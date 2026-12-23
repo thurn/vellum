@@ -3,7 +3,7 @@
 use super::Ctx;
 use super::clauses::subject_of;
 use super::words::list;
-use crate::effect::{Amount, Arrival, Effect, KeywordEffect, Objects, Players};
+use crate::effect::{Amount, Arrival, Effect, KeywordEffect, Objects, Players, Tally};
 use crate::{Duration, Governed, RuleChange, When};
 use crate::{Keywords, Modification, SpecIx, TargetSpec};
 
@@ -264,6 +264,9 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
     if let (Effect::Exile(_), Effect::PutOntoBattlefield(onto)) = (before, after) {
         return onto.objects == Objects::Those;
     }
+    if draws_for_each_discard(before, after) {
+        return false;
+    }
     matches!(
         (before, after),
         (
@@ -373,26 +376,41 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
     )
 }
 
-/// Whether Oracle starts a new sentence with "Then", as with a draw for half the X counters
-/// the preceding instruction put on a permanent.
-pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool {
+/// "Discard a card. Then draw a card for each card you've discarded this turn."
+fn draws_for_each_discard(before: &Effect, after: &Effect) -> bool {
     matches!(
         (before, after),
-        (_, Effect::Amass { .. } | Effect::Shuffle { .. })
-            // "Copy that spell, except the copy isn't legendary. Then put a +1/+1 counter on
-            // this creature."
-            | (Effect::CopySpell { .. }, Effect::AddCounters { .. })
-            | (
-                Effect::AddCounters {
-                    count: Amount::X,
-                    ..
-                },
-                Effect::Draw {
-                    count: Amount::Half { of: Amount::X, .. },
-                    ..
-                }
-            )
+        (
+            Effect::Discard { .. },
+            Effect::Draw {
+                count: Amount::Tally(_, Tally::CardsDiscarded, _),
+                ..
+            }
+        )
     )
+}
+
+/// Whether Oracle starts a new sentence with "Then", as with a draw for half the X counters
+/// the preceding instruction put on a permanent, or for each card discarded this turn.
+pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool {
+    draws_for_each_discard(before, after)
+        || matches!(
+            (before, after),
+            (_, Effect::Amass { .. } | Effect::Shuffle { .. })
+                // "Copy that spell, except the copy isn't legendary. Then put a +1/+1 counter on
+                // this creature."
+                | (Effect::CopySpell { .. }, Effect::AddCounters { .. })
+                | (
+                    Effect::AddCounters {
+                        count: Amount::X,
+                        ..
+                    },
+                    Effect::Draw {
+                        count: Amount::Half { of: Amount::X, .. },
+                        ..
+                    }
+                )
+        )
 }
 
 /// Whether `effect` is a sentence of its own after the damage it reads: "Razor Rings deals 4 damage

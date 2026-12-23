@@ -60,6 +60,7 @@ pub mod tokens;
 pub mod trigger_events;
 pub mod triggers;
 pub mod turn;
+pub mod turn_history;
 pub mod zones;
 
 /// The modules' scenarios by the card that has the effect, which the oracles play as
@@ -130,6 +131,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     roles::BY_CARD,
     shared::BY_CARD,
     tallies::BY_CARD,
+    turn_history::BY_CARD,
     targets_filter::BY_CARD,
     tokens::BY_CARD,
     triggers::BY_CARD,

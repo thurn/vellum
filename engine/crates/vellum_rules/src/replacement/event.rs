@@ -563,7 +563,7 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         None => crate::PlayerSet::NOBODY,
         Some(shuffled) => shuffled::reveal(s, sink, shuffled, moves.as_slice()),
     };
-    // Revolt, morbid, descend and the count of sacrifices read pre-move controllers and types
+    // Revolt, morbid, descend and the counts of sacrifices and discards read pre-move controllers and types
     // before any tally write marks `derived_dirty` for a static ability that reads a tally in
     // layers. One AND and three
     // loads of the table in a game with no card that asks.
@@ -574,6 +574,11 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     };
     if left::counts_sacrifices(t) {
         left::note_sacrificed(s, t, moves.as_slice(), reasons)?;
+    }
+    if matches!(reasons.ordinary, Reason::Discard | Reason::RandomDiscard)
+        && left::counts_discards(t)
+    {
+        left::note_discarded(s, t, moves.as_slice())?;
     }
     if left::counts_graveyard(t) {
         left::note_put_into_graveyards(s, t, moves.as_slice())?;
@@ -653,8 +658,8 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
     } else if s.is_derived_stale() {
         refresh_before_triggers(s, t, sink)?;
     }
-    if !arrived.is_empty() && left::counts_lands(t) {
-        left::note_lands_entered(s, t, arrived.as_slice())?;
+    if !arrived.is_empty() && left::counts_entered(t) {
+        left::note_entered(s, t, arrived.as_slice())?;
         // The count may turn on an "as long as", which the triggers matched below read.
         if s.is_derived_stale() {
             refresh_before_triggers(s, t, sink)?;

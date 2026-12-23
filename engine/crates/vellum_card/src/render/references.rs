@@ -5,7 +5,7 @@ use super::filters::{Kind, zone_name, zone_of};
 use super::words::{counted, list};
 use super::{Attached, Ctx};
 use crate::characteristics::Types;
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Objects, Players, Span, Tally};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::SpecIx;
@@ -711,6 +711,11 @@ impl Ctx {
                 "{} for each creature {} devoured",
                 super::words::with_article(singular),
                 self.objects(objects)
+            ),
+            // "Draw a card for each card you've discarded this turn."
+            Amount::Tally(Players::You, Tally::CardsDiscarded, Span::ThisTurn) => format!(
+                "{} for each card you've discarded this turn",
+                super::words::with_article(singular)
             ),
             Amount::PlayersWho(players, condition) => format!(
                 "{} for each {}",

@@ -483,12 +483,14 @@ impl GameTable {
             })
             .collect();
         let (tally_reads, tally_layers) = capability::tallies_read(&defs);
+        let cast_filters = capability::cast_filters(&defs);
         // The five first counts keep their own places through their capabilities; each other
         // count a card reads takes the lowest place left.
         let tallies = crate::trackers::Tallies::assign(
             |c| capabilities.contains(c),
             &tally_reads,
             tally_layers,
+            cast_filters,
         );
         let mut table = Self {
             format,

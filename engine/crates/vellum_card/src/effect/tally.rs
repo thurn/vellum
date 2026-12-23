@@ -45,6 +45,13 @@ pub enum Tally {
     /// Rumble Wrestlers's and Zimone, All-Questioning's "a land entered the battlefield under
     /// your control this turn".
     LandsEntered,
+    /// The cards the player discarded, wherever a replacement effect sent them, such as the
+    /// exile of madness: Green Goblin, Revenant's "for each card you've discarded this turn".
+    CardsDiscarded,
+    /// The creatures that entered the battlefield under the player's control, tokens included,
+    /// whether or not they are still there: Spider-UK's "if two or more creatures entered the
+    /// battlefield under your control this turn".
+    CreaturesEntered,
 }
 
 /// When a [`Tally`] is counted over.

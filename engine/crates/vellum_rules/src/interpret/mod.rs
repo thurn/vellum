@@ -648,6 +648,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::CompletedDungeon(_)
         | Condition::CompletedDungeonNamed(..)
         | Condition::CastSpellOfColor(..)
+        | Condition::CastSpellThisTurn(..)
         | Condition::MeldPair(_)
         | Condition::Not(_)
         | Condition::All(_)

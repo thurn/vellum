@@ -1,0 +1,100 @@
+//! What happened earlier in the turn, and "another" permanent, against Oracle text.
+
+use crate::continuous::{LayerSpec, Modification};
+use crate::effect::build::{
+    discard, draw, exists, gain_life, if_then, permanents, sequence, yours,
+};
+use crate::prelude::{
+    Ability, Amount, Comparison, Condition, Objects, Players, Span, Subtype, Tally,
+    mana_value_at_least, you,
+};
+use crate::render::render_ability;
+use crate::{Effect, Filter, Keywords};
+
+fn render(effect: &'static Effect) -> String {
+    render_ability(&Ability::spell().effect(effect))
+}
+
+/// Green Goblin, Revenant.
+#[test]
+fn a_draw_for_each_discard_starts_its_own_sentence() {
+    static REDRAW: Effect = sequence(&[
+        discard(you(), 1),
+        Effect::Draw {
+            player: you(),
+            count: Amount::Tally(Players::You, Tally::CardsDiscarded, Span::ThisTurn),
+        },
+    ]);
+    assert_eq!(
+        render(&REDRAW),
+        "Discard a card. Then draw a card for each card you've discarded this turn."
+    );
+}
+
+/// Spider-UK, and the same question with one creature and with none.
+#[test]
+fn creatures_that_entered_render_as_oracle_clauses() {
+    const fn entered(comparison: Comparison, n: u8) -> Condition {
+        Condition::Compare(
+            Amount::Tally(Players::You, Tally::CreaturesEntered, Span::ThisTurn),
+            comparison,
+            Amount::Fixed(n),
+        )
+    }
+    static TWO: Effect = if_then(entered(Comparison::AtLeast, 2), &draw(you(), 1));
+    static ONE: Effect = if_then(entered(Comparison::AtLeast, 1), &draw(you(), 1));
+    static NONE: Effect = if_then(entered(Comparison::Equal, 0), &draw(you(), 1));
+    assert_eq!(
+        render(&TWO),
+        "If two or more creatures entered the battlefield under your control this turn, draw a card."
+    );
+    assert_eq!(
+        render(&ONE),
+        "If a creature entered the battlefield under your control this turn, draw a card."
+    );
+    assert_eq!(
+        render(&NONE),
+        "If no creature entered the battlefield under your control this turn, draw a card."
+    );
+}
+
+/// Rhino, Barreling Brute, and the same question negated and asked of an opponent.
+#[test]
+fn a_kind_of_spell_cast_this_turn_renders_as_an_oracle_clause() {
+    static YOU: Condition = Condition::CastSpellThisTurn(Players::You, &mana_value_at_least(4));
+    static CAST: Effect = if_then(YOU, &gain_life(you(), 1));
+    static NOT_CAST: Effect = if_then(Condition::Not(&YOU), &gain_life(you(), 1));
+    static OPPONENT: Effect = if_then(
+        Condition::CastSpellThisTurn(Players::EachOpponent, &mana_value_at_least(4)),
+        &gain_life(you(), 1),
+    );
+    assert_eq!(
+        render(&CAST),
+        "If you've cast a spell with mana value 4 or greater this turn, you gain 1 life."
+    );
+    assert_eq!(
+        render(&NOT_CAST),
+        "If you haven't cast a spell with mana value 4 or greater this turn, you gain 1 life."
+    );
+    assert_eq!(
+        render(&OPPONENT),
+        "If an opponent has cast a spell with mana value 4 or greater this turn, you gain 1 life."
+    );
+}
+
+/// Doc Ock, Sinister Scientist.
+#[test]
+fn another_of_a_subtype_renders_as_an_oracle_clause() {
+    static HIDDEN: LayerSpec = LayerSpec {
+        affected: Objects::This,
+        condition: Some(exists(&Objects::Other(&permanents(Filter::All(&[
+            Filter::Subtype(Subtype::Villain),
+            yours(),
+        ]))))),
+        modifications: &[Modification::AddKeywords(Keywords::HEXPROOF)],
+    };
+    assert_eq!(
+        render_ability(&Ability::static_ability(&HIDDEN)),
+        "As long as you control another Villain, this permanent has hexproof."
+    );
+}
