@@ -68,7 +68,8 @@ PHRASES: list[tuple[str, str]] = [
     (r"\badditional (?=[+-]\d+/[+-]\d+ counters?\b)", ""),
     # Oracle text shortens "entered the battlefield this turn" to "entered this turn".
     (r"\b(enter(?:s|ed)?) the battlefield this turn\b", r"\1 this turn"),
-    # A triggered ability that lasts the turn says so before or after its event.
+    # A granted trigger that lasts the turn says so before or after its event. Only the
+    # leading form is read: a trailing "until end of turn" may belong to what the trigger does.
     (
         r"(^|[.—] ?)until end of turn ?, (whenever [^.]*?\b(?:attacks?|dies?))\b",
         r"\1\2 this turn",

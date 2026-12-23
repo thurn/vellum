@@ -259,8 +259,8 @@ def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
             "If this creature didn't enter this turn, return it.",
         ),
         (
-            "Until end of turn, whenever a Kraken or Octopus attacks, draw a card.",
-            "Whenever a Kraken or Octopus attacks this turn, draw a card.",
+            "II — Until end of turn, whenever a Kraken or Octopus attacks, draw a card.",
+            "II — Whenever a Kraken or Octopus attacks this turn, draw a card.",
         ),
         (
             "Target artifact becomes an artifact creature until end of turn.",
