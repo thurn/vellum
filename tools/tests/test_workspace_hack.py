@@ -3,11 +3,13 @@ features (`vellum_tools.workspace_hack` says why). When a package differs, Ignit
 whole workspace's test binaries for a change that only needs that package's.
 """
 
+import os
 import sys
+from pathlib import Path
 
 import pytest
 
-from vellum_tools import workspace_hack
+from vellum_tools import rustc_host, workspace_hack
 from vellum_tools.client import recovery_smoke
 
 
@@ -52,6 +54,58 @@ def test_regenerating_native_tables_preserves_the_other_platform(
         in updated
     )
     assert "old =" not in updated
+
+
+def package(directory: Path, name: str, extra: str = "") -> None:
+    (directory / name / "src").mkdir(parents=True)
+    (directory / name / "src" / "lib.rs").write_text("", encoding="utf-8")
+    (directory / name / "Cargo.toml").write_text(
+        f'[package]\nname = "{name}"\nversion = "1.0.0"\nedition = "2021"\n{extra}',
+        encoding="utf-8",
+    )
+
+
+@pytest.mark.parametrize("platform", workspace_hack.PLATFORMS)
+def test_another_platforms_build_dependencies_resolve_on_the_host(
+    tmp_path: Path, platform: str
+) -> None:
+    """A platform's `build-dependencies` table reaches the resolution of a build script only
+    when Cargo takes that platform for its host."""
+    (tmp_path / "Cargo.toml").write_text(
+        '[workspace]\nmembers = ["root", "helper"]\nresolver = "2"\n', encoding="utf-8"
+    )
+    package(tmp_path, "helper", "[features]\nextra = []\n")
+    package(
+        tmp_path,
+        "root",
+        f"[target.'cfg(target_os = \"{platform}\")'.build-dependencies]\n"
+        'helper = { path = "../helper", features = ["extra"] }\n',
+    )
+    (tmp_path / "root" / "build.rs").write_text("fn main() {}\n", encoding="utf-8")
+    before = dict(os.environ)
+
+    with workspace_hack.as_host(platform) as target:
+        found = workspace_hack.feature_tree(
+            ["-p", "root"], workspace=tmp_path, target=target, update_lock=True
+        )
+
+    hosted = {
+        features
+        for (side, name), features in found.items()
+        if side == "host" and name.startswith("helper ")
+    }
+    assert hosted == {"extra"}
+    assert dict(os.environ) == before
+
+
+def test_the_stand_in_rustc_claims_the_other_host() -> None:
+    host = "x86_64-pc-windows-msvc"
+    assert rustc_host.version("release: 1.0\nhost: real\n", host) == (
+        f"release: 1.0\nhost: {host}\n"
+    )
+    assert rustc_host.arguments(["--print", "cfg"], host)[-2:] == ["--target", host]
+    assert rustc_host.arguments(["--target", "t"], host) == ["--target", "t"]
+    assert rustc_host.arguments(["--target=t"], host) == ["--target=t"]
 
 
 def test_every_package_alone_has_the_whole_workspaces_features() -> None:

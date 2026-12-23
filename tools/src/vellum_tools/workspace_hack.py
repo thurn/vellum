@@ -30,9 +30,11 @@ features are made the same too, so Cargo can reuse a single artifact when both u
 compiler settings.
 Cargo 1.98's `resolver.feature-unification = "workspace"` does the same, but needs nightly.
 
-macOS and Windows each have their own pair of tables because `cargo tree` resolves for the
-native platform. Regenerating the manifest replaces the native tables and preserves the other
-platform's tables. The feature checks use the tables for the platform they run on.
+macOS, Windows and Linux each have their own pair of tables because `cargo tree` resolves for
+one platform. `just workspace-hack` writes all of them from any machine: for a platform other than
+its own, it gives Cargo a `rustc` that claims that platform as its host (`rustc_host`), since
+`--target` alone leaves build scripts and proc macros resolved for the real host. The feature
+checks use the tables for the platform they run on.
 
 Features of the workspace's own packages are not this crate's to fix: a package that the whole
 workspace builds with a feature its own build lacks names itself or that package with the
@@ -51,14 +53,17 @@ from __future__ import annotations
 import argparse
 import os
 import re
+import shlex
 import subprocess
 import sys
+import tempfile
 import tomllib
-from collections.abc import Mapping
+from collections.abc import Iterator, Mapping
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import contextmanager
 from pathlib import Path
 
-from . import paths
+from . import paths, rustc_host
 from . import workspace as workspace_
 
 HACK = "vellum_workspace_hack"
@@ -68,6 +73,12 @@ CLIENT_DIR: Path = paths.CLIENT
 CLIENT_MANIFEST: Path = CLIENT_DIR / "crates" / CLIENT_HACK / "Cargo.toml"
 NATIVE_TARGETS = {"darwin": "macos", "win32": "windows", "linux": "linux"}
 PLATFORMS = ("macos", "windows", "linux")
+# The host whose resolution writes each platform's tables on a machine of another platform.
+TRIPLES = {
+    "macos": "aarch64-apple-darwin",
+    "windows": "x86_64-pc-windows-msvc",
+    "linux": "x86_64-unknown-linux-gnu",
+}
 
 HEADER_TEMPLATE = """# Written by `just workspace-hack` (tools/src/vellum_tools/workspace_hack.py), which says why
 # this crate exists. Do not edit.
@@ -135,6 +146,45 @@ def feature_tree(
         check=True,
     ).stdout
     return parse_feature_tree(out)
+
+
+@contextmanager
+def as_host(platform: str) -> Iterator[str]:
+    """Make every Cargo command run inside this block resolve as on a `platform` machine, and
+    give the `--target` for it. The real host needs no stand-in.
+    """
+    if NATIVE_TARGETS.get(sys.platform) == platform:
+        yield "host-tuple"
+        return
+    windows = sys.platform == "win32"
+    with tempfile.TemporaryDirectory() as directory:
+        launcher = Path(directory) / ("rustc.cmd" if windows else "rustc")
+        command = [sys.executable, "-I", rustc_host.__file__]
+        launcher.write_text(
+            f'@{subprocess.list2cmdline(command)} %*\n'
+            if windows
+            else f'#!/bin/sh\nexec {shlex.join(command)} "$@"\n',
+            encoding="utf-8",
+        )
+        launcher.chmod(0o755)
+        changed = {
+            "RUSTC": str(launcher),
+            rustc_host.RUSTC_VARIABLE: os.environ.get("RUSTC", "rustc"),
+            rustc_host.HOST_VARIABLE: TRIPLES[platform],
+            # Cargo would otherwise record the false `rustc -vV` in the build directory.
+            "CARGO_CACHE_RUSTC_INFO": "0",
+        }
+        previous = {name: os.environ.get(name) for name in changed}
+        os.environ.update(changed)
+        try:
+            # `host-tuple` resolved wrong tables under the stand-in, so name the triple.
+            yield TRIPLES[platform]
+        finally:
+            for name, value in previous.items():
+                if value is None:
+                    del os.environ[name]
+                else:
+                    os.environ[name] = value
 
 
 # The ASCII tree prints four characters per level, including the branch to each
@@ -402,37 +452,40 @@ def describe(found: Mapping[str, Difference]) -> list[str]:
 
 def run(args: argparse.Namespace) -> int:
     del args
-    target_os = NATIVE_TARGETS.get(sys.platform)
-    if target_os is None:
-        print("run `just workspace-hack` on macOS, Windows or Linux", file=sys.stderr)
-        return 1
+    # Cargo's offline trees need every platform's packages downloaded, not only this one's.
+    subprocess.run(["cargo", "fetch"], cwd=paths.ENGINE, check=True)
     # Each side's hack crate changes what the whole workspace resolves, which is the other side's
     # reference, so write each side again until neither manifest changes.
-    left: dict[str, Difference] = {}
-    client_left: dict[str, Difference] = {}
+    left: dict[str, list[str]] = {}
     before: tuple[str, str] | None = None
     for _ in range(8):
-        left = write(target_os)
-        client_left = write(
-            target_os,
-            workspace=CLIENT_DIR,
-            manifest_path=CLIENT_MANIFEST,
-            header=CLIENT_HEADER,
-        )
+        for platform in PLATFORMS:
+            with as_host(platform) as target:
+                engine = write(platform, target=target)
+                client = write(
+                    platform,
+                    workspace=CLIENT_DIR,
+                    manifest_path=CLIENT_MANIFEST,
+                    header=CLIENT_HEADER,
+                    target=target,
+                )
+            left[platform] = describe(engine) + describe(client)
         after = (MANIFEST.read_text(), CLIENT_MANIFEST.read_text())
         if after == before:
             break
         before = after
-    for line in describe(left) + describe(client_left):
-        print(line)
-    if left or client_left:
+    for platform, lines in left.items():
+        for line in lines:
+            print(f"{platform}: {line}")
+    if any(left.values()):
         print(
             "a package that differs in a crates.io package lacks its side's hack crate among"
             " its dev-dependencies; for a workspace package's own feature, name that package with"
             " the feature among the dev-dependencies of the package built alone",
             file=sys.stderr,
         )
-    return 1 if (left or client_left) else 0
+        return 1
+    return 0
 
 
 def client_features(target: str = "host-tuple") -> Features:
