@@ -1747,7 +1747,9 @@
     {
       "published_at": "2006-09-25",
       "hash": "f55e9d7c783b",
-      "untestable": "Needs a card that gives -1/-1 counters to the Ravager; the scenarios already read the counters it last had on the battlefield (Modular moves three counters after two artifacts are sacrificed)."
+      "scenario": [
+        "Arcbound Ravager killed by -1/-1 counters moves its +1/+1 counters"
+      ]
     }
   ],
   "Archetype of Courage": [

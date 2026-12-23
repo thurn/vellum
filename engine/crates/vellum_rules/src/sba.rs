@@ -1,6 +1,6 @@
 //! State-based actions (architecture §8.4).
 //!
-//! Implements: CR 104.2a, CR 104.3a, CR 104.4a, CR 704.3, CR 704.5a, CR 704.5b, CR 704.5c, CR 704.5d, CR 704.5e, CR 704.5f, CR 704.5g, CR 704.5h, CR 704.5i, CR 704.5j, CR 704.5m, CR 704.5q, CR 704.5s, CR 704.6c
+//! Implements: CR 104.2a, CR 104.3a, CR 104.4a, CR 704.3, CR 704.8, CR 704.5a, CR 704.5b, CR 704.5c, CR 704.5d, CR 704.5e, CR 704.5f, CR 704.5g, CR 704.5h, CR 704.5i, CR 704.5j, CR 704.5m, CR 704.5q, CR 704.5s, CR 704.6c
 
 mod attachments;
 mod losses;
@@ -64,6 +64,11 @@ pub fn check<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> 
     // before asking which legendary permanent to keep (see CR 704.3 and 704.5j).
     let moves = !(graveyard | tokens | extra.sacrifices).is_empty();
     let legends = !moves && any_group(s, t, &legendary);
+    // Pairs of counters go only when nothing moves, so that what leaves the battlefield in
+    // this check keeps both kinds in its last known information (CR 704.8). The check that
+    // follows the moves removes the survivors' pairs.
+    let annihilated =
+        !moves && t.can(Capability::CounterAnnihilation) && annihilate_counters(s, t, sink)?;
     if !moves && extra.loose.is_empty() && !legends {
         // See CR 903.9a: a commander put into a graveyard or exile asks its owner, after the
         // other actions, as the legend rule does.
@@ -71,7 +76,7 @@ pub fn check<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> 
             return Ok(true);
         }
         s.reset_state_based_checks();
-        return Ok(dungeons);
+        return Ok(dungeons || annihilated);
     }
     perform(s, t, sink, graveyard, tokens, extra, legends)
 }
@@ -79,8 +84,7 @@ pub fn check<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> 
 /// Makes it day or night and transforms the permanents whose face does not match it, which is
 /// no state-based action but happens at once (see CR 702.145c). Checks Ascend before state
 /// triggers and state-based actions read the battlefield, and performs the actions that change
-/// no object's place: removing +1/+1 and -1/-1 counters in pairs, a finished dungeon leaving
-/// the game, and a player's first speed. Returns whether any of those was performed.
+/// no object's place: a finished dungeon leaving the game and a player's first speed. Returns whether any of those was performed.
 #[cold]
 #[inline(never)]
 fn before_state_actions<L: Layout>(
@@ -115,28 +119,26 @@ fn before_state_actions<L: Layout>(
     }
     // See CR 603.8: "Note that state triggers aren't the same as state-based actions."
     crate::stack::trigger::match_states(s, t)?;
-    let annihilated = t.can(Capability::CounterAnnihilation) && annihilate_counters(s, t, sink)?;
     // See CR 704.5aa: a speed changes no object, so it is set as it is found.
     let started = t.can(Capability::Speed) && crate::game::speed::starts(s, t, sink)?;
     // See CR 309.6: a finished dungeon leaves the game. It changes no object, so it is
     // performed as it is found, in the same check as the actions below.
-    Ok(
-        (t.can(Capability::Dungeons) && crate::game::dungeon::complete_finished(s, t)?)
-            || annihilated
-            || started,
-    )
+    Ok((t.can(Capability::Dungeons) && crate::game::dungeon::complete_finished(s, t)?) || started)
 }
 
 /// Removes +1/+1 and -1/-1 counters in pairs ([CR 704.5q]): "If a permanent has both a +1/+1
 /// counter and a -1/-1 counter on it, N +1/+1 and N -1/-1 counters are removed from it, where N
 /// is the smaller of the number of +1/+1 and -1/-1 counters on it." The pairs change no
-/// permanent's power or toughness, so removing them before the other actions of the same
-/// check are read leads to the same result as removing them with those actions (see CR
-/// 704.3). Returns whether any were removed. Only a game with a face that places -1/-1
-/// counters looks ([`Capability::CounterAnnihilation`], which sets
-/// [`Capability::BeforeStateActions`]).
+/// permanent's power or toughness, so they change nothing about which creatures die. They do
+/// change what a dying creature's modular, persist or undying reads ([CR 704.8]): "If a
+/// state-based action results in a permanent leaving the battlefield at the same time other
+/// state-based actions were performed, that permanent's last known information is derived from
+/// the game state before any of those state-based actions were performed." So [`check`] calls
+/// this only when its actions move no permanent. Returns whether any were removed. Only a game
+/// with a face that places -1/-1 counters looks ([`Capability::CounterAnnihilation`]).
 ///
 /// [CR 704.5q]: https://yawgatog.com/resources/magic-rules/#R7045q
+/// [CR 704.8]: https://yawgatog.com/resources/magic-rules/#R7048
 #[cold]
 #[inline(never)]
 fn annihilate_counters<L: Layout>(

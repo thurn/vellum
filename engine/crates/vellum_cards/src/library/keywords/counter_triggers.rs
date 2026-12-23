@@ -1,7 +1,7 @@
 //! Keyword abilities that count mana, damage or counters, or act when a creature dies.
 
 use vellum_card::{CounterKind, TurnStep, Zone};
-use vellum_scenario::{P0, P1, Scenario};
+use vellum_scenario::{P0, P1, Permanent, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to};
 
 use crate::{names, props};
@@ -60,35 +60,63 @@ pub const SUNBURST_SCENARIOS: &[Scenario] =
 /// Modular ([CR 702.43a](https://yawgatog.com/resources/magic-rules/#R70243a)) adds counters
 /// on entry. When the creature dies, its controller may put as many +1/+1 counters as it had
 /// on a target artifact creature.
-pub const MODULAR_SCENARIOS: &[Scenario] =
-    &[
-        Scenario::new("Modular gives Arcbound Ravager's entry counter to Myr Retriever on death")
-            .interaction(&[names::DAMN, names::MYR_RETRIEVER])
-            .hand(P0, &[RAVAGER, names::DAMN])
-            .battlefield(
-                P0,
-                &[
-                    names::SWAMP,
-                    names::SWAMP,
-                    names::SWAMP,
-                    names::SWAMP,
-                    names::MYR_RETRIEVER,
-                ],
-            )
-            .actions(&[
-                ME.casts(RAVAGER),
-                Resolve,
-                ME.counters(RAVAGER, CounterKind::PlusOne, 1),
-                ME.casts(names::DAMN),
-                ME.targets(RAVAGER),
-                Resolve,
-                ME.has(Zone::Graveyard, RAVAGER, 1),
-                Resolve,
-                ME.yes(),
-                advance_to(1, TurnStep::BeginningOfCombat),
-                ME.counters(names::MYR_RETRIEVER, CounterKind::PlusOne, 1),
-            ]),
-    ];
+pub const MODULAR_SCENARIOS: &[Scenario] = &[
+    Scenario::new("Modular gives Arcbound Ravager's entry counter to Myr Retriever on death")
+        .interaction(&[names::DAMN, names::MYR_RETRIEVER])
+        .hand(P0, &[RAVAGER, names::DAMN])
+        .battlefield(
+            P0,
+            &[
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::MYR_RETRIEVER,
+            ],
+        )
+        .actions(&[
+            ME.casts(RAVAGER),
+            Resolve,
+            ME.counters(RAVAGER, CounterKind::PlusOne, 1),
+            ME.casts(names::DAMN),
+            ME.targets(RAVAGER),
+            Resolve,
+            ME.has(Zone::Graveyard, RAVAGER, 1),
+            Resolve,
+            ME.yes(),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.counters(names::MYR_RETRIEVER, CounterKind::PlusOne, 1),
+        ]),
+    // The Ravager dies in the same check in which its +1/+1 and -1/-1 counters would cancel,
+    // and modular counts the counters it had before that check ([CR 704.8]): "If a
+    // state-based action results in a permanent leaving the battlefield at the same time
+    // other state-based actions were performed, that permanent's last known information is
+    // derived from the game state before any of those state-based actions were performed."
+    //
+    // [CR 704.8]: https://yawgatog.com/resources/magic-rules/#R7048
+    Scenario::new("Arcbound Ravager killed by -1/-1 counters moves its +1/+1 counters")
+        .interaction(&[names::SKINRENDER, names::MYR_RETRIEVER])
+        .battlefield(P0, &[names::SWAMP; 4])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(RAVAGER).counters(CounterKind::PlusOne, 2),
+                Permanent::new(names::MYR_RETRIEVER),
+            ],
+        )
+        .hand(P0, &[names::SKINRENDER])
+        .actions(&[
+            ME.casts(names::SKINRENDER),
+            Resolve,
+            ME.targets(RAVAGER),
+            Resolve,
+            ME.has(Zone::Graveyard, RAVAGER, 1),
+            Resolve,
+            ME.yes(),
+            advance_to(1, TurnStep::BeginningOfCombat),
+            ME.counters(names::MYR_RETRIEVER, CounterKind::PlusOne, 2),
+        ]),
+];
 
 /// Persist ([CR 702.79a](https://yawgatog.com/resources/magic-rules/#R70279a)) returns a
 /// creature that died without a -1/-1 counter to the battlefield with one.
@@ -108,6 +136,29 @@ pub const PERSIST_SCENARIOS: &[Scenario] =
                 Resolve,
                 ME.counters(PRIMUS, CounterKind::MinusOne, 1),
                 THEM.controls(ARTIFACT, 0),
+            ]),
+    ];
+
+/// Persist reads the counters the creature had before the state-based check that put it into
+/// the graveyard ([CR 704.8](https://yawgatog.com/resources/magic-rules/#R7048)), so Kitchen
+/// Finks that dies with a -1/-1 counter stays there, though a +1/+1 counter would have
+/// cancelled it in the same check.
+pub const PERSIST_CANCEL_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Persist sees the -1/-1 counter of a Kitchen Finks that dies holding both")
+            .interaction(&[names::KAPOW])
+            .hand(P0, &[names::KAPOW])
+            .battlefield(P0, &[names::FOREST; 3])
+            .permanents(
+                P0,
+                &[Permanent::new(names::KITCHEN_FINKS).counters(CounterKind::MinusOne, 1)],
+            )
+            .battlefield(P1, &[BEAR])
+            .actions(&[
+                ME.casts(names::KAPOW),
+                Resolve,
+                ME.has(Zone::Graveyard, names::KITCHEN_FINKS, 1),
+                ME.controls(names::KITCHEN_FINKS, 0),
             ]),
     ];
 
@@ -256,6 +307,7 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::PENTAD_PRISM, SUNBURST_SCENARIOS),
     (names::ARCBOUND_RAVAGER, MODULAR_SCENARIOS),
     (names::WOODFALL_PRIMUS, PERSIST_SCENARIOS),
+    (names::KITCHEN_FINKS, PERSIST_CANCEL_SCENARIOS),
     (names::MYCOLOTH, DEVOUR_SCENARIOS),
     (names::SIDISI_UNDEAD_VIZIER, EXPLOIT_SCENARIOS),
     (names::STORMBLOOD_BERSERKER, BLOODTHIRST_SCENARIOS),

@@ -75,6 +75,33 @@ pub const SCENARIOS: &[Scenario] = &[
         ]),
 ];
 
+/// Undying reads the counters the creature had before the state-based check that put it into
+/// the graveyard ([CR 704.8](https://yawgatog.com/resources/magic-rules/#R7048)), so Young
+/// Wolf that dies with a +1/+1 counter stays there, though -1/-1 counters would have cancelled
+/// it in the same check.
+pub const CANCEL_SCENARIOS: &[Scenario] =
+    &[
+        Scenario::new("Undying sees the +1/+1 counter of a Young Wolf that -1/-1 counters kill")
+            .interaction(&[names::SKINRENDER])
+            .battlefield(P0, &[names::SWAMP; 4])
+            .permanents(
+                P0,
+                &[Permanent::new(names::YOUNG_WOLF).counters(CounterKind::PlusOne, 1)],
+            )
+            .hand(P0, &[names::SKINRENDER])
+            .actions(&[
+                ME.casts(names::SKINRENDER),
+                Resolve,
+                ME.targets(names::YOUNG_WOLF),
+                Resolve,
+                ME.has(Zone::Graveyard, names::YOUNG_WOLF, 1),
+                ME.controls(names::YOUNG_WOLF, 0),
+            ]),
+    ];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(MESSENGER, SCENARIOS)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (MESSENGER, SCENARIOS),
+    (names::YOUNG_WOLF, CANCEL_SCENARIOS),
+];

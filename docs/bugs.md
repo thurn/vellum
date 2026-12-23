@@ -21,6 +21,14 @@ fixed in the same session. Newest first.
   `engine/crates/vellum_search/tests/all/commander.rs` has players concede at
   every kind that random Commander games reach.
 
+- **A creature killed by -1/-1 counters forgot its +1/+1 counters.** Skinrender
+  put three -1/-1 counters on an Arcbound Ravager with two +1/+1 counters, and
+  modular then moved none. State-based actions removed the counters in pairs
+  before they collected the creatures that die, so modular, persist and undying
+  read the permanent after the removal, against CR 704.8. The pairs now go only
+  in a check that moves no permanent. Guard: scenarios for modular, persist and
+  undying in `vellum_cards/src/library/keywords/`.
+
 - **A player who conceded at their own cleanup discard crashed the game.** In a
   Commander game of four, the active player conceded as they were asked to
   discard down to seven cards. Their hand left the game with them, but the
