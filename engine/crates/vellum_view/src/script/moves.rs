@@ -7,8 +7,8 @@ use super::hear::{Cause, Copied};
 use super::{Act, Fact, Subject, web_slinging};
 use crate::protocol::ObjectId;
 use crate::protocol::{
-    Candidate, Counter, CounterView, Facing, GameEvent, ObjectView, PlayerView, Side, StackItem,
-    Status, TargetRef, Why, ZoneName, ZoneRef,
+    Candidate, Counter, CounterView, Facing, GameEvent, ObjectRecord, ObjectView, PlayerView, Side,
+    StackItem, Status, TargetRef, Why, ZoneName, ZoneRef,
 };
 
 /// The order a view lists an object's counters in.
@@ -253,10 +253,10 @@ impl Builder<'_> {
                 Act::Fly {
                     from: card.zone,
                     why: Why::Effect,
-                    object: ObjectView {
+                    object: ObjectView::from(ObjectRecord {
                         attached_to: host,
-                        ..card.clone()
-                    },
+                        ..card.clone().into_record()
+                    }),
                     at: None,
                     item: None,
                     origin: None,
@@ -403,11 +403,11 @@ impl Builder<'_> {
         } else {
             return;
         };
-        let object = ObjectView {
+        let object = ObjectView::from(ObjectRecord {
             name,
             other_face,
-            ..was.clone()
-        };
+            ..was.clone().into_record()
+        });
         self.showcase(object, cause);
     }
 
@@ -550,14 +550,14 @@ impl Builder<'_> {
         } else {
             owner
         };
-        Some(ObjectView {
+        Some(ObjectView::from(ObjectRecord {
             name: identity.and_then(|o| o.name.clone()),
             other_face: identity.and_then(|o| o.other_face.clone()),
             printing: identity.and_then(|o| o.printing),
             token: base.token,
             count: base.count,
-            ..ObjectView::hidden(slot, to, controller, owner)
-        })
+            ..ObjectView::hidden(slot, to, controller, owner).into_record()
+        }))
     }
 
     /// The owner of the card whose record is `base` once event `i` has put it in `to`. A card

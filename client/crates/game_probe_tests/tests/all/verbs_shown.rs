@@ -225,7 +225,8 @@ fn a_transform_keeps_the_old_face_until_the_flip_midpoint() {
     builder.script(ScriptBuilder::reset().build());
     let start = builder.update();
     let mut back = record(&start, slot);
-    std::mem::swap(&mut back.name, &mut back.other_face);
+    let flipped = &mut *back;
+    std::mem::swap(&mut flipped.name, &mut flipped.other_face);
     let mut tapped = record(&start, land);
     tapped.tapped = true;
     let mut view = replaced(&start, &back);

@@ -31,7 +31,7 @@ pub struct PrintingIx(pub u32);
 #[serde(rename_all = "camelCase")]
 pub struct CardRecordsRequest {
     /// Card, face, token and emblem names, as the engine gives them. Also accepts the exact
-    /// token printing keys in [`ObjectView::token_printing`](crate::protocol::ObjectView).
+    /// token printing keys in [`ObjectRecord::token_printing`](crate::protocol::ObjectRecord).
     pub names: Vec<String>,
 }
 

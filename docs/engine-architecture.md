@@ -2880,6 +2880,18 @@ AI champion plays a deck the overlay tunes no card of (`overlay::tunes`, which
 ignores basic lands) with the derived values of `Knowledge::Estimate` at every
 tier and no override, so it needs no entry for the shared deck.
 
+**Objects kept between views.** A step changes few objects, so a view draws
+again only those that may have changed and keeps the rest from the seat's view
+before (`Drawn` in `vellum_view/src/protocol/build/drawn.rs`). The session keeps
+the position each seat's latest view was drawn from, and an object is kept when
+its record, layer results and knowledge are as they were there and the stores
+have not changed (`State::object_unchanged`). An object whose view reads more
+than that, such as a cost that other cards change, is always drawn again: a
+field of `ObjectView` that comes to read more of the game needs a case in
+`Drawing::reads_more_than_itself`. An `ObjectView` is a shared `ObjectRecord`,
+so the tables and scripts made from a view share its objects as well. A debug
+build compares every view of one game in 16 with a view drawn in full.
+
 **Printings.** An `ObjectView` carries `printing`, an index into the printing
 records of `vellum_card_records` built from `data/deck-printings.csv`, or `None`
 for a card's ordinary printing. The engine cannot say which physical copy a card

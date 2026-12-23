@@ -22,11 +22,25 @@ fn of<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> Optio
         return None;
     }
     name(t, obs, slot)?;
-    let face = t.def(obs.card(slot)?).face(o.face());
-    // Only a face with an ability that defines its power, its toughness or both, as the card
-    // table admits one ("power is equal to ...", "toughness is equal to ..."), has numbers
-    // other than the ones it prints.
-    let defines = face.abilities.iter().any(|ability| {
+    if !defines(t, obs, slot) || !obs.shown().types(t, slot).contains(Types::CREATURE) {
+        return None;
+    }
+    Some(PowerToughness {
+        power: vellum_engine::Number::to_i64(obs.shown().power(t, slot)),
+        toughness: vellum_engine::Number::to_i64(obs.shown().toughness(t, slot)),
+    })
+}
+
+/// Whether the viewer knows the card in `slot` and an ability of the face that is up defines
+/// its power, its toughness or both, as the card table admits one ("power is equal to ...",
+/// "toughness is equal to ..."). Only such a card has numbers off the battlefield other than
+/// the ones it prints.
+pub(super) fn defines<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> bool {
+    let Some(card) = obs.card(slot) else {
+        return false;
+    };
+    let face = t.def(card).face(obs.object(slot).face());
+    face.abilities.iter().any(|ability| {
         ability.layer().is_some_and(|spec| {
             (spec.modifications.iter()).any(|m| {
                 matches!(m, Modification::DefinePt { .. })
@@ -34,13 +48,6 @@ fn of<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> Optio
                         && matches!(m, Modification::SetBasePt(..)))
             })
         })
-    });
-    if !defines || !obs.shown().types(t, slot).contains(Types::CREATURE) {
-        return None;
-    }
-    Some(PowerToughness {
-        power: vellum_engine::Number::to_i64(obs.shown().power(t, slot)),
-        toughness: vellum_engine::Number::to_i64(obs.shown().toughness(t, slot)),
     })
 }
 

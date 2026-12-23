@@ -35,7 +35,9 @@ fn new_game(seed: u64, format: Format, decks: [Vec<(u8, String)>; 2]) -> Game {
         stops: StopsSetting::SMART,
         sideboards: Vec::new(),
     };
-    Game::new(&CARDS, &start, SESSION).unwrap()
+    let mut game = Game::new(&CARDS, &start, SESSION).unwrap();
+    game.check_drawings();
+    game
 }
 
 fn shared_game(seed: u64) -> Game {

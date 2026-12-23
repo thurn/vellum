@@ -3,8 +3,8 @@
 use crate::script::Script;
 
 use super::{
-    Declaration, Facing, ManaPool, ObjectId, ObjectView, PlayerState, PlayerView, Players, Side,
-    StackItem, Status, Step, StepSet, StopsSetting, TurnView, ZoneName,
+    Declaration, Facing, ManaPool, ObjectId, ObjectRecord, ObjectView, PlayerState, PlayerView,
+    Players, Side, StackItem, Status, Step, StepSet, StopsSetting, TurnView, ZoneName,
 };
 
 impl PlayerView {
@@ -91,15 +91,14 @@ impl ObjectView {
         controller: Side,
         owner: Side,
     ) -> Self {
-        Self {
-            name: Some(name.into()),
-            ..Self::hidden(slot, zone, controller, owner)
-        }
+        let mut card = Self::hidden(slot, zone, controller, owner);
+        card.name = Some(name.into());
+        card
     }
 
     /// A card whose identity this viewer does not know.
     pub fn hidden(slot: ObjectId, zone: ZoneName, controller: Side, owner: Side) -> Self {
-        Self {
+        Self::from(ObjectRecord {
             slot,
             zone,
             owner,
@@ -159,7 +158,7 @@ impl ObjectView {
             exile_cast_kind: None,
             exile_status: None,
             designations: Vec::new(),
-        }
+        })
     }
 }
 

@@ -1,8 +1,8 @@
 //! The game events a view carries, built from the engine's events.
 
 use super::{
-    GameEvent, ObjectId, ObjectView, StackItem, TargetRef, ZoneName, side, slots, stack_item,
-    stack_item_cast, stack_item_read,
+    GameEvent, ObjectId, ObjectRecord, ObjectView, StackItem, TargetRef, ZoneName, side, slots,
+    stack_item, stack_item_cast, stack_item_read,
 };
 use crate::protocol::{CounterAction, SeenCard};
 use crate::script::{AffectTone, Copied, Heard, Move, Said, Subject};
@@ -389,12 +389,12 @@ fn copied<L: Layout>(t: &GameTable, obs: Observation<'_, L>, entry: &StackEntry<
     let player = side(obs, entry.controller());
     let def = t.def(entry.card());
     Copied {
-        record: ObjectView {
+        record: ObjectView::from(ObjectRecord {
             name: Some(def.face_name(entry.face()).to_owned()),
             other_face: def.other_face_name(entry.face()).map(str::to_owned),
             token: true,
-            ..ObjectView::hidden(slot, ZoneName::Stack, player, player)
-        },
+            ..ObjectView::hidden(slot, ZoneName::Stack, player, player).into_record()
+        }),
         item,
     }
 }

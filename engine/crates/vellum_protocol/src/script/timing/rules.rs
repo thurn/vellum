@@ -8,7 +8,7 @@
 use super::conventions::Conventions;
 use super::tests::{card, fly, mark, object, player, point, vanish};
 use super::{Edge, StepTiming, case_of, effects_of, timing_of};
-use crate::protocol::{ObjectId, ObjectView, PowerToughness, Side, Why, ZoneName};
+use crate::protocol::{ObjectId, ObjectRecord, ObjectView, PowerToughness, Side, Why, ZoneName};
 use crate::script::{Act, Arrow, Fact, Mark, Notice, Span, Stream, Subject, Table, Tally, Verb};
 
 /// The timing of `act` alone in its beat, with no step before it.
@@ -91,10 +91,10 @@ fn only_a_permanent_turns_face_up() {
 /// A permanent tapped and sacrificed in one beat leaves only once it has turned.
 #[test]
 fn a_permanent_that_taps_and_leaves_in_one_beat_leaves_turned() {
-    let tapped = ObjectView {
+    let tapped = ObjectView::from(ObjectRecord {
         tapped: true,
-        ..card(1, ZoneName::Battlefield, Side::YOU)
-    };
+        ..card(1, ZoneName::Battlefield, Side::YOU).into_record()
+    });
     let sacrificed = vanish(
         object(1),
         Why::Sacrifice,

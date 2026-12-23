@@ -5,8 +5,8 @@ use vellum_messages::Msg;
 use crate::GameUpdate;
 use crate::prompt::{PartName, PromptButton, PromptView, Purpose, ShapeBody};
 use crate::protocol::{
-    CardType, ObjectId, ObjectView, PlayerState, PlayerView, PowerToughness, SessionId, Side,
-    StackItem, ZoneName,
+    CardType, ObjectId, ObjectRecord, ObjectView, PlayerState, PlayerView, PowerToughness,
+    SessionId, Side, StackItem, ZoneName,
 };
 use crate::script::{Act, Curve, Reset, Room, Script, Step, StepTiming};
 
@@ -163,10 +163,10 @@ pub const fn step(act: Act) -> Step {
 /// A plain face-up card with nothing on it.
 #[must_use]
 pub fn object(slot: ObjectId, zone: ZoneName, side: Side, name: Option<&str>) -> ObjectView {
-    ObjectView {
+    ObjectView::from(ObjectRecord {
         name: name.map(str::to_owned),
-        ..ObjectView::neutral(slot, zone, side)
-    }
+        ..ObjectView::neutral(slot, zone, side).into_record()
+    })
 }
 
 /// A prompt at revision zero for the pick part, with the given buttons in display order.

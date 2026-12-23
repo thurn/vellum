@@ -15,10 +15,12 @@ use super::{
 mod battle;
 mod designations;
 mod exile;
+mod object;
 mod station;
 
 pub use designations::{DesignationView, LevelBar};
 pub use exile::{CastDuration, ExileCastKind, ExileStatus};
+pub use object::ObjectView;
 pub use station::{StationSymbol, StationView};
 
 /// An object on the wire: its public slot, the number a [`Subject::Object`](crate::script::Subject) and an
@@ -376,14 +378,14 @@ impl ConditionProgress {
     }
 }
 
-/// One object, with its identity only if the viewer knows it.
+/// What a view says of one object ([`ObjectView`]).
 #[derive(Clone, Debug, PartialEq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 #[expect(
     clippy::struct_excessive_bools,
     reason = "each flag describes independent object state"
 )]
-pub struct ObjectView {
+pub struct ObjectRecord {
     pub slot: ObjectId,
     pub zone: ZoneName,
     /// Who owns the card. In a shared-deck game a client never reads it for an object in the

@@ -3365,5 +3365,10 @@
     "label": "A release train's repair ticket and its brief tell the worker to run only the checks that hold the train and then land. On December 23 the worker of train 32's repair ran every lint, format and source family by hand for 22 minutes before landing.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Listing the `script` checks draws again only the objects of a view that may have changed since the view before, and an object's record is shared, not copied, between views, tables and scripts. Over 60 cards the list took 236.2 billion instructions, not 463.2, with the same digests.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

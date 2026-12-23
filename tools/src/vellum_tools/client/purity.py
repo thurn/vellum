@@ -440,7 +440,8 @@ def protocol_literal_lines(source: str) -> list[tuple[int, str]]:
     found: list[tuple[int, str]] = []
     for index, name in enumerate(names[:-2]):
         if (
-            name not in {"ObjectView", "PlayerView", "PromptView", "Step"}
+            name
+            not in {"ObjectRecord", "ObjectView", "PlayerView", "PromptView", "Step"}
             or names[index + 1] != "{"
         ):
             continue

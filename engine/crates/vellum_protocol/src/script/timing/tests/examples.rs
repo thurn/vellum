@@ -55,15 +55,15 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
     let mut airbent = Table::empty(20);
     airbent.objects.insert(
         ObjectId(1),
-        ObjectView {
+        ObjectView::from(ObjectRecord {
             exile_cast_kind: Some(ExileCastKind::Airbend),
-            ..card(1, ZoneName::Exile, you)
-        },
+            ..card(1, ZoneName::Exile, you).into_record()
+        }),
     );
-    let tapped = ObjectView {
+    let tapped = ObjectView::from(ObjectRecord {
         tapped: true,
-        ..card(1, ZoneName::Battlefield, you)
-    };
+        ..card(1, ZoneName::Battlefield, you).into_record()
+    });
     let drawn = fly(ZoneName::Library, Why::Draw, card(1, ZoneName::Hand, you));
     let other = fly(ZoneName::Library, Why::Draw, card(2, ZoneName::Hand, you));
     let strike = |to| Act::Strike {
@@ -401,10 +401,10 @@ pub(super) fn individual_acts() -> BTreeSet<String> {
             Act::Appear {
                 from: ZoneName::Nowhere,
                 why: Why::Created,
-                object: ObjectView {
+                object: ObjectView::from(ObjectRecord {
                     token: true,
-                    ..card(1, ZoneName::Stack, you)
-                },
+                    ..card(1, ZoneName::Stack, you).into_record()
+                }),
                 at: None,
                 item: None,
             },

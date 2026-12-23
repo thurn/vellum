@@ -5,8 +5,8 @@ use vellum_engine::{Large, Outcome, Relayout, Seat, SlotId as _, Zone, observe, 
 
 use crate::preview;
 use crate::protocol::{
-    LossReason, Moment, ObjectId, PlayerView, Status, ZoneName, heard,
-    hold_back_activation_being_paid, last_loser, loss_reason, player_view_said, side,
+    Drawn, LossReason, Moment, ObjectId, PlayerView, Status, ZoneName, heard,
+    hold_back_activation_being_paid, last_loser, loss_reason, player_view_after, side,
 };
 use crate::script::Subject;
 
@@ -180,6 +180,13 @@ impl Game {
         view
     }
 
+    /// Compares every view the game draws from now on with one drawn in full, which panics if
+    /// they differ. A debug build does so in a sample of games; a test that plays games to hold
+    /// partly drawn views to full ones does so in all of its own.
+    pub fn check_drawings(&mut self) {
+        on_board!(&mut self.board, b => b.drawings.checked = true);
+    }
+
     pub(super) fn draw_for(&mut self, viewer: Seat) -> PlayerView {
         // A paused resolution's entry is still on top of the committed stack; the position
         // replayed to its question has taken it off.
@@ -233,8 +240,12 @@ impl Game {
             // picks have picked (`ObjectView::hidden_pick`).
             let obs = observe(&b.state, &self.table, &mut b.scratch, viewer);
             let shown = obs.shown();
-            let mut view =
-                player_view_said(&self.table, obs, moment, stops, &events, &self.said);
+            let mut view = b.drawings.view(viewer, |before| {
+                let (t, said) = (&self.table, &self.said);
+                let mut view = player_view_after(t, obs, moment, stops, &events, said, before);
+                self.printings.show(&mut view);
+                view
+            });
             view.turn.flip_winner = self.flip_winner.map(|p| side(obs, p));
             // Each player who left the game, with why: a game rebuilt from a turn's board
             // has no record of the events of one who left before that turn.
@@ -243,16 +254,7 @@ impl Game {
                 view.players.at_mut(side(obs, seat)).left =
                     Some(self.departed[seat.index()].unwrap_or(LossReason::Effect));
             }
-            if self.exiled_this_turn.0 == view.turn.number && !self.exiled_this_turn.1.is_empty() {
-                for object in &mut view.objects {
-                    if object.zone == ZoneName::Exile
-                        && object.name.is_some()
-                        && self.exiled_this_turn.1.contains(&object.slot)
-                    {
-                        object.entered_exile_this_turn = true;
-                    }
-                }
-            }
+            mark_entered_exile(&mut view, &self.exiled_this_turn);
             // The stack as the engine's events name it: what the position shows, and the
             // resolving entry where it was.
             let below = place.unwrap_or(shown.stack().len()).min(shown.stack().len());
@@ -280,6 +282,7 @@ impl Game {
                 }
             }
             super::prompts::hold(&mut self.prompt, &mut view, &b.state, shown, &self.table, asked);
+            b.drawings.keep(viewer, Drawn::new(shown, &view.objects));
             (view, heard)
         });
         if let Status::Deciding { decision } = &mut view.status {
@@ -290,8 +293,21 @@ impl Game {
             decision.shortcuts = self.shortcut_offers(decision.id);
         }
         self.show_shortcuts(viewer, &mut view);
-        self.printings.show(&mut view);
         view.script = Some(self.screens[viewer.index()].script(&view, &heard));
         view
+    }
+}
+
+/// Marks the cards of `view` that entered exile this turn, as `entered`, the turn it is about
+/// and their slots, says (`Game::exiled_this_turn`), where the viewer knows them.
+fn mark_entered_exile(view: &mut PlayerView, entered: &(u16, Vec<ObjectId>)) {
+    let (turn, slots) = entered;
+    if *turn != view.turn.number || slots.is_empty() {
+        return;
+    }
+    for object in &mut view.objects {
+        if object.zone == ZoneName::Exile && object.name.is_some() && slots.contains(&object.slot) {
+            object.entered_exile_this_turn = true;
+        }
     }
 }

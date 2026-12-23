@@ -58,7 +58,7 @@ pub use convoke::card_pays as pays_with_objects;
 pub use cost_choice::cost_alternatives;
 pub use costs::{
     activation_mana, cast_payable, choosing_emerge_sacrifice, chosen_cost_being_paid,
-    cost_being_cast, cost_from_exile, cost_in_hand,
+    cost_being_cast, cost_from_exile, cost_in_hand, costs_in_hand_change,
 };
 pub(crate) use departed::settle as settle_departed;
 pub use divide::divides_among;
