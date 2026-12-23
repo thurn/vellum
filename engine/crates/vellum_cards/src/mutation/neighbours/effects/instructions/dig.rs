@@ -1,10 +1,10 @@
 //! Neighbours of a look at the top of a library ([`Effect::Dig`]).
 
-use vellum_card::{Choose, Effect, Taken};
+use vellum_card::{Amount, Choose, Effect, PutTo, Taken, Types};
 
-use super::super::super::operands::{conditions_matching, recipients};
+use super::super::super::operands::{amounts_matching, conditions_matching, recipients};
 use super::super::super::targets::{Scope, filters_matching};
-use super::super::super::{costs, leak};
+use super::super::super::{costs, here, leak};
 use super::super::accepted;
 use super::{Kind, player_count};
 
@@ -56,6 +56,19 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             for (name, changed) in found {
                 add(Kind::SearchFilter, name, build(changed));
             }
+            destinations(choose, &with_take, add);
+        }
+        Taken::IntoHand(&amount) => {
+            let build = |n| with_take(Taken::IntoHand(leak(n)));
+            let counts = if amount == Amount::X {
+                let more = Amount::Plus(1, &Amount::X);
+                here("Amount", &amount, vec![("X plus one".to_owned(), more)])
+            } else {
+                amounts_matching(amount, &|n| accepted(build(n)))
+            };
+            for (name, n) in counts {
+                add(Kind::Amount, format!("taking {name}"), build(n));
+            }
         }
         // The second pick by its filter, and each pick left out.
         Taken::ChooseThen(first, then) => {
@@ -90,7 +103,11 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 add(Kind::Amount, format!("exiling {n}"), exiles);
             }
         }
-        Taken::None | Taken::FaceDown(_) | Taken::OneOfEachType | Taken::Alternate { .. } => {}
+        Taken::None
+        | Taken::FaceDown(_)
+        | Taken::OneOfEachType
+        | Taken::ExiledOneOfEachType
+        | Taken::Alternate { .. } => {}
     }
     if let Some(&whose) = library {
         for (name, whose) in recipients(whose) {
@@ -109,5 +126,56 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         look,
         |player, look| dig(player, library, look, take),
         add,
+    );
+}
+
+/// Changes what a picked card may do in place of going to the hand
+/// ([`PutTo::BattlefieldOrHand`]): how it enters, which cards may, and on whose turn.
+fn destinations(
+    choose: &'static Choose,
+    with_take: &impl Fn(Taken) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let PutTo::BattlefieldOrHand {
+        tapped,
+        only,
+        your_turn,
+    } = choose.to
+    else {
+        return;
+    };
+    let offered = |tapped, only, your_turn| {
+        let to = PutTo::BattlefieldOrHand {
+            tapped,
+            only,
+            your_turn,
+        };
+        with_take(Taken::Choose(leak(Choose { to, ..*choose })))
+    };
+    let flipped = if tapped { "untapped" } else { "tapped" };
+    add(
+        Kind::PutTapped,
+        flipped.to_owned(),
+        offered(!tapped, only, your_turn),
+    );
+    let (name, cards) = if only == Types::NONE {
+        ("only a creature card", Types::CREATURE)
+    } else {
+        ("any card may enter", Types::NONE)
+    };
+    add(
+        Kind::SearchFilter,
+        name.to_owned(),
+        offered(tapped, cards, your_turn),
+    );
+    let turn = if your_turn {
+        "on any turn"
+    } else {
+        "on your turn"
+    };
+    add(
+        Kind::EffectCondition,
+        turn.to_owned(),
+        offered(tapped, only, !your_turn),
     );
 }

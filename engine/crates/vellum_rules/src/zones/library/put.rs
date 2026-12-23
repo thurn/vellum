@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Uses the zone mutators and the library's ordering.
 
-use vellum_card::{Choose, Filter, LibraryOrder, LibraryRest, PutTo, prompt};
+use vellum_card::{Choose, Filter, LibraryOrder, LibraryRest, PutTo, Types, prompt};
 
 use super::{may_take_from_look, order_on_top, put_into, put_on_bottom_in_random_order, revealed};
 use crate::actions::reveal;
@@ -53,13 +53,17 @@ pub(crate) fn put_to<L: Layout>(
             zones::move_all_by(game, player, cards, Zone::Graveyard, Reason::Effect)
         }
         PutTo::Exile => zones::move_all_by(game, player, cards, Zone::Exile, Reason::Effect),
+        // Only a look offers the battlefield first ([`battlefield_or_hand`]).
+        PutTo::BattlefieldOrHand { .. } => {
+            zones::move_all_by(game, player, cards, Zone::Hand, Reason::Effect)
+        }
     }
 }
 
 /// Where a prompt says cards put by [`PutTo`] go.
 pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
     match to {
-        PutTo::Hand { .. } => prompt::Place::Hand,
+        PutTo::Hand { .. } | PutTo::BattlefieldOrHand { .. } => prompt::Place::Hand,
         PutTo::Battlefield { .. } => prompt::Place::Battlefield,
         PutTo::Graveyard => prompt::Place::Graveyard,
         PutTo::Exile => prompt::Place::Exile,
@@ -76,6 +80,9 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
 /// - With `up_to` and a count of one: whether to take a card and then which
 ///   ([`choices::may_pick`]).
 /// - With `up_to` and a larger count: picks that may end at any time ([`choices::pick_up_to`]).
+/// - [`PutTo::BattlefieldOrHand`]: the card is picked as above, revealed if it was picked with
+///   `up_to`, and then offered for the battlefield ([`battlefield_or_hand`]). `may_enter` is
+///   whether its condition held.
 ///
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 #[allow(clippy::too_many_arguments)]
@@ -87,6 +94,7 @@ pub(super) fn choose_from_look<L: Layout>(
     top_count: u8,
     rest_place: prompt::Place,
     choose: Choose,
+    may_enter: bool,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let count = u16::try_from(looked.count()).unwrap_or(u16::MAX);
     if choose.is_may_reveal_into_hand() {
@@ -142,7 +150,21 @@ pub(super) fn choose_from_look<L: Layout>(
             }
         })?
     };
-    put_to(game, player, taken, choose.to)?;
+    if let PutTo::BattlefieldOrHand { tapped, only, .. } = choose.to {
+        if choose.up_to {
+            for &slot in game.state.in_game_order(game.table, taken)?.iter() {
+                reveal::reveal(game, player, slot);
+            }
+        }
+        let may = may_enter.then_some(if only == Types::NONE {
+            Filter::Any
+        } else {
+            Filter::Types(only)
+        });
+        battlefield_or_hand(game, resolution, player, taken, tapped, may)?;
+    } else {
+        put_to(game, player, taken, choose.to)?;
+    }
     Ok(taken)
 }
 
@@ -168,6 +190,38 @@ pub(super) fn choose_twice<L: Layout>(
     let left = looked & !taken & game.state.in_zone(Zone::Library);
     let more = choose_from_look(game, resolution, player, left, 0, rest_place, then)?;
     Ok(taken | more)
+}
+
+/// [`PutTo::BattlefieldOrHand`]: `player` may put the card onto the battlefield, if `may`
+/// accepts it. A card they don't, and one that can't enter, goes to its owner's hand (see
+/// CR 609.3): "If an effect attempts to do something impossible, it does only as much as
+/// possible." `may` is none where the condition did not hold, and then nothing is asked.
+#[cold]
+#[inline(never)]
+fn battlefield_or_hand<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    card: Bitboard<L::Slot>,
+    tapped: bool,
+    may: Option<Filter>,
+) -> Result<(), Stop> {
+    if let Some(may) = may {
+        let words = resolution.words(game);
+        if !may
+            .select(game.state, game.table, card, player, &words)
+            .is_empty()
+        {
+            let offer =
+                Prompt::new(Purpose::May).places(prompt::Place::Battlefield, prompt::Place::Hand);
+            if choices::yes_no(game, resolution, player, offer, card)? {
+                put_to(game, player, card, PutTo::Battlefield { tapped })?;
+            }
+        }
+    }
+    let left = card & game.state.in_zone(Zone::Library);
+    put_to(game, player, left, PutTo::Hand { reveal: false })?;
+    Ok(())
 }
 
 /// Puts the cards `left` of a look or a reveal where `rest` names (CR 401.4):

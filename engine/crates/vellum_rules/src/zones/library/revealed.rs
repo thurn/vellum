@@ -16,8 +16,9 @@ use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Reason;
 use crate::resolution::{Resolution, picked};
-use crate::state::Zone;
+use crate::state::{ObjectRef, Zone};
 use crate::zones;
+use vellum_kernel::memos::LinkKind;
 
 /// Reveals the full set before asking whether to take one card (see CR 701.20a).
 #[cold]
@@ -82,6 +83,10 @@ fn reveal_dig<L: Layout>(
 /// example, an artifact creature). Such objects satisfy the criteria for any effect that
 /// applies to any of their card types."
 ///
+/// The cards taken go to the hand. With `exile`, the source of what is resolving, they are
+/// exiled instead and linked to it (see CR 607.2a), so that later instructions name those
+/// still in exile; the cards returned are those that reached exile.
+///
 /// [CR 205.2b]: https://yawgatog.com/resources/magic-rules/#R2052b
 #[cold]
 #[inline(never)]
@@ -90,6 +95,7 @@ pub(super) fn take_by_type<L: Layout>(
     resolution: &mut Resolution<'_, L>,
     player: Seat,
     revealed: Bitboard<L::Slot>,
+    exile: Option<ObjectRef<L>>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     reveal_dig(game, player, revealed)?;
     let types = |game: &Game<'_, L>, slot| game.state.types(game.table, slot);
@@ -106,7 +112,14 @@ pub(super) fn take_by_type<L: Layout>(
     let prompt = Prompt::new(Purpose::TakeByType)
         .count(count)
         .most(most)
-        .places(prompt::Place::Hand, prompt::Place::None);
+        .places(
+            if exile.is_some() {
+                prompt::Place::Exile
+            } else {
+                prompt::Place::Hand
+            },
+            prompt::Place::None,
+        );
     let mut taken = Bitboard::EMPTY;
     let mut matching = DistinctTypes::default();
     for _ in 0..most {
@@ -121,8 +134,14 @@ pub(super) fn take_by_type<L: Layout>(
         debug_assert!(added);
         taken.insert(slot);
     }
-    zones::move_all_by(game, player, taken, Zone::Hand, Reason::Effect)?;
-    Ok(taken)
+    let Some(source) = exile else {
+        zones::move_all_by(game, player, taken, Zone::Hand, Reason::Effect)?;
+        return Ok(taken);
+    };
+    zones::move_all_by(game, player, taken, Zone::Exile, Reason::Effect)?;
+    let exiled = taken & game.state.in_zone(Zone::Exile);
+    crate::objects::linked::link(game, exiled, source, LinkKind::ExiledWith)?;
+    Ok(exiled)
 }
 
 /// "Reveal the top [look] cards of your library. Put one of them into your hand. Then choose an

@@ -495,11 +495,23 @@ pub enum Taken {
         condition: &'static Condition,
         instead: u8,
     },
+    /// "Put [amount] cards from among them into your hand", the number read as the instruction
+    /// applies (see CR 608.2h), or all of them if there are fewer
+    /// ([CR 609.3](https://yawgatog.com/resources/magic-rules/#R6093)): "If an effect attempts
+    /// to do something impossible, it does only as much as possible."
+    IntoHand(&'static Amount),
     /// Reveal all the cards, then optionally put one card the filter accepts into hand.
     MayTakeRevealed(Filter),
     /// Reveal all the cards, then for each card type, optionally put a card of that type
     /// into hand. A card with multiple types can count for any one of them.
     OneOfEachType,
+    /// "Reveal the top N cards of your library. For each card type, you may exile a card of
+    /// that type from among them." As [`Taken::OneOfEachType`], but the cards are exiled and
+    /// linked to the source ([CR 607.2a]), so that later instructions name those still in
+    /// exile as [`crate::Objects::ExiledWithThis`]. The outcome is the exiled cards.
+    ///
+    /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
+    ExiledOneOfEachType,
     /// "Exile [n] of them face down", or all of them if there are fewer (CR 609.3), as hideaway
     /// says of one
     /// ([CR 702.75a](https://yawgatog.com/resources/magic-rules/#R70275a)): "look at the top N

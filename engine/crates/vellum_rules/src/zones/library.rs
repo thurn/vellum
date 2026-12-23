@@ -3,7 +3,10 @@
 //! Implements: CR 401
 
 use vellum_card::prelude::taken_into_hand;
-use vellum_card::{Amount, Filter, LibraryPosition, LibraryRest, Objects, Players, Taken, prompt};
+use vellum_card::{
+    Amount, Choose, Condition, Filter, LibraryPosition, LibraryRest, Objects, Players, PutTo,
+    Taken, prompt,
+};
 
 use crate::actions::reveal;
 use crate::bitboard::Bitboard;
@@ -236,6 +239,8 @@ fn move_hand_cards_in_order<L: Layout>(
 /// - [`Taken::MayTakeRevealed`]: reveal all the cards, then the same optional pick.
 /// - [`Taken::OneOfEachType`]: reveal all the cards, then offer picks that can each count for
 ///   a different card type, with an end available from the first pick.
+/// - [`Taken::ExiledOneOfEachType`]: the same, but the cards picked are exiled and linked to
+///   the source.
 /// - [`Taken::FaceDown`]: a [`Purpose::Look`] pick for each card to exile face down
 ///   ([`hide`]).
 /// - `top_count > 0`: one pick for each card placed on top (from the top down), then all
@@ -243,6 +248,8 @@ fn move_hand_cards_in_order<L: Layout>(
 ///   those picks opens with whether to put another card on top ([`choices::may_pick`]), and
 ///   the first "no" leaves the rest of the cards to `rest`.
 /// - The rest: as [`put_rest`] says, at the second part of the arrangement.
+///
+/// `may_enter` is whether the condition of a [`PutTo::BattlefieldOrHand`] held.
 ///
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 #[allow(clippy::too_many_arguments)]
@@ -256,6 +263,7 @@ pub fn dig<L: Layout>(
     top_count: u8,
     top_optional: bool,
     rest: LibraryRest,
+    may_enter: bool,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let looked = top(game.state, owner, n);
     zones::look_at(game, player, looked);
@@ -272,10 +280,12 @@ pub fn dig<L: Layout>(
     let mut taken = Bitboard::EMPTY;
     match take {
         Taken::None => {}
-        Taken::PutIf { .. } => unreachable!("dig_instruction resolves the conditional count"),
+        Taken::PutIf { .. } | Taken::IntoHand(_) => {
+            unreachable!("dig_instruction resolves the count")
+        }
         Taken::Choose(&choose) => {
             taken = put::choose_from_look(
-                game, resolution, player, looked, top_count, rest_place, choose,
+                game, resolution, player, looked, top_count, rest_place, choose, may_enter,
             )?;
         }
         Taken::ChooseThen(&first, &then) => {
@@ -285,7 +295,11 @@ pub fn dig<L: Layout>(
             taken = revealed::take_one(game, resolution, player, looked, cards(looked), filter)?;
         }
         Taken::OneOfEachType => {
-            taken = revealed::take_by_type(game, resolution, player, looked)?;
+            taken = revealed::take_by_type(game, resolution, player, looked, None)?;
+        }
+        Taken::ExiledOneOfEachType => {
+            let source = resolution.needed_source();
+            taken = revealed::take_by_type(game, resolution, player, looked, source)?;
         }
         Taken::FaceDown(n) => taken = hide(game, resolution, player, looked, n, rest_place)?,
         Taken::Alternate { .. } => unreachable!("dig_instruction takes turns"),
@@ -722,9 +736,24 @@ pub(crate) fn dig_instruction<L: Layout>(
         } else {
             base
         })
+    } else if let Taken::IntoHand(&amount) = take {
+        // See CR 608.2h: "the answer is determined only once, when the effect is applied."
+        let n = run.scene().count_amount(amount)?;
+        taken_into_hand(u8::try_from(n).unwrap_or(u8::MAX))
     } else {
         take
     };
+    let on_your_turn = matches!(
+        take,
+        Taken::Choose(&Choose {
+            to: PutTo::BattlefieldOrHand {
+                your_turn: true,
+                ..
+            },
+            ..
+        })
+    );
+    let may_enter = !on_your_turn || run.scene().try_holds(&Condition::TurnOf(Players::You))?;
     if let Taken::Alternate { other } = take {
         return revealed::alternate(run, players, look, other);
     }
@@ -748,6 +777,7 @@ pub(crate) fn dig_instruction<L: Layout>(
             top,
             top_optional,
             rest,
+            may_enter,
         )?;
     }
     Ok(Outcome::acted_on(run.state(), taken))

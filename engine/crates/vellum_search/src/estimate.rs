@@ -252,7 +252,11 @@ impl Effects {
                         _,
                     ) => i16::from(count),
                     Taken::MayTakeRevealed(_) => 1,
-                    Taken::OneOfEachType => amount(look).min(Types::NAMED.len() as i16),
+                    // Exiled ones reach the hand too, but for the one cast.
+                    Taken::OneOfEachType | Taken::ExiledOneOfEachType => {
+                        amount(look).min(Types::NAMED.len() as i16)
+                    }
+                    Taken::IntoHand(n) => amount(*n),
                     // Every other card, and the last one, goes to the hand.
                     Taken::Alternate { .. } => (amount(look) + 1) / 2,
                     // A card exiled face down goes to exile, not to the hand: a card later, not now.
