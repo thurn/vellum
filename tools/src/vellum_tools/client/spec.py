@@ -105,8 +105,9 @@ def describe(m: Moment, film: bool) -> tuple[list[str], int]:
     commands that made them."""
     recording = m["recording"]
     view = ["--seat", m["seat"]]
-    if m["layout"]:
-        view += ["--layout", m["layout"]]
+    layout = m["layout"]
+    if layout:
+        view += ["--layout", layout]
     info, checked = m["info"], m["check"]
     worst = max(info["code"], checked["code"], *(t["code"] for t in m["trees"]))
     out = [f"## {recording} {shlex.join(view)}"]
