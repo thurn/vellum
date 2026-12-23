@@ -1973,5 +1973,17 @@
     "card": "Magitek Scythe",
     "scenario": "generated 18: cast and on to the next upkeep from hand with exclusive partners",
     "gap": "The harness declares no block for a creature that must be blocked if able when the script has no block answer, because Vellum declares the only legal block without asking. The creature goes unblocked in Forge."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ambrosia Whiteheart",
+    "scenario": "generated 11: cast from hand with filter partners",
+    "gap": "XMage asks which permanent to return as a choice of up to one while the enters ability resolves. The exporter's answer to this optional choice does not match what XMage asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Zell Dincht",
+    "scenario": "generated 122: play 1 land(s) with one left in hand as 1 on the battlefield",
+    "gap": "XMage asks which land to return as the end step ability resolves, with no target. The exporter gives no answer to this choice."
   }
 ]

@@ -993,5 +993,47 @@
     "extra": [
       "amount"
     ]
+  },
+  "Aerith Gainsborough": {
+    "reason": "wording",
+    "note": "The renderer says each legendary creature gets \"its +1/+1 counters\", which is as many as Aerith Gainsborough had, the X of the Oracle text.",
+    "missing": [
+      "+1/+1"
+    ],
+    "extra": []
+  },
+  "Lightning, Security Sergeant": {
+    "reason": "wording",
+    "note": "\"You may play the exiled card\" for as long as you control Lightning is the permission the Oracle text words as \"you may play that card\".",
+    "missing": [],
+    "extra": [
+      "exiled"
+    ]
+  },
+  "Shantotto, Tactician Magician": {
+    "reason": "wording",
+    "note": "X is the mana spent to cast the spell, so \"at least four mana was spent to cast it\" is the condition \"X is 4 or more\".",
+    "missing": [],
+    "extra": [
+      "was"
+    ]
+  },
+  "Zell Dincht": {
+    "reason": "wording",
+    "note": "+X/+0 where X is the number of lands you control is +1/+0 for each, and you choose a land you control as the ability resolves and return it, with no target.",
+    "missing": [
+      "+1/+0"
+    ],
+    "extra": [
+      "+x/+0"
+    ]
+  },
+  "Ignis Scientia": {
+    "reason": "wording",
+    "note": "\"If it was a creature card\" asks about the one card the ability just exiled, which is what \"if a creature card was exiled this way\" asks.",
+    "missing": [
+      "exiled"
+    ],
+    "extra": []
   }
 }
