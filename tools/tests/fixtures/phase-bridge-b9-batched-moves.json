@@ -1,0 +1,2765 @@
+{
+ "ark of hunger": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "type": "Tap"
+    },
+    "description": "{T}: Mill a card. You may play that card this turn.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "destination": "Graveyard",
+     "target": {
+      "type": "Controller"
+     },
+     "type": "Mill"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "permission": {
+       "duration": "UntilEndOfTurn",
+       "granted_to": 0,
+       "type": "PlayFromExile"
+      },
+      "target": {
+       "id": 0,
+       "type": "TrackedSet"
+      },
+      "type": "GrantCastingPermission"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red",
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Red",
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "33669848-23ce-4738-9401-469b03f0fd6e",
+    "79d01c19-162b-4a12-9e27-18366d95eaa0"
+   ]
+  },
+  "name": "Ark of Hunger",
+  "non_ability_text": null,
+  "oracle_text": "Whenever one or more cards leave your graveyard, this artifact deals 1 damage to each opponent and you gain 1 life.\n{T}: Mill a card. You may play that card this turn.",
+  "power": null,
+  "printings": [
+   "PSOS",
+   "SOS"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2026-03-20",
+    "text": "If more than one card is milled by Ark of Hunger's last ability (because of the effect of Bruvac the Grandiloquent's ability, for example), you may play any of the milled cards that turn."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "If multiple cards leave your graveyard at the same time, Ark of Hunger's first ability will trigger only once."
+   }
+  ],
+  "scryfall_oracle_id": "2c654772-c786-4966-a46e-9556bbf31d7c",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": true,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever one or more cards leave your graveyard, ~ deals 1 damage to each opponent and you gain 1 life.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "player_filter": {
+       "type": "Opponent"
+      },
+      "type": "DamageEachPlayer"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "GainLife"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZoneAll",
+    "optional": false,
+    "origin": "Graveyard",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "controller": "You",
+       "type": "Owned"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "hedge shredder": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Vehicle"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Crew": {
+     "once_per_turn": null,
+     "power": 1
+    }
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "01595caa-7abd-4b47-8015-3754d8eb39cf",
+    "12a7bad9-af0a-42ec-baed-db13ddf9312a",
+    "39e83502-2ffd-4169-94e3-116701323ed5"
+   ]
+  },
+  "name": "Hedge Shredder",
+  "non_ability_text": null,
+  "oracle_text": "Whenever this Vehicle attacks, you may mill two cards.\nWhenever one or more land cards are put into your graveyard from your library, put them onto the battlefield tapped.\nCrew 1 (Tap any number of creatures you control with total power 1 or more: This Vehicle becomes an artifact creature until end of turn.)",
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "printings": [
+   "DSK",
+   "PDSK",
+   "SLD"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2024-09-20",
+    "text": "If your library contains one or fewer cards when Hedge Shredder's first ability begins to resolve, you can't choose to mill two cards."
+   }
+  ],
+  "scryfall_oracle_id": "f22665cd-4710-48df-83c1-3c9081097cb5",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, you may mill two cards.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "destination": "Graveyard",
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Mill"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": true,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever one or more land cards are put into your graveyard from your library, put them onto the battlefield tapped.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "destination": "Battlefield",
+      "enter_tapped": true,
+      "enter_transformed": false,
+      "enters_attacking": false,
+      "origin": null,
+      "owner_library": false,
+      "target": {
+       "type": "ParentTarget"
+      },
+      "type": "ChangeZone"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZoneAll",
+    "optional": false,
+    "origin": "Library",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "controller": "You",
+       "type": "Owned"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Land",
+      "Card"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   }
+  ]
+ },
+ "moonshadow": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elemental"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Menace"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "2573e694-eaa0-42ca-b470-2ab507cbcec1",
+    "4366c1d7-d5b7-4f63-94fa-9d0e5edd9a73",
+    "485a801c-0e10-4943-8456-852aacb24d9d",
+    "deb91ea3-f355-4aa2-a029-908cecc55fc2"
+   ]
+  },
+  "name": "Moonshadow",
+  "non_ability_text": null,
+  "oracle_text": "Menace\nThis creature enters with six -1/-1 counters on it.\nWhenever one or more permanent cards are put into your graveyard from anywhere while this creature has a -1/-1 counter on it, remove a -1/-1 counter from this creature.",
+  "power": {
+   "type": "Fixed",
+   "value": 7
+  },
+  "printings": [
+   "ECL",
+   "PECL"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "replacements": [
+   {
+    "condition": null,
+    "description": "~ enters with six -1/-1 counters on it.",
+    "destination_zone": "Battlefield",
+    "event": "Moved",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 6
+      },
+      "counter_type": "M1M1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    }
+   }
+  ],
+  "scryfall_oracle_id": "a3635b3f-839c-4fe5-83a5-7c70e8630184",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 7
+  },
+  "triggers": [
+   {
+    "batched": true,
+    "condition": {
+     "condition": {
+      "counters": {
+       "data": "M1M1",
+       "type": "OfType"
+      },
+      "minimum": 1,
+      "type": "HasCounters"
+     },
+     "type": "EventTime"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever one or more permanent cards are put into your graveyard from anywhere while ~ has a -1/-1 counter on it, remove a -1/-1 counter from ~.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "M1M1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "RemoveCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZoneAll",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "controller": "You",
+       "type": "Owned"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Permanent",
+      "Card"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   }
+  ]
+ },
+ "quintorius, history chaser": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": 1,
+     "type": "Loyalty"
+    },
+    "description": "[+1]: You may discard a card. If you do, draw two cards, then mill a card.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     },
+     "type": "Discard"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": true,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": {
+      "signal": "OptionalEffectPerformed",
+      "type": "EffectOutcome"
+     },
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "signal": "OptionalEffectPerformed",
+       "type": "EffectOutcome"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "destination": "Graveyard",
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Mill"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   },
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "amount": -4,
+     "type": "Loyalty"
+    },
+    "description": "[\u22124]: Spirits you control gain double strike and vigilance until end of turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "duration": "UntilEndOfTurn",
+     "static_abilities": [
+      {
+       "active_zones": [],
+       "affected": {
+        "controller": "You",
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Spirit"
+         }
+        ]
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "gain double strike and vigilance",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "keyword": "DoubleStrike",
+         "type": "AddKeyword"
+        },
+        {
+         "keyword": "Vigilance",
+         "type": "AddKeyword"
+        }
+       ]
+      }
+     ],
+     "target": null,
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Planeswalker"
+   ],
+   "subtypes": [
+    "Quintorius"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Red",
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "is_oathbreaker": true,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": "5",
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Red",
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "07bf15fe-42d6-55cf-bc81-982b936a68ae"
+   ],
+   "source_printing_ids": [
+    "0742f19d-179c-43c4-ab95-4160c56b4384"
+   ]
+  },
+  "name": "Quintorius, History Chaser",
+  "non_ability_text": null,
+  "oracle_text": "Whenever one or more cards leave your graveyard, create a 3/2 red and white Spirit creature token.\n[+1]: You may discard a card. If you do, draw two cards, then mill a card.\n[\u22124]: Spirits you control gain double strike and vigilance until end of turn.\nQuintorius, History Chaser can be your commander.",
+  "power": null,
+  "printings": [
+   "SOC"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2026-03-20",
+    "text": "If multiple cards leave your graveyard at the same time, Quintorius's first ability will trigger only once."
+   }
+  ],
+  "scryfall_oracle_id": "5c40a8d4-6969-4d71-aba5-5c7e4109b7d5",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": true,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever one or more cards leave your graveyard, create a 3/2 red and white Spirit creature token.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Red",
+       "White"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Spirit",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Spirit"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZoneAll",
+    "optional": false,
+    "origin": "Graveyard",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "controller": "You",
+       "type": "Owned"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "scavenger's talent": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     },
+     {
+      "data": {
+       "level": 1
+      },
+      "type": "ClassLevelIs"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 1,
+      "shards": [
+       "Black"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{1}{B}: Level 2",
+    "duration": null,
+    "effect": {
+     "level": 2,
+     "type": "SetClassLevel"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     },
+     {
+      "data": {
+       "level": 2
+      },
+      "type": "ClassLevelIs"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 2,
+      "shards": [
+       "Black"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{2}{B}: Level 3",
+    "duration": null,
+    "effect": {
+     "level": 3,
+     "type": "SetClassLevel"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Class"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "08ce3bb9-14a8-554b-8d2f-328f500a2379"
+   ],
+   "source_printing_ids": [
+    "9a52b7fe-87ae-425b-85fd-b24e6e0395f1"
+   ]
+  },
+  "name": "Scavenger's Talent",
+  "non_ability_text": null,
+  "oracle_text": "(Gain the next level as a sorcery to add its ability.)\nWhenever one or more creatures you control die, create a Food token. This ability triggers only once each turn.\n{1}{B}: Level 2\nWhenever you sacrifice a permanent, target player mills two cards.\n{2}{B}: Level 3\nAt the beginning of your end step, you may sacrifice three other nonland permanents. If you do, return a creature card from your graveyard to the battlefield with a finality counter on it.",
+  "power": null,
+  "printings": [
+   "BLB",
+   "PBLB"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2024-07-26",
+    "text": "Each Class has five abilities. The three in the major sections of its text box are\u00a0class abilities. Class abilities can be static, activated, or triggered abilities. The other two are level abilities, one activated ability to advance the Class to level 2 and another to advance the Class to level 3."
+   },
+   {
+    "date": "2024-07-26",
+    "text": "Each Class starts with only the first of its three class abilities. As the first level ability resolves, the Class becomes level 2 and gains the second class ability. As the second level ability resolves, the Class becomes level 3 and gains the third class ability."
+   },
+   {
+    "date": "2024-07-26",
+    "text": "Gaining a level is a normal activated ability. It uses the stack and can be responded to."
+   },
+   {
+    "date": "2024-07-26",
+    "text": "Gaining a level won't remove abilities that a Class had at a previous level."
+   },
+   {
+    "date": "2024-07-26",
+    "text": "If you sacrifice a permanent as part of casting a spell or activating an ability, Scavenger's Talent's level 2 class ability will resolve before that spell or ability."
+   },
+   {
+    "date": "2024-07-26",
+    "text": "Scavenger's Talent's level 2 class ability will trigger when you sacrifice it. If you sacrifice other permanents at the same time, it triggers for them as well."
+   },
+   {
+    "date": "2024-07-26",
+    "text": "The creature card you return from your graveyard with Scavenger's Talent's level 3 class ability may be one of the nonland permanents you sacrificed."
+   },
+   {
+    "date": "2024-07-26",
+    "text": "There's no restriction on how many Class permanents you can control, whether they're the same or different classes. Each Class permanent tracks its own level separately."
+   },
+   {
+    "date": "2024-07-26",
+    "text": "You can't activate the first level ability of a Class unless that Class is level 1. Similarly, you can't activate the second level ability of a Class unless that Class is level 2."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "Food is an artifact type. Even though it appears on some creatures, it's never a creature type."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "Whatever you do, don't eat the delicious cards."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "You can't sacrifice a Food to pay multiple costs. For example, you can't sacrifice a Food token to activate its own ability and also to activate Maraleaf Rider's ability."
+   }
+  ],
+  "scryfall_oracle_id": "aefea339-8a0d-4531-8a62-afaecc88d078",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": true,
+    "condition": null,
+    "constraint": {
+     "type": "OncePerTurn"
+    },
+    "damage_kind": "Any",
+    "description": "Whenever one or more creatures you control die, create a Food token. This ability triggers only once each turn.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Food",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Token",
+      "types": [
+       "Artifact",
+       "Food"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZoneAll",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": {
+     "level": 2,
+     "type": "ClassLevelGE"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you sacrifice a permanent, target player mills two cards.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "declares_chosen_group": 2147483648,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "destination": "Graveyard",
+      "target": {
+       "type": "Player"
+      },
+      "type": "Mill"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Sacrificed",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Permanent"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   },
+   {
+    "batched": false,
+    "condition": {
+     "level": 3,
+     "type": "ClassLevelGE"
+    },
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your end step, you may sacrifice three other nonland permanents. If you do, return a creature card from your graveyard to the battlefield with a finality counter on it.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "target": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Permanent",
+        {
+         "Non": "Land"
+        }
+       ]
+      },
+      "type": "Sacrifice"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "signal": "OptionalEffectPerformed",
+       "type": "EffectOutcome"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Battlefield",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enter_with_counters": [
+        [
+         "finality",
+         {
+          "type": "Fixed",
+          "value": 1
+         }
+        ]
+       ],
+       "enters_attacking": false,
+       "origin": "Graveyard",
+       "owner_library": false,
+       "target": {
+        "controller": "You",
+        "properties": [
+         {
+          "type": "InZone",
+          "zone": "Graveyard"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "type": "ChangeZone"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_choice_timing": "Resolution",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": true,
+    "origin": null,
+    "phase": "End",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "sidisi, brood tyrant": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Snake",
+    "Shaman"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Black",
+   "Green",
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black",
+    "Green",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "0f223254-88df-5e76-be23-7a03641dd1ed",
+    "64241dfe-167b-5c4a-ba03-c0bb9a4996b6",
+    "f4bb30b0-4043-5507-adc3-cd7b229b2ead"
+   ],
+   "source_printing_ids": [
+    "12fc3be0-6159-4cda-8785-b0bec7f4b69f",
+    "32f08fd3-9c0a-476a-9894-1938179824c6",
+    "49c5c9cc-16ae-4274-a52b-9947332ff5a1",
+    "6b8e44d4-db67-4bf4-97c0-ffe6a0eb2954",
+    "6df5843d-63f7-4091-80d7-a595f08851c2",
+    "ffa2b070-952e-4242-83bb-3e73135ceeeb"
+   ]
+  },
+  "name": "Sidisi, Brood Tyrant",
+  "non_ability_text": null,
+  "oracle_text": "Whenever Sidisi enters or attacks, mill three cards.\nWhenever one or more creature cards are put into your graveyard from your library, create a 2/2 black Zombie creature token.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "2X2",
+   "CMM",
+   "KTK",
+   "PKTK"
+  ],
+  "rarities": [
+   "rare",
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2014-09-20",
+    "text": "Any instruction, including Sidisi's first ability, that tells you to put multiple cards from a library into a graveyard moves all the cards at the same time. For example, if Sidisi enters the battlefield and you put three creature cards into your graveyard, Sidisi's last ability will trigger once and you'll put one Zombie token onto the battlefield."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "Sidisi's last ability triggers any time creature cards are put into your graveyard from anywhere in your library, not just from the top."
+   }
+  ],
+  "scryfall_oracle_id": "3fad7072-21e3-446e-a28f-615038c8bfea",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ enters or attacks, mill three cards.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 3
+      },
+      "destination": "Graveyard",
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Mill"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "EntersOrAttacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": true,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever one or more creature cards are put into your graveyard from your library, create a 2/2 black Zombie creature token.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Black"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Zombie",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Zombie"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZoneAll",
+    "optional": false,
+    "origin": "Library",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "controller": "You",
+       "type": "Owned"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature",
+      "Card"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   }
+  ]
+ },
+ "simic slaw": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 2,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": 1,
+       "target": {
+        "type": "SelfRef"
+       },
+       "type": "Sacrifice"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{2}, Sacrifice ~: Draw X cards and gain X life, where X is the number of charge counters on ~.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "qty": {
+       "counter_type": "charge",
+       "scope": {
+        "type": "Source"
+       },
+       "type": "CountersOn"
+      },
+      "type": "Ref"
+     },
+     "target": {
+      "type": "Controller"
+     },
+     "type": "Draw"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "counter_type": "charge",
+        "scope": {
+         "type": "Source"
+        },
+        "type": "CountersOn"
+       },
+       "type": "Ref"
+      },
+      "type": "GainLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Food",
+    "Clue"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {},
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [],
+   "type": "Cost"
+  },
+  "name": "Simic Slaw",
+  "non_ability_text": null,
+  "oracle_text": "Whenever one or more creatures die, put a charge counter on Simic Slaw.\n{2}, Sacrifice Simic Slaw: Draw X cards and gain X life, where X is the number of charge counters on Simic Slaw.",
+  "power": null,
+  "printings": [
+   "UNK"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "d563d988-7a6e-4870-a20a-02c7b8f0f879",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": true,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever one or more creatures die, put a charge counter on ~.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "charge",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZoneAll",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "the skullspore nexus": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 2,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "type": "Tap"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{2}, {T}: Double target creature's power until end of turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "factor": 2,
+     "mode": "Power",
+     "target": {
+      "controller": null,
+      "properties": [],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "DoublePT"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 6,
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "7af4122b-94af-5e15-9d75-54f15bbb442a"
+   ],
+   "source_printing_ids": [
+    "85c4b837-1557-4dda-a324-9646ce702dfd",
+    "b56a7631-5f94-468d-aab7-7e9e129c5f49"
+   ]
+  },
+  "name": "The Skullspore Nexus",
+  "non_ability_text": null,
+  "oracle_text": "This spell costs {X} less to cast, where X is the greatest power among creatures you control.\nWhenever one or more nontoken creatures you control die, create a green Fungus Dinosaur creature token with base power and toughness each equal to the total power of those creatures.\n{2}, {T}: Double target creature's power until end of turn.",
+  "power": null,
+  "printings": [
+   "LCI",
+   "PLCI"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2023-11-10",
+    "text": "Once you determine the cost to cast The Skullspore Nexus, you may activate abilities to pay that cost. If the greatest power among creatures you control changes while activating mana abilities, the cost to cast The Skullspore Nexus remains what you previously determined."
+   },
+   {
+    "date": "2023-11-10",
+    "text": "The first step of casting a spell is to move it to the stack. If this causes the greatest power among creatures you control to change (for example, if you control a creature with \"This creature's power is equal to the number of cards in your hand\"), that new power will be used to determine the cost reduction."
+   },
+   {
+    "date": "2023-11-10",
+    "text": "To double a creature's power, that creature gets +X/+0, where X is that creature's power as The Skullspore Nexus's activated ability resolves."
+   },
+   {
+    "date": "2023-11-10",
+    "text": "Use the power of the nontoken creatures that died as they last existed on the battlefield to determine the base power and toughness of the token created by the middle ability."
+   }
+  ],
+  "scryfall_oracle_id": "ba26ff0a-e714-44f2-95cf-1a5a6088edf9",
+  "static_abilities": [
+   {
+    "active_zones": [
+     "Hand",
+     "Stack",
+     "Command",
+     "Graveyard",
+     "Exile",
+     "Library"
+    ],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "This spell costs {X} less to cast, where X is the greatest power among creatures you control.",
+    "effect_zone": null,
+    "mode": {
+     "ModifyCost": {
+      "amount": {
+       "generic": 1,
+       "shards": [],
+       "type": "Cost"
+      },
+      "dynamic_count": {
+       "function": "Max",
+       "property": "Power",
+       "source": {
+        "filter": {
+         "controller": "You",
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        "type": "Objects"
+       },
+       "type": "PropertyAggregate"
+      },
+      "mode": "Reduce",
+      "spell_filter": null
+     }
+    },
+    "modifications": []
+   }
+  ],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": true,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever one or more nontoken creatures you control die, create a green Fungus Dinosaur creature token with base power and toughness each equal to the total power of those creatures.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Green"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Fungus Dinosaur",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Quantity",
+       "value": {
+        "qty": {
+         "function": "Sum",
+         "property": "Power",
+         "source": {
+          "set": "TriggeringBatch",
+          "type": "TrackedSet"
+         },
+         "type": "PropertyAggregate"
+        },
+        "type": "Ref"
+       }
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Quantity",
+       "value": {
+        "qty": {
+         "function": "Sum",
+         "property": "Power",
+         "source": {
+          "set": "TriggeringBatch",
+          "type": "TrackedSet"
+         },
+         "type": "PropertyAggregate"
+        },
+        "type": "Ref"
+       }
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Fungus",
+       "Dinosaur"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZoneAll",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "NonToken"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "titania, voice of gaea": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elemental"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "face_index": 0,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [
+   "Reach"
+  ],
+  "layout": "meld",
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "d9815e4d-729d-4cfe-ab54-12c58bc3099e",
+    "deeb6a21-23b0-44f1-b70e-5899bb9d4a84"
+   ]
+  },
+  "name": "Titania, Voice of Gaea",
+  "non_ability_text": null,
+  "oracle_text": "Reach\nWhenever one or more land cards are put into your graveyard from anywhere, you gain 2 life.\nAt the beginning of your upkeep, if there are four or more land cards in your graveyard and you both own and control Titania, Voice of Gaea and a land named Argoth, Sanctum of Nature, exile them, then meld them into Titania, Gaea Incarnate.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "BRO",
+   "PBRO"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-10-14",
+    "text": "A player prompted to name a card may name the combined back face, and each player has the right to know that combined back face's characteristics at all times."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "If an effect moves a melded permanent to a new zone and then affects \"that card,\" it affects both cards."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "In the Commander variant, a meld card's color identity is determined only by the mana costs and mana symbols in the rules text of its front face. No symbols or rules text of the permanent it melds into are considered."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "Note that the permanent represented by the combined back faces has a color indicator."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "One card in each pair of meld cards has an ability that instructs you to exile the two cards and meld them. If you control more than one object with one of those names, you select one object with that name to exile."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "Only two cards belonging to the same meld pair can be melded. Tokens, cards that aren't meld cards, or meld cards that don't form a meld pair can't be melded. If an effect instructs a player to meld cards that can't be melded, those cards remain in exile."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "The mana value of a melded permanent is the sum of the mana values of its front faces. A creature that becomes a copy of a melded permanent has only the characteristics of that combined back face, and its mana value is 0."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "When a pair of cards are melded, the result is a single creature that's represented by two cards. If the melded creature dies, both cards are put into your graveyard. As it leaves the battlefield, both of those cards are turned face up again. If the cards are put on the top or bottom of your library, you choose their relative order."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "When two cards are exiled and melded, they each leave the battlefield, then return together as one new object with no relation to either of the objects that left the battlefield. Counters, Auras, Equipment, and other effects that affected those two cards don't affect the melded permanent."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "While a meld card is in any zone other than the battlefield, it has only the characteristics of its front face. The same is true while it's on the battlefield with its front face up."
+   },
+   {
+    "date": "2022-10-14",
+    "text": "While a melded permanent is on the battlefield, it has only the characteristics of its combined back face. Any effects that modify how the new object enters the battlefield will consider only the combined back face."
+   }
+  ],
+  "scryfall_oracle_id": "42bccda5-1754-4619-b94f-7a72f934a718",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": true,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever one or more land cards are put into your graveyard from anywhere, you gain 2 life.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "type": "GainLife"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZoneAll",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "controller": "You",
+       "type": "Owned"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Land",
+      "Card"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   },
+   {
+    "batched": false,
+    "condition": {
+     "conditions": [
+      {
+       "comparator": "GE",
+       "lhs": {
+        "qty": {
+         "card_types": [
+          "Land"
+         ],
+         "scope": "Controller",
+         "type": "ZoneCardCount",
+         "zone": "Graveyard"
+        },
+        "type": "Ref"
+       },
+       "rhs": {
+        "type": "Fixed",
+        "value": 4
+       },
+       "type": "QuantityComparison"
+      },
+      {
+       "filter": {
+        "filters": [
+         {
+          "type": "SelfRef"
+         },
+         {
+          "controller": "You",
+          "properties": [
+           {
+            "controller": "You",
+            "type": "Owned"
+           }
+          ],
+          "type": "Typed",
+          "type_filters": []
+         }
+        ],
+        "type": "And"
+       },
+       "minimum": 1,
+       "type": "ControlCount"
+      },
+      {
+       "filter": {
+        "controller": "You",
+        "properties": [
+         {
+          "name": "Argoth, Sanctum of Nature",
+          "type": "Named"
+         },
+         {
+          "controller": "You",
+          "type": "Owned"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Land"
+        ]
+       },
+       "minimum": 1,
+       "type": "ControlCount"
+      }
+     ],
+     "type": "And"
+    },
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your upkeep, if there are four or more land cards in your graveyard and you both own and control ~ and a land named Argoth, Sanctum of Nature, exile them, then meld them into Titania, Gaea Incarnate.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "entry": {
+       "type": "Normal"
+      },
+      "partner": "Argoth, Sanctum of Nature",
+      "partner_filter": {
+       "type": "Any"
+      },
+      "result": "Titania, Gaea Incarnate",
+      "source": "Titania, Voice of Gaea",
+      "source_filter": {
+       "type": "SelfRef"
+      },
+      "type": "Meld"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "vengeful townsfolk": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Citizen"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "2df404af-571a-4867-83f5-bb4163b433ff"
+   ]
+  },
+  "name": "Vengeful Townsfolk",
+  "non_ability_text": null,
+  "oracle_text": "Whenever one or more other creatures you control die, put a +1/+1 counter on this creature.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "OTJ"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "c649d5ae-2f38-4737-8123-8069a2ba0bde",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": true,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever one or more other creatures you control die, put a +1/+1 counter on ~.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZoneAll",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "voracious brood": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Alien",
+    "Insect"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "confirmed_misparse": "dropped_qualifier",
+   "source_printing_ids": [
+    "c441ade4-8a3a-4758-b891-22fd37c97267"
+   ]
+  },
+  "name": "Voracious Brood",
+  "non_ability_text": null,
+  "oracle_text": "This creature enters with a +1/+1 counter on it for each creature card in your graveyard.\nWhenever one or more creature cards are put into your graveyard from anywhere, put that many +1/+1 counters on this creature.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "MSC"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [
+   {
+    "condition": null,
+    "description": "~ enters with a +1/+1 counter on it for each creature card in your graveyard.",
+    "destination_zone": "Battlefield",
+    "event": "Moved",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "qty": {
+        "card_types": [
+         "Creature"
+        ],
+        "scope": "Controller",
+        "type": "ZoneCardCount",
+        "zone": "Graveyard"
+       },
+       "type": "Ref"
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    }
+   }
+  ],
+  "scryfall_oracle_id": "aeee8308-76aa-4ed5-b7b2-04fb9e29c676",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": true,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever one or more creature cards are put into your graveyard from anywhere, put that many +1/+1 counters on ~.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "qty": {
+        "type": "EventContextAmount"
+       },
+       "type": "Ref"
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZoneAll",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [
+      {
+       "controller": "You",
+       "type": "Owned"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature",
+      "Card"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   }
+  ]
+ },
+ "wan shi tong, all-knowing": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Bird",
+    "Spirit"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "ecb80f75-5d6c-53ca-be4f-57e371f7b933"
+   ],
+   "source_printing_ids": [
+    "777fcc21-2856-4181-8ecd-c272f9769e36",
+    "a071a829-b3dc-4229-9b09-0e96bd7a40dd"
+   ]
+  },
+  "name": "Wan Shi Tong, All-Knowing",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nWhen Wan Shi Tong enters, target nonland permanent's owner puts it into their library second from the top or on the bottom.\nWhenever one or more cards are put into a library from anywhere, create two 1/1 colorless Spirit creature tokens with \"This token can't block or be blocked by non-Spirit creatures.\"",
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "printings": [
+   "TLE"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2025-10-02",
+    "text": "Wan Shi Tong, All-Knowing's last ability triggers only when cards are put into a library from somewhere other than the library. It won't trigger when you scry, surveil, or otherwise reorder cards in your library."
+   }
+  ],
+  "scryfall_oracle_id": "6927bd2e-cb05-487a-af86-89ede6e8dabd",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, target nonland permanent's owner puts it into their library second from the top or on the bottom.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Permanent",
+        {
+         "Non": "Land"
+        }
+       ]
+      },
+      "top_position": {
+       "n": 2,
+       "type": "NthFromTop"
+      },
+      "type": "PutOnTopOrBottom"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": true,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever one or more cards are put into a library from anywhere, create two 1/1 colorless Spirit creature tokens with \"~ can't block or be blocked by non-Spirit creatures.\"",
+    "destination": "Library",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [],
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "enters_attacking": false,
+      "keywords": [],
+      "name": "Spirit",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "~ can't block or be blocked by non-Spirit creatures.",
+        "effect_zone": null,
+        "mode": {
+         "BlockRestriction": {
+          "filter": {
+           "filter": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+             "Creature",
+             {
+              "Non": {
+               "Subtype": "Spirit"
+              }
+             }
+            ]
+           },
+           "type": "Not"
+          }
+         }
+        },
+        "modifications": []
+       },
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "SelfRef"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "~ can't block or be blocked by non-Spirit creatures.",
+        "effect_zone": null,
+        "mode": {
+         "CantBeBlockedBy": {
+          "filter": {
+           "controller": null,
+           "properties": [],
+           "type": "Typed",
+           "type_filters": [
+            "Creature",
+            {
+             "Non": {
+              "Subtype": "Spirit"
+             }
+            }
+           ]
+          }
+         }
+        },
+        "modifications": []
+       }
+      ],
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Spirit"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZoneAll",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}
