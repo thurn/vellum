@@ -149,6 +149,8 @@ const DECK: &Decklist = &[
     (2, "Test Petal"),
     (2, "Test Altar"),
 ];
+const LANDS: &Decklist = &[(99, "Test Land")];
+const LEADER: &Decklist = &[(1, "Test Commander")];
 const BAND_DECK: &Decklist = &[
     (30, "Test Land"),
     (10, "Test Bear"),
@@ -619,14 +621,8 @@ fn a_player_leaves_while_activating_a_mana_ability() {
 /// zone. Another player whose commander died with it is still asked.
 #[test]
 fn a_player_leaves_while_asked_about_their_commander() {
-    let t = GameTable::with_commanders(
-        Format::COMMANDER,
-        &CARDS,
-        &[&[(99, "Test Land")] as &Decklist; 4],
-        &[&[(1, "Test Commander")] as &Decklist; 4],
-        &[],
-    )
-    .unwrap();
+    let t = GameTable::with_commanders(Format::COMMANDER, &CARDS, &[LANDS; 4], &[LEADER; 4], &[])
+        .unwrap();
     for other in [false, true] {
         let mut g = Table::deal(t.clone(), TurnStep::PostcombatMain);
         let mut dying = vec![Seat::P0];
