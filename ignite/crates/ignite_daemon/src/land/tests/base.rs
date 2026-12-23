@@ -402,11 +402,11 @@ fn an_unrelated_landing_during_the_gate_still_files_and_excuses_the_baseline_fai
 /// so the comparison at the tip the landing was rebased onto cannot be filed. The landing
 /// compares the check again at the new tip and files it there, rather than rebasing and running
 /// its whole gate again: a cloud landing once lost 6 hours to such rebases while `staging`
-/// kept moving.
+/// kept moving. A landing by verdict leaves the check to its replay instead (see
+/// `tests/verdict/moving_tip.rs`).
 #[test]
 fn a_tip_that_moves_during_the_comparison_is_compared_again_without_another_gate() {
-    let mut world = broken("b.txt", "broken");
-    world.ctx.config.land.mode = LandMode::Verdict;
+    let world = broken("b.txt", "broken");
     world
         .gate
         .broken_by
@@ -433,9 +433,10 @@ fn a_tip_that_moves_during_the_comparison_is_compared_again_without_another_gate
             (PathBuf::from(LANDING_TREE), vec!["unit:both".to_owned()]),
         ]
     );
-    // The first gate, and the same gate again with `unit:both` left out as known to fail.
+    // The first gate, the same gate again with `unit:both` left out as known to fail, and the
+    // gate of the next pass, since the pushed commit has to sit on the new tip.
     let judged = world.gate.judged.lock().unwrap().clone();
-    assert_eq!(judged.len(), 2, "{judged:?}\n{}", reply.text);
+    assert_eq!(judged.len(), 3, "{judged:?}\n{}", reply.text);
     assert_eq!(world.git.pushes().len(), 1);
 }
 
@@ -469,13 +470,13 @@ fn a_moved_tip_that_touches_a_failing_input_carries_unaffected_passing_families(
         assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
         assert!(world.hub.hub.regressions().is_empty());
         assert_eq!(world.git.pushes().len(), 1);
-        // After rebasing over the fix to `b.txt`, the unaffected `other` family is carried over
-        // instead of re-running from scratch.
-        assert!(
-            reply.text.contains("carried  1 family"),
-            "expected `other` to be carried across the baseline rebase:\n{}",
-            reply.text
-        );
+        // `other` reads nothing that landed, so it runs once. Strict mode carries it over the
+        // rebase, and a landing by verdict keeps its gate and runs `unit:both` on the replay.
+        let kept = match mode {
+            LandMode::Strict => "carried  1 family",
+            LandMode::Verdict => "recheck  unit:both passed on",
+        };
+        assert!(reply.text.contains(kept), "{mode:?}: {}", reply.text);
     }
 }
 

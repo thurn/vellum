@@ -74,6 +74,7 @@ use crate::server::{Context, error_reply};
 use crate::steps;
 
 mod mixed;
+mod on_staging;
 mod rebased;
 mod recheck;
 
@@ -333,6 +334,7 @@ impl Landing {
                 carried: carried.as_ref(),
                 earlier: last_passed.as_ref(),
                 onto_tip: at.onto == tip,
+                replays: true,
                 own: off.open(),
                 turns: None,
             };
@@ -358,7 +360,7 @@ impl Landing {
                 return Err(stopped());
             }
             let gated = match result {
-                Ok(gated) if !gated.fails_at_older_base || at.onto == tip => gated,
+                Ok(gated) if !gated.fails_at_older_base => gated,
                 moved => {
                     let (partial, why) = match moved {
                         Err(MovedTip {
@@ -381,6 +383,8 @@ impl Landing {
                                     short(&at.onto)
                                 )
                             });
+                            // `staging` may have moved while the failures were compared.
+                            tip = ctx.git.tip(&staging).map_err(io)?;
                             let failed = gated.confirmed_failures().unwrap_or_default();
                             (without_failed_families(gated, &failed), why)
                         }
@@ -428,9 +432,7 @@ impl Landing {
             self.require_repairs(ctx, &tree, &options, &repairs, &gated)?;
             off.note(&gated.run);
             off.note_known(&gated, &ticket);
-            if at.onto != tip {
-                left_to_replay = older_base::left_to_replay(&excused, off.open());
-            }
+            left_to_replay = older_base::left_to_replay(&excused, Some(&ticket), off.open());
             let stored = if left_to_replay.is_empty() {
                 let noted = key.clone();
                 match self.gate.remember(ctx, &tree, key, at.head.clone(), &gated) {
@@ -489,7 +491,7 @@ impl Landing {
                 ));
             }
             passes += 1;
-            let limit = turn::Limit::Lasts(turn::TURN_LIMIT_S);
+            let limit = turns.recheck_limit();
             self.begin_pass(ctx, &holder, &ticket, &mut turns, &mut timeline, limit)
                 .map_err(io)?;
             let tip = ctx.git.tip(&staging).map_err(io)?;
@@ -553,6 +555,7 @@ impl Landing {
                 checks: &named,
                 families,
                 sides: &sides,
+                known: &[],
             };
             if !recheck.is_empty() {
                 let candidate = Rebased {

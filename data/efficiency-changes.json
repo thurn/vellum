@@ -3405,5 +3405,10 @@
     "label": "`just client spec` takes several cards and both layouts, and describes all their moments in one process of the client's program. Before, it started `just`, Python and the client for every `info`, `tree` and `check`, and on December 23 a sweep of 45 cards wrote 54 of its 90 files in an hour.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing by verdict no longer compares a check that fails on `staging` again at each new tip inside its gate. It leaves the check to its replay, and a pass after a lost one runs it on `staging` first, under the lease in a turn, so that its regression can be filed. On December 23 two cloud landings compared one `client-test` check at up to five tips each, and one of those gate passes took 95 minutes and ended without landing.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

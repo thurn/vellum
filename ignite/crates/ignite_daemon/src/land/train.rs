@@ -79,6 +79,7 @@ impl Landing {
             carried: None,
             earlier: None,
             onto_tip: true,
+            replays: false,
             own: &std::collections::BTreeSet::new(),
             turns: None,
         };

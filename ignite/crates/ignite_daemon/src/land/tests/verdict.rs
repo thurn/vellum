@@ -25,6 +25,7 @@ use crate::server::Verb;
 mod builds;
 mod fixed;
 mod held;
+mod moving_tip;
 mod older_base;
 mod rebased;
 mod recheck;

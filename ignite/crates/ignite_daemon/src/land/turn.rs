@@ -43,6 +43,11 @@
 //! may begin with its turn, although that pass runs the whole gate. A gate that fails, or a turn
 //! that ends without a push for any reason but a conflict, forgets them.
 //!
+//! A check that fails on `staging` as well can only be filed while the tip stands still. A pass
+//! of a landing by verdict that loses the tip during that comparison remembers the check
+//! ([`Turns::fails_on_staging`]). The later passes run it on the `staging` commit before the
+//! recheck, so that a turn holds the lease until the regression is filed.
+//!
 //! The turn ends, and the lease is free again, at its limit, when a check fails, when
 //! no landing tree is free within [`TREE_WAIT_S`], and whenever the landing ends. A landing whose
 //! turn ended without a push goes on as before it, and has another turn after losing as many
@@ -55,6 +60,7 @@ use std::thread;
 use std::time::Duration;
 
 use ignite_core::ids::{Commit, TicketId};
+use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 use ignite_store::local::land_lost_passes;
@@ -184,6 +190,12 @@ pub(super) struct Turns {
     longest_s: f64,
     /// How many seconds the checks of the last recheck of a landing by verdict ran.
     recheck_s: Option<f64>,
+    /// How many seconds this pass ran checks on the `staging` commit before its recheck.
+    staging_s: f64,
+    /// The result keys of the checks that failed on an earlier pass's replay and on the
+    /// `staging` commit under it, in a pass that was lost before they could be filed. The next
+    /// passes run them on `staging` first (see `Landing::judge_on_staging`).
+    pub(super) fails_on_staging: Vec<ResultKey>,
     /// Whether a turn was cut off at its limit and no pass has completed since. The next one
     /// finds the checks that the turn finished in the result cache, so its time says nothing.
     cut_off: bool,
@@ -229,9 +241,26 @@ impl Turns {
     /// Notes that the checks of this pass's recheck ran for `seconds`. The recheck after a turn
     /// that was cut off repeats only what the turn did not finish, so its time is no measure.
     pub(super) fn note_recheck(&mut self, seconds: f64) {
+        let seconds = seconds + std::mem::take(&mut self.staging_s);
         if !std::mem::take(&mut self.cut_off) {
             self.recheck_s = Some(seconds);
         }
+    }
+
+    /// Notes that this pass ran checks on the `staging` commit for `seconds` before its recheck.
+    pub(super) fn note_on_staging(&mut self, seconds: f64) {
+        self.staging_s = seconds;
+    }
+
+    /// How long the next turn of a landing by verdict may last: [`TURN_LIMIT_S`]. When it also
+    /// has to run a check on `staging`, it is [`MARGIN`] times the last recheck, up to
+    /// [`LONGEST_TURN_S`], because a turn cut off before that check ends loses the pass again.
+    pub(super) fn recheck_limit(&self) -> Limit {
+        let needed = match self.recheck_s {
+            Some(seconds) if !self.fails_on_staging.is_empty() => seconds * MARGIN,
+            _ => 0.0,
+        };
+        Limit::Lasts(needed.clamp(TURN_LIMIT_S, LONGEST_TURN_S))
     }
 
     /// Whether the next pass is a turn if this one is lost, so that its landing tree is kept
@@ -502,6 +531,22 @@ mod tests {
         assert_eq!(turns.lost_passes(), 1);
         turns.note_recheck(241.0);
         assert_eq!(turns.lost_passes(), 2);
+    }
+
+    #[test]
+    fn a_turn_that_runs_a_check_on_staging_lasts_as_long_as_the_last_recheck_needs() {
+        let mut turns = Turns::default();
+        turns.note_recheck(600.0);
+        assert_eq!(turns.recheck_limit(), Limit::Lasts(480.0));
+        turns.fails_on_staging.push(ResultKey {
+            check: "unit:both".parse().unwrap(),
+            hash: "0".repeat(64).parse().unwrap(),
+            platform: None,
+        });
+        assert_eq!(turns.recheck_limit(), Limit::Lasts(750.0));
+        turns.note_on_staging(400.0);
+        turns.note_recheck(600.0);
+        assert_eq!(turns.recheck_limit(), Limit::Lasts(900.0));
     }
 
     #[test]

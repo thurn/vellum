@@ -22,7 +22,8 @@
 //! push (see [`Landing::leave_to_replay`]). When the hub records every failure as a regression
 //! whose fix landed between that base and the tip, the landing skips the comparison at the
 //! base, which would build the base in a landing tree only to find the failures there (see
-//! [`Landing::fixed_since_base`]).
+//! [`Landing::fixed_since_base`]). The same applies when the base was the tip and `staging` moved
+//! during the comparison, touching an input of a check that failed.
 //!
 //! A check that fails at the tip counts as known to fail even when its failure in the landing
 //! says something else, such as more findings: the adapters report no list of findings that
@@ -75,6 +76,9 @@ pub(super) struct Pass<'a> {
     /// even than `master`: a check failing there may be fixed at the tip, so it is not filed,
     /// and the landing runs it on the replay instead (see [`Landing::leave_to_replay`]).
     pub onto_tip: bool,
+    /// The landing replays its change onto the tip after this gate, so it can run a check there
+    /// that this gate could not judge (see [`Landing::leave_to_replay`]).
+    pub replays: bool,
     /// The checks whose open regressions the landing ticket holds. One that fails at the base
     /// too is not this change's fault: it is left out as known to fail, and the ticket stays
     /// open for it (see [`own_failing_at_base`]).
@@ -148,15 +152,14 @@ impl Landing {
             if failed.is_empty() {
                 continue;
             }
-            if !pass.onto_tip {
-                let all_fail = failed.iter().all(|check| {
-                    verdicts
-                        .iter()
-                        .any(|v| v.check == *check && v.outcome == Outcome::Fail)
-                });
-                if all_fail && Self::leave_to_replay(pass, &failed, excused) {
-                    continue;
-                }
+            let mut older = !pass.onto_tip;
+            let all_fail = failed.iter().all(|check| {
+                verdicts
+                    .iter()
+                    .any(|v| v.check == *check && v.outcome == Outcome::Fail)
+            });
+            if older && all_fail && Self::leave_to_replay(pass, &failed, excused) {
+                continue;
             }
             let any_confirmed = verdicts.iter().any(|v| v.outcome == Outcome::Fail);
             if pass.onto_tip && any_confirmed {
@@ -166,6 +169,13 @@ impl Landing {
                 let keys = gated.run.failed_keys.clone();
                 match self.file_at_tip(ctx, pass, &failed, &mut verdicts, &keys, excused) {
                     Ok(unfiled) => gated.unfiled_regressions = unfiled,
+                    // The base this gate judged the change on is now older than the tip.
+                    Err(ConfirmError::Moved(_)) if pass.replays => {
+                        if all_fail && Self::leave_to_replay(pass, &failed, excused) {
+                            continue;
+                        }
+                        older = true;
+                    }
                     Err(ConfirmError::Moved(current)) => {
                         return Err(MovedTip {
                             tip: current,
@@ -183,6 +193,7 @@ impl Landing {
                 &failed,
                 &verdicts,
                 pass,
+                older,
                 &ctx.config.repository.staging,
             );
             if gated.base.is_some() {
@@ -204,6 +215,11 @@ impl Landing {
     /// to 70 minutes, and by then `staging` had moved again. A comparison of only the failing
     /// checks at the new tip takes minutes, so it is far more likely to finish before the
     /// next commit lands.
+    ///
+    /// A landing by verdict (`pass.replays`) does not compare again here, because its replay
+    /// judges the check at the newer tip anyway. On 2026-12-23 two such landings compared one
+    /// test at five tips each, for up to 95 minutes, in a pass that no comment mentioned.
+    /// `staging` touched the test's inputs with nearly every commit.
     fn file_at_tip(
         &self,
         ctx: &Context,
@@ -222,7 +238,7 @@ impl Landing {
                 .collect();
             match file_confirmed_failures(ctx, &tip, &confirmed, keys.iter(), excused) {
                 Err(ConfirmError::Moved(current))
-                    if chases < TIP_CHASES && !steps::stop_requested() =>
+                    if !pass.replays && chases < TIP_CHASES && !steps::stop_requested() =>
                 {
                     chases += 1;
                     steps::step(format!(
@@ -413,6 +429,7 @@ fn own_failing_at_base(
 }
 
 /// Records what the baseline check found for each failure that still refuses the landing.
+/// `older` says that the base is older than the tip, so that no failure was filed there.
 ///
 /// A check that the hub's cloud baseline answers `Passed` for failed at the tip in a cloud
 /// container, and a fleet machine passed it at the same tip with the same inputs. Until
@@ -424,6 +441,7 @@ fn describe_unresolved(
     failed: &[CheckName],
     verdicts: &[CheckVerdict],
     pass: &Pass<'_>,
+    older: bool,
     staging: &str,
 ) {
     let base = short(&pass.rebased.onto);
@@ -434,7 +452,7 @@ fn describe_unresolved(
             .find(|v| v.check == *check)
             .map(|v| v.outcome);
         match outcome {
-            Some(Outcome::Fail) if !pass.onto_tip => {
+            Some(Outcome::Fail) if older => {
                 unresolved.push(format!("{check} fails at the older base too"));
             }
             Some(Outcome::Fail) => match gated.unfiled_regressions.get(check) {

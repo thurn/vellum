@@ -3,7 +3,7 @@
 
 use std::collections::BTreeSet;
 
-use ignite_core::ids::{CheckName, Commit};
+use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::hub::FixSource;
 
 use super::base::Pass;
@@ -88,13 +88,18 @@ impl Landing {
 }
 
 /// The checks a gate on a base older than the tip left out because they fail there too, which
-/// the landing runs on the replayed commit instead: those in `excused` that the landing ticket
-/// does not hold as its own regressions (`own`).
-pub(super) fn left_to_replay(excused: &Excused, own: &BTreeSet<CheckName>) -> Vec<CheckName> {
+/// the landing runs on the replayed commit instead: those that `excused` lists under the landing
+/// ticket (see [`Landing::leave_to_replay`]) and that ticket does not hold as its own
+/// regressions (`own`). A check excused under another ticket has its regression filed at the tip.
+pub(super) fn left_to_replay(
+    excused: &Excused,
+    landing: Option<&TicketId>,
+    own: &BTreeSet<CheckName>,
+) -> Vec<CheckName> {
     excused
-        .keys()
-        .filter(|check| !own.contains(check))
-        .cloned()
+        .iter()
+        .filter(|(check, ticket)| landing == Some(*ticket) && !own.contains(*check))
+        .map(|(check, _)| check.clone())
         .collect()
 }
 
@@ -103,10 +108,10 @@ pub(super) fn left_to_replay(excused: &Excused, own: &BTreeSet<CheckName>) -> Ve
 /// checks, or a check of [`left_to_replay`] failed all the same. A gate runs a check whose own
 /// file the change edits even when it is left out.
 pub(super) fn note_older_base(pass: &Pass<'_>, gated: &mut GateRun, excused: &Excused) {
-    if pass.onto_tip || steps::stop_requested() {
+    let left = left_to_replay(excused, pass.options.ticket.as_ref(), pass.own);
+    if (pass.onto_tip && left.is_empty()) || steps::stop_requested() {
         return;
     }
-    let left = left_to_replay(excused, pass.own);
     let failed: Vec<String> = gated
         .confirmed_failures()
         .unwrap_or_default()

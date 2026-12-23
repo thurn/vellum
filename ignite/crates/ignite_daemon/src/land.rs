@@ -428,6 +428,7 @@ impl Landing {
                     carried: carried.as_ref(),
                     earlier: last_passed.as_ref(),
                     onto_tip: true,
+                    replays: false,
                     own: off.open(),
                     turns: Some(&turns),
                 };

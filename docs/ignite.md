@@ -3234,7 +3234,12 @@ The steps, in order:
    runs again without that check, keeping everything it built and passed, and
    step 4 runs the check on the replayed commit. A gate that leaves a check to
    the replay stores no verdict, because a landing that reused it would not run
-   the check. When the hub records every such failure as a regression whose
+   the check. The base counts as older too when it was the tip, a check fails
+   there, and `staging` moves during the comparison and touches an input of the
+   check. The landing used to run the check again at each new tip, up to 5 times,
+   inside the same pass. On 2026-12-23 two cloud landings did that with one test
+   for up to 95 minutes, and no pass comment showed it. When the hub records
+   every such failure as a regression whose
    first bad commit is in the base and whose fix landed after it and is on the
    tip, the landing skips the comparison at the base, which would build the base
    only to find the failures there. The landing used to rebase the ticket tree
@@ -3289,7 +3294,12 @@ The steps, in order:
    because the tip round that finds it reverts the landing that broke it. A new
    failure or an incomplete result refuses the push and names the check. A check
    that also fails on the candidate's parent is attributed to staging as in the
-   regular gate. When every landing tree is busy, the recheck waits for one,
+   regular gate. It can be filed only while `staging` has not moved in a way that
+   may have fixed it. When `staging` moves first, the pass is lost, and the next
+   passes run that check on the `staging` commit before the replay (see
+   [A landing's turn](#a-landings-turn)). A check that fails on the replay and
+   passes on the candidate's parent refuses the landing even when `staging` has
+   moved since. When every landing tree is busy, the recheck waits for one,
    asking every 15 seconds for up to 30 minutes, as the landing waits for the
    `staging` lease. It used to refuse the landing at once with "run ignite land
    again when a landing tree is free", and in the three days to 2026-12-11 on
@@ -3349,6 +3359,18 @@ for a turn after its first loss made the others wait 10 to 30% longer for the
 lease, which cost as much as the passes it saved. Taking the turn only when the
 lease is free kept their waits within a tenth of what they were.
 
+A check that fails on `staging` as well as on the replay has to be filed there
+before the landing can go on, which needs a tip that stands still. A turn ends
+when a check fails on the replay, so the comparison that follows runs without
+the lease. When the tip moves during it, the pass counts as lost and is posted
+like any other, and the landing remembers the check. Each later pass first runs
+the check on the `staging` commit under its replay. If it fails there, it is
+filed, and it does not run on the replay. If it passes there, it runs on the
+replay, and a failure refuses the landing. In a turn the landing holds the lease
+from before that run until the push, so no other landing can move the tip
+meanwhile. Such a turn may last 1.25 times the checks of the last recheck, at
+least 8 and at most 15 minutes.
+
 A recheck answers each check whose inputs did not change since the last pass
 from that pass's result. So when the commits that moved the tip touch none of
 its checks' inputs, the next pass builds nothing and pushes at once.
@@ -3388,9 +3410,10 @@ about every two minutes.
   back between passes, which wrote every file that landed since the change's
   base twice, and Cargo compiled their crates again although nothing in them had
   changed.
-- The turn ends after 8 minutes, or later for a landing gated on the exact tip
-  whose passes take longer. Such a landing times each pass from its rebase until
-  its checks have passed. Its turn lasts 1.25 times its last pass over the same
+- The turn ends after 8 minutes, or later for a landing that first runs a check
+  on `staging` (see above) or one gated on the exact tip whose passes take
+  longer. A landing on the exact tip times each pass from its rebase until its
+  checks have passed. Its turn lasts 1.25 times its last pass over the same
   families, at least 8 and at most 15 minutes. When that pass took over 15
   minutes, the landing takes no turn, and a cloud session's pass comment says
   so. A pass that also judged other families, as the first one does, can make
@@ -3738,8 +3761,10 @@ releases the lease and exits with code 4.
   check's inputs, the landing runs the failing checks again at the new tip and
   reports them there if they all fail there too. It does so up to five times
   before it rebases and runs its whole gate again, because the comparison runs
-  only the failing checks and a whole gate can take an hour. A landing by
-  verdict rebases and runs its whole gate again at most six times before it
+  only the failing checks and a whole gate can take an hour. These runs belong
+  to one pass, so they have no pass comment of their own. A landing by verdict
+  does not repeat the comparison: it leaves the checks to its replay (see
+  [Landing by verdict](#landing-by-verdict)). It rebases and runs its whole gate again at most six times before it
   gives up. A cloud session's landing posts each pass that ended without
   landing, and why, as a comment on its ticket. If every failure fails there
   too, the gate runs again with those checks `known-failing`, and the checks
