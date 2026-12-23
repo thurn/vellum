@@ -240,7 +240,7 @@ fn players_leave_at_each_question(seeds: std::ops::Range<u64>, tries: u32) {
     let mut reached: BTreeMap<String, u32> = BTreeMap::new();
     for seed in seeds {
         let t = commander_table(seed);
-        let mut tried: HashMap<String, u32> = HashMap::new();
+        let mut seen: HashMap<String, u32> = HashMap::new();
         let mut kinds = HashMap::new();
         fuzz_commander(&t, seed, &mut kinds, |s, d| {
             let pending = format!("{:?}", s.pending());
@@ -249,7 +249,7 @@ fn players_leave_at_each_question(seeds: std::ops::Range<u64>, tries: u32) {
                 .next()
                 .unwrap_or_default();
             let kind = format!("{question} {:?} {:?}", d.kind, d.prompt.purpose);
-            let count = tried.entry(kind.clone()).or_default();
+            let count = seen.entry(kind.clone()).or_default();
             *count += 1;
             if *count > tries {
                 return;
