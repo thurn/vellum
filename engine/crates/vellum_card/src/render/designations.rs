@@ -12,6 +12,7 @@ impl Ctx {
     pub(super) fn apply_designation(&mut self, ability: &Ability, text: String) -> String {
         match ability.designation() {
             Designation::Solved => format!("Solved — {text}"),
+            Designation::Infinity => format!("∞ — {text}"),
             Designation::Imprint => format!("Imprint — {text}"),
             Designation::Landfall => format!("Landfall — {text}"),
             Designation::Enrage => format!("Enrage — {text}"),
@@ -119,6 +120,7 @@ impl Ctx {
             Designation::None
             | Designation::AtLevel(_)
             | Designation::Solved
+            | Designation::Infinity
             | Designation::Imprint
             | Designation::Revolt
             | Designation::Landfall

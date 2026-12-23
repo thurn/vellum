@@ -1,5 +1,5 @@
-"""XMage's answers to "you may collect evidence N" as an ability resolves (see CR
-701.59a)."""
+"""XMage's answers to a cost of chosen objects that an ability offers as it resolves: "you
+may collect evidence N" (see CR 701.59a) and "you may tap two untapped creatures"."""
 
 from __future__ import annotations
 
@@ -29,6 +29,36 @@ def collects_evidence(exporter: Exporter, card: str | None) -> bool:
     )
 
 
+def permanents_tapped(exporter: Exporter, card: str | None) -> int:
+    """How many permanents resolving `card` offers to tap ("you may tap two untapped creatures
+    and/or Treasures you control"), or 0. Vellum asks for them one pick at a time, the first of
+    which may decline, and XMage's `DoIfCostPaid` asks a yes or no and then for each."""
+    if card is None:
+        return 0
+    for instruction in exporter.cards.instructions(card):
+        if instruction["kind"] != "MayPay":
+            continue
+        cost = cast(Json, instruction.get("cost") or {})
+        for part in cast(list[Json], cost.get("parts", [])):
+            if part["action"] == "Tap" and part.get("of") == "Chosen":
+                return cast(int, part["count"])
+    return 0
+
+
+def tap_answer(
+    exporter: Exporter, who: str, p: Position, card: str | None, count: int
+) -> None:
+    """Queues one pick of [`permanents_tapped`]: a yes before the first and each by name, or a
+    no where the first declines."""
+    if card is None:
+        exporter.emit(f"setChoice({who}, false);")
+        return
+    if not exporter.evidence_picks:
+        exporter.emit(f"setChoice({who}, true);")
+    exporter.evidence_picks = (exporter.evidence_picks + 1) % count
+    exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+
+
 def answered(
     exporter: Exporter,
     who: str,
@@ -39,7 +69,11 @@ def answered(
     purpose: object,
 ) -> bool:
     """Whether the answer is a pick of evidence collected as `source` resolves, a pick
-    already begun included, and if so queues it ([`answer`])."""
+    already begun included, or of permanents to tap, and if so queues it ([`answer`],
+    [`tap_answer`])."""
+    if purpose == "tap-cost" and (count := permanents_tapped(exporter, source)):
+        tap_answer(exporter, who, p, card, count)
+        return True
     if purpose != "exile-cost" or not (
         exporter.evidence_picks or collects_evidence(exporter, source)
     ):

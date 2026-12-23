@@ -743,6 +743,7 @@ fn defined<L: Layout>(
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::Difference(..)
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)

@@ -159,6 +159,20 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             );
             out
         }
+        Amount::Difference(from, less) => {
+            let mut out = vec![("the whole of it".to_owned(), *from)];
+            out.extend(
+                amounts(*from)
+                    .into_iter()
+                    .map(|(name, from)| (name, Amount::Difference(leak(from), less))),
+            );
+            out.extend(
+                amounts(*less)
+                    .into_iter()
+                    .map(|(name, less)| (name, Amount::Difference(from, leak(less)))),
+            );
+            out
+        }
         Amount::Half { of, round_up } => {
             let mut out = vec![(
                 if round_up { "round down" } else { "round up" }.to_owned(),

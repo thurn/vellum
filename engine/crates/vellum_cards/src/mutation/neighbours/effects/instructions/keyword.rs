@@ -50,22 +50,14 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::Clash { opponent } => clash(effect, opponent, add),
         // Exploit has no field to change. Soulbond fixes which two objects become paired.
         KeywordEffect::Pair { .. } | KeywordEffect::Exploit => {}
+        KeywordEffect::Harness => add(Kind::Keyword, "no harness".to_owned(), Effect::NOTHING),
+        KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),
         KeywordEffect::Echo => add(Kind::Keyword, "no echo".to_owned(), Effect::NOTHING),
         KeywordEffect::ExileFaceDown(which) => exile_face_down(which, add),
-        KeywordEffect::BecomeRenowned(objects_now) => {
-            let renowned = |o| Effect::Keyword(leak(KeywordEffect::BecomeRenowned(o)));
-            for (name, changed) in objects_in(objects_now, &renowned) {
-                let changed = KeywordEffect::BecomeRenowned(changed);
-                add(Kind::EffectObjects, name, Effect::Keyword(leak(changed)));
-            }
+        KeywordEffect::BecomeRenowned(objects) => {
+            status(objects, KeywordEffect::BecomeRenowned, add);
         }
-        KeywordEffect::BecomeSaddled(objects_now) => {
-            let saddled = |o| Effect::Keyword(leak(KeywordEffect::BecomeSaddled(o)));
-            for (name, changed) in objects_in(objects_now, &saddled) {
-                let changed = KeywordEffect::BecomeSaddled(changed);
-                add(Kind::EffectObjects, name, Effect::Keyword(leak(changed)));
-            }
-        }
+        KeywordEffect::BecomeSaddled(objects) => status(objects, KeywordEffect::BecomeSaddled, add),
         KeywordEffect::Populate { player } => {
             for (name, player) in players(player) {
                 let changed = KeywordEffect::Populate { player };
@@ -104,6 +96,18 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 );
             }
         }
+    }
+}
+
+/// The neighbours of a keyword action that gives permanents a status: other permanents.
+fn status(
+    objects: Objects,
+    become_it: fn(Objects) -> KeywordEffect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let effect = |objects| Effect::Keyword(leak(become_it(objects)));
+    for (name, objects) in objects_in(objects, &effect) {
+        add(Kind::EffectObjects, name, effect(objects));
     }
 }
 

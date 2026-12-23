@@ -696,7 +696,8 @@ pub enum Effect {
     MayPayAnyCounters { player: Players, kind: CounterKind },
     /// "[Player] may pay [cost]" as it resolves (see CR 118.12, CR 118.3 and CR 608.2g): mana,
     /// life ("you may pay 2 life", Arrogant Poet), mana and life together, or counters a player
-    /// has ("you may pay {E}{E}{E}", Guide of Souls). Only a player able to pay is asked. A
+    /// has ("you may pay {E}{E}{E}", Guide of Souls). It may also tap permanents ("you may tap two
+    /// untapped creatures and/or Treasures you control", Rent Is Due). Only a player able to pay is asked. A
     /// payment sets [`Condition::Did`] for a following "if you do" or "when you do".
     MayPay { player: Players, cost: Cost },
     /// "[Player] discards [count] cards at random" (see CR 701.9b).

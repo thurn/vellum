@@ -1,0 +1,66 @@
+//! "[Something happens] unless [a player] pays [a cost]".
+
+use super::super::clauses::{subject_of, third_person};
+use super::super::{Ctx, words};
+use crate::cost::{Cost, CostAction, CostPart};
+use crate::effect::{Effect, Players};
+
+impl Ctx {
+    /// What follows "unless" in "[effect] unless [player] pays [cost]", such as "you discard
+    /// a basic land card" or "its controller pays {3}" (CR 118.12a).
+    pub(in crate::render) fn unless(&mut self, player: Players, who: &str, cost: Cost) -> String {
+        let they = player == Players::ThatPlayer && self.group.is_some();
+        let who = if they { "they" } else { who };
+        let bare_verb = player == Players::You || they;
+        if cost.parts().is_empty() {
+            let pays = if bare_verb { "pay" } else { "pays" };
+            return format!("{who} {pays} {}", words::mana_text(cost.mana));
+        }
+        let actions = self.cost_actions(cost);
+        let actions = if bare_verb {
+            actions
+        } else {
+            actions
+                .iter()
+                .map(|action| third_person(action))
+                .collect::<Vec<_>>()
+        };
+        let choice = match cost.parts() {
+            [CostPart::Chosen(CostAction::Sacrifice, _)] if player == Players::You => {
+                " of your choice"
+            }
+            [CostPart::Chosen(CostAction::Sacrifice, _)] => " of their choice",
+            _ => "",
+        };
+        format!("{who} {}{choice}", words::list(&actions, "and"))
+    }
+
+    /// "Counter target spell unless its controller pays {3}".
+    pub(super) fn unless_clauses(
+        &mut self,
+        effect: &Effect,
+        player: Players,
+        cost: Cost,
+    ) -> Vec<String> {
+        let sacrifice = matches!(cost.parts(), [CostPart::Chosen(CostAction::Sacrifice, _)]);
+        self.state_you |=
+            sacrifice && subject_of(effect) == Some(Players::You) && player != Players::You;
+        let mut clauses = self.effect(effect);
+        self.state_you = false;
+        let who = match (effect, player) {
+            (Effect::Counter(spells), Players::ControllerOf(of)) if *spells == of => {
+                "its controller".to_owned()
+            }
+            _ => self.player(player),
+        };
+        let unless = self.unless(player, &who, cost);
+        match clauses.first_mut() {
+            Some(first) => {
+                first.push_str(" unless ");
+                first.push_str(&unless);
+            }
+            None => clauses.push(format!("unless {unless}")),
+        }
+        clauses
+    }
+}

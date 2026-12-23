@@ -50,6 +50,16 @@ impl Ctx {
                 };
                 vec![format!("{what} {verb} saddled until end of turn")]
             }
+            // "Suspect up to one target creature. (A suspected creature has menace and can't
+            // block.)"
+            KeywordEffect::Suspect(objects) => vec![format!(
+                "suspect {}. (A suspected creature has menace and can't block.)",
+                self.objects(objects)
+            )],
+            KeywordEffect::Harness => vec![format!(
+                "harness {}. (Once harnessed, its ∞ ability is active.)",
+                self.this_word()
+            )],
             KeywordEffect::Connive { objects, count } => vec![self.connive(objects, count)],
             KeywordEffect::Learn(player) => vec![self.learn(player)],
             KeywordEffect::Clash { opponent } => vec![self.clash(opponent)],

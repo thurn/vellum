@@ -200,6 +200,10 @@ impl<L: Layout> Scene<'_, L> {
                 .value(*amount)?
                 .checked_add(n.into())
                 .ok_or(Full::here())?,
+            // See CR 107.1b: a negative result is 0.
+            Amount::Difference(from, less) => {
+                (self.value(*from)?.saturating_sub(self.value(*less)?)).max(0)
+            }
             // [CR 107.1a](https://yawgatog.com/resources/magic-rules/#R1071a): "If a spell
             // or ability could generate a fractional number, the spell or ability will tell
             // you whether to round up or down."

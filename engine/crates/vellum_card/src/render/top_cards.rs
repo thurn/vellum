@@ -36,6 +36,7 @@ impl Ctx {
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Plus(..)
+            | Amount::Difference(..)
             | Amount::Greatest(..)
             | Amount::Distinct(..)
             | Amount::Party(_)

@@ -69,6 +69,8 @@ impl Ctx {
             | KeywordEffect::Echo
             | KeywordEffect::Pair { .. }
             | KeywordEffect::BecomeRenowned(_)
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Harness
             | KeywordEffect::BecomeSaddled(_) => None,
         }
     }

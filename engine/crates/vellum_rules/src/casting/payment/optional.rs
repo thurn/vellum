@@ -6,17 +6,18 @@
 //!
 //! Implements: none. CR 118.12 belongs to the parent module.
 
-use vellum_card::{Cost, CostPart, CounterKind};
+use vellum_card::{Chosen, Cost, CostAction, CostPart, CounterKind, Measure};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::{UNLESS_LIFE, has_left, may_pay, may_pay_life, may_pay_mana_and_life};
 use crate::bitboard::Bitboard;
 use crate::card::{Players, Prompt, Purpose, Stop};
 use crate::decision::Opt;
+use crate::filter::Evaluate as _;
 use crate::fixed::Full;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 
 /// The cost an [`vellum_card::Effect::MayPay`] offers: `who` pays `cost` or does not, as the instruction is
 /// reached (see CR 118.12). Mana is asked as [`Purpose::MayPay`], life alone as
@@ -60,11 +61,78 @@ pub(crate) fn may_pay_instruction<L: Layout>(
         [CostPart::Life(n)] => may_pay_mana_and_life(game, resolution, player, cost.mana, n, none)?,
         [CostPart::PayCounters(kind, count)] => return may_pay_counters(run, player, kind, count),
         [part] if let Some(n) = part.evidence() => return may_collect_evidence(run, player, n),
+        [CostPart::Chosen(CostAction::Tap, ref chosen)] => return may_tap(run, player, chosen),
         _ => unreachable!("the load check refuses any other optional cost"),
     };
     Ok(Outcome {
         did: paid,
         ..Outcome::NOTHING
+    })
+}
+
+/// "You may tap two untapped creatures and/or Treasures you control" as the effect resolves (see
+/// CR 118.12): the player picks the permanents one at a time, or declines at the first pick, and
+/// they are tapped together. A player with too few is not asked ([CR 118.3]): "A player can't pay
+/// a cost without having the necessary resources to pay it fully." The declining option comes
+/// last, as harmonize's does. The outcome records whether they were tapped, for a following "if
+/// you do", and what was tapped.
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+fn may_tap<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: crate::ids::Seat,
+    chosen: &Chosen,
+) -> Result<Outcome<L>, Stop> {
+    let Measure::Count(n) = chosen.measure else {
+        unreachable!("the load check accepts only a number of permanents");
+    };
+    let (game, resolution) = run.resolving();
+    let words = resolution.words(game);
+    let able: Bitboard<L::Slot> = (game.state.battlefield().iter().copied())
+        .filter(|&slot| {
+            let s = &*game.state;
+            s.controller(slot) == player
+                && !s.object(slot).is_tapped()
+                && chosen.filter.matches(s, game.table, slot, player, &words)
+        })
+        .collect();
+    if game.state.count_objects(able) < u64::from(n) {
+        return Ok(Outcome::NOTHING);
+    }
+    let mut picked = Bitboard::EMPTY;
+    while picked.count() < u32::from(n) {
+        let left = u32::from(n) - picked.count();
+        let prompt = (Prompt::new(Purpose::TapCost).count(u16::from(n)))
+            .most(u16::try_from(left).unwrap_or(u16::MAX));
+        let mut list = choices::pick_options(game, able & !picked)?;
+        if picked.is_empty() {
+            list.push(Opt::Done)?;
+        }
+        let answer = resolution.described_by(chosen.filter, |resolution| {
+            choices::pick_among(game, resolution, player, list, prompt)
+        })?;
+        let Opt::Object(slot) = answer else {
+            return Ok(Outcome::NOTHING);
+        };
+        // One of a stack of like tokens, which leaves the rest to pick from.
+        picked.insert(crate::zones::tokens::stack::split_one(
+            game.state, game.sink, slot,
+        )?);
+    }
+    crate::casting::parts::pay_with_all(
+        game.state,
+        game.table,
+        game.sink,
+        CostAction::Tap,
+        chosen,
+        player,
+        picked,
+    )?;
+    Ok(Outcome {
+        did: true,
+        ..Outcome::of(picked, picked.count())?
     })
 }
 

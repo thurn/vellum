@@ -5,7 +5,7 @@ mod attackers;
 mod damage;
 mod objects;
 mod parts;
-use parts::drawn_card;
+pub(super) use parts::drawn_card;
 
 use super::Ctx;
 use super::designations::roman;

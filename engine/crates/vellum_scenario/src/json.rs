@@ -429,8 +429,10 @@ fn subtype_names<S: Serializer>(subtypes: &Subtypes, s: S) -> Result<S::Ok, S::E
 
 #[allow(clippy::trivially_copy_pass_by_ref)] // the signature `serialize_with` calls
 fn keyword_names<S: Serializer>(keywords: &Keywords, s: S) -> Result<S::Ok, S::Error> {
-    // The intrinsic abilities of basic land types have no keyword in either oracle.
-    let named = |flag| keywords.minus(Keywords::INTRINSIC_MANA).contains(flag);
+    // The intrinsic abilities of basic land types and "This creature can't block" have no
+    // keyword in either oracle.
+    let ours = Keywords::INTRINSIC_MANA.union(Keywords::CANT_BLOCK);
+    let named = |flag| keywords.minus(ours).contains(flag);
     s.collect_seq(
         Keywords::NAMED
             .iter()

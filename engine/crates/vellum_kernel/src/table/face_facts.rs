@@ -272,7 +272,10 @@ fn designated(face: &Face) -> u64 {
     face.abilities.iter().enumerate().fold(0, |mask, (i, a)| {
         if matches!(
             a.designation(),
-            Designation::AtLevel(_) | Designation::Solved | Designation::MaxSpeed
+            Designation::AtLevel(_)
+                | Designation::Solved
+                | Designation::Infinity
+                | Designation::MaxSpeed
         ) {
             mask | (1 << i)
         } else {
@@ -282,7 +285,8 @@ fn designated(face: &Face) -> u64 {
 }
 
 impl GameTable {
-    /// The abilities whose presence depends on a Class level, a solved Case or max speed, in
+    /// The abilities whose presence depends on a Class level, a solved Case, a
+    /// harnessed permanent or max speed, in
     /// face order.
     #[inline]
     pub fn designated_abilities(

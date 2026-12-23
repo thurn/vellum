@@ -255,6 +255,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::ManaSpent(_)
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::Difference(..)
             | Amount::Greatest(..)
             | Amount::Distinct(..)
             | Amount::Party(_)
@@ -325,6 +326,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::Difference(..)
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
@@ -378,6 +380,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::Difference(..)
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)
@@ -430,6 +433,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::Difference(..)
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)

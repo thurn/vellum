@@ -431,6 +431,10 @@ impl Holes<'_> {
             Purpose::Pair => Said::picks(Msg::prompt_pair_title()).declining(),
             // Harmonize's pick of up to one creature to tap, which a decline ends with none
             // tapped and the full cost to pay.
+            // Permanents an effect offers to tap, all of them or none.
+            Purpose::TapCost if let Some(what) = what => {
+                Said::picks(Msg::prompt_tap_named_title(what)).declining()
+            }
             Purpose::TapCost if self.optional => {
                 Said::picks(Msg::prompt_tap_cost_title()).declining()
             }

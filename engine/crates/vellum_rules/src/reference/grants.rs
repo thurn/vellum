@@ -143,6 +143,7 @@ fn reference_grants<L: Layout>(
                 | Objects::TriggeredOnIn(_)
                 | Objects::ExiledWithThis
                 | Objects::Pair
+                | Objects::And(..)
                 | Objects::LibraryTop { .. }
                 | Objects::Matching(..)
                 | Objects::ExceptThose(_)

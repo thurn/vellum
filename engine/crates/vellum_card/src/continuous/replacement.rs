@@ -12,8 +12,10 @@ use crate::index::ExceptIx;
 use crate::prompt::Purpose;
 
 mod damage_match;
+mod draws;
 mod entry_choice;
 pub use damage_match::DamageMatch;
+pub use draws::Draws;
 pub use entry_choice::EntryAction;
 
 /// A replacement effect of a static ability
@@ -454,27 +456,6 @@ impl crate::Ability {
             })
         )
     }
-}
-
-/// Which of a player's draws a replacement or triggered ability listens for.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Draws {
-    /// Every card drawn, or every would-be draw for a replacement effect.
-    Each,
-    /// Every card but the first one they draw in each of their draw steps
-    /// ([CR 504.1](https://yawgatog.com/resources/magic-rules/#R5041)): "First, the active
-    /// player draws a card." A draw that was replaced was never made, so the first card they
-    /// do draw in their draw step is that first one.
-    ExceptFirstInDrawStep,
-    /// Only the player's `n`th card drawn this turn, counting from 1: "your third card each
-    /// turn". A draw that was replaced was never made (see
-    /// [CR 614.6](https://yawgatog.com/resources/magic-rules/#R6146)): "If an event is
-    /// replaced, it never happens." So it is not counted, and the next card they do draw is
-    /// the one it would have been. Of a draw of several cards, only the `n`th
-    /// ([CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212)): "If a player is
-    /// instructed to draw multiple cards, that player performs that many individual card
-    /// draws."
-    Nth(u8),
 }
 
 /// What a replacement effect has happen instead of the event it replaces.

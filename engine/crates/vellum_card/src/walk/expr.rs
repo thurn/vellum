@@ -108,6 +108,10 @@ impl Objects {
                 objects.walk(visit);
                 filter.walk(visit);
             }
+            Objects::And(one, other) => {
+                one.walk(visit);
+                other.walk(visit);
+            }
         }
     }
 }
@@ -167,6 +171,10 @@ impl Amount {
             | Amount::Speed(players)
             | Amount::Tally(players, ..)
             | Amount::Party(players) => players.walk(visit),
+            Amount::Difference(from, less) => {
+                from.walk(visit);
+                less.walk(visit);
+            }
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
                 players.walk(visit);
                 amount.walk(visit);

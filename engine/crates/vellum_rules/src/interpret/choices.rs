@@ -438,6 +438,18 @@ pub(crate) fn pick_or_end_options<L: Layout>(
     Ok(list)
 }
 
+/// The objects of `candidates` as options, in candidate order, interchangeable ones as one
+/// (§7.2), for a pick whose caller says where its end is.
+pub(crate) fn pick_options<L: Layout>(
+    game: &Game<'_, L>,
+    candidates: Bitboard<L::Slot>,
+) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
+    let left = crate::engine::collapse(game.state, candidates);
+    let mut list: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    Candidates::<L>::extend_options(&mut list, left, |out, slot| out.push(Opt::Object(slot)))?;
+    Ok(list)
+}
+
 /// Asks `player` to take one of `list`, a pick that may end ([`Opt::Done`]) whose options the
 /// caller has worked out, as the cards that may still reach a total.
 pub(crate) fn pick_among<L: Layout>(

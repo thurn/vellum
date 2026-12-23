@@ -515,6 +515,7 @@ fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::DividedBy { .. }
         | Amount::Half { .. }
         | Amount::Plus(..)
+        | Amount::Difference(..)
         | Amount::Power(_)
         | Amount::Toughness(_)
         | Amount::Devoured(_)

@@ -619,6 +619,9 @@ fn objects_read(objects: &Objects) -> Quantities {
     {
         return objects_read(objects);
     }
+    if let Objects::And(one, other) = objects {
+        return objects_read(one) | objects_read(other);
+    }
     Quantities::NONE
 }
 

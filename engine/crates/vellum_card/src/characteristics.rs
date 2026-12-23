@@ -327,6 +327,14 @@ bitset! {
         /// with decayed"; the attack trigger and delayed sacrifice are [`crate::Ability::DECAYED`],
         /// which a face with the bit also lists.
         DECAYED = 46,
+        /// "This creature can't block", as an ability that an effect gives along with a keyword:
+        /// what a suspected creature has beside menace ([CR 701.60c]): "A suspected permanent has
+        /// menace and “This creature can’t block” for as long as it’s suspected." It is no
+        /// keyword of the rules, and no card's face lists it. As a bit it comes and goes with
+        /// the abilities the layers give and take. J. Jonah Jameson suspects a creature.
+        ///
+        /// [CR 701.60c]: https://yawgatog.com/resources/magic-rules/#R70160c
+        CANT_BLOCK = 47,
     }
 }
 
@@ -496,14 +504,15 @@ impl Keywords {
         .union(Keywords::HORSEMANSHIP);
 
     /// The keywords whose rules run in the attack and block declarations: defender, which
-    /// keeps a creature from attacking, decayed, which keeps a creature from blocking, and
+    /// keeps a creature from attacking, decayed and [`Keywords::CANT_BLOCK`], which keep one from blocking, and
     /// the blocking restrictions of fear, intimidate, skulk and horsemanship.
     pub const DECLARATION_RULES: Keywords = Keywords::DEFENDER
         .union(Keywords::FEAR)
         .union(Keywords::INTIMIDATE)
         .union(Keywords::SKULK)
         .union(Keywords::HORSEMANSHIP)
-        .union(Keywords::DECAYED);
+        .union(Keywords::DECAYED)
+        .union(Keywords::CANT_BLOCK);
 
     /// The land subtypes the landwalk keywords among `self` name.
     pub fn landwalk(self) -> Subtypes {

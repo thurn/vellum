@@ -210,7 +210,16 @@ def record_payment_pick(
     ):
         return False
     exile = purpose in ("exile-cost", "exile-other-cost")
-    if exile and paying.get("cost") not in ("Escape", "Evoke"):
+    # An activated ability is selected by its cost where that exiles permanents its player
+    # chooses, "{6}{B}, {T}, Exile a creature you control".
+    exiles_permanents = paying["op"] == "activate" and str(
+        paying.get("ability")
+    ).endswith("Exile")
+    if (
+        exile
+        and paying.get("cost") not in ("Escape", "Evoke")
+        and not exiles_permanents
+    ):
         return False
     pick = cast(JsonObject, answer["pick"])
     if purpose == "cost-choice":

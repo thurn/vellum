@@ -188,6 +188,22 @@ impl CostPart {
         )
     }
 
+    /// "Tap N untapped [filter]s you control", all at once: "you may tap two untapped creatures
+    /// and/or Treasures you control" (Rent Is Due), which an effect offers as it resolves
+    /// ([`crate::Effect::MayPay`]). A creature with summoning sickness may be tapped, since this
+    /// is no cost of its own ability with {T} (see CR 302.6).
+    pub const fn tap_n(filter: Filter, n: u8) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Tap,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::Count(n),
+            },
+        )
+    }
+
     /// Crew's cost (CR 702.122a): "Tap any number of other untapped creatures you control
     /// with total power N or greater".
     pub const fn crew(n: u8) -> CostPart {

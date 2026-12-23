@@ -286,7 +286,7 @@ def made_for_taps(taps: list[str], mana: list[Json]) -> list[list[Json]]:
 _COUNTER_WORDS: dict[str, str] = {"PlusOne": "+1/+1", "MinusOne": "-1/-1"}
 
 # How many counters a cost removes, as Oracle text spells the number.
-_NUMBER_WORDS: tuple[str, ...] = tuple(
+NUMBER_WORDS: tuple[str, ...] = tuple(
     "zero one two three four five six seven eight nine ten eleven twelve".split()
 )
 
@@ -312,7 +312,7 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             # CR 701.17b: milling as a cost, "Mill a card" or "Mill N cards".
             count = cast(int, part["count"])
             words.append(
-                "Mill a card" if count == 1 else f"Mill {_NUMBER_WORDS[count]} cards"
+                "Mill a card" if count == 1 else f"Mill {NUMBER_WORDS[count]} cards"
             )
             continue
         if part["action"] == "Life":
@@ -325,8 +325,11 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             # "Remove two +1/+1 counters from among artifacts you control".
             kind = cast(str, part["counter"])
             counter = _COUNTER_WORDS.get(kind, kind.lower())
-            count = _NUMBER_WORDS[cast(int, part["count"])]
+            count = NUMBER_WORDS[cast(int, part["count"])]
             return ", ".join([*words, f"Remove {count} {counter} counters from among"])
+        if part["action"] == "Exile" and part.get("zone") == "Battlefield":
+            # "Exile a creature you control", as the card's text goes on.
+            return ", ".join([*words, "Exile"])
         if part.get("of") != "This":
             return None
         action = part["action"]
@@ -350,7 +353,7 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             counter = (
                 "" if kind is None else _COUNTER_WORDS.get(kind, kind.lower()) + " "
             )
-            count = _NUMBER_WORDS[cast(int, part["count"])]
+            count = NUMBER_WORDS[cast(int, part["count"])]
             return ", ".join([*words, f"Remove {count} {counter}counters"])
         return None
     return ", ".join(words) + ":" if words else None

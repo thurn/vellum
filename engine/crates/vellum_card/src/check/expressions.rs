@@ -160,6 +160,7 @@ impl Scope<'_> {
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
             | Amount::Half { of: amount, .. } => self.amount(amount),
+            Amount::Difference(from, less) => both(self.amount(from), self.amount(less)),
             Amount::Life(players)
             | Amount::UnspentMana(players)
             | Amount::Devotion { players, .. }

@@ -92,6 +92,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.function.Predicate;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -1535,7 +1536,8 @@ public final class VellumForgeHarness {
             boolean hasSacrifice = step.has("sacrifice-cost");
             boolean hasStation = step.has("station");
             boolean hasCounters = step.has("remove-counters-among");
-            if (!hasReturn && !hasSacrifice && !hasStation && !hasCounters) {
+            boolean hasExile = step.has("exile-cost");
+            if (!hasReturn && !hasSacrifice && !hasStation && !hasCounters && !hasExile) {
                 return ability;
             }
             Cost payment = ability.getPayCosts().copy();
@@ -1550,6 +1552,12 @@ public final class VellumForgeHarness {
                 payment.getCostParts().replaceAll(part -> part instanceof CostSacrifice sac && !sac.payCostFromSource()
                         ? new ScriptedSacrifice(sac, picks) : part);
                 sacrificePayment = picks;
+            }
+            if (hasExile) {
+                // "Exile a creature you control": the AI would choose the creature.
+                ArrayDeque<JsonObject> picks = costPicks(step, "exile-cost");
+                payment.getCostParts().replaceAll(part -> part instanceof CostExile exile && !exile.payCostFromSource()
+                        ? new ScriptedExile(exile, exile.getFrom().get(0), picks) : part);
             }
             if (hasStation) {
                 // CR 702.184a: station's cost is "Tap another untapped creature you control". The
@@ -3445,6 +3453,29 @@ public final class VellumForgeHarness {
                     .orElseThrow(() -> new StepFailed("room " + name + " among " + options));
         }
 
+        /**
+         * "You may tap two untapped creatures and/or Treasures you control": Forge's AI decides
+         * whether to pay and with what. Vellum asks for the permanents one at a time
+         * ("tap-cost"), and a first answer without a card declines. Empty with no such answer.
+         */
+        private Optional<Boolean> tapToPay(Cost cost, CostTapType tap, SpellAbility sa) {
+            JsonObject pick = run.takeFor(player, "tap-cost");
+            if (pick == null) {
+                return Optional.empty();
+            }
+            if (!pick.has("card")) {
+                return Optional.of(false);
+            }
+            ArrayDeque<JsonObject> picks = new ArrayDeque<>();
+            for (int left = tap.getAbilityAmount(sa); left > 0 && pick != null; left--) {
+                picks.add(pick);
+                pick = left > 1 ? run.takeFollowingFor(player, "tap-cost") : null;
+            }
+            Cost scripted = cost.copy();
+            scripted.getCostParts().set(0, run.new ScriptedTapType(tap, picks));
+            return Optional.of(new CostPayment(scripted, sa).payComputerCosts(new AiCostDecision(player, sa, true)));
+        }
+
         @Override
         public boolean payCostToPreventEffect(Cost cost, SpellAbility sa, boolean alreadyPaid, FCollectionView<Player> allPayers) {
             if (payingChosenEnergy && cost.getCostParts().stream().allMatch(part -> part instanceof CostPayEnergy)) {
@@ -3454,6 +3485,13 @@ public final class VellumForgeHarness {
             }
             if (!ComputerUtilCost.canPayCost(cost, sa, player, true)) {
                 return false;
+            }
+            if (cost.getCostParts().size() == 1 && cost.getCostParts().get(0) instanceof CostTapType tap
+                    && !tap.payCostFromSource()) {
+                Optional<Boolean> paid = tapToPay(cost, tap, sa);
+                if (paid.isPresent()) {
+                    return paid.get();
+                }
             }
             JsonObject pick = run.take(player, YES_NO, "pay " + cost + " for " + sa);
             if (pick == null) {

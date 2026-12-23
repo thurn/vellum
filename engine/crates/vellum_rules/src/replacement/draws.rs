@@ -281,14 +281,14 @@ fn replaces_this_draw<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, draw
                 ));
             !first
         }
-        Draws::Nth(n) => {
-            vellum_kernel::Number::to_i64(s.counted(
+        Draws::Nth(n) | Draws::FirstTo(n) => {
+            let next = vellum_kernel::Number::to_i64(s.counted(
                 t,
                 Count::CardsDrawn,
                 vellum_card::Span::ThisTurn,
                 player,
-            )) + 1
-                == i64::from(n)
+            )) + 1;
+            next == i64::from(n) || (matches!(draws, Draws::FirstTo(_)) && next < i64::from(n))
         }
     }
 }

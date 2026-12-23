@@ -5,7 +5,7 @@
 //!
 //! Implements: CR 506.5, CR 508.3d, CR 702.83b, CR 702.105a, CR 702.121a, CR 702.149a
 
-use crate::card::{Ability, Comparison, Filter, Players, Subject, Trigger, Words};
+use crate::card::{Ability, Comparison, Filter, Players, Subject, Trigger, TriggerEvent, Words};
 use vellum_card::{Stat, StatValue};
 use vellum_kernel::Number as _;
 use vellum_kernel::filter::Evaluate as _;
@@ -18,7 +18,9 @@ use crate::filter::{is_an_opponent, is_for};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{AttackTarget, State, TriggerInfo};
+use crate::replacement::event::MatchedEvent;
+use crate::state::{AbilityRef, AttackTarget, State, TriggerInfo, TriggeredAbility};
+use crate::table::GameTable;
 
 /// Whether `trigger`, an attack trigger of a source controlled by `you`, fires as `player`
 /// declares `attackers`, and with what object, player and amount.
@@ -39,16 +41,15 @@ pub(super) fn attack_trigger<L: Layout>(
         AttackTrigger::Attacks => {
             let host = match trigger.subject {
                 Subject::AttachedTo => subject.attached_host(),
-                // A filter that accepts one creature at most of each player's, as "your
-                // Ring-bearer" does (the card table accepts no other).
-                Subject::A(_) => {
+                // One creature: a filter that accepts one at most of each player's, as "your
+                // Ring-bearer" does, or one attacker of a declaration that [`fire_each`] split.
+                Subject::A(_) | Subject::Another(_) => {
                     let words = words();
                     attackers
                         .filter(|slot| subject.matches(s.object_ref(slot), || words))
                         .sole()
                 }
                 Subject::This
-                | Subject::Another(_)
                 | Subject::AttackingYouOrYourPlaneswalkers
                 | Subject::Carried(_)
                 | Subject::ThisOr(_) => subject.source,
@@ -161,6 +162,53 @@ pub(super) fn attack_trigger<L: Layout>(
         | AttackTrigger::AttacksWith(_)
         | AttackTrigger::AttacksWithOther(_) => None,
     })
+}
+
+/// Whether `trigger` is "whenever a creature you control attacks": about any attacker that a
+/// filter accepts, so that a declaration of several is several occurrences of its event.
+#[inline]
+pub(super) fn each_attacker(trigger: &Trigger) -> bool {
+    trigger.event == TriggerEvent::Attacks
+        && match &trigger.subject {
+            Subject::A(filter) => !filter.at_most_one_each(),
+            Subject::Another(_) => true,
+            Subject::This
+            | Subject::AttachedTo
+            | Subject::AttackingYouOrYourPlaneswalkers
+            | Subject::Carried(_)
+            | Subject::ThisOr(_) => false,
+        }
+}
+
+/// Matches a declaration of several attackers against a trigger about each of them
+/// ([`each_attacker`]), one attacker at a time ([CR 603.2c]): "An ability triggers only once
+/// each time its trigger event occurs. However, it can trigger repeatedly if one event contains
+/// multiple occurrences." The attackers are taken in battlefield order, so the triggers wait
+/// in the same order every run.
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+#[cold]
+#[inline(never)]
+pub(super) fn fire_each<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    of: AbilityRef<L, TriggeredAbility>,
+    player: Seat,
+    attackers: Bitboard<L::Slot>,
+    words: Option<Words>,
+) -> Result<(), Full> {
+    for index in 0..s.battlefield().len() {
+        let attacker = s.battlefield()[index];
+        if attackers.contains(attacker) {
+            let one = MatchedEvent::Attack {
+                player,
+                attackers: Bitboard::single(attacker),
+            };
+            super::fire_through(s, t, trigger, of, &one, words)?;
+        }
+    }
+    Ok(())
 }
 
 /// Whether `attacker` is attacking a player (not a planeswalker or battle) who has the most

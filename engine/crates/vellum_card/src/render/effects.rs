@@ -8,17 +8,18 @@
 //! and rule changes (`permissions.rs`), copies (`copies.rs`), continuous effects
 //! (`modify.rs`), damage and its prevention (`prevention.rs`), and turns (`phases.rs`).
 
-use super::clauses::{prefix, subject_of, third_person};
+use super::clauses::prefix;
 use super::words::duration_suffix;
 use super::{Ctx, conditions::time_of_day};
 use crate::ability::Behavior;
 use crate::continuous::Duration;
-use crate::cost::{Cost, CostAction, CostPart};
+use crate::cost::{CostAction, CostPart};
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Condition, Effect, Objects, Players, Stop};
 use crate::trigger::{Dealing, DealtTo, TriggerEvent};
 
 mod choose;
+mod unless;
 
 impl Ctx {
     /// The clauses an effect says, each a sentence once capitalized and closed: "draw three
@@ -449,6 +450,14 @@ impl Ctx {
                 self.may = true;
                 vec![self.clause(player, ("collect", "collects"), |_| format!("evidence {n}"))]
             }
+            // "you may tap two untapped creatures and/or Treasures you control".
+            Effect::MayPay { player, cost }
+                if let [CostPart::Chosen(CostAction::Tap, chosen)] = cost.parts() =>
+            {
+                self.may = true;
+                let things = self.untapped_things(*chosen);
+                vec![self.clause(player, ("tap", "taps"), |_| things)]
+            }
             Effect::MayPay { player, cost } => {
                 self.may = true;
                 vec![self.clause(player, ("pay", "pays"), |_| super::costs::paid(cost))]
@@ -715,59 +724,6 @@ impl Ctx {
                 format!("if {condition}, {action} and repeat this process")
             }
         });
-        clauses
-    }
-
-    /// What follows "unless" in "[effect] unless [player] pays [cost]", such as "you discard
-    /// a basic land card" or "its controller pays {3}" (CR 118.12a).
-    pub(super) fn unless(&mut self, player: Players, who: &str, cost: Cost) -> String {
-        let they = player == Players::ThatPlayer && self.group.is_some();
-        let who = if they { "they" } else { who };
-        let bare_verb = player == Players::You || they;
-        if cost.parts().is_empty() {
-            let pays = if bare_verb { "pay" } else { "pays" };
-            return format!("{who} {pays} {}", super::words::mana_text(cost.mana));
-        }
-        let actions = self.cost_actions(cost);
-        let actions = if bare_verb {
-            actions
-        } else {
-            actions
-                .iter()
-                .map(|action| third_person(action))
-                .collect::<Vec<_>>()
-        };
-        let choice = match cost.parts() {
-            [CostPart::Chosen(CostAction::Sacrifice, _)] if player == Players::You => {
-                " of your choice"
-            }
-            [CostPart::Chosen(CostAction::Sacrifice, _)] => " of their choice",
-            _ => "",
-        };
-        format!("{who} {}{choice}", super::words::list(&actions, "and"))
-    }
-
-    /// "Counter target spell unless its controller pays {3}".
-    fn unless_clauses(&mut self, effect: &Effect, player: Players, cost: Cost) -> Vec<String> {
-        let sacrifice = matches!(cost.parts(), [CostPart::Chosen(CostAction::Sacrifice, _)]);
-        self.state_you |=
-            sacrifice && subject_of(effect) == Some(Players::You) && player != Players::You;
-        let mut clauses = self.effect(effect);
-        self.state_you = false;
-        let who = match (effect, player) {
-            (Effect::Counter(spells), Players::ControllerOf(of)) if *spells == of => {
-                "its controller".to_owned()
-            }
-            _ => self.player(player),
-        };
-        let unless = self.unless(player, &who, cost);
-        match clauses.first_mut() {
-            Some(first) => {
-                first.push_str(" unless ");
-                first.push_str(&unless);
-            }
-            None => clauses.push(format!("unless {unless}")),
-        }
         clauses
     }
 }

@@ -72,7 +72,9 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
                 zone: Zone::Graveyard,
                 measure: Measure::Count(_) | Measure::TotalManaValue(_),
                 ..
-            },
+            }
+            // "Exile a creature you control": permanents, which go to exile together.
+            | Chosen { zone: Zone::Battlefield, measure: Measure::Count(_), .. },
         )
         | CostPart::Chosen(
             CostAction::Sacrifice,

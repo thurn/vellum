@@ -11,7 +11,7 @@ use crate::effect::{Amount, Effect, Objects, Operands, Players};
 /// An instruction whose rules a keyword ability, a keyword action or a predefined token type
 /// defines (CR 701, CR 702, CR 111.10): bolster, connive, learn, clash, fabricate, exploit,
 /// populate, incubate, creating a token attached to an object, face-down exile, becoming
-/// renowned and pairing.
+/// renowned, pairing, suspecting and harnessing.
 #[derive(Clone, Copy, Debug)]
 pub enum KeywordEffect {
     /// "[Player] bolsters [count]" (CR 701.39a): the player chooses a creature they control
@@ -131,6 +131,19 @@ pub enum KeywordEffect {
     ///
     /// [CR 702.171b]: https://yawgatog.com/resources/magic-rules/#R702171b
     BecomeSaddled(Objects),
+    /// "Suspect [creatures]" ([CR 701.60a]): "That creature becomes suspected until it leaves the
+    /// battlefield or until a spell or ability causes it to no longer be suspected." A suspected
+    /// creature has [`crate::SUSPECTED_KEYWORDS`], and one that is suspected already is not affected
+    /// ([CR 701.60d]). J. Jonah Jameson.
+    ///
+    /// [CR 701.60a]: https://yawgatog.com/resources/magic-rules/#R70160a
+    /// [CR 701.60d]: https://yawgatog.com/resources/magic-rules/#R70160d
+    Suspect(Objects),
+    /// "Harness [this permanent]" ([CR 701.64a]): "If this permanent isn’t harnessed, it becomes
+    /// harnessed." It then has its ∞ abilities ([`crate::Ability::infinity`]). The Soul Stone.
+    ///
+    /// [CR 701.64a]: https://yawgatog.com/resources/magic-rules/#R70164a
+    Harness,
 }
 
 impl KeywordEffect {
@@ -157,6 +170,8 @@ impl KeywordEffect {
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::BecomeRenowned(_)
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Harness
             | KeywordEffect::BecomeSaddled(_) => false,
         }
     }
@@ -178,6 +193,7 @@ impl KeywordEffect {
             KeywordEffect::ExileFaceDown(objects)
             | KeywordEffect::BecomeRenowned(objects)
             | KeywordEffect::Pair { with: objects }
+            | KeywordEffect::Suspect(objects)
             | KeywordEffect::BecomeSaddled(objects) => Operands {
                 objects: Some(objects),
                 ..Operands::NONE
@@ -191,9 +207,10 @@ impl KeywordEffect {
                 others: Some(opponent),
                 ..Operands::NONE
             },
-            KeywordEffect::Fabricate { .. } | KeywordEffect::Exploit | KeywordEffect::Echo => {
-                Operands::NONE
-            }
+            KeywordEffect::Fabricate { .. }
+            | KeywordEffect::Exploit
+            | KeywordEffect::Echo
+            | KeywordEffect::Harness => Operands::NONE,
             KeywordEffect::CreateAttached { player, to, .. } => Operands {
                 players: Some(player),
                 objects: Some(to),
@@ -219,6 +236,8 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Harness
             | KeywordEffect::BecomeSaddled(_) => false,
         }
     }
@@ -239,7 +258,18 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Harness
             | KeywordEffect::BecomeSaddled(_) => false,
+        }
+    }
+
+    /// The layer modifications it starts ([`Effect::modifications`]).
+    pub const fn modifications(&self) -> &'static [crate::Modification] {
+        if let KeywordEffect::Suspect(_) = self {
+            crate::ability::SUSPECTED
+        } else {
+            &[]
         }
     }
 
@@ -260,6 +290,8 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Harness
             | KeywordEffect::BecomeSaddled(_) => None,
         }
     }
@@ -283,6 +315,8 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Harness
             | KeywordEffect::BecomeSaddled(_) => Ok(()),
         }
     }
@@ -304,6 +338,8 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Harness
             | KeywordEffect::BecomeSaddled(_) => None,
         }
     }
@@ -326,6 +362,8 @@ impl KeywordEffect {
             | KeywordEffect::Echo
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Pair { .. }
+            | KeywordEffect::Suspect(_)
+            | KeywordEffect::Harness
             | KeywordEffect::BecomeSaddled(_) => None,
         }
     }

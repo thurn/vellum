@@ -238,6 +238,7 @@ impl Effect {
         match *self {
             Effect::Modify { modifications, .. } => modifications,
             Effect::Earthbend { .. } => crate::ability::EARTHBEND_BECOMES,
+            Effect::Keyword(keyword) => keyword.modifications(),
             Effect::Sequence(_)
             | Effect::RollDie(crate::Roll { .. })
             | Effect::If { .. }
@@ -304,7 +305,6 @@ impl Effect {
             | Effect::Scry { .. }
             | Effect::Surveil { .. }
             | Effect::Explore(_)
-            | Effect::Keyword(_)
             | Effect::ManifestDread(_)
             | Effect::Amass { .. }
             | Effect::Subgame

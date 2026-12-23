@@ -286,6 +286,7 @@ impl Scope<'_> {
             | Objects::TriggeredOnIn(_)
             | Objects::ExiledWithThis
             | Objects::Pair
+            | Objects::And(..)
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
@@ -496,6 +497,7 @@ impl Scope<'_> {
             | Objects::Pair
             | Objects::PutOntoBattlefieldWithThis
             | Objects::Convoked => Ok(()),
+            Objects::And(one, other) => both(self.objects(one), self.objects(other)),
             Objects::Each if self.for_an_object => Ok(()),
             Objects::Each => Err(Malformed::Each),
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) => match self.ability.trigger() {

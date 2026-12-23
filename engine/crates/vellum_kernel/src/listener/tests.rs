@@ -113,8 +113,8 @@ fn synthetic_departure_is_refused_in_card_abilities() {
 fn a_subject_the_engine_does_not_match_is_refused() {
     let creature = Subject::A(Filter::Types(Types::CREATURE));
     for trigger in [
-        // Another object attacking.
-        Trigger::of(TriggerEvent::Attacks, creature),
+        // Another object becoming monstrous.
+        Trigger::of(TriggerEvent::BecomesMonstrous, creature),
         // The object itself where the event is matched by a filter.
         Trigger::of(TriggerEvent::Casts, Subject::This),
         Trigger::of(TriggerEvent::Discards, Subject::This),
@@ -134,6 +134,16 @@ fn a_subject_the_engine_does_not_match_is_refused() {
             "{trigger:?}"
         );
     }
+}
+
+/// "Whenever a creature you control attacks" is matched against each attacker declared.
+#[test]
+fn a_filtered_creature_attacking_is_matched() {
+    let trigger = Trigger::of(
+        TriggerEvent::Attacks,
+        Subject::A(Filter::Types(Types::CREATURE)),
+    );
+    assert_eq!(listens_to(&trigger, B), Ok(Some(EventKind::Attack)));
 }
 
 /// Combat damage to a player is matched against a filter of the creature that dealt it, as

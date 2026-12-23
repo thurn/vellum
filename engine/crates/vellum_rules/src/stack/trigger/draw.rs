@@ -30,6 +30,7 @@ pub(super) fn times<L: Layout>(
         Draws::Each => cards,
         Draws::ExceptFirstInDrawStep => extra_draws(s, t, player, cards),
         Draws::Nth(n) => nth_among(s, t, player, cards, n),
+        Draws::FirstTo(n) => first_among(s, t, player, cards, n),
     }
 }
 
@@ -78,4 +79,19 @@ pub(super) fn nth_among<L: Layout>(
         .to_i64();
     let before = total - i64::from(cards);
     u8::from(before < i64::from(n) && i64::from(n) <= total)
+}
+
+/// How many of the `cards` just drawn by `player`, already counted, are among their first `n`
+/// this turn, as [`nth_among`] places them. Each triggers alone (see
+/// [CR 121.2](https://yawgatog.com/resources/magic-rules/#R1212)): "that player performs that
+/// many individual card draws."
+#[cold]
+#[inline(never)]
+fn first_among<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, cards: u8, n: u8) -> u8 {
+    let total = s
+        .counted(t, Count::CardsDrawn, vellum_card::Span::ThisTurn, player)
+        .to_i64();
+    let before = total - i64::from(cards);
+    let among = total.min(n.into()) - before.min(n.into());
+    u8::try_from(among).unwrap_or(0)
 }

@@ -6,6 +6,7 @@ use super::filters::{Kind, Noun, zone_name};
 use super::words::{
     capitalized, counted, list, mana_text, mana_text_in_pair_order, number, with_article,
 };
+use crate::Filter;
 use crate::ability::{Ability, Limit, Timing};
 use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure};
 use crate::effect::{Amount, Comparison, Condition, Players};
@@ -446,6 +447,36 @@ impl Ctx {
         Some(format!("{counters} from among {permanents}"))
     }
 
+    /// What a cost that taps a number of permanents taps: "two untapped creatures and/or
+    /// Treasures you control".
+    pub(super) fn untapped_things(&mut self, chosen: Chosen) -> String {
+        let kind = Kind::Permanent;
+        let Measure::Count(n) = chosen.measure else {
+            unreachable!("the load check accepts only a number of permanents")
+        };
+        let kinds = if let Filter::AnyOf(kinds) = chosen.filter {
+            kinds
+        } else {
+            &[chosen.filter]
+        };
+        let nouns: Vec<String> = (kinds.iter())
+            .map(|&filter| {
+                let noun = self.noun(filter, kind);
+                if n == 1 {
+                    noun.singular(kind)
+                } else {
+                    noun.plural(kind)
+                }
+            })
+            .collect();
+        let (many, joined) = if n == 1 {
+            ("an".to_owned(), nouns.join(" or "))
+        } else {
+            (number(n), nouns.join(" and/or "))
+        };
+        format!("{many} untapped {joined} you control")
+    }
+
     fn chosen_things(&mut self, chosen: Chosen, kind: Kind) -> Option<String> {
         let noun = self.noun(chosen.filter, kind);
         Self::chosen_nouns(chosen, &noun, kind)
@@ -557,6 +588,21 @@ pub fn render_counters_among(kind: CounterKind, chosen: Chosen, words: &Words) -
         ..Ctx::bare(AbilityKind::Spell)
     };
     ctx.counters_among(kind, chosen)
+}
+
+/// What a cost that taps a number of permanents that `filter` accepts taps, read through text
+/// changes: "two untapped creatures and/or Treasures you control".
+pub fn render_tapped_permanents(filter: Filter, n: u8, words: &Words) -> String {
+    let mut ctx = Ctx {
+        words: *words,
+        ..Ctx::bare(AbilityKind::Spell)
+    };
+    ctx.untapped_things(Chosen {
+        zone: Zone::Battlefield,
+        filter,
+        other: false,
+        measure: Measure::Count(n),
+    })
 }
 
 /// What a battlefield cost chooses, with its article or count, read through text changes.

@@ -40,12 +40,13 @@ pub use commander::CommanderKeyword;
 pub use companion::DeckCondition;
 pub use designation::Designation;
 pub use keywords::DEVOUR_MOST;
+pub(crate) use keywords::SUSPECTED;
 pub(crate) use keywords::{
     CASCADE, CounterKeyword, EntryKeyword, FADING_UPKEEP, GRAFT_MOVE, PROWESS_BONUS,
     RAVENOUS_COUNTERS, RAVENOUS_DRAW, RIOT, UNLEASH, UNLEASHED_CANT_BLOCK, VANISHING_SACRIFICE,
     VANISHING_UPKEEP, counter_keyword, devour_of, entry_choice_of,
 };
-pub use keywords::{EARTHBEND_BECOMES, EARTHBEND_RETURN};
+pub use keywords::{EARTHBEND_BECOMES, EARTHBEND_RETURN, SUSPECTED_KEYWORDS};
 pub use keywords::{
     EMBALMED, ETERNALIZED, GraveyardCopy, HIDEAWAY_MOST, MADNESS_CAST, MODULAR_MOST, RENOWN_MOST,
     RETURN_EXCEPT_MOST, SOULSHIFT_MOST, SUSPEND_CAST, SUSPEND_MOST, SUSPEND_UPKEEP,

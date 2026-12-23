@@ -388,7 +388,8 @@ pub(crate) fn attached_face_tone(face: &Face) -> Option<TargetTone> {
 
 fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
     match *kw {
-        KeywordEffect::ExileFaceDown(objects) => {
+        // It can no longer block.
+        KeywordEffect::ExileFaceDown(objects) | KeywordEffect::Suspect(objects) => {
             if is_target_obj(objects, target) {
                 ToneAcc::One(TargetTone::Harmful)
             } else {
@@ -422,6 +423,7 @@ fn keyword_tone(kw: &KeywordEffect, target: SpecIx) -> ToneAcc {
         | KeywordEffect::Echo
         | KeywordEffect::Pair { .. }
         | KeywordEffect::Blight { .. }
+        | KeywordEffect::Harness
         | KeywordEffect::BecomeSaddled(_) => ToneAcc::None,
     }
 }
@@ -612,6 +614,7 @@ const fn is_target_obj(objects: Objects, target: SpecIx) -> bool {
         | Objects::Paid(_)
         | Objects::Other(_)
         | Objects::Pair => false,
+        Objects::And(one, other) => is_target_obj(*one, target) || is_target_obj(*other, target),
     }
 }
 

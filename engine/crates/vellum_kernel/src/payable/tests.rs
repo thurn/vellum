@@ -429,6 +429,7 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
         CostPart::Life(1),
         CostPart::discard(Filter::Any),
         CostPart::exile(3, Zone::Graveyard, Filter::Any),
+        CostPart::exile(1, Zone::Battlefield, Filter::Any),
         CostPart::return_to_hand(Filter::Unblocked),
         SACRIFICE_A_CREATURE,
     ] {
@@ -437,7 +438,6 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
     // These steps can exile cards from a player's hand or graveyard.
     assert!(!activation(&CostPart::This(CostAction::Exile)));
     assert!(activation(&CostPart::This(CostAction::Reveal)));
-    assert!(!spell(&CostPart::exile(1, Zone::Battlefield, Filter::Any)));
 }
 
 #[test]

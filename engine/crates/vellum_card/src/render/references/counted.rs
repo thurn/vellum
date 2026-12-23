@@ -60,6 +60,7 @@ impl Ctx {
             | Objects::TriggeredOnIn(_)
             | Objects::ExiledWithThis
             | Objects::Pair
+            | Objects::And(..)
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)

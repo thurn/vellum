@@ -327,6 +327,7 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::CarriedYouControl
             | Objects::ExiledWithThis
             | Objects::Pair
+            | Objects::And(..)
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
@@ -519,6 +520,8 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 self.passing(within, filter)
             }
+            // "This card and target land card": both sets.
+            Objects::And(one, other) => self.objects(*one) | self.objects(*other),
             // "Each other creature": the set without the ability's source. A source that has
             // changed zones since is a new object (see CR 400.7), which is "other".
             Objects::Other(objects) => {

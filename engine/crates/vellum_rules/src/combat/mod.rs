@@ -470,7 +470,9 @@ fn unblockable<L: Layout>(
 ) -> bool {
     // See CR 702.147a: "“Decayed” means “This creature can’t block” and “When this creature
     // attacks, sacrifice it at end of combat.”"
-    if s.derived(blocker).keywords.contains(Keywords::DECAYED) {
+    // See CR 701.60c: a suspected creature has "This creature can’t block" too.
+    let cant_block = Keywords::DECAYED.union(Keywords::CANT_BLOCK);
+    if s.derived(blocker).keywords.intersects(cant_block) {
         return true;
     }
     let kind = t.rules_of(crate::state::RuleKind::BeBlocked);

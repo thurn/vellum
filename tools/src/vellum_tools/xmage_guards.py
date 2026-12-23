@@ -9,6 +9,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import Cards, Json, Unsupported
+from .mana_symbols import NUMBER_WORDS
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -114,6 +115,34 @@ def refuse_targeted_step_trigger(exporter: Exporter, step: str) -> None:
         raise Unsupported(
             f"a stop at {step}, which {permanent}'s targeted trigger begins"
         )
+
+
+def refuse_cleanup_discard(exporter: Exporter, step: str) -> None:
+    """Refuses a stop at cleanup with more cards in the active player's hand than their
+    maximum. XMage has them discard as the step begins (see CR 514.1), before it stops there,
+    where Vellum's last position is the end step. The script has no choice for it ("Missing
+    CHOICE def"), and the snapshot does not name the hidden cards it could take."""
+    snapshot = cast("int | None", exporter.entry.get("snapshot"))
+    seats = cast(list[Json], exporter.setup["players"])
+    if step != "Cleanup" or snapshot is None or len(seats) != 2:
+        return
+    active = (exporter.active + exporter.last[0] - 1) % len(seats)
+    most = 7
+    for permanent in cast(list[Json], seats[active].get("battlefield", [])):
+        text = exporter.faces.oracle.get(cast(str, permanent["card"]), "").lower()
+        if "no maximum hand size" in text:
+            return
+        if stated := re.search(r"your maximum hand size is (\w+)", text):
+            most = NUMBER_WORDS.index(stated[1])
+    for action in exporter.actions[snapshot:]:
+        held = cast(Json, action.get("assertion", {}))
+        if (
+            (held.get("assert"), held.get("zone")) == ("Count", "Hand")
+            and held.get("card") is None
+            and held["player"] == active
+            and cast(int, held["count"]) > most
+        ):
+            raise Unsupported("a stop at cleanup, as which the active player discards")
 
 
 def refuse_unresolved_may_trigger(exporter: Exporter) -> None:

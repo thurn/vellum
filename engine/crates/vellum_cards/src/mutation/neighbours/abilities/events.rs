@@ -1,0 +1,146 @@
+//! The event nearest to the one a trigger listens for.
+
+use vellum_card::{Condition, Dealing, DealtTo, Subject, Trigger, TriggerEvent, TurnStep};
+
+use super::leak;
+
+/// Vary who was dealt the damage or whether it was combat damage.
+fn damage_event(dealing: Dealing, to: DealtTo) -> TriggerEvent {
+    match (dealing, to) {
+        (_, DealtTo::PlayerOrPlaneswalker | DealtTo::Permanent(_))
+        | (Dealing::Any | Dealing::Noncombat, DealtTo::Player) => {
+            Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event
+        }
+        (Dealing::Combat | Dealing::Noncombat, DealtTo::Anything) => Trigger::DEALS_DAMAGE.event,
+        (Dealing::Combat, DealtTo::Player) | (Dealing::Any, DealtTo::Anything) => {
+            TriggerEvent::BecomesTarget
+        }
+    }
+}
+
+/// The neighbouring event of a trigger's, or `None` for an event that has none.
+pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
+    use TriggerEvent as Event;
+    // Choose an event with the same kind of subject, and prefer adjacent timing for
+    // step triggers. The engine matcher rejects combinations it would never read.
+    Some(match trigger.event {
+        Event::Enters | Event::Dies => Event::Leaves,
+        // Sacrificing the source instead of exploiting a creature.
+        Event::Exploits => Event::Sacrifices,
+        // Without "untapped", a permanent that enters tapped triggers it too.
+        Event::EntersUntapped | Event::EntersFrom(_) => Event::Enters,
+        // Entering too, or only transforming.
+        Event::EntersOrTransformsInto => Event::Transforms,
+        Event::Transforms => Event::EntersOrTransformsInto,
+        // A permanent sacrificed becomes one that died however it did.
+        Event::Leaves | Event::BecomesTarget | Event::Attacks | Event::Sacrifices => Event::Dies,
+        // Blocking instead, attacking whether blocked or not, or attacking without another matcher.
+        Event::Blocks | Event::AttacksAndIsntBlocked | Event::AttacksWithOther(_) => Event::Attacks,
+        // Once per creature, or once for each opposing creature.
+        Event::BecomesBlocked { by: Some(_) } | Event::BlocksOrBecomesBlocked { by: None } => {
+            Event::BecomesBlocked { by: None }
+        }
+        Event::BecomesBlocked { by: None } => Event::BlocksOrBecomesBlocked { by: None },
+        // Any damage, or combat damage only.
+        Event::IsDealtDamage { to, combat } => Event::IsDealtDamage {
+            to,
+            combat: !combat,
+        },
+        Event::BlocksOrBecomesBlocked { by: Some(by) } => Event::BecomesBlocked { by: Some(by) },
+        // With a count of attackers, or with any number of them.
+        Event::AttacksWith(_) | Event::AbilityTriggers { .. } => {
+            Event::PlayerAttacks(vellum_card::Declared::ANY)
+        }
+        // Turned sideways, or upright again.
+        Event::BecomesTapped => Event::BecomesUntapped,
+        Event::BecomesUntapped => Event::BecomesTapped,
+        Event::Discards if trigger.batched => Event::GainsLife,
+        Event::PlayerAttacks(_)
+        | Event::PlaysLand
+        | Event::CreatesTokens
+        | Event::Discards
+        | Event::CastsFrom(_)
+        // Cast only, or cast or copied.
+        | Event::CastsOrCopies
+        // A spell that targets what is an opponent's, or any spell.
+        | Event::CommitsCrime
+        // The Ring tempting the player, or any spell they cast.
+        | Event::RingTempts
+        // An act or expend, or any spell the player casts.
+        | Event::Acts(_)
+        | Event::Expends(_) => Event::Casts,
+        Event::Casts if matches!(trigger.subject, Subject::This) => Event::BecomesTarget,
+        // A discard listener requires a filter. A card can instead watch its own
+        // arrival in the graveyard from the library, or from the hand on a discard.
+        Event::Cycles if matches!(trigger.subject, Subject::This) => Event::PutIntoGraveyard {
+            from: Some(vellum_card::Zone::Library),
+        },
+        Event::Miracle => Event::PutIntoGraveyard { from: Some(vellum_card::Zone::Hand) },
+        // Cycling discards the card: any discard, cycling or not.
+        Event::Casts | Event::Cycles => Event::Discards,
+        Event::CombatDamageBatch => Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER.event,
+        Event::DealsDamage { dealing, to } => damage_event(dealing, to),
+        // A spell only, or a spell or an ability.
+        Event::BecomesTargetOfSpellOrAbility => Event::BecomesTargetOfSpell,
+        Event::BecomesTargetOfSpell
+        | Event::Mutates
+        | Event::BecomesMonstrous
+        | Event::TurnedFaceUp => Event::BecomesTarget,
+        // From one zone or from anywhere, and arriving in a graveyard or leaving it.
+        Event::PutIntoGraveyard { from: Some(_) } | Event::LeavesGraveyard => {
+            Event::PutIntoGraveyard { from: None }
+        }
+        Event::PutIntoGraveyard { from: None } => Event::PutIntoGraveyard {
+            from: Some(vellum_card::Zone::Library),
+        },
+        // One kind of counter, or any.
+        Event::CountersPut(Some(_)) => Event::CountersPut(None),
+        Event::CountersPut(None) => Event::CountersPut(Some(vellum_card::CounterKind::PlusOne)),
+        Event::FirstStep(step) => Event::Step(step),
+        Event::Takes(vellum_card::PlayerDesignation::Monarch) => {
+            Event::Takes(vellum_card::PlayerDesignation::Initiative)
+        }
+        Event::Takes(
+            vellum_card::PlayerDesignation::Initiative
+            | vellum_card::PlayerDesignation::CitysBlessing,
+        ) => Event::Takes(vellum_card::PlayerDesignation::Monarch),
+        Event::Step(TurnStep::Upkeep) | Event::Draws(vellum_card::Draws::Each) => {
+            Event::Step(TurnStep::Draw)
+        }
+        Event::Draws(vellum_card::Draws::ExceptFirstInDrawStep | vellum_card::Draws::Nth(_)) => {
+            Event::Draws(vellum_card::Draws::Each)
+        }
+        Event::Draws(vellum_card::Draws::FirstTo(n)) => {
+            Event::Draws(vellum_card::Draws::Nth(n))
+        }
+        Event::Step(_) => Event::Step(TurnStep::Upkeep),
+        // Another event about a player alone.
+        Event::GainsLife => Event::Draws(vellum_card::Draws::Each),
+        // The other way a life total changes.
+        Event::LosesLife => Event::GainsLife,
+        // Another event about a player and a permanent that names the player.
+        Event::TappedForMana => Event::PlaysLand,
+        Event::MainPhase => Event::Step(TurnStep::PrecombatMain),
+        Event::ClassLevel(level) => Event::ClassLevel(if level == u8::MAX {
+            level - 1
+        } else {
+            level + 1
+        }),
+        Event::Chapter { first, last } if last < u8::MAX => Event::Chapter {
+            first: first + 1,
+            last: last + 1,
+        },
+        Event::Chapter { first, last } => Event::Chapter {
+            first: first.saturating_sub(1).max(1),
+            last: last - 1,
+        },
+        Event::State(condition) => Event::State(leak(Condition::Not(condition))),
+        Event::LastCounterRemoved(kind) => {
+            use vellum_card::CounterKind::{PlusOne, Time};
+            Event::LastCounterRemoved(if kind == Time { PlusOne } else { Time })
+        }
+        // At the next end step instead of immediately after the instruction.
+        Event::Reflexive => Event::Step(TurnStep::End),
+        Event::Room(_) | Event::DiesOrExiled => return None,
+    })
+}

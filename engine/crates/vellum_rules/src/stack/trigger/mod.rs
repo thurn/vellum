@@ -440,6 +440,12 @@ pub(super) fn fire_through<L: Layout>(
     e: &MatchedEvent<L>,
     words: Option<Words>,
 ) -> Result<(), Full> {
+    if let &MatchedEvent::Attack { player, attackers } = e
+        && attack::each_attacker(trigger)
+        && attackers.sole().is_none()
+    {
+        return attack::fire_each(s, t, trigger, of, player, attackers, words);
+    }
     if let Some(info) = fires(s, t, trigger, &mut of, e, words)? {
         let mut pending = PendingTrigger {
             of,

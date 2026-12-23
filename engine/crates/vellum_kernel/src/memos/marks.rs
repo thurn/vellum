@@ -5,51 +5,68 @@ use super::{Ended, Full, Kinds, Layout, Memo, Memos, Queue, Seat, State};
 use crate::bitboard::Bitboard;
 
 /// Statuses of a permanent, a bit each. A status ends with its object, as every memo does
-/// (see CR 400.7), or earlier where the rule that reads it clears it.
+/// (see CR 400.7), or earlier where the rule that reads it clears it. Two bytes rather than a
+/// `u16`, whose alignment would make every entry of the memo store larger.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct ObjectMarks(u8);
+pub struct ObjectMarks([u8; 2]);
 
 impl ObjectMarks {
+    const fn of(bits: u16) -> ObjectMarks {
+        ObjectMarks(bits.to_le_bytes())
+    }
+
     /// No status.
-    pub const NONE: ObjectMarks = ObjectMarks(0);
+    pub const NONE: ObjectMarks = ObjectMarks::of(0);
     /// The permanent doesn't untap during its controller's next untap step, which clears the
     /// mark whether it was tapped or not. Written only in a game with
     /// [`crate::Capability::SkipsUntap`].
-    pub const SKIPS_NEXT_UNTAP: ObjectMarks = ObjectMarks(1 << 0);
+    pub const SKIPS_NEXT_UNTAP: ObjectMarks = ObjectMarks::of(1 << 0);
     /// The creature is renowned (see CR 702.112b), until it leaves the battlefield. The layers
     /// read it. No rule writes it yet.
-    pub const RENOWNED: ObjectMarks = ObjectMarks(1 << 1);
+    pub const RENOWNED: ObjectMarks = ObjectMarks::of(1 << 1);
     /// The Mount is saddled (see CR 702.171b) until end of turn, when "until end of turn"
     /// effects end. The layers read it. No rule writes it yet.
-    pub const SADDLED: ObjectMarks = ObjectMarks(1 << 2);
+    pub const SADDLED: ObjectMarks = ObjectMarks::of(1 << 2);
     /// The permanent with echo owes its echo cost: set as it enters the battlefield or
     /// changes control, only in a game with [`crate::Capability::Echo`], and cleared when its
     /// controller's upkeep ends.
-    pub const ECHO_DUE: ObjectMarks = ObjectMarks(1 << 3);
+    pub const ECHO_DUE: ObjectMarks = ObjectMarks::of(1 << 3);
     /// The creature was exerted (see CR 701.43a): it doesn't untap during the next untap step
     /// of the player who exerted it, whose seat [`ObjectMarks::exerted_by`] keeps in the bits
     /// above this one, and that untap step clears the mark whoever controls the creature then.
     /// Written only in a game with [`crate::Capability::AttackChoices`].
-    pub const EXERTED: ObjectMarks = ObjectMarks(1 << 4);
+    pub const EXERTED: ObjectMarks = ObjectMarks::of(1 << 4);
     /// The bits of [`ObjectMarks::EXERTED`]'s seat: three, for up to [`Seat::MAX`] players.
     const EXERTER_SHIFT: u8 = 5;
     /// [`ObjectMarks::EXERTED`] with the seat of the player who exerted the creature.
-    pub const EXERT: ObjectMarks = ObjectMarks(0b1111 << 4);
+    pub const EXERT: ObjectMarks = ObjectMarks::of(0b1111 << 4);
 
-    /// The statuses the layers read: renowned and saddled.
-    pub const LAYER_INPUTS: ObjectMarks = ObjectMarks::RENOWNED.union(ObjectMarks::SADDLED);
+    /// The permanent is suspected (see CR 701.60b), until it leaves the battlefield. What it has
+    /// while it is suspected is a layer effect that starts with the mark
+    /// ([`vellum_card::SUSPECTED_KEYWORDS`]), so the layers don't read the mark.
+    pub const SUSPECTED: ObjectMarks = ObjectMarks::of(1 << 8);
+    /// The permanent is harnessed (see CR 701.64b), until it leaves the battlefield. The layers
+    /// read it: its ∞ abilities are withheld until then.
+    pub const HARNESSED: ObjectMarks = ObjectMarks::of(1 << 9);
+
+    /// The statuses the layers read: renowned, saddled and harnessed.
+    pub const LAYER_INPUTS: ObjectMarks = ObjectMarks::RENOWNED
+        .union(ObjectMarks::SADDLED)
+        .union(ObjectMarks::HARNESSED);
 
     /// Exerted by `player` ([`ObjectMarks::EXERTED`]).
     #[must_use]
     pub const fn exerted_by(player: Seat) -> ObjectMarks {
-        ObjectMarks(ObjectMarks::EXERTED.0 | (player.get() << ObjectMarks::EXERTER_SHIFT))
+        ObjectMarks::of(
+            ObjectMarks::EXERTED.bits() | ((player.get() as u16) << ObjectMarks::EXERTER_SHIFT),
+        )
     }
 
     /// The player who exerted the creature, if it is exerted ([`ObjectMarks::exerted_by`]).
     #[must_use]
     pub const fn exerter(self) -> Option<Seat> {
         if self.intersects(ObjectMarks::EXERTED) {
-            Seat::try_new(self.0 >> ObjectMarks::EXERTER_SHIFT)
+            Seat::try_new(((self.bits() >> ObjectMarks::EXERTER_SHIFT) & 0b111) as u8)
         } else {
             None
         }
@@ -58,37 +75,37 @@ impl ObjectMarks {
     /// Whether any status of `other` is here.
     #[must_use]
     pub const fn intersects(self, other: ObjectMarks) -> bool {
-        self.0 & other.0 != 0
+        self.bits() & other.bits() != 0
     }
 
     /// The bits, for tests and views.
     #[must_use]
-    pub const fn bits(self) -> u8 {
-        self.0
+    pub const fn bits(self) -> u16 {
+        u16::from_le_bytes(self.0)
     }
 
     /// Whether every status of `other` is here.
     #[must_use]
     pub const fn contains(self, other: ObjectMarks) -> bool {
-        self.0 & other.0 == other.0
+        self.bits() & other.bits() == other.bits()
     }
 
     /// The statuses of both.
     #[must_use]
     pub const fn union(self, other: ObjectMarks) -> ObjectMarks {
-        ObjectMarks(self.0 | other.0)
+        ObjectMarks::of(self.bits() | other.bits())
     }
 
     /// These statuses without those of `other`.
     #[must_use]
     pub const fn minus(self, other: ObjectMarks) -> ObjectMarks {
-        ObjectMarks(self.0 & !other.0)
+        ObjectMarks::of(self.bits() & !other.bits())
     }
 
     /// Whether there is no status.
     #[must_use]
     pub const fn is_empty(self) -> bool {
-        self.0 == 0
+        self.bits() == 0
     }
 }
 

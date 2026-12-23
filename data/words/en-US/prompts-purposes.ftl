@@ -328,6 +328,11 @@ prompt-tap-cost =
 prompt-tap-two =
     .title = Tap two untapped creatures you control.
 
+# Composed: the same sentence for the permanents an effect offers to tap as it resolves, with
+# Decline to tap none. $what is card text: "two untapped creatures and/or Treasures you control".
+prompt-tap-named =
+    .title = Tap { $what }.
+
 # Arena: 0VsYGs88NXA 20:46.0, SswBO8aOOgc 23:48.5 ("Auto Pay", under a cost being paid).
 prompt-auto-pay = Auto Pay
 

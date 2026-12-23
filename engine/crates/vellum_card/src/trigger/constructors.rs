@@ -117,6 +117,17 @@ impl Trigger {
         Trigger::of(TriggerEvent::Draws(Draws::Nth(n)), Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever [whose] draw [their] first or second card each turn", or any of their first
+    /// `n`: once for each of those cards.
+    pub const fn draws_first_to(whose: Players, n: u8) -> Trigger {
+        assert!(n > 1, "the first card alone is `draws_nth`");
+        Trigger::of(
+            TriggerEvent::Draws(Draws::FirstTo(n)),
+            Subject::A(Filter::Any),
+        )
+        .whose(whose)
+    }
+
     /// "Whenever [whose] draw a card."
     pub const fn draws(whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::Draws(Draws::Each), Subject::A(Filter::Any)).whose(whose)

@@ -482,6 +482,10 @@ impl Ctx {
             (None, Some(toughness)) => {
                 format!("{whose} toughness is equal to {}", self.amount(*toughness))
             }
+            (Some(power), Some(toughness)) if power == toughness => format!(
+                "{whose} power and toughness are each equal to {}",
+                self.amount(*power)
+            ),
             (Some(power), Some(toughness)) => {
                 // "Its toughness is equal to that number plus 1": a toughness said from the
                 // power names it as "that number".

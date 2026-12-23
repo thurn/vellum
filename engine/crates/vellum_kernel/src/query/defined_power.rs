@@ -285,6 +285,7 @@ impl<L: Layout> State<L> {
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::Difference(..)
             | Amount::ColorsSpent
             | Amount::ManaSpent(_)
             | Amount::Greatest(..)

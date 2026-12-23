@@ -179,6 +179,7 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::ExiledWithThis
         | Objects::LibraryTop { .. }
         | Objects::Matching(..)
+        | Objects::And(..)
         | Objects::ExceptThose(_)
         | Objects::PutOntoBattlefieldWithThis
         | Objects::Convoked
@@ -409,6 +410,7 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::TimesResolvedThisTurn | Amount::SpellsCastBefore
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::Difference(..)
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)

@@ -303,6 +303,7 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::TriggeredOnIn(_)
                         | Objects::ExiledWithThis
                         | Objects::Pair
+                        | Objects::And(..)
                         | Objects::LibraryTop { .. }
                         | Objects::Matching(..)
                         | Objects::ExceptThose(_)

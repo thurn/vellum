@@ -174,6 +174,7 @@ impl Moved {
             Objects::AttachedTo => Moved::ATTACHED_TO,
             Objects::TriggeredOn | Objects::TriggeredOnIn(_) => Moved::TRIGGERED_ON,
             Objects::Carried | Objects::CarriedYouControl => Moved::CARRIED,
+            Objects::And(one, other) => Moved::bit(one) | Moved::bit(other),
             Objects::Target(_)
             | Objects::Those
             | Objects::Each
@@ -199,6 +200,7 @@ impl Moved {
     /// ([`Objects::AttachedTo`]).
     pub(super) const fn with(self, objects: &Objects) -> Moved {
         let attached = match objects {
+            Objects::And(one, other) => return self.with(one).with(other),
             Objects::This => Moved::ATTACHED_TO,
             Objects::Target(_)
             | Objects::AttachedTo
@@ -263,6 +265,7 @@ impl super::Scope<'_> {
             | Objects::TriggeredOnIn(_)
             | Objects::ExiledWithThis
             | Objects::Pair
+            | Objects::And(..)
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)

@@ -157,6 +157,10 @@ pub const EARTHBEND_BECOMES: &[Modification] = &[
     Modification::AddKeywords(Keywords::HASTE),
     Modification::SetBasePt(&Amount::Fixed(0), &Amount::Fixed(0)),
 ];
+/// What a suspected permanent has (see CR 701.60c): "menace and “This creature can’t block”".
+pub const SUSPECTED_KEYWORDS: Keywords = Keywords::MENACE.union(Keywords::CANT_BLOCK);
+/// [`SUSPECTED_KEYWORDS`], as the layer change that suspecting a creature starts.
+pub(crate) const SUSPECTED: &[Modification] = &[Modification::AddKeywords(SUSPECTED_KEYWORDS)];
 const EARTHBEND_DEPARTURE: Trigger = Trigger::of(
     TriggerEvent::DiesOrExiled,
     Subject::Carried(Filter::Types(Types::LAND)),

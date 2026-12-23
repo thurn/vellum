@@ -265,6 +265,7 @@ mod stun_targets;
 mod subgames;
 mod subtype_protection;
 mod surveil;
+mod suspected;
 mod suspend;
 mod tallies;
 mod tap_triggers;

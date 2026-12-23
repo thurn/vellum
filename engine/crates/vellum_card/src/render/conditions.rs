@@ -218,6 +218,7 @@ impl Ctx {
             | Objects::TriggeredOnIn(_)
             | Objects::ExiledWithThis
             | Objects::Pair
+            | Objects::And(..)
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
@@ -525,6 +526,7 @@ impl Ctx {
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Plus(..)
+            | Amount::Difference(..)
             | Amount::Greatest(..)
             | Amount::Party(_)
             | Amount::Power(_)
@@ -601,6 +603,7 @@ impl Ctx {
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Plus(..)
+            | Amount::Difference(..)
             | Amount::Greatest(..)
             | Amount::Distinct(..)
             | Amount::Party(_)
@@ -672,6 +675,7 @@ fn whole_zone(objects: Objects) -> Option<(Players, Zone)> {
         | Objects::TriggeredOnIn(_)
         | Objects::ExiledWithThis
         | Objects::Pair
+        | Objects::And(..)
         | Objects::LibraryTop { .. }
         | Objects::Matching(..)
         | Objects::ExceptThose(_)

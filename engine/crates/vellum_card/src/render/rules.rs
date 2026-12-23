@@ -640,6 +640,7 @@ impl Ctx {
             | Amount::ThoseOf(_)
             | Amount::Times(..)
             | Amount::Plus(..)
+            | Amount::Difference(..)
             | Amount::DividedBy { .. }
             | Amount::Half { .. }
             | Amount::Greatest(..)

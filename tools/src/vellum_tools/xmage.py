@@ -767,6 +767,7 @@ class Exporter:
         later = [s for s in EVERY_TURN if ORDER.index(s) > step]
         if later:
             xmage_guards.refuse_targeted_step_trigger(self, later[0])
+            xmage_guards.refuse_cleanup_discard(self, later[0])
             self.emit(f"setStopAt({turn}, PhaseStep.{STEPS[later[0]]});")
         else:
             self.emit(f"setStopAt({turn + 1}, PhaseStep.UNTAP);")

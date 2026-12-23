@@ -1,0 +1,46 @@
+//! Objects named by where they are: "each nonland card in your graveyard", every object a
+//! filter accepts wherever it is.
+
+use super::super::Ctx;
+use super::super::filters::{Kind, zone_name, zone_of};
+use crate::effect::Players;
+use crate::filter::Filter;
+use crate::ids::Zone;
+
+impl Ctx {
+    /// Every object a filter accepts, wherever it is, or "each nonland card in your graveyard"
+    /// for an effect on the cards of one zone.
+    pub(super) fn everywhere(&mut self, filter: Filter) -> String {
+        if zone_of(filter).is_some() {
+            let card = Kind::Card(zone_of(filter));
+            return format!("each {}", self.noun(filter, card).singular(card));
+        }
+        let card = Kind::Card(None);
+        let cards = self.noun(filter, card).plural(card);
+        let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
+        let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        format!("all {cards} that aren't on the battlefield, {spells}, and {permanents}")
+    }
+
+    /// A player's whole zone or the matching cards in it, or the permanents they control:
+    /// "creatures target player controls".
+    pub(super) fn objects_in_zone(
+        &mut self,
+        zone: Zone,
+        players: Players,
+        filter: Filter,
+    ) -> String {
+        if zone == Zone::Battlefield {
+            let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+            return format!("{noun} {}", self.controls(players, true));
+        }
+        let owner = self.possessive(players);
+        let zone = zone_name(zone);
+        if filter == Filter::Any {
+            return format!("{owner} {zone}");
+        }
+        let kind = Kind::Card(None);
+        let cards = self.noun(filter, kind).plural(kind);
+        format!("{cards} in {owner} {zone}")
+    }
+}

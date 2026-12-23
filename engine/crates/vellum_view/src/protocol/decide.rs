@@ -434,6 +434,50 @@ fn one_target_what<L: Layout>(
     }
 }
 
+/// What a cost being paid says the objects it takes are: "two creatures", "a blue card".
+fn paid_what(
+    prompt: vellum_card::Prompt,
+    action: CostAction,
+    chosen: &vellum_card::Chosen,
+    words: &vellum_card::Words,
+) -> Option<String> {
+    // What is left to pay with, of the number the cost takes.
+    let left = vellum_card::Chosen {
+        measure: Measure::Count(u8::try_from(prompt.most).unwrap_or(u8::MAX)),
+        ..*chosen
+    };
+    match (prompt.purpose, action) {
+        (Purpose::ReturnToHandCost, CostAction::ReturnToHand) => {
+            // The title says "you control" itself, as Arena's "Return an Island you
+            // control to its owner's hand." does, so a filter that names its
+            // controller, as ninjutsu's does, is not said twice.
+            render_cost_permanents(left, words).map(|what| {
+                match what.strip_suffix(" you control") {
+                    Some(shorter) => shorter.to_owned(),
+                    None => what,
+                }
+            })
+        }
+        (Purpose::Sacrifice, CostAction::Sacrifice) => render_cost_permanents(left, words),
+        (Purpose::RemoveCountersAmong, CostAction::RemoveCounter(Some(kind))) => {
+            render_counters_among(kind, left, words)
+        }
+        // "Exile a creature you control.": permanents, as the cost's own text names them.
+        (Purpose::ExileCost | Purpose::ExileOtherCost, CostAction::Exile)
+            if chosen.zone == Zone::Battlefield =>
+        {
+            render_cost_permanents(left, words)
+        }
+        // Retrace's "Discard a land card." (Arena, `IEXcjBn3BXk 32:07.5`) names its cards
+        // as an exile cost does.
+        (Purpose::Discard, CostAction::Discard)
+        | (Purpose::ExileCost | Purpose::ExileOtherCost, CostAction::Exile) => {
+            Some(render_card_filter(chosen.filter, words))
+        }
+        _ => None,
+    }
+}
+
 /// What the asker's filter or target spec says a prompt's candidates are, for `{what}`.
 fn decision_what<L: Layout>(
     t: &GameTable,
@@ -458,39 +502,8 @@ fn decision_what<L: Layout>(
         }
         // A discard that no cost asks falls through to the questions below.
         if paying.is_some() || d.prompt.purpose != Purpose::Discard {
-            return paying.and_then(|(action, chosen, words)| {
-                // What is left to pay with, of the number the cost takes.
-                let left = vellum_card::Chosen {
-                    measure: Measure::Count(u8::try_from(d.prompt.most).unwrap_or(u8::MAX)),
-                    ..*chosen
-                };
-                match (d.prompt.purpose, action) {
-                    (Purpose::ReturnToHandCost, CostAction::ReturnToHand) => {
-                        // The title says "you control" itself, as Arena's "Return an Island you
-                        // control to its owner's hand." does, so a filter that names its
-                        // controller, as ninjutsu's does, is not said twice.
-                        render_cost_permanents(left, &words).map(|what| {
-                            match what.strip_suffix(" you control") {
-                                Some(shorter) => shorter.to_owned(),
-                                None => what,
-                            }
-                        })
-                    }
-                    (Purpose::Sacrifice, CostAction::Sacrifice) => {
-                        render_cost_permanents(left, &words)
-                    }
-                    (Purpose::RemoveCountersAmong, CostAction::RemoveCounter(Some(kind))) => {
-                        render_counters_among(kind, left, &words)
-                    }
-                    // Retrace's "Discard a land card." (Arena, `IEXcjBn3BXk 32:07.5`) names its cards
-                    // as an exile cost does.
-                    (Purpose::Discard, CostAction::Discard)
-                    | (Purpose::ExileCost | Purpose::ExileOtherCost, CostAction::Exile) => {
-                        Some(render_card_filter(chosen.filter, &words))
-                    }
-                    _ => None,
-                }
-            });
+            return paying
+                .and_then(|(action, chosen, words)| paid_what(d.prompt, action, chosen, &words));
         }
     }
     if matches!(
@@ -542,6 +555,18 @@ fn decision_what<L: Layout>(
         return Some(render_card_filter(
             chosen.filter,
             &obs.shown().entry_words(e),
+        ));
+    }
+    // Permanents an effect offers to tap as it resolves: "two untapped creatures and/or
+    // Treasures you control".
+    if d.prompt.purpose == Purpose::TapCost
+        && let Some(e) = resolving
+        && let Some(filter) = d.filter.and_then(|ix| e.ability_in(t)?.filter_at(ix))
+    {
+        let n = u8::try_from(d.prompt.count).unwrap_or(u8::MAX);
+        let words = obs.shown().entry_words(e);
+        return Some(vellum_card::render::render_tapped_permanents(
+            filter, n, &words,
         ));
     }
     // A choice from exile can name a filter over the entire zone, rather than filtering

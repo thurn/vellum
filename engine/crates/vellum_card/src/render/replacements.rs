@@ -310,6 +310,7 @@ impl Ctx {
                 };
                 format!("{their} {} card each turn", ordinal(n))
             }
+            Draws::FirstTo(_) => super::triggers::drawn_card(draws, players),
         };
         let condition = ability
             .condition()

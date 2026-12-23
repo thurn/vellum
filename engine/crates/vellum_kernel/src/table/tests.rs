@@ -109,7 +109,7 @@ static GREETER: CardDef = CardDef {
     shape: vellum_card::definition::Shape::Single,
     faces: &[Face {
         abilities: &[Ability::triggered(&Trigger::of(
-            TriggerEvent::Attacks,
+            TriggerEvent::BecomesMonstrous,
             Subject::A(Filter::Types(Types::CREATURE)),
         ))
         .effect(&Effect::NOTHING)],

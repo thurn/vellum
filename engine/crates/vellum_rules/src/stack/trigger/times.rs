@@ -76,6 +76,15 @@ pub(super) fn times<L: Layout>(
     }
 }
 
+/// How many tokens the stack `object` is holds, or 1 for one object or one that has gone.
+fn members<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> u64 {
+    if s.is_current(object) {
+        s.multiplicity(object.slot)
+    } else {
+        1
+    }
+}
+
 /// Computes the trigger batch `(count, per_member)` for a trigger firing in a batch-capable
 /// layout (`State<Large>`), scaling by source multiplicity `Ms` and event multiplicity `Me`
 /// (see CR 603.2c). Returns `None` when the resulting count is zero.
@@ -93,6 +102,7 @@ pub(super) fn batch<L: Layout>(
     let ms = source
         .filter(|&r| s.is_current(r))
         .map_or(1, |r| s.multiplicity(r.slot));
+    let members = |object| members(s, object);
     let total = match *e {
         MatchedEvent::Enters {
             object,
@@ -115,14 +125,14 @@ pub(super) fn batch<L: Layout>(
             .saturating_mul(base),
         MatchedEvent::Damage {
             source: dmg_source, ..
-        } => {
-            let me = if s.is_current(dmg_source) {
-                s.multiplicity(dmg_source.slot)
-            } else {
-                1
-            };
-            pair_count(source, dmg_source, &trigger.subject, ms, me).saturating_mul(base)
-        }
+        } => pair_count(
+            source,
+            dmg_source,
+            &trigger.subject,
+            ms,
+            members(dmg_source),
+        )
+        .saturating_mul(base),
         // The object the trigger is about: the permanent dealt damage, or for a player dealt
         // damage, the source that dealt it. "Whenever you're dealt damage" counts the player
         // once for all the damage dealt at once, however many tokens a stack of sources holds.
@@ -142,20 +152,20 @@ pub(super) fn batch<L: Layout>(
                     ..
                 }
             );
-            let me = if s.is_current(object) && !per_player {
-                s.multiplicity(object.slot)
-            } else {
-                1
-            };
+            let me = if per_player { 1 } else { members(object) };
             pair_count(source, object, &trigger.subject, ms, me).saturating_mul(base)
         }
         MatchedEvent::Block { blocker } => {
-            let me = if s.is_current(blocker) {
-                s.multiplicity(blocker.slot)
-            } else {
-                1
-            };
-            pair_count(source, blocker, &trigger.subject, ms, me).saturating_mul(base)
+            pair_count(source, blocker, &trigger.subject, ms, members(blocker)).saturating_mul(base)
+        }
+        // One attacker of a declaration, matched against "whenever a creature you control
+        // attacks" (`attack::fire_each`).
+        MatchedEvent::Attack { attackers, .. }
+            if super::attack::each_attacker(trigger)
+                && let Some(attacker) = attackers.sole() =>
+        {
+            let object = s.object_ref(attacker);
+            pair_count(source, object, &trigger.subject, ms, members(object)).saturating_mul(base)
         }
         MatchedEvent::Attack { .. }
         | MatchedEvent::Step { .. }

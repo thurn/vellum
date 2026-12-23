@@ -126,6 +126,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::SpellsCastBefore
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::Difference(..)
             | Amount::ColorsSpent
             | Amount::ManaSpent(_)
             | Amount::Party(_) => Characteristics::FILTERED,

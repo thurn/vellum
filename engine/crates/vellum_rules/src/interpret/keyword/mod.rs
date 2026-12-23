@@ -2,7 +2,7 @@
 //! ([`KeywordEffect`]), reached from the interpreter's one arm for
 //! [`vellum_card::Effect::Keyword`]. Each has its own module here.
 //!
-//! Implements: CR 701.30, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.68a, CR 701.68c, CR 702.95, CR 702.110, CR 702.112, CR 702.123, CR 702.171
+//! Implements: CR 701.30, CR 701.36, CR 701.39, CR 701.48, CR 701.50, CR 701.53, CR 701.60, CR 701.64, CR 701.68a, CR 701.68c, CR 702.95, CR 702.110, CR 702.112, CR 702.123, CR 702.171
 
 mod attached;
 mod blight;
@@ -11,12 +11,14 @@ mod clash;
 mod connive;
 mod exploit;
 mod fabricate;
+mod harness;
 mod incubate;
 mod learn;
 mod pair;
 mod populate;
 mod renown;
 mod saddle;
+mod suspect;
 
 use vellum_card::{KeywordEffect, Objects};
 
@@ -57,6 +59,8 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::BecomeRenowned(objects) => Ok(renown::instruction(run, objects)?),
         KeywordEffect::Pair { with } => pair::instruction(run, with),
         KeywordEffect::BecomeSaddled(objects) => Ok(saddle::instruction(run, objects)?),
+        KeywordEffect::Suspect(objects) => suspect::instruction(run, objects),
+        KeywordEffect::Harness => Ok(harness::instruction(run)?),
         KeywordEffect::Echo => {
             crate::keywords::echo::instruction(run)?;
             Ok(run.outcome())

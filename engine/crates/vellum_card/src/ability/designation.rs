@@ -71,6 +71,9 @@ pub enum Designation {
     /// cost increase for each target beyond the first ([`crate::SpellCost::PerExtraTarget`]):
     /// Aerial Formation, Consign to Dust.
     Strive,
+    /// An Infinity card's ∞ ability ([`Ability::infinity`]), rendered "∞ — [text]": the permanent
+    /// has it only while it is harnessed (see CR 702.186b), as on The Soul Stone.
+    Infinity,
 }
 
 const YOUR_END_STEP: Trigger = Trigger::step(TurnStep::End, Players::You);
@@ -141,6 +144,24 @@ impl Ability {
         assert!(matches!(self.designation, Designation::None));
         Self {
             designation: Designation::Solved,
+            ..self
+        }
+    }
+
+    /// "∞ — [ability]" ([CR 702.186b]): "“∞ — [Ability]” means “As long as this permanent is
+    /// harnessed, it has [ability].”" [`crate::KeywordEffect::Harness`] harnesses it.
+    ///
+    /// # Panics
+    ///
+    /// If this is a spell ability or another designation ability.
+    ///
+    /// [CR 702.186b]: https://yawgatog.com/resources/magic-rules/#R702186b
+    #[must_use]
+    pub const fn infinity(self) -> Self {
+        assert!(!matches!(self.kind, AbilityKind::Spell));
+        assert!(matches!(self.designation, Designation::None));
+        Self {
+            designation: Designation::Infinity,
             ..self
         }
     }

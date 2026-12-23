@@ -280,6 +280,7 @@ impl Capability {
                     | Designation::AtLevel(_)
                     | Designation::ToSolve
                     | Designation::Solved
+                    | Designation::Infinity
                     | Designation::MaxSpeed
             ) {
                 found |= Capability::DesignatedAbilities.bit();
@@ -393,7 +394,10 @@ fn replacement_capabilities(replacement: &Replacement) -> Capabilities {
     ) {
         found |= Capability::DrewInDrawStep.bit();
     }
-    if matches!(replacement.replaces, Replaced::Draw(_, Draws::Nth(_))) {
+    if matches!(
+        replacement.replaces,
+        Replaced::Draw(_, Draws::Nth(_) | Draws::FirstTo(_))
+    ) {
         found |= Capability::CardsDrawn.bit();
     }
     if replacement.rewrite.asks_as_enters() {

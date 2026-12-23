@@ -5,14 +5,14 @@ use super::cast_offer::FOUND_CARD;
 use super::filters::Kind;
 use super::moves::dig_rest_place;
 use super::references::mentions_owner;
-use super::words::{counted, number, ordinal, plural, with_article, zone_name};
+use super::words::{number, ordinal, plural, with_article, zone_name};
 use super::{Ctx, EachObject};
 use crate::effect::{
     Amount, Choose, Effect, ExileMatch, LibraryPosition, LibraryRest, Objects, Players, PutOnto,
     PutTo, Taken,
 };
 use crate::filter::Filter;
-use crate::ids::{Zone, ZoneSet};
+use crate::ids::Zone;
 
 mod put;
 
@@ -659,81 +659,6 @@ impl Ctx {
             self.put_from_hand = Some(self.noun(filter, Kind::Card(None)).that_permanent());
         }
         Some(Self::opponent_wording(player, clause))
-    }
-
-    /// "Return enchanted creature card to the battlefield under your control", for a
-    /// [`PutOnto`]. A card "returns" to the battlefield from a graveyard or from exile.
-    pub(super) fn put_onto(&mut self, onto: &PutOnto) -> String {
-        let tapped = match (onto.tapped, onto.attacking.is_some()) {
-            (true, true) => " tapped and attacking",
-            (true, false) => " tapped",
-            (false, true) => " attacking",
-            (false, false) => "",
-        };
-        if onto.objects == Objects::This
-            && onto.under.is_none()
-            && let Some(ability) = self.ability
-        {
-            let from = match ability.zones() {
-                ZoneSet::GRAVEYARD => Some("your graveyard"),
-                zones if zones == ZoneSet::GRAVEYARD.union(ZoneSet::EXILE) => {
-                    Some("your graveyard or from exile")
-                }
-                _ => None,
-            };
-            if let Some(from) = from {
-                return format!("return this card from {from} to the battlefield{tapped}");
-            }
-            if ability.zones() == ZoneSet::HAND {
-                // Ninjutsu puts the destination first (CR 702.49a).
-                return if onto.attacking.is_some() {
-                    format!("put this card onto the battlefield from your hand{tapped}")
-                } else {
-                    format!("put this card from your hand onto the battlefield{tapped}")
-                };
-            }
-        }
-        let plural = self.is_plural(onto.objects);
-        let control = match onto.under {
-            None => owners(plural, "control"),
-            Some(Players::EachOpponent) => "an opponent's control".to_owned(),
-            Some(player) => {
-                let who = self.player(player);
-                if who == "you" {
-                    "your control".to_owned()
-                } else {
-                    format!("{} control", super::words::possessive(&who))
-                }
-            }
-        };
-        let mut what = self.moved_card(onto.objects);
-        let from_graveyard = matches!(onto.objects, Objects::Target(spec) if
-            self.targets.get(spec.index()).is_some_and(|target|
-                target.kind == crate::TargetKind::GraveyardCard));
-        let (verbs, destination) = if from_graveyard && onto.under.is_some() {
-            if what.ends_with(" graveyard") {
-                what = what.replacen(" in ", " from ", 1);
-            } else {
-                what.push_str(" from a graveyard");
-            }
-            (("put", "puts"), "onto")
-        } else {
-            (("return", "returns"), "to")
-        };
-        let counters = onto.counters.map_or_else(String::new, |(kind, n)| {
-            let name = kind.name();
-            let what = counted(n, &format!("{name} counter"), &format!("{name} counters"));
-            format!(
-                " with {what} on {}",
-                if plural { "each of them" } else { "it" }
-            )
-        });
-        let rest = format!(" {destination} the battlefield{tapped} under {control}{counters}");
-        self.discarded = None;
-        self.those_named = None;
-        let clause = self.clause(Players::You, verbs, |_| format!("{what}{rest}"));
-        self.plural = plural;
-        clause
     }
 }
 

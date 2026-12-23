@@ -66,10 +66,12 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     }) {
         found |= Capability::DrewInDrawStep.bit();
     }
-    if ability
-        .trigger()
-        .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Draws(Draws::Nth(_))))
-    {
+    if ability.trigger().is_some_and(|trigger| {
+        matches!(
+            trigger.event,
+            TriggerEvent::Draws(Draws::Nth(_) | Draws::FirstTo(_))
+        )
+    }) {
         found |= Capability::CardsDrawn.bit();
     }
     // The life each player lost this turn is how the rules find what all the combat damage

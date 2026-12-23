@@ -196,7 +196,7 @@ impl Ctx {
 
 /// The card a draw trigger is about: "a card", "a card except the first one you draw in each
 /// of your draw steps", "your third card each turn".
-pub(super) fn drawn_card(draws: Draws, whose: Players) -> String {
+pub(in crate::render) fn drawn_card(draws: Draws, whose: Players) -> String {
     match (draws, whose) {
         (Draws::Each, _) => "a card".to_owned(),
         (Draws::ExceptFirstInDrawStep, Players::You) => {
@@ -207,5 +207,14 @@ pub(super) fn drawn_card(draws: Draws, whose: Players) -> String {
         }
         (Draws::Nth(n), Players::You) => format!("your {} card each turn", ordinal(n)),
         (Draws::Nth(n), _) => format!("their {} card each turn", ordinal(n)),
+        (Draws::FirstTo(n), whose) => {
+            let their = if whose == Players::You {
+                "your"
+            } else {
+                "their"
+            };
+            let places: Vec<String> = (1..=n).map(ordinal).collect();
+            format!("{their} {} card each turn", places.join(" or "))
+        }
     }
 }

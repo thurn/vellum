@@ -1,9 +1,10 @@
-//! Class levels and solved Cases.
+//! Class levels, solved Cases and the ∞ abilities of harnessed permanents.
 //!
 //! Implements: CR 717.2a, CR 720.3a, CR 720.3c
 
 use vellum_card::Designation;
 use vellum_kernel::derive::Rederive;
+use vellum_kernel::memos::ObjectMarks;
 
 use crate::card::{Ability, AbilityKind};
 use crate::continuous::layers;
@@ -26,6 +27,8 @@ pub(crate) fn available<L: Layout>(s: &State<L>, slot: L::Slot, ability: &Abilit
     match ability.designation() {
         Designation::AtLevel(level) => s.class_level(slot) >= level,
         Designation::Solved => s.is_solved(slot),
+        // See CR 702.186b: "As long as this permanent is harnessed, it has [ability]."
+        Designation::Infinity => s.marks(slot).contains(ObjectMarks::HARNESSED),
         Designation::MaxSpeed => crate::game::speed::at_max(s, slot),
         Designation::None
         | Designation::Landfall
@@ -127,6 +130,7 @@ pub fn resolve<L: Layout>(
         | Designation::LevelUp(_)
         | Designation::AtLevel(_)
         | Designation::Solved
+        | Designation::Infinity
         | Designation::Landfall
         | Designation::Enrage
         | Designation::Inspired

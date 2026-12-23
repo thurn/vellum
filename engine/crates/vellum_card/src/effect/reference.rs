@@ -170,6 +170,14 @@ pub enum Objects {
     /// (see CR 702.95d), or the object alone while it is unpaired. Wolfir Silverheart,
     /// Silverblade Paladin and Deadeye Navigator.
     Pair,
+    /// The objects of both sets, acted on together: "return this card and target land card from
+    /// your graveyard to the battlefield tapped" (Sandman, Shifting Scoundrel). One instruction
+    /// moves them at the same time. With its only target illegal, the ability doesn't resolve
+    /// ([CR 608.2b]): "If all its targets, for every instance of the word “target,” are now
+    /// illegal, the spell or ability doesn't resolve." So this card stays where it is too.
+    ///
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    And(&'static Objects, &'static Objects),
 }
 
 impl Objects {
@@ -180,6 +188,7 @@ impl Objects {
             Objects::Other(objects)
             | Objects::ExceptThose(objects)
             | Objects::Matching(objects, _) => objects.names_paid(),
+            Objects::And(one, other) => one.names_paid() || other.names_paid(),
             Objects::LibraryTop { players, count } => players.names_paid() || count.names_paid(),
             Objects::DrawnThisTurn(players) => players.names_paid(),
             Objects::This
@@ -333,6 +342,7 @@ impl Objects {
     /// ([`crate::LayerSpec::needs_a_resolution`]).
     pub const fn needs_a_resolution(&self) -> bool {
         match self {
+            Objects::And(one, other) => one.needs_a_resolution() || other.needs_a_resolution(),
             Objects::This
             | Objects::AttachedTo
             | Objects::ExiledWithThis

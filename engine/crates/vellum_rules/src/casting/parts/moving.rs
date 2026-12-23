@@ -444,6 +444,10 @@ pub(crate) fn pay_with_all<L: Layout>(
             }
             Ok(())
         }
+        // "Exile a creature you control" (see CR 118.1): the permanents its payer chose.
+        (CostAction::Exile, Zone::Battlefield) => {
+            crate::zones::move_all_by(&mut game, player, objects, Zone::Exile, Reason::Exile)
+        }
         (CostAction::Exile, Zone::Graveyard) => {
             let cards = game.state().cards_in(player, Graveyard).intersect(objects);
             assert_eq!(

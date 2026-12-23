@@ -521,6 +521,11 @@ impl Objects {
             return self.types_among(None).0.count_ones() >= u32::from(need);
         }
         let picked = self.picked.len();
+        // Two permanents an effect offers to tap are both tapped or neither: one alone pays
+        // nothing.
+        if self.purpose == Purpose::TapCost && picked != usize::from(self.most) {
+            return false;
+        }
         // An optional discard offers both Submit 0 and Decline.
         let optional_discard = self.purpose == Purpose::Discard && self.ends;
         let enough = (usize::from(self.least)..=usize::from(self.most)).contains(&picked)

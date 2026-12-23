@@ -49,7 +49,7 @@ pub const AWAY: ZoneSet = ZoneSet::GRAVEYARD
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Unmatched {
     /// Its event is not matched against that subject: an object other than the one the
-    /// ability is on attacking or dealing damage, the object itself being cast or
+    /// ability is on dealing damage, the object itself being cast or
     /// discarded, a subject for an event that is about no object, or a mana value compared
     /// with an amount ([`vellum_card::StatValue::Amount`]) for anything but a spell being cast.
     Subject,
@@ -246,10 +246,13 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             Subject::A(_) | Subject::Another(_) | Subject::AttackingYouOrYourPlaneswalkers,
         ) if trigger.delayed && kind == EventKind::Attack => Ok(()),
         (About::Filtered, Subject::This) if cast_on_the_stack => Ok(()),
-        // "Whenever your Ring-bearer attacks": a filter that accepts one creature at most of
-        // each player's, so one declaration of attackers triggers it once at most.
-        (About::This, Subject::A(filter))
-            if kind == EventKind::Attack && filter.at_most_one_each() =>
+        // "Whenever a creature you control attacks": once for each attacker the filter accepts
+        // (see CR 603.2c). "Whenever your Ring-bearer attacks" accepts one at most.
+        (About::This, Subject::A(_) | Subject::Another(_))
+            if matches!(
+                classified,
+                ClassifiedTrigger::Attack(AttackTrigger::Attacks)
+            ) =>
         {
             Ok(())
         }

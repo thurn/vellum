@@ -63,6 +63,11 @@ pub enum Amount {
     Times(u8, &'static Amount),
     /// "[amount] plus [n]", as "its toughness is equal to that number plus 1".
     Plus(u8, &'static Amount),
+    /// The first less the second, never below 0: "if you have fewer than eight cards in hand,
+    /// draw cards equal to the difference" (Doctor Octopus, Master Planner). See
+    /// [CR 107.1b](https://yawgatog.com/resources/magic-rules/#R1071b): "If a calculation that
+    /// would determine the result of an effect yields a negative number, zero is used instead".
+    Difference(&'static Amount, &'static Amount),
     /// "Half [amount], rounded up" (or "rounded down" when `round_up` is false).
     Half { of: &'static Amount, round_up: bool },
     /// "The greatest [stat] among [objects]": the largest of the objects' current power,
@@ -384,6 +389,9 @@ impl Amount {
             Amount::Most(players, amount) | Amount::Fewest(players, amount) => {
                 players.needs_a_resolution() || amount.needs_a_resolution()
             }
+            Amount::Difference(from, less) => {
+                from.needs_a_resolution() || less.needs_a_resolution()
+            }
             Amount::PlayersWho(players, condition) => {
                 players.needs_a_resolution() || condition.needs_a_resolution()
             }
@@ -434,6 +442,7 @@ impl Amount {
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. } => amount.names_paid(),
+            Amount::Difference(from, less) => from.names_paid() || less.names_paid(),
             Amount::Life(players)
             | Amount::UnspentMana(players)
             | Amount::Devotion { players, .. }

@@ -61,7 +61,8 @@ const fn die_table(sides: u8, results: &[crate::DieResult]) -> Result<(), Malfor
 
 /// Whether an [`Effect::MayPay`] offers a cost the engine can ask for as it resolves
 /// ([`Malformed::MayPayCost`]): mana alone, N life alone or with mana, N of the payer's own
-/// counters with no mana, or collecting evidence N with no mana.
+/// counters with no mana, collecting evidence N with no mana, or tapping N permanents with no
+/// mana.
 const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
     use crate::cost::CostPart;
     let no_mana = super::no_mana(cost);
@@ -70,6 +71,17 @@ const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
         [CostPart::Life(n)] if *n > 0 => Ok(()),
         [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
         [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
+        [
+            CostPart::Chosen(
+                crate::cost::CostAction::Tap,
+                crate::cost::Chosen {
+                    zone: Zone::Battlefield,
+                    other: false,
+                    measure: crate::cost::Measure::Count(1..),
+                    ..
+                },
+            ),
+        ] if no_mana => Ok(()),
         _ => Err(Malformed::MayPayCost),
     }
 }
@@ -400,6 +412,7 @@ impl Scope<'_> {
                 | Amount::DividedBy { .. }
                 | Amount::Half { .. }
                 | Amount::Plus(..)
+                | Amount::Difference(..)
                 | Amount::Greatest(..)
                 | Amount::Distinct(..)
                 | Amount::Party(_)
@@ -459,6 +472,7 @@ impl Scope<'_> {
                                 | Objects::CardsIn { .. }
                                 | Objects::ExiledWithThis
                                 | Objects::Pair
+                                | Objects::And(..)
                                 | Objects::LibraryTop { .. }
                                 | Objects::Matching(..)
                                 | Objects::ExceptThose(_)

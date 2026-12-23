@@ -16,6 +16,7 @@ mod aggregate;
 mod counted;
 mod players;
 mod quantity;
+mod zones;
 
 pub(super) use aggregate::with_different;
 
@@ -104,6 +105,10 @@ impl Ctx {
             Objects::ExiledWithThis => format!("the cards exiled with {}", self.this),
             // Soulbond's "each of those creatures": the creature and the one it is paired with.
             Objects::Pair => "each of those creatures".to_owned(),
+            // "This card and target land card".
+            Objects::And(one, other) => {
+                format!("{} and {}", self.objects(*one), self.objects(*other))
+            }
             Objects::LibraryTop { players, count } => self.top_cards(*players, *count),
             Objects::ExceptThose(&Objects::ExiledWithThis) => {
                 format!("other cards exiled with {}", self.this)
@@ -150,18 +155,7 @@ impl Ctx {
                 format!("{owner} {}", list(&names, "and"))
             }
             Objects::Paid(action) => self.paid_noun(action),
-            // "Each nonland card in your graveyard": an effect on the cards of one zone.
-            Objects::Everywhere(filter) if zone_of(filter).is_some() => {
-                let card = Kind::Card(zone_of(filter));
-                format!("each {}", self.noun(filter, card).singular(card))
-            }
-            Objects::Everywhere(filter) => {
-                let card = Kind::Card(None);
-                let cards = self.noun(filter, card).plural(card);
-                let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
-                let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
-                format!("all {cards} that aren't on the battlefield, {spells}, and {permanents}")
-            }
+            Objects::Everywhere(filter) => self.everywhere(filter),
             // "Each other creature": one at a time, so the verb after it is singular.
             Objects::Other(&Objects::All { zone, filter }) => {
                 let kind = Kind::of_zone(zone);
@@ -189,23 +183,6 @@ impl Ctx {
             None => "that card",
         }
         .to_owned()
-    }
-
-    /// A player's whole zone or the matching cards in it, or the permanents they control:
-    /// "creatures target player controls".
-    fn objects_in_zone(&mut self, zone: Zone, players: Players, filter: Filter) -> String {
-        if zone == Zone::Battlefield {
-            let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
-            return format!("{noun} {}", self.controls(players, true));
-        }
-        let owner = self.possessive(players);
-        let zone = zone_name(zone);
-        if filter == Filter::Any {
-            return format!("{owner} {zone}");
-        }
-        let kind = Kind::Card(None);
-        let cards = self.noun(filter, kind).plural(kind);
-        format!("{cards} in {owner} {zone}")
     }
 
     /// One of the objects, with its article: "a card exiled with this artifact".
@@ -267,6 +244,7 @@ impl Ctx {
             | Objects::Carried
             | Objects::CarriedYouControl
             | Objects::Pair
+            | Objects::And(..)
             | Objects::Paid(_) => self.objects(objects),
         }
     }
@@ -323,6 +301,7 @@ impl Ctx {
             | Objects::TriggeredOnIn(_)
             | Objects::ExiledWithThis
             | Objects::Pair
+            | Objects::And(..)
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
@@ -402,6 +381,7 @@ impl Ctx {
             | Objects::LastOfThose
             | Objects::ExiledWithThis
             | Objects::Pair
+            | Objects::And(..)
             | Objects::LibraryTop { .. }
             | Objects::Matching(..)
             | Objects::ExceptThose(_)
@@ -429,6 +409,7 @@ impl Ctx {
             | Objects::ExiledWithThis
             | Objects::DrawnThisTurn(_)
             | Objects::Matching(..)
+            | Objects::And(..)
             | Objects::ExceptThose(_) => true,
             Objects::LibraryTop { count, .. } => *count != Amount::Fixed(1),
             // "Each nonland card in your graveyard has": one at a time.
@@ -555,6 +536,8 @@ impl Ctx {
                 format!("{n} plus {}", self.amount(*amount))
             }
             Amount::Plus(n, amount) => format!("{} plus {n}", self.amount(*amount)),
+            // The "if" before it has said both numbers.
+            Amount::Difference(..) => "the difference".to_owned(),
             Amount::DividedBy { of, by } => self.divided_amount(*of, by),
             Amount::Half { of, round_up } => self.half(*of, round_up),
             Amount::Greatest(stat, objects) => self.greatest(stat, *objects),
@@ -735,6 +718,8 @@ impl Ctx {
             | Amount::GreatestSharingCreatureType(_)) => {
                 format!("X {plural}, where X is {}", self.amount(other))
             }
+            // "Draw cards equal to the difference".
+            Amount::Difference(..) => format!("{plural} equal to {}", self.amount(amount)),
             // "+1/+1 for each of its colors".
             Amount::Times(n, Amount::ColorsOf(objects)) => format!(
                 "{} for each of {} colors",
