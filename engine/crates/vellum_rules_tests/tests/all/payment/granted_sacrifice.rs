@@ -619,7 +619,7 @@ fn a_creature_sacrificed_for_the_price_is_not_counted() {
         crate::facade::continuous::layers::refresh(&mut s, &t, &mut Sink::off()).unwrap();
         assert_eq!(
             crate::facade::reference::reference_sequences(&s, &t, p, cost),
-            Ok(expected)
+            Some(expected)
         );
         verify_plans(&s, &t, p, cost, expected, &format!("{creatures} creatures"));
     }
