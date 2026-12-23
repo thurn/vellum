@@ -325,7 +325,7 @@ pub(super) fn perform_manual<L: Layout>(
     }
     let (remaining, color) = mana::manual_pay(s, t, sink, c.player, matched, option, paying)?;
     if let Some(color) = color {
-        super::spent::record_one(s, t, &c, color)?;
+        super::spent::record_one(s, t, sink, &c, color)?;
     }
     if remaining.is_zero() {
         return after_mana(s, t, sink, c);

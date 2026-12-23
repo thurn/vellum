@@ -218,7 +218,7 @@ pub(crate) fn perform<L: Layout>(
                 plans.get(i.into()).expect("an offered plan"),
                 paying,
             )?;
-            spent::record(s, t, &c, spent)?;
+            spent::record(s, t, sink, &c, spent)?;
             return after_mana(s, t, sink, c);
         }
         CastStep::Objects(_) => return parts::perform(s, t, sink, c, option, object),

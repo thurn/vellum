@@ -503,6 +503,21 @@ pub(crate) fn holds_for_source<L: Layout>(
     without_resolution(s, t, &subject, Some(words), |scene| scene.holds(condition))
 }
 
+/// [`holds_for_source`] with `player` as "you", for an ability `player` would activate from a
+/// card that has no controller: one with no owner in a shared library or graveyard (see
+/// CR 602.2a: "The player activating the ability is that ability's controller").
+pub(crate) fn holds_for_activator<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    condition: &Condition,
+    words: Words,
+) -> bool {
+    let subject = of_player(s, t, slot, player);
+    without_resolution(s, t, &subject, Some(words), |scene| scene.holds(condition))
+}
+
 /// The value of `amount`, never below zero, read for the object in `slot` as "this" and
 /// `player` as "you": a static ability's "for each" as what it changes is found. A spell's own
 /// ability is read with its caster as "you", whose spell it is as the cost is determined
