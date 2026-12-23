@@ -366,6 +366,50 @@ fn each_reduced_cost_draws_its_own_symbols() {
     assert_ne!(cost_over(scan, &monitor, size), one);
 }
 
+/// A hybrid symbol was left out of a drawn card's cost and printed as the letters "{B/R}" in its
+/// rules text. Each half is a disc of its own color, the first up and to the left of the second.
+#[test]
+fn a_hybrid_symbol_is_two_discs_in_the_cost_and_the_rules_text() {
+    const BLACK: [u8; 3] = [0xb3, 0xa8, 0xa3];
+    const RED: [u8; 3] = [0xef, 0x9c, 0x7c];
+    let goblin = made_up(
+        "Ultimate Green Goblin",
+        &["B", "R"],
+        FaceText {
+            mana_cost: Some("{B/R}".to_owned()),
+            type_line: "Legendary Creature — Goblin Human Villain".to_owned(),
+            rules: Some("{B/R}".to_owned()),
+            ..FaceText::default()
+        },
+    );
+    // The board's smaller face shows neither a cost nor rules text.
+    let size = FaceSize::Full;
+    let (width, height) = dimensions(size);
+    let pixels = frame(&goblin, size);
+    // The middle of the pixels of exactly `color` in the rows given as shares of the height.
+    let middle = |color: [u8; 3], rows: (f32, f32)| {
+        let (mut count, mut sum) = (0.0_f32, (0.0_f32, 0.0_f32));
+        for y in (rows.0 * height as f32) as u32..(rows.1 * height as f32) as u32 {
+            for x in 0..width {
+                let at = ((y * width + x) * 4) as usize;
+                if pixels[at..at + 3] == color {
+                    count += 1.0;
+                    sum = (sum.0 + x as f32, sum.1 + y as f32);
+                }
+            }
+        }
+        assert!(count > 0.0, "no disc of {color:?} in {rows:?}");
+        (sum.0 / count, sum.1 / count)
+    };
+    for rows in [(0.0, 0.15), (0.6, 1.0)] {
+        let (black, red) = (middle(BLACK, rows), middle(RED, rows));
+        assert!(
+            black.0 < red.0 && black.1 < red.1,
+            "{black:?} {red:?} in {rows:?}"
+        );
+    }
+}
+
 /// Each mode of a "Choose two" Command shows its own words, as Arena's mode chooser does: the
 /// rules box of the scan is covered in its own paper color and the mode is inked in it, and
 /// the rest of the scan is untouched. Two modes are two different pictures.

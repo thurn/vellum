@@ -15,7 +15,7 @@ use std::sync::{Arc, RwLock};
 
 use kit_base::atlas::FaceSize;
 use kit_text::text::fonts::{ALL, Font};
-use kit_text::text::{Faces, FontError};
+use kit_text::text::{Faces, FontError, HYBRID_SIZE};
 use parley::{
     Alignment, AlignmentOptions, FontContext, FontWeight, Layout, LayoutContext, LineHeight,
     PositionedLayoutItem, StyleProperty,
@@ -215,6 +215,57 @@ pub(crate) struct Ink {
     /// as in a cost.
     pub(crate) disc: Option<[u8; 3]>,
     pub(crate) ringed: bool,
+    /// For a mana symbol, which part of the symbol's box its glyph and disc fill.
+    part: Part,
+}
+
+/// The part of a mana symbol's box that one glyph and its disc fill. The two halves of a hybrid
+/// symbol are smaller discs along the box's diagonal, as `kit_text` draws them in a prompt.
+#[derive(Clone, Copy, Debug, Default, PartialEq)]
+enum Part {
+    #[default]
+    Whole,
+    /// The upper left half of a hybrid symbol.
+    First,
+    /// The lower right half of a hybrid symbol.
+    Second,
+}
+
+impl Part {
+    /// The size of the part's glyph and disc as a share of a whole symbol's.
+    fn scale(self) -> f32 {
+        match self {
+            Self::Whole => 1.0,
+            Self::First | Self::Second => HYBRID_SIZE,
+        }
+    }
+
+    /// The letter spacing after the glyph, in ems of the symbol, which makes the symbol as wide
+    /// as its disc. The two halves of a hybrid symbol share the width of one disc.
+    fn spacing(self) -> f32 {
+        match self {
+            Self::Whole => DISC_SCALE - 1.0,
+            Self::First | Self::Second => DISC_SCALE / 2.0 - 1.0,
+        }
+    }
+
+    /// How far the glyph moves right and down from its pen position, in ems of the symbol, so
+    /// that it sits in the middle of its disc.
+    fn shift(self) -> (f32, f32) {
+        let scale = self.scale();
+        // From a disc's left edge to the pen position of the glyph in its middle.
+        let inset = scale * (DISC_SCALE - 1.0) / 2.0;
+        // From the middle of the box to the middle of either half's disc, along each axis.
+        let off = (1.0 - scale) * DISC_SCALE / 2.0;
+        // A smaller glyph on the same baseline has its middle lower than a whole symbol's.
+        let raise = -(1.0 - scale) * GLYPH_MIDDLE;
+        match self {
+            Self::Whole => (inset, 0.0),
+            Self::First => (inset, raise - off),
+            // The pen has already moved half the box's width past the first half.
+            Self::Second => (inset + 2.0 * off - DISC_SCALE / 2.0, raise + off),
+        }
+    }
 }
 
 /// One glyph set in a line: which glyph of which font file, its pen position on the baseline,
@@ -280,11 +331,22 @@ fn disc_color(symbol: &str) -> [u8; 3] {
 /// The mana symbol's glyph color.
 const SYMBOL_INK: [u8; 3] = [0x16, 0x14, 0x12];
 
-/// Each mana symbol of a text: its byte range and its disc's color.
-type Symbols = Vec<(Range<usize>, [u8; 3])>;
+/// Each mana symbol of a text, or each half of a hybrid one: its byte range, its disc's color
+/// and the part of the symbol's box it fills.
+type Symbols = Vec<(Range<usize>, [u8; 3], Part)>;
 
-/// A text with its `{...}` symbols replaced by the Mana font's code points, and the byte range
-/// and disc color of each. A symbol the font has no glyph for stays as written.
+/// The glyphs that draw `symbol`, each with its disc's color: one for most symbols, and one for
+/// each half of a hybrid symbol such as "B/R" or "2/W". `None` if the font lacks one of them.
+fn symbol_parts(symbol: &str) -> Option<Vec<(char, [u8; 3], Part)>> {
+    let part = |name: &str, part| Some((mana_code(name)?, disc_color(name), part));
+    match symbol.split_once('/').filter(|(_, half)| *half != "P") {
+        Some((first, second)) => Some(vec![part(first, Part::First)?, part(second, Part::Second)?]),
+        None => Some(vec![part(symbol, Part::Whole)?]),
+    }
+}
+
+/// A text with its `{...}` symbols replaced by the Mana font's code points, and where each is
+/// and how it is drawn. A symbol the font has no glyph for stays as written.
 fn with_symbols(text: &str) -> (String, Symbols) {
     let mut out = String::with_capacity(text.len());
     let mut symbols = Vec::new();
@@ -297,11 +359,13 @@ fn with_symbols(text: &str) -> (String, Symbols) {
             return (out, symbols);
         };
         let symbol = &after[1..close];
-        match mana_code(symbol) {
-            Some(code) => {
-                let start = out.len();
-                out.push(code);
-                symbols.push((start..out.len(), disc_color(symbol)));
+        match symbol_parts(symbol) {
+            Some(parts) => {
+                for (code, disc, part) in parts {
+                    let start = out.len();
+                    out.push(code);
+                    symbols.push((start..out.len(), disc, part));
+                }
             }
             None => out.push_str(&after[..=close]),
         }
@@ -316,6 +380,8 @@ pub(crate) const SYMBOL_SCALE: f32 = 0.82;
 /// A symbol's disc as a multiple of its glyph's size: `.mana-symbol` is `1.25em` wide in an
 /// element whose font is `0.82em`.
 pub(crate) const DISC_SCALE: f32 = 1.25 / SYMBOL_SCALE;
+/// How far above the baseline the middle of the Mana font's symbols is, in ems.
+const GLYPH_MIDDLE: f32 = 0.417;
 
 /// Script font files registered at run time for drawn card frames, shared across face workers.
 static EXTRA_FONTS: RwLock<Vec<Arc<Vec<u8>>>> = RwLock::new(Vec::new());
@@ -466,9 +532,10 @@ impl Typesetter {
             weight: style.weight,
             disc: None,
             ringed: false,
+            part: Part::Whole,
         }));
         let symbol_size = style.size * SYMBOL_SCALE;
-        for (range, disc) in &symbols {
+        for (range, disc, part) in &symbols {
             builder.push(
                 StyleProperty::FontFamily(faces.family(Font::Symbols)),
                 range.clone(),
@@ -476,7 +543,7 @@ impl Typesetter {
             builder.push(StyleProperty::FontSize(symbol_size), range.clone());
             // Room on both sides for the disc, which is wider than the glyph's advance.
             builder.push(
-                StyleProperty::LetterSpacing(symbol_size * (DISC_SCALE - 1.0)),
+                StyleProperty::LetterSpacing(symbol_size * part.spacing()),
                 range.clone(),
             );
             builder.push(
@@ -485,6 +552,7 @@ impl Typesetter {
                     weight: 400.0,
                     disc: Some(*disc),
                     ringed,
+                    part: *part,
                 }),
                 range.clone(),
             );
@@ -492,7 +560,7 @@ impl Typesetter {
         let mut layout: Layout<Ink> = builder.build(&text);
         layout.set_alignment(alignment, AlignmentOptions::default());
         layout.break_all_lines(max_width);
-        set_text(&layout, faces, symbol_size * (DISC_SCALE - 1.0) / 2.0)
+        set_text(&layout, faces)
     }
 
     /// `text` set on one line in `style`, shrunk to be no wider than `room`, as `fit.ts` shrinks
@@ -553,9 +621,9 @@ impl Typesetter {
     }
 }
 
-/// The glyphs of a laid-out text, shaped with `faces`. A mana symbol's glyph moves right by `symbol_shift`, half the
-/// letter spacing that made room for its disc, so that it sits in the disc's middle.
-fn set_text(layout: &Layout<Ink>, faces: &Faces, symbol_shift: f32) -> SetText {
+/// The glyphs of a laid-out text, shaped with `faces`. A mana symbol's glyph moves from its pen
+/// position to the middle of its disc.
+fn set_text(layout: &Layout<Ink>, faces: &Faces) -> SetText {
     let mut set = SetText {
         height: layout.height(),
         ..SetText::default()
@@ -571,17 +639,17 @@ fn set_text(layout: &Layout<Ink>, faces: &Faces, symbol_shift: f32) -> SetText {
             let size = run.run().font_size();
             let ink = run.style().brush;
             let shift = if ink.disc.is_some() {
-                symbol_shift
+                ink.part.shift()
             } else {
-                0.0
+                (0.0, 0.0)
             };
             set.glyphs
                 .extend(run.positioned_glyphs().map(|glyph| SetGlyph {
                     font,
                     glyph: u16::try_from(glyph.id).unwrap_or(0),
-                    size,
-                    x: glyph.x + shift,
-                    y: glyph.y,
+                    size: size * ink.part.scale(),
+                    x: glyph.x + shift.0 * size,
+                    y: glyph.y + shift.1 * size,
                     ink,
                 }));
         }

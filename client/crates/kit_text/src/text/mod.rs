@@ -15,7 +15,7 @@ mod symbols;
 mod truncate;
 
 pub use faces::{Faces, FontError};
-pub use symbols::{IconResolver, InlineIcon, cap_height, ink};
+pub use symbols::{HYBRID_SIZE, IconResolver, InlineIcon, cap_height, ink};
 pub use truncate::Truncate;
 
 use std::borrow::Cow;
