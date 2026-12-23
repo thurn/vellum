@@ -866,5 +866,12 @@
     "scenario": "One counter among your artifacts can't pay for the draw",
     "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
     "reason": "XMage offers the ability with one +1/+1 counter among the artifacts. Its RemoveCounterCost.canPay only asks whether an artifact can be chosen, never how many counters the artifacts have."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Daily Bugle Building",
+    "scenario": "generated 59: one mana short for ability 2 on the battlefield",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully.\"",
+    "reason": "The ability costs {1} and {T}. With one other mana short, XMage counts the land's own mana ability as paying {1}, but tapping it for mana leaves nothing to pay {T} with, so the activation is not payable."
   }
 ]

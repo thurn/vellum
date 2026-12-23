@@ -721,5 +721,12 @@
       "Ultimate Spider-Man: camouflage — {2} : put a +1/+1 counter on ~ . [-it-] {+~+} gains hexproof and becomes colorless until end of turn .",
       "Ultimate Spider-Man: whenever you attack , double the number of each kind of counter on each Spider [-and-] {+or+} legendary creature you control ."
     ]
+  },
+  "Villainous Wrath": {
+    "reason": "wording",
+    "note": "The game has two players, so the creatures your opponents control are the creatures the targeted opponent controls, and \"then\" only marks the order that the sequence already has.",
+    "diff": [
+      "Villainous Wrath: target opponent loses life equal to the number of creatures [-they-] {+your opponents+} control . [-then-] destroy all creatures ."
+    ]
   }
 }

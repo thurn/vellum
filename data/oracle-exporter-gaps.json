@@ -1767,5 +1767,17 @@
     "card": "Cheering Crowd",
     "scenario": "generated 10: wait for a step twice on the battlefield",
     "gap": "The scenario ends at turn 3's question whether to put a counter on Cheering Crowd, which it leaves unanswered. XMage asks it before the run ends and finds no choice queued."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Amazing Acrobatics",
+    "scenario": "generated 40: respond to Leonin Scimitar spell from hand",
+    "gap": "XMage test commands name a target for a spell on the stack, and the exporter writes none for the counter mode of a modal spell, so XMage reports a missing TARGET def."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Web of Life and Destiny",
+    "scenario": "generated 19: to BeginningOfCombat of turn 3 on the battlefield with three creatures among the top six cards",
+    "gap": "XMage reports a missing TARGET def for the beginning-of-combat trigger that looks at the top cards. The exporter writes no answer for that choice."
   }
 ]
