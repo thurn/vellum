@@ -523,7 +523,9 @@ auto_freeze = true
 # active train running for `freeze_after_hours` without completing. A receipt that is old
 # only because a promoted train excluded it (such as an exclusion whose owner closed before
 # promotion) files a P0 justiciar ticket without freezing landings.
-freeze_after_hours = 12
+# At 24, the most the configuration accepts, a slow train and its repair don't stop landings.
+# Tickets for a late or stalled train are filed long before that.
+freeze_after_hours = 24
 # The original gate needs generated names for every engine edit. Restore their
 # protection whenever zero_extra_builds is off or audit debt suspends it.
 rollback_protected = ["recording-references"]

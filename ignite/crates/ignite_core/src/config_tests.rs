@@ -203,7 +203,7 @@ fn the_repository_runs_four_hour_release_trains_beside_the_candidate_settings() 
     assert!(train.switch_off_unattributed);
     assert!(train.repair_after_verdicts);
     assert!(config.rules.auto_freeze);
-    assert!((config.rules.freeze_after_hours - 12.0).abs() < f64::EPSILON);
+    assert!((config.rules.freeze_after_hours - 24.0).abs() < f64::EPSILON);
     // The train reuses the candidate's obligations and canonical hosts.
     assert!(config.candidate.enabled);
 }

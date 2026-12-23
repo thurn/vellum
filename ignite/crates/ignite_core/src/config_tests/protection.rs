@@ -7,7 +7,7 @@ use super::{Config, Rules};
 const RECORDINGS: &str = "recording-references";
 
 /// The freeze measures how long work has waited, independently of the cut interval.
-const TRAIN_FREEZE_AFTER_HOURS: f64 = 12.0;
+const TRAIN_FREEZE_AFTER_HOURS: f64 = 24.0;
 
 #[derive(Clone, Copy)]
 enum Policy {

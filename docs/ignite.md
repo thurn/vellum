@@ -4811,7 +4811,7 @@ A release train replaces the continuous and candidate promotion of `staging` to
 `master` with scheduled releases. It is off unless `[train] enabled = true`. The
 live `ignite.toml` enables it, with `repository.train = "refs/ignite/train"`, a
 four-hour interval, a 30-minute repair window that switches off unattributed
-failures and `freeze_after_hours = 12`. The `[candidate]` table stays, because
+failures and `freeze_after_hours = 24`. The `[candidate]` table stays, because
 the train reuses its obligations and canonical hosts. Where a later section
 describes candidate rounds, continuous verification or the six-hour freeze, a
 train replaces it only while the policy is enabled.
@@ -4836,7 +4836,7 @@ share a writer.
 | `[train] sweep_deferred`          | `false`; `true` live       | run the deferred checks at the shipped `master` (see below)        |
 | `[train] helpers`                 | `[]`; two machines live    | machines besides the canonical hosts that may verify portable work |
 | `repository.train`                | unset; `refs/ignite/train` | a full ref outside `refs/heads/`, separate from every other        |
-| `[rules] freeze_after_hours`      | `6`; `12` at activation    | how long unexcluded work or an active train may lag before freeze  |
+| `[rules] freeze_after_hours`      | `6`; `24` live             | how long unexcluded work or an active train may lag before freeze  |
 
 `repository.train` is required when the train is enabled, and validation rejects
 a name that overlaps `staging`, `master`, `release` or the saved-work prefix.
@@ -5351,11 +5351,11 @@ shipped. An offline verifier does not hold it off: a receipt that waits twelve
 hours freezes landings whatever the reason, and a verifier's heartbeat or a hub
 restart does not restart its clock. While it holds, ordinary landings stop, but
 recovery, propagation and reconciliation continue and the train drains waiting
-work at once. The frozen receipts are the ones that had already waited twelve
+work at once. The frozen receipts are the ones that had already waited 24
 hours when landings froze. Upkeep ends the freeze once those shipped, or have
 verified exclusions with repair owners, and the train reconciled. A receipt that
 was still on schedule when landings froze does not hold the freeze: it ships
-with a later train, and if it waits twelve hours in turn it declares a freeze of
+with a later train, and if it waits 24 hours in turn it declares a freeze of
 its own. It never clears a manual stop. After six hours of active train age the
 hub escalates a stalled train and does not freeze healthy landings.
 
@@ -8641,14 +8641,14 @@ stalled this way for nearly two hours. Its witnesses named checks that later
 commits had renamed, so the listing never completed and nothing reported it.
 
 The automatic landings freeze stays enabled independently. In train mode it
-triggers on train lateness itself, after `[rules] freeze_after_hours` (12 hours
+triggers on train lateness itself, after `[rules] freeze_after_hours` (24 hours
 live). Either an unexcluded waiting receipt has waited that long without
 shipping or being excluded by a promoted train, or an active train has run that
 long without completing. A receipt that is old only because a promoted train
 excluded it (for example when its owner ticket closed before promotion, so
 confirmed exclusion left it pending) files a P0 justiciar ticket without
 freezing landings. On December 19, 2026 one receipt stuck on a closed exclusion
-owner reached 12 hours while release trains were still shipping on schedule, and
+owner reached the limit, then 12 hours, while release trains were still shipping on schedule, and
 freezing landings refused unrelated work for nothing. The freeze waits for the
 overdue unexcluded receipts in its original group (or the overdue active train,
 when no unexcluded receipt was overdue) to finish and reconcile. A later landing
@@ -8657,7 +8657,7 @@ does not extend that group. Catching up never lifts a manual stop.
 ### The landings freeze
 
 > Superseded while `[train] enabled = true`: the freeze triggers on train
-> lateness after `[rules] freeze_after_hours` (12 at activation) — an unexcluded
+> lateness after `[rules] freeze_after_hours` (24 live) — an unexcluded
 > waiting receipt or an active train reaching that threshold — never on a single
 > receipt excluded by a promoted train (which files a P0 justiciar ticket
 > without freezing). It ends when the overdue unexcluded receipts ship or have
@@ -8671,7 +8671,7 @@ overnight. While landings continue, every landing moves the tip, so tip rounds
 are overtaken before they reach a verdict, culprit searches do not finish,
 reverts have to be rebuilt on newer tips, and new breakages pile onto the ones
 already failing. So upkeep stops landings by itself once `master` is six hours
-behind, or 12 hours behind in the live configuration, where release trains are
+behind, or 24 hours behind in the live configuration, where release trains are
 on (the delay is `[rules] freeze_after_hours`, described below):
 
 - When the oldest landing on `staging` that `master` lacks has waited six hours
@@ -8757,7 +8757,7 @@ on (the delay is `[rules] freeze_after_hours`, described below):
 
 `[rules] freeze_after_hours` in `ignite.toml` tunes how long `master` may lag
 behind `staging` before upkeep freezes landings, from above zero up to a hard
-ceiling of 24 hours. The default is 6 and the live `ignite.toml` sets 12. Config
+ceiling of 24 hours. The default is 6 and the live `ignite.toml` sets 24. Config
 parsing rejects zero, negative values, and values above 24. Switching the freeze
 off altogether is an operator-only fleet setting (`ignite fleet freeze --off`,
 on by default) that refuses `cli-*` worker sessions and records who changed it
