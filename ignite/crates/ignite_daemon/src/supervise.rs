@@ -625,7 +625,10 @@ fn supervise_run(spec_file: &Path) -> io::Result<()> {
     };
     let measured = group.and_then(wait_measured);
     let hung = watchdog.is_some_and(Watchdog::finish);
-    if let Some(why) = memory.and_then(|memory| memory.finish(dir)) {
+    // A command that was ended, rather than one that exited, may have left processes outside its
+    // group, such as a test that runs in a group of its own.
+    let ended = hung || matches!(&measured, Ok((status, _)) if exit_code(*status).is_none());
+    if let Some(why) = memory.and_then(|memory| memory.finish(dir, ended)) {
         let _ = writeln!(&output, "\nignite: {why}");
     }
     let (exit, usage) = match measured {

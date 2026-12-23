@@ -51,7 +51,7 @@ impl Confinement {
         Ok(())
     }
 
-    pub fn finish(self) -> bool {
+    pub fn finish(self, _end_rest: bool) -> bool {
         false
     }
 }

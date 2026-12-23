@@ -347,9 +347,11 @@ fn a_test_ended_at_its_time_limit_is_recorded_with_its_cpu_time() {
     use std::io::BufRead as _;
     use std::os::unix::process::{CommandExt as _, ExitStatusExt as _};
 
-    // The CPU time the test spends before it reports that it may be ended.
+    // The CPU time the test spends before it reports that it may be ended. It then waits to be
+    // ended, and exits by itself after a minute: the runner leads a group of its own, so whoever
+    // ends this test's group does not reach it.
     const SPENT: &str = "i=0; while [ $i -lt 200000 ]; do i=$((i+1)); done; echo; \
-                         while :; do :; done";
+                         exec sleep 60";
     const CHILD: &str = "IGNITE_RUNNER_TEST_CHILD";
     if std::env::var_os(CHILD).is_some() {
         std::process::exit(runner(&strings(&["/bin/sh", "-c", SPENT])));

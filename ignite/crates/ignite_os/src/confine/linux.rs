@@ -16,7 +16,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Child, Command, Stdio};
 use std::sync::mpsc;
 use std::thread;
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use super::{Victim, all_runs_limit_bytes, all_runs_swap_bytes};
 
@@ -27,6 +27,10 @@ const CGROUPS: &str = "/sys/fs/cgroup";
 /// How long the user manager may take to make a scope, which normally takes 30 ms. The command
 /// then starts without a limit, since a slow manager must not stop all work.
 const SCOPE_WAIT: Duration = Duration::from_secs(10);
+
+/// How long killed processes may take to leave their scope. One in an uninterruptible wait for
+/// a disk can take longer, and the command's result must not wait for it.
+const KILL_WAIT: Duration = Duration::from_secs(5);
 
 /// A scope with a memory limit, for one command.
 #[derive(Debug)]
@@ -95,8 +99,10 @@ impl Confinement {
     }
 
     /// Lets the scope go once the command has exited, and returns whether the kernel ended the
-    /// whole command because it, or all commands together, ran out of memory.
-    pub fn finish(mut self) -> bool {
+    /// whole command because it, or all commands together, ran out of memory. With `end_rest` it
+    /// also kills whatever is still in the scope: a process that left the command's process group
+    /// is not reached by a signal to the group.
+    pub fn finish(mut self, end_rest: bool) -> bool {
         // The kernel counts the kill before it sends the signal. Once the scope is empty its
         // files are gone, and how the holder ended still tells.
         let counted = fs::read_to_string(self.cgroup.join("memory.events"))
@@ -106,7 +112,25 @@ impl Confinement {
             .holder
             .wait()
             .is_ok_and(|status| status.signal() == Some(libc::SIGKILL));
+        // After the holder has gone, so that this kill is not taken for one for memory.
+        if end_rest {
+            kill_all(&self.cgroup);
+        }
         self.victim == Victim::WholeRun && (counted || killed)
+    }
+}
+
+/// Kills every process in the scope and waits until they are gone. A scope with no process left
+/// is removed, so its files cannot be opened and there is nothing to do.
+fn kill_all(cgroup: &Path) {
+    if fs::write(cgroup.join("cgroup.kill"), "1").is_err() {
+        return;
+    }
+    let began = Instant::now();
+    while began.elapsed() < KILL_WAIT
+        && fs::read_to_string(cgroup.join("cgroup.procs")).is_ok_and(|procs| !procs.is_empty())
+    {
+        thread::sleep(Duration::from_millis(10));
     }
 }
 

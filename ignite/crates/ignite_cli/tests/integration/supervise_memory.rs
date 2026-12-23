@@ -1,5 +1,6 @@
-//! A supervised command that reaches its memory limit is ended alone, with a result that says
-//! why. The limit needs systemd's user manager, so in a container these tests check nothing.
+//! What a command's systemd scope does: a supervised command that reaches its memory limit is
+//! ended alone, with a result that says why, and one that reaches its hang limit leaves no
+//! process. A scope needs systemd's user manager, so in a container these tests check nothing.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -36,6 +37,15 @@ fn scratch(name: &str) -> PathBuf {
 }
 
 fn run(root: &Path, script: &str, env: &[(&str, &str)]) -> RunResult {
+    run_limited(root, script, env, None)
+}
+
+fn run_limited(
+    root: &Path,
+    script: &str,
+    env: &[(&str, &str)],
+    hang_limit_s: Option<u64>,
+) -> RunResult {
     supervisor(root).run(&CommandSpec {
         args: ["/bin/sh", "-c", script].map(str::to_owned).to_vec(),
         cwd: root.to_path_buf(),
@@ -49,7 +59,7 @@ fn run(root: &Path, script: &str, env: &[(&str, &str)]) -> RunResult {
         grows: false,
         tree: None,
         ticket: None,
-        hang_limit_s: None,
+        hang_limit_s,
         reserve: None,
     })
 }
@@ -103,5 +113,23 @@ fn a_workers_turn_goes_on_when_one_of_its_commands_runs_out_of_memory() {
     let output = fs::read_to_string(&result.output).unwrap();
     assert_eq!(result.exit, Some(3), "{output}");
     assert!(output.contains("hog ended"), "{output}");
+    fs::remove_dir_all(&root).unwrap();
+}
+
+#[test]
+fn a_command_ended_at_its_hang_limit_leaves_no_process_outside_its_group() {
+    if !has_user_manager() {
+        return;
+    }
+    let root = scratch("hung");
+    let script = "setsid sleep 86400 & echo $! > sleeper; exec sleep 86400";
+    let result = run_limited(&root, script, &[], Some(1));
+
+    assert!(result.hung);
+    let sleeper = Path::new("/proc").join(sleeper(&root)).join("cmdline");
+    assert!(
+        fs::read(sleeper).unwrap_or_default().is_empty(),
+        "a process outside the command's group survived"
+    );
     fs::remove_dir_all(&root).unwrap();
 }

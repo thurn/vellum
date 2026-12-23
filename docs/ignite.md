@@ -2063,6 +2063,11 @@ check that did not finish because of it. A worker's turn has the same limits,
 but there the kernel ends only the largest process, so the worker sees that its
 command was killed and goes on.
 
+The scope also ends what a signal to the command's process group misses. When a
+command is ended, by its hang limit or a signal, its supervisor kills everything
+left in the scope. A command that exits by itself keeps what it started, such as
+a server that later commands use.
+
 A command runs without these limits where no scope can be made, such as in a
 cloud container, on macOS and on Windows. The supervisor's log says so on Linux.
 
@@ -2648,7 +2653,9 @@ Some runs produce no verdict, and Ignite never guesses one:
   limit was lost. The test runner shim now stays until it has recorded the test.
 - A command that runs past its hang limit is ended with everything it started
   and is `incomplete` as hung. It is not run again, because a hung command hangs
-  again, and its output lists the processes it left. The limit is four times the
+  again, and its output lists the processes it left. Where the command has a
+  systemd scope (see "Memory limits on Linux"), the scope is killed too, so a
+  process that left the command's process group also ends. The limit is four times the
   command's slowest pass in 30 days, at least 15 minutes and at most 40, and 30
   minutes for a command with no pass on record. Time spent waiting for cores
   does not count, and neither does time whose last output line is Cargo's

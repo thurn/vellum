@@ -72,9 +72,10 @@ impl MemoryLimit {
     }
 
     /// Lets the limit go after the command has exited. If it ran out of memory, says so in the
-    /// run directory and returns the sentence for its output.
-    pub(super) fn finish(self, dir: &Path) -> Option<String> {
-        if !self.confinement.finish() {
+    /// run directory and returns the sentence for its output. `end_rest` kills what the command
+    /// left running.
+    pub(super) fn finish(self, dir: &Path, end_rest: bool) -> Option<String> {
+        if !self.confinement.finish(end_rest) {
             return None;
         }
         let total = total_memory_bytes().map_or(0, all_runs_limit_bytes);
