@@ -2,6 +2,7 @@
 //! when something moves).
 
 use super::Show;
+use super::playing::Playing;
 use kit_frame::frame::Wake;
 use kit_space::motion::Track;
 
@@ -45,6 +46,67 @@ impl Show {
             (Wake::Never, Some(next)) => Wake::At(next),
             (Wake::Never, None) => Wake::Never,
         }
+    }
+
+    /// A time until which, when no input arrives, `wake` says `Now` at every instant from `now`
+    /// and the playing script neither ends nor changes what the table and HUD show at a step:
+    /// the latest end of the segments, streaks, effects, notices and fades under way at `now`,
+    /// or that next end or change of the script when it is sooner. It is `now` when nothing is
+    /// under way, and it may fall short of when the table comes to rest, since
+    /// something that starts later is not counted. A replay that reads no frame until the table
+    /// rests skips to it.
+    ///
+    /// The script's end and changes count because the first frame that finds one can start a
+    /// motion of its own, though a segment, an effect or a notice may play on: a prompt opens and
+    /// starts its marks once the table has settled, and a badge fades in when a step gives its
+    /// player the monarchy.
+    #[must_use]
+    pub fn busy_until(&self, now: u64) -> u64 {
+        let compiling = |playing: &Playing| self.recompiled.is_some() || playing.part.is_some();
+        // A script still compiling over frames has no end yet, and one that waits to start
+        // starts in the next frame.
+        if (self.playing.as_ref()).map_or(!self.waiting.is_empty(), compiling) {
+            return now;
+        }
+        let effects = (self.effects.iter()).map(|run| (run.start, run.start + run.duration));
+        let notices =
+            (self.notices.iter()).map(|announced| (announced.over.from, announced.over.to));
+        let fades = (self.lit.open().iter())
+            .flat_map(|open| [Some(open.begins), open.ends])
+            .flatten()
+            .map(|over| (over.from, over.to));
+        let mut until = (effects.chain(notices).chain(fades))
+            .filter(|&(from, to)| from <= now && now < to)
+            .map(|(_, to)| to)
+            .max()
+            .unwrap_or(now);
+        let Some(playing) = &self.playing else {
+            return until;
+        };
+        let compiled = &playing.compiled;
+        let t = playing.clock(now);
+        let abilities = compiled.ability_tracks.iter().map(|(_, track)| track);
+        let segments = (compiled.tracks.iter().chain(abilities))
+            .flat_map(Track::segments)
+            .map(|segment| (segment.start, segment.end()));
+        let streaks = (compiled.streaks.iter()).map(|run| (run.over.from, run.over.to));
+        for (from, to) in segments.chain(streaks) {
+            if from <= t && t < to {
+                until = until.max(playing.real(to));
+            }
+        }
+        let changes = (compiled.turn_changes.iter().map(|change| change.at))
+            .chain(compiled.designation_changes.iter().map(|change| change.at))
+            .chain(compiled.counts.iter().map(|change| change.at))
+            .chain(compiled.pile_counts.iter().map(|change| change.at))
+            .chain(compiled.zones.iter().map(|change| change.at))
+            .chain(compiled.turns.iter().map(|change| change.at))
+            .chain(compiled.spans.iter().map(|change| change.over.from));
+        let next = changes.filter(|&at| at > t).min().unwrap_or(u64::MAX);
+        // The table also stops where a script waits for the player to look at cards.
+        let pause = playing.seen_time().unwrap_or(u64::MAX);
+        let next = playing.real(next.min(compiled.end)).min(pause);
+        until.min(next).max(now)
     }
 
     /// When the scripts need the next frame, as `wake` says, leaving the effects aside.

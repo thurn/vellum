@@ -160,6 +160,18 @@ impl Client {
         }
     }
 
+    /// A time until which `wake` says `Now` at every instant from the last call to `frame`, when
+    /// no input arrives (`Show::busy_until`). It is that frame's time while the bug report or the
+    /// debug console is open, because either can stop the table's clock.
+    #[must_use]
+    pub fn busy_until(&self) -> u64 {
+        if self.console_open() || self.bug_open() {
+            self.now
+        } else {
+            self.show.busy_until(self.now)
+        }
+    }
+
     /// When to paint a live frame, including visual effects that never delay play.
     #[must_use]
     pub fn display_wake(&self) -> Wake {

@@ -5,7 +5,8 @@
 //! gives the check times and the segments and steps that the segment checks read. The second
 //! time the frame checks run on the frame at each check time, and the subject of each step is
 //! sampled for "every step shown". Both plays are the same, because a recording plays on its own
-//! clock, whenever its frames are drawn.
+//! clock, whenever its frames are drawn. A listed test (`Page::check_all_owned`) therefore draws
+//! only the frames that something reads or that can start a motion.
 
 mod visibility;
 
@@ -24,6 +25,8 @@ use kit_probe::agent::tree::locator_of;
 use kit_probe::agent::{self, Checked, Context, Fault, Rule, Subject};
 use kit_scene::hit::bounds;
 use kit_ui::input::Rect;
+use vellum_protocol::script::Verb;
+use visibility::{check_shown_steps, judged};
 
 /// The rules whose faults [`Page::check_over_time`] finds as [`Page::check_all`] does. The
 /// segment checks find `Jump`, `RestPlacement`, `StepTime` and `Crowded` from the record of the
@@ -46,6 +49,16 @@ enum Scope {
     OverTime,
 }
 
+/// Which of the frames that only sample "every step shown" a pass draws.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+enum Sampling {
+    /// Every one the schedule holds.
+    Every,
+    /// Those that can still change whether a step passes (`steps::settled`). The pass gives no
+    /// result when a step fails on them, since the fault's words count every frame.
+    UntilSettled,
+}
+
 /// Which frames `check_all` evaluates.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Mode {
@@ -59,6 +72,7 @@ pub enum Mode {
 struct Judged {
     script: usize,
     step: usize,
+    verb: Verb,
     /// When it plays, in real time, and until (not including) when its subject is sampled.
     from: u64,
     to: u64,
@@ -296,13 +310,19 @@ impl Page {
     ) -> Checked {
         let (played, end) = self.played();
         self.fresh(true)
-            .check_pass(&played, end, mode, scope, observe)
+            .check_pass(&played, end, mode, scope, Sampling::Every, observe)
+            .expect("a pass that samples every frame has a result")
     }
 
     /// [`Page::check_all`] for a page the caller has no further use for. A page that nothing has
     /// run on since `begin` (`Page::clean`) and that keeps a record of its scripts
     /// (`Opening::records`) equals `fresh(true)`, so it serves as the first play-through in
     /// place of one more copy. Any other page is checked as `check_all` does.
+    ///
+    /// It finds the same faults while drawing fewer frames. The play-through skips the ticks at
+    /// which the client is certain to be moving ([`super::Stops::Rests`]), and the pass draws no
+    /// frame for a step that is certain to pass ([`Sampling::UntilSettled`]). When a step then
+    /// fails, the pass runs again with every sample, so the fault reads the same.
     pub fn check_all_owned(mut self, mode: Mode) -> Checked {
         if !(self.clean && self.capture == Capture::Scripts && self.now == 0) {
             return self.check_all(mode);
@@ -312,20 +332,28 @@ impl Page {
         self.moments = Some(Vec::new());
         self.steps = Some(Vec::new());
         let checked = self.fresh(true);
+        self.stops = super::Stops::Rests;
         let end = self.play_to_end();
-        checked.check_pass(&self, end, mode, Scope::Every, |_| {})
+        let quick = Sampling::UntilSettled;
+        if let Some(checked) = checked.check_pass(&self, end, mode, Scope::Every, quick, |_| {}) {
+            return checked;
+        }
+        self.fresh(true)
+            .check_pass(&self, end, mode, Scope::Every, Sampling::Every, |_| {})
+            .expect("a pass that samples every frame has a result")
     }
 
     /// The checks over `self`, a page at its start, with `played` the recording played through
-    /// to `end`.
+    /// to `end`. `None` only under [`Sampling::UntilSettled`], when a step may have a fault.
     fn check_pass(
         mut self,
         played: &Page,
         end: u64,
         mode: Mode,
         scope: Scope,
+        sampling: Sampling,
         mut observe: impl FnMut(&Frame),
-    ) -> Checked {
+    ) -> Option<Checked> {
         let schedule = self.check_schedule(played, end, mode);
         let visibility_only_frames = match mode {
             Mode::AtCheckTimes => schedule.visibility_only_frames(),
@@ -361,7 +389,13 @@ impl Page {
         let mut prev_nav = None;
         let mut prev_reachable: Option<(f32, bool)> = None;
         let mut window = visibility::Window::new(&judged);
+        if sampling == Sampling::UntilSettled {
+            window.settle_early(&judged, &sampled);
+        }
         for &t in &all {
+            if !(checked.contains(&t) || naming.contains(&t) || window.needs(&judged, t)) {
+                continue;
+            }
             self.advance_to(t);
             let mut context = self.context();
             context.at = t;
@@ -417,17 +451,20 @@ impl Page {
                 record_named(&mut named, &found, frame, t);
             }
         }
+        if window.undecided(&judged, history, audit) {
+            return None;
+        }
         let mut faults = unique(faults.into_iter().chain(self.missing_character_fault()));
         faults.extend(found.iter().zip(named).map(|(f, e)| fault(f, e)));
         check_shown_steps(&judged, history, audit, &mut tally, &mut faults);
         faults.sort_by_key(|fault| fault.at);
-        Checked {
+        Some(Checked {
             faults,
             frames: all.len(),
             visibility_only_frames,
             line_pairs,
             judged: tally,
-        }
+        })
     }
 
     fn missing_character_fault(&self) -> Option<Fault> {
@@ -615,67 +652,6 @@ fn record_named(
     }
 }
 
-/// Every step of `history` that "every step shown" judges: those with a subject whose verb it
-/// judges, in scripts that started, except a step that brings its subject back to where it
-/// started on the window `camera` shows (`steps::rests_in_place`).
-fn judged(history: &[ScriptRecord], camera: &Camera, audit: Audit) -> Vec<Judged> {
-    let mut judged = Vec::new();
-    for (number, script) in history.iter().enumerate() {
-        if script.start.is_none() {
-            continue;
-        }
-        for (index, step) in script.steps.iter().enumerate() {
-            if step.subject.is_none()
-                || !matches!(
-                    step.verb,
-                    vellum_protocol::script::Verb::Fly | vellum_protocol::script::Verb::Appear
-                )
-                || steps::rests_in_place(script, index, camera, audit)
-            {
-                continue;
-            }
-            let from = script.real(step.from).unwrap_or_default();
-            let to = script.real(step.to).unwrap_or_default();
-            judged.push(Judged {
-                script: number,
-                step: index,
-                from,
-                to,
-                until: to + step_nanoseconds(audit),
-                samples: Vec::new(),
-                under_opening: true,
-                subject: None,
-                evaluated: false,
-            });
-        }
-    }
-    judged
-}
-
-/// Counts and reports the scripted steps whose subjects the replay sampled.
-fn check_shown_steps(
-    judged: &[Judged],
-    history: &[ScriptRecord],
-    audit: Audit,
-    tally: &mut agent::Judged,
-    faults: &mut Vec<Fault>,
-) {
-    for step in (judged.iter()).filter(|step| step.evaluated && !step.under_opening) {
-        tally.step_shown(step.samples.len());
-        let record = &history[step.script].steps[step.step];
-        if let Some(message) = steps::step_shown(record, step.from, step.to, &step.samples, audit) {
-            let elements: Vec<Subject> = step.subject.clone().into_iter().collect();
-            let found = Found {
-                rule: Rule::StepShown,
-                slots: record.subject.into_iter().collect(),
-                at: step.from,
-                message,
-            };
-            faults.push(fault(&found, elements));
-        }
-    }
-}
-
 /// The object in `slot` as `frame` names it, or by its slot alone if the frame does not draw it.
 fn subject(frame: &Frame, slot: usize) -> Subject {
     subject_at(frame, card_of(frame, slot), slot)
@@ -734,12 +710,13 @@ fn unique(faults: impl IntoIterator<Item = Fault>) -> Vec<Fault> {
 
 #[doc(hidden)]
 pub mod internal_tests {
-    use super::{BTreeSet, CheckSchedule, Judged, schedule};
+    use super::{BTreeSet, CheckSchedule, Judged, Verb, schedule};
 
     pub fn only_visibility_samples_on_the_clock_and_in_a_step_discount_audit_frames() {
         let judged = |from, until| Judged {
             script: 0,
             step: 0,
+            verb: Verb::Fly,
             from,
             to: until,
             until,

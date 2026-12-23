@@ -3185,5 +3185,10 @@
     "label": "Each landing tree has its own build slot, where cygnus's four shared two and cleared each other's build directories 49 times in 32 hours. Overdue scheduled sweeps there rebuilt `client-headless` from nothing in most turns.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A listed `client-interface` check no longer draws the frames that nothing reads. The play-through that finds the check times drew every tick, and now skips to the next tick at which the table may rest or the script changes what is shown. The check pass drew every tick of every flight and appearance to sample whether the card is seen, and now stops sampling a step once it is certain to pass, taking every sample again when a step fails. On four runs of 25 consecutive checks Callgrind counted 23.64 billion instructions before and 16.16 billion after (-31.6%, process start included), and the Ignite adapter's CPU on two batches of 500 consecutive checks fell from 21.4 to 14.2 and from 16.1 to 11.5 seconds. On every 100th check of the family (3,279), every verdict, fault, frame count and tally was the same apart from the number of visibility samples. Tip verification spent 98 core-hours on the family's check runs in the 7 days to Dec 22, 2026, so the expected saving is about 30 core-hours a week.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

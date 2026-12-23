@@ -100,6 +100,11 @@ const SETTLE_DRAWS: usize = 2;
 enum Stops {
     /// At every tick while the client asks to be drawn at every tick, as a display draws it.
     EveryTick,
+    /// At the ticks of [`Stops::EveryTick`], without those at which the client is certain to be
+    /// moving still (`Client::busy_until`). The play-through that finds when each script plays
+    /// and when the table rests stops so, because it reads no frame: the table rests at the same
+    /// ticks, and the record of the scripts is a function of the clock and the inputs.
+    Rests,
     /// Only where the client or the recording has an event of its own (`Page::next_event`).
     /// The check pass stops so: a frame depends only on the clock and the inputs
     /// (`Client::frame`), so the ticks between two check times change nothing it reads.
@@ -739,7 +744,7 @@ impl Page {
             }
             let waiting = held != Some(self.released);
             let next = match self.stops {
-                Stops::EveryTick => self.next_frame(),
+                Stops::EveryTick | Stops::Rests => self.next_frame(),
                 Stops::Events => self.next_event(),
             };
             self.now = next

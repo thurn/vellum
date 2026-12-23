@@ -661,6 +661,45 @@ pub fn step_shown(
 }
 
 /// What most often kept the samples in `path` from being seen.
+/// Whether [`step_shown`] is certain to pass a step whose `samples` hold every frame so far and
+/// will hold the last of the `ticks` frames due from `from` to `to`, whatever the frames between
+/// show. A replay stops sampling the step then.
+///
+/// An appearance passes on the first whole frame that sees it. A move passes once the frames that
+/// saw it are enough even if no later one does, and it has moved far enough for long enough:
+/// frames left out can only shorten the distance and the time measured, never lengthen them. Past
+/// ten points the margin at either end no longer grows with the distance, so where the motion
+/// begins is fixed.
+#[must_use]
+pub fn settled(
+    step: &StepRecord,
+    (from, to): (u64, u64),
+    ticks: usize,
+    samples: &[Sample],
+    audit: Audit,
+) -> bool {
+    if step.verb == Verb::Appear {
+        let whole = to..to + step_nanoseconds(audit);
+        return samples.iter().any(|s| s.seen && whole.contains(&s.t));
+    }
+    let path = || samples.iter().filter(|s| (from..=to).contains(&s.t));
+    let (Some(origin), Some(latest)) = (path().next(), path().next_back()) else {
+        return false;
+    };
+    let visible = path().filter(|sample| sample.seen).count();
+    #[expect(clippy::cast_precision_loss, reason = "a count of frames")]
+    let unseen = (visible as f32) < ticks as f32 * audit.seen;
+    let far = |sample: &&Sample, points| apart(sample.rect, origin.rect) >= points;
+    if unseen || !path().any(|sample| far(&sample, audit.step_points.max(10.0))) {
+        return false;
+    }
+    let took = to.saturating_sub(from);
+    let least = step_nanoseconds(audit).min(took / 2);
+    let still = path().take_while(|sample| !far(sample, 1.0)).last();
+    took < step_nanoseconds(audit)
+        || latest.t - still.map_or(from, |sample| sample.t) + FRAME >= least
+}
+
 fn most_hidden(path: &[&Sample]) -> &'static str {
     let reasons: Vec<&'static str> = path.iter().filter_map(|sample| sample.hidden).collect();
     reasons
