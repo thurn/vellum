@@ -6,6 +6,29 @@ bugs do not belong here. Each entry gives a short description of the bug, how a
 similar bug could be prevented, and the fixing commit when it was not found and
 fixed in the same session. Newest first.
 
+- **An ability was offered when the permanent its cost taps had to make its
+  mana.** With no other land than a second Heap Gate, Heap Gate's Treasure
+  ability was offered, and the game crashed paying it: the other Gate can't both
+  tap for the {1} and be the untapped Gate the cost taps. The offer check left
+  only the ability's source out of the mana payment. It now also keeps back the
+  permanents the cost taps, and the choice of them offers only those that leave
+  the mana payable. Guard:
+  `engine/crates/vellum_cards/tests/taps_beside_mana.rs`.
+
+- **A mana ability that names some colors asked for any of the five.** A
+  sacrifice ability that asks its color as it is activated offered white even
+  where its text left white out, and choosing it crashed the game. The question
+  now offers only the colors the ability names. No printed card in the pool
+  reached it: an altered Archaeological Dig in the mutation check did. Guard:
+  `a_mana_ability_asks_only_for_the_colors_it_names`.
+
+- **A token sized by an instruction was not counted among what its card
+  creates.** The walk of the tokens a card's text creates skipped the
+  instruction Shark Typhoon makes its X/X Shark with, so the mutation check left
+  that instruction naming the old token when it altered the Shark, and a game
+  crashed for want of it. Guard:
+  `a_mutant_of_a_sized_token_creates_the_altered_token`.
+
 - **A player leaving a multiplayer game was mishandled in four ways.** Skewer
   the Critics was not offered for its spectacle cost when the opponent who had
   lost life had left. A creature phased out under a departed player never phased

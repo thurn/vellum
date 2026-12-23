@@ -12,4 +12,5 @@ mod prompts;
 mod replay;
 mod shared_zones;
 mod sourceless;
+mod taps_beside_mana;
 mod widened_decisions;

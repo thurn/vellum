@@ -55,8 +55,8 @@ mod source;
 
 pub(in crate::casting) use eligibility::payable_through;
 use eligibility::power_of;
-pub(crate) use eligibility::{beside_source, candidates, candidates_through, payable, purpose};
 pub(super) use eligibility::tap_beside_mana;
+pub(crate) use eligibility::{beside_source, candidates, candidates_through, payable, purpose};
 pub(crate) use materials::materials_payable;
 pub(crate) use mill::can_mill;
 pub(crate) use player_counters::{
