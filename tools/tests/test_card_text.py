@@ -282,6 +282,11 @@ def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
             "into your hand.",
             "Mill four cards. You may put a land card from among them into your hand.",
         ),
+        (
+            "This enchantment becomes a 3/3 Monk creature with haste in addition to its "
+            "other types until end of turn.",
+            "This enchantment becomes a 3/3 Monk creature with haste until end of turn.",
+        ),
     ],
 )
 def test_two_wordings_of_one_instruction_have_the_same_words(

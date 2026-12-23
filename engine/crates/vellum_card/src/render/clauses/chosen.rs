@@ -3,7 +3,7 @@
 //! player chooses and sacrifices.
 
 use super::super::Ctx;
-use crate::effect::{Amount, Effect, Objects, Players};
+use crate::effect::{Amount, Condition, Effect, Objects, Players};
 use crate::filter::Filter;
 
 impl Ctx {
@@ -102,7 +102,7 @@ impl Ctx {
                 let card = c.noun(filter, kind).indefinite(kind);
                 let from = c.possessive(*players);
                 format!(
-                    "{card} from {from} {} at random",
+                    "{card} at random from {from} {}",
                     super::super::filters::zone_name(zone)
                 )
             }));
@@ -127,6 +127,235 @@ impl Ctx {
                 super::super::filters::zone_name(zone)
             )
         }))
+    }
+
+    /// "Put five cards from your graveyard on top of your library in any order": the choice
+    /// and the move are one instruction.
+    pub(super) fn chosen_put_on_top(&mut self, choose: &Effect, put: &Effect) -> Option<String> {
+        let (
+            &Effect::ChooseCards {
+                player: Players::You,
+                among:
+                    Objects::InZoneOf {
+                        zone: crate::Zone::Graveyard,
+                        players: &Players::You,
+                        filter: crate::Filter::Any,
+                    },
+                count,
+                ..
+            },
+            &Effect::PutIntoLibrary {
+                objects: Objects::Those,
+                position: crate::LibraryPosition::TopAnyOrder,
+            },
+        ) = (choose, put)
+        else {
+            return None;
+        };
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = true;
+        Some(self.clause(Players::You, ("put", "puts"), |c| {
+            let cards = c.count_of(count, "card", "cards");
+            format!("{cards} from your graveyard on top of your library in any order")
+        }))
+    }
+
+    /// "Target opponent exiles a creature they control and their graveyard": the player
+    /// chooses the creature as they carry out the exile.
+    pub(super) fn chosen_and_graveyard_exiled(
+        &mut self,
+        choose: &Effect,
+        exile: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player,
+                among:
+                    Objects::InZoneOf {
+                        zone: crate::Zone::Battlefield,
+                        players,
+                        filter,
+                    },
+                optional: false,
+                hidden: false,
+                prompt,
+            },
+            &Effect::Exile(Objects::And(
+                &Objects::Those,
+                &Objects::InZoneOf {
+                    zone: crate::Zone::Graveyard,
+                    players: owner,
+                    filter: crate::Filter::Any,
+                },
+            )),
+        ) = (choose, exile)
+        else {
+            return None;
+        };
+        if player == Players::You || player != *players || player != *owner || prompt.most != 1 {
+            return None;
+        }
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = true;
+        Some(self.clause(player, ("exile", "exiles"), |c| {
+            let kind = super::super::filters::Kind::Permanent;
+            let creature = c.noun(filter, kind).indefinite(kind);
+            format!("{creature} they control and their graveyard")
+        }))
+    }
+
+    /// "Look at the top card of your library. If it's a land card, you may reveal it and put
+    /// it into your hand. If you don't put the card into your hand, you may put it into your
+    /// graveyard."
+    pub(super) fn look_then_may_take(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            look @ Effect::LookAt {
+                player: Players::You,
+                cards:
+                    Objects::LibraryTop {
+                        players: Players::You,
+                        count: Amount::Fixed(1),
+                    },
+            },
+            Effect::Choose {
+                player: Players::You,
+                among: Objects::Matching(Objects::Those, filter),
+                optional: true,
+                ..
+            },
+            Effect::Reveal(Objects::Those),
+            Effect::ReturnToHand(Objects::Those),
+            Effect::If {
+                condition: Condition::Not(Condition::Did),
+                then:
+                    Effect::May {
+                        player: Players::You,
+                        effect:
+                            Effect::PutIntoGraveyard(Objects::LibraryTop {
+                                players: Players::You,
+                                count: Amount::Fixed(1),
+                            }),
+                    },
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(look);
+        let kind = super::super::filters::Kind::Card(None);
+        let card = self.noun(*filter, kind).indefinite(kind);
+        clauses.push(format!(
+            "if it's {card}, you may reveal it and put it into your hand"
+        ));
+        clauses.push(
+            "if you don't put the card into your hand, you may put it into your graveyard"
+                .to_owned(),
+        );
+        Some(clauses)
+    }
+
+    /// "Destroy all creatures and enchantments. Draw a card for each permanent destroyed
+    /// this way": "that many" right after the destruction counts what it destroyed.
+    pub(super) fn drawn_for_destroyed(
+        &mut self,
+        previous: Option<&Effect>,
+        draw: &Effect,
+    ) -> Option<String> {
+        use crate::characteristics::Types;
+        let (
+            Some(&Effect::Destroy {
+                objects:
+                    Objects::All {
+                        filter: Filter::Types(types),
+                        ..
+                    },
+                ..
+            }),
+            &Effect::Draw {
+                player: Players::You,
+                count: Amount::ThatMany,
+            },
+        ) = (previous, draw)
+        else {
+            return None;
+        };
+        let noun = match types {
+            Types::CREATURE => "creature",
+            Types::ARTIFACT => "artifact",
+            Types::ENCHANTMENT => "enchantment",
+            Types::LAND => "land",
+            // Permanents of any of several types.
+            _ => "permanent",
+        };
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = true;
+        Some(self.clause(Players::You, ("draw", "draws"), |_| {
+            format!("a card for each {noun} destroyed this way")
+        }))
+    }
+
+    /// "Draw a card if [condition]. If you don't draw a card this way, [instruction]."
+    pub(super) fn draw_if_or_else(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::If {
+                condition,
+                then:
+                    draw @ Effect::Draw {
+                        player: Players::You,
+                        count: Amount::Fixed(1),
+                    },
+                otherwise: None,
+            },
+            Effect::If {
+                condition: Condition::Not(Condition::Did),
+                then,
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let condition = self.condition(*condition);
+        let draw = self.effect(draw).join(" ");
+        let mut clauses = vec![format!("{draw} if {condition}")];
+        let mut otherwise = self.effect(then);
+        super::prefix(&mut otherwise, "if you don't draw a card this way, ");
+        clauses.extend(otherwise);
+        Some(clauses)
+    }
+
+    /// "Discard up to two cards, then draw that many cards": up to a number allows none, which
+    /// the text leaves to "up to".
+    pub(super) fn discard_up_to_then_draw(
+        &mut self,
+        discard: &Effect,
+        draw: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::DiscardUpTo {
+                player: Players::You,
+                count,
+            },
+            &Effect::Draw {
+                player: Players::You,
+                count: Amount::ThatMany,
+            },
+        ) = (discard, draw)
+        else {
+            return None;
+        };
+        if count == Amount::Fixed(u8::MAX) || count == Amount::Fixed(1) {
+            return None;
+        }
+        self.discarded = Some(true);
+        self.those_named = None;
+        self.plural = true;
+        let count = self.count_of(count, "card", "cards");
+        Some(format!("discard up to {count}, then draw that many cards"))
     }
 
     /// A player chooses a card from their own hand to exile.

@@ -6,7 +6,7 @@ use super::super::{Attached, Ctx};
 use crate::ability::Ability;
 use crate::characteristics::{Keywords, Subtype, Supertypes, Types};
 use crate::definition::{CardDef, Face};
-use crate::effect::Amount;
+use crate::effect::{Amount, Players};
 
 impl Ctx {
     /// "Two 2/1 white Insect creature tokens with flying", "a Treasure token"
@@ -28,6 +28,20 @@ impl Ctx {
     /// "Create an X/X blue Shark creature token with flying", with ", where X is [size]" when
     /// the size is another amount ([`crate::Effect::CreateSizedTokens`]).
     pub(in crate::render) fn create_sized_tokens(&mut self, sized: &crate::SizedTokens) -> String {
+        // Only one card's owner can be meant: "the exiled card's owner creates ...".
+        if sized.player == Players::OwnerOf(crate::Objects::ExiledWithThis) {
+            let tokens = self.sized_tokens(sized.token, sized.count, "", Some("X/X"));
+            let tokens = match tokens.strip_prefix("a X/X") {
+                Some(rest) => format!("an X/X{rest}"),
+                None => tokens,
+            };
+            let size = if sized.size == Amount::ManaValue(crate::Objects::ExiledWithThis) {
+                "the mana value of the exiled card".to_owned()
+            } else {
+                self.amount(sized.size)
+            };
+            return format!("the exiled card's owner creates {tokens}, where X is {size}");
+        }
         self.clause(sized.player, ("create", "creates"), |c| {
             let tokens = c.sized_tokens(sized.token, sized.count, "", Some("X/X"));
             // "X" is said "ex": "an X/X".
@@ -124,6 +138,24 @@ impl Ctx {
             }
             let size = size.map_or_else(|| format!("{power}/{toughness}"), str::to_owned);
             let named = format!("{adjectives}{supertypes}{size} {colors} {subtypes} {types}");
+            // "A 4/4 Dragon creature token named Reliquary Dragon that's all colors. It has
+            // flying": five colors are said as all of them, after the name.
+            if token.name != format!("{subtypes} Token")
+                && count == Amount::Fixed(1)
+                && supertypes.is_empty()
+                && colors == "white, blue, black, red, and green"
+            {
+                let has = if keywords.is_empty() {
+                    String::new()
+                } else {
+                    format!(". It has {}", words::list(&keywords, "and"))
+                };
+                return format!(
+                    "{} named {} that's all colors{has}",
+                    with_article(&format!("{adjectives}{size} {subtypes} {types} token")),
+                    token.name
+                );
+            }
             // A token the effect names, as "create Marit Lage, a legendary 20/20 black Avatar
             // creature token" does. One the effect doesn't name is named by its subtypes and
             // the word "Token" (CR 111.4), which the text doesn't say.

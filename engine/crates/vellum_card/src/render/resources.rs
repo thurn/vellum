@@ -110,13 +110,15 @@ impl Ctx {
     /// "Discard two cards", or "discard your hand".
     pub(super) fn discard(&mut self, player: Players, count: Amount) -> Vec<String> {
         let hand = crate::effect::build::hand_of(&Players::You);
-        let clause =
-            if player == Players::You && matches!(count, Amount::Count(cards) if *cards == hand) {
-                self.clause(player, ("discard", "discards"), |_| "your hand".to_owned())
-            } else {
-                self.cards(player, ("discard", "discards"), count)
-            };
-        self.discarded = Some(self.plural);
+        let whole_hand =
+            player == Players::You && matches!(count, Amount::Count(cards) if *cards == hand);
+        let clause = if whole_hand {
+            self.clause(player, ("discard", "discards"), |_| "your hand".to_owned())
+        } else {
+            self.cards(player, ("discard", "discards"), count)
+        };
+        // A whole hand is several cards, whatever was drawn or discarded before.
+        self.discarded = Some(self.plural || whole_hand);
         self.those_named = None;
         vec![clause]
     }

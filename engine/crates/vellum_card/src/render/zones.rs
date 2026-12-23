@@ -274,7 +274,7 @@ impl Ctx {
         (top, top_optional): (u8, bool),
         rest: LibraryRest,
     ) -> Vec<String> {
-        if top > 0 && top_optional && rest == LibraryRest::Exile {
+        if top > 0 && top_optional && matches!(rest, LibraryRest::Exile | LibraryRest::Graveyard) {
             self.may = true;
             let puts = self.clause(player, ("put", "puts"), |c| {
                 format!(
@@ -283,8 +283,14 @@ impl Ctx {
                     c.possessive(player)
                 )
             });
-            let exiles = self.clause(player, ("exile", "exiles"), |_| "the rest".to_owned());
-            return vec![looks, puts, exiles];
+            let others = if rest == LibraryRest::Exile {
+                self.clause(player, ("exile", "exiles"), |_| "the rest".to_owned())
+            } else {
+                self.clause(player, ("put", "puts"), |c| {
+                    format!("the rest into {} graveyard", c.possessive(player))
+                })
+            };
+            return vec![looks, puts, others];
         }
         if top == 0 && rest == LibraryRest::Exile {
             let exiles = self.clause(player, ("exile", "exiles"), |_| "them".to_owned());

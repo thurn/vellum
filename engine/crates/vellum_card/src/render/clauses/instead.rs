@@ -223,6 +223,57 @@ impl Ctx {
     ) -> Option<Vec<String>> {
         let instruction = otherwise?;
         match (then, instruction) {
+            // "[Search ..., reveal it, then shuffle and put that card on top.] If you control a
+            // Dragon, put that card onto the battlefield tapped instead."
+            (
+                &Effect::Search {
+                    player,
+                    filter,
+                    count,
+                    found: Found::OntoBattlefieldTapped,
+                },
+                &Effect::Search {
+                    player: same_player,
+                    filter: same_filter,
+                    count: same_count,
+                    found: Found::RevealOnTopAfterShuffle,
+                },
+            ) if (player, filter, count) == (same_player, same_filter, same_count)
+                && count == Amount::Fixed(1) =>
+            {
+                let mut clauses = self.effect(instruction);
+                let condition = self.condition(condition);
+                clauses.push(format!(
+                    "if {condition}, put that card onto the battlefield tapped instead"
+                ));
+                Some(clauses)
+            }
+            // "Counter target spell unless its controller pays {2}. If a Dragon was beheld,
+            // counter that spell unless its controller pays {4} instead."
+            (
+                &Effect::Unless {
+                    effect: &Effect::Counter(Objects::Target(spec)),
+                    player,
+                    ..
+                },
+                &Effect::Unless {
+                    effect: &Effect::Counter(Objects::Target(same)),
+                    player: same_player,
+                    ..
+                },
+            ) if spec == same && player == same_player => {
+                let noun = self.named_target_noun(spec.index())?;
+                let mut clauses = self.effect(instruction);
+                let condition = self.condition(condition);
+                let mut alternative = self.effect(then);
+                let first = alternative.first_mut()?;
+                let paid = first.find(" unless ")?;
+                *first = format!("counter that {noun}{}", &first[paid..]);
+                alternative.last_mut()?.push_str(" instead");
+                prefix_first(&mut alternative, &format!("if {condition}, "));
+                clauses.extend(alternative);
+                Some(clauses)
+            }
             (
                 Effect::Modify {
                     objects: Objects::Target(spec),
