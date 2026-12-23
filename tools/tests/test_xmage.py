@@ -4101,3 +4101,22 @@ def test_a_scenario_that_ends_with_a_discard_cost_unpaid_is_unsupported() -> Non
     )
     with pytest.raises(card_facts.Unsupported, match="not fully paid"):
         xmage_take.settle_unfinished(exporter, [last])
+
+
+@pytest.mark.parametrize(
+    ("take", "asked"),
+    [
+        ({"count": 1, "up_to": True}, (True, "addTarget")),
+        ({"count": 2, "up_to": True}, None),
+        ({"count": 1}, None),
+    ],
+)
+def test_one_optional_card_of_a_look_is_a_yes_or_no_and_a_target(
+    take: card_facts.Json, asked: tuple[bool, str] | None
+) -> None:
+    # "You may put a creature card from among them onto the battlefield", with one such card.
+    name = "Made-Up Scout"
+    dig = {"kind": "Dig", "player": "You", "count": 5, "take": take}
+    ability = {"index": "Own 0", "kind": "Triggered", "instructions": [dig]}
+    faces: card_facts.Json = {name: {"faces": [{"name": name, "abilities": [ability]}]}}
+    assert card_facts.Cards(faces).may_choose(name) == asked

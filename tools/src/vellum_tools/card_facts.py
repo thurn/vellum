@@ -565,6 +565,9 @@ class Cards:
                 return (False, "setChoice")
             if i["kind"] == "Dig" and i.get("take") in ("MayReveal", "MayTakeRevealed"):
                 return (True, "addTarget")
+            take = i.get("take") if i["kind"] == "Dig" else None
+            if isinstance(take, dict) and take.get("up_to") and take.get("count") == 1:
+                return (True, "addTarget")
         return None
 
     def puts_chosen_hand_card_onto_battlefield(self, card: str) -> bool:

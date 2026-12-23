@@ -3567,8 +3567,10 @@ public final class VellumForgeHarness {
         public ReplacementEffect chooseSingleReplacementEffect(List<ReplacementEffect> possibleReplacers) {
             // Which of several mandatory effects applies first, as Chains of Mephistopheles,
             // Notion Thief, or Furnace of Rath against a damage shield: Vellum asks it as a pick of
-            // one card, with no way to decline.
+            // one card, with no way to decline. A Siege enters with two effects whose order changes
+            // nothing, so Vellum's next answer is its protector instead.
             if (replacing == null && possibleReplacers.size() > 1
+                    && !run.isAnswerFor(run.peekPastAsserts(), player, "choose-player")
                     && possibleReplacers.stream().noneMatch(re -> re.hasParam("Optional"))) {
                 JsonObject pick = run.take(player, Set.of("ChooseObject"), "replacement among " + possibleReplacers);
                 if (pick != null && pick.has("card")) {
