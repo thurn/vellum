@@ -148,9 +148,9 @@ pub fn hidden_with_room(frame: &Frame, table: &Table, context: &Context) -> Vec<
         let Some((&first, rest)) = cards.split_first() else {
             continue;
         };
-        let rect = |index: u32| bounds(&frame.resolved[index as usize]);
-        let shown = rest.iter().fold(rect(first), |all, &index| {
-            let next = rect(index);
+        let outline = |index: u32| bounds(&frame.resolved[index as usize]);
+        let shown = rest.iter().fold(outline(first), |all, &index| {
+            let next = outline(index);
             let (x, y) = (all.x.min(next.x), all.y.min(next.y));
             Rect {
                 x,
@@ -170,10 +170,10 @@ pub fn hidden_with_room(frame: &Frame, table: &Table, context: &Context) -> Vec<
         let needed = if hidden > 0 {
             cards
                 .iter()
-                .map(|&card| longest(rect(card)))
+                .map(|&card| longest(outline(card)))
                 .fold(0.0, f32::max)
         } else {
-            let ratio = longest(rect(first)) / rect(first).width.min(rect(first).height);
+            let ratio = longest(outline(first)) / outline(first).width.min(outline(first).height);
             context.checks.target_points * ratio * (cards.len() - 1) as f32
         };
         if needed <= 0.0 || free < needed {
@@ -188,7 +188,7 @@ pub fn hidden_with_room(frame: &Frame, table: &Table, context: &Context) -> Vec<
             ),
             elements: vec![Subject {
                 locator: locator_of(frame, first),
-                rect: rect(first),
+                rect: outline(first),
             }],
             at: context.at,
         });
