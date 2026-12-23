@@ -11,8 +11,10 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SpiderGwenFreeSpirit
     .keywords(Keywords::REACH)
-    .abilities(&[Ability::triggered(&Trigger::BECOMES_TAPPED).effect(&sequence(&[
-        may(you(), &discard(you(), 1)),
-        if_then(Condition::Did, &draw(you(), 1)),
-    ]))])
+    .abilities(&[
+        Ability::triggered(&Trigger::BECOMES_TAPPED).effect(&sequence(&[
+            may(you(), &discard(you(), 1)),
+            if_then(Condition::Did, &draw(you(), 1)),
+        ])),
+    ])
     .card();
