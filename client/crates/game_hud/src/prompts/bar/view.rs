@@ -226,7 +226,7 @@ fn floating_bar(
 ) -> Element {
     let candidate_buttons = crate::prompts::candidates::bar_buttons(prompt, input);
     let inline = inline_confirm(prompt);
-    let buttons: Vec<&PromptButton> = bar_buttons(prompt)
+    let mut buttons: Vec<&PromptButton> = bar_buttons(prompt)
         .filter(|button| Some(button.id) != inline.map(|button| button.id))
         .collect();
     let forward = buttons
@@ -240,6 +240,10 @@ fn floating_bar(
         .iter()
         .copied()
         .find(|b| b.id == ButtonId::PassOn && !b.primary);
+    // A number's Cancel has its own place (`narrow::number_in_dock`).
+    let docked_cancel = forward.filter(|_| inline.is_none()).and_then(|forward| {
+        narrow::cancel_in_dock(slots, forward, &mut buttons, controls.as_ref())
+    });
     let others = (buttons.iter().copied())
         .filter(|b| Some(b.id) != forward.map(|f| f.id) && Some(b.id) != pass_on.map(|p| p.id));
     let other_candidates = candidate_buttons
@@ -260,6 +264,7 @@ fn floating_bar(
             forward,
             forward_candidate,
             pass_on,
+            docked_cancel,
             slots,
             &mut beside_right,
             &mut dock_bottom,
@@ -279,13 +284,7 @@ fn floating_bar(
                 .map(|b| slots.sized(super::heading::candidate_button(b, false))),
         )
         .children(slots.shortcut_buttons(shortcut.as_slice()));
-    let strip_over = if slots.opening {
-        dock_bottom - height - gap
-    } else if beside_right > 0.0 {
-        slots.strip_top() - gap
-    } else {
-        (dock_bottom - height - gap).min(slots.strip_top())
-    };
+    let strip_over = slots.strip_over(beside_right, dock_bottom);
     let over = if held_up && dock.is_none() {
         dock_bottom
     } else {
@@ -406,11 +405,13 @@ fn place_floating_more(
     more
 }
 
+#[expect(clippy::too_many_arguments, reason = "places the floating bar's dock")]
 fn place_floating_dock(
     prompt: &PromptView,
     forward: Option<&PromptButton>,
     forward_candidate: Option<&crate::prompts::candidates::CandidateButton>,
     pass_on: Option<&PromptButton>,
+    cancel: Option<(Element, f32)>,
     slots: &PromptSlots,
     beside_right: &mut f32,
     dock_bottom: &mut f32,
@@ -433,6 +434,10 @@ fn place_floating_dock(
     let width = forward_candidate.map_or(0.0, |b| slots.button_width(&b.label) + gap)
         + forward.map_or(0.0, |b| slots.label_width(b) + gap)
         + pass_on.map_or(0.0, |_| height);
+    let width = width + cancel.as_ref().map_or(0.0, |(_, width)| *width);
+    if let Some((button, _)) = cancel {
+        dock.children.insert(0, button);
+    }
     let (placed, slot) = slots.dock("dock", width, None, None);
     let placed = narrow::fit_dock(slots, slot, placed, &mut dock, pass_on_width);
     if slot != 0 {

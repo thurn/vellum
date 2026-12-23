@@ -145,6 +145,19 @@ impl<'a> PromptSlots<'a> {
         self.clearance.bottom()
     }
 
+    /// The foot of the controls stacked over a dock whose foot is at `dock_bottom`, where
+    /// `beside_right` is the room a dock standing on the middle band takes at its right end.
+    pub(super) fn strip_over(&self, beside_right: f32, dock_bottom: f32) -> f32 {
+        let over_dock = dock_bottom - self.dock.height - self.metrics.gap;
+        if self.opening {
+            over_dock
+        } else if beside_right > 0.0 {
+            self.strip_top() - self.metrics.gap
+        } else {
+            over_dock.min(self.strip_top())
+        }
+    }
+
     pub(super) fn dock_bottom(&self) -> f32 {
         let bottom = self.dock.bottom();
         if self.opening {
