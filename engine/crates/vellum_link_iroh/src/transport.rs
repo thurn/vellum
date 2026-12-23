@@ -6,13 +6,18 @@ use std::{
 
 use iroh::{
     Endpoint, EndpointAddr, EndpointId,
-    endpoint::{Connection, RecvStream, SendStream},
+    endpoint::{
+        ConnectError, ConnectingError, Connection, ConnectionError, RecvStream, SendStream,
+        TransportErrorCode,
+    },
 };
 use tokio::sync::{Mutex, watch};
 use vellum_link::{Invite, Link, LinkError, LinkSender, PeerInfo, Route, frame_length};
 use vellum_net::Limits;
 
-use crate::{ALPN, Identity, Network, OwnedRuntime, bind, io_error, relay_urls, wait, wait_within};
+use crate::{
+    ALPN, Endpoints, Identity, Network, OwnedRuntime, endpoints::Node, io_error, relay_urls, wait,
+};
 
 // QUIC only makes a newly opened stream visible when its first bytes are sent.
 const STREAM_MARKER: [u8; 1] = [1];
@@ -21,20 +26,18 @@ const DRAIN_TIMEOUT: Duration = Duration::from_secs(15);
 pub struct IrohLink {
     receive: RecvStream,
     shared: Arc<Shared>,
-    runtime: Arc<OwnedRuntime>,
 }
 
 struct Sender {
     shared: Arc<Shared>,
-    runtime: Arc<OwnedRuntime>,
 }
 
 struct Shared {
     connection: Connection,
     send: Mutex<SendStream>,
     closed: watch::Sender<bool>,
-    // Each accepted link keeps listening and dialing state alive independently of the host.
-    _endpoint: Endpoint,
+    // Keeps the endpoint open while the link is, and while it sends its last frames.
+    node: Arc<Node>,
 }
 
 impl IrohLink {
@@ -63,97 +66,71 @@ impl IrohLink {
         network: Network,
         limits: Limits,
     ) -> Result<Self, LinkError> {
-        let key = EndpointId::from_bytes(&invite.key)
-            .map_err(|_| LinkError::Refused("This invite's key is invalid.".into()))?;
-        let relays = relay_urls(&network)?;
-        let address = match &network {
-            Network::Loopback(port) => {
-                EndpointAddr::new(key).with_ip_addr(SocketAddr::from((Ipv4Addr::LOCALHOST, *port)))
-            }
-            Network::Relays | Network::LoopbackRelays(_) | Network::RelayOnly(_) => {
-                let relay = relays.get(usize::from(invite.relay)).ok_or_else(|| {
-                    LinkError::Refused(
-                        "This invite names a relay this version of Vellum doesn't know.".into(),
-                    )
-                })?;
-                EndpointAddr::new(key).with_relay_url(relay.clone())
-            }
-        };
-        let runtime = OwnedRuntime::acquire()?;
-        let link_runtime = Arc::clone(&runtime);
-        wait_within(&runtime, limits, async move {
-            // The guest binds any free port: on loopback the invite's port is the host's.
-            let endpoint = bind(identity, &network, &relays, 0).await?;
-            dial_addr(&endpoint, address, link_runtime, limits).await
-        })
+        Endpoints::new(network).connect(identity, invite, limits)
     }
 
-    /// The host's end of a guest's link whose handshake has finished.
-    pub(crate) fn accepted(
-        runtime: Arc<OwnedRuntime>,
-        endpoint: Endpoint,
-        accepted: Accepted,
-    ) -> Self {
-        Self::new(
-            runtime,
-            endpoint,
-            accepted.connection,
-            accepted.send,
-            accepted.receive,
-        )
-    }
-
-    fn new(
-        runtime: Arc<OwnedRuntime>,
-        endpoint: Endpoint,
-        connection: Connection,
-        send: SendStream,
-        receive: RecvStream,
-    ) -> Self {
-        let shared = Arc::new(Shared {
-            connection,
-            send: Mutex::new(send),
-            closed: watch::Sender::new(false),
-            _endpoint: endpoint,
-        });
+    /// The link over `opened`, a connection of `node`'s endpoint.
+    pub(crate) fn new(node: Arc<Node>, opened: Opened) -> Self {
         Self {
-            receive,
-            shared,
-            runtime,
+            receive: opened.receive,
+            shared: Arc::new(Shared {
+                connection: opened.connection,
+                send: Mutex::new(opened.send),
+                closed: watch::Sender::new(false),
+                node,
+            }),
         }
     }
 }
 
-/// Dial `address` on `endpoint`, open the bidirectional stream and write its marker, within
-/// `limits.connect`.
-async fn dial_addr(
-    endpoint: &Endpoint,
-    address: EndpointAddr,
-    link_runtime: Arc<OwnedRuntime>,
-    limits: Limits,
-) -> Result<IrohLink, LinkError> {
-    tokio::time::timeout(limits.connect, async {
-        let connection = endpoint.connect(address, ALPN).await.map_err(io_error)?;
-        let (mut send, receive) = connection.open_bi().await.map_err(io_error)?;
-        send.write_all(&STREAM_MARKER).await.map_err(io_error)?;
-        Ok(IrohLink::new(
-            link_runtime,
-            endpoint.clone(),
-            connection,
-            send,
-            receive,
-        ))
-    })
-    .await
-    .map_err(|_| LinkError::Io("The Vellum host did not answer.".into()))?
+/// Where a guest on `network` dials the host named by `invite`.
+pub(crate) fn host_address(invite: &Invite, network: &Network) -> Result<EndpointAddr, LinkError> {
+    let key = EndpointId::from_bytes(&invite.key)
+        .map_err(|_| LinkError::Refused("This invite's key is invalid.".into()))?;
+    let address = EndpointAddr::new(key);
+    if let Network::Loopback(port) = network {
+        return Ok(address.with_ip_addr(SocketAddr::from((Ipv4Addr::LOCALHOST, *port))));
+    }
+    let relays = relay_urls(network)?;
+    let relay = relays.get(usize::from(invite.relay)).ok_or_else(|| {
+        LinkError::Refused("This invite names a relay this version of Vellum doesn't know.".into())
+    })?;
+    Ok(address.with_relay_url(relay.clone()))
 }
 
-/// Dial the peer whose public key is `key` to probe for an open lobby, within `limits`.
-///
-/// On any network with relays, tries `preferred_relay` first if it
-/// names a relay in the network's list, then falls back across the remaining relays in parallel
-/// and returns the first connection that succeeds along with its working relay index. On
-/// [`Network::Loopback`], dials that loopback port directly and returns relay index `0`.
+/// Dial `address` on `endpoint`, open the bidirectional stream and write its marker.
+pub(crate) async fn dial(endpoint: &Endpoint, address: EndpointAddr) -> Result<Opened, LinkError> {
+    let connection = endpoint
+        .connect(address, ALPN)
+        .await
+        .map_err(|error| connect_error(&error))?;
+    let (mut send, receive) = connection.open_bi().await.map_err(io_error)?;
+    send.write_all(&STREAM_MARKER).await.map_err(io_error)?;
+    Ok(Opened {
+        connection,
+        send,
+        receive,
+    })
+}
+
+/// A peer whose app is running and has no room open refuses the connection.
+fn connect_error(error: &ConnectError) -> LinkError {
+    match error {
+        ConnectError::Connecting {
+            source:
+                ConnectingError::ConnectionError {
+                    source: ConnectionError::ConnectionClosed(close),
+                    ..
+                },
+            ..
+        } if close.error_code == TransportErrorCode::CONNECTION_REFUSED => {
+            LinkError::Refused("The Vellum host has no room open.".into())
+        }
+        _ => io_error(error),
+    }
+}
+
+/// [`Endpoints::probe`] from an endpoint on `network` that nothing else shares.
 pub fn probe_peer(
     identity: Identity,
     key: [u8; 32],
@@ -161,69 +138,17 @@ pub fn probe_peer(
     network: Network,
     limits: Limits,
 ) -> Result<(IrohLink, u8), LinkError> {
-    let endpoint_id = EndpointId::from_bytes(&key)
-        .map_err(|_| LinkError::Refused("This peer's key is invalid.".into()))?;
-    if matches!(network, Network::Loopback(_)) {
-        let invite = Invite { relay: 0, key };
-        let link = IrohLink::connect_on(identity, &invite, network, limits)?;
-        return Ok((link, 0));
-    }
-    let relays = relay_urls(&network)?;
-    if relays.is_empty() {
-        return Err(LinkError::Refused("No relays are configured.".into()));
-    }
-    let runtime = OwnedRuntime::acquire()?;
-    let link_runtime = Arc::clone(&runtime);
-    wait_within(&runtime, limits, async move {
-        let endpoint = bind(identity, &network, &relays, 0).await?;
-        let preferred = preferred_relay.filter(|&r| usize::from(r) < relays.len());
-        let mut last_error = None;
-        if let Some(relay_idx) = preferred {
-            let address = EndpointAddr::new(endpoint_id)
-                .with_relay_url(relays[usize::from(relay_idx)].clone());
-            match dial_addr(&endpoint, address, Arc::clone(&link_runtime), limits).await {
-                Ok(link) => return Ok((link, relay_idx)),
-                Err(error) => last_error = Some(error),
-            }
-        }
-        let mut tasks = tokio::task::JoinSet::new();
-        for (index, relay_url) in relays.into_iter().enumerate() {
-            let Ok(relay_idx) = u8::try_from(index) else {
-                continue;
-            };
-            if Some(relay_idx) == preferred {
-                continue;
-            }
-            let endpoint = endpoint.clone();
-            let link_runtime = Arc::clone(&link_runtime);
-            let address = EndpointAddr::new(endpoint_id).with_relay_url(relay_url);
-            tasks.spawn(async move {
-                let link = dial_addr(&endpoint, address, link_runtime, limits).await?;
-                Ok::<_, LinkError>((link, relay_idx))
-            });
-        }
-        while let Some(joined) = tasks.join_next().await {
-            match joined {
-                Ok(Ok(result)) => {
-                    tasks.abort_all();
-                    return Ok(result);
-                }
-                Ok(Err(error)) => last_error = Some(error),
-                Err(_) => {}
-            }
-        }
-        Err(last_error.unwrap_or_else(|| LinkError::Io("The Vellum host did not answer.".into())))
-    })
+    Endpoints::new(network).probe(identity, key, preferred_relay, limits)
 }
 
-/// A guest's connection and stream, accepted by the host, after the stream marker.
-pub(crate) struct Accepted {
-    connection: Connection,
+/// A connection and its one stream, after the stream marker.
+pub(crate) struct Opened {
+    pub(crate) connection: Connection,
     send: SendStream,
     receive: RecvStream,
 }
 
-impl Accepted {
+impl Opened {
     /// Read the stream marker, which makes the guest's `open_bi` visible to this side.
     pub(crate) async fn read_marker(
         connection: Connection,
@@ -247,17 +172,17 @@ impl Accepted {
 
 impl Drop for IrohLink {
     fn drop(&mut self) {
-        self.shared.close(&self.runtime);
+        self.shared.close();
     }
 }
 
 impl Link for IrohLink {
     fn send(&mut self, frame: &[u8]) -> Result<(), LinkError> {
-        self.shared.send(&self.runtime, frame)
+        self.shared.send(frame)
     }
 
     fn receive(&mut self) -> Result<Vec<u8>, LinkError> {
-        let result = wait(&self.runtime, async {
+        let result = wait(self.shared.runtime(), async {
             let mut closed = self.shared.closed.subscribe();
             tokio::select! {
                 biased;
@@ -292,15 +217,18 @@ impl Link for IrohLink {
     fn try_clone_sender(&self) -> Result<Box<dyn LinkSender>, LinkError> {
         Ok(Box::new(Sender {
             shared: Arc::clone(&self.shared),
-            runtime: Arc::clone(&self.runtime),
         }))
     }
 }
 
 impl Shared {
-    fn send(self: &Arc<Self>, runtime: &OwnedRuntime, frame: &[u8]) -> Result<(), LinkError> {
+    fn runtime(&self) -> &OwnedRuntime {
+        &self.node.runtime
+    }
+
+    fn send(&self, frame: &[u8]) -> Result<(), LinkError> {
         let header = frame_length(frame.len())?.to_be_bytes();
-        let result = wait(runtime, async {
+        let result = wait(self.runtime(), async {
             let mut closed = self.closed.subscribe();
             tokio::select! {
                 biased;
@@ -329,10 +257,10 @@ impl Shared {
         }
     }
 
-    fn close(self: &Arc<Self>, runtime: &OwnedRuntime) {
+    fn close(self: &Arc<Self>) {
         if self.mark_closed() {
             let shared = Arc::clone(self);
-            runtime.runtime().spawn(async move {
+            self.runtime().runtime().spawn(async move {
                 // Close with a stream FIN so queued frames, including the last
                 // message, can reach the peer before the connection closes.
                 let mut send = shared.send.lock().await;
@@ -340,6 +268,13 @@ impl Shared {
                 drop(send);
                 let _ = tokio::time::timeout(DRAIN_TIMEOUT, shared.connection.closed()).await;
                 shared.connection.close(0u8.into(), b"");
+                // Dropping the last handle to the node closes the endpoint and waits for the
+                // runtime to stop, which this task's thread belongs to.
+                if let Some(shared) = Arc::into_inner(shared) {
+                    let _ = std::thread::Builder::new()
+                        .name("iroh-close".into())
+                        .spawn(move || drop(shared));
+                }
             });
         }
     }
@@ -347,11 +282,11 @@ impl Shared {
 
 impl LinkSender for Sender {
     fn send(&mut self, frame: &[u8]) -> Result<(), LinkError> {
-        self.shared.send(&self.runtime, frame)
+        self.shared.send(frame)
     }
 
     fn close(&self) -> Result<(), LinkError> {
-        self.shared.close(&self.runtime);
+        self.shared.close();
         Ok(())
     }
 }

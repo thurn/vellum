@@ -108,7 +108,7 @@ fn images(port: u16) {
 
 /// A guest dialing an invite whose relay, the only one listed, is the closed port. The endpoint is
 /// bound to loopback, so nothing leaves the machine; with no relay to reach the host through, the
-/// guest gives up when its connect limit runs out.
+/// guest gives up when its connect limit runs out and reports that it reached no relay.
 fn multiplayer(port: u16) {
     let dir = tempfile::tempdir().unwrap();
     let guest = Identity::open(dir.path().join("guest.key")).unwrap();
@@ -120,20 +120,23 @@ fn multiplayer(port: u16) {
     let network = Network::LoopbackRelays(vec![format!("http://127.0.0.1:{port}")]);
     let answer = IrohLink::connect_on(guest, &invite, network, TEST_LIMITS).map(|_| ());
     assert!(
-        matches!(answer, Err(LinkError::Io(_))),
+        matches!(answer, Err(LinkError::NoRelay)),
         "multiplayer: {answer:?}"
     );
 }
 
 /// A lobby probe with no remembered relay tries the configured loopback relay and reports that
-/// it could not reach the peer.
+/// it reached no relay.
 fn probe(port: u16) {
     let dir = tempfile::tempdir().unwrap();
     let guest = Identity::open(dir.path().join("guest.key")).unwrap();
     let peer = Identity::open(dir.path().join("peer.key")).unwrap();
     let network = Network::LoopbackRelays(vec![format!("http://127.0.0.1:{port}")]);
     let answer = probe_peer(guest, peer.public_key(), None, network, TEST_LIMITS).map(|_| ());
-    assert!(matches!(answer, Err(LinkError::Io(_))), "probe: {answer:?}");
+    assert!(
+        matches!(answer, Err(LinkError::NoRelay)),
+        "probe: {answer:?}"
+    );
 }
 
 /// The updater's manifest request to the closed port.
