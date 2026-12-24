@@ -180,6 +180,7 @@ impl Amount {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ManaSpentOnEntrants
             | Amount::Divided {
                 total: crate::effect::DividedTotal::Fixed(_) | crate::effect::DividedTotal::X,
                 ..

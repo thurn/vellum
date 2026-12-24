@@ -46,7 +46,9 @@ pub(crate) use counters::{Counters, Entering, counters, entering_counters, playe
 pub(crate) use damage::{Damage, Prevented, damage, puts_counters, redirects};
 mod umbra_armor;
 pub(crate) use destruction::destruction;
-pub(crate) use tokens::{AddedTokens, Tokens, copies_instead, only_multiplied, tokens};
+pub(crate) use tokens::{
+    AddedTokens, Tokens, copies_instead, only_multiplied, tokens, tokens_of_kinds,
+};
 pub(crate) use umbra_armor::{destroyed_for_damage, named, unresolved_destruction};
 
 mod discarded;

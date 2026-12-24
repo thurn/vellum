@@ -178,6 +178,7 @@ impl Ctx {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::ColorsSpent
+            | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)) => {
                 // "Draw cards equal to its power", "mills cards equal to ...'s toughness",
                 // but "draw a number of cards equal to the number of ...".

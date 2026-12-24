@@ -52,6 +52,7 @@ mod eldrazi_aggro;
 mod elsewhere;
 mod elves;
 pub mod emblems;
+mod entered_together;
 pub mod entering_ways;
 pub mod equip_costs;
 pub mod exempted;
@@ -222,6 +223,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     gift_targets::BY_CARD,
     given_rules::BY_CARD,
     granted_storm::BY_CARD,
+    entered_together::BY_CARD,
     entering_ways::BY_CARD,
     interactions::BY_CARD,
     kept_and_restricted::BY_CARD,

@@ -449,6 +449,12 @@ impl Ctx {
         if let Some(said) = self.compare_this_way(left, comparison, right) {
             return said;
         }
+        // "If none of them were cast or no mana was spent to cast them".
+        if let (Amount::ManaSpentOnEntrants, Comparison::Equal, Amount::Fixed(0)) =
+            (left, comparison, right)
+        {
+            return "none of them were cast or no mana was spent to cast them".to_owned();
+        }
         // Unravel's "if the amount of mana spent to cast that spell was less than its mana
         // value".
         if let (Amount::ManaSpent(spent), Comparison::LessThan, Amount::ManaValue(value)) =
@@ -731,7 +737,8 @@ impl Ctx {
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
-            | Amount::ColorsSpent => None,
+            | Amount::ColorsSpent
+            | Amount::ManaSpentOnEntrants => None,
         }
     }
 }

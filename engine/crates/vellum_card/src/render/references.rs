@@ -339,7 +339,10 @@ impl Ctx {
             Objects::Target(n) => self.target_is_plural(n),
             Objects::Those => self.plural,
             Objects::Carried
-                if self.carried_exiled || self.carried_milled || self.carries_attackers() =>
+                if self.carried_exiled
+                    || self.carried_milled
+                    || self.carries_attackers()
+                    || self.carries_entrants() =>
             {
                 true
             }
@@ -471,6 +474,7 @@ impl Ctx {
             }
             Amount::TimesKicked => "the number of times it was kicked".to_owned(),
             Amount::ColorsSpent => "the number of colors of mana spent to cast this spell".into(),
+            Amount::ManaSpentOnEntrants => "the amount of mana spent to cast them".into(),
             Amount::ManaSpent(objects) => {
                 format!("the amount of mana spent to cast {}", self.objects(objects))
             }

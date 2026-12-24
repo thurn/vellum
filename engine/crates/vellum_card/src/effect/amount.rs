@@ -199,6 +199,15 @@ pub enum Amount {
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     ManaSpent(Objects),
+    /// The mana spent to cast the permanents a "one or more permanents enter" trigger is about,
+    /// all of them together, as Satoru, the Infiltrator's "if none of them were cast or no mana
+    /// was spent to cast them" asks: that is 0 when no mana was spent on any of them. One put onto
+    /// the battlefield without being cast adds nothing, and neither does a token. It is counted as
+    /// the ability triggers and kept with it, so the answer is the same as it resolves (see
+    /// [CR 603.4]), whatever has left since: "it checks the stated condition again as it resolves."
+    ///
+    /// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
+    ManaSpentOnEntrants,
     /// The nonnegative value of `of` divided by `by`, rounded down.
     DividedBy { of: &'static Amount, by: u8 },
     /// "For each time its replicate cost was paid", replicate's copy count ([CR 702.56a]):
@@ -414,6 +423,7 @@ impl Amount {
             | Amount::SpellsCastBefore
             | Amount::ModesChosen
             | Amount::ColorsSpent
+            | Amount::ManaSpentOnEntrants
             | Amount::Divided { .. }
             | Amount::ExcessDamage(_)
             | Amount::PlayersAttacked => true,
@@ -481,6 +491,7 @@ impl Amount {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ManaSpentOnEntrants
             | Amount::Divided { .. }
             | Amount::PlayersAttacked => false,
             Amount::Count(objects)

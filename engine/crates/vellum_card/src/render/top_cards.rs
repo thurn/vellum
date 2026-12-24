@@ -169,6 +169,7 @@ impl Ctx {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)) => format!("{} cards", self.amount(other)),
         };
         let whose = self.possessive(player);

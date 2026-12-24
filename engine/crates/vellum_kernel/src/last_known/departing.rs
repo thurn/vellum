@@ -1,0 +1,190 @@
+//! The recorders of what an object about to leave its zone or phase out was, for whatever may
+//! still ask it afterward.
+//!
+//! Implements: none. Stores snapshots requested by the rules.
+
+use vellum_card::{Keywords, Zone};
+
+use crate::fixed::Full;
+use crate::layout::{Layout, Queue};
+use crate::state::State;
+use crate::table::{Capability, GameTable};
+use crate::trackers::Tracker;
+
+/// The capabilities under which a departing object's last known information may be needed
+/// ([`State::record_departing_sources`]).
+const DEPARTING_SOURCES: [Capability; 8] = [
+    Capability::ReadsFormerAttachments,
+    Capability::ReadsPaid,
+    Capability::Lifelink,
+    Capability::Deathtouch,
+    Capability::DamageKeywords,
+    Capability::Hexproof,
+    Capability::EnteredThisTurn,
+    Capability::CarriesEntrants,
+];
+
+impl<L: Layout> State<L> {
+    /// Records what the objects in `slots`, about to move, may still be asked once they have:
+    /// the damage abilities and controller of a source ([`State::record_damage_source`])
+    /// and an ability source's colors for hexproof from them
+    /// ([`State::record_target_source`]) in a game with hexproof, what a card a cost chose
+    /// was ([`State::record_paid_card`]), all of a permanent that a "one or more permanents enter"
+    /// ability carries, and, in a game that asks, all of a permanent that
+    /// entered this turn, which its tracker forgets as it leaves. A game with none of them
+    /// pays one test.
+    #[inline]
+    pub fn record_departing_sources(
+        &mut self,
+        t: &GameTable,
+        slots: impl Iterator<Item = L::Slot>,
+    ) -> Result<(), Full> {
+        if !t.can_any(DEPARTING_SOURCES) {
+            return Ok(());
+        }
+        self.record_each_departing_source(t, slots)
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn record_each_departing_source(
+        &mut self,
+        t: &GameTable,
+        slots: impl Iterator<Item = L::Slot>,
+    ) -> Result<(), Full> {
+        for slot in slots {
+            if t.can(Capability::ReadsFormerAttachments) {
+                self.record_attachments(slot)?;
+            }
+            if t.can_any([
+                Capability::Deathtouch,
+                Capability::Lifelink,
+                Capability::DamageKeywords,
+            ]) {
+                self.record_damage_source(t, slot)?;
+            }
+            if t.can(Capability::ReadsPaid) {
+                self.record_paid_card(t, slot)?;
+            }
+            if t.can(Capability::Hexproof) {
+                self.record_target_source(t, slot)?;
+            }
+            if t.can(Capability::CarriesEntrants) {
+                self.record_carried_entrant(slot)?;
+            }
+            // See CR 608.2h: "If the effect requires information from a specific object,
+            // including the source of the ability itself, the effect uses the current
+            // information of that object if it's in the public zone it was expected to be
+            // in; if it's no longer in that zone, or if the effect has moved it from a public
+            // zone to a hidden zone, the effect uses the object's last known information."
+            if self.tracked(Tracker::EnteredThisTurn, slot)
+                && let Some(permanent) = self.permanent_at(slot)
+            {
+                self.record_last_known(permanent)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Has each permanent attached to the permanent in `slot`, about to leave, remember it
+    /// ([`State::remember_host`]), for the abilities that ask what was attached to it (see
+    /// [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)).
+    #[cold]
+    #[inline(never)]
+    fn record_attachments(&mut self, slot: L::Slot) -> Result<(), Full> {
+        if self.permanent_at(slot).is_none() {
+            return Ok(());
+        }
+        let host = self.object_ref(slot);
+        for i in 0..self.battlefield.len() {
+            let other = self.battlefield.as_slice()[i];
+            if self.object(other).attached_to() == Some(slot) {
+                self.remember_host(other, host)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Saves the keywords and controller before a damage source moves or phases out.
+    /// Deathtouch, lifelink, wither and infect use the source's last known information
+    /// (see CR 702.2e, see CR 702.15c, see CR 702.80b, see CR 702.90d).
+    #[cold]
+    #[inline(never)]
+    pub fn record_damage_source(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
+        let o = self.object(slot);
+        // A card in a shared library or graveyard has no player to receive the life.
+        if o.zone() == Zone::Nowhere || o.is_phased_out() || o.owner().is_none() {
+            return Ok(());
+        }
+        let keywords = self.keywords(t, slot);
+        if !keywords.intersects(
+            Keywords::DEATHTOUCH
+                .union(Keywords::LIFELINK)
+                .union(Keywords::DAMAGE_AS_COUNTERS),
+        ) {
+            return Ok(());
+        }
+        self.record_source(t, slot, keywords)
+    }
+
+    /// Remembers a departing source of an ability whose targets may have hexproof from
+    /// its colors. The source may be named by a trigger waiting for its targets, as well
+    /// as an ability already on the stack (see CR 608.2b).
+    #[cold]
+    #[inline(never)]
+    pub fn record_target_source(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
+        let source = Some(self.object_ref(slot));
+        if self
+            .stack()
+            .iter()
+            .any(|entry| entry.source() == source && !entry.targets.is_empty())
+            || self
+                .triggers()
+                .iter()
+                .any(|pending| pending.of.source == source)
+            || self
+                .delayed()
+                .iter()
+                .any(|delayed| delayed.of.source == source)
+        {
+            self.record_source(t, slot, self.keywords(t, slot))?;
+        }
+        Ok(())
+    }
+
+    /// Remembers a departing card, in exile say, that a spell's cost chose, for the spell to read
+    /// as it resolves (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the
+    /// object's last known information." A permanent's row is written as it leaves the battlefield
+    /// (`vellum_rules`' `look_back`).
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    fn record_paid_card(&mut self, t: &GameTable, slot: L::Slot) -> Result<(), Full> {
+        let card = Some(self.object_ref(slot));
+        if self.permanent_at(slot).is_none()
+            && self.stack().iter().any(|entry| entry.paid() == card)
+        {
+            self.record_source(t, slot, self.keywords(t, slot))?;
+        }
+        Ok(())
+    }
+
+    /// Keeps what the permanent in `slot`, about to leave or phase out, was, if a "one or more
+    /// permanents enter" ability waiting or on the stack carries it as one of those that entered
+    /// ([`State::carry_entrants`]). "Create a token that's a copy of it" still copies a token
+    /// that has left (see [CR 608.2h]): "the effect uses the object's last known information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    fn record_carried_entrant(&mut self, slot: L::Slot) -> Result<(), Full> {
+        match self.permanent_at(slot) {
+            Some(permanent) if self.carries_entrant(permanent.into()) => {
+                self.note_entrant_leaving(permanent.into());
+                self.record_last_known(permanent)
+            }
+            _ => Ok(()),
+        }
+    }
+}
