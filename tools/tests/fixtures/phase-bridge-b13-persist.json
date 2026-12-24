@@ -1,0 +1,841 @@
+{
+ "Alseid of Life's Bounty": {
+  "name": "Alseid of Life's Bounty",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment",
+    "Creature"
+   ],
+   "subtypes": [
+    "Nymph"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Lifelink\n{1}, Sacrifice this creature: Target creature or enchantment you control gains protection from the color of your choice until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Lifelink"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Choose",
+     "choice_type": "Color",
+     "persist": true
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GenericEffect",
+      "static_abilities": [
+       {
+        "mode": "Continuous",
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "modifications": [
+         {
+          "type": "AddKeyword",
+          "keyword": {
+           "Protection": "ChosenColor"
+          }
+         }
+        ],
+        "condition": null,
+        "affected_zone": null,
+        "effect_zone": null,
+        "active_zones": [],
+        "characteristic_defining": false,
+        "description": "gain protection from the color of your choice"
+       }
+      ],
+      "duration": "UntilEndOfTurn",
+      "target": {
+       "type": "Or",
+       "filters": [
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "You",
+         "properties": []
+        },
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Enchantment"
+         ],
+         "controller": "You",
+         "properties": []
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "{1}, Sacrifice ~: Target creature or enchantment you control gains protection from the color of your choice until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "d371031e-78be-4964-b521-b1eaa22a5480",
+  "metadata": {
+   "source_printing_ids": [
+    "0ad40aed-f247-41b3-8198-6367fdeee953",
+    "12d48761-027a-4f12-bcf6-8ff78523d7cc",
+    "36c8c075-9597-412e-9fc4-9d73b4405d12"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "J22",
+   "PLST",
+   "THB"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Distant Melody": {
+  "name": "Distant Melody",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Choose a creature type. Draw a card for each permanent you control of that type.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Choose",
+     "choice_type": "CreatureType",
+     "persist": true
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Permanent"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "IsChosenCreatureType"
+          }
+         ]
+        }
+       }
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Choose a creature type. Draw a card for each permanent you control of that type.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "ac6c5852-71c7-4f19-8c87-ccb345052862",
+  "metadata": {
+   "source_printing_ids": [
+    "09c5c40e-b3d0-4490-8455-b370ec35de79",
+    "0bf6f926-8dde-45ce-8aa6-966fbcf79a7f",
+    "22f71933-5c7b-4e7c-b508-942f04657799",
+    "46a65855-9d03-4b74-8339-b35481eb4a68",
+    "5a28e4f9-3b68-40bb-bf77-850b08c6b096",
+    "5c293461-ca8d-4be3-a8ec-4f76e8b6aff5",
+    "5f7f84a2-bfc9-4f29-85e8-089dcd97fdc4",
+    "67d69ddd-fbee-415b-90bc-dfe0ba9fc5d1",
+    "68b9d8c4-877e-4666-ab3f-12176b423757",
+    "7a0edb6c-f397-401e-a0b0-6dee77d243a8",
+    "bba22321-526e-4587-903b-a60cda2093fa",
+    "c73c83b5-3a91-4495-b6fb-20cdc6edd07b",
+    "d60a91dc-c245-4f97-a345-2150c52dac64",
+    "e64a8e02-9b2b-4f0b-a500-fe7fd947e608",
+    "f1d7e8c9-0936-47eb-8996-309e7a7edcad"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CMM",
+   "ECC",
+   "H09",
+   "HA1",
+   "LCC",
+   "MIC",
+   "MOC",
+   "MOR",
+   "PLST",
+   "SCD",
+   "SLD",
+   "VOC",
+   "WOC",
+   "ZNC"
+  ],
+  "rulings": [
+   {
+    "date": "2008-04-01",
+    "text": "Note that this spell counts the number of permanents you control of the chosen type, not just the number of creatures you control. It will also take your kindred permanents of the chosen type into account."
+   }
+  ],
+  "rarities": [
+   "common",
+   "rare"
+  ]
+ },
+ "Kindred Judgment": {
+  "name": "Kindred Judgment",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Choose a creature type. Destroy all creatures that aren't of the chosen type.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Choose",
+     "choice_type": "CreatureType",
+     "persist": true
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DestroyAll",
+      "target": {
+       "type": "And",
+       "filters": [
+        {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": null,
+         "properties": []
+        },
+        {
+         "type": "Not",
+         "filter": {
+          "type": "Typed",
+          "type_filters": [],
+          "controller": null,
+          "properties": [
+           {
+            "type": "IsChosenCreatureType"
+           }
+          ]
+         }
+        }
+       ]
+      },
+      "cant_regenerate": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Choose a creature type. Destroy all creatures that aren't of the chosen type.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "b5dce42a-a769-4d7d-b29e-8722f79d4092",
+  "metadata": {
+   "source_printing_ids": [
+    "6f9f814b-8249-4e48-a05e-4c84060fe6fb",
+    "8cbcd273-a7eb-40b1-a7b6-7aafcb15c141",
+    "e24ab744-0033-4793-b379-ae6b51114d17"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "FRA",
+   "PFRA"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Demonic Consultation": {
+  "name": "Demonic Consultation",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Choose a card name. Exile the top six cards of your library, then reveal cards from the top of your library until you reveal a card with the chosen name. Put that card into your hand and exile all other cards revealed this way.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Choose",
+     "choice_type": "CardName",
+     "persist": true
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ExileTop",
+      "player": {
+       "type": "Controller"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 6
+      },
+      "position": {
+       "type": "Top"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "RevealUntil",
+       "player": {
+        "type": "Controller"
+       },
+       "filter": {
+        "type": "HasChosenName"
+       },
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "kept_destination": "Hand",
+       "rest_destination": "Exile"
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Choose a card name. Exile the top six cards of your library, then reveal cards from the top of your library until you reveal a card with the chosen name. Put that card into your hand and exile all other cards revealed this way.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "9a1412db-45ad-46ea-8f12-a85d203113d8",
+  "metadata": {
+   "source_printing_ids": [
+    "8dd7eac8-d6df-48b2-8e64-bdf198c53264",
+    "91bdfd40-dbc7-42a8-a122-5834193b8f5e"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "banned",
+   "oathbreaker": "legal",
+   "premodern": "banned",
+   "vintage": "restricted"
+  },
+  "printings": [
+   "ICE",
+   "MB2",
+   "ME2",
+   "SLC",
+   "SLD"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "There is no way to make this card affect your opponent. It affects \"you\", and \"you\" means the controller of the spell. It has no targets."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "You must name a card that actually exists in the game of Magic."
+   },
+   {
+    "date": "2008-10-01",
+    "text": "If you don't reveal the named card (perhaps because it was in the top six cards of your library), you'll end up exiling your entire library. You don't lose the game at that point, but will lose the next time you're instructed to draw a card."
+   },
+   {
+    "date": "2008-10-01",
+    "text": "You don't name a card until Demonic Consultation resolves."
+   }
+  ],
+  "rarities": [
+   "uncommon",
+   "rare"
+  ],
+  "bracket_signals": {
+   "game_changer": false,
+   "mass_land_denial": false,
+   "extra_turn": false,
+   "efficient_tutor": true
+  }
+ },
+ "Extinction Event": {
+  "name": "Extinction Event",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Choose odd or even. Exile each creature with mana value of the chosen quality. (Zero is even.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Choose",
+     "choice_type": "OddOrEven",
+     "persist": false
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZoneAll",
+      "origin": null,
+      "destination": "Exile",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "ManaValueParity",
+         "parity": {
+          "type": "LastNamedChoice"
+         }
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Choose odd or even. Exile each creature with mana value of the chosen quality.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "0a11a3a8-ee5f-4caf-bf84-c8248e07c825",
+  "metadata": {
+   "source_printing_ids": [
+    "3cb788cd-a6ab-44a9-adcf-13bdfc3be2e8",
+    "8725a869-462b-4381-880a-b4bcc63a655b",
+    "b11f0049-41c7-4e9a-bd0c-19cae1ed9e78"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "IKO",
+   "MAR",
+   "PIKO",
+   "PLST",
+   "PRM"
+  ],
+  "rulings": [
+   {
+    "date": "2020-04-17",
+    "text": "If a creature on the battlefield has {X} in its mana cost, X is considered to be 0."
+   },
+   {
+    "date": "2020-04-17",
+    "text": "The mana value of a token that isn't a copy of another object is 0. A token that is a copy of another object has the same mana cost as that object."
+   },
+   {
+    "date": "2020-04-17",
+    "text": "You choose odd or even while Extinction Event is resolving. Players can't take any actions between the time you make that choice and the time some creatures go extinct."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Abundant Harvest": {
+  "name": "Abundant Harvest",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Choose land or nonland. Reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your hand and the rest on the bottom of your library in a random order.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Choose",
+     "choice_type": {
+      "CardPredicate": {
+       "options": [
+        "Land",
+        "Nonland"
+       ]
+      }
+     },
+     "persist": false
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "RevealUntil",
+      "player": {
+       "type": "Controller"
+      },
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "MatchesLastChosenCardPredicate"
+        }
+       ]
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "kept_destination": "Hand",
+      "rest_destination": "Library",
+      "rest_order": "random"
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Choose land or nonland. Reveal cards from the top of your library until you reveal a card of the chosen kind. Put that card into your hand and the rest on the bottom of your library in a random order.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "34841228-31ac-48ac-b6d6-486b5e1e07dd",
+  "metadata": {
+   "source_printing_ids": [
+    "516e137a-d9d9-4ba7-89fb-e680ddb2c2d1",
+    "5ad86b17-3fed-418a-938c-c49adb409531",
+    "ae42f372-2a17-4905-99d1-3371ca0ed6ae"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CMM",
+   "MH2",
+   "STA"
+  ],
+  "rarities": [
+   "common"
+  ]
+ }
+}
