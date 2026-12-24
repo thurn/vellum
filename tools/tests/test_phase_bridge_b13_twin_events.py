@@ -8,9 +8,7 @@ from typing import cast
 
 from vellum_tools import draft
 
-FIXTURE: Path = (
-    Path(__file__).parent / "fixtures" / "phase-bridge-b13-twin-events.json"
-)
+FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b13-twin-events.json"
 CARDS: dict[str, dict[str, draft.Json]] = json.loads(FIXTURE.read_text())
 
 
@@ -65,9 +63,7 @@ def test_a_spell_or_ability_of_an_opponent_is_an_event_too() -> None:
 def test_events_the_card_does_not_name_are_not_joined() -> None:
     # The card says "or is put into exile", and Phase's trigger says "or dies".
     result = drafted("Goblin Marshal", "enters or dies", "enters or is put into exile")
-    assert [clause.reason for clause in result.unresolved] == [
-        "No translated ability"
-    ]
+    assert [clause.reason for clause in result.unresolved] == ["No translated ability"]
 
 
 def test_an_event_with_its_own_condition_is_refused() -> None:
