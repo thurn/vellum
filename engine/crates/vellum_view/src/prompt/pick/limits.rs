@@ -21,7 +21,9 @@ pub(super) enum Limit {
     /// Each card's owner or each permanent's controller, and whether the picks must all have
     /// one ("from a single graveyard") or each another ("for each opponent").
     Seats(Vec<(ObjectId, Seat)>, bool),
-    Pair(Vec<(ObjectId, [bool; 2])>),
+    /// Which of the kinds a search names each card is, a bit for each: every card picked
+    /// takes a kind of its own.
+    Kinds(Vec<(ObjectId, u8)>),
     /// How many counters of the kind a cost removes each permanent has: how often it may be
     /// picked, one counter each time.
     Counters(Vec<(Subject, usize)>),
@@ -68,14 +70,14 @@ impl Limit {
                 let Some(entry) = table.s.stack().last() else {
                     return Self::None;
                 };
-                let Some(Filter::AnyOf([a, b])) = d
+                let Some(Filter::AnyOf(kinds)) = d
                     .filter
                     .and_then(|ix| entry.ability_in(table.t)?.filter_at(ix))
                 else {
                     return Self::None;
                 };
                 let words = s.entry_words(entry);
-                Self::Pair(
+                Self::Kinds(
                     cards
                         .map(|(id, slot)| {
                             let matches = |kind: &Filter| {
@@ -88,7 +90,10 @@ impl Limit {
                                     entry.x.into(),
                                 )
                             };
-                            (id, [matches(a), matches(b)])
+                            let mask = (kinds.iter().enumerate())
+                                .filter(|&(_, kind)| matches(kind))
+                                .fold(0_u8, |mask, (i, _)| mask | (1 << i));
+                            (id, mask)
                         })
                         .collect(),
                 )
@@ -101,7 +106,7 @@ impl Limit {
     pub(super) fn picks(&self, eligible: &[Subject]) -> usize {
         match self {
             Self::Counters(has) => has.iter().map(|&(_, n)| n).sum(),
-            Self::None | Self::Power(..) | Self::Names(_) | Self::Seats(..) | Self::Pair(_) => {
+            Self::None | Self::Power(..) | Self::Names(_) | Self::Seats(..) | Self::Kinds(_) => {
                 eligible.len()
             }
         }
@@ -185,7 +190,7 @@ impl Limit {
         } else {
             &[]
         };
-        let pairs = if let Self::Pair(list) = self {
+        let kinds = if let Self::Kinds(list) = self {
             list.as_slice()
         } else {
             &[]
@@ -215,13 +220,31 @@ impl Limit {
                     }))
                 .then_some(id)
             })
-            .chain(pairs.iter().filter_map(move |&(id, [a, b])| {
-                (!picked.contains(&card(id))
-                    && pairs.iter().any(|&(other, [c, d])| {
-                        picked.contains(&card(other)) && !(a && d || b && c)
-                    }))
-                .then_some(id)
+            .chain(kinds.iter().filter_map(move |&(id, mask)| {
+                if picked.contains(&card(id)) {
+                    return None;
+                }
+                let mut masks: Vec<u8> = (kinds.iter())
+                    .filter(|&&(other, _)| picked.contains(&card(other)))
+                    .map(|&(_, mask)| mask)
+                    .collect();
+                if masks.is_empty() {
+                    return None;
+                }
+                masks.push(mask);
+                (!each_takes_a_kind(&masks, 0)).then_some(id)
             }))
             .chain(seats.iter().filter_map(taken))
     }
+}
+
+/// Whether every card of `masks` can take a different kind among those its mask has, of the
+/// kinds not in `taken`.
+fn each_takes_a_kind(masks: &[u8], taken: u8) -> bool {
+    let Some((&mask, rest)) = masks.split_first() else {
+        return true;
+    };
+    (0..8)
+        .map(|i| 1_u8 << i)
+        .any(|kind| mask & !taken & kind != 0 && each_takes_a_kind(rest, taken | kind))
 }

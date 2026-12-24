@@ -12,7 +12,7 @@ use crate::decision::Opt;
 use crate::filter::{Evaluate, Filter};
 use crate::fixed::Full;
 use crate::game::Game;
-use crate::ids::Seat;
+use crate::ids::{Seat, SlotId};
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
@@ -175,31 +175,33 @@ fn search_one_at_a_time<L: Layout>(
             return Ok(Bitboard::EMPTY);
         };
         let first = Bitboard::single(slot);
-        // CR 701.23a: "find a card that matches the given description."
-        // An overlapping card can satisfy either kind, leaving the other one open.
+        // CR 701.23a: "find a card that matches the given description." A card that matches
+        // two of them fills either place, so the next may be any card that leaves every card
+        // picked a place of its own.
         if prompt.purpose == Purpose::SearchPair
-            && let Filter::AnyOf([a, b]) = filter
+            && let Filter::AnyOf(kinds) = filter
         {
-            let group =
-                |kind: Filter| kind.select_x(game.state, game.table, found, player, &words, x);
-            let (a, b) = (group(*a), group(*b));
-            let mut allowed = Bitboard::EMPTY;
-            if a.contains(slot) {
-                allowed |= b;
+            let groups: Vec<Bitboard<L::Slot>> = kinds
+                .iter()
+                .map(|kind| kind.select_x(game.state, game.table, found, player, &words, x))
+                .collect();
+            let mut chosen = first;
+            while (chosen.count() as usize) < groups.len() {
+                let left = (found & !chosen)
+                    .filter(|candidate| each_fills_a_place(&groups, chosen, candidate));
+                if left.is_empty() {
+                    break;
+                }
+                let remaining = u16::try_from(groups.len()).unwrap_or(u16::MAX)
+                    - u16::try_from(chosen.count()).unwrap_or(u16::MAX);
+                let Some(next) =
+                    choices::pick_or_end(game, resolution, player, left, prompt.most(remaining))?
+                else {
+                    break;
+                };
+                chosen.insert(next);
             }
-            if b.contains(slot) {
-                allowed |= a;
-            }
-            let rest = choices::pick_up_to(
-                game,
-                resolution,
-                player,
-                allowed & !first,
-                0,
-                1,
-                prompt.most(1),
-            )?;
-            return Ok(first | rest);
+            return Ok(chosen);
         }
         if prompt.purpose == Purpose::SearchDifferentNames {
             let mut chosen = first;
@@ -242,6 +244,26 @@ fn search_one_at_a_time<L: Layout>(
     }
 }
 
+/// Whether each card of `chosen` and `more` can fill a place of its own: a different one of
+/// `groups`, each the cards that pass one of the search's descriptions.
+fn each_fills_a_place<S: SlotId>(groups: &[Bitboard<S>], chosen: Bitboard<S>, more: S) -> bool {
+    fn place<S: SlotId>(groups: &[Bitboard<S>], cards: &[S], taken: u32) -> bool {
+        let Some((&card, rest)) = cards.split_first() else {
+            return true;
+        };
+        groups.iter().enumerate().any(|(i, group)| {
+            taken & (1 << i) == 0 && group.contains(card) && place(groups, rest, taken | (1 << i))
+        })
+    }
+    let mut cards = vec![more];
+    let mut rest = chosen;
+    while let Some(card) = rest.min(|slot| slot) {
+        rest.remove(card);
+        cards.push(card);
+    }
+    place(groups, &cards, 0)
+}
+
 /// [`Effect::Search`](vellum_card::Effect::Search): "[Player] searches their library for
 /// [count] [filter] cards" (CR 701.23a). [`Found`] says where they go and when the
 /// library is shuffled. The cards found are revealed where the effect says so
@@ -266,7 +288,7 @@ pub(crate) fn instruction<L: Layout>(
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
         let restriction = match found {
-            Found::RevealOneOfEachToHand => Purpose::SearchPair,
+            Found::RevealOneOfEachToHand | Found::OneOfEach(_) => Purpose::SearchPair,
             Found::DifferentNamesOpponentSplit { .. }
             | Found::DifferentNamesOntoBattlefieldTapped => Purpose::SearchDifferentNames,
             Found::OntoBattlefieldTappedWithoutShuffle
@@ -281,7 +303,8 @@ pub(crate) fn instruction<L: Layout>(
             | Found::RevealOnTopAfterShuffle
             | Found::Exile
             | Found::Split { .. }
-            | Found::ExileFaceDown => Purpose::Search,
+            | Found::ExileFaceDown
+            | Found::TappedWithCounters { .. } => Purpose::Search,
         };
         let cards = library_picks(
             game,
@@ -324,6 +347,10 @@ pub(crate) fn instruction<L: Layout>(
                 zones::put_onto_battlefield_tapped(game, player, cards)?;
             }
             Found::Split { first, rest } => split(game, resolution, player, cards, first, rest)?,
+            Found::TappedWithCounters { kind, count } => {
+                zones::put_onto_battlefield_counted(game, player, cards, kind, count)?;
+            }
+            Found::OneOfEach(to) => library::put_to(game, player, cards, to)?,
             Found::IntoGraveyard => {
                 zones::move_all_by(game, player, cards, Zone::Graveyard, Reason::Effect)?;
             }
@@ -491,6 +518,8 @@ pub(crate) fn zones_instruction<L: Layout>(
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::RevealOneOfEachToHand
+        | Found::OneOfEach(_)
+        | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
         Found::ToHand
         | Found::ItToHand
@@ -516,6 +545,8 @@ pub(crate) fn zones_instruction<L: Layout>(
         Found::DifferentNamesOpponentSplit { .. }
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::RevealOneOfEachToHand
+        | Found::OneOfEach(_)
+        | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
         Found::Exile => zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?,
         Found::ExileFaceDown => {

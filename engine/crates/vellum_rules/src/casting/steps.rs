@@ -361,6 +361,9 @@ pub(super) fn finish_announcing<L: Layout>(
     sink: &mut Sink<L>,
     c: Casting<L>,
 ) -> Result<(), Full> {
+    if t.can(Capability::DividesDamage) {
+        divide::keep(s, t)?;
+    }
     if !c.triggered() {
         let mut c = c;
         if c.kind == CastKind::Activation && t.can(Capability::AbilityCostReduction) {

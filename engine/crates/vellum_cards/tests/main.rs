@@ -6,6 +6,7 @@ mod agree;
 mod commander_decks;
 mod dump;
 mod exhaust;
+mod illegal_player;
 mod land_types;
 mod million_tokens;
 mod paid_targets;

@@ -6,7 +6,7 @@ use super::modifications::{about_that_player, one_keyword_each};
 use super::{Checked, Malformed, Scope, both};
 use crate::ability::AbilityKind;
 use crate::continuous::Duration;
-use crate::effect::{Amount, DividedTotal, Effect, Found, Objects, Operands, Players, Recipients};
+use crate::effect::{Amount, DividedTotal, Effect, Objects, Operands, Players, Recipients};
 use crate::ids::Zone;
 use crate::prompt::Shape;
 
@@ -84,26 +84,7 @@ impl Scope<'_> {
             return Err(malformed);
         }
         let entry = match effect {
-            Effect::Search {
-                filter,
-                count,
-                found: Found::RevealOneOfEachToHand,
-                ..
-            } if !matches!(
-                (filter, count),
-                (crate::Filter::AnyOf([_, _]), Amount::Fixed(2))
-            ) =>
-            {
-                Err(Malformed::SearchRestriction)
-            }
-            Effect::SearchZones {
-                found:
-                    Found::RevealOneOfEachToHand
-                    | Found::DifferentNamesOpponentSplit { .. }
-                    | Found::DifferentNamesOntoBattlefieldTapped
-                    | Found::OntoBattlefieldTappedWithoutShuffle,
-                ..
-            } => Err(Malformed::SearchRestriction),
+            _ if super::movement::unsayable_search(effect) => Err(Malformed::SearchRestriction),
             Effect::Keyword(crate::KeywordEffect::Endure { token, .. }) => sized_token(token),
             Effect::Keyword(keyword) => keyword.check(),
             Effect::CreateSizedTokens(sized) => sized_token(sized.token),
@@ -702,10 +683,16 @@ impl Scope<'_> {
         if spec.index() >= targets.len() {
             return Err(Malformed::Target);
         }
+        if let DividedTotal::Of(amount) = total
+            && let Err(malformed) = self.amount(amount)
+        {
+            return Err(malformed);
+        }
         let target = targets[spec.index()];
         let total_ok = match total {
             DividedTotal::Fixed(n) => n > 0 && !target.up_to_x && target.count == n,
             DividedTotal::X => target.up_to_x,
+            DividedTotal::Of(_) => target.optional && !target.up_to_x && target.count == u8::MAX,
         };
         let kind_ok = if allow_players {
             matches!(

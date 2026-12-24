@@ -91,6 +91,7 @@ pub mod target_words;
 pub mod targets_and_piles;
 pub mod targets_filter;
 pub mod targets_together;
+pub mod this_way;
 pub mod tokens;
 pub mod transforming;
 pub mod trigger_clauses;
@@ -206,6 +207,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     summons::BY_CARD,
     tallies::BY_CARD,
     target_words::BY_CARD,
+    this_way::BY_CARD,
     turn_history::BY_CARD,
     targets_and_piles::BY_CARD,
     targets_filter::BY_CARD,

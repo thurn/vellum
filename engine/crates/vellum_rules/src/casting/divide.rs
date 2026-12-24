@@ -17,9 +17,10 @@ use vellum_card::{Amount, Behavior, DividedTotal, Effect, Prompt, Purpose, SpecI
 use crate::decision::{Decision, DecisionKind, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
+use crate::interpret;
 use crate::layout::{Layout, Number, Queue, UnsignedNumber};
 use crate::replacement::event::Sink;
-use crate::state::{CastStep, Casting, StackEntry, State, Target, TargetPlace, placed};
+use crate::state::{CastStep, Casting, Shares, StackEntry, State, Target, TargetPlace, placed};
 use crate::table::{Capability, GameTable};
 
 use super::steps::{advance, finish_announcing, top};
@@ -71,6 +72,74 @@ fn division<L: Layout>(
     found.get()
 }
 
+/// The total divided, as the announcement reads it (see CR 601.2d).
+fn total_of<L: Layout>(
+    state: &State<L>,
+    table: &GameTable,
+    entry: &StackEntry<L>,
+    total: DividedTotal,
+) -> Result<L::Count, Full> {
+    Ok(match total {
+        DividedTotal::Fixed(n) => L::Count::from(n),
+        DividedTotal::X => entry.x,
+        DividedTotal::Of(amount) => {
+            let source = entry
+                .source()
+                .expect("an ability that reads an amount has a source");
+            let value =
+                interpret::amount_for(state, table, source.slot, entry.controller(), *amount)?;
+            L::Count::try_from_u64(value.into()).ok_or(Full::here())?
+        }
+    })
+}
+
+/// Records every share of each division of an [`DividedTotal::Of`] amount that was not asked,
+/// the forced ones, so that the division stays as announced when the amount changes before the
+/// ability resolves (see CR 601.2d).
+#[cold]
+#[inline(never)]
+pub(super) fn keep<L: Layout>(s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+    let mut rest = 0;
+    loop {
+        let entry = top(s);
+        let Some((place, target)) = placed(entry.targets.as_slice()).nth(rest) else {
+            return Ok(());
+        };
+        let spec = target.spec();
+        let len = group(entry, place).len();
+        rest += len;
+        let Some((_, total @ DividedTotal::Of(_))) = division(s, t, entry, spec) else {
+            continue;
+        };
+        let mut left = total_of(s, t, entry, total)?;
+        for offset in 0..len {
+            let (place, _) = placed(top(s).targets.as_slice())
+                .nth(place.index() + offset)
+                .expect("a target of the group");
+            let announced = s.stack_shares(s.stack().len() - 1).get(place);
+            let share = if offset + 1 == len {
+                left
+            } else {
+                announced.max(L::Count::ONE)
+            };
+            left -= share;
+            s.announce_share(place, share)?;
+        }
+    }
+}
+
+/// The total of the shares announced to the targets of `spec`: what an amount divided as it
+/// was announced comes to as it resolves ([`keep`]).
+pub(crate) fn announced_total<L: Layout>(
+    entry: &StackEntry<L>,
+    shares: &Shares<L>,
+    spec: SpecIx,
+) -> L::Count {
+    placed(entry.targets.as_slice())
+        .filter(|&(_, target)| target.spec() == spec)
+        .fold(L::Count::ZERO, |sum, (place, _)| sum + shares.get(place))
+}
+
 /// Whether `entry` divides damage or counters among the targets of `spec`, so that its total is
 /// all that limits their number (see CR 601.2d).
 pub fn divides_among<L: Layout>(
@@ -106,6 +175,12 @@ pub(super) fn target_count_decision<L: Layout>(
     };
     let candidates = u8::try_from(candidates).unwrap_or(u8::MAX);
     let mut most = candidates.min(up_to);
+    // Each target receives at least one of an amount divided (see CR 601.2d).
+    if t.can(Capability::DividesDamage)
+        && let Some((_, total @ DividedTotal::Of(_))) = division(s, t, entry, c.spec)
+    {
+        most = most.min(total_of(s, t, entry, total)?.to_u8_saturating());
+    }
     let min = if spec.up_to_x && matches!(division(s, t, entry, c.spec), Some((_, DividedTotal::X)))
     {
         1.min(most)
@@ -150,10 +225,7 @@ pub(super) fn first<L: Layout>(
         let Some((_, total)) = division(state, table, entry, spec) else {
             continue;
         };
-        let total = match total {
-            DividedTotal::Fixed(n) => L::Count::from(n),
-            DividedTotal::X => entry.x,
-        };
+        let total = total_of(state, table, entry, total)?;
         if let Some(step) = for_group(entry, place, total)? {
             return Ok(Some(step));
         }

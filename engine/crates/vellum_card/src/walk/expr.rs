@@ -170,7 +170,10 @@ impl Amount {
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::ColorsSpent
-            | Amount::Divided { .. }
+            | Amount::Divided {
+                total: crate::effect::DividedTotal::Fixed(_) | crate::effect::DividedTotal::X,
+                ..
+            }
             | Amount::PlayersAttacked => {}
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
@@ -181,7 +184,11 @@ impl Amount {
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
-            | Amount::Half { of: amount, .. } => amount.walk(visit),
+            | Amount::Half { of: amount, .. }
+            | Amount::Divided {
+                total: crate::effect::DividedTotal::Of(amount),
+                ..
+            } => amount.walk(visit),
             Amount::Life(players)
             | Amount::UnspentMana(players)
             | Amount::Devotion { players, .. }
@@ -237,6 +244,7 @@ impl Condition {
         visit(Node::Condition(self));
         match self {
             Condition::Did
+            | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash
             | Condition::AbilityNotUsedThisTurn

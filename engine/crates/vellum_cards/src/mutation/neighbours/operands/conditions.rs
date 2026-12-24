@@ -96,6 +96,7 @@ fn parts_with(
     }
 }
 
+#[allow(clippy::too_many_lines, reason = "one arm per condition")]
 fn player_condition_parts(
     condition: Condition,
     rebuild: &dyn Fn(Condition) -> Condition,
@@ -195,6 +196,13 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
+        // Damage dealt by the instruction before alone, as "if you do" reads it.
+        Condition::DealtDamageToPlayer if valid(rebuild(Condition::Did)) => {
+            vec![(
+                "damage by the instruction before".to_owned(),
+                Condition::Did,
+            )]
+        }
         _ => Vec::new(),
     }
 }

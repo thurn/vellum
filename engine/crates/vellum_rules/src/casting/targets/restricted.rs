@@ -19,14 +19,63 @@ use crate::bitboard::Bitboard;
 use crate::filter;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
-use crate::state::{StackEntry, State, Target, TargetPlace, placed};
+use crate::state::{StackEntry, State, Target, TargetPlace, Zone, ZoneKey, placed};
+use crate::table::GameTable;
 
 use super::TargetSet;
 
 /// Whether `spec` restricts a target by the targets before it.
 #[inline]
 pub(in crate::casting) const fn restricts(spec: &TargetSpec) -> bool {
-    spec.same_owner || spec.per_opponent
+    spec.same_owner || spec.per_opponent || spec.owned_by_target.is_some()
+}
+
+/// Whether the card `object` is owned by the player who is the target of the spec `owner`
+/// ([`TargetSpec::owned_by_target`]) of `entry`, leaving aside the target at `except`.
+pub(super) fn owned_by_chosen<L: Layout>(
+    s: &State<L>,
+    entry: &StackEntry<L>,
+    owner: u8,
+    object: L::Slot,
+) -> bool {
+    placed(entry.targets.as_slice())
+        .filter(|&(_, target)| target.spec().index() == usize::from(owner))
+        .any(|(_, target)| target.as_player() == s.object(object).owner())
+}
+
+/// Takes out of `set` the players who can't replace the target player at `ix` while cards of
+/// "their graveyard" are chosen ([`TargetSpec::owned_by_target`]): one whose graveyard holds
+/// fewer cards than are chosen could not take their places, as every target must stay legal
+/// (see CR 115.7a).
+#[cold]
+#[inline(never)]
+pub(super) fn narrow_owner<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    ix: SpecIx,
+    set: &mut TargetSet<L>,
+) {
+    let Some(Ok(specs)) = entry
+        .ability_in(t)
+        .map(vellum_card::Ability::targets_or_modes)
+    else {
+        return;
+    };
+    for (i, spec) in specs.iter().enumerate() {
+        if spec.owned_by_target.map(usize::from) != Some(ix.index()) {
+            continue;
+        }
+        let chosen = placed(entry.targets.as_slice())
+            .filter(|&(_, target)| target.spec().index() == i)
+            .count();
+        for player in s.players_in_turn_order(set.players) {
+            let held = s.zone(ZoneKey::Of(player, Zone::Graveyard)).count();
+            if (held as usize) < chosen {
+                set.players.remove(player);
+            }
+        }
+    }
 }
 
 /// Takes out of `set` what can't join the targets `entry` already has for the spec at `ix`,
@@ -81,6 +130,11 @@ pub(super) fn narrow<L: Layout>(
             }
         }
     }
+    if let Some(owner) = spec.owned_by_target {
+        set.objects = set
+            .objects
+            .filter(|slot| owned_by_chosen(s, entry, owner, slot));
+    }
     if spec.per_opponent {
         // A changed target stays with its opponent, "that opponent" (see CR 608.2b).
         let own = except
@@ -125,6 +179,13 @@ pub(crate) fn may_keep<L: Layout>(
         s.object(object.slot).owner()
     };
     let kept = entry.targets.as_slice()[at.index()];
+    // A card stays only while its owner is still the target player.
+    if let Some(player) = spec.owned_by_target {
+        return kept
+            .as_object()
+            .filter(|&object| s.is_current(object))
+            .is_none_or(|object| owned_by_chosen(s, entry, player, object.slot));
+    }
     let Some(own) = owner(kept).filter(|_| spec.same_owner) else {
         return true;
     };
@@ -162,6 +223,9 @@ pub(in crate::casting) fn most<L: Layout>(
     spec: &TargetSpec,
     set: TargetSet<L>,
 ) -> u64 {
+    if spec.owned_by_target.is_some() {
+        return set.objects.count().into();
+    }
     if spec.same_owner {
         let most = (set.objects.sorted(|slot| slot).into_iter())
             .map(|slot| owned_by(s, set.objects, s.object(slot).owner()))

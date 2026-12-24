@@ -17,13 +17,17 @@ fn is_multi_share_divided(instruction: &Effect) -> bool {
         instruction,
         Effect::DealDamage {
             amount: vellum_card::Amount::Divided {
-                total: vellum_card::DividedTotal::Fixed(3..) | vellum_card::DividedTotal::X,
+                total: vellum_card::DividedTotal::Fixed(3..)
+                    | vellum_card::DividedTotal::X
+                    | vellum_card::DividedTotal::Of(_),
                 ..
             },
             ..
         } | Effect::AddCounters {
             count: vellum_card::Amount::Divided {
-                total: vellum_card::DividedTotal::Fixed(3..) | vellum_card::DividedTotal::X,
+                total: vellum_card::DividedTotal::Fixed(3..)
+                    | vellum_card::DividedTotal::X
+                    | vellum_card::DividedTotal::Of(_),
                 ..
             },
             ..

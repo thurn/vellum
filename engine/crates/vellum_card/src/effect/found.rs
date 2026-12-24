@@ -1,6 +1,7 @@
 //! Where the cards a search finds go.
 
 use super::PutTo;
+use crate::counter::CounterKind;
 
 /// Where the cards a search finds go ([`Effect::Search`], [`Effect::SearchZones`]).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -59,4 +60,19 @@ pub enum Found {
     /// instructed to look at a card and then exile it face down, ... that player may continue
     /// to look at that card until it leaves the exile zone".
     ExileFaceDown,
+    /// "Put it onto the battlefield tapped with a stun counter on it": the permanent enters
+    /// tapped and with these counters, there as it enters ([CR 122.6]): "This refers to
+    /// putting counters on that object while it's on the battlefield and also to an object
+    /// that's given counters as it enters the battlefield." Magmatic Hellkite.
+    ///
+    /// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+    TappedWithCounters { kind: CounterKind, count: u8 },
+    /// "Search your library for a black card, a green card, and a blue card. Put those cards
+    /// into your graveyard": up to one card for each kind of the search filter's
+    /// [`Filter::AnyOf`](crate::filter::Filter::AnyOf), all in one search. One card fills one
+    /// place, also when it is of two kinds, and the player may find fewer ([CR 701.23b]):
+    /// "that player isn't required to find some or all of those cards". Lotuslight Dancers.
+    ///
+    /// [CR 701.23b]: https://yawgatog.com/resources/magic-rules/#R70123b
+    OneOfEach(PutTo),
 }

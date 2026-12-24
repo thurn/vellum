@@ -19,6 +19,7 @@ use crate::trigger::TriggerEvent;
 mod any_number;
 pub use any_number::render_any_number;
 mod chosen;
+mod delayed_tokens;
 mod exile;
 mod instead;
 mod named_x;
@@ -482,6 +483,9 @@ impl Ctx {
         {
             return vec![clause];
         }
+        if let Some(clauses) = self.delayed_for_made_tokens(previous, effect) {
+            return clauses;
+        }
         match (previous, effect) {
             // "Exile X target creatures. Return the exiled cards to the battlefield ...".
             (
@@ -521,36 +525,6 @@ impl Ctx {
             (Some(Effect::Exile(Objects::This)), Effect::ReturnToBattlefield(Objects::Those)) => {
                 vec!["return it to the battlefield".to_owned()]
             }
-            // After a copy "that's tapped and attacking", "it" could be the creature copied, so
-            // Oracle says "the token": "Exile the token at end of combat."
-            (
-                Some(Effect::CreateCopies {
-                    count,
-                    arrival:
-                        crate::Arrival {
-                            attacking: Some(_), ..
-                        },
-                    ..
-                }),
-                Effect::Delay {
-                    ability,
-                    object: Some(Objects::Those),
-                    ..
-                },
-            ) => {
-                self.carried_the_tokens = true;
-                let clauses = self.delay_for_tokens(*ability, *count);
-                self.carried_the_tokens = false;
-                clauses
-            }
-            (
-                Some(Effect::CreateCopies { count, .. } | Effect::CreateTokens { count, .. }),
-                Effect::Delay {
-                    ability,
-                    object: Some(Objects::Those),
-                    ..
-                },
-            ) => self.delay_for_tokens(*ability, *count),
             // "When you put one or more Equipment onto the battlefield this way, ..."
             (
                 Some(Effect::Dig {

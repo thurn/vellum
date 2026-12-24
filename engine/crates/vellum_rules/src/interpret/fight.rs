@@ -242,6 +242,7 @@ fn deal_from_to_any<L: Layout>(
         let mut excess = Excess::new(run.game().table);
         gain.gain(run.game(), &mut excess)?;
     }
+    run.dealt_to_player(to_players);
     Ok(Outcome {
         did: to_players,
         ..Outcome::of_count(damaged, total)

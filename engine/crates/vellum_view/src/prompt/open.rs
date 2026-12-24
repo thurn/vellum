@@ -213,15 +213,28 @@ fn word_selection<L: Layout>(
         }
         Purpose::SearchPair
             if let Some(ability) = obs.resolving_ability(t)
-                && let Some(vellum_card::Filter::AnyOf([a, b])) =
+                && let Some(vellum_card::Filter::AnyOf(kinds @ ([_, _] | [_, _, _]))) =
                     d.filter.and_then(|ix| ability.filter_at(ix)) =>
         {
             let words = obs
                 .stack()
                 .last()
                 .map_or(vellum_card::Words::NONE, |entry| obs.entry_words(entry));
-            let name = |kind| vellum_card::render::render_card_filter(kind, &words);
-            view.title = Msg::prompt_search_pair(name(*a), name(*b));
+            let name =
+                |kind: &vellum_card::Filter| vellum_card::render::render_card_filter(*kind, &words);
+            view.title = match kinds {
+                [a, b, c] => {
+                    // "A black, a green, and a blue card": the noun they share is said once.
+                    let [mut a, mut b, c] = [name(a), name(b), name(c)];
+                    if [&a, &b, &c].iter().all(|each| each.ends_with(" card")) {
+                        a.truncate(a.len() - " card".len());
+                        b.truncate(b.len() - " card".len());
+                    }
+                    Msg::prompt_search_three(a, b, c)
+                }
+                [a, b, ..] => Msg::prompt_search_pair(name(a), name(b)),
+                _ => unreachable!("two or three kinds"),
+            };
         }
         // "Put lore counters on {name}.", of the permanent that gets them.
         Purpose::PutCounters

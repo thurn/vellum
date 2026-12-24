@@ -71,6 +71,7 @@ pub(crate) fn instruction<L: Layout>(
     }
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
+    run.dealt_to_player(to_players);
     Ok(Outcome {
         did: to_players,
         ..Outcome::of(damaged, dealt)?

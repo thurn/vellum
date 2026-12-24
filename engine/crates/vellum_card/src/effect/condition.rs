@@ -21,6 +21,14 @@ pub enum Condition {
     /// "If you do", "if they do", "if a card was discarded this way": the instruction before
     /// did what it says (the [module](crate::effect) says which instruction that is).
     Did,
+    /// "If a player is dealt damage this way": some instruction of this resolution, this one
+    /// or an earlier one, dealt damage to a player, where [`Condition::Did`] reads only the
+    /// instruction before. Damage to a creature or planeswalker does not count, and damage
+    /// that was prevented was never dealt ([CR 615.6]): "If damage that would be dealt is
+    /// prevented, it never happens." Sonic Shrieker deals damage, gains life, then asks.
+    ///
+    /// [CR 615.6]: https://yawgatog.com/resources/magic-rules/#R6156
+    DealtDamageToPlayer,
     /// "If it was kicked", "if its evoke cost was paid": the spell was cast with this kind of
     /// alternative or additional cost, or the permanent's spell was ([CR 702.33d]): "If a spell's
     /// controller declares the intention to pay any of that spell's kicker costs, that spell has
@@ -317,6 +325,7 @@ impl Condition {
     pub const fn needs_a_resolution(&self) -> bool {
         match self {
             Condition::Did
+            | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash
             | Condition::HasChosenName(_) => true,
@@ -384,6 +393,7 @@ impl Condition {
     pub const fn names_paid(&self) -> bool {
         match self {
             Condition::Did
+            | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash
             | Condition::Paid(_)
@@ -467,6 +477,7 @@ impl Condition {
                 }
                 Condition::Did
                 | Condition::WasCastWith(..)
+                | Condition::DealtDamageToPlayer
                 | Condition::Paid(_)
                 | Condition::SpentMana(_)
                 | Condition::AbilityNotUsedThisTurn

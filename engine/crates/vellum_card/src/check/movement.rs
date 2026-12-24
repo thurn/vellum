@@ -1,11 +1,11 @@
 //! Tracks references that an earlier instruction in the resolution could have moved.
 
-use crate::PutOnto;
 use crate::continuous::Duration;
 use crate::effect::{
     Amount, Choose, Effect, Found, LibraryOrder, LibraryRest, Objects, PutTo, Revealed, Taken,
 };
 use crate::filter::Filter;
+use crate::{PutOnto, TargetKind, TargetSpec};
 
 use super::{Checked, Malformed};
 
@@ -366,6 +366,44 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
     }
 }
 
+/// Whether `effect` is a search that asks what no search can do: one card of each of two or
+/// three kinds names as many kinds as cards, a found card that arrives some way attacks
+/// nothing, and only a search of a library finds these.
+#[allow(clippy::wildcard_enum_match_arm, reason = "only searches ask this")]
+pub(super) const fn unsayable_search(effect: &Effect) -> bool {
+    match effect {
+        Effect::Search {
+            filter,
+            count,
+            found: Found::RevealOneOfEachToHand,
+            ..
+        } => !matches!((filter, count), (Filter::AnyOf([_, _]), Amount::Fixed(2))),
+        Effect::Search {
+            filter,
+            count,
+            found: Found::OneOfEach(to),
+            ..
+        } => {
+            !(matches!(
+                (filter, count),
+                (Filter::AnyOf([_, _]), Amount::Fixed(2))
+                    | (Filter::AnyOf([_, _, _]), Amount::Fixed(3))
+            ) && matches!(to, PutTo::Graveyard | PutTo::Hand { .. }))
+        }
+        Effect::SearchZones {
+            found:
+                Found::RevealOneOfEachToHand
+                | Found::OneOfEach(_)
+                | Found::TappedWithCounters { .. }
+                | Found::DifferentNamesOpponentSplit { .. }
+                | Found::DifferentNamesOntoBattlefieldTapped
+                | Found::OntoBattlefieldTappedWithoutShuffle,
+            ..
+        } => true,
+        _ => false,
+    }
+}
+
 /// Whether `effect` names [`PutTo::BattlefieldOrHand`] outside a look, which alone asks about
 /// the battlefield.
 pub(super) const fn misplaced_battlefield_or_hand(effect: &Effect) -> bool {
@@ -441,4 +479,26 @@ pub(super) const fn enters_changed(changed: &[crate::Modification]) -> bool {
         i += 1;
     }
     true
+}
+
+/// Whether the spec at `i` restricts its targets by who has them in a way no spec of its kind
+/// can: "from a single graveyard" is said of optional graveyard cards, "that opponent
+/// controls" of permanents, and "from their graveyard"
+/// ([`crate::TargetSpec::owned_by_target`]) of graveyard cards after one required target
+/// player.
+pub(super) const fn misrestricted(targets: &[TargetSpec], i: usize) -> bool {
+    let spec = &targets[i];
+    let cards = matches!(spec.kind, TargetKind::GraveyardCard);
+    let owner = match spec.owned_by_target {
+        Some(owner) => owner as usize,
+        None => i,
+    };
+    (spec.same_owner && !(cards && spec.required() == 0))
+        || (spec.per_opponent && !matches!(spec.kind, TargetKind::Permanent))
+        || (spec.owned_by_target.is_some()
+            && !(cards
+                && owner < i
+                && matches!(targets[owner].kind, TargetKind::Player)
+                && targets[owner].count == 1
+                && !targets[owner].optional))
 }

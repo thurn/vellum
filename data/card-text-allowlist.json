@@ -1303,5 +1303,15 @@
     "extra": [
       "card"
     ]
+  },
+  "Magmatic Hellkite": {
+    "reason": "wording",
+    "note": "The renderer calls the destroyed land's controller \"that player\"; the destroy instruction before names only that land, so it is its controller.",
+    "missing": [
+      "controller"
+    ],
+    "extra": [
+      "player"
+    ]
   }
 }

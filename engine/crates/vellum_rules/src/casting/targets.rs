@@ -584,6 +584,10 @@ pub(crate) fn still_legal_for_spec<L: Layout>(
         .contains(r.slot)
         // "That opponent controls" (see CR 608.2b): the one it was chosen for.
         && target.chosen_for().is_none_or(|of| s.controller(r.slot) == of)
+        // "From their graveyard": the target player's card (see CR 608.2b).
+        && spec
+            .owned_by_target
+            .is_none_or(|owner| restricted::owned_by_chosen(s, entry, owner, r.slot))
         && (!together::compared(spec) || together::still_legal(s, t, entry, spec, target))
         && spec
             .different

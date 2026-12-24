@@ -213,7 +213,12 @@ impl Effect {
             | Effect::AddPlayerCounters { kind, .. }
             | Effect::AddCountersUpTo { kind, .. }
             | Effect::EntersWithAdditional { kind, .. }
-            | Effect::MoveCounter { kind, .. } => Some(*kind),
+            | Effect::MoveCounter { kind, .. }
+            // Counters a permanent is given as it enters, as a stun counter on a found land.
+            | Effect::Search {
+                found: crate::Found::TappedWithCounters { kind, .. },
+                ..
+            } => Some(*kind),
             Effect::Earthbend { .. } | Effect::Monstrosity(_) | Effect::Adapt(_) => {
                 Some(CounterKind::PlusOne)
             }
@@ -301,9 +306,7 @@ impl Effect {
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
             | Effect::SetLife { .. }
-            | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
-            | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
             | Effect::Amass { .. }
@@ -333,6 +336,8 @@ impl Effect {
             | Effect::MayCast { .. }
             | Effect::UntapUpTo { .. }
             | Effect::Delay { .. }
+            | Effect::CreateTokens { .. }
+            | Effect::CreateCopies { .. }
             | Effect::GrantTrigger { .. }
             | Effect::Reflexive { .. }
             | Effect::GetEmblem { .. }

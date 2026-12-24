@@ -8,7 +8,7 @@ use super::words::{counted, list, with_article};
 use super::zones::owners;
 use crate::counter::CounterKind;
 use crate::effect::{
-    Amount, Effect, Found, LibraryOrder, LibraryRest, Objects, Players, Regeneration,
+    Amount, Effect, Found, LibraryOrder, LibraryRest, Objects, Players, PutTo, Regeneration,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -384,14 +384,10 @@ impl Ctx {
         // A player searches their own library, so what you find is yours.
         self.those_yours = player == Players::You;
         vec![self.clause(player, ("search", "searches"), |c| {
-            if found == Found::RevealOneOfEachToHand && let Filter::AnyOf(kinds) = filter {
-                let cards = kinds.iter().map(|&kind| {
-                    let noun = c.noun(kind, Kind::Card(None)).singular(Kind::Card(None));
-                    with_article(&noun)
-                }).collect::<Vec<_>>();
-                let cards = list(&cards, "and");
-                let whose = c.possessive(player);
-                return format!("{whose} library for {cards}. Reveal those cards, put them into {whose} hand, then shuffle");
+            if let Filter::AnyOf(kinds) = filter
+                && let Some(words) = c.one_of_each(player, kinds, found)
+            {
+                return words;
             }
             let noun = c.noun(filter, Kind::Card(None));
             let (one, many) = (
@@ -463,9 +459,53 @@ impl Ctx {
                 }
                 Found::Exile => format!("{} {it}", verb("exile", "exiles")),
                 Found::ExileFaceDown => format!("{} {it} face down", verb("exile", "exiles")),
+                Found::TappedWithCounters { kind, count } => {
+                    let name = kind.name();
+                    let counters = counted(count, &format!("{name} counter"), &format!("{name} counters"));
+                    format!("{put} {it} onto the battlefield tapped with {counters} on {it}")
+                }
+                Found::OneOfEach(_) => unreachable!("worded above"),
             };
             format!("{library} library for {cards}, {found}, then {shuffle}")
         })]
+    }
+
+    /// A search for one card of each of `kinds`: "your library for a black card, a green
+    /// card, and a blue card. Put those cards into your graveyard, then shuffle". `None` for
+    /// any other search.
+    fn one_of_each(&mut self, player: Players, kinds: &[Filter], found: Found) -> Option<String> {
+        let (reveal, into) = match found {
+            Found::RevealOneOfEachToHand => ("Reveal those cards, put them", "hand"),
+            Found::OneOfEach(PutTo::Graveyard) => ("Put those cards", "graveyard"),
+            Found::OneOfEach(_) => ("Put those cards", "hand"),
+            Found::DifferentNamesOpponentSplit { .. }
+            | Found::DifferentNamesOntoBattlefieldTapped
+            | Found::OntoBattlefieldTappedWithoutShuffle
+            | Found::ToHand
+            | Found::ItToHand
+            | Found::RevealToHand
+            | Found::OntoBattlefield
+            | Found::ThatCardOntoBattlefield
+            | Found::OntoBattlefieldTapped
+            | Found::IntoGraveyard
+            | Found::OnTopAfterShuffle
+            | Found::RevealOnTopAfterShuffle
+            | Found::Exile
+            | Found::Split { .. }
+            | Found::ExileFaceDown
+            | Found::TappedWithCounters { .. } => return None,
+        };
+        let cards: Vec<String> = (kinds.iter())
+            .map(|&kind| {
+                let noun = self.noun(kind, Kind::Card(None));
+                with_article(&noun.singular(Kind::Card(None)))
+            })
+            .collect();
+        let cards = list(&cards, "and");
+        let whose = self.possessive(player);
+        Some(format!(
+            "{whose} library for {cards}. {reveal} into {whose} {into}, then shuffle"
+        ))
     }
 
     /// "Search its owner's graveyard, hand, and library for any number of cards with the same
@@ -505,7 +545,9 @@ impl Ctx {
             let found = match found {
                 Found::OntoBattlefieldTappedWithoutShuffle
                 | Found::DifferentNamesOpponentSplit { .. }
-                | Found::DifferentNamesOntoBattlefieldTapped => unreachable!("library search only"),
+                | Found::DifferentNamesOntoBattlefieldTapped
+                | Found::OneOfEach(_)
+                | Found::TappedWithCounters { .. } => unreachable!("library search only"),
                 Found::Exile => format!("{} {it}", c.verb("exile", "exiles")),
                 Found::ExileFaceDown => format!("{} {it} face down", c.verb("exile", "exiles")),
                 Found::ToHand | Found::ItToHand => {
