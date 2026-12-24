@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import fnmatch
 import hashlib
 import json
 import subprocess
+import tomllib
 from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from functools import cache
@@ -17,22 +19,20 @@ from .client_profile_digests import PROFILE_FILES, window_key
 @dataclass(frozen=True)
 class Replay(Listed):
     candidate_required: bool = False
+    rule_sample: bool = False
 
 
 def emit(rows: Iterable[Listed]) -> None:
     for row in rows:
-        if isinstance(row, Replay) and row.candidate_required:
-            print(
-                json.dumps(
-                    {
-                        "check": row.check,
-                        "inputs": row.inputs,
-                        "digest": row.digest,
-                        "candidate_required": True,
-                    }
-                ),
-                flush=True,
-            )
+        flags: dict[str, bool] = {}
+        if isinstance(row, Replay):
+            if row.candidate_required:
+                flags["candidate_required"] = True
+            if row.rule_sample:
+                flags["rule_sample"] = True
+        if flags:
+            line = {"check": row.check, "inputs": row.inputs, "digest": row.digest}
+            print(json.dumps({**line, **flags}), flush=True)
         else:
             listed([row])
 
@@ -88,12 +88,41 @@ def windows(root: Path, stage: str, changed: frozenset[str]) -> set[bytes]:
     return {window_key(*size) for size in selected}
 
 
+# The plain desktop and phone windows, at which the rule sample plays every recording.
+RULE_WINDOWS = ("1440x900", "375x647")
+
+
+def rule_sample(names: Iterable[str], split: Split) -> frozenset[str]:
+    """The interface tests that the gate of a change to a rule runs: each recording at each of
+    `RULE_WINDOWS` that it has, from one seat, without a variant. A layout fault often shows at
+    only one of the two windows, so half of the recordings at each would miss it: the two
+    recordings that a new rule failed on 2026-12-23 fail at the desktop windows alone. The seat
+    is the first one listed, the viewer's own except in the few recordings that have only the
+    opponent's."""
+    found: dict[tuple[str, str], str] = {}
+    for name in names:
+        if split(name)[1]:
+            continue
+        recording, _, window = name.rsplit("/", 2)
+        if window in RULE_WINDOWS:
+            found.setdefault((recording, window), name)
+    return frozenset(found.values())
+
+
+def edits_rules(root: Path, paths: Iterable[str]) -> bool:
+    """Whether a path is one of the family's `rule_inputs`, the files that hold its rules."""
+    manifest = tomllib.loads((root / "ignite/checks/client.toml").read_text())
+    patterns = manifest["family"]["client-interface"]["rule_inputs"]
+    return any(fnmatch.fnmatchcase(path, p) for path in paths for p in patterns)
+
+
 def select(
     names: list[str],
     stage: str,
     root: Path,
     split: Split,
     cards: dict[str, list[str]],
+    sample: frozenset[str] = frozenset(),
 ) -> Iterable[tuple[str, bool]]:
     if stage in {"legacy", "author", "nightly"}:
         return ((name, False) for name in names)
@@ -117,6 +146,12 @@ def select(
             recording, _, window = split(name)[0].rsplit("/", 2)
             recent.add((recording, window))
     changed: frozenset[str] = history.paths if stage == "gate" else frozenset()
+    # Ignite decides whether the change edits the rules' code, and then runs the sample. A gate
+    # whose changed paths are unknown lists it too, since a check that is not listed cannot run.
+    if stage != "gate" or (
+        history.supplied_paths and not edits_rules(root, history.paths)
+    ):
+        sample = frozenset()
     crates: set[str] = {
         p.split("/")[2]
         for p in changed
@@ -135,7 +170,7 @@ def select(
         only_features = crates <= represented
 
     def include(name: str) -> bool:
-        if f"client-interface:{name}" in history.required:
+        if name in sample or f"client-interface:{name}" in history.required:
             return True
         recording, _, window = split(name)[0].rsplit("/", 2)
         if stage == "candidate" and (

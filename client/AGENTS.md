@@ -54,7 +54,12 @@ count Ignite granted.
 `ignite/checks/client.toml`. Use the smallest check that observes the change.
 `just client test` checks the corpus and standalone scenes in the desktop and
 phone window matrices. Use a test name prefix for one scene or `--phone-only`
-for only the phone windows. `just client record` builds the corpus pack from the
+for only the phone windows. After you add or change a rule in
+`client/crates/game_probe/src/agent/`, run
+`ignite run -- just client rule-sample`. It plays every recording from one seat
+at the plain desktop and phone windows, as the landing's gate will, in about 11
+CPU-minutes. Do not run all 112,000 checks of the family for it.
+`just client record` builds the corpus pack from the
 fixtures in `data/client/fixtures.json` and card spec moments.
 `just client corpus --sweep` checks card spec moments for signatures the corpus
 lacks. `corpus.txt` omits `// Phase draft` cards (the nightly sweep samples one

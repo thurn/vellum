@@ -632,6 +632,56 @@ def test_window_stages_keep_breakpoints_failures_and_named_witnesses(
     )
 
 
+def test_a_changed_rule_lists_every_recording_at_the_two_plain_windows(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    sample = [
+        "tokens/you/1440x900",
+        "tokens/you/375x647",
+        "story/game_hud/phone-only/you/375x647",
+        "card/moment/opponent/1440x900",
+    ]
+    others = [
+        "tokens/opponent/1440x900",
+        "tokens/you/1440x900/japanese",
+        "tokens/you/375x647/@150",
+        "tokens/you/5120x1440",
+    ]
+    monkeypatch.setattr(adapter, "test_names", lambda: [*sample, *others])
+    monkeypatch.setattr(adapter, "cards_by_recording", lambda: {})
+    path = tmp_path / "history.json"
+    monkeypatch.setenv("IGNITE_STAGE_HISTORY", str(path))
+
+    def sampled(stage: str, changed: str) -> set[str]:
+        path.write_text(json.dumps({"failed_30d": [], "changed_paths": [changed]}))
+        assert adapter.main(["client-interface", "list", "--stage", stage]) == 0
+        rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+        return {
+            row["check"].removeprefix("client-interface:")
+            for row in rows
+            if row.get("rule_sample")
+        }
+
+    rule = "client/crates/game_probe/src/agent/asking.rs"
+    assert sampled("gate", rule) == set(sample)
+    # The desktop window is not one the gate lists for another change.
+    assert "tokens/you/1440x900" not in sampled("gate", "client/crates/kit_ui/a.rs")
+    # Trains and author requests keep their own selections.
+    assert sampled("candidate", rule) == set()
+    assert sampled("author", rule) == set()
+
+
+def test_the_rule_inputs_name_the_interface_rules() -> None:
+    patterns = cast(
+        list[str], manifest()["family"]["client-interface"]["rule_inputs"]
+    )
+    rules = list((paths.REPO / "client/crates/game_probe/src/agent").glob("*.rs"))
+    assert rules
+    for file in rules:
+        path = file.relative_to(paths.REPO).as_posix()
+        assert any(fnmatch.fnmatchcase(path, p) for p in patterns), path
+
+
 def test_one_client_batch_groups_the_same_recording_and_seat(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

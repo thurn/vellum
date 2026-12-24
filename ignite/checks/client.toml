@@ -1365,6 +1365,13 @@ digest_inputs = [
   # so exclude their definitions from the inputs every check inherits from the build.
   "engine/cards/*/*/*.rs",
 ]
+# The rules that decide what counts as an interface fault. A landing that changes their code plays
+# every recording in its first gate, outside the budget, from one seat at the plain desktop window
+# and the plain phone window (`rule_sample` in tools/src/vellum_tools/ignite/interface_matrix.py):
+# 18,004 checks and 11 CPU-minutes on 2026-12-24. A new rule can fail a recording that has
+# always passed, and the gate never chose such a check by its record: on 2026-12-23 two new rules
+# reached `staging` with 26 failing checks, and one of them held a release train for 99 minutes.
+rule_inputs = ["client/crates/game_probe/src/agent/**"]
 grows = true
 # `ignite test` refuses names that select more than this many checks unless given `--all`. The
 # family has about 112,000 checks at 0.1 to 0.3 CPU-seconds each, so `ignite test client-interface:`

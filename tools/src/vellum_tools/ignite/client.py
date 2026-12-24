@@ -250,13 +250,16 @@ def interface_list(
 ) -> list[Listed]:
     """List each scene with its card inputs and a digest of its allowance and layout."""
     from .client_profile_digests import ProfileDigests
-    from .interface_matrix import Replay, select
+    from .interface_matrix import Replay, rule_sample, select
 
     cards = cards_by_recording()
     faults = load_test_faults()
     profiles = ProfileDigests(paths.REPO / "data/client/profiles")
     rows: list[Listed] = []
-    for name, required in select(test_names(), stage, paths.REPO, split_variant, cards):
+    names = test_names()
+    sample = rule_sample(names, split_variant) if stage == "gate" else frozenset()
+    chosen = select(names, stage, paths.REPO, split_variant, cards, sample)
+    for name, required in chosen:
         recording, _, window = split_variant(name)[0].rsplit("/", 2)
         rows.append(
             Replay(
@@ -264,6 +267,7 @@ def interface_list(
                 cards.get(recording, []),
                 digest=profiles.digest(window, faults.get(f"client:{name}")),
                 candidate_required=required,
+                rule_sample=name in sample,
             )
         )
     return rows

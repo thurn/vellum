@@ -3570,5 +3570,10 @@
     "label": "A landing whose gate fails while every landing tree is busy waits up to 30 minutes for one to compare the failing checks with `staging`, instead of refusing at once. On December 23 such a refusal released one ticket from two workers, and it needed a justiciar.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing that changes an interface rule plays every recording at the plain desktop and phone windows in its first gate, about 11 CPU-minutes, so a rule that existing recordings fail is refused there instead of by a release train. On December 23 one such rule held train 34 for 99 minutes, and four sessions worked on the faults of two rules at once.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]
