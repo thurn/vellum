@@ -170,6 +170,10 @@ pub(crate) fn report(
         Ok(trees::PackOutcome::NoRoom(short)) => {
             eprintln!("ignite: {tree} did not unpack a cloud build pack: {short}");
         }
+        Ok(trees::PackOutcome::InUse(command)) => eprintln!(
+            "ignite: {tree} did not unpack a cloud build pack, so it builds from what it holds: \
+             {command} is using its build directories"
+        ),
         Err(error) => eprintln!(
             "ignite: {tree} did not unpack a cloud build pack, so it builds from what it holds: \
              {error}"
@@ -180,7 +184,8 @@ pub(crate) fn report(
 /// Takes a nearer build pack into a cloud tree before a build that compiles
 /// ([`Trees::refresh_cloud_pack`]), once for each commit the tree has checked out: the first
 /// build of a command, and the first after `ignite land` or `ignite sync` rebases the tree.
-/// The pack replacement waits for commands using the tree's build directories.
+/// The pack replacement waits for the verb's own commands that use the tree's build directories.
+/// While another verb's command uses them, the build goes on from what the tree holds.
 pub struct Repack {
     trees: crate::trees::TreeBuildControl,
     /// The mirror's address (`[hub.mirror] url`).
@@ -263,7 +268,10 @@ impl Repack {
         ) {
             report(tree, &result, started, "now builds from");
         }
-        if crate::steps::current().is_none_or(|activity| !activity.cancelled()) {
+        // While another command uses the tree, its next build looks again.
+        if !matches!(result, Ok(trees::PackOutcome::InUse(_)))
+            && crate::steps::current().is_none_or(|activity| !activity.cancelled())
+        {
             looked.insert(tree.clone(), head);
         }
     }

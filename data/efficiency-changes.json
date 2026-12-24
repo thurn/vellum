@@ -3710,5 +3710,10 @@
     "label": "The gate that a release train's repair runs for `staging` while it holds the lease judges only the check families that commits landed since its last passing gate affect, in the same landing tree. Until then the first gate ended whenever `staging` moved. On December 24, 2026 three whole gates of train 35's repairs each held the lease for about 15 minutes, and no landing finished meanwhile.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A build in a cloud session no longer waits for another verb's command to leave the tree before it looks for a nearer build pack. `ignite run -- just card recall` runs `ignite test` inside itself, so the test waited for the run that was waiting for it: three times on December 24, for 28, 105 and 117 minutes. The wait for a verb's own commands is now recorded as `build-pack` instead of `other`.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

@@ -17,7 +17,7 @@ use super::super::disk::profile_dirs;
 use super::super::seed::Seeding;
 use super::super::store_error;
 use super::fit::is_required;
-use super::{Outcome, Pack, cargo_home, free_bytes, home, lock_for_pack, outermost, rustc_version};
+use super::{Outcome, Pack, PackLock, cargo_home, free_bytes, home, lock_for_pack, outermost, rustc_version};
 use ignite_store::local::trees as store;
 
 /// How often an unpack makes room and tries again. The first shortage can be of room for the
@@ -53,7 +53,10 @@ impl Trees {
         let checkout = self
             .path(tree)
             .ok_or_else(|| format!("tree {tree} has no path"))?;
-        let _command = lock_for_pack(&checkout, tree)?;
+        let _command = match lock_for_pack(self, &checkout, tree)? {
+            PackLock::Held(lock) => lock,
+            PackLock::InUse(command) => return Ok(Outcome::InUse(command)),
+        };
         let _seeding = Seeding::start(checkout.clone(), tree.clone());
         let _step = crate::steps::during("unpacking the cloud build pack");
         let built = self

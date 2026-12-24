@@ -100,7 +100,7 @@ pub const READY: &str = "ignite-supervisor-ready";
 
 const SPEC: &str = "spec.json";
 const CORES: &str = "cores";
-const LOCK: &str = "lock";
+pub(crate) const LOCK: &str = "lock";
 const OUTPUT: &str = "output.log";
 const RESULT: &str = "result.json";
 const COLLECTED: &str = "collected";
@@ -108,7 +108,7 @@ const COLLECTED: &str = "collected";
 /// and exits with a code of its own (`uv run` exits 143) still reads as ended from outside.
 const ENDED: &str = "ended";
 /// The process group ID of the command, which ends it and everything it started.
-const GROUP: &str = "group";
+pub(crate) const GROUP: &str = "group";
 /// The supervisor's own standard error, for a supervisor that fails before it can write a
 /// result.
 const SUPERVISOR_LOG: &str = "supervisor.log";

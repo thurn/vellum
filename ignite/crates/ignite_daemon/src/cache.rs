@@ -569,6 +569,7 @@ mod tests {
                 at,
                 stop_requested: true,
                 by: Vec::new(),
+                unrecognized: None,
                 disk_minimum: None,
                 disk_admissions: Vec::new(),
                 disk_refusals: Vec::new(),

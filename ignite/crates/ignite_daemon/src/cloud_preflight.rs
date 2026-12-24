@@ -630,6 +630,9 @@ fn check_pack(
                 CheckVerdict::ok(reason)
             }
             Ok(PackOutcome::NoRoom(short)) => without(short.reason, false),
+            Ok(PackOutcome::InUse(command)) => {
+                without(format!("{command} is using the build directories"), true)
+            }
             Ok(PackOutcome::Skipped(reason)) | Err(reason) => without(reason, true),
         }
     } else {

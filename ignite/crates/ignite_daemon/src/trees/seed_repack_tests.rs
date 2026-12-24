@@ -232,9 +232,10 @@ fn start_refresh(
 ) {
     let steps = crate::steps::Steps::new(Arc::new(ignite_core::time::SystemClock));
     let work = steps.begin(
-        crate::steps::Kind::Verb("check".to_owned()),
+        crate::steps::Kind::Verb("test".to_owned()),
         crate::steps::Work::default(),
     );
+    work.attach_handle(&ignite_core::ids::Handle::new("T-1").unwrap());
     let refresh = {
         let (trees, tree, url, work) = (trees.clone(), tree.clone(), url.to_owned(), work.clone());
         thread::spawn(move || {
@@ -251,24 +252,115 @@ fn start_refresh(
             )
         })
     };
-    while work.waits().is_empty() {
-        assert!(!refresh.is_finished(), "{:?}", refresh.join());
-        thread::yield_now();
-    }
     (work, refresh)
 }
 
-#[test]
-fn refresh_waits_for_a_cargo_reader_and_can_be_cancelled() {
-    use crate::trees::{CHECKOUT_TREE, command_lock, tests::Fixture};
+/// Returns once the refresh waits for the tree.
+fn until_waiting(work: &crate::steps::Activity, refresh: &thread::JoinHandle<impl Sized>) {
+    while work.waits().is_empty() {
+        assert!(!refresh.is_finished(), "the refresh did not wait");
+        thread::yield_now();
+    }
+}
 
-    let fixture = Fixture::checkout_only(2);
+/// A command of the verb with handle `handle` that runs in the checkout until this is dropped,
+/// as its supervisor leaves it: the run's lock and the tree's command lock are held.
+pub(crate) struct Running {
+    _run: fs::File,
+    _tree: fs::File,
+}
+
+pub(crate) fn running(
+    trees: &Trees,
+    checkout: &Path,
+    handle: &str,
+) -> Running {
+    use crate::supervise::{GROUP, LOCK, Run, SpecFile};
+
+    let dir = checkout.with_file_name(format!("run-{handle}"));
+    fs::create_dir_all(&dir).unwrap();
+    fs::write(dir.join(GROUP), "1").unwrap();
+    let run = fs::File::create(dir.join(LOCK)).unwrap();
+    run.lock().unwrap();
+    let tree = crate::trees::command_lock(checkout).unwrap();
+    tree.lock_shared().unwrap();
+    trees.remember_supervised_command(
+        &Run::at(dir),
+        &SpecFile {
+            args: vec!["just".to_owned(), "recall".to_owned()],
+            tree_path: Some(checkout.to_owned()),
+            cwd: checkout.to_owned(),
+            env: vec![(crate::adopt::HANDLE_VARIABLE.to_owned(), handle.to_owned())],
+            queued_s: 0.0,
+            jobserver: None,
+            build_jobs: None,
+            hang_limit_s: None,
+            grant: None,
+        },
+    );
+    Running {
+        _run: run,
+        _tree: tree,
+    }
+}
+
+/// A checkout one commit past its unpacked pack, and the address of a mirror with the pack of
+/// its head.
+pub(crate) fn behind_its_mirror() -> (crate::trees::tests::Fixture, String) {
+    let fixture = crate::trees::tests::Fixture::checkout_only(2);
     let checkout = &fixture.repo;
-    let tree = TreeId::new(CHECKOUT_TREE).unwrap();
     let prior = git(checkout, &["rev-parse", "HEAD^"]);
     fs::write(super::super::record_file(checkout), format!("{prior}\n")).unwrap();
     let head = refs::head(checkout).unwrap();
     let url = local_pack(&checkout.with_file_name("mirror"), &head, checkout);
+    (fixture, url)
+}
+
+/// `ignite run -- <script>` holds the tree until its script ends. A script that ran `ignite test`
+/// stood still for up to two hours: the test's build waited here for the run, to unpack a nearer
+/// pack, and the run waited for the test.
+#[test]
+fn a_test_inside_a_run_builds_without_waiting_for_the_run() {
+    let (fixture, url) = behind_its_mirror();
+    let tree = TreeId::new(crate::trees::CHECKOUT_TREE).unwrap();
+    let before = recorded(&fixture.repo);
+    let run = running(&fixture.trees, &fixture.repo, "R-1");
+
+    // The run ends only after the test has, so a wait for it would never end.
+    let (work, refresh) = start_refresh(&fixture.trees, &tree, &url);
+    let outcome = refresh.join().unwrap().unwrap();
+    assert_eq!(
+        outcome,
+        Outcome::InUse("supervised command R-1 (`just`)".to_owned())
+    );
+    assert!(work.waits().is_empty());
+    assert_eq!(recorded(&fixture.repo), before);
+    drop(run);
+}
+
+/// A landing's own checks end by themselves, so its build still waits for them and then starts
+/// from the nearer pack.
+#[test]
+fn a_build_waits_for_its_own_verbs_commands() {
+    let (fixture, url) = behind_its_mirror();
+    let tree = TreeId::new(crate::trees::CHECKOUT_TREE).unwrap();
+    let own = running(&fixture.trees, &fixture.repo, "T-1");
+    let (work, refresh) = start_refresh(&fixture.trees, &tree, &url);
+    until_waiting(&work, &refresh);
+    drop(own);
+    let outcome = refresh.join().unwrap().unwrap();
+    assert!(matches!(outcome, Outcome::Unpacked { .. }), "{outcome:?}");
+}
+
+#[test]
+fn refresh_waits_for_a_cargo_reader_and_can_be_cancelled() {
+    use crate::trees::{CHECKOUT_TREE, command_lock};
+
+    let (fixture, url) = behind_its_mirror();
+    let checkout = &fixture.repo;
+    let tree = TreeId::new(CHECKOUT_TREE).unwrap();
+    let prior = git(checkout, &["rev-parse", "HEAD^"]);
+    let head = refs::head(checkout).unwrap();
     let old = checkout.join("out/debug/incremental/old");
     fs::create_dir_all(old.parent().unwrap()).unwrap();
     fs::write(&old, "old pack").unwrap();
@@ -279,6 +371,7 @@ fn refresh_waits_for_a_cargo_reader_and_can_be_cancelled() {
     let generation = cargo.metadata().unwrap().len();
 
     let (work, refresh) = start_refresh(&fixture.trees, &tree, &url);
+    until_waiting(&work, &refresh);
     work.request_stop().unwrap();
     let stopped = refresh.join().unwrap().unwrap_err();
     assert!(stopped.contains("stopped waiting to unpack"), "{stopped}");
@@ -286,7 +379,8 @@ fn refresh_waits_for_a_cargo_reader_and_can_be_cancelled() {
     assert!(!Seeding::involves(checkout));
     assert_eq!(recorded(checkout).unwrap().as_str(), prior);
 
-    let (_, refresh) = start_refresh(&fixture.trees, &tree, &url);
+    let (work, refresh) = start_refresh(&fixture.trees, &tree, &url);
+    until_waiting(&work, &refresh);
     assert!(!staging(checkout).exists());
     assert_eq!(fs::read_to_string(&old).unwrap(), "old pack");
     // The build finishes reading the old pack before it releases the command lock.

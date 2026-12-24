@@ -29,6 +29,8 @@ pub(crate) const BUILDING_PREFIX: &str = "building ";
 pub(super) struct Tally {
     since: Option<Timestamp>,
     by: BTreeMap<&'static str, f64>,
+    /// The seconds of [`OTHER`] by the wait's text.
+    unrecognized: BTreeMap<String, f64>,
     min_free_bytes: Option<u64>,
     container: ContainerUse,
     disk_admissions: Vec<DiskAdmission>,
@@ -93,11 +95,24 @@ impl Tally {
         if let (Some(since), Some(innermost)) = (self.since, waits.last())
             && !(innermost.mirrored && innermost.what.starts_with(BUILDING_PREFIX))
         {
-            *self.by.entry(innermost.cause).or_default() += now.seconds_since(since).max(0.0);
+            let seconds = now.seconds_since(since).max(0.0);
+            *self.by.entry(innermost.cause).or_default() += seconds;
+            if innermost.cause == OTHER {
+                *self
+                    .unrecognized
+                    .entry(innermost.what.clone())
+                    .or_default() += seconds;
+            }
         }
         self.since = Some(now);
     }
 }
+
+/// The cause of a wait whose text [`cause`] does not know. Its record keeps the text.
+pub(crate) const OTHER: &str = "other";
+
+/// How many texts a record of [`OTHER`] keeps, those waited for longest.
+const TEXTS_KEPT: usize = 5;
 
 /// The cause a wait's text names. The texts come from the daemon's own wait sites, and a test
 /// holds one example of each.
@@ -109,6 +124,10 @@ pub fn cause(what: &str, cores: bool) -> &'static str {
         "verification"
     } else if cores || has(" cores") {
         "cores"
+    } else if has("before unpacking a cloud build pack") {
+        "build-pack"
+    } else if has("published products in use") {
+        "outputs-in-use"
     } else if has("build directories to be copied") || has("a build directory copy") {
         "tree-copy"
     } else if has("before cleaning build outputs") || has("disk cleanup") {
@@ -124,7 +143,7 @@ pub fn cause(what: &str, cores: bool) -> &'static str {
     } else if has("lock") {
         "lock"
     } else {
-        "other"
+        OTHER
     }
 }
 
@@ -158,6 +177,8 @@ pub struct FinishedVerb {
     pub stop_requested: bool,
     /// Seconds by cause, each over zero, in name order.
     pub by: Vec<(&'static str, f64)>,
+    /// What the time under [`OTHER`] was spent waiting for, such as `80 s: a reply`.
+    pub unrecognized: Option<String>,
     /// Outer None means disk sampling was disabled, inner None means every probe failed.
     pub disk_minimum: Option<Option<u64>>,
     pub disk_admissions: Vec<DiskAdmission>,
@@ -192,7 +213,17 @@ fn snapshot(activity: &Activity, state: &mut State, verb: &str) -> FinishedVerb 
             *s >= 0.5 || (*cause == "disk-space" && !state.waited.disk_admissions.is_empty())
         })
         .collect();
+    let mut texts: Vec<_> = std::mem::take(&mut state.waited.unrecognized)
+        .into_iter()
+        .collect();
+    texts.sort_by(|a, b| b.1.total_cmp(&a.1));
+    texts.truncate(TEXTS_KEPT);
+    let texts: Vec<_> = texts
+        .into_iter()
+        .map(|(what, seconds)| format!("{seconds:.0} s: {what}"))
+        .collect();
     FinishedVerb {
+        unrecognized: (!texts.is_empty()).then(|| texts.join("; ")),
         verb: verb.to_owned(),
         work: state.work.clone(),
         handle: state.handle.clone(),
@@ -359,7 +390,7 @@ impl Activity {
     }
 
     #[cfg(test)]
-    pub(crate) fn disk_test_snapshot(&self) -> FinishedVerb {
+    pub(crate) fn test_snapshot(&self) -> FinishedVerb {
         let Kind::Verb(verb) = &self.kind else {
             panic!("expected a verb")
         };
@@ -522,6 +553,11 @@ mod tests {
                 "the fleet's answer about unit:lock on staging (Tverify), for up to 30 minutes",
                 "verification",
             ),
+            (
+                "commands using the build directories in checkout before unpacking a cloud build pack",
+                "build-pack",
+            ),
+            ("published products in use in tree-07", "outputs-in-use"),
             ("something new", "other"),
         ];
         for (what, expected) in cases {
@@ -584,7 +620,7 @@ mod tests {
             MachineId::new("cloud-machine").unwrap(),
             clock,
         );
-        cache.record_waits_and_disk(&land.disk_test_snapshot(), "version");
+        cache.record_waits_and_disk(&land.test_snapshot(), "version");
         let records = hub.stored_records();
         let sample = records.iter().find(|r| r.verb == "disk-sample").unwrap();
         assert_eq!(sample.family.as_deref(), Some("land"));
@@ -597,6 +633,56 @@ mod tests {
                 total_bytes: Some(100 * GB),
                 packs: Some(vec![pack]),
             })
+        );
+    }
+
+    /// A cause of its own needs no text. A wait that no cause names keeps its text in the
+    /// record, so that it can be explained from the hub.
+    #[test]
+    fn an_unrecognized_wait_keeps_its_text_in_its_record() {
+        use ignite_core::fakes::FakeHub;
+        use ignite_core::ids::MachineId;
+
+        let clock = Arc::new(FakeClock::new(Timestamp::from_millis(0)));
+        let steps = Steps::new(clock.clone());
+        let test = steps.begin(Kind::Verb("test".to_owned()), Work::default());
+        let entered = test.enter();
+        for (what, seconds) in [
+            ("a short thing", 2.0),
+            ("something new", 80.0),
+            (
+                "commands using the build directories in checkout before unpacking a cloud build pack",
+                30.0,
+            ),
+        ] {
+            let _waiting = waiting(what);
+            clock.advance(seconds);
+        }
+        drop(entered);
+        let hub = Arc::new(FakeHub::default());
+        let cache = crate::cache::ResultCache::new(
+            ignite_store::local::open_in_memory().unwrap(),
+            hub.clone(),
+            MachineId::new("cloud-machine").unwrap(),
+            clock,
+        );
+        cache.record_waits_and_disk(&test.test_snapshot(), "version");
+        let waits: Vec<_> = hub
+            .stored_records()
+            .into_iter()
+            .filter(|record| record.verb == "wait")
+            .map(|record| (record.family.unwrap(), record.wall_s, record.waiting_for))
+            .collect();
+        assert_eq!(
+            waits,
+            [
+                ("test:build-pack".to_owned(), 30.0, None),
+                (
+                    "test:other".to_owned(),
+                    82.0,
+                    Some("80 s: something new; 2 s: a short thing".to_owned())
+                ),
+            ]
         );
     }
 

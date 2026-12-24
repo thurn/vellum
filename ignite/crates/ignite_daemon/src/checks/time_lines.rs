@@ -126,6 +126,7 @@ impl Checks {
             build_reason: build.map(|(reason, _)| reason.to_owned()),
             build_for: build.and_then(|(_, family)| family.map(str::to_owned)),
             disk: None,
+            waiting_for: None,
             compile_units,
         };
         self.cache.record(&record)

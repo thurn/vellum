@@ -46,6 +46,9 @@ pub struct Record {
     /// Disk observations for a cloud check or landing.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub disk: Option<DiskObservation>,
+    /// What a wait was for, kept when no cause names it (verb `wait`, family `<verb>:other`).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub waiting_for: Option<String>,
     /// Per-crate compile costs measured by the compiler wrapper.
     #[serde(default)]
     pub compile_units: Vec<CompileUnit>,
@@ -77,6 +80,7 @@ impl Record {
             build_for: None,
             base: None,
             disk: None,
+            waiting_for: None,
             compile_units: Vec::new(),
         }
     }

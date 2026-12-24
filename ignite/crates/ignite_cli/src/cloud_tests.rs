@@ -451,6 +451,7 @@ fn the_cloud_ledger_lists_a_cloud_landing_with_its_peaks() {
             total_bytes: Some(100 * GB),
             packs: Some(Vec::<PackTaken>::new()),
         }),
+        waiting_for: None,
         compile_units: Vec::new(),
     };
     hub::records::insert(&mut conn, &[gate_end]).unwrap();

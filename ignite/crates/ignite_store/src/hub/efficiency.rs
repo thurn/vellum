@@ -30,11 +30,12 @@ pub fn records(conn: &Connection, after: i64, limit: i64) -> Result<Vec<FleetRec
     };
     let build_for = prefixed("build_for")?;
     let base = prefixed("base_sha")?;
+    let waiting_for = prefixed("waiting_for")?;
     let mut statement = conn.prepare(&format!(
         "SELECT r.id, r.machine, r.ticket, r.session, r.tree, r.verb, r.class, r.family,
                 r.queued_s, r.wall_s, r.cpu_s, r.instructions, r.peak_mb, r.outcome,
                 r.commit_sha, r.ignite, r.at, m.name, m.cores, r.bytes_freed, r.disk,
-                r.operation_id, r.build_reason, {build_for}, {base}
+                r.operation_id, r.build_reason, {build_for}, {base}, {waiting_for}
          FROM records r LEFT JOIN machines m ON m.id = r.machine
          WHERE r.id > ?1 ORDER BY r.id LIMIT ?2",
     ))?;
@@ -75,6 +76,7 @@ pub fn records(conn: &Connection, after: i64, limit: i64) -> Result<Vec<FleetRec
                 build_reason: row.get(22)?,
                 build_for: row.get(23)?,
                 base_sha: row.get(24)?,
+                waiting_for: row.get(25)?,
             },
             machine_name: row.get(17)?,
             machine_cores: row.get(18)?,

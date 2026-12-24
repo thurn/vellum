@@ -148,7 +148,7 @@ fn a_cloud_check_records_disk_admission_and_progress_separately_from_shared_buil
         MachineId::new("cloud-machine").unwrap(),
         clock,
     );
-    cache.record_waits_and_disk(&check.disk_test_snapshot(), "version");
+    cache.record_waits_and_disk(&check.test_snapshot(), "version");
 
     let records = hub.stored_records();
     assert_eq!(records.len(), 3);
@@ -184,7 +184,7 @@ fn a_cloud_check_records_disk_admission_and_progress_separately_from_shared_buil
     steps.measure_disk(|| None);
     let land = steps.begin(Kind::Verb("land".to_owned()), work);
     land.set_step("rebasing");
-    cache.record_waits_and_disk(&land.disk_test_snapshot(), "version");
+    cache.record_waits_and_disk(&land.test_snapshot(), "version");
     let records = hub.stored_records();
     assert_eq!(records[3].family.as_deref(), Some("land"));
     assert_eq!(

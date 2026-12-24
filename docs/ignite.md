@@ -1993,20 +1993,24 @@ Rules for cores:
   to the innermost wait, so the causes add up to the time spent waiting. The
   causes are `cores`, `tree-copy`, `tree-cleanup`, `lease-build`, `build-slot`,
   `disk-space`, `shared-build`, `build-outputs`, `landing-tree`, `landing-turn`,
-  `verification`, `lock` and `other` (`steps::waited::cause`). The host records
-  actual waits while managing a build. The verb process's mirrored “building”
-  status is excluded from wait totals so that time spent compiling does not
-  appear under `other`. `landing-tree` includes a wait for the `staging` lease
-  while another landing pushes, and `landing-turn` is a wait for it during
-  another landing's turn. `verification` is a cloud landing's wait for the fleet
-  to run a check that fails on `staging` too. `shared-build` is time spent
-  waiting for the result of the same build. `build-outputs` is time spent
-  waiting for another build to free overlapping output directories before a
-  different build can run. `lease-build` is the latter wait when speculative
-  prebuilding holds the outputs. Older records use `build-queue` for both
-  sharing and output contention and may include shared speculative builds under
-  `lease-build`. Compare the causes separately when estimating how much time a
-  change to output placement could save.
+  `verification`, `build-pack`, `outputs-in-use`, `lock` and `other`
+  (`steps::waited::cause`). A record of `other` keeps the texts of its longest
+  waits in `waiting_for`. `build-pack` is a cloud build's wait for its own
+  verb's commands to leave the tree, so that it can unpack a nearer build pack.
+  `outputs-in-use` is a build's or a Cargo command's wait for commands that read
+  the outputs it replaces. The host records actual waits while managing a build.
+  The verb process's mirrored “building” status is excluded from wait totals so
+  that time spent compiling does not appear under `other`. `landing-tree`
+  includes a wait for the `staging` lease while another landing pushes, and
+  `landing-turn` is a wait for it during another landing's turn. `verification`
+  is a cloud landing's wait for the fleet to run a check that fails on `staging`
+  too. `shared-build` is time spent waiting for the result of the same build.
+  `build-outputs` is time spent waiting for another build to free overlapping
+  output directories before a different build can run. `lease-build` is the
+  latter wait when speculative prebuilding holds the outputs. Older records use
+  `build-queue` for both sharing and output contention and may include shared
+  speculative builds under `lease-build`. Compare the causes separately when
+  estimating how much time a change to output placement could save.
 
 - A quick command starts at once on one core, without waiting for a grant: one
   whose last five or more runs each used under 2 CPU-seconds, that needs no
@@ -8482,6 +8486,14 @@ when a file that `[pool.cloud] repack_paths` names changed between the two
 does, which touches every file that differs from the pack's commit, including
 the worker's own changes, and builds in the tree wait for it. A failure leaves
 the tree's build as it was and says why on the command's output.
+
+Unpacking needs the tree to itself. It waits for the commands of its own verb,
+such as the other checks of a landing. When a command of another verb is using
+the tree, the build starts at once from what the tree holds, names that command
+on its output, and leaves the look to the next build. A pack only saves
+compiling, and the other command can last for hours. It can also be the caller:
+`ignite run -- <script>` uses the tree until the script ends, so an
+`ignite test` in the script would wait for itself.
 
 The pack's machine runs `cloud-pack.service` one minute after its last run ended
 (`tools/cloud/cloud-pack.timer`). It skips the target pack build if the hub

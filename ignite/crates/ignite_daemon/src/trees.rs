@@ -79,6 +79,8 @@ pub use seed::{Seeded, Seeding, wait_for_seed_on_disk, wait_until_seeded, wait_u
 pub(crate) use seed_pack::pack_cargo_env;
 #[cfg(test)]
 pub(crate) use seed_pack::record_pack_cargo_home;
+#[cfg(test)]
+pub(crate) use seed_pack::{behind_its_mirror, running};
 pub use seed_pack::{
     NoRoom, Outcome as PackOutcome, PackProbe, Shortfall, fetch as fetch_from_mirror,
 };

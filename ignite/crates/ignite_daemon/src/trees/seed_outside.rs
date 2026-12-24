@@ -310,7 +310,10 @@ impl Trees {
         let checkout = self
             .path(tree)
             .ok_or_else(|| format!("tree {tree} has no path"))?;
-        let _command = super::lock_for_pack(&checkout, tree)?;
+        let _command = match super::lock_for_pack(self, &checkout, tree)? {
+            super::PackLock::Held(lock) => lock,
+            super::PackLock::InUse(command) => return Ok(Outcome::InUse(command)),
+        };
         let Some(data) = load_deferred(&checkout) else {
             return Ok(Outcome::Skipped(
                 "no deferred outside folders for this checkout".to_owned(),
@@ -474,7 +477,7 @@ pub(super) fn unpack_with(pack: &Pack, fetch: &Fetch<'_>) -> Result<Outcome, Str
             return Ok(Ok(Outcome::Skipped(skip)));
         }
         Ok(match unpack_staged(pack, found)? {
-            skipped @ (Outcome::Skipped(_) | Outcome::NoRoom(_)) => Err(skipped),
+            skipped @ (Outcome::Skipped(_) | Outcome::NoRoom(_) | Outcome::InUse(_)) => Err(skipped),
             outcome @ Outcome::Unpacked { .. } => Ok(outcome),
         })
     })?;

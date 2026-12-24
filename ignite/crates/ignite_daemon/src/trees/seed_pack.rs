@@ -134,6 +134,9 @@ pub enum Outcome {
     Skipped(String),
     /// Nothing was changed, because the disk has no room for the pack.
     NoRoom(NoRoom),
+    /// Nothing was changed, because this command, which the caller did not start, is using the
+    /// checkout's build directories.
+    InUse(String),
 }
 
 /// One unpack, as [`unpack`] needs it.
@@ -191,10 +194,24 @@ impl Trees {
     }
 }
 
+/// What [`lock_for_pack`] found.
+enum PackLock {
+    Held(fs::File),
+    /// The command of another verb that is using the tree.
+    InUse(String),
+}
+
 /// Serializes changes to a cloud pack's outputs and staging directory with commands using
 /// the tree. Mark the tree as seeding only after this lock is held. A managed build already
 /// holding a shared lock can still need to start its supervisor, which waits for that mark.
-fn lock_for_pack(checkout: &Path, tree: &TreeId) -> Result<fs::File, String> {
+///
+/// It waits for the calling verb's own checks and builds, which end by themselves. It never
+/// waits for a command that another verb started, because a pack only saves compiling, and that
+/// command can last for hours or be waiting for the caller. `ignite run -- <script>` holds the
+/// lock until the script ends, so when the script ran `ignite test`, the test's build waited here
+/// for the run, and the run for the test. On December 24 three such pairs stood still for 28 to
+/// 117 minutes.
+fn lock_for_pack(trees: &Trees, checkout: &Path, tree: &TreeId) -> Result<PackLock, String> {
     let activity = crate::steps::current();
     let mut waiting = None;
     loop {
@@ -207,7 +224,11 @@ fn lock_for_pack(checkout: &Path, tree: &TreeId) -> Result<fs::File, String> {
             ));
         }
         if let Some(lock) = try_exclusive(checkout).map_err(|error| error.to_string())? {
-            return Ok(lock);
+            return Ok(PackLock::Held(lock));
+        }
+        let own = activity.as_ref().and_then(|activity| activity.handle());
+        if let Some(command) = trees.command_of_another(checkout, own.as_ref()) {
+            return Ok(PackLock::InUse(command));
         }
         waiting.get_or_insert_with(|| {
             crate::steps::waiting(format!(
@@ -717,6 +738,8 @@ mod lookup;
 
 #[path = "seed_repack.rs"]
 mod repack;
+#[cfg(test)]
+pub(crate) use repack::tests::{behind_its_mirror, running};
 
 #[path = "seed_outside.rs"]
 mod outside;

@@ -5,6 +5,8 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Weak};
 
+use ignite_core::ids::Handle;
+
 use crate::adopt::HANDLE_VARIABLE;
 use crate::build::BuildProgress;
 use crate::supervise::{PROGRESS_ENV, Run, SpecFile};
@@ -13,6 +15,8 @@ use crate::trees::Trees;
 #[derive(Clone)]
 pub(crate) struct CommandOwner {
     pub(super) description: String,
+    /// The handle of the verb that started a supervised command.
+    handle: Option<String>,
     pub(super) progress: Arc<BuildProgress>,
 }
 
@@ -20,6 +24,7 @@ impl CommandOwner {
     pub(crate) fn new(description: String, progress: Arc<BuildProgress>) -> Self {
         Self {
             description,
+            handle: None,
             progress,
         }
     }
@@ -30,7 +35,12 @@ impl CommandOwner {
         } else {
             "supervised command".to_owned()
         };
-        if let Some((_, handle)) = spec.env.iter().find(|(name, _)| name == HANDLE_VARIABLE) {
+        let handle = spec
+            .env
+            .iter()
+            .find(|(name, _)| name == HANDLE_VARIABLE)
+            .map(|(_, handle)| handle.clone());
+        if let Some(handle) = &handle {
             description.push(' ');
             description.push_str(handle);
         } else if let Some(name) = run.dir().file_name() {
@@ -41,7 +51,11 @@ impl CommandOwner {
             use std::fmt::Write as _;
             let _ = write!(description, " (`{}`)", program.to_string_lossy());
         }
-        Self::new(description, Arc::new(BuildProgress::supervised(run, spec)))
+        Self {
+            description,
+            handle,
+            progress: Arc::new(BuildProgress::supervised(run, spec)),
+        }
     }
 }
 
@@ -115,6 +129,23 @@ impl Trees {
             .build_space
             .commands
             .remember(path, Held::Supervised(run.clone(), owner));
+    }
+
+    /// A supervised command that holds the tree at `path` and that the verb with handle `own` did
+    /// not start.
+    pub(in crate::trees) fn command_of_another(
+        &self,
+        path: &Path,
+        own: Option<&Handle>,
+    ) -> Option<String> {
+        let own = own.map(ToString::to_string);
+        let mut locked = self.lock();
+        let owners = locked.build_space.commands.0.get_mut(path)?;
+        owners.retain(Held::live);
+        owners.iter().find_map(|held| match held {
+            Held::Supervised(_, owner) if owner.handle != own => Some(owner.description.clone()),
+            Held::Supervised(..) | Held::Build(_) => None,
+        })
     }
 
     pub(super) fn command_owner(&self, path: &Path) -> Option<CommandOwner> {

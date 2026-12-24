@@ -502,6 +502,8 @@ crate::tables! {
         build_for: Option<String>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         base_sha: Option<String>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        waiting_for: Option<String>,
     }
 
     CompileUnit = "compile_units" {

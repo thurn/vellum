@@ -116,6 +116,7 @@ impl Trees {
             build_for: None,
             base: None,
             disk: None,
+            waiting_for: None,
             compile_units: Vec::new(),
         }
     }

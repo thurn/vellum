@@ -25,7 +25,7 @@ use super::super::slots::invalidate_artifacts;
 use super::super::{Seeding, Trees};
 use super::lookup::newer;
 use super::{
-    Fetch, Found, Outcome, Pack, cargo_home, clear, home, lock_for_pack, recorded, rustc_version,
+    Fetch, Found, Outcome, Pack, PackLock, cargo_home, clear, home, lock_for_pack, recorded, rustc_version,
     staging, unpack_in,
 };
 
@@ -86,7 +86,8 @@ pub(super) fn choose(
 
 impl Trees {
     /// Replaces `tree`'s Cargo target directories with a better pack from the mirror at `url`
-    /// ([`choose`]). Waits for commands using the existing directories before unpacking,
+    /// ([`choose`]). Waits for the calling verb's own commands that use the existing directories,
+    /// and changes nothing while another verb's command uses them ([`Outcome::InUse`]). It
     /// excludes new readers until the replacement is recorded, and records the pack as
     /// [`Trees::unpack_cloud_pack`] does.
     pub fn refresh_cloud_pack(
@@ -117,7 +118,10 @@ impl Trees {
         let mut choice = choose(url, &checkout, prior.as_ref(), paths, fetch)?;
         let mut command = match choice {
             Choice::Keep(reason) => return Ok(Outcome::Skipped(reason)),
-            Choice::Take(_) => lock_for_pack(&checkout, tree)?,
+            Choice::Take(_) => match lock_for_pack(self, &checkout, tree)? {
+                PackLock::Held(lock) => lock,
+                PackLock::InUse(command) => return Ok(Outcome::InUse(command)),
+            },
         };
         // Another daemon can take a pack while we wait for the checkout's command lock.
         let current = recorded(&checkout);

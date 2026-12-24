@@ -227,3 +227,26 @@ fn nightly_keeps_pin_across_continuations_and_switches_directly_between_pins() {
     let expected = format!("{}\n{}\n{}\n", lease.at, commits[2], commits[1]);
     assert_eq!(history(), format!("{expected}{before}"));
 }
+
+/// A build that goes on without a nearer pack, because another command uses the tree, leaves the
+/// look to the next build. A build that looked and found nothing to wait for does not look again.
+#[test]
+fn a_build_that_found_the_tree_in_use_leaves_the_look_to_the_next_build() {
+    let (f, url) = trees::behind_its_mirror();
+    let tree = TreeId::new(trees::CHECKOUT_TREE).unwrap();
+    let repack = Repack {
+        trees: f.trees.build_control(),
+        url,
+        paths: vec!["a.txt".to_owned()],
+        looked: Mutex::new(HashMap::new()),
+    };
+    let run = trees::running(&f.trees, &f.repo, "R-1");
+    repack.before_build(&tree);
+    assert!(repack.looked.lock().unwrap().is_empty());
+    drop(run);
+    repack.before_build(&tree);
+    assert_eq!(
+        repack.looked.lock().unwrap().get(&tree),
+        Some(&refs::head(&f.repo).unwrap())
+    );
+}

@@ -105,7 +105,7 @@ fn run_gate(
     );
     checks
         .cache
-        .record_waits_and_disk(&activity.disk_test_snapshot(), "version");
+        .record_waits_and_disk(&activity.test_snapshot(), "version");
     gate
 }
 
