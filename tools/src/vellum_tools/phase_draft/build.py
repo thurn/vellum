@@ -295,6 +295,9 @@ class Build:
     in_graveyard: bool = False
     # Set while a trigger of a card in a graveyard is read: its zone is already said.
     graveyard_trigger: bool = False
+    # The `origin` and `destination` of the zone change the trigger being read listens
+    # for, or None for any other trigger.
+    zone_change: tuple[object, object] | None = None
     non_graveyard_cost: bool = False
     # What the effect being read acts on, so that an amount it reads can find its target.
     subject: Target | None = None
