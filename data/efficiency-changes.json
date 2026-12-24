@@ -3730,5 +3730,10 @@
     "label": "A set epic files one foundation ticket for each new mechanic that shares no type with another and splits a batch of cards by the ticket it waits for. In Tarkir: Dragonstorm a foundation of two unrelated mechanics took 9.6 hours while five tickets waited for it, and seven cards waited 6.3 hours for a mechanic they did not use.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The compile check of Phase drafts (`phase-drafts-compile`) runs on `master` once every 24 hours instead of in landings and release trains. In its first five hours on December 24, 2026 it took 2.3 hours of wall time and 3.3 CPU-hours in 28 landings, and Ignite refused three landings (33 minutes) because it wrote over card files during verification.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

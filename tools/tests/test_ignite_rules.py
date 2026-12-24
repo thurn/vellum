@@ -424,8 +424,8 @@ def test_the_manifest_declares_each_family_the_adapter_lists() -> None:
     families = declared()
     assert set(families) == {c.family for c in rules.CHECKS}
     for name, family in families.items():
-        # The daily family drafts every file on a schedule, and no landing waits for it.
-        daily = name == "phase-drafts-daily"
+        # The two daily families draft on a schedule, and no landing waits for them.
+        daily = name in {"phase-drafts-compile", "phase-drafts-daily"}
         assert family["kind"] == "regression"
         assert family.get("always", False) is not daily
         assert family.get("schedule_hours") == (24 if daily else None)

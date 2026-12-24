@@ -129,32 +129,24 @@ inputs = [
 # The readers write Rust as strings, so this drafts every card and compiles, in their card
 # crates, a small set of drafts that holds every struct literal and `use` line of them all
 # (tools/src/vellum_tools/draft_compile.py). Without it, a new field of an engine struct fails a
-# whole batch at ingest's first step: 138 drafts on 2026-12-23. It runs when the vocabulary or
-# the translator changes. On 2026-12-24 drafting every card took 30 CPU-seconds, which a change
-# that drafting does not read skips, because the picked names are cached. On a 4-core container,
-# compiling 32 cards took 48 s and 165 CPU-seconds with cold card crates, and 14 s with warm
-# ones. A machine without the
-# pinned Phase JSON downloads it, and reports incomplete when it cannot.
+# whole batch at ingest's first step: 138 drafts on 2026-12-23. That costs the ingest work a
+# repair, but it never makes a landed card wrong, so no landing or release train waits for it: a
+# sweep runs it on a pinned `master` every 24 hours and files a ticket for a failure. A worker
+# who changes the translator can run `ignite test phase-drafts-compile:draft-literals`. It was in
+# the landing gate for its first hours on 2026-12-24 and took 2.3 hours of wall time and 3.3
+# CPU-hours in 28 landings. A machine without the pinned Phase JSON downloads it, and reports
+# incomplete when it cannot.
 [family.phase-drafts-compile]
-stage = "gate"
-# What the gate's other shares leave of its 12 CPU-minute budget.
-cpu_minutes = 0.4
+stage = "nightly"
+# The 28 landing runs on 2026-12-24 averaged 7 CPU-minutes.
+cpu_minutes = 7.0
+native_tier = "scheduled"
+schedule_hours = 24
 kind = "regression"
 adapter = "jsonl"
 platforms = "any"
 needs = ["python-env"]
 list_needs = ["python-env"]
-always = true
-always_when = [
-  "data/phase-data.json",
-  "engine/crates/vellum_card/src/**",
-  "tools/src/vellum_tools/draft.py",
-  "tools/src/vellum_tools/draft_compile.py",
-  "tools/src/vellum_tools/draft_faces.py",
-  "tools/src/vellum_tools/draft_reading.py",
-  "tools/src/vellum_tools/draft_wording.py",
-  "tools/src/vellum_tools/phase_draft/**",
-]
 list = "uv run --quiet --project tools python -m vellum_tools.ignite.rules list phase-drafts-compile"
 run = "uv run --quiet --project tools python -m vellum_tools.ignite.rules run phase-drafts-compile {checks}"
 inputs = [
