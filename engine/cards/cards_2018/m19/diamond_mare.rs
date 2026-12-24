@@ -5,6 +5,7 @@
 //! As this creature enters, choose a color.
 //! Whenever you cast a spell of the chosen color, you gain 1 life.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

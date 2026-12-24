@@ -5,6 +5,7 @@
 //! Landfall — Whenever a land you control enters, equipped creature gets +2/+2 until end of turn.
 //! Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

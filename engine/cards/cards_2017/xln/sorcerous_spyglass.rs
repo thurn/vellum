@@ -6,6 +6,7 @@
 //! Activated abilities of sources with the chosen name can't be activated unless they're mana
 //! abilities.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

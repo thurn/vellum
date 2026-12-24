@@ -578,6 +578,7 @@ def queue_answer(
         exporter.emit(f"setChoice({who}, {java_string(text)});")
     elif action.get("purpose", p.purpose) == "card-name":
         # XMage asks for a name (`ChooseACardNameEffect`); Vellum numbers the game's names.
+        xmage_commander.queue_looked_at_opponent(exporter, who, source)
         exporter.emit(f"setChoice({who}, {java_string(card or ANOTHER_CARD)});")
     elif action.get("purpose", p.purpose) == "mana-color" and kind == "ChooseUpTo":
         # XMage asks whether to add mana before it asks for the color.

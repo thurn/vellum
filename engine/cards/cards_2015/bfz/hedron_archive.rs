@@ -5,6 +5,7 @@
 //! {T}: Add {C}{C}.
 //! {2}, {T}, Sacrifice this artifact: Draw two cards.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
