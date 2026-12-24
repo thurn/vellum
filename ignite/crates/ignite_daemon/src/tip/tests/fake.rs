@@ -117,6 +117,11 @@ pub(super) struct FakeWork {
     /// round raises the family's stop flag or someone stops the round, as the real executor
     /// ends a batch's processes, and records nothing. One that is not stopped within [`UNTIL_STOPPED_LIMIT`] gives up.
     pub(super) until_stopped: Mutex<HashSet<Commit>>,
+    /// Families whose whole listing is costly. A sweep that names edited files for one lists only
+    /// its checks that read those files.
+    pub(super) costly: Mutex<BTreeSet<String>>,
+    /// The costly families each listing held in part.
+    pub(super) listed_partly: Mutex<Vec<BTreeSet<String>>>,
     /// How many batches at an [`FakeWork::until_stopped`] commit the round stopped.
     pub(super) stopped: Mutex<usize>,
 }
@@ -231,7 +236,15 @@ impl FakeWork {
 
 impl FakeWork {
     fn listing(&self, at: &Commit, phase: ListingPhase, filter: FamilyFilter<'_>) -> TipSet {
-        let listed = self.listed(at);
+        let mut listed = self.listed(at);
+        let mut partial = BTreeSet::new();
+        if let FamilyFilter::Edited(edited) = filter {
+            listed.retain(|check| {
+                let paths = edited.get(&check.family);
+                paths.is_none_or(|paths| touches(paths, &check.inputs))
+            });
+            partial.extend(edited.keys().cloned());
+        }
         let off = self.off.lock().unwrap();
         let off = off.get(at).map(Vec::as_slice).unwrap_or_default();
         let build_families: HashSet<String> = listed
@@ -276,6 +289,7 @@ impl FakeWork {
             if !unlisted
                 .iter()
                 .any(|u: &crate::tip::Unlisted| u.family == check.family)
+                && !partial.contains(&check.family)
             {
                 authoritative_listings
                     .entry(check.family.clone())
@@ -284,6 +298,7 @@ impl FakeWork {
             }
         }
         TipSet {
+            partial,
             defer_platforms: self.defer_platforms.lock().unwrap().clone(),
             off,
             unlisted,
@@ -397,6 +412,8 @@ impl TipWork for FakeWork {
             .chain(listing.unlisted.iter().map(|u| u.family.clone()))
             .collect();
         self.listed_families.lock().unwrap().push(families);
+        let partial = listing.partial.clone();
+        self.listed_partly.lock().unwrap().push(partial);
         // The build step lists only the families declared `builds = true`, so with none there is
         // no command to run.
         let lists = match phase {
@@ -445,6 +462,15 @@ impl TipWork for FakeWork {
                 .map(|record| record.check.clone())
                 .collect(),
         )
+    }
+
+    fn costly_listings(&self) -> BTreeSet<String> {
+        self.costly.lock().unwrap().clone()
+    }
+
+    fn changed_paths(&self, ctx: &Context, from: &Commit, to: &Commit) -> Result<Vec<String>> {
+        let landings = self.landings(ctx, from, to)?;
+        Ok(landings.into_iter().flat_map(|l| l.paths).collect())
     }
 
     fn after_master_families(&self) -> BTreeSet<String> {

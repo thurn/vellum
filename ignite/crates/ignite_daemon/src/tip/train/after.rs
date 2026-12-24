@@ -48,8 +48,10 @@
 //!   refused every claim the helpers made at `master`. Multivac's sweep ran nothing and still
 //!   counted `master` as swept, so it did not sweep that `master` again once the hub granted
 //!   claims, and `client-interface` went more than a day without a verdict there.
+//! - A family whose whole listing is costly is listed whole once in 6 hours, and in between only
+//!   for the files edited since (see `whole`).
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, PoisonError};
 use std::thread;
@@ -71,7 +73,9 @@ use super::super::coverage::{Required, Scope};
 use super::super::culprit::BlameEntry;
 use super::super::families::{Elsewhere, FamilyBatches, RunPhase, TRAIN_POLL};
 use super::super::verify::count;
-use super::super::{ListingPhase, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, meter, tail};
+use super::super::{
+    FamilyFilter, ListingPhase, TipCheck, TipOutcome, TipRun, TipSet, TipVerifier, meter, tail,
+};
 use super::{Selected, distinct_keys, remote, require_running, send};
 use crate::server::Context;
 
@@ -128,9 +132,11 @@ impl TrainPollSchedule {
 
 impl TipVerifier {
     /// A sweep of the deferred checks at `master`, when `[train] sweep_deferred` is on and this
-    /// verifier has not yet swept `master` to the end.
+    /// verifier has not yet swept `master` to the end, or listed a costly family there only in
+    /// part and is due to list it whole.
     pub(in crate::tip) fn sweep_target(&self, ctx: &Context, master: &Commit) -> Option<Selected> {
-        (ctx.config.train.sweep_deferred && self.swept.as_ref() != Some(master)).then(|| Selected {
+        let due = self.swept.as_ref() != Some(master) || self.whole.due(ctx.clock.now());
+        (ctx.config.train.sweep_deferred && due).then(|| Selected {
             commit: master.clone(),
             descendant: None,
             pin: None,
@@ -282,7 +288,7 @@ impl TipVerifier {
     /// scheduled boundary or poll interval elapses during a long listing build or tree wait and
     /// the hub selects a train, cancels the listing through the round's own stop and yields.
     fn list_deferred_checks(
-        &self,
+        &mut self,
         ctx: &Context,
         master: &Commit,
         canonical: bool,
@@ -295,6 +301,9 @@ impl TipVerifier {
         // Made before the listing starts. Made by the watcher's thread, it did not see a train
         // boundary that passed before that thread first ran.
         let mut schedule = TrainPollSchedule::new(ctx, canonical, TRAIN_POLL);
+        let edited = self.edited_since_whole(ctx, master);
+        let filter = FamilyFilter::Edited(&edited);
+        let this = &*self;
         let listing = thread::scope(|scope| {
             let (done, own_stopped) = (&done, &own_stopped);
             let (yielded, activity) = (&yielded, &activity);
@@ -305,7 +314,7 @@ impl TipVerifier {
                     if done.load(Ordering::SeqCst) || !schedule.due(ctx.clock.now()) {
                         continue;
                     }
-                    if let Some(by) = self.train_waiting(ctx) {
+                    if let Some(by) = this.train_waiting(ctx) {
                         *yielded.lock().unwrap_or_else(PoisonError::into_inner) = Some(by);
                         if let Some(activity) = activity.as_ref()
                             && activity.stop_itself()
@@ -318,7 +327,7 @@ impl TipVerifier {
             });
             // A panic must end the watcher too, or the scope would wait for it forever.
             let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| {
-                self.candidate_checks(ctx, master, ListingPhase::All)
+                this.candidate_checks_for(ctx, master, ListingPhase::All, filter)
             }));
             done.store(true, Ordering::SeqCst);
             watcher.thread().unpark();
@@ -337,7 +346,9 @@ impl TipVerifier {
             );
             return Ok(Err(by));
         }
-        Ok(Ok(listing?))
+        let listing = listing?;
+        self.note_whole_listings(ctx, master, &listing);
+        Ok(Ok(listing))
     }
 
     /// Runs this platform's checks that have no verdict at `master`, or the ones a helper
@@ -447,7 +458,7 @@ impl TipVerifier {
             .collect();
         let names: Vec<CheckName> = failed.iter().map(|check| check.check.clone()).collect();
         self.file_deferred_failures(ctx, (earlier.as_ref(), master), &failed, &verdicts)?;
-        self.mark_swept(master, unrun);
+        self.mark_swept(master, unrun, listing.partial);
         Ok(TipOutcome::Swept {
             ran: tally.ran,
             failed: names,
@@ -457,9 +468,11 @@ impl TipVerifier {
     /// Records `master` as swept to the end when none of its checks went `unrun`. A check whose
     /// batch the hub refused or could not answer for, and that no other machine holds, has no
     /// verdict yet, so the next round sweeps `master` again for it.
-    fn mark_swept(&mut self, master: &Commit, unrun: usize) {
+    /// The families in `partial` were listed only in part, so `master` is not swept for them.
+    fn mark_swept(&mut self, master: &Commit, unrun: usize, partial: BTreeSet<String>) {
         if unrun == 0 {
-            self.swept = Some(master.clone());
+            let previous = self.swept.replace(master.clone());
+            self.whole.swept(previous.as_ref(), partial);
             return;
         }
         eprintln!(
@@ -524,7 +537,8 @@ impl TipVerifier {
     /// Files a regression for each of `failed`, searching the commits after the last `master`
     /// this platform swept to the end. Before its first complete sweep, the search starts at
     /// `earlier`, the `master` its previous round started at, and with neither an ancestor of
-    /// `master` the failure is filed without a search.
+    /// `master` the failure is filed without a search. A family that later sweeps listed only in
+    /// part is searched from the last `master` swept whole for it.
     fn file_deferred_failures(
         &mut self,
         ctx: &Context,
@@ -532,16 +546,33 @@ impl TipVerifier {
         failed: &[&TipCheck],
         verdicts: &HashMap<ResultKey, TipRun>,
     ) -> Result<()> {
-        if failed.is_empty() {
-            return Ok(());
+        let mut by_good: BTreeMap<Option<Commit>, Vec<&TipCheck>> = BTreeMap::new();
+        for &check in failed {
+            let good = self
+                .whole
+                .last_swept(&check.family, self.swept.as_ref().or(earlier))
+                .filter(|good| {
+                    *good != master && ctx.git.is_ancestor(good, master).unwrap_or(false)
+                });
+            by_good.entry(good.cloned()).or_default().push(check);
         }
-        let good =
-            self.swept.as_ref().or(earlier).filter(|good| {
-                *good != master && ctx.git.is_ancestor(good, master).unwrap_or(false)
-            });
-        let Some(good) = good.cloned() else {
-            return self.file_unsearched(ctx, master, failed, verdicts);
-        };
+        for (good, failed) in by_good {
+            match good {
+                Some(good) => self.search_deferred(ctx, (&good, master), &failed, verdicts)?,
+                None => self.file_unsearched(ctx, master, &failed, verdicts)?,
+            }
+        }
+        Ok(())
+    }
+
+    /// Searches the commits after `good`, up to `master`, for what broke each of `failed`.
+    fn search_deferred(
+        &mut self,
+        ctx: &Context,
+        (good, master): (&Commit, &Commit),
+        failed: &[&TipCheck],
+        verdicts: &HashMap<ResultKey, TipRun>,
+    ) -> Result<()> {
         let entries: Vec<BlameEntry<'_>> = failed
             .iter()
             .map(|check| BlameEntry {
@@ -554,7 +585,7 @@ impl TipVerifier {
                 replayed_only: false,
             })
             .collect();
-        self.blame_failed(ctx, &good, master, &HashSet::new(), &entries, true)?;
+        self.blame_failed(ctx, good, master, &HashSet::new(), &entries, true)?;
         Ok(())
     }
 

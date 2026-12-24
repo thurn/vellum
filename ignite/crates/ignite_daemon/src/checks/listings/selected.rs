@@ -3,14 +3,28 @@
 //! the ordinary listing inputs and the selected paths and contents or test groups.
 use super::super::{OpenTree, RunOptions, scope::GateChanges};
 use super::{
-    Arc, BTreeMap, BTreeSet, Checks, Family, HashMap, InputHash, Kept, ListingKey, PoisonError, fs,
-    hash, inputs, remember,
+    Arc, BTreeMap, BTreeSet, Checks, Class, Family, HashMap, InputHash, Kept, Listing, ListingKey,
+    Origin, PoisonError, fs, hash, inputs, remember,
 };
 use crate::server::Context;
+use std::collections::HashSet;
 use std::path::Path;
 
+/// The most bytes of paths a gate passes to a `list` command. A larger change lists the family
+/// as if no path were chosen.
+const GATE_BYTES: usize = 16_384;
+
+/// The most bytes of paths a sweep of `master` passes, about 2,600 card files: many landings
+/// can arrive between two whole listings. Linux allows 128 KiB for one variable.
+const SWEEP_BYTES: usize = 120_000;
+
+/// The families listed only for some files, each with those files and the hash of their contents.
 #[derive(Default)]
-pub(in crate::checks) struct GatePaths(BTreeMap<String, (String, InputHash)>);
+pub(in crate::checks) struct GatePaths {
+    paths: BTreeMap<String, (String, InputHash)>,
+    /// The families of which a sweep lists nothing, because no file of theirs was edited.
+    nothing: BTreeSet<String>,
+}
 
 impl Checks {
     /// Chooses the families of `among` that the gate lists only for the files the change edits.
@@ -37,15 +51,131 @@ impl Checks {
                 .select(among, changes, required, &tree.path, narrow, &never_whole);
         }
     }
+
+    /// Chooses what a sweep of `master` lists of each family in `edited`: the files among its
+    /// paths that the family can list alone, or nothing when there is none. A family with a
+    /// listing kept for the tree's inputs is left to be answered from it, whole.
+    pub(in crate::checks) fn select_edited(
+        &self,
+        ctx: &Context,
+        tree: &mut OpenTree,
+        edited: &BTreeMap<String, Vec<String>>,
+    ) {
+        tree.gate_paths.clear();
+        for (name, family) in self.settings.manifest.families.iter().filter_map(|(n, d)| {
+            let costly =
+                d.family.list_cpu_seconds.is_some() && !d.family.gate_list_paths.is_empty();
+            costly.then_some((n.as_str(), &d.family))
+        }) {
+            let Some(paths) = edited.get(name) else {
+                continue;
+            };
+            if self.keeps_whole(ctx, tree, name, family) {
+                continue;
+            }
+            let paths: BTreeSet<&str> = paths
+                .iter()
+                .map(String::as_str)
+                .filter(|path| {
+                    let mut patterns = family.gate_list_paths.iter();
+                    patterns.any(|pattern| inputs::path_matches(pattern, path))
+                })
+                // A deleted card has nothing to list.
+                .filter(|path| tree.path.join(path).is_file())
+                .collect();
+            let chosen = !paths.is_empty()
+                && tree
+                    .gate_paths
+                    .choose(name, &paths, &tree.path, SWEEP_BYTES);
+            if !chosen {
+                if !paths.is_empty() {
+                    eprintln!(
+                        "ignite: {} edited files of {name} wait for its next whole listing",
+                        paths.len()
+                    );
+                }
+                tree.gate_paths.nothing.insert(name.to_owned());
+            }
+        }
+    }
+
+    /// Whether a whole listing of `family` is kept that holds for `tree`.
+    fn keeps_whole(&self, ctx: &Context, tree: &OpenTree, name: &str, family: &Family) -> bool {
+        let Some((key, kept)) = self
+            .kept_listings(ctx, tree, &[(name, family)])
+            .remove(name)
+        else {
+            return false;
+        };
+        let listing = Listing {
+            partial: false,
+            checks: kept.checks.clone(),
+            origin: Origin::Kept {
+                key,
+                sources: kept.sources.clone(),
+            },
+            reads: kept.reads.clone(),
+        };
+        let none = HashSet::new();
+        let (_, _, sources) = self.key_listing(ctx, tree, (name, family), &listing, Some(&none));
+        sources.as_ref() == Some(&kept.sources)
+    }
+
+    /// Forgets the listing of the groups `scope`, so that a tree whose files changed under the
+    /// same key lists them again.
+    pub(in crate::checks) fn forget_groups(
+        &self,
+        family: &Family,
+        scope: Option<&[String]>,
+        key: Option<&ListingKey>,
+    ) {
+        if let Some(selection) = Selection::new(family, scope, key) {
+            self.forget(&selection.key);
+        }
+    }
 }
 
 impl GatePaths {
     pub(in crate::checks) fn clear(&mut self) {
-        self.0.clear();
+        self.paths.clear();
+        self.nothing.clear();
+    }
+
+    /// Whether a sweep lists nothing of `name`.
+    pub(in crate::checks) fn lists_nothing(&self, name: &str) -> bool {
+        self.nothing.contains(name)
+    }
+
+    /// Every family that is not listed whole.
+    pub(in crate::checks) fn partial(&self) -> BTreeSet<String> {
+        self.paths.keys().chain(&self.nothing).cloned().collect()
+    }
+
+    /// Lists `name` for `paths` alone. False when they take more than `limit` bytes or cannot be
+    /// read.
+    fn choose(&mut self, name: &str, paths: &BTreeSet<&str>, root: &Path, limit: usize) -> bool {
+        let Ok(json) = serde_json::to_string(paths) else {
+            return false;
+        };
+        if json.len() > limit {
+            return false;
+        }
+        let contents = hash::listing_contents(paths, |path| {
+            let file = root.join(path);
+            if !fs::symlink_metadata(&file).ok()?.is_file() {
+                return None;
+            }
+            fs::read(file).ok()
+        });
+        let Some(contents) = contents else {
+            return false;
+        };
+        self.paths.insert(name.to_owned(), (json, contents));
+        true
     }
 
     pub(in crate::checks) fn get(&self, name: &str) -> Option<&String> {
-        self.0.get(name).map(|(paths, _)| paths)
+        self.paths.get(name).map(|(paths, _)| paths)
     }
 
     fn select(
@@ -88,30 +218,15 @@ impl GatePaths {
                 // else reported as left to tip verification.
                 return whole || deletes || family.always_for(changes.paths);
             }
-            let Ok(json) = serde_json::to_string(&paths) else {
-                return true;
-            };
             // Large changes and unreadable paths use normal full discovery, or leave a family
             // that is never listed whole here to tip verification.
-            if json.len() > 16_384 {
-                return true;
-            }
-            let Some(contents) = hash::listing_contents(&paths, |path| {
-                let file = root.join(path);
-                if !fs::symlink_metadata(&file).ok()?.is_file() {
-                    return None;
-                }
-                fs::read(file).ok()
-            }) else {
-                return true;
-            };
-            self.0.insert(name.to_owned(), (json, contents));
+            self.choose(name, &paths, root, GATE_BYTES);
             true
         });
     }
 
     pub(in crate::checks) fn key(&self, hashes: &mut HashMap<String, InputHash>) {
-        for (name, (paths, contents)) in &self.0 {
+        for (name, (paths, contents)) in &self.paths {
             if let Some(base) = hashes.get_mut(name) {
                 *base =
                     hash::listing_key(base, "partial gate discovery", paths, Some(contents), None);
@@ -137,7 +252,10 @@ struct Groups {
 }
 
 impl Groups {
-    fn select(self, requested: &[String]) -> Option<Vec<String>> {
+    /// The groups `requested` names, or `None` when only the whole listing can tell. With
+    /// `skip_absent`, a group named in full that the tree does not have is left out: a culprit
+    /// search asks for a card's checks at commits from before the card.
+    fn select(self, requested: &[String], skip_absent: bool) -> Option<Vec<String>> {
         let mut wanted = BTreeSet::new();
         for word in requested {
             let group = word.trim_end_matches('/');
@@ -146,6 +264,9 @@ impl Groups {
             };
             if self.reserved.iter().any(matches) {
                 return None;
+            }
+            if skip_absent && word.ends_with('/') && !self.groups.iter().any(matches) {
+                continue;
             }
             let mut found = self.groups.iter().filter(|g| matches(g));
             if found.next()? != group || found.next().is_some() {
@@ -216,7 +337,7 @@ impl<'a> Selection<'a> {
             return None;
         }
         let groups: Groups = serde_json::from_slice(&fs::read(result.output).ok()?).ok()?;
-        groups.select(self.requested)
+        groups.select(self.requested, options.class == Class::Tip)
     }
 }
 

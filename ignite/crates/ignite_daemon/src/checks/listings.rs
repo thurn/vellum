@@ -565,6 +565,16 @@ impl Checks {
         let mut groups = selection
             .as_ref()
             .and_then(|s| s.resolve(self, ctx, tree, family, options, &mut time));
+        // The tree has none of the groups named, and no arguments would list the whole family.
+        if groups.as_ref().is_some_and(Vec::is_empty) && !gate_subset {
+            run.listings.push(time);
+            return Ok(Listing {
+                partial: true,
+                checks: Vec::new(),
+                origin: Origin::Scoped,
+                reads: None,
+            });
+        }
         // The tries run in a closure so that their time is recorded however the listing ends.
         let listing = (|| {
             // If the targeted command fails, give the full list its normal retries.

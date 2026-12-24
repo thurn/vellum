@@ -206,6 +206,9 @@ pub struct TipSet {
     pub authoritative_listings: BTreeMap<String, std::collections::BTreeSet<CheckName>>,
     /// Every family the candidate's manifests declare (see `CheckSettings::declared`).
     pub declared_families: std::collections::BTreeSet<String>,
+    /// Families listed only for the files edited since their last whole listing, or not at all.
+    /// Nothing is known here of their other checks.
+    pub partial: BTreeSet<String>,
     /// Train witnesses that a complete local listing of their family no longer names.
     pub dropped_witnesses: Vec<CheckName>,
 }
@@ -310,6 +313,14 @@ pub trait TipWork: Send + Sync {
         _checks: &[TipCheck],
     ) -> Option<HashSet<CheckName>> {
         Some(HashSet::new())
+    }
+    /// The families whose whole listing is costly and that can be listed for some files alone.
+    fn costly_listings(&self) -> BTreeSet<String> {
+        BTreeSet::new()
+    }
+    /// Every path the commits after `from`, up to `to`, changed.
+    fn changed_paths(&self, _ctx: &Context, _from: &Commit, _to: &Commit) -> Result<Vec<String>> {
+        Ok(Vec::new())
     }
     /// The families whose `stage` leaves their checks to the sweep after `master` moves.
     fn after_master_families(&self) -> BTreeSet<String> {
@@ -586,6 +597,8 @@ pub struct TipVerifier {
     /// The last `master` at which this verifier ran every deferred check to the end (see
     /// `train::after`). No sweep runs there again, and the next one searches from it.
     swept: Option<Commit>,
+    /// When each costly family was last listed whole for a sweep.
+    whole: train::WholeListings,
     /// The newest tip at which this verifier saw every build check pass (see `builds`). Each
     /// poll tells the hub, which cuts a candidate early once it follows a commit that did not
     /// compile.
@@ -678,6 +691,7 @@ impl TipVerifier {
             train_idle: None,
             train_spent: None,
             swept: None,
+            whole: train::WholeListings::default(),
             built: None,
             attempt: None,
             waivers: waiver::Waivers::default(),

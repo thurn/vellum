@@ -15,13 +15,19 @@
 //! landing spent 10, 20, 12 and 32 minutes of its gates on it and lost its turn to other
 //! landings meanwhile. So a landing and an `ignite check` leave the family in the same way on
 //! any machine, when its listing alone costs more CPU than `[gate] total_cpu_minutes` lets a
-//! whole gate spend. `ignite test`, tip verification and a landing that retires a deleted
-//! check still list it whole on the fleet.
+//! whole gate spend. `ignite test`, the rounds of a release train and a landing that retires a
+//! deleted check still list it whole on the fleet.
+//!
+//! Tip verification listed such a family about once an hour: 22.5 CPU-hours in the 24 hours to
+//! 2:40 PM Pacific on 2026-12-24. Now a `tip` run of named checks, such as a culprit search,
+//! lists only their groups unless a listing is kept for the tree's inputs, and a sweep of
+//! `master` lists the whole family once in 6 hours (see `crate::tip`'s `train/whole.rs`).
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::ids::CheckName;
 use ignite_core::manifest::Family;
+use ignite_core::protocol::Class;
 
 use super::execute::LIST;
 use super::named::group_scopes;
@@ -87,9 +93,25 @@ impl Checks {
         });
     }
 
+    /// The families whose whole listing is costly and that can list the files a change edits
+    /// alone, which a sweep of `master` does not list whole each time.
+    pub(crate) fn costly_listings(&self) -> BTreeSet<String> {
+        self.settings
+            .manifest
+            .families
+            .iter()
+            .filter(|(_, declared)| {
+                let family = &declared.family;
+                family.list_cpu_seconds.is_some() && !family.gate_list_paths.is_empty()
+            })
+            .map(|(name, _)| name.clone())
+            .collect()
+    }
+
     /// `scopes` with the groups of `checks` for each family that is not listed whole here, so
     /// that a check asked for by its name still runs. A listing of the files a change edits then
-    /// holds those groups too.
+    /// holds those groups too. A `tip` run lists only the groups of any family whose whole
+    /// listing is costly, unless a listing of the family is kept.
     pub(super) fn scopes_with<'a>(
         &self,
         ctx: &Context,
@@ -106,8 +128,9 @@ impl Checks {
                 .push(check.as_str());
         }
         for (name, family) in self.families() {
+            let costly = options.class == Class::Tip && family.list_cpu_seconds.is_some();
             if let Some(words) = names.get(name)
-                && self.leaves_whole(ctx, name, family, options)
+                && (costly || self.leaves_whole(ctx, name, family, options))
             {
                 scopes.extend(group_scopes(self, words));
             }

@@ -99,6 +99,7 @@ impl TipSet {
         self.checks.extend(other.checks);
         self.unlisted.extend(other.unlisted);
         self.off.extend(other.off);
+        self.partial.extend(other.partial);
         self.dropped_witnesses.extend(other.dropped_witnesses);
         self.declared_families.extend(other.declared_families);
         for (family, listed) in other.authoritative_listings {

@@ -46,6 +46,7 @@ mod turn;
 mod undo;
 mod upload;
 mod watch;
+mod whole;
 mod witnesses;
 
 pub(super) use after::{TrainPollSchedule, oldest_first};
@@ -60,6 +61,7 @@ use propagate::staging_write_waits;
 pub(super) use relist::distinct_keys;
 use relist::relist;
 pub(super) use spent::Spent;
+pub(super) use whole::WholeListings;
 pub(super) use witnesses::log_waiting;
 
 /// The counter survives separate round processes. A lease fences its report to the hub.

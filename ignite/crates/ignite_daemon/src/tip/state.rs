@@ -41,6 +41,7 @@ pub(super) struct Memory {
     train_idle: Option<super::train::IdleBackoff>,
     train_spent: Option<super::train::Spent>,
     swept: Option<Commit>,
+    whole: super::train::WholeListings,
     built: Option<Commit>,
     master_at_start: Option<Commit>,
     reported: Vec<ResultKey>,
@@ -154,6 +155,7 @@ impl TipVerifier {
         self.train_idle = memory.train_idle;
         self.train_spent = memory.train_spent;
         self.swept = memory.swept;
+        self.whole = memory.whole;
         self.built = memory.built;
         self.master_at_start = memory.master_at_start;
         self.reported = set(memory.reported);
@@ -187,6 +189,7 @@ impl TipVerifier {
             train_idle: self.train_idle.clone(),
             train_spent: self.train_spent.clone(),
             swept: self.swept.clone(),
+            whole: self.whole.clone(),
             built: self.built.clone(),
             master_at_start: self.master_at_start.clone(),
             reported: listed(self.reported.iter().cloned()),

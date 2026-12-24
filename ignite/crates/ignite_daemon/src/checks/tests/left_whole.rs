@@ -6,6 +6,7 @@
 
 use super::*;
 use crate::checks::TestVerb;
+use crate::tip::{FamilyFilter, ListingPhase, TipSet};
 use ignite_core::protocol::hub::OpenRegression;
 
 const HEAVY: u32 = 5400;
@@ -252,12 +253,10 @@ fn a_check_a_partial_listing_leaves_out_keeps_its_verdict() {
     let red = r#"{"check":"unit:red/play/a","digest":"1"}"#;
     let blue = r#"{"check":"unit:blue/play/b","digest":"2"}"#;
     *w.launcher.listing.lock().unwrap() = format!("{red}\n{blue}");
-    let whole = RunOptions {
-        verb: "tip".to_owned(),
-        class: Class::Tip,
-        stage: RunStage::TipBefore,
-        ..options(false)
-    };
+    // The round of a train lists the family whole and keeps the listing.
+    let set = w.checks.regression_checks(&w.ctx, &tree()).unwrap();
+    assert_eq!(set.checks.len(), 2);
+    let whole = tipping();
     let both = [name("unit:red/play/a"), name("unit:blue/play/b")];
     assert_eq!(w.checks.run(&w.ctx, &tree(), &both, &whole).ran, 2);
 
@@ -297,4 +296,164 @@ fn a_fleet_machine_lists_the_whole_family_for_a_test_and_to_confirm_a_deletion()
         .verify_held(&w.ctx, &tree(), &[], &families, &landing());
     assert!(run.authoritative_listings.contains_key("unit"), "{run:?}");
     assert_eq!(w.launcher.commands("lister"), [["lister"]]);
+}
+
+fn tipping() -> RunOptions {
+    RunOptions {
+        verb: "tip".to_owned(),
+        class: Class::Tip,
+        stage: RunStage::TipBefore,
+        ..options(false)
+    }
+}
+
+const RED: &str = r#"{"check":"unit:red/play/a","digest":"1"}"#;
+const BLUE: &str = r#"{"check":"unit:blue/play/b","digest":"2"}"#;
+
+fn list(w: &World, lines: &[&str]) {
+    *w.launcher.listing.lock().unwrap() = lines.join("\n");
+}
+
+/// A culprit search and a revert's probes run one check at commits no listing is kept for.
+#[test]
+fn a_tip_run_of_a_named_check_lists_its_group_unless_a_listing_is_kept() {
+    let red = [name("unit:red/play/a")];
+    let w = fleet(&[]);
+    let run = w.checks.run(&w.ctx, &tree(), &red, &tipping());
+    assert!(run.passed(), "{run:?}");
+    assert!(!run.authoritative_listings.contains_key("unit"));
+    assert_eq!(w.launcher.commands("lister"), [["lister", "red"]]);
+
+    let w = fleet(&[]);
+    w.checks.regression_checks(&w.ctx, &tree()).unwrap();
+    let run = w.checks.run(&w.ctx, &tree(), &red, &tipping());
+    assert!(run.passed(), "{run:?}");
+    assert_eq!(w.launcher.commands("lister"), [["lister"]]);
+}
+
+#[test]
+fn the_batches_of_a_family_list_only_their_groups() {
+    let w = fleet(&[]);
+    let batches = [(0, vec![name("unit:red/play/a")])];
+    let (run, ran) = w.checks.run_batches(
+        &w.ctx,
+        &tree(),
+        "unit",
+        &batches,
+        &tipping(),
+        &crate::checks::BatchCallbacks {
+            claim: &|_| true,
+            pair: None,
+            failed: &|_| {},
+            passed: &|_| {},
+            stop: None,
+        },
+    );
+    assert!(run.passed() && ran == 1, "{run:?}");
+    assert_eq!(w.launcher.commands("lister"), [["lister", "red"]]);
+}
+
+/// A search asks for a new card's check at commits from before the card.
+#[test]
+fn a_tip_run_of_a_card_the_tree_lacks_lists_nothing() {
+    let w = fleet(&[]);
+    let gone = name("unit:green/play/a");
+    let run = w.checks.run(&w.ctx, &tree(), &[gone], &tipping());
+    assert_eq!(outcome(&run, "unit:green/play/a"), Outcome::Incomplete);
+    assert!(w.launcher.commands("lister").is_empty());
+}
+
+/// Lists as a sweep of `master` does when `edited` changed since the last whole listing, with
+/// `unit:blue/play/b` an open regression and `unit:red/play/z` a witness of the train.
+fn sweep(w: &mut World, edited: Option<&[&str]>) -> TipSet {
+    w.ctx.config.candidate.enabled = true;
+    w.ctx.config.train.enabled = true;
+    w.ctx.config.machine.get_mut("local").unwrap().os = Some(ignite_core::config::Os::Macos);
+    w.hub.set_open_regressions(vec![OpenRegression {
+        check: name("unit:blue/play/b"),
+        ticket: "ABCD".parse().unwrap(),
+        off: false,
+        retiring: false,
+    }]);
+    let edited = edited
+        .map(|paths| {
+            (
+                "unit".to_owned(),
+                paths.iter().map(|p| (*p).to_owned()).collect(),
+            )
+        })
+        .into_iter()
+        .collect();
+    w.checks
+        .regression_with_witnesses_in(
+            &w.ctx,
+            &tree(),
+            ListingPhase::All,
+            &[name("unit:red/play/z")].into(),
+            &BTreeSet::new(),
+            FamilyFilter::Edited(&edited),
+        )
+        .unwrap()
+}
+
+/// What a sweep does not list is not reported: not as passed, not as missing, not as deleted.
+fn says_nothing_of_the_rest(set: &TipSet) {
+    assert_eq!(set.partial, ["unit".to_owned()].into());
+    assert!(!set.authoritative_listings.contains_key("unit"));
+    assert!(set.dropped_witnesses.is_empty());
+    assert!(set.unlisted.is_empty(), "{:?}", set.unlisted);
+}
+
+#[test]
+fn a_sweep_lists_only_the_cards_edited_since_the_whole_listing() {
+    let mut w = fleet(&[]);
+    list(&w, &[RED]);
+    let edited = ["src/cards/gone.py", "src/cards/red.py", "src/rules.rs"];
+    let set = sweep(&mut w, Some(&edited));
+    let red = r#"["src/cards/red.py"]"#.to_owned();
+    assert_eq!(listed_paths(&w), [Some(red)]);
+    assert_eq!(set.checks.len(), 1);
+    says_nothing_of_the_rest(&set);
+    // Neither this machine nor the hub keeps it as the family's listing.
+    assert!(w.checks.latest_listing("unit").is_none());
+
+    let mut w = fleet(&[]);
+    let set = sweep(&mut w, Some(&["src/rules.rs"]));
+    assert!(w.launcher.commands("lister").is_empty());
+    assert!(set.checks.is_empty());
+    says_nothing_of_the_rest(&set);
+}
+
+/// With no recent whole listing, and in every round of a train, the family is listed whole. The
+/// sweep of the `master` that the train shipped then finds the listing the train kept.
+#[test]
+fn a_trains_round_lists_the_family_whole_and_the_sweep_after_it_uses_that_listing() {
+    let mut w = fleet(&[]);
+    list(&w, &[RED, BLUE]);
+    let whole = sweep(&mut w, None);
+    assert_eq!(listed_paths(&w), [None]);
+    for set in [whole, sweep(&mut w, Some(&["src/cards/red.py"]))] {
+        assert!(set.partial.is_empty());
+        assert_eq!(set.checks.len(), 2);
+        assert_eq!(set.authoritative_listings["unit"].len(), 2);
+        assert_eq!(set.dropped_witnesses, [name("unit:red/play/z")]);
+    }
+    assert_eq!(w.launcher.commands("lister").len(), 1);
+
+    let mut w = fleet(&[]);
+    w.ctx.config.train.enabled = true;
+    w.ctx.config.candidate.enabled = true;
+    w.ctx.config.machine.get_mut("local").unwrap().os = Some(ignite_core::config::Os::Macos);
+    w.hub.set_open_regressions(Vec::new());
+    let none = BTreeSet::new();
+    let round = w.checks.regression_with_witnesses_in(
+        &w.ctx,
+        &tree(),
+        ListingPhase::Other,
+        &none,
+        &BTreeSet::new(),
+        FamilyFilter::All,
+    );
+    assert!(round.unwrap().authoritative_listings.contains_key("unit"));
+    assert_eq!(listed_paths(&w), [None]);
 }

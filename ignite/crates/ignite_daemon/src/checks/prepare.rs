@@ -63,19 +63,6 @@ impl Checks {
         options: &RunOptions,
         run: &mut CheckRun,
     ) -> Vec<Prepared> {
-        self.prepare_only(ctx, tree, families, options, run, None)
-    }
-
-    /// [`Checks::prepare`], resolving and keying only the checks in `only` when `Some`.
-    pub(crate) fn prepare_only(
-        &self,
-        ctx: &Context,
-        tree: &OpenTree,
-        families: &[&str],
-        options: &RunOptions,
-        run: &mut CheckRun,
-        only: Option<&HashSet<CheckName>>,
-    ) -> Vec<Prepared> {
         let among: Vec<(&str, &Family)> = self
             .families()
             .filter(|(n, _)| families.contains(n))
@@ -88,7 +75,7 @@ impl Checks {
             run,
             None,
             &BTreeMap::new(),
-            only,
+            None,
         )
     }
 
@@ -252,6 +239,7 @@ impl Checks {
                 |name| {
                     kept.contains_key(name)
                         || reuse.contains_key(name)
+                        || options.class == Class::Tip && tree.gate_paths.get(name).is_some()
                         || only.is_none() && scopes.contains_key(name)
                 },
             )
@@ -449,6 +437,7 @@ impl Checks {
         only: Option<&HashSet<CheckName>>,
     ) -> Option<Prepared> {
         let (name, family, key) = (work.name, work.family, work.key.clone());
+        let scope = work.scope.clone().filter(|_| only.is_some());
         let mut listing = if family.schedule_commit && options.verb == "native" {
             self.commit_listing(ctx, tree, name)?
         } else {
@@ -484,7 +473,7 @@ impl Checks {
                 );
                 return Some(prepared);
             }
-            let retry = self.relist_work(ctx, tree, name, family, key);
+            let retry = self.relist_work(ctx, tree, name, family, key, scope);
             let listed = self.list_family(ctx, tree, retry, options, run);
             listing = Self::listed_or_noted(name, listed, run)?;
             let keying = Stopwatch::start(ctx);

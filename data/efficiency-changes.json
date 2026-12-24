@@ -3845,5 +3845,10 @@
     "label": "A landing and an `ignite check` on a fleet machine list only the cards of the `script` family that the change edits or whose checks they must name, and leave the rest to the release train. In the 24 hours to 2:40 PM Pacific on December 24, 2026 the family used 40 CPU-hours: 22.5 in tip rounds, 10.3 in workers' commands and 7.4 in landings. Judge it 24 hours after it lands by the family's CPU-hours a day (40) and by its landing or `ignite check` commands over 5 minutes on the fleet, which should be 0.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "Tip verification no longer plays every card about once an hour to list the `script` family. A `tip` run of named checks lists only their cards when no listing is kept, and a sweep of `master` lists the family whole once in 6 hours and otherwise only the cards edited since. The rounds of a release train still list it whole. Baseline: 22.5 CPU-hours a day in the `tip` class, in 16 runs over 5 minutes, in the 24 hours to 2:40 PM Pacific on December 24, 2026. Judge it 24 hours after it lands by the family's `tip` CPU-hours a day (22.5), and check that no `script` check goes over 24 hours without a verdict.",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

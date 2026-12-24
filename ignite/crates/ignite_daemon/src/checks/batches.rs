@@ -226,7 +226,18 @@ impl Checks {
         // A selected witness still has to be listed when history changes
         // between discovery and running a batch.
         tree.signals.required.extend(only.iter().cloned());
-        let prepared = checks.prepare_only(ctx, &tree, &[family], options, &mut run, Some(&only));
+        let among: Vec<_> = checks.families().filter(|(n, _)| *n == family).collect();
+        let scopes = checks.scopes_with(ctx, &BTreeMap::new(), only.iter(), options);
+        let prepared = checks.prepare_families(
+            ctx,
+            &tree,
+            &among,
+            options,
+            &mut run,
+            None,
+            &scopes,
+            Some(&only),
+        );
         if stopped() || crate::steps::stop_requested() {
             return (run, 0);
         }

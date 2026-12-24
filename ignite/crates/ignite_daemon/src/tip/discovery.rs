@@ -1,6 +1,6 @@
 //! Which regression families to list in a round.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::time::Timestamp;
 
@@ -35,12 +35,16 @@ pub enum FamilyFilter<'a> {
         required: &'a BTreeSet<String>,
         deadline: Timestamp,
     },
+    /// Every family, but each one named here only for the files given, unless a whole listing of
+    /// it is kept. A sweep of `master` passes the files edited since it last listed the family
+    /// whole (see `train/whole.rs`).
+    Edited(&'a BTreeMap<String, Vec<String>>),
 }
 
 impl FamilyFilter<'_> {
     pub(crate) fn includes(self, name: &str, builds: bool) -> bool {
         match self {
-            Self::All => true,
+            Self::All | Self::Edited(_) => true,
             Self::Required(required) => builds || required.contains(name),
             Self::Optional { required, .. } => !builds && !required.contains(name),
         }

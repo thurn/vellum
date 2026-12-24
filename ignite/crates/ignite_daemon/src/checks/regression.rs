@@ -95,6 +95,9 @@ impl Checks {
                 return Ok(TipSet::default());
             }
         }
+        if let FamilyFilter::Edited(edited) = filter {
+            checks.select_edited(ctx, &mut tree, edited);
+        }
         tree.signals.required.extend(witnesses.iter().cloned());
         if ctx.config.effective_train().is_some() {
             for regression in ctx.hub.open_regressions()? {
@@ -219,6 +222,7 @@ impl Checks {
                 family.kind == Kind::Regression
                     && phase.includes(family.builds)
                     && filter.includes(name, family.builds)
+                    && !tree.gate_paths.lists_nothing(name)
                     && if train.is_some() {
                         family.train_required()
                             || witnesses_for(&tree.signals.required, name).next().is_some()
@@ -230,6 +234,7 @@ impl Checks {
             .collect();
         if among.is_empty() {
             return TipSet {
+                partial: tree.gate_paths.partial(),
                 declared_families: self.settings.declared.clone(),
                 ..TipSet::default()
             };
@@ -257,6 +262,7 @@ impl Checks {
             })
             .collect();
         let mut set = TipSet {
+            partial: tree.gate_paths.partial(),
             defer_platforms: among
                 .iter()
                 .filter(|(_, family)| !family.defer_platforms.is_empty())
@@ -549,7 +555,9 @@ impl Checks {
                     continue;
                 }
             };
-            if prepared.broken.is_empty() {
+            // A listing of the edited files says nothing of the family's other checks.
+            let partial = set.partial.contains(name);
+            if prepared.broken.is_empty() && !partial {
                 set.authoritative_listings
                     .entry(prepared.family.clone())
                     .or_default()
@@ -569,7 +577,7 @@ impl Checks {
                 }
             }
             if let Some((_, witnesses)) = train {
-                if platforms.is_empty() {
+                if platforms.is_empty() && !partial {
                     let complete =
                         run.is_some_and(|run| run.authoritative_listings.contains_key(name));
                     require_train_witnesses(name, &prepared, witnesses, complete, set);

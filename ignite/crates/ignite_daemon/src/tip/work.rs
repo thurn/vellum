@@ -683,6 +683,14 @@ impl TipWork for CheckTipWork {
         Some(names.filter(|name| edited(name, &index)).cloned().collect())
     }
 
+    fn costly_listings(&self) -> BTreeSet<String> {
+        self.checks.costly_listings()
+    }
+
+    fn changed_paths(&self, ctx: &Context, from: &Commit, to: &Commit) -> Result<Vec<String>> {
+        changed_paths(ctx, from, to)
+    }
+
     fn after_master_families(&self) -> std::collections::BTreeSet<String> {
         self.checks.after_master_families()
     }

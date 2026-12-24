@@ -201,7 +201,12 @@ impl Checks {
         name: &'a str,
         family: &'a Family,
         key: Option<ListingKey>,
+        scope: Option<Vec<String>>,
     ) -> FamilyWork<'a> {
+        // A costly family whose kept listing turned out stale is still listed only for the
+        // groups of the named checks.
+        let scope = scope.filter(|_| family.list_cpu_seconds.is_some());
+        self.forget_groups(family, scope.as_deref(), key.as_ref());
         let reuse = if family.listing_uses_compile_inputs {
             self.reuse(ctx, tree, name, family)
         } else {
@@ -212,7 +217,7 @@ impl Checks {
             family,
             key,
             kept: None,
-            scope: None,
+            scope,
             reuse,
         }
     }
