@@ -195,10 +195,14 @@ fn take(input: &HudIn<'_>, side: Side, companion: &CompanionView) -> Option<Elem
     // word still too wide for the button is cut with an ellipsis.
     take.style.fit = false;
     take.style.height = None;
-    Some(take.line_clamp(3).min_height(size::ICON_BUTTON).on_press(Message::Take {
-        decision: decision.id,
-        index: u16::try_from(index).ok()?,
-    }))
+    Some(
+        take.line_clamp(3)
+            .min_height(size::ICON_BUTTON)
+            .on_press(Message::Take {
+                decision: decision.id,
+                index: u16::try_from(index).ok()?,
+            }),
+    )
 }
 
 fn inspection(
