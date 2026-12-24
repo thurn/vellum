@@ -1307,5 +1307,22 @@
       "permanent"
     ],
     "extra": []
+  },
+  "Oildeep Gearhulk": {
+    "reason": "wording",
+    "note": "Every card in the targeted player's hand is owned by that player, so \"the owner of that card\" discarding it is \"that player\" discarding it.",
+    "missing": [],
+    "extra": [
+      "owner"
+    ]
+  },
+  "Transit Mage": {
+    "reason": "wording",
+    "note": "\"Mana value 4 or greater with mana value 5 or less\" accepts exactly the mana values 4 and 5.",
+    "missing": [],
+    "extra": [
+      "greater",
+      "most"
+    ]
   }
 }
