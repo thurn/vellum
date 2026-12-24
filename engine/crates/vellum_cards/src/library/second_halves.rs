@@ -30,6 +30,9 @@ const SWAMP: &str = names::SWAMP;
 const MOUNTAIN: &str = names::MOUNTAIN;
 const ISLAND: &str = names::ISLAND;
 const FOREST: &str = names::FOREST;
+const GROWTH: &str = names::GIANT_GROWTH;
+const BLADE: &str = names::DOOM_BLADE;
+const NATURALIZE: &str = names::NATURALIZE;
 const DRONE: &str = "Drone Token";
 const LANDER: &str = "Lander Token";
 
@@ -178,24 +181,63 @@ const ODD_OR_EVEN: &[Scenario] =
             ]),
     ];
 
-const ANY_OTHER_TARGET: &[Scenario] = &[Scenario::new(
-    "Pain for All's creature deals its power to a player, and damage to it hurts them again",
-)
-.interaction(&[BOLT])
-.battlefield(P0, &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
-.hand(P0, &[PAIN, BOLT])
-.actions(&[
-    ME.casts(PAIN),
-    Resolve,
-    ME.targets_player(THEM),
-    Resolve,
-    THEM.life(18),
-    ME.casts(BOLT),
-    ME.targets(BEARS),
-    Resolve,
-    Resolve,
-    THEM.life(15),
-])];
+const ANY_OTHER_TARGET: &[Scenario] = &[
+    Scenario::new("Pain for All's creature, destroyed in response, deals the power it last had")
+        .interaction(&[GROWTH, BLADE])
+        .battlefield(P0, &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, FOREST])
+        .hand(P0, &[PAIN, GROWTH])
+        .battlefield(P1, &[SWAMP, SWAMP])
+        .hand(P1, &[BLADE])
+        .actions(&[
+            ME.casts(PAIN),
+            Resolve,
+            ME.targets_player(THEM),
+            ME.casts(GROWTH),
+            Resolve,
+            ME.passes(),
+            THEM.casts(BLADE),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.has(Zone::Graveyard, PAIN, 1),
+            THEM.life(15),
+        ]),
+    Scenario::new("Pain for All's creature, destroyed after the Aura was, still deals its power")
+        .interaction(&[NATURALIZE, BLADE])
+        .battlefield(P0, &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, FOREST, FOREST])
+        .hand(P0, &[PAIN, NATURALIZE])
+        .battlefield(P1, &[SWAMP, SWAMP])
+        .hand(P1, &[BLADE])
+        .actions(&[
+            ME.casts(PAIN),
+            Resolve,
+            ME.targets_player(THEM),
+            ME.casts(NATURALIZE),
+            Resolve,
+            ME.passes(),
+            THEM.casts(BLADE),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+            THEM.life(18),
+        ]),
+    Scenario::new(
+        "Pain for All's creature deals its power to a player, and damage to it hurts them again",
+    )
+    .interaction(&[BOLT])
+    .battlefield(P0, &[BEARS, MOUNTAIN, MOUNTAIN, MOUNTAIN, MOUNTAIN])
+    .hand(P0, &[PAIN, BOLT])
+    .actions(&[
+        ME.casts(PAIN),
+        Resolve,
+        ME.targets_player(THEM),
+        Resolve,
+        THEM.life(18),
+        ME.casts(BOLT),
+        ME.targets(BEARS),
+        Resolve,
+        Resolve,
+        THEM.life(15),
+    ]),
+];
 
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).

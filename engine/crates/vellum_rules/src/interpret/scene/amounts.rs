@@ -325,6 +325,16 @@ impl<L: Layout> Scene<'_, L> {
             Amount::Toughness(Objects::TriggeredOn) if self.triggered_on().is_none() => {
                 self.departed_triggered_on(|row| row.derived.toughness.to_i64())
             }
+            // What the source was attached to, as "enchanted creature deals damage equal to its
+            // power" reads of a creature that has left (see CR 608.2h).
+            Amount::Power(Objects::AttachedTo) if self.objects(Objects::AttachedTo).is_empty() => {
+                (self.departed_host()).map_or(0, |row| row.derived.power.to_i64())
+            }
+            Amount::Toughness(Objects::AttachedTo)
+                if self.objects(Objects::AttachedTo).is_empty() =>
+            {
+                (self.departed_host()).map_or(0, |row| row.derived.toughness.to_i64())
+            }
             // What an earlier instruction sacrificed, as it last was (see CR 608.2h).
             Amount::Power(Objects::Sacrificed) => self.registers.sacrificed.power,
             Amount::Toughness(Objects::Sacrificed) => self.registers.sacrificed.toughness,

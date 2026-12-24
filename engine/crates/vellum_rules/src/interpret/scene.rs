@@ -34,8 +34,8 @@ use crate::objects::linked;
 use crate::query::Copiable;
 use crate::stack::trigger::entered_with;
 use crate::state::{
-    AbilityTarget, CountersHeld, ObjectRef, PendingTrigger, State, TARGETS, Target, TargetPlace,
-    TargetPlaces, Zone, ZoneKey, placed,
+    AbilityTarget, CountersHeld, LastKnown, ObjectRef, PendingTrigger, State, TARGETS, Target,
+    TargetPlace, TargetPlaces, Zone, ZoneKey, placed,
 };
 use crate::table::GameTable;
 
@@ -311,17 +311,25 @@ impl<L: Layout> Scene<'_, L> {
 
     /// The permanent `objects` named, once it has left the battlefield, as a source of damage
     /// reads it ([CR 608.2h]): "the effect uses the object's last known information." Only
-    /// what the ability triggered on is kept: nothing remembers what a source was attached to
-    /// once the host has left.
+    /// what the ability triggered on and what its source was attached to are kept.
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     #[cold]
     #[inline(never)]
     pub(crate) fn departed(&self, objects: Objects) -> Option<ObjectRef<L>> {
+        if objects == Objects::AttachedTo {
+            return self.departed_host().map(LastKnown::object);
+        }
         self.subject
             .info
             .object
             .filter(|&object| objects == Objects::TriggeredOn && !self.s.is_current(object))
+    }
+
+    /// What the ability's source was attached to, as it last existed, once that has left the
+    /// battlefield ([`State::departed_host`]).
+    fn departed_host(&self) -> Option<&LastKnown<L>> {
+        self.s.departed_host(self.subject.of.source?)
     }
 
     /// The targets chosen for the `spec`th instance of the word "target" that were legal as

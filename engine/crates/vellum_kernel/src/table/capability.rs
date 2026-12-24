@@ -694,6 +694,10 @@ vellum_card::bit_kinds! {
         /// payment that its restriction accepts looks for one among each permanent's granted
         /// abilities too.
         GrantsRestrictedMana = 172,
+        /// An activated or triggered ability names what its source is attached to
+        /// ([`vellum_card::Ability::names_attached`]), so that permanent keeps its last-known
+        /// information if it leaves while the ability waits ([`crate::State::departed_host`]).
+        ReadsDepartedHost = 176,
     }
     numbers below Capabilities::BITS;
 }

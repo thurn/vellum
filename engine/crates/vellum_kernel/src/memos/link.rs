@@ -153,6 +153,47 @@ impl<L: Layout> crate::state::State<L> {
         (self.memos).remembering(kind.kinds(), Memo::linked(kind, source))
     }
 
+    /// Has the permanent in `slot` remember that it was attached to `host`, which is about to
+    /// leave the battlefield ([`Memo::WasAttachedTo`]). Remembering it twice does nothing more.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    pub fn remember_host(
+        &mut self,
+        slot: L::Slot,
+        host: ObjectRef<L>,
+    ) -> Result<(), crate::fixed::Full> {
+        let memo = Memo::linked(LinkKind::WasAttachedTo, host);
+        if self.memos.has(LinkKind::WasAttachedTo.kinds(), slot, memo) {
+            return Ok(());
+        }
+        self.remember(slot, memo)
+    }
+
+    /// Whether a permanent may remember a host that left ([`Memo::WasAttachedTo`]): false when
+    /// no memo of that memo's kind is live.
+    #[inline]
+    pub(crate) fn remembers_hosts(&self) -> bool {
+        !(self.memos.of(LinkKind::WasAttachedTo.kinds())).is_empty()
+    }
+
+    /// The object the permanent in `slot` was last attached to as that object left the
+    /// battlefield ([`Memo::WasAttachedTo`]). With no such memo in the game, one AND.
+    #[inline]
+    pub(crate) fn former_host(&self, slot: L::Slot) -> Option<Link<L>> {
+        (self.memos.of(LinkKind::WasAttachedTo.kinds()).iter())
+            .rev()
+            .filter(|e| e.slot == slot)
+            .find_map(|e| {
+                if let Memo::WasAttachedTo(host) = e.memo {
+                    Some(host)
+                } else {
+                    None
+                }
+            })
+    }
+
     /// The cards in exile that an ability of `source` exiled, for good or until `source` leaves
     /// the battlefield: "each card exiled with this artifact" (see
     /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)).

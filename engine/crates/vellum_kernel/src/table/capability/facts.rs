@@ -33,13 +33,14 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         found |= Capability::SharingTargets.bit();
     }
     // "Sacrifice this Aura: Exile enchanted creature" reads what its source was attached to
-    // once that has left (see CR 608.2h).
+    // once that has left, and "enchanted creature deals damage equal to its power" reads a
+    // creature that has left (see CR 608.2h).
     if matches!(
         ability.kind(),
         AbilityKind::Activated | AbilityKind::Triggered
     ) && ability.names_attached()
     {
-        found |= Capability::ReadsSourceStats.bit();
+        found |= Capability::ReadsSourceStats.bit() | Capability::ReadsDepartedHost.bit();
     }
     if ability.cost_reduction().is_some() {
         found |= Capability::AbilityCostReduction.bit();

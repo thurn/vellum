@@ -6,6 +6,21 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **Pain for All dealt no damage when its creature was destroyed in response.**
+  "When this Aura enters, enchanted creature deals damage equal to its power to
+  any other target" found no creature as it resolved, because a permanent that
+  leaves the battlefield is detached from everything attached to it, and no
+  last-known information was kept for it. "If it's no longer in that zone ...
+  the effect uses the object's last known information" (CR 608.2h). The
+  departing permanent now keeps a row while such an ability waits or is on the
+  stack, and the Aura or Equipment remembers which permanent it was
+  (`State::departed_host` in `vellum_kernel/src/last_known.rs`). Guard: two
+  scenarios in `ANY_OTHER_TARGET` in
+  `vellum_cards/src/library/second_halves.rs`, one of which destroys the Aura
+  first. Forge has the same bug while the Aura is still on the battlefield
+  (`data/oracle-divergences.json`). No type yet makes a reader of
+  `Objects::AttachedTo` say what it does once that object has left.
+
 - **Two Treasures could pay with one of them twice.** Under Mm'menon, the Right
   Hand, a Treasure can be sacrificed for one mana or tapped for restricted {U}.
   The mana planner merged the Treasures into one class for their own ability but
