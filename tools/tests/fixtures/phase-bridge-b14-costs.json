@@ -1,0 +1,3010 @@
+{
+ "adaptive gemguard": {
+  "name": "Adaptive Gemguard",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Gnome"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Tap two untapped artifacts and/or creatures you control: Put a +1/+1 counter on this creature. Activate only as a sorcery.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "P1P1",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "TapCreatures",
+     "requirement": {
+      "requirement": "count",
+      "count": 2
+     },
+     "filter": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Artifact"
+        ],
+        "controller": "You",
+        "properties": []
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": []
+       }
+      ]
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Tap two untapped artifacts and/or creatures you control: Put a +1/+1 counter on ~. Activate only as a sorcery.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "2fdc0d15-ecb4-4a6d-be77-7a3fca188c9c",
+  "metadata": {
+   "source_printing_ids": [
+    "83c91e24-b7e8-4040-80cb-d1b375002c10"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "LCI"
+  ],
+  "rulings": [
+   {
+    "date": "2023-11-10",
+    "text": "You can tap any two untapped artifacts and/or creatures you control, including Adaptive Gemguard itself and other creatures you haven't controlled continuously since the beginning of your most recent turn, to pay the cost of Adaptive Gemguard's activated ability."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "etchings of the chosen": {
+  "name": "Etchings of the Chosen",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "Black"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "As this enchantment enters, choose a creature type.\nCreatures you control of the chosen type get +1/+1.\n{1}, Sacrifice a creature of the chosen type: Target creature you control gains indestructible until end of turn. (Damage and effects that say \"destroy\" don't destroy it.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "ParentTarget"
+       },
+       "modifications": [
+        {
+         "type": "AddKeyword",
+         "keyword": "Indestructible"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "gain indestructible"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "IsChosenCreatureType"
+         }
+        ]
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{1}, Sacrifice a creature of the chosen type: Target creature you control gains indestructible until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": [
+      {
+       "type": "IsChosenCreatureType"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 1
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Creatures you control of the chosen type get +1/+1."
+   }
+  ],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Choose",
+      "choice_type": "CreatureType",
+      "persist": true
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "As ~ enters, choose a creature type.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "color_override": [
+   "Black",
+   "White"
+  ],
+  "color_identity": [
+   "Black",
+   "White"
+  ],
+  "scryfall_oracle_id": "0114f97f-b196-4af1-90aa-eba164cb8f22",
+  "metadata": {
+   "source_printing_ids": [
+    "496e4759-9d6b-42fa-833c-1fff2c9d03f2",
+    "7036ab83-94a3-4634-9f0a-dde7af3be450"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "H1R",
+   "J21",
+   "LCC",
+   "MH1",
+   "PRM"
+  ],
+  "rulings": [
+   {
+    "date": "2019-06-14",
+    "text": "The last ability of Etchings of the Chosen can target any creature you control, not just one of the chosen type."
+   },
+   {
+    "date": "2019-06-14",
+    "text": "You must choose an existing creature type, such as Sliver or Warrior. Card types such as artifact, and supertypes such as legendary or snow, can't be chosen."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "rootha, mercurial artist": {
+  "name": "Rootha, Mercurial Artist",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Orc",
+    "Shaman"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{2}, Return Rootha to its owner's hand: Copy target instant or sorcery spell you control. You may choose new targets for the copy.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "CopySpell",
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "And",
+        "filters": [
+         {
+          "type": "StackSpell"
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Instant"
+          ],
+          "controller": "You",
+          "properties": []
+         }
+        ]
+       },
+       {
+        "type": "And",
+        "filters": [
+         {
+          "type": "StackSpell"
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Sorcery"
+          ],
+          "controller": "You",
+          "properties": []
+         }
+        ]
+       }
+      ]
+     },
+     "retarget": {
+      "type": "MayChooseNewTargets"
+     },
+     "starting_loyalty_from_casualty_sacrifice": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "ReturnToHand",
+       "count": 1,
+       "filter": {
+        "type": "SelfRef"
+       }
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{2}, Return ~ to its owner's hand: Copy target instant or sorcery spell you control. You may choose new targets for the copy.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Red",
+   "Blue"
+  ],
+  "color_identity": [
+   "Red",
+   "Blue"
+  ],
+  "scryfall_oracle_id": "3735559f-efe5-43ad-9b3e-3ef127c0ceda",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "289abc0f-2ab9-48a7-a19b-a3630b014637",
+    "5d692342-7762-4d2d-9065-596a62f8c637",
+    "acb8f24d-8d1d-48aa-a534-238e969a474c"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PLST",
+   "SOC",
+   "STX"
+  ],
+  "rulings": [
+   {
+    "date": "2021-04-16",
+    "text": "Rootha, Mercurial Artist's ability must have a target to be activated. You can't activate it without a target in order to return Rootha to your hand."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "ambulatory edifice": {
+  "name": "Ambulatory Edifice",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Construct"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this creature enters, you may pay 2 life. When you do, target creature gets -1/-1 until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "PayLife",
+       "amount": {
+        "type": "Fixed",
+        "value": 2
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Pump",
+       "power": {
+        "type": "Fixed",
+        "value": -1
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": -1
+       },
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": "UntilEndOfTurn",
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "WhenYouDo"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, you may pay 2 life. When you do, target creature gets -1/-1 until end of turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "b46351cf-73c7-493c-b8a7-5d7bedc8b205",
+  "metadata": {
+   "source_printing_ids": [
+    "43c9005c-0574-4b75-8dbf-0a6641c3ae33"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ONE"
+  ],
+  "rulings": [
+   {
+    "date": "2023-02-04",
+    "text": "You don't choose a target for Ambulatory Edifice's last ability at the time it triggers. Rather, a second \"reflexive\" ability triggers when you pay 2 life this way. You choose a target for that ability as it goes on the stack. Each player may respond to this triggered ability as normal."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "gravelgill scoundrel": {
+  "name": "Gravelgill Scoundrel",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Merfolk",
+    "Rogue"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Vigilance\nWhenever this creature attacks, you may tap another untapped creature you control. If you do, this creature can't be blocked this turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Vigilance"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "TapCreatures",
+       "requirement": {
+        "requirement": "count",
+        "count": 1
+       },
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": [
+         {
+          "type": "Another"
+         }
+        ]
+       },
+       "tap_display": {
+        "type": "Creature"
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GenericEffect",
+       "static_abilities": [
+        {
+         "mode": "CantBeBlocked",
+         "affected": {
+          "type": "SelfRef"
+         },
+         "modifications": [
+          {
+           "type": "AddStaticMode",
+           "mode": "CantBeBlocked"
+          }
+         ],
+         "condition": null,
+         "affected_zone": null,
+         "effect_zone": null,
+         "active_zones": [],
+         "characteristic_defining": false,
+         "description": "can't be blocked"
+        }
+       ],
+       "duration": "UntilEndOfTurn",
+       "target": null
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": "UntilEndOfTurn",
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ attacks, you may tap another untapped creature you control. If you do, ~ can't be blocked this turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "6d7f7e6e-5076-4af7-afe3-3e500835c4aa",
+  "metadata": {
+   "source_printing_ids": [
+    "320bc30c-7a8a-411a-9f36-9c69126e131b"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ECL"
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "oasis ritualist": {
+  "name": "Oasis Ritualist",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Snake",
+    "Druid"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{T}: Add one mana of any color.\n{T}, Exert this creature: Add two mana of any one color. (An exerted creature won't untap during your next untap step.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "AnyOneColor",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "color_options": [
+       "White",
+       "Blue",
+       "Black",
+       "Red",
+       "Green"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}: Add one mana of any color.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "AnyOneColor",
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "color_options": [
+       "White",
+       "Blue",
+       "Black",
+       "Red",
+       "Green"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Exert"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}, Exert ~: Add two mana of any one color.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "de89ef8f-ef6a-4f95-9c38-5debc06e1d74",
+  "metadata": {
+   "source_printing_ids": [
+    "a30bb49b-956e-44bc-8a32-46d4c9c13245"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AKR",
+   "HOU"
+  ],
+  "rulings": [
+   {
+    "date": "2017-04-18",
+    "text": "If an exerted creature is already untapped during your next untap step (most likely because it had vigilance or an effect untapped it), exert’s effect preventing it from untapping expires without having done anything."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "If you gain control of another player’s creature until end of turn and exert it, it will untap during that player’s untap step."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "You can’t exert a creature unless an effect allows you to do so. Similar effects that “tap and freeze” a creature (such as that of Decision Paralysis) don’t exert that creature."
+   },
+   {
+    "date": "2017-07-14",
+    "text": "Some cards in the Hour of Devastation set let you exert a creature as a cost to activate one of its abilities. You can exert it to pay that cost even if you’ve already exerted it earlier in the turn. Exerting it multiple times will keep it tapped only during your next untap step."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "devoted druid": {
+  "name": "Devoted Druid",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Druid"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{T}: Add {G}.\nPut a -1/-1 counter on this creature: Untap this creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "Fixed",
+      "colors": [
+       "Green"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}: Add {G}.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SetTapState",
+     "target": {
+      "type": "SelfRef"
+     },
+     "scope": {
+      "type": "Single"
+     },
+     "state": {
+      "type": "Untap"
+     }
+    },
+    "cost": {
+     "type": "EffectCost",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "M1M1",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Put a -1/-1 counter on ~: Untap ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "cb814e16-acf7-41d5-a357-1323dcc369f3",
+  "metadata": {
+   "source_printing_ids": [
+    "1ab94f16-778d-4437-a1b9-2f67cd214cc0",
+    "22589a81-3ea8-4e78-98c9-c015e7539cf9",
+    "37d1a353-df3b-4c73-9561-44cf8243f773",
+    "56f7c91c-5075-43b7-890d-a49b4a87f9df",
+    "5c8a8dbb-cba7-4e1d-8888-73ab6f4aff07",
+    "820e2f07-f637-4144-b45a-0e1430dcf55e",
+    "e26ad2e9-fa74-4e96-b496-baa10772d814"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "banned",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2X2",
+   "ECC",
+   "NCC",
+   "PLST",
+   "SHM",
+   "SPG",
+   "UMA"
+  ],
+  "rulings": [
+   {
+    "date": "2018-12-07",
+    "text": "If you can't put -1/-1 counters on Devoted Druid (due to an effect such as that of Solemnity), you can't activate its second ability. If you can put counters on it, but that is modified by an effect (such as that of Vizier of Remedies), you can activate the ability even if paying the cost causes no counters to be put on Devoted Druid."
+   },
+   {
+    "date": "2018-12-07",
+    "text": "You put the -1/-1 counter on Devoted Druid as a cost to activate its ability, not when it resolves. If paying the cost causes Devoted Druid to have 0 toughness, it's put into your graveyard before you can untap it and before you can even pay the cost again."
+   }
+  ],
+  "rarities": [
+   "common",
+   "uncommon"
+  ]
+ },
+ "ayara, first of locthwain": {
+  "name": "Ayara, First of Locthwain",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black",
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Noble"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever Ayara or another black creature you control enters, each opponent loses 1 life and you gain 1 life.\n{T}, Sacrifice another black creature: Draw a card.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "Another"
+         },
+         {
+          "type": "HasColor",
+          "color": "Black"
+         }
+        ]
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}, Sacrifice another black creature: Draw a card.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "LoseLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GainLife",
+       "amount": {
+        "type": "Fixed",
+        "value": 1
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "player_scope": {
+      "type": "Opponent"
+     }
+    },
+    "valid_card": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "SelfRef"
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "HasColor",
+         "color": "Black"
+        },
+        {
+         "type": "Another"
+        }
+       ]
+      }
+     ]
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever ~ or another black creature you control enters, each opponent loses 1 life and you gain 1 life.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "388168b3-ec68-4af2-b88c-6a5ec88c15f6",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "06921700-6094-41e6-9f50-4d0e208d0ab2",
+    "1a03774c-bf43-49da-996e-dcef203793f0",
+    "21c6e2cf-3799-4d5b-99c2-feeec15580ec",
+    "31d8b740-007d-40c5-a176-2e10ef246db7",
+    "58c50444-3660-4039-ae18-278b92d32132",
+    "e915b51b-761c-432e-9565-f3aca2ca33f7",
+    "ed0ace28-9a33-4f0d-b8c8-f5517f20ccf1"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "ELD",
+   "FDC",
+   "MUL",
+   "PELD"
+  ],
+  "rulings": [
+   {
+    "date": "2019-10-04",
+    "text": "In a Two-Headed Giant game, Ayara's first ability causes the opposing team to lose 1 life twice, and you gain 1 life once."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "akul the unrepentant": {
+  "name": "Akul the Unrepentant",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black",
+    "Red",
+    "Red"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Scorpion",
+    "Dragon",
+    "Rogue"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying, trample\nSacrifice three other creatures: You may put a creature card from your hand onto the battlefield. Activate only as a sorcery and only once each turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying",
+   "Trample"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Hand",
+     "destination": "Battlefield",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Hand"
+       }
+      ]
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Sacrifice",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Another"
+       }
+      ]
+     },
+     "count": 3
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Sacrifice three other creatures: You may put a creature card from your hand onto the battlefield. Activate only as a sorcery and only once each turn.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "OnlyOnceEachTurn"
+     },
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": true,
+    "target_choice_timing": "Resolution",
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black",
+   "Red"
+  ],
+  "scryfall_oracle_id": "d6b56d6d-e2f6-47f5-a9d1-cd0e17f94a0d",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "6534bdb1-9436-4919-8a8b-5401bc070fc2",
+    "68fd8548-50db-4243-9154-377f32408d58"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "OTJ",
+   "POTJ"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "despoiler of souls": {
+  "name": "Despoiler of Souls",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Horror"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "This creature can't block.\n{B}{B}, Exile two other creature cards from your graveyard: Return this card from your graveyard to the battlefield.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Graveyard",
+     "destination": "Battlefield",
+     "target": {
+      "type": "SelfRef"
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Black",
+         "Black"
+        ],
+        "generic": 0
+       }
+      },
+      {
+       "type": "Exile",
+       "count": 2,
+       "zone": "Graveyard",
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": [
+         {
+          "type": "Another"
+         },
+         {
+          "type": "InZone",
+          "zone": "Graveyard"
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{B}{B}, Exile two other creature cards from your graveyard: Return this card from your graveyard to the battlefield.",
+    "target_prompt": null,
+    "activation_zone": "Graveyard",
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "target_choice_timing": "Resolution",
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "CantBlock",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ can't block."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "cabb0cf3-124a-4f5f-9ca7-2d45a72159ca",
+  "metadata": {
+   "source_printing_ids": [
+    "04a09fe4-d7a0-4065-968d-0837c3eafda0",
+    "9f1fb659-70fe-4d8a-ba2c-07ab0d75c218"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DDR",
+   "ORI",
+   "PORI"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "cabal surgeon": {
+  "name": "Cabal Surgeon",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Minion"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{2}{B}{B}, {T}, Exile two cards from your graveyard: Return target creature card from your graveyard to your hand.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Graveyard",
+     "destination": "Hand",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ]
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Black",
+         "Black"
+        ],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Exile",
+       "count": 2,
+       "zone": "Graveyard",
+       "filter": null
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{2}{B}{B}, {T}, Exile two cards from your graveyard: Return target creature card from your graveyard to your hand.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "5528d0f1-4774-419f-ba1e-b2abdbce8735",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "TOR"
+  ]
+ },
+ "null brooch": {
+  "name": "Null Brooch",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{2}, {T}, Discard your hand: Counter target noncreature spell.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Counter",
+     "target": {
+      "type": "And",
+      "filters": [
+       {
+        "type": "StackSpell"
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Non": "Creature"
+         }
+        ],
+        "controller": null,
+        "properties": []
+       }
+      ]
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Discard",
+       "count": {
+        "type": "Ref",
+        "qty": {
+         "type": "HandSize",
+         "player": {
+          "type": "Controller"
+         }
+        }
+       },
+       "filter": null,
+       "random": false,
+       "self_ref": false
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{2}, {T}, Discard your hand: Counter target noncreature spell.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "6f885041-3e57-4a69-84f2-fd207ff9f31b",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "EXO"
+  ],
+  "rulings": [
+   {
+    "date": "2008-04-01",
+    "text": "A “creature spell” is any spell with the type Creature, even if it has other types such as Artifact or Enchantment. Older cards of type Summon are also Creature spells."
+   }
+  ]
+ },
+ "merchant's dockhand": {
+  "name": "Merchant's Dockhand",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Construct"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{3}{U}, {T}, Tap X untapped artifacts you control: Look at the top X cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Dig",
+     "player": {
+      "type": "Controller"
+     },
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "Variable",
+       "name": "X"
+      }
+     },
+     "destination": "Hand",
+     "keep_count": 1,
+     "up_to": false,
+     "filter": {
+      "type": "Any"
+     },
+     "rest_destination": "Library",
+     "rest_order": "player_choice",
+     "reveal": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Blue"
+        ],
+        "generic": 3
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "TapCreatures",
+       "requirement": {
+        "requirement": "announced_x"
+       },
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Artifact"
+        ],
+        "controller": "You",
+        "properties": []
+       }
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{3}{U}, {T}, Tap X untapped artifacts you control: Look at the top X cards of your library. Put one of them into your hand and the rest on the bottom of your library in any order.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "7cd95b92-8828-4b84-be58-4ce3e948dc8c",
+  "metadata": {
+   "source_printing_ids": [
+    "955b4bc9-1ded-4f23-b415-ab968c681eb7"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AER",
+   "KLR",
+   "PAER"
+  ],
+  "rulings": [
+   {
+    "date": "2017-02-09",
+    "text": "If the value of X is 0, you don’t look at or move any cards."
+   },
+   {
+    "date": "2017-02-09",
+    "text": "If the value of X is greater than or equal to the number of cards in your library, you can order your library as you wish."
+   },
+   {
+    "date": "2017-02-09",
+    "text": "Merchant’s Dockhand is tapped to pay the {T} cost. It can’t also be one of the X untapped artifacts you tap."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "amok": {
+  "name": "Amok",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{1}, Discard a card at random: Put a +1/+1 counter on target creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "P1P1",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 1
+       }
+      },
+      {
+       "type": "Discard",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "filter": null,
+       "random": true,
+       "self_ref": false
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{1}, Discard a card at random: Put a +1/+1 counter on target creature.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "2ddbbe65-f928-4b8e-8c4c-a9ce82e2594d",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "STH"
+  ]
+ },
+ "recurring nightmare": {
+  "name": "Recurring Nightmare",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Sacrifice a creature, Return this enchantment to its owner's hand: Return target creature card from your graveyard to the battlefield. Activate only as a sorcery.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Graveyard",
+     "destination": "Battlefield",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ]
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "count": 1
+      },
+      {
+       "type": "ReturnToHand",
+       "count": 1,
+       "filter": {
+        "type": "SelfRef"
+       }
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Sacrifice a creature, Return ~ to its owner's hand: Return target creature card from your graveyard to the battlefield. Activate only as a sorcery.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "a6708b11-1bcd-4208-a967-fe91f2e3313c",
+  "metadata": {
+   "source_printing_ids": [
+    "c74501e7-b14c-484f-91d2-99a014849fec"
+   ]
+  },
+  "legalities": {
+   "commander": "banned",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "EXO",
+   "TPR",
+   "VMA",
+   "WC98"
+  ],
+  "rulings": [
+   {
+    "date": "2013-04-15",
+    "text": "If you cast this as normal during your main phase, it will enter the battlefield and you’ll receive priority. If no abilities trigger because of this, you can activate its ability immediately, before any other player has a chance to remove it from the battlefield."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "copper-leaf angel": {
+  "name": "Copper-Leaf Angel",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Angel"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\n{T}, Sacrifice X lands: Put X +1/+1 counters on this creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounter",
+     "counter_type": "P1P1",
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "Variable",
+       "name": "X"
+      }
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Land"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "count": 4294967295
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}, Sacrifice X lands: Put X +1/+1 counters on ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "efab5a30-74ee-4959-b7cd-2a5d25d18327",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PCY"
+  ]
+ },
+ "fervent paincaster": {
+  "name": "Fervent Paincaster",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{T}: This creature deals 1 damage to target player or planeswalker.\n{T}, Exert this creature: It deals 1 damage to target creature. (An exerted creature won't untap during your next untap step.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Player"
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Planeswalker"
+        ],
+        "controller": null,
+        "properties": []
+       }
+      ]
+     }
+    },
+    "declares_chosen_group": 2147483650,
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}: ~ deals 1 damage to target player or planeswalker.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Exert"
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}, Exert ~: It deals 1 damage to target creature.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "1d569df1-23cf-4e01-8ef9-a1a8b815f11e",
+  "metadata": {
+   "source_printing_ids": [
+    "e3c78708-254c-446f-b6eb-8839faf08790"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AKR",
+   "HOU"
+  ],
+  "rulings": [
+   {
+    "date": "2017-04-18",
+    "text": "If an exerted creature is already untapped during your next untap step (most likely because it had vigilance or an effect untapped it), exert's effect preventing it from untapping expires without having done anything."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "If you gain control of another player's creature until end of turn and exert it, it will untap during that player's untap step."
+   },
+   {
+    "date": "2017-04-18",
+    "text": "You can't exert a creature unless an effect allows you to do so. Similar effects that \"tap and freeze\" a creature (such as that of Decision Paralysis) don't exert that creature."
+   },
+   {
+    "date": "2017-07-14",
+    "text": "Some cards in the Hour of Devastation set let you exert a creature as a cost to activate one of its abilities. You can exert it to pay that cost even if you've already exerted it earlier in the turn. Exerting it multiple times will keep it tapped only during your next untap step."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "citanul stalwart": {
+  "name": "Citanul Stalwart",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Druid",
+    "Soldier"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{T}, Tap an untapped artifact or creature you control: Add one mana of any color.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "AnyOneColor",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "color_options": [
+       "White",
+       "Blue",
+       "Black",
+       "Red",
+       "Green"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "TapCreatures",
+       "requirement": {
+        "requirement": "count",
+        "count": 1
+       },
+       "filter": {
+        "type": "Or",
+        "filters": [
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Artifact"
+          ],
+          "controller": "You",
+          "properties": []
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ],
+          "controller": "You",
+          "properties": []
+         }
+        ]
+       }
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}, Tap an untapped artifact or creature you control: Add one mana of any color.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "ce291948-125d-493d-8770-8b3aac515f9b",
+  "metadata": {
+   "source_printing_ids": [
+    "a842a945-21d9-432c-b970-6da65b16f309"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "BRO"
+  ],
+  "rulings": [
+   {
+    "date": "2022-10-14",
+    "text": "You can tap any untapped artifact or creature you control, including a creature you haven't controlled continuously since the beginning of your most recent turn, to pay the cost of Citanul Stalwart's activated ability. However, you must have controlled Citanul Stalwart continuously since the beginning of your most recent turn."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "raff, weatherlight stalwart": {
+  "name": "Raff, Weatherlight Stalwart",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "Blue"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever you cast an instant or sorcery spell, you may tap two untapped creatures you control. If you do, draw a card.\n{3}{W}{W}: Creatures you control get +1/+1 and gain vigilance until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": []
+       },
+       "modifications": [
+        {
+         "type": "AddPower",
+         "value": 1
+        },
+        {
+         "type": "AddToughness",
+         "value": 1
+        },
+        {
+         "type": "AddKeyword",
+         "keyword": "Vigilance"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "get +1/+1 and gain vigilance"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "White",
+       "White"
+      ],
+      "generic": 3
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{3}{W}{W}: Creatures you control get +1/+1 and gain vigilance until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "SpellCast",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "TapCreatures",
+       "requirement": {
+        "requirement": "count",
+        "count": 2
+       },
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": []
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Draw",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "EffectOutcome",
+       "signal": "OptionalEffectPerformed"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Instant"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Sorcery"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     ]
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "Whenever you cast an instant or sorcery spell, you may tap two untapped creatures you control. If you do, draw a card.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Blue",
+   "White"
+  ],
+  "color_identity": [
+   "Blue",
+   "White"
+  ],
+  "scryfall_oracle_id": "41f3acbf-6092-435f-a5af-4d80dd6e1aef",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "11a5871b-377c-4e01-a655-490a0c40679b",
+    "3d1ed3b1-9c7d-44ff-8f0a-2a7a08313863",
+    "41deb356-2640-47f3-80cc-a8e5c3ed8fd8",
+    "651c3dd6-e1a8-4a65-a200-f86d308570ac",
+    "7cd95e86-ae06-451e-b5b1-268b01909f96",
+    "b21f14ea-95b4-4fdf-ab8b-a96eaa5ca4d6",
+    "cc0cba4c-d9f0-421f-acf4-ab1adcd59c80",
+    "ecf938c0-b32f-4780-b628-457874eae638"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DMU",
+   "MUL",
+   "PLST"
+  ],
+  "rulings": [
+   {
+    "date": "2022-09-09",
+    "text": "Raff, Weatherlight Stalwart’s triggered ability resolves before the spell that caused it to trigger. The ability will resolve even if that spell is countered."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "slate of ancestry": {
+  "name": "Slate of Ancestry",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "{4}, {T}, Discard your hand: Draw a card for each creature you control.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "ObjectCount",
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": []
+       }
+      }
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 4
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Discard",
+       "count": {
+        "type": "Ref",
+        "qty": {
+         "type": "HandSize",
+         "player": {
+          "type": "Controller"
+         }
+        }
+       },
+       "filter": null,
+       "random": false,
+       "self_ref": false
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{4}, {T}, Discard your hand: Draw a card for each creature you control.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "a07483b4-c04f-42a4-b979-8b77c11fa8f5",
+  "metadata": {
+   "source_printing_ids": [
+    "68a65a3f-01a4-4c3b-bbd3-62cc23a8f646",
+    "87809c72-055f-4055-85a7-86d41bd655f1",
+    "c64a4da1-477d-4452-92f4-0ec2b1fea22d"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "9ED",
+   "DD1",
+   "EVG",
+   "ONS",
+   "SCD"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ }
+}
