@@ -4583,6 +4583,12 @@ public final class VellumForgeHarness {
                 return options.stream().filter(option -> named.equals(option.getDescription().trim())).findFirst()
                         .orElseThrow(() -> new StepFailed("card type " + named + " among " + options));
             }
+            // "Each player may exile their hand": Forge has each player choose between two effects,
+            // doing it and not, where Vellum asks yes or no.
+            JsonObject may = options.size() == 2 ? run.takeFollowingFor(player, "may") : null;
+            if (may != null) {
+                return options.get("Yes".equals(may.get("pick").getAsString()) ? 0 : 1);
+            }
             JsonObject pick = run.takeFollowingFor(player, "room");
             if (pick == null) {
                 return super.chooseSingleSpellForEffect(options, sa, title, params);

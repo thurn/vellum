@@ -93,6 +93,8 @@ pub(in crate::continuous::layers) fn static_members<L: Layout>(
         | Objects::Sacrificed
         | Objects::DestroyedBySpell
         | Objects::CounteredSources
+        | Objects::Tapped
+        | Objects::Milled
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::ThisIn(_)

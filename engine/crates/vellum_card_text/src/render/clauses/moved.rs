@@ -74,6 +74,8 @@ impl Ctx {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::Tapped
+            | Objects::Milled
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)

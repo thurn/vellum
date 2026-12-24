@@ -87,6 +87,9 @@ impl Ctx {
                 let among = among.strip_prefix("all ").unwrap_or(&among);
                 if count == crate::Amount::Fixed(u8::MAX) {
                     format!("any number of {among}")
+                } else if count == crate::Amount::CountersPaid {
+                    // "Choose up to that many creatures tapped this way".
+                    format!("up to that many {among}")
                 } else {
                     let total = if let PickLimit::UpToTotal(stat, total) = limit {
                         format!(" with total {} {total} or less", stat.name())

@@ -547,6 +547,17 @@ pub(super) fn fires<L: Layout>(
             let amount = amount.to_layout::<L::Count>().ok_or_else(Full::here)?;
             Some(info(None, player, amount))
         }
+        // Once for all the counters a player got at one time (see CR 603.2c).
+        MatchedEvent::CountersGotten {
+            player,
+            kind,
+            amount,
+        } => {
+            let ClassifiedTrigger::CountersGotten(wanted) = classified else {
+                return Ok(None);
+            };
+            (wanted == kind && whose(player)).then(|| info(None, player, amount))
+        }
         // A player who loses 0 life has no life loss event, as one who gains 0 has no life gain
         // event (see CR 119.9).
         MatchedEvent::LifeLost { player, amount } => {

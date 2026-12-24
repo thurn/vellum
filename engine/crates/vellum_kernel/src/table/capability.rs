@@ -678,6 +678,9 @@ vellum_card::bit_kinds! {
         /// instructions (`vellum_card`'s `Objects::DestroyedBySpell`), so a resolution keeps
         /// them.
         ReadsDestroyed = 156,
+        /// An effect names what it tapped or milled after other instructions (`vellum_card`'s
+        /// `Objects::Tapped` and `Objects::Milled`), so a resolution keeps them.
+        ReadsKeptObjects = 204,
         /// A card has a mana ability that takes life ([`crate::table::mana_life`]) or that may be
         /// activated any number of times ([`crate::table::is_unlimited`]), so the mana solver
         /// counts the life its sources take and how often a payment has a use for one.

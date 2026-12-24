@@ -161,6 +161,9 @@ pub enum Event<L: Layout = Small> {
         player: Seat,
         kind: CounterKind,
         count: L::Count,
+        /// How many the player just got, after replacement effects, or 0 where the total went
+        /// down, as when counters are paid.
+        added: L::Count,
     },
     CountersRemoved {
         object: ObjectRef<L>,

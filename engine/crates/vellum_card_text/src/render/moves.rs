@@ -133,6 +133,17 @@ impl Ctx {
         format!("{they} can't be regenerated")
     }
 
+    /// "Put a card from among those cards into your hand", of the cards milled before.
+    fn milled_card_to_hand(&mut self, bounce: &Effect) -> Option<String> {
+        if !matches!(bounce, Effect::ReturnToHand(Objects::Those)) {
+            return None;
+        }
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        Some("put a card from among those cards into your hand".to_owned())
+    }
+
     /// A player chooses a permanent they control, then returns it to its owner's hand.
     pub(super) fn chosen_return_to_hand(
         &mut self,
@@ -167,6 +178,9 @@ impl Ctx {
             return Some(
                 "put a card you put into your graveyard this way into your hand".to_owned(),
             );
+        }
+        if (*among, *optional, *player) == (Objects::Milled, false, Players::You) {
+            return self.milled_card_to_hand(bounce);
         }
         let (among, other) = if let Objects::Other(inner) = *among {
             (*inner, true)

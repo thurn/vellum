@@ -485,7 +485,9 @@ pub(crate) fn may_pay_any_life<L: Layout>(
 /// ([CR 107.1c]): "If a rule or ability instructs a player to choose “any number,” that
 /// player may choose any positive number or zero." A player with none pays 0 without being
 /// asked. The outcome's count is the number paid, which the next instruction reads as
-/// [`vellum_card::Amount::ThatMany`], and it records a payment of more than 0 as done.
+/// [`vellum_card::Amount::ThatMany`], and it records a payment of more than 0 as done. The
+/// resolution keeps the number for [`vellum_card::Amount::CountersPaid`], which any later
+/// instruction reads.
 ///
 /// [CR 107.1c]: https://yawgatog.com/resources/magic-rules/#R1071c
 #[cold]
@@ -495,6 +497,8 @@ pub(crate) fn may_pay_any_counters<L: Layout>(
     who: Players,
     kind: CounterKind,
 ) -> Result<Outcome<L>, Stop> {
+    // "The amount paid this way" is 0 unless this payment comes to more.
+    run.keep_counters_paid(L::Count::from(0_u8));
     let Some(player) = run.one(who) else {
         return Ok(Outcome::NOTHING);
     };
@@ -523,6 +527,7 @@ pub(crate) fn may_pay_any_counters<L: Layout>(
         return Err(Full::here().into());
     }
     super::super::parts::pay_player_counter_count(game.state, game.sink, player, kind, paid);
+    run.keep_counters_paid(paid);
     Ok(Outcome::of_count(Bitboard::EMPTY, paid))
 }
 

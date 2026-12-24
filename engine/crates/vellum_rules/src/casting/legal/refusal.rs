@@ -207,7 +207,9 @@ fn timing_refusal<L: Layout>(
         face.playable()
             && super::cast_condition_holds(s, t, player, slot, face)
             && (instant_speed(s, t, slot, face, player)
-                || (ways.may_be_free() && free_as_instant(s, t, player, slot, face)))
+                || (ways.may_be_free()
+                    && (free_as_instant(s, t, player, slot, face)
+                        || granted::some_cost_as_instant(s, t, player, slot, face))))
     });
     let by = instant.and_then(|face| {
         rule_change::maker(s, t, RuleKind::CastOnlyAsSorcery, player, face)

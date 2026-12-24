@@ -51,6 +51,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsPaid,
         Capability::ReadsSaddled,
         Capability::RemembersCast,
+        Capability::RemembersCastZone,
         Capability::ReadsCrewedBy,
         Capability::ReadsSourceStats,
         Capability::SharingTargets,
@@ -104,6 +105,7 @@ pub(crate) fn match_look_back<L: Layout>(
         if t.can_any([
             Capability::ReadsSaddled,
             Capability::RemembersCast,
+            Capability::RemembersCastZone,
             Capability::ReadsCrewedBy,
             Capability::ReadsDamagedPlayers,
             Capability::AttackedThisCombat,
@@ -533,6 +535,7 @@ fn keep_marked_sources<L: Layout>(
             continue;
         };
         if !s.was_cast(slot)
+            && s.cast_from(slot).is_none()
             && s.crewers(slot) == 0
             && s.combat_damaged(slot).is_empty()
             && !s.marks(slot).intersects(

@@ -1,10 +1,11 @@
 //! Mutations of per-turn casting limits, limits on untapping, spell costs and activation costs.
 
 use vellum_card::{
-    AbilityCost, AbilitySources, CostedAbilities, Filter, Governed, ManaCost, SpellCost, Zone,
+    AbilityCost, AbilitySources, CostPart, CostedAbilities, Filter, Governed, ManaCost, SpellCost,
+    Zone,
 };
 
-use super::{Neighbours, costs, filters, leak, operands};
+use super::{Neighbours, costs, filters, leak, leak_slice, operands};
 
 pub(super) fn spell_cap_neighbours(spells: Filter, limit: u8) -> Neighbours<Governed> {
     let mut out: Neighbours<_> = costs::unsigned(limit)
@@ -153,12 +154,14 @@ pub(super) fn spell_cost_neighbours(
 }
 
 /// The neighbours of an alternative cost a rule gives spells: its filter's, another zone to cast
-/// from, of a cost of mana that cost's and whether it is offered once each turn, and of a rule about only the nth spell, the next one, every one, and whether it is
-/// only on the caster's own turn.
+/// from, of a cost of mana that cost's and whether it is offered once each turn, of a cost of
+/// counters one more and none, and of a rule about only the nth spell, the next one, every one, and
+/// whether it is only on the caster's own turn.
 pub(super) fn alternative_cost_neighbours(
     spells: Filter,
     from: Option<Zone>,
     cost: Option<ManaCost>,
+    parts: &'static [CostPart],
     nth: Option<u8>,
     own_turn: bool,
     once_each_turn: bool,
@@ -167,6 +170,7 @@ pub(super) fn alternative_cost_neighbours(
         spells,
         from,
         cost,
+        parts,
         nth,
         own_turn,
         once_each_turn,
@@ -189,6 +193,7 @@ pub(super) fn alternative_cost_neighbours(
             spells,
             from,
             cost: Some(cost),
+            parts,
             nth,
             own_turn,
             once_each_turn,
@@ -200,6 +205,23 @@ pub(super) fn alternative_cost_neighbours(
         if once_each_turn {
             out.push(("as often as they like".to_owned(), changed(cost, false)));
         }
+    }
+    if let &[CostPart::PayCounters(kind, count)] = parts {
+        let paying = |cost, parts| Governed::AlternativeCost {
+            spells,
+            from,
+            cost,
+            parts,
+            nth,
+            own_turn,
+            once_each_turn,
+        };
+        let more = CostPart::PayCounters(kind, count.saturating_add(1));
+        out.push((
+            "for one counter more".to_owned(),
+            paying(cost, leak_slice(vec![more])),
+        ));
+        out.push(("for nothing".to_owned(), paying(None, &[])));
     }
     if let Some(n) = nth {
         out.push((

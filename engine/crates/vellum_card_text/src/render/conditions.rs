@@ -284,6 +284,8 @@ impl Ctx {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::Tapped
+            | Objects::Milled
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -595,6 +597,8 @@ impl Ctx {
     fn compare_fixed(&mut self, left: Amount, comparison: Comparison, n: u8) -> Option<String> {
         let many = how_many(comparison, n);
         match left {
+            // "If seven or more {E} was paid this way".
+            Amount::CountersPaid => Some(format!("{many} {{E}} was paid this way")),
             // "Max speed" is speed 4 ([CR 702.179e]).
             //
             // [CR 702.179e]: https://yawgatog.com/resources/magic-rules/#R702179e

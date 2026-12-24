@@ -197,6 +197,8 @@ fn departed_original<L: Layout>(
         | Objects::Sacrificed
         | Objects::DestroyedBySpell
         | Objects::CounteredSources
+        | Objects::Tapped
+        | Objects::Milled
         | Objects::TriggeredOnIn(_)
         | Objects::ThisIn(_)
         | Objects::Granter

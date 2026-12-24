@@ -91,6 +91,7 @@ pub(crate) fn pay_player_counter_count<L: Layout>(
             player,
             kind,
             count,
+            added: L::Count::ZERO,
         });
     }
 }

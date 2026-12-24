@@ -20,6 +20,7 @@ mod commander;
 mod convoke;
 pub(crate) mod cost_choice;
 mod costs;
+mod counters_for_mana;
 mod cycled;
 mod delve;
 mod departed;

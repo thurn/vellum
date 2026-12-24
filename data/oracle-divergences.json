@@ -1664,5 +1664,12 @@
     "scenario": "Squirming Emergence's target is illegal once the count falls",
     "cr": "CR 608.2b (https://yawgatog.com/resources/magic-rules/#R6082b): \"If the spell or ability specifies targets, it checks whether the targets are still legal. A target that's no longer in the zone it was in when it was targeted is illegal. Other changes to the game state may cause a target to no longer be legal\"",
     "reason": "XMage returns the Serra Angel although Scavenging Ooze's response left only four permanent cards in the graveyard, one short of its mana value."
+  },
+  {
+    "oracle": "forge",
+    "card": "Amped Raptor",
+    "scenario": "Amped Raptor killed in response still exiles a card and offers its cast",
+    "cr": "CR 608.2h (https://yawgatog.com/resources/magic-rules/#R6082h): \"If an effect requires information from the game (such as the number of creatures on the battlefield), the answer is determined only once, when the effect is applied. If the effect requires information from a specific object, including the source of the ability itself, the effect uses the current information of that object if it's in the public zone it was expected to be in; if it's no longer in that zone, or if the effect has moved it from a public zone to a hidden zone, the effect uses the object's last known information. See rule 113.7a. If an ability states that an object does something, it's the object as it exists--or as it most recently existed--that does it, not the ability.\"",
+    "reason": "Forge asks whether the creature was cast from its controller's hand of the permanent alone, so once the creature has left the battlefield its enters trigger gives the energy and exiles nothing. The trigger uses the creature's last known information, and it was cast from the hand. XMage exiles a card and offers its cast."
   }
 ]

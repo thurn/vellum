@@ -213,6 +213,8 @@ pub enum ClassifiedTrigger {
     CastOrCopy,
     /// A player gains life ([`TriggerEvent::GainsLife`]).
     LifeGained,
+    /// A player gets counters of this kind ([`TriggerEvent::GetsCounters`]).
+    CountersGotten(CounterKind),
     /// The Ring tempts a player ([`TriggerEvent::RingTempts`]).
     RingTempted,
     /// A player loses life ([`TriggerEvent::LosesLife`]).
@@ -354,6 +356,7 @@ impl ClassifiedTrigger {
             TriggerEvent::RingTempts => Self::RingTempted,
             TriggerEvent::CastsOrCopies => Self::CastOrCopy,
             TriggerEvent::GainsLife => Self::LifeGained,
+            TriggerEvent::GetsCounters(kind) => Self::CountersGotten(kind),
             TriggerEvent::LosesLife => Self::LifeLost,
             TriggerEvent::PlayerLoses => Self::PlayerLost,
             TriggerEvent::CountersPut(kind) => Self::CountersPut(kind),
@@ -430,6 +433,7 @@ impl ClassifiedTrigger {
             Self::CastOrCopy => EventKind::SpellCopied,
             Self::PlaysFrom(_) => EventKind::Played,
             Self::LifeGained => EventKind::LifeGained,
+            Self::CountersGotten(_) => EventKind::PlayerCounters,
             Self::LifeLost => EventKind::LifeLost,
             Self::PlayerLost => EventKind::PlayerLost,
             Self::CountersPut(_) => EventKind::CountersPut,

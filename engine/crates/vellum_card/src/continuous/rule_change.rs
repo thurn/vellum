@@ -216,22 +216,21 @@ pub enum Governed {
     /// Casting the spells a filter accepts from `from`, or from any zone where it is `None`,
     /// for `cost` rather than their mana costs: "You may pay {W}{U}{B}{R}{G} rather than pay the
     /// mana cost for spells you cast." says (Leyline of Mutation), or with `cost` `None`, "You
-    /// may cast spells from your hand without paying their mana costs." A cost of {0} is a cost
-    /// that is paid, so it is `Some`. Either is an alternative cost ([CR 118.9]): "Some spells have
-    /// alternative costs. An alternative cost is a cost listed in a spell's text, or applied to
-    /// it from another effect, that its controller may pay rather than paying the spell's mana
-    /// cost." So X is 0 (see CR 107.3b), and it is never paid with another alternative cost
-    /// (see CR 118.9a). Additional costs and cost increases are still paid. Made with
-    /// [`When::AsUsual`] for normal timing, as with Omniscience and Rooftop Storm.
-    /// [`When::AsInstant`] allows the cast as though the spell had flash when this
-    /// alternative cost is used, as with Aluren.
+    /// may cast spells from your hand without paying their mana costs." A cost of {0} is `Some`.
+    /// Either is an alternative cost ([CR 118.9]): "An alternative cost is a cost listed in a
+    /// spell's text, or applied to it from another effect, that its controller may pay rather than
+    /// paying the spell's mana cost." So X is 0 (see CR 107.3b), and it is never paid with another
+    /// alternative cost (see CR 118.9a). Additional costs and cost increases are still paid.
+    /// [`When::AsUsual`] keeps normal timing, as with Omniscience, and [`When::AsInstant`] allows
+    /// the cast as though the spell had flash when this cost is used, as with Aluren.
+    ///
+    /// With `parts`, the caster also pays counters, as "by paying {E} rather than paying their mana
+    /// costs" says (Primal Prayers), and `cost` is `Some`.
     ///
     /// With `nth`, it is offered only for the nth of those spells each player casts in a turn,
-    /// counted as [`Governed::SpellCosts`] counts them: every such spell the player has cast this
-    /// turn, whatever was paid for it and whether or not the permanent that says this was there.
-    /// With `own_turn`, it is offered to each player only during that player's own turn. "The
-    /// first spell each player casts during each of their turns may be cast without paying its
-    /// mana cost." (Weftwalking) is both.
+    /// counted as [`Governed::SpellCosts`] counts them. With `own_turn`, it is offered to each
+    /// player only during that player's own turn. "The first spell each player casts during each
+    /// of their turns may be cast without paying its mana cost." (Weftwalking) is both.
     ///
     /// With `once_each_turn`, the permanent that says it offers it for one spell each turn, which
     /// its controller chooses by casting a spell for it, as "Once each turn, you may pay {0}
@@ -239,16 +238,17 @@ pub enum Governed {
     /// permanent remembers the use as it does that of an ability's
     /// [`crate::Limit::OnceEachTurn`], so a second such permanent offers it once more.
     ///
-    /// A `cost` of mana has no {X}, is made with [`When::AsUsual`], and has neither `nth` nor
-    /// `own_turn`, and only such a cost has `once_each_turn`. A game's cards may name one such
-    /// cost of spells cast from any zone, and one of spells cast from a named zone
-    /// ([`crate::KeyedGrants::MOST`]).
+    /// A `cost` of mana has no {X}, is made with [`When::AsUsual`] unless it has `parts`,
+    /// and has neither `nth` nor `own_turn`, and only such a cost has `once_each_turn`. A game's
+    /// cards may name one such cost of spells cast from any zone, and one of spells cast from a
+    /// named zone ([`crate::KeyedGrants::MOST`]).
     ///
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     AlternativeCost {
         spells: Filter,
         from: Option<crate::ids::Zone>,
         cost: Option<ManaCost>,
+        parts: &'static [CostPart],
         nth: Option<u8>,
         own_turn: bool,
         once_each_turn: bool,

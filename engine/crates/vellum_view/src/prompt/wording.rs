@@ -171,7 +171,7 @@ pub fn search_zone_option(option: u8) -> Msg {
 /// as Arena's "Pay {E}{E}?" (`Tg8DchnuSjE` 22:57.0), and the number before one symbol for none or
 /// for more than four, "6 {E}". A cost printed on a card repeats the symbol however many it is
 /// (`counter_payment`).
-pub(super) fn counters_asked(kind: CounterKind, count: u8) -> String {
+pub(crate) fn counters_asked(kind: CounterKind, count: u8) -> String {
     match (kind, count) {
         (CounterKind::Energy, 0 | 5..) => {
             format!("{count} {}", vellum_card_text::counter_payment(kind, 1))

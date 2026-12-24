@@ -58,6 +58,15 @@ pub(in crate::prompt) fn omen_words() -> (Msg, Msg) {
 
 /// Words above an alternate face, where Arena labels the casting option.
 pub(in crate::prompt) fn cast_caption(cost: &CastingCost) -> Option<WayCaption> {
+    // Composed: no recording shows a spell cast for energy. "Pay {E}" is said of energy as Arena's
+    // question "Pay {E}?" says it, and has no "Cast With" over it, since it names no keyword.
+    if cost.kind == CastingName::ForCounters {
+        return Some(WayCaption {
+            heading: Msg::default(),
+            name: Msg::prompt_pay_cost_yes(cost.mana.as_str()),
+            casting: Some(cost.clone()),
+        });
+    }
     Some(WayCaption {
         // Arena writes "Gift a Food" with no heading over it (`yL8aHeztXdY 20:15.7`).
         heading: if cost.kind == CastingName::Gift {

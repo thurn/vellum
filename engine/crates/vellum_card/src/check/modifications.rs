@@ -105,7 +105,7 @@ impl Scope<'_> {
 
     #[allow(clippy::too_many_lines)] // One check per kind of rule a card may change.
     pub(super) const fn rule(self, rule: &RuleChange) -> Checked {
-        if !super::valid_rule(Some(rule)) {
+        if !super::valid_rule(Some(rule)) || !pays_counters_alone(rule) {
             return Err(Malformed::Rules);
         }
         // "You may choose not to untap this artifact during your untap step" is the one
@@ -699,4 +699,24 @@ const fn adds_types(modifications: &[Modification]) -> bool {
         i += 1;
     }
     true
+}
+
+/// Whether the parts of an alternative cost that `rule` gives, if it has any, are counters of the
+/// caster, some of each, beside a cost of mana that may be {0}. Only a cost with parts may be paid
+/// as though the spell had flash where it is paid at all.
+const fn pays_counters_alone(rule: &RuleChange) -> bool {
+    let Governed::AlternativeCost { cost, parts, .. } = rule.what else {
+        return true;
+    };
+    if parts.is_empty() {
+        return cost.is_none() || !matches!(rule.when, When::AsInstant);
+    }
+    let mut i = 0;
+    while i < parts.len() {
+        if !matches!(parts[i], crate::CostPart::PayCounters(_, 1..)) {
+            return false;
+        }
+        i += 1;
+    }
+    cost.is_some()
 }

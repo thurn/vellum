@@ -2225,6 +2225,14 @@ recordings do not show them.
   renowned. No recording shows renown.
 - **A resolved effect's script cue.** An affect step identifies the permanent
   and the resolving spell or ability. The cue itself takes no time.
+- **A spell cast for energy.** A card that a rule lets its player cast for
+  energy, as Primal Prayers does, opens the chooser of "Choosing how to cast"
+  where another way can be paid too, with "Pay {E}" over the face that pays
+  energy and no "Cast With" heading. Where an ability offers the cast as it
+  resolves, as Amped Raptor's does, the offer's card says "Pay {E}{E}", one
+  symbol for each energy, and its question is the ability's own sentence. The
+  energy streaks from the badge to the spell as any energy payment does. The
+  words follow Arena's question "Pay {E}{E}?".
 - **A spell that ends the turn.** When a resolving spell ends the turn, play
   goes on to the cleanup step with no banner of its own: the turn is cut short
   as any turn ends, and the spell goes to its owner's pile (a shared-deck game's

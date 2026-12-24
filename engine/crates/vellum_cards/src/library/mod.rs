@@ -93,6 +93,7 @@ mod graveyard_mana;
 pub mod instructions;
 pub(crate) mod interactions;
 mod kept_and_restricted;
+mod kept_objects;
 pub mod keywords;
 pub mod lasting_counters;
 pub mod lasting_replacements;
@@ -133,6 +134,7 @@ pub mod permanent_statics;
 pub mod piles;
 pub mod pilots;
 mod played_from_elsewhere;
+pub mod player_counter_triggers;
 pub mod punisher;
 pub mod references;
 pub mod remembered_turn;
@@ -230,6 +232,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     block_triggers::BY_CARD,
     cases_and_combats::BY_CARD,
     casting::BY_CARD,
+    casting::FOR_COUNTERS,
     casting::PERMISSIONS,
     casting::COLORLESS_AS_COLOR,
     casting::PLAYS,
@@ -310,6 +313,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     secrets_and_piles::BY_CARD,
     interactions::BY_CARD,
     kept_and_restricted::BY_CARD,
+    kept_objects::BY_CARD,
     layer_amounts::BY_CARD,
     layer_conditions::BY_CARD,
     library::BY_CARD,
@@ -339,6 +343,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     pawprints::BY_CARD,
     piles::BY_CARD,
     pilots::BY_CARD,
+    player_counter_triggers::BY_CARD,
     references::BY_CARD,
     replaced_events::BY_CARD,
     replaced_moves::BY_CARD,

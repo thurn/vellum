@@ -134,6 +134,15 @@ pub(crate) struct Registers<L: Layout> {
     /// The permanents whose abilities the last counter instruction countered
     /// ([`Objects::CounteredSources`]).
     pub(crate) countered_sources: Bitboard<L::Slot>,
+    /// What the instructions to tap of this resolution tapped ([`Objects::Tapped`]), kept in a
+    /// game with a card that reads it.
+    pub(crate) tapped: Vec<ObjectRef<L>>,
+    /// What the last instruction to mill milled, as each card arrived ([`Objects::Milled`]),
+    /// kept in a game with a card that reads it.
+    pub(crate) milled: Vec<ObjectRef<L>>,
+    /// How many counters the last payment of any number of them paid
+    /// ([`Amount::CountersPaid`]).
+    pub(crate) counters_paid: L::Count,
     /// What the last choice of "any number of" objects took, in the order the player chose them
     /// ([`vellum_card::Effect::ChooseCards`] with a [`vellum_card::PickLimit`]), for an instruction that acts on one
     /// after another. Empty until such a choice.
@@ -160,6 +169,9 @@ impl<L: Layout> Default for Registers<L> {
             unpaid: PlayerSet::NOBODY,
             destroyed: Bitboard::EMPTY,
             countered_sources: Bitboard::EMPTY,
+            tapped: Vec::new(),
+            milled: Vec::new(),
+            counters_paid: L::Count::from(0_u8),
             picked: Vec::new(),
         }
     }
@@ -200,6 +212,14 @@ impl<L: Layout> Scene<'_, L> {
         self.s
             .controller_or_owner(slot)
             .unwrap_or_else(|| self.taker())
+    }
+
+    /// The slots of those of `kept` that are still the objects they were (see CR 400.7).
+    fn still_there(&self, kept: &[ObjectRef<L>]) -> Bitboard<L::Slot> {
+        kept.iter()
+            .filter_map(|&object| self.s.current(object))
+            .map(|object| object.reference().slot)
+            .collect()
     }
 
     /// The ability's source if it is still the object it was (see CR 400.7): a source that
@@ -365,6 +385,8 @@ impl<L: Layout> Scene<'_, L> {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::Tapped
+            | Objects::Milled
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -483,6 +505,12 @@ impl<L: Layout> Scene<'_, L> {
                 .registers
                 .destroyed
                 .filter(|slot| s.object(slot).zone() == Zone::Graveyard),
+            // One that has changed zones since is a new object (see CR 400.7).
+            Objects::Tapped => self.still_there(&self.registers.tapped),
+            // See CR 701.17c: found in the public zone it moved to from the library.
+            Objects::Milled => self
+                .still_there(&self.registers.milled)
+                .filter(|slot| matches!(s.object(slot).zone(), Zone::Graveyard | Zone::Exile)),
             Objects::Each => self
                 .registers
                 .each

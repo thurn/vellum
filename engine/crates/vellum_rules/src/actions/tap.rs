@@ -15,6 +15,7 @@ use crate::layout::{Layout, Queue};
 use crate::replacement::event;
 use crate::resolution::Resolution;
 use crate::state::ObjectMarks;
+use crate::table::Capability;
 use vellum_kernel::reference::{Permanent, Permanents};
 
 /// Taps a permanent ([CR 701.26a](https://yawgatog.com/resources/magic-rules/#R70126a)): "To
@@ -37,6 +38,9 @@ pub(crate) fn instruction<L: Layout>(
             let game = run.game();
             event::tap_together(game.state, game.table, game.sink, permanent)?;
             tapped.insert(permanent.slot());
+            if run.game().table.can(Capability::ReadsKeptObjects) {
+                run.keep_tapped(permanent.slot());
+            }
         }
     }
     Ok(Outcome::acted_on(run.state(), tapped))

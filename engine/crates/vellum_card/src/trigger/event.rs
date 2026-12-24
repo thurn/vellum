@@ -42,6 +42,7 @@ impl TriggerEvent {
                     | Self::CombatDamageBatch
                     | Self::BecomesTargetOfSpellOrAbility
                     | Self::GainsLife
+                    | Self::GetsCounters(_)
                     | Self::LosesLife
                     | Self::PlayerLoses
                     // The active player of the step: Copper Tablet's "At the beginning of each

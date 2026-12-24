@@ -81,6 +81,12 @@ impl Trigger {
         Trigger::of(TriggerEvent::GainsLife, Subject::A(Filter::Any)).whose(whose)
     }
 
+    /// "Whenever [whose] get one or more [kind] counters" ([`TriggerEvent::GetsCounters`]),
+    /// as on Aether Revolt.
+    pub const fn gets_counters(whose: Players, kind: CounterKind) -> Trigger {
+        Trigger::of(TriggerEvent::GetsCounters(kind), Subject::A(Filter::Any)).whose(whose)
+    }
+
     /// "Whenever [whose] loses life" ([`TriggerEvent::LosesLife`]).
     pub const fn loses_life(whose: Players) -> Trigger {
         Trigger::of(TriggerEvent::LosesLife, Subject::A(Filter::Any)).whose(whose)

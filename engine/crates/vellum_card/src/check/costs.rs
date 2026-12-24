@@ -171,6 +171,10 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
     if terms.only_if.is_some() && !matches!(terms.status, PermitStatus::None) {
         return Err(Malformed::Permitted);
     }
+    // Only an offer made as an effect resolves reads it ([`offered_terms`]).
+    if terms.counters_for_mana_value.is_some() {
+        return Err(Malformed::CastInstead);
+    }
     if terms.waterbends_mana_value && (terms.free || terms.instead.is_some()) {
         return Err(Malformed::CastInstead);
     }
@@ -185,8 +189,10 @@ pub(super) const fn cast_terms(terms: &CastTerms) -> Checked {
 }
 
 /// Whether the terms of a cast offered as an effect resolves ([`crate::Effect::MayCast`]) are
-/// among those an offer can say: without paying the mana cost, mana of any type, and exile or the
-/// bottom of a library, not both, instead of a graveyard. The rest are of a permission that lasts ([`Malformed::OfferTerms`]).
+/// among those an offer can say: without paying the mana cost, mana of any type, exile or the bottom
+/// of a library, not both, instead of a graveyard, or counters for the spell's mana value, which is
+/// an alternative cost and so never beside a free cast (see CR 118.9a). The rest are of a permission
+/// that lasts ([`Malformed::OfferTerms`]).
 /// An offer `limited` to a mana value is of a free cast ([`Malformed::CastLimit`]).
 pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
     if limited && !terms.free {
@@ -194,7 +200,8 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
     }
     // Every term is named, so that a new one is accepted or refused here on purpose.
     let CastTerms {
-        free: _,
+        free,
+        counters_for_mana_value,
         any_mana: _,
         exiled_instead,
         bottomed_instead,
@@ -211,7 +218,8 @@ pub(super) const fn offered_terms(terms: &CastTerms, limited: bool) -> Checked {
         worded_this_turn,
         spell,
     } = *terms;
-    if costs_more > 0
+    if (free && counters_for_mana_value.is_some())
+        || costs_more > 0
         || colorless_any_color
         || lands_tapped
         || played

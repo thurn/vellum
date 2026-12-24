@@ -79,6 +79,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::PlayerLost { .. }
         | MatchedEvent::CountersPut { .. }
+        | MatchedEvent::CountersGotten { .. }
         | MatchedEvent::Cycled { .. }
         | MatchedEvent::Crime { .. }
         | MatchedEvent::RingTempted { .. }
@@ -483,6 +484,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::LifeLost { .. }
         | MatchedEvent::PlayerLost { .. }
         | MatchedEvent::CountersPut { .. }
+        | MatchedEvent::CountersGotten { .. }
         | MatchedEvent::Cycled { .. }
         | MatchedEvent::Crime { .. }
         | MatchedEvent::RingTempted { .. }

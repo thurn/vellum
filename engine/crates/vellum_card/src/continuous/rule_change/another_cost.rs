@@ -4,7 +4,7 @@
 //! ([`Governed::CollectEvidenceInstead`]). And the terms of those that let spells be cast from a
 //! graveyard ([`GraveyardCasts`]).
 
-use crate::cost::{CostKeyword, GrantedKeyword, KeyedGrant};
+use crate::cost::{CostKeyword, CostPart, GrantedKeyword, KeyedGrant};
 use crate::effect::Players;
 use crate::filter::Filter;
 use crate::mana::ManaCost;
@@ -68,15 +68,18 @@ impl Governed {
             Some(KeyedGrant {
                 keyword: GrantedKeyword::Keyed(keyword),
                 cost,
+                parts: &[],
             })
         } else if let Governed::GrantWarp { cost, .. } = *self {
             Some(KeyedGrant {
                 keyword: GrantedKeyword::Warp,
                 cost,
+                parts: &[],
             })
         } else if let Governed::AlternativeCost {
             from,
             cost: Some(cost),
+            parts,
             ..
         } = *self
         {
@@ -86,11 +89,13 @@ impl Governed {
                     None => GrantedKeyword::Cost,
                 },
                 cost,
+                parts,
             })
         } else if let Governed::CollectEvidenceInstead { evidence, .. } = *self {
             Some(KeyedGrant {
                 keyword: GrantedKeyword::Evidence(evidence),
                 cost: ManaCost::NONE,
+                parts: &[],
             })
         } else {
             None
@@ -133,6 +138,7 @@ impl RuleChange {
                 spells,
                 from,
                 cost: None,
+                parts: &[],
                 nth: None,
                 own_turn: false,
                 once_each_turn: false,
@@ -151,6 +157,7 @@ impl RuleChange {
                 spells,
                 from: None,
                 cost: None,
+                parts: &[],
                 nth: Some(nth),
                 own_turn: true,
                 once_each_turn: false,
@@ -169,11 +176,41 @@ impl RuleChange {
                 spells,
                 from: None,
                 cost: Some(cost),
+                parts: &[],
                 nth: None,
                 own_turn: false,
                 once_each_turn: false,
             },
             when: When::AsUsual,
+        }
+    }
+
+    /// "[Players] may cast [spells] by paying [counters] rather than paying their mana costs. If you
+    /// cast a spell this way, you may cast it as though it had flash." An alternative cost
+    /// ([`Governed::AlternativeCost`]) of `parts` alone, each a [`CostPart::PayCounters`]. The flash
+    /// goes with this cost ([CR 601.3b]): "If an effect allows a player to cast a spell with certain
+    /// qualities as though it had flash, that player may consider any choices to be made during that
+    /// spell's proposal that may cause that spell's qualities to change." The spell's other costs
+    /// keep its own timing (Primal Prayers).
+    ///
+    /// [CR 601.3b]: https://yawgatog.com/resources/magic-rules/#R6013b
+    pub const fn cast_by_paying_counters_as_instant(
+        players: Players,
+        spells: Filter,
+        parts: &'static [CostPart],
+    ) -> RuleChange {
+        RuleChange {
+            players,
+            what: Governed::AlternativeCost {
+                spells,
+                from: None,
+                cost: Some(ManaCost::NONE),
+                parts,
+                nth: None,
+                own_turn: false,
+                once_each_turn: false,
+            },
+            when: When::AsInstant,
         }
     }
 
@@ -191,6 +228,7 @@ impl RuleChange {
                 spells,
                 from: Some(from),
                 cost: Some(cost),
+                parts: &[],
                 nth: None,
                 own_turn: false,
                 once_each_turn: true,

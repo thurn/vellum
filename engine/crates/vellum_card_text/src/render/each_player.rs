@@ -4,6 +4,7 @@
 
 use super::filters::Kind;
 use super::{Ctx, words};
+use crate::Duration;
 use crate::effect::{
     Amount, Comparison, Condition, Effect, KeywordEffect, Objects, Players, PutOnto,
 };
@@ -25,6 +26,9 @@ impl Ctx {
             return clauses;
         }
         if let Some(clause) = investigate_for_fuller_hands(players, effect) {
+            return vec![clause];
+        }
+        if let Some(clause) = self.wheel_for_counters_paid(players, effect) {
             return vec![clause];
         }
         let mut clauses = match all_but_bottom(players, effect) {
@@ -75,6 +79,53 @@ impl Ctx {
                 })
                 .collect(),
         )
+    }
+
+    /// "Each player may exile their hand and draw a number of cards equal to the amount of {E}
+    /// paid this way", and what its controller may do with the cards of theirs exiled so, which
+    /// the definition grants before each draw while "those" are still the cards exiled.
+    fn wheel_for_counters_paid(&mut self, players: Players, effect: &Effect) -> Option<String> {
+        let Effect::May {
+            player: Players::ThatPlayer,
+            effect:
+                &Effect::Sequence(
+                    &[
+                        Effect::Exile(Objects::InZoneOf {
+                            zone: Zone::Hand,
+                            players: &Players::ThatPlayer,
+                            filter: Filter::Any,
+                        }),
+                        Effect::If {
+                            condition,
+                            then:
+                                &Effect::PermitCast {
+                                    player: Players::You,
+                                    cards:
+                                        Objects::Matching(&Objects::Those, Filter::Owned(&Players::You)),
+                                    duration: Duration::EndOfYourNextTurn,
+                                    ..
+                                },
+                            otherwise: None,
+                        },
+                        Effect::Draw {
+                            player: Players::ThatPlayer,
+                            count: Amount::CountersPaid,
+                        },
+                    ],
+                ),
+        } = *effect
+        else {
+            return None;
+        };
+        if players != Players::EachPlayer {
+            return None;
+        }
+        let cards = self.count_of(Amount::CountersPaid, "card", "cards");
+        let condition = self.condition(condition);
+        Some(format!(
+            "each player may exile their hand and draw {cards}. If {condition}, you may play \
+             cards you own exiled this way until the end of your next turn"
+        ))
     }
 
     /// Three steps that each finish for every player before the next starts

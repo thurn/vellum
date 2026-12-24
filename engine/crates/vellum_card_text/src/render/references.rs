@@ -85,6 +85,8 @@ impl Ctx {
                 let of = self.noun(filter, kind).indefinite(kind);
                 format!("if an ability of {of} is countered this way, that permanent")
             }
+            Objects::Tapped => "the permanents tapped this way".to_owned(),
+            Objects::Milled => "those cards".to_owned(),
             // "For each of those cards, pay 4 life or put the card on top of your library."
             Objects::Each => self
                 .each
@@ -127,6 +129,11 @@ impl Ctx {
                     (self.targets.get(spec.index())).map_or(Filter::Any, |spec| spec.filter);
                 let noun = self.noun(filter, kind).plural(kind);
                 format!("each of those {noun} you don't control")
+            }
+            // "Creatures tapped this way".
+            Objects::Matching(&Objects::Tapped, filter) => {
+                let noun = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+                format!("{noun} tapped this way")
             }
             // "The creature cards among the top ten cards of your library".
             Objects::Matching(objects, filter) => {
@@ -246,6 +253,8 @@ impl Ctx {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::Tapped
+            | Objects::Milled
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -366,6 +375,8 @@ impl Ctx {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::Tapped
+            | Objects::Milled
             | Objects::ExiledWithThis
             | Objects::Pair
             | Objects::And(..)
@@ -408,6 +419,8 @@ impl Ctx {
             | Objects::CardsIn { .. }
             | Objects::ExiledWithThis
             | Objects::DestroyedBySpell
+            | Objects::Tapped
+            | Objects::Milled
             | Objects::RevealedBy(_)
             | Objects::DrawnThisTurn(_)
             | Objects::Matching(..)
@@ -526,6 +539,7 @@ impl Ctx {
                 .clone()
                 .unwrap_or_else(|| "that many".to_owned()),
             Amount::Carried => "that amount".to_owned(),
+            Amount::CountersPaid => "the amount of {E} paid this way".to_owned(),
             Amount::TimesResolvedThisTurn => {
                 "the number of times this ability has resolved this turn".to_owned()
             }

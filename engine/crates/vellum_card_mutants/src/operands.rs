@@ -598,7 +598,11 @@ fn references(which: Objects) -> Neighbours<Objects> {
             out
         }
         // What the last instruction acted on, and not what the destroying did.
-        Objects::DestroyedBySpell | Objects::CounteredSources | Objects::LastOfThose => {
+        Objects::DestroyedBySpell
+        | Objects::CounteredSources
+        | Objects::Tapped
+        | Objects::Milled
+        | Objects::LastOfThose => {
             vec![named(Objects::Those)]
         }
         // If the ability carries its own source, naming the source changes

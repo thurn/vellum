@@ -571,6 +571,14 @@ pub enum TriggerEvent {
     /// [CR 119.9]: https://yawgatog.com/resources/magic-rules/#R1199
     /// [CR 702.15e]: https://yawgatog.com/resources/magic-rules/#R70215e
     GainsLife,
+    /// "Whenever [whose] get one or more {E}": a player gets counters of this kind, once for
+    /// each time they get any, however many at once ([CR 603.2c]): "An ability triggers only
+    /// once each time its trigger event occurs." The number is what they got after replacement
+    /// effects ("that much", [`crate::Amount::Carried`]), and paying counters is no such
+    /// event. No subject. The player is the one who got them. Aether Revolt's.
+    ///
+    /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+    GetsCounters(CounterKind),
     /// "Whenever [whose] loses life": a player loses life, once for each life loss event.
     /// Life lost to an effect ([CR 119.3]), to damage ([CR 119.2]): "Damage dealt to a player
     /// normally causes that player to lose that much life.", and to paying life ([CR 119.4]):

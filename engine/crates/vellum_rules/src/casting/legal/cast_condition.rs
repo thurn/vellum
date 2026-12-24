@@ -3,6 +3,7 @@
 //! Implements: none. Checks permission under the casting rules (see CR 601.3).
 
 use super::super::timing::{flash_cost_fits, instant_speed, sorcery_timing};
+use super::granted::cost_as_instant;
 use super::ways::free_as_instant;
 use super::{
     Capability, Castings, Face, From, GameTable, Layout, Seat, Situation, State, Types, rule_change,
@@ -81,6 +82,7 @@ pub(super) fn pays_for_flash_if_needed<L: Layout>(
     let otherwise = || {
         matches!(from, From::Resolution { .. })
             || costs.is_free() && free_as_instant(s, t, player, slot, face)
+            || t.can(Capability::KeyedCostRule) && cost_as_instant(s, t, player, slot, face, costs)
     };
     !t.can(Capability::FlashConditions)
         || flash_cost_fits(s, t, player, slot, face, costs, otherwise)

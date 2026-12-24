@@ -121,6 +121,7 @@ impl Scope<'_> {
             | Amount::CrewersThisTurn
             | Amount::X
             | Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::ColorsSpent
             | Amount::Devoured(Objects::This)
             | Amount::CreatureTypesOf(Objects::Those)
@@ -169,6 +170,8 @@ impl Scope<'_> {
                             | TriggerEvent::IsDealtDamageAtLeast(_)
                             | TriggerEvent::GainsLife
                             | TriggerEvent::LosesLife
+                            // The number of counters the player got.
+                            | TriggerEvent::GetsCounters(_)
                             // "Whenever you attack with ...", whose amount is the number
                             // of the attackers (CR 508.3d).
                             | TriggerEvent::PlayerAttacks(_),

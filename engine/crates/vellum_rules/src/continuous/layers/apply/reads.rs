@@ -112,6 +112,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
                 Characteristics::CONTROLLER
             }
             Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)

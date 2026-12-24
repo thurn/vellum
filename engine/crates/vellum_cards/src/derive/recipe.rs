@@ -379,6 +379,8 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         // permanent, and none attaches an object to another's permanent. A player who loses the game leaves it only in a game of three or more,
         // which no recipe plays.
         TriggerEvent::LosesLife
+        // Counters are got as another object's instruction runs, which no recipe arranges.
+        | TriggerEvent::GetsCounters(_)
         | TriggerEvent::PlayerLoses
         | TriggerEvent::ControlChanges { .. }
         | TriggerEvent::BecomesAttached { .. }
