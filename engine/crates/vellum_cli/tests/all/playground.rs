@@ -82,7 +82,7 @@ fn first_example_offers_the_card_in_hand() {
         let Status::Deciding { decision } = &view.status else {
             panic!("game ended")
         };
-        assert!(decision.candidates.iter().any(|c| matches!(c.option, Candidate::Cast { slot, .. } | Candidate::PlayLand { slot } if slot == card.slot)), "card is not playable: {:?}", decision.candidates);
+        assert!(decision.candidates.iter().any(|c| matches!(c.option, Candidate::Cast { slot, .. } | Candidate::PlayLand { slot } if slot == card.slot)), "{hand_name} is not playable: {:?}", decision.candidates);
     }
 }
 

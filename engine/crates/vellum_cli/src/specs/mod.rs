@@ -269,6 +269,7 @@ impl Spec {
 }
 
 /// One moment of play a spec shows.
+#[derive(Clone)]
 pub struct Moment {
     /// Its name in the page's URL, unique within the spec: `card-exiled`.
     pub name: &'static str,

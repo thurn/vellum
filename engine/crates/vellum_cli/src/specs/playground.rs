@@ -19,6 +19,7 @@ use crate::{Catalog, WORDS};
 
 mod opponent;
 
+#[derive(Clone)]
 pub struct Variant {
     pub moment: Moment,
     pub controller: View,
@@ -137,6 +138,7 @@ pub fn generate(catalog: &'static Catalog, card: &'static str) -> Playground {
         }
     }
     if let Some(first) = examples.first_mut() {
+        lead_with_an_offered_play(catalog, card, &mut first.variants);
         fold_loyalty_abilities(catalog, def, first, &mut groups);
     }
     examples.extend(
@@ -145,6 +147,53 @@ pub fn generate(catalog: &'static Catalog, card: &'static str) -> Playground {
             .map(|(title, variants)| Example { title, variants }),
     );
     Playground { examples, missing }
+}
+
+/// Move the first variant whose first decision lets its player play `card` to the front. A
+/// session passes some priorities a setup stops at, as Arena does after the player's own
+/// unblocked attack, and the default example must not skip past its own card.
+fn lead_with_an_offered_play(catalog: &'static Catalog, card: &str, variants: &mut [Variant]) {
+    if let Some(i) = variants.iter().position(|v| offers_play(catalog, card, v)) {
+        variants[..=i].rotate_right(1);
+    }
+}
+
+fn offers_play(catalog: &'static Catalog, card: &str, variant: &Variant) -> bool {
+    use vellum_session::protocol::{Candidate, Status, ZoneName};
+
+    // A session borrows its variant for as long as it lives.
+    let variant: &'static Variant = Box::leak(Box::new(variant.clone()));
+    let (tx, rx) = std::sync::mpsc::channel();
+    let Ok(_session) = start(catalog, variant, variant.controller, move |update, phase| {
+        let _ = tx.send((update, phase));
+    }) else {
+        return false;
+    };
+    let name = catalog
+        .cards
+        .get(card)
+        .map(|def| def.face_name(FaceIx::FRONT));
+    loop {
+        // A timeout only catches a hang.
+        let Ok((update, phase)) = rx.recv_timeout(std::time::Duration::from_secs(3)) else {
+            return false;
+        };
+        if phase != Phase::Live {
+            continue;
+        }
+        match &update.view.status {
+            Status::Over { .. } | Status::Stopped => return false,
+            Status::Deciding { decision } => {
+                return decision.candidates.iter().any(|c| {
+                    matches!(c.option, Candidate::Cast { slot, .. } | Candidate::PlayLand { slot }
+                        if update.view.objects.iter().any(|o| o.slot == slot
+                            && o.zone == ZoneName::Hand
+                            && o.name.as_deref() == name))
+                });
+            }
+            _ => {}
+        }
+    }
 }
 
 /// Ordinary loyalty activations can be reviewed on the cast board itself. Only a setup
