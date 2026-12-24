@@ -5872,8 +5872,8 @@ with no `machine:` label (see
 Until 2026-12-24 the ticket had that label and allocation 300, and three of them
 waited 43 to 60 minutes for a worker. It needs `fleet`, because a cloud session
 cannot ask the hub what the adaptation's gate must run, and its landing would
-skip the checks that the repair fixed. The gate of an adaptation is the gate of a
-repair, with the checks that cover the conflicted files in place of the
+skip the checks that the repair fixed. The gate of an adaptation is the gate of
+a repair, with the checks that cover the conflicted files in place of the
 displaced catches: the tests of the packages that hold those files, the checks
 named after them, and up to 200 checks of each family that name one of them as
 an input. The next train verifies the rest. An adaptation filed because the copy
