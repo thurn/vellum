@@ -10,7 +10,7 @@ from ..node import COLORS, TYPES, Node, Unsupported, items, node_kind, number
 from ..registry import CONDITIONS, QUANTITIES, Reader
 from ..subtypes import subtype_variants
 from ..targets import filter_of
-from . import b13_kicked
+from . import b13_kicked, b14_conds
 from . import b13_kicked
 from .b1_cost_slots import NON_MANA_KICKERS, kicked
 from .b5_new_costs_evidence import CAST_WITH_EVIDENCE, evidence_collected
@@ -266,7 +266,7 @@ for _key, _reader in (
     ("SourcePowerAtLeast", source_power),
     ("SourceIsMonstrous", source_condition("Monstrous")),
     ("SourceIsRenowned", source_condition("Renowned")),
-    ("WasCast", source_condition("Cast")),
+    ("WasCast", b14_conds.was_cast),
     ("ManaColorSpent", mana_color_spent),
     ("AdditionalCostPaid", additional_cost(negated=False)),
     ("AdditionalCostNotPaid", additional_cost(negated=True)),

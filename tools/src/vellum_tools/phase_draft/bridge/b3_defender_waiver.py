@@ -21,7 +21,7 @@ from ..registry import (
     STATIC_MODES,
 )
 from ..targets import filter_of, take_another
-from . import b13_conds
+from . import b13_conds, b14_conds
 
 CREATURE = "Filter::Types(Types::CREATURE)"
 
@@ -70,9 +70,7 @@ def is_present(node: Node, build: Build) -> str:
         return b13_conds.present_either(filter_node, build)
     filter_node.expect("type", "Typed", required=True)
     if filter_node.fields.get("controller") != "You":
-        raise Unsupported(
-            "condition.filter: expected controller You", "condition:IsPresent"
-        )
+        return b14_conds.present_of_others(filter_node, build)
     other = take_another(filter_node)
     filter_expression = filter_of(filter_node, build)
     filter_node.finish()
