@@ -7,8 +7,7 @@ use game_table::profiles::Profile;
 use game_table::words::Words;
 use glam::{Vec2, Vec3};
 use kit_base::data::profiles::{Piece, SlotName};
-use kit_base::geometry::{Rect, Window};
-use kit_base::tokens::{color, gradient, shadow, size, space, type_style};
+use kit_base::tokens::{color, shadow, size, space, type_style};
 use kit_text::text::TypeStyle;
 use kit_ui::element::{Anchor, Element, TextAlign, column, text};
 use kit_ui::layout::{DOCK_BOTTOM, DOCK_RIGHT};
@@ -97,87 +96,6 @@ pub(super) fn bar_column(profile: Profile) -> Element {
     dock
 }
 
-/// How far the band behind a question reaches past its words, above and below and at each side.
-/// The band fades out toward its edges, so its ends need the most room.
-const BAND_REACH: (f32, f32) = (space::M, DOCK_RIGHT);
-
-/// Keeps the dock's `words`, its question or subtitle, off the viewer's back row of permanents.
-/// `below` is the height of the dock's controls under them, at the dock's own scale.
-///
-/// A question of one line is wider than the buttons, so it reached left over a permanent at the
-/// row's right end, with nothing behind its letters. It wraps in the room right of the row
-/// instead. Where the row leaves less room than a button's width, the words stand over the row
-/// and take the dark band that a question written across the table has.
-pub(super) fn clear_back_row(mut words: Element, below: f32, input: &HudIn) -> Element {
-    let profile = input.profile;
-    let Some((row_right, slot)) = input.back_row_right.zip(profile.slot(SlotName::PromptBar))
-    else {
-        return words;
-    };
-    let window = profile.window();
-    let scale = (window.size.height / size::SHORT_WINDOW_HEIGHT).min(1.0);
-    let (row_top, row_bottom) = back_row(profile, input.window);
-    let line = type_style::TITLE.size * type_style::TITLE.line_height * input.font_scale;
-    let bottom = dock_foot(profile, slot.rect) - below * scale;
-    // Judged as if the words took two lines, since a question that just clears the row on one
-    // line may wrap.
-    if bottom <= row_top || bottom - 2.0 * line * scale >= row_bottom {
-        return words;
-    }
-    // A short window's dock is scaled about a corner nearer the window's edge.
-    let right = slot.rect.right() + DOCK_RIGHT * (1.0 - scale);
-    let room = (right - row_right - space::M) / scale;
-    let width = room.max(size::BUTTON_WIDTH);
-    if let Some(fixed) = words.style.width.filter(|&fixed| fixed > width) {
-        // A long question reaches left of the dock by a negative margin.
-        words.style.margin[3] = (words.style.margin[3] + fixed - width).min(0.0);
-        words.style.width = Some(width);
-    } else if words.style.width.is_none() {
-        words.style.max_width = Some(width.min(size::DOCK_MAX_WIDTH));
-    }
-    if room >= size::BUTTON_WIDTH {
-        return words;
-    }
-    let (tall, wide) = BAND_REACH;
-    words.style.padding = [tall, wide, tall, wide];
-    // The band takes no room in the dock, so the words stay where they would be without it.
-    for (margin, reach) in words.style.margin.iter_mut().zip([tall, wide, tall, wide]) {
-        *margin -= reach;
-    }
-    for limit in [&mut words.style.width, &mut words.style.max_width] {
-        *limit = limit.map(|limit| limit + 2.0 * wide);
-    }
-    words.background_image(vec![gradient::PROMPT_HEADING_BAND])
-}
-
-/// The top and bottom of the viewer's back row of permanents, their lands, planeswalkers and
-/// other noncreature permanents, in window points, as the table's camera projects it.
-#[must_use]
-pub fn back_row(profile: Profile, window: Window) -> (f32, f32) {
-    let camera = profile.layout().fit(window);
-    let table = &profile.data().table;
-    let half = table.camera.card.height / 2.0;
-    let on_screen = |y: f32| camera.to_screen(Vec3::new(0.0, y, 0.0)).y;
-    let (one, other) = (
-        on_screen(table.others.y + half),
-        on_screen(table.others.y - half),
-    );
-    (one.min(other), one.max(other))
-}
-
-/// The bottom of the dock in the corner of the window, for the profile's dock slot `bounds`.
-fn dock_foot(profile: Profile, bounds: Rect) -> f32 {
-    let window = profile.window();
-    let scale = (window.size.height / size::SHORT_WINDOW_HEIGHT).min(1.0);
-    if scale >= 1.0 {
-        return window.size.height - window.safe_area.bottom - DOCK_BOTTOM;
-    }
-    let t = ((size::SHORT_WINDOW_HEIGHT - window.size.height)
-        / (size::SHORT_WINDOW_HEIGHT - size::MIN_WINDOW_HEIGHT))
-        .clamp(0.0, 1.0);
-    bounds.bottom() + DOCK_BOTTOM - (DOCK_BOTTOM * scale - t * size::SHORT_DOCK_BOTTOM_TIGHTEN)
-}
-
 /// On short windows (< `size::SHORT_WINDOW_HEIGHT`), wraps `dock` in an unscaled holder so
 /// the dock itself scales down into the bottom-right corner without pulling or scaling any
 /// anchored prompt controls (such as divide steppers or pile overlays) later added as siblings.
@@ -213,9 +131,23 @@ pub(super) fn scale_short_dock_clear(
         0.0
     };
     let height = (rows as f32 * (size::BUTTON_HEIGHT + space::S) + taller_title) * scale;
-    let foot = dock_foot(profile, bounds);
+    let foot = if scale < 1.0 {
+        let t = ((size::SHORT_WINDOW_HEIGHT - window.size.height)
+            / (size::SHORT_WINDOW_HEIGHT - size::MIN_WINDOW_HEIGHT))
+            .clamp(0.0, 1.0);
+        bounds.bottom() + DOCK_BOTTOM - (DOCK_BOTTOM * scale - t * size::SHORT_DOCK_BOTTOM_TIGHTEN)
+    } else {
+        window.size.height - window.safe_area.bottom - DOCK_BOTTOM
+    };
     let camera = profile.layout().fit(input.window);
-    let (row_top, row_bottom) = back_row(profile, input.window);
+    let table = &profile.data().table;
+    let half = table.camera.card.height / 2.0;
+    let on_screen = |y: f32| camera.to_screen(Vec3::new(0.0, y, 0.0)).y;
+    let (row_top, row_bottom) = (
+        on_screen(table.others.y + half),
+        on_screen(table.others.y - half),
+    );
+    let (row_top, row_bottom) = (row_top.min(row_bottom), row_top.max(row_bottom));
     let lift = if foot > row_top && foot - height < row_bottom {
         foot - (row_top - space::S)
     } else {

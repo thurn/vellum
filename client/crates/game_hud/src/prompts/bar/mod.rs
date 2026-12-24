@@ -22,7 +22,6 @@ pub use graveyards::ZONE_TABS;
 pub(super) use heading::front_of_stack;
 pub use kit_ui::widgets::{captioned, captioned_dock, dock_sized};
 pub use proposal::modal as shortcut_modal;
-pub use question::back_row;
 pub use title::title;
 pub use view::{OPPONENTS_TURN, draws_phase, turn_action};
 pub(super) use {
@@ -109,7 +108,6 @@ impl Feature for PromptBar {
             candidates,
             cancellable,
             stops_right: question::stops_right(inputs.hud.profile),
-            back_row_right: inputs.hud.back_row_right,
             log_open: inputs.hud.log_open,
             shortcut: (inputs.hud.prompt).and_then(|prompt| shortcut::label(prompt, &inputs.hud)),
         };

@@ -53,9 +53,6 @@ pub struct HudIn<'a> {
     pub log_panel: Option<Rect>,
     /// Bounds of the open card inspector float, so centered table prompts keep clear of it.
     pub inspector_panel: Option<Rect>,
-    /// The right edge of the permanents in the viewer's back row on the desktop, in window points,
-    /// so that the dock's question can be written right of them.
-    pub back_row_right: Option<f32>,
     pub fields: &'a Fields,
     /// Interface font-scale multiplier (`1.0` at 100%).
     pub font_scale: f32,

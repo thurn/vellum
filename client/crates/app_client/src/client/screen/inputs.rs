@@ -29,7 +29,6 @@ impl Client {
         let played = self.show.shown().map(|update| &update.view);
         let profile = self.show.table().profile();
         let log_panel = self.open_log_panel();
-        let back_row_right = self.back_row_right();
         // The features are lent to `build` below, so the hud reads a copy of the modal's choices,
         // and the room, taken out of the features until `build` returns.
         let proposing = self.features.prompts.proposing().cloned();
@@ -61,7 +60,6 @@ impl Client {
             placement_scene,
             log_panel,
             inspector_panel: self.layer.float_rect(kit_ui::element::floats::INSPECTOR),
-            back_row_right,
             fields: self.layer.fields(),
             font_scale: self.settings.font_scale.factor(),
             log_open: self.features.game_log_open(),
@@ -126,7 +124,6 @@ impl Client {
             placement_scene: None,
             log_panel: self.open_log_panel(),
             inspector_panel: self.layer.float_rect(kit_ui::element::floats::INSPECTOR),
-            back_row_right: self.back_row_right(),
             font_scale: self.settings.font_scale.factor(),
             log_open: self.features.game_log_open(),
             words: &self.words,

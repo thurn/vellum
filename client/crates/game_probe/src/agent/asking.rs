@@ -104,135 +104,49 @@ pub fn asking_card(frame: &Frame, context: &Context) -> Vec<Fault> {
     let Some(face) = visible_bounds(&frame.resolved[card as usize]).and_then(seen::shrunk) else {
         return Vec::new();
     };
-    if shaded(frame, context, face) {
+    let drawn = |element: &Resolved| {
+        element.place == Place::Layer
+            && !element.state.has(StateBits::DEPARTING)
+            && element.opacity > context.audit.transparent
+    };
+    let shaded = frame.resolved.iter().any(|element| {
+        drawn(element)
+            && element.role == Role::Region
+            && element.state.has(StateBits::PAINTED)
+            && visible_bounds(element).is_some_and(|shade| shade.encloses(face, Rect::ROUNDING))
+    });
+    if shaded {
         return Vec::new();
     }
     (0..frame.resolved.len() as u32)
         .filter_map(|index| {
             let element = &frame.resolved[index as usize];
-            let rect = asks(frame, context, index)
-                .then(|| visible_bounds(element))
-                .flatten()?;
+            let asks = drawn(element) && is_question(frame, index);
+            let rect = asks.then(|| visible_bounds(element)).flatten()?;
             let meet = intersection(rect, face)?;
             painted_over(frame, index, meet.centre())
                 .is_none()
                 .then_some((index, rect))
         })
         .map(|(index, rect)| {
-            covered(
-                frame,
-                context,
-                (index, rect),
-                card,
-                "the card on the stack that is asking",
-            )
+            let over = Subject {
+                locator: locator_of(frame, index),
+                rect,
+            };
+            let under = Subject {
+                locator: locator_of(frame, card),
+                rect: bounds(&frame.resolved[card as usize]),
+            };
+            Fault {
+                rule: Rule::TextOverlap,
+                message: format!(
+                    "{} covers {}, the card on the stack that is asking",
+                    over.describe(),
+                    under.describe()
+                ),
+                elements: vec![over, under],
+                at: context.at,
+            }
         })
         .collect()
-}
-
-/// Bare words: a prompt's words that reach a permanent have something drawn behind them. The
-/// glyphs of a desktop dock's question have only a thin shadow, so its first letters could not
-/// be read over the planeswalker at the end of the viewer's back row. "Covers nothing" lets text
-/// lie over cards, since a long question may have to, so this asks for a panel or a band
-/// (`StateBits::PAINTED`) of the words' own or of an element that holds them. A shade over the
-/// permanent serves as well, and a permanent that moves or is raised is not judged.
-#[must_use]
-pub fn bare_words(frame: &Frame, context: &Context) -> Vec<Fault> {
-    let permanents = || {
-        (0..frame.resolved.len() as u32).filter(|&index| {
-            let element = &frame.resolved[index as usize];
-            element.role == Role::Card
-                && element.place.label().starts_with("battlefield.")
-                && seen::opaque(frame, context, index)
-                && ![
-                    StateBits::MOVING,
-                    StateBits::HELD,
-                    StateBits::HOVERED,
-                    StateBits::RAISED,
-                ]
-                .iter()
-                .any(|&bit| element.state.has(bit))
-        })
-    };
-    let mut faults: Vec<Fault> = Vec::new();
-    for (index, line) in seen::seen_lines(frame, context) {
-        let backed = || {
-            seen::in_or_under(frame, index, |element| {
-                element.state.has(StateBits::PAINTED)
-            })
-        };
-        if !asks(frame, context, index) || backed() {
-            continue;
-        }
-        let under = permanents().find(|&card| {
-            visible_bounds(&frame.resolved[card as usize])
-                .and_then(seen::shrunk)
-                .is_some_and(|face| {
-                    intersection(line, face).is_some_and(|meet| {
-                        painted_over(frame, index, meet.centre()).is_none()
-                            && !shaded(frame, context, face)
-                    })
-                })
-        });
-        let Some(card) = under else { continue };
-        let fault = covered(
-            frame,
-            context,
-            (index, bounds(&frame.resolved[index as usize])),
-            card,
-            "with nothing drawn behind its words",
-        );
-        // A question on several lines is one fault.
-        if faults.last() != Some(&fault) {
-            faults.push(fault);
-        }
-    }
-    faults
-}
-
-/// Whether `element` is drawn on the flat layer and is not leaving.
-fn drawn(element: &Resolved, context: &Context) -> bool {
-    element.place == Place::Layer
-        && !element.state.has(StateBits::DEPARTING)
-        && element.opacity > context.audit.transparent
-}
-
-/// Whether element `index` is part of what the open prompt asks: its text outside its controls.
-fn asks(frame: &Frame, context: &Context, index: u32) -> bool {
-    let element = &frame.resolved[index as usize];
-    drawn(element, context) && is_question(frame, index)
-}
-
-/// Whether a panel such as a prompt's shade lies over the whole of a card's `face`.
-fn shaded(frame: &Frame, context: &Context, face: Rect) -> bool {
-    frame.resolved.iter().any(|element| {
-        drawn(element, context)
-            && element.role == Role::Region
-            && element.state.has(StateBits::PAINTED)
-            && visible_bounds(element).is_some_and(|shade| shade.encloses(face, Rect::ROUNDING))
-    })
-}
-
-/// The fault of a prompt's words, given with their box, that cover `card`, with `why` it matters.
-fn covered(
-    frame: &Frame,
-    context: &Context,
-    (index, rect): (u32, Rect),
-    card: u32,
-    why: &str,
-) -> Fault {
-    let over = Subject {
-        locator: locator_of(frame, index),
-        rect,
-    };
-    let under = Subject {
-        locator: locator_of(frame, card),
-        rect: bounds(&frame.resolved[card as usize]),
-    };
-    Fault {
-        rule: Rule::TextOverlap,
-        message: format!("{} covers {}, {why}", over.describe(), under.describe()),
-        elements: vec![over, under],
-        at: context.at,
-    }
 }
