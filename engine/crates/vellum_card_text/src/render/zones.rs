@@ -80,9 +80,9 @@ impl Ctx {
     /// "All other creatures get -1/-1 until end of turn" and "all non-Zombie creatures":
     /// what an effect that ends with the turn does to every permanent no player is named for.
     fn all_for_now(&mut self, objects: Objects) -> Option<String> {
-        if !self.lasts_turn {
-            return None;
-        }
+        // A spell's fixed change to "non-Elf creatures" says no "all"; a trigger's does,
+        // and so does a change by X.
+        let varies = self.lasts_turn?;
         let (other, filter) = if let Objects::Other(&Objects::All {
             zone: Zone::Battlefield,
             filter,
@@ -94,6 +94,7 @@ impl Ctx {
             filter,
         } = objects
             && says_not(filter)
+            && (varies || self.trigger.is_some())
         {
             ("", filter)
         } else {
