@@ -75,6 +75,17 @@ pub const fn investigate() -> Effect {
     Effect::Keyword(&INVESTIGATE)
 }
 
+/// "Investigate X times, where X is ..." and "investigate for each ..."
+/// ([`KeywordEffect::InvestigateTimes`]): `token`, the [`CLUE`], that many times, the number
+/// read once as the instruction is carried out.
+pub const fn investigate_times(times: &'static Amount) -> KeywordEffect {
+    KeywordEffect::InvestigateTimes {
+        player: Players::You,
+        times,
+        token: &CLUE,
+    }
+}
+
 /// The Treasure token's name: its subtype plus the word "Token"
 /// ([CR 111.4](https://yawgatog.com/resources/magic-rules/#R1114)).
 pub const TREASURE_TOKEN: &str = "Treasure Token";

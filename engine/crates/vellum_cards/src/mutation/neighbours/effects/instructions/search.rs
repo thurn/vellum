@@ -1,6 +1,6 @@
 //! Neighbours of library and outside-the-game search instructions.
 
-use vellum_card::{Effect, ExileMatch, Filter, Found, PutTo};
+use vellum_card::{ByType, Effect, ExileMatch, Filter, Found, PutTo, Types};
 
 use super::super::super::Kind;
 use super::super::super::operands::{amounts, amounts_matching, recipients};
@@ -75,6 +75,18 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                     Kind::SearchFilter,
                     "arriving with no counter".to_owned(),
                     changed,
+                );
+            }
+            if let Found::ByType(places) = found {
+                by_type(
+                    places,
+                    &|found| Effect::Search {
+                        player,
+                        filter,
+                        count,
+                        found,
+                    },
+                    add,
                 );
             }
             // One card for each kind goes elsewhere.
@@ -196,6 +208,24 @@ fn search_zones(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
         found,
         either,
     };
+    // The cards counted from a zone other than the one named.
+    if let Found::ExileCounting { from } = found {
+        for &other in zones.iter().filter(|&&zone| zone != from) {
+            add(
+                Kind::SearchFilter,
+                format!("counted from the {other:?}"),
+                Effect::SearchZones {
+                    searcher,
+                    owner,
+                    zones,
+                    filter,
+                    count,
+                    found: Found::ExileCounting { from: other },
+                    either,
+                },
+            );
+        }
+    }
     // "Library and/or graveyard" against searching both without asking.
     if either {
         add(
@@ -311,4 +341,40 @@ fn reveal_until(
             },
         );
     }
+}
+
+/// A found card that goes by its card type ([`Found::ByType`]): the two places swapped, and
+/// creature cards counted with the cards that match.
+fn by_type(
+    places: ByType,
+    with: &impl Fn(Found) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let ByType {
+        types,
+        matching,
+        otherwise,
+    } = places;
+    let changed = |types, matching, otherwise| {
+        with(Found::ByType(ByType {
+            types,
+            matching,
+            otherwise,
+        }))
+    };
+    add(
+        Kind::SearchFilter,
+        "places swapped".to_owned(),
+        changed(types, otherwise, matching),
+    );
+    let other = if types == types.union(Types::CREATURE) {
+        Types::LAND
+    } else {
+        types.union(Types::CREATURE)
+    };
+    add(
+        Kind::SearchFilter,
+        "other card types".to_owned(),
+        changed(other, matching, otherwise),
+    );
 }

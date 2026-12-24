@@ -4,8 +4,10 @@
 
 use super::filters::Kind;
 use super::{Ctx, words};
-use crate::Filter;
-use crate::effect::{Amount, Effect, KeywordEffect, Objects, Players, PutOnto};
+use crate::effect::{
+    Amount, Comparison, Condition, Effect, KeywordEffect, Objects, Players, PutOnto,
+};
+use crate::filter::Filter;
 use crate::ids::Zone;
 
 impl Ctx {
@@ -19,6 +21,9 @@ impl Ctx {
         else {
             unreachable!("only an instruction for each player is written here")
         };
+        if let Some(clause) = investigate_for_fuller_hands(players, effect) {
+            return vec![clause];
+        }
         let mut clauses = match all_but_bottom(players, effect) {
             Some(clause) => vec![clause],
             None => self.for_each_player(players, effect),
@@ -119,4 +124,38 @@ fn all_but_bottom(players: Players, effect: &Effect) -> Option<String> {
         "each player exiles all but the bottom {} cards of their library face down",
         words::number(bottom)
     ))
+}
+
+/// "Investigate once for each opponent who has more cards in hand than you", which names the
+/// players by the comparison rather than as "for each opponent, if ...".
+fn investigate_for_fuller_hands(players: Players, effect: &Effect) -> Option<String> {
+    let Effect::If {
+        condition:
+            Condition::Compare(
+                Amount::Count(&Objects::InZoneOf {
+                    zone: Zone::Hand,
+                    players: &Players::ThatPlayer,
+                    filter: Filter::Any,
+                }),
+                Comparison::MoreThan,
+                Amount::Count(&Objects::InZoneOf {
+                    zone: Zone::Hand,
+                    players: &Players::You,
+                    filter: Filter::Any,
+                }),
+            ),
+        then:
+            &Effect::Keyword(&KeywordEffect::Investigate {
+                player: Players::You,
+                count: 1,
+                ..
+            }),
+        otherwise: None,
+    } = *effect
+    else {
+        return None;
+    };
+    (players == Players::EachOpponent).then(|| {
+        "investigate once for each opponent who has more cards in hand than you".to_owned()
+    })
 }

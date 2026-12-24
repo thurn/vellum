@@ -17,7 +17,7 @@ const NONE_FROM_HAND: Condition = Condition::Compare(
     Amount::Fixed(0),
 );
 
-static SPIRIT: CardDef = Token::SpiritToken.keywords(Keywords::FLYING).card();
+static SPIRIT: CardDef = Token::SpiritTokenW22.keywords(Keywords::FLYING).card();
 
 pub static CARD: CardDef = Printed::WranglerOfTheDamned
     .keywords(Keywords::FLASH)

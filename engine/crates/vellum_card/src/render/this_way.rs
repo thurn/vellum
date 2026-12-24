@@ -24,6 +24,16 @@ impl Ctx {
         self.stated(player, ("gain", "gains"), |c| c.quantity(amount, "life"))
     }
 
+    /// "Then draws a card for each card exiled from their hand this way", after a search
+    /// that counted them ([`crate::Found::ExileCounting`]). The player is the one the
+    /// shuffle before it named.
+    pub(super) fn draw_for_exiled(from: Zone) -> String {
+        format!(
+            "then draws a card for each card exiled from their {} this way",
+            super::words::zone_name(from)
+        )
+    }
+
     /// Life lost, noted for a gain of that much after it.
     pub(super) fn lose_life(&mut self, player: Players, amount: Amount) -> String {
         self.lost_this_way = true;

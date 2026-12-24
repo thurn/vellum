@@ -70,6 +70,7 @@ impl Ctx {
             | KeywordEffect::Populate { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::Investigate { .. }
+            | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
             | KeywordEffect::Pair { .. }

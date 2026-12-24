@@ -184,6 +184,11 @@ impl Ctx {
     /// "Draw two cards", or "draw two additional cards" in an ability that triggers at the
     /// beginning of a draw step, beside the draw the turn-based action makes.
     pub(super) fn draw(&mut self, player: Players, count: Amount) -> String {
+        if count == Amount::ThatMany
+            && let Some(from) = self.counted_exile.take()
+        {
+            return Self::draw_for_exiled(from);
+        }
         let additional = self
             .trigger
             .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::Step(TurnStep::Draw)));

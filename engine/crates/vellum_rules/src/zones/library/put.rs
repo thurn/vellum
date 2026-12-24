@@ -3,7 +3,9 @@
 //!
 //! Implements: none. Uses the zone mutators and the library's ordering.
 
-use vellum_card::{Choose, Filter, LibraryOrder, LibraryRest, PutTo, Types, prompt};
+use vellum_card::{Choose, Filter, Keywords, LibraryOrder, LibraryRest, PutTo, Types, prompt};
+use vellum_kernel::effects::LayerChange;
+use vellum_kernel::store::Duration;
 
 use super::{may_take_from_look, order_on_top, put_into, put_on_bottom_in_random_order, revealed};
 use crate::actions::{manifest, reveal};
@@ -58,7 +60,7 @@ pub(crate) fn put_to<L: Layout>(
         }
         PutTo::Exile => zones::move_all_by(game, player, cards, Zone::Exile, Reason::Effect),
         // Only a look offers the battlefield first ([`battlefield_or_hand`]).
-        PutTo::BattlefieldOrHand { .. } => {
+        PutTo::BattlefieldOrHand { .. } | PutTo::BattlefieldOrHandIf { .. } => {
             zones::move_all_by(game, player, cards, Zone::Hand, Reason::Effect)
         }
     }
@@ -67,7 +69,9 @@ pub(crate) fn put_to<L: Layout>(
 /// Where a prompt says cards put by [`PutTo`] go.
 pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
     match to {
-        PutTo::Hand { .. } | PutTo::BattlefieldOrHand { .. } => prompt::Place::Hand,
+        PutTo::Hand { .. }
+        | PutTo::BattlefieldOrHand { .. }
+        | PutTo::BattlefieldOrHandIf { .. } => prompt::Place::Hand,
         PutTo::Battlefield { .. } | PutTo::BattlefieldFaceDown(_) => prompt::Place::Battlefield,
         PutTo::Graveyard => prompt::Place::Graveyard,
         PutTo::Exile => prompt::Place::Exile,
@@ -86,9 +90,9 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
 /// - With `up_to` and a count of one: whether to take a card and then which
 ///   ([`choices::may_pick`]).
 /// - With `up_to` and a larger count: picks that may end at any time ([`choices::pick_up_to`]).
-/// - [`PutTo::BattlefieldOrHand`]: the card is picked as above, revealed if it was picked with
-///   `up_to`, and then offered for the battlefield ([`battlefield_or_hand`]). `may_enter` is
-///   whether its condition held.
+/// - [`PutTo::BattlefieldOrHand`] and [`PutTo::BattlefieldOrHandIf`]: the card is picked as
+///   above, revealed if it was picked with `up_to`, and then offered for the battlefield
+///   ([`battlefield_or_hand`]). `may_enter` is whether its condition held.
 ///
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 /// [CR 701.58f]: https://yawgatog.com/resources/magic-rules/#R70158f
@@ -161,9 +165,7 @@ pub(super) fn choose_from_look<L: Layout>(
     };
     if let PutTo::BattlefieldOrHand { tapped, only, .. } = choose.to {
         if choose.up_to {
-            for &slot in game.state.in_game_order(game.table, taken)?.iter() {
-                reveal::reveal(game, player, slot);
-            }
+            reveal_each(game, player, taken)?;
         }
         let may = may_enter.then_some(if only == Types::NONE {
             Filter::Any
@@ -171,6 +173,19 @@ pub(super) fn choose_from_look<L: Layout>(
             Filter::Types(only)
         });
         battlefield_or_hand(game, resolution, player, taken, tapped, may)?;
+    } else if let PutTo::BattlefieldOrHandIf {
+        mana_value_at_most,
+        haste,
+    } = choose.to
+    {
+        if choose.up_to {
+            reveal_each(game, player, taken)?;
+        }
+        let may = may_enter.then_some(vellum_card::prelude::mana_value_at_most(mana_value_at_most));
+        battlefield_or_hand(game, resolution, player, taken, false, may)?;
+        if haste {
+            grant_on_battlefield(game, taken, Keywords::HASTE)?;
+        }
     } else {
         put_to(game, player, taken, choose.to)?;
         if choose.to.face_down().is_some() {
@@ -270,6 +285,44 @@ fn battlefield_or_hand<L: Layout>(
     }
     let left = card & game.state.in_zone(Zone::Library);
     put_to(game, player, left, PutTo::Hand { reveal: false })?;
+    Ok(())
+}
+
+fn reveal_each<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    for &slot in game.state.in_game_order(game.table, cards)?.iter() {
+        reveal::reveal(game, player, slot);
+    }
+    Ok(())
+}
+
+/// Gives those of `cards` that are now on the battlefield `gains` until end of turn, the "it
+/// gains haste until end of turn" of [`PutTo::BattlefieldOrHandIf`]. A card that went to the
+/// hand instead gets nothing.
+#[cold]
+#[inline(never)]
+fn grant_on_battlefield<L: Layout>(
+    game: &mut Game<'_, L>,
+    cards: Bitboard<L::Slot>,
+    gains: Keywords,
+) -> Result<(), Full> {
+    let entered = cards & game.state.in_zone(Zone::Battlefield);
+    if entered.is_empty() {
+        return Ok(());
+    }
+    for &slot in game.state.in_game_order(game.table, entered)?.iter() {
+        let (card, _) = game.state.definition(slot).record(game.table);
+        let one = game.state.permanents_in(Bitboard::single(slot));
+        game.state.start_effect_on_set(
+            card,
+            one,
+            &[LayerChange::AddKeywords(gains)],
+            Duration::EndOfTurn,
+        )?;
+    }
     Ok(())
 }
 

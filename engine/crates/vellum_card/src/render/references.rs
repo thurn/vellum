@@ -45,6 +45,7 @@ impl Ctx {
 
     /// Objects as the object of a verb: "target creature" the first time and "it" after,
     /// "this creature", "all creatures", "the cards exiled with this artifact".
+    #[allow(clippy::too_many_lines, reason = "one arm per kind of objects")]
     pub(super) fn objects(&mut self, objects: Objects) -> String {
         match objects {
             Objects::This => {
@@ -94,6 +95,15 @@ impl Ctx {
             }
             Objects::ExceptThose(objects) => {
                 format!("{} other than those", self.objects(*objects))
+            }
+            // "Put a stun counter on each of those creatures you don't control", of the
+            // targets before.
+            Objects::Matching(&Objects::Target(spec), Filter::Whose(&Players::EachOpponent)) => {
+                let kind = Kind::Permanent;
+                let filter =
+                    (self.targets.get(spec.index())).map_or(Filter::Any, |spec| spec.filter);
+                let noun = self.noun(filter, kind).plural(kind);
+                format!("each of those {noun} you don't control")
             }
             // "The creature cards among the top ten cards of your library".
             Objects::Matching(objects, filter) => {

@@ -125,6 +125,18 @@ pub enum KeywordEffect {
         count: u8,
         token: &'static CardDef,
     },
+    /// "Investigate X times, where X is ...", "investigate for each opponent who lost life
+    /// this turn": [`KeywordEffect::Investigate`] a number of times that the game settles,
+    /// read once before the first Clue
+    /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "the answer is
+    /// determined only once, when the effect is applied". Each investigate is separate
+    /// ([CR 701.16a](https://yawgatog.com/resources/magic-rules/#R70116a)). Officious
+    /// Interrogation, Teysa, Opulent Oligarch.
+    InvestigateTimes {
+        player: Players,
+        times: &'static Amount,
+        token: &'static CardDef,
+    },
     /// "[Player] creates a [token] attached to [object]": the token, an Aura, enters
     /// attached to the object without targeting it (see CR 303.4f). If the object is gone or
     /// the Aura could not legally enchant it, the token is not created (see CR 303.4i). Role
@@ -246,6 +258,7 @@ impl KeywordEffect {
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
             | KeywordEffect::Investigate { .. }
+            | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::BecomeRenowned(_)
             | KeywordEffect::Suspect(_)
@@ -271,6 +284,11 @@ impl KeywordEffect {
             | KeywordEffect::Incubate { player, count, .. } => Operands {
                 players: Some(player),
                 amount: Some(count),
+                ..Operands::NONE
+            },
+            KeywordEffect::InvestigateTimes { player, times, .. } => Operands {
+                players: Some(player),
+                amount: Some(times),
                 ..Operands::NONE
             },
             KeywordEffect::ExileFaceDownSeenBy { cards, viewer } => Operands {
@@ -330,6 +348,7 @@ impl KeywordEffect {
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
             | KeywordEffect::Investigate { .. }
+            | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
@@ -359,6 +378,7 @@ impl KeywordEffect {
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
             | KeywordEffect::Investigate { .. }
+            | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
@@ -399,6 +419,7 @@ impl KeywordEffect {
             | KeywordEffect::Learn(player)
             | KeywordEffect::Populate { player }
             | KeywordEffect::Investigate { player, .. }
+            | KeywordEffect::InvestigateTimes { player, .. }
             | KeywordEffect::Incubate { player, .. }
             | KeywordEffect::CreateAttached { player, .. } => Some(*player),
             KeywordEffect::Clash { .. } | KeywordEffect::Behold { .. } => Some(Players::You),
@@ -438,6 +459,7 @@ impl KeywordEffect {
             | KeywordEffect::Exploit
             | KeywordEffect::Populate { .. }
             | KeywordEffect::Investigate { .. }
+            | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Incubate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
@@ -468,6 +490,7 @@ impl KeywordEffect {
             | KeywordEffect::Clash { .. }
             | KeywordEffect::Exploit
             | KeywordEffect::Investigate { .. }
+            | KeywordEffect::InvestigateTimes { .. }
             | KeywordEffect::Populate { .. }
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
@@ -488,6 +511,7 @@ impl KeywordEffect {
         match *self {
             KeywordEffect::Incubate { token, .. }
             | KeywordEffect::Investigate { token, .. }
+            | KeywordEffect::InvestigateTimes { token, .. }
             | KeywordEffect::CreateAttached { token, .. }
             | KeywordEffect::Fabricate { token, .. }
             | KeywordEffect::Endure { token, .. } => Some(token),
@@ -533,6 +557,13 @@ impl Effect {
         }) = *self
         {
             Some((player, token, Amount::Fixed(count)))
+        } else if let Effect::Keyword(&KeywordEffect::InvestigateTimes {
+            player,
+            times,
+            token,
+        }) = *self
+        {
+            Some((player, token, *times))
         } else {
             None
         }

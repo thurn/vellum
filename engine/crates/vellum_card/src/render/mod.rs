@@ -275,6 +275,7 @@ struct Ctx {
     /// What the instruction before exiled every object of a kind, for an amount that counts
     /// them ([`Amount::ThatMany`]): "the number of creatures exiled this way".
     exiled_this_way: Option<String>,
+    counted_exile: Option<crate::Zone>,
     /// What the instruction before shuffled into a library, for the life gained for them
     /// ([`Amount::ThatMany`]): "the number of cards shuffled into your library this way".
     shuffled_this_way: Option<String>,
@@ -462,6 +463,7 @@ impl Ctx {
             that_player: None,
             put_for_colors: None,
             exiled_this_way: None,
+            counted_exile: None,
             shuffled_this_way: None,
             other_subject: false,
             state_you: false,
@@ -516,6 +518,7 @@ impl Ctx {
         self.excess_named = false;
         self.put_for_colors = None;
         self.exiled_this_way = None;
+        self.counted_exile = None;
         self.shuffled_this_way = None;
         self.other_subject = false;
         self.state_you = false;

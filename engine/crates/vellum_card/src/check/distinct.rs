@@ -7,6 +7,7 @@ use super::{Checked, Malformed};
 use crate::ability::{Ability, AbilityKind};
 use crate::effect::{Amount, Quality};
 use crate::target::{TargetKind, TargetSpec};
+use crate::trigger::{Subject, TriggerEvent};
 
 /// The most specs one ability or mode may link by distinctness, so that the rules check
 /// whether they can all be filled over at most sixteen subsets of them.
@@ -28,15 +29,24 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
         }
         return Ok(());
     }
-    // An activated ability announces an X in its mana cost as a spell does ({X}{B}{B}).
-    let x =
-        spell || (matches!(ability.kind(), AbilityKind::Activated) && ability.cost().mana.x > 0);
+    // An activated ability announces an X in its mana cost as a spell does ({X}{B}{B}), and a
+    // permanent's own enters ability has the X of the spell that became it (CR 107.3m).
+    let x = spell
+        || (matches!(ability.kind(), AbilityKind::Activated) && ability.cost().mana.x > 0)
+        || match ability.trigger() {
+            Some(trigger) => {
+                matches!(trigger.event, TriggerEvent::Enters)
+                    && matches!(trigger.subject, Subject::This)
+                    && trigger.alternative.is_none()
+            }
+            None => false,
+        };
     specs(ability.targets(), spell, x)
 }
 
 /// [`ability`] for one list of specs: an ability's own, or one mode's. With `x`, they are a
-/// spell's own or those of an activated ability whose mana cost has {X}, so the X announced may
-/// say how many there are ([`TargetSpec::exactly_x`]).
+/// spell's own, those of an activated ability whose mana cost has {X} or those of "When this
+/// enters", so the X may say how many there are ([`TargetSpec::exactly_x`]).
 const fn specs(targets: &[TargetSpec], spell: bool, x: bool) -> Checked {
     let mut i = 0;
     while i < targets.len() {
