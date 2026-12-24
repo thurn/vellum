@@ -600,5 +600,122 @@
     "printings": [
       "NEM"
     ]
+  },
+  "allied assault": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Up to two target creatures each get +X/+X until end of turn, where X is the number of creatures in your party.",
+        "duration": "UntilEndOfTurn",
+        "effect": {
+          "power": {
+            "type": "Quantity",
+            "value": {
+              "inner": {
+                "qty": {
+                  "player": {
+                    "type": "Controller"
+                  },
+                  "type": "PartySize"
+                },
+                "type": "Ref"
+              },
+              "minimum": 0,
+              "type": "ClampMin"
+            }
+          },
+          "target": {
+            "controller": null,
+            "properties": [],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "toughness": {
+            "type": "Quantity",
+            "value": {
+              "inner": {
+                "qty": {
+                  "player": {
+                    "type": "Controller"
+                  },
+                  "type": "PartySize"
+                },
+                "type": "Ref"
+              },
+              "minimum": 0,
+              "type": "ClampMin"
+            }
+          },
+          "type": "Pump"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "multi_target": {
+          "max": {
+            "type": "Fixed",
+            "value": 2
+          },
+          "min": 0
+        },
+        "optional": false,
+        "optional_targeting": false,
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "oracle_text": "Up to two target creatures each get +X/+X until end of turn, where X is the number of creatures in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)"
+  },
+  "clip wings": {
+    "abilities": [
+      {
+        "condition": null,
+        "cost": null,
+        "description": "Each opponent sacrifices a creature of their choice with flying.",
+        "duration": null,
+        "effect": {
+          "count": {
+            "type": "Fixed",
+            "value": 1
+          },
+          "target": {
+            "controller": "You",
+            "properties": [
+              {
+                "type": "WithKeyword",
+                "value": "Flying"
+              }
+            ],
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ]
+          },
+          "type": "Sacrifice"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "player_scope": {
+          "type": "Opponent"
+        },
+        "sub_ability": null,
+        "target_prompt": null
+      }
+    ],
+    "card_type": {
+      "core_types": [
+        "Instant"
+      ],
+      "subtypes": [],
+      "supertypes": []
+    },
+    "keywords": [],
+    "name": "Clip Wings",
+    "oracle_text": "Each opponent sacrifices a creature of their choice with flying.",
+    "triggers": []
   }
 }

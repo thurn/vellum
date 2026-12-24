@@ -386,6 +386,10 @@ def counters(previous: object) -> object:
             try:
                 return previous(node, build)  # type: ignore[operator]
             except Unsupported:
+                # `added_counter` reads which permanents get the counters from `valid_card`,
+                # so without one the first reader's rejection says what is missing.
+                if saved.get("valid_card") is None:
+                    raise
                 node.fields.clear()
                 node.fields.update(saved)
                 build.targets = targets
