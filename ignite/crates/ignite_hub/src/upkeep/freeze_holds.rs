@@ -22,7 +22,9 @@
 //!   the ticket with [`HOLD_TICKET`], naming the other ticket. [`sync`] clears both once that
 //!   ticket closes or is deleted. If it stays open past the limit, the hold lapses anyway, so a
 //!   blocker that nobody works on does not hide the held ticket for ever: the next worker meets
-//!   the blocker again and holds the ticket again.
+//!   the blocker again and holds the ticket again. When the other ticket is a regression ticket
+//!   and the hub knows which of its checks stopped the held landing, the hold also ends once
+//!   those checks pass on `staging` (see [`passed`]).
 //!
 //! - A hold until a native sweep sets `defer_until` [`SWEEP_HOLD_LASTS_S`] ahead and marks the
 //!   ticket with [`HOLD_SWEEP`], naming the landed fix. [`sync`] ends it early when the fix
@@ -61,6 +63,9 @@ use super::filing::UPKEEP;
 use super::regressions::native_wait::{self, SweepWait, Verdict};
 pub use super::regressions::native_wait::{HOLD_SWEEP, SWEEP_HOLD_LASTS_S};
 
+pub mod passed;
+use passed::{HOLD_CHECKS, StoppedBy};
+
 /// The ticket metadata key that marks a `defer_until` as a hold until the freeze ends.
 pub const HOLD_FREEZE: &str = "hold_freeze";
 
@@ -95,8 +100,9 @@ pub enum Until {
     Time,
     /// The landings freeze to end.
     Freeze,
-    /// This ticket to close.
-    Ticket(TicketId),
+    /// This ticket to close, or each of these checks on it to pass on `staging`. With no checks
+    /// only the close ends the hold.
+    Ticket(TicketId, Vec<StoppedBy>),
     /// A native sweep of a `master` that contains this fix.
     Sweep(SweepWait),
     /// The release train's generation at this pin to accept the ticket's repair.
@@ -124,13 +130,28 @@ impl Held {
             ) => Some("Held until the landings freeze ends.".to_owned()),
             (
                 Some(Held {
-                    on: Until::Ticket(blocker),
+                    on: Until::Ticket(blocker, checks),
                     until,
                 }),
                 _,
-            ) => Some(format!(
+            ) if checks.is_empty() => Some(format!(
                 "Held until {blocker} closes, or until {until} if it is still open then."
             )),
+            (
+                Some(Held {
+                    on: Until::Ticket(blocker, checks),
+                    until,
+                }),
+                _,
+            ) => {
+                let names: Vec<_> = checks.iter().map(|c| format!("`{}`", c.check)).collect();
+                Some(format!(
+                    "Held until {blocker} closes, or sooner once its checks that stopped this \
+                     landing pass on staging: {}. The hold ends at {until} if neither has \
+                     happened by then.",
+                    names.join(", ")
+                ))
+            }
             (
                 Some(Held {
                     on: Until::Sweep(wait),
@@ -219,7 +240,10 @@ pub fn begin(
                 Some(other) if other.status == Status::Closed => Ok(None),
                 Some(_) => Ok(Some(Held {
                     until: now.plus_seconds(TICKET_HOLD_LASTS_S),
-                    on: Until::Ticket(blocker.clone()),
+                    on: Until::Ticket(
+                        blocker.clone(),
+                        passed::stopped_by(conn, &ticket.id, blocker).map_err(|e| e.to_string())?,
+                    ),
                 })),
             }
         }
@@ -467,6 +491,10 @@ fn train_wait(
 /// Removes the hold's `mark`, and its `defer_until` when `clear` says the hold ended rather
 /// than lapsed or was changed by someone.
 pub(super) fn unhold(id: String, clear: bool, mark: &str) -> Operation {
+    let mut unset_meta = vec![mark.to_owned()];
+    if mark == HOLD_TICKET {
+        unset_meta.push(HOLD_CHECKS.to_owned());
+    }
     Operation::Update {
         id,
         set: Some(TicketFields {
@@ -476,7 +504,7 @@ pub(super) fn unhold(id: String, clear: bool, mark: &str) -> Operation {
         add_labels: Vec::new(),
         remove_labels: Vec::new(),
         set_meta: BTreeMap::default(),
-        unset_meta: vec![mark.to_owned()],
+        unset_meta,
     }
 }
 
@@ -485,7 +513,9 @@ pub(super) fn unhold(id: String, clear: bool, mark: &str) -> Operation {
 pub fn metadata(ticket: &Ticket, held: Option<&Held>) -> (Vec<(String, Value)>, Vec<String>) {
     let mark = held.and_then(|Held { until, on }| match on {
         Until::Freeze => Some((HOLD_FREEZE, Value::Bool(true))),
-        Until::Ticket(blocker) => Some((HOLD_TICKET, Value::String(blocker.as_str().to_owned()))),
+        Until::Ticket(blocker, _) => {
+            Some((HOLD_TICKET, Value::String(blocker.as_str().to_owned())))
+        }
         Until::Sweep(wait) => Some((HOLD_SWEEP, wait.to_value())),
         Until::Train(pin) => serde_json::to_value(TrainMark {
             pin: pin.clone(),
@@ -495,15 +525,26 @@ pub fn metadata(ticket: &Ticket, held: Option<&Held>) -> (Vec<(String, Value)>, 
         .map(|mark| (HOLD_TRAIN, mark)),
         Until::Time => None,
     });
-    let unmark = [HOLD_FREEZE, HOLD_TICKET, HOLD_SWEEP, HOLD_TRAIN]
-        .into_iter()
-        .filter(|key| mark.as_ref().is_none_or(|(kept, _)| kept != key))
-        .filter(|key| ticket.metadata.contains_key(*key))
-        .map(str::to_owned)
-        .collect();
-    let mark = mark
+    let mut mark: Vec<_> = mark
         .map(|(key, value)| (key.to_owned(), value))
         .into_iter()
         .collect();
+    if let Some(Until::Ticket(blocker, checks)) = held.map(|held| &held.on)
+        && !checks.is_empty()
+    {
+        mark.push((HOLD_CHECKS.to_owned(), passed::to_value(blocker, checks)));
+    }
+    let unmark = [
+        HOLD_FREEZE,
+        HOLD_TICKET,
+        HOLD_CHECKS,
+        HOLD_SWEEP,
+        HOLD_TRAIN,
+    ]
+    .into_iter()
+    .filter(|key| !mark.iter().any(|(kept, _)| kept == key))
+    .filter(|key| ticket.metadata.contains_key(*key))
+    .map(str::to_owned)
+    .collect();
     (mark, unmark)
 }

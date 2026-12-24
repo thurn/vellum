@@ -38,7 +38,7 @@ use ignite_store::{Result, StoreError};
 use crate::routes::dispatch::{SAVED_BRANCH, family_platforms};
 
 use super::filing::{HUB_LABEL, UPKEEP};
-use super::freeze_holds::{HOLD_TICKET, TICKET_HOLD_LASTS_S};
+use super::freeze_holds::{HOLD_TICKET, TICKET_HOLD_LASTS_S, unhold};
 use super::regressions::ADDED_KEY;
 
 /// The most checks one triage ticket holds: switched-off checks plus unsettled retire
@@ -436,17 +436,7 @@ pub(crate) fn release_owner_holds(
             id: id.clone(),
             text,
         });
-        ops.push(Operation::Update {
-            id,
-            set: Some(TicketFields {
-                defer_until: clear.then_some(None),
-                ..TicketFields::default()
-            }),
-            add_labels: Vec::new(),
-            remove_labels: Vec::new(),
-            set_meta: BTreeMap::default(),
-            unset_meta: vec![HOLD_TICKET.to_owned()],
-        });
+        ops.push(unhold(id, clear, HOLD_TICKET));
     }
     if ops.is_empty() {
         return Ok(());

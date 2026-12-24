@@ -28,9 +28,7 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::json;
 
 use ignite_core::ids::{CheckName, TicketId};
-use ignite_core::protocol::tickets::{
-    BatchRequest, Operation, Status, Ticket, TicketFields, TicketType,
-};
+use ignite_core::protocol::tickets::{BatchRequest, Operation, Status, Ticket, TicketType};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::{cycles, ticket_operations, tickets, tips};
@@ -38,7 +36,7 @@ use ignite_store::{Result, StoreError};
 
 use super::{ADDED_KEY, routing};
 use crate::upkeep::filing::Author;
-use crate::upkeep::freeze_holds::HOLD_TICKET;
+use crate::upkeep::freeze_holds::{HOLD_TICKET, unhold};
 
 /// What a move did: the ticket the check was on and the ticket it is on now. They are equal
 /// when the check was already on the target.
@@ -224,17 +222,7 @@ fn end_hold(
                  waited on, {check}, moved to {to}. {rest}"
             ),
         },
-        Operation::Update {
-            id: from.to_string(),
-            set: Some(TicketFields {
-                defer_until: Some(None),
-                ..TicketFields::default()
-            }),
-            add_labels: Vec::new(),
-            remove_labels: Vec::new(),
-            set_meta: BTreeMap::new(),
-            unset_meta: vec![HOLD_TICKET.to_owned()],
-        },
+        unhold(from.to_string(), true, HOLD_TICKET),
     ]
 }
 

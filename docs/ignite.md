@@ -1672,7 +1672,13 @@ work lost at release has to be done again from nothing.
   emergency ends; it also ends by itself if the emergency lapses. A hold until a
   ticket closes ends at the first upkeep pass after that ticket closes, and
   after a day if it is still open, so a blocker nobody works on does not hide
-  the held ticket for ever. A train hold ends at the first upkeep pass after the
+  the held ticket for ever. A regression ticket can hold several failing checks.
+  When the held landing's last request to verify `staging` names the ones that
+  stopped it, the hold also ends once each of those has passed at a `staging`
+  commit after the one where the landing saw it fail, whoever fixed it, and a
+  comment names the checks and the commits. Only runs by landings, tip
+  verification and verification requests count, and passes of tickets that have
+  since landed. A train hold ends at the first upkeep pass after the
   generation has every verdict, the train passes its deadline, moves to another
   generation or finishes, and by itself at the deadline (a day with no
   deadline). It replaces holding a saved repair until the deadline: on release

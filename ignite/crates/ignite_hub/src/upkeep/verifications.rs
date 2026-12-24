@@ -28,7 +28,7 @@ use ignite_store::Result;
 use ignite_store::hub::{batch, tickets};
 
 use super::filing::UPKEEP;
-use super::freeze_holds::{HOLD_TICKET, unhold};
+use super::freeze_holds::{self, HOLD_TICKET, unhold};
 use super::{UpkeepReport, clearing};
 use crate::routes::checks::baseline::{Request, RequestedCheck, VERIFICATION_KEY};
 use crate::routes::checks::baseline::{file_repair, on_staging};
@@ -39,18 +39,23 @@ use crate::staging_landings::{StagingCheck, StagingRepo};
 const CLOSED_SECONDS: f64 = 3_600.0;
 
 /// Files the repairs that requests confirmed, tells the landings whose checks are all answered,
-/// then moves or closes the unclaimed requests.
-/// Fetches `staging` only when there is a request to look at.
+/// then moves or closes the unclaimed requests. Also ends the holds on regression tickets whose
+/// checks pass again ([`freeze_holds::passed`]).
+/// Fetches `staging` only when there is a request or such a hold to look at.
 pub(super) fn tend(
     conn: &mut Connection,
     staging: Option<&mut StagingCheck<'_>>,
     now: Timestamp,
     report: &mut UpkeepReport,
 ) -> Result<()> {
-    let requests = recent(conn, now)?;
-    let Some(staging) = staging.filter(|_| !requests.is_empty()) else {
+    let Some(staging) = staging else {
         return Ok(());
     };
+    freeze_holds::passed::end(conn, staging, now)?;
+    let requests = recent(conn, now)?;
+    if requests.is_empty() {
+        return Ok(());
+    }
     let Some(tip) = staging.tip()? else {
         return Ok(());
     };
