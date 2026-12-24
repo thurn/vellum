@@ -610,7 +610,12 @@ def keyword_cost(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         # of turn."
         return f"Crew {parts[0]['total_power']}"
     kinds = [i["kind"] for i in instructions]
-    if not parts and kinds == ["Attach"] and instructions[0].get("objects") == "This":
+    if (
+        not parts
+        and kinds == ["Attach"]
+        and instructions[0].get("objects") == "This"
+        and not ability.get("any_time")
+    ):
         # CR 702.6a: "Equip [cost]" means "[Cost]: Attach this permanent to target creature
         # you control. Activate only as a sorcery."
         return f"Equip {cost.get('mana', '')}"

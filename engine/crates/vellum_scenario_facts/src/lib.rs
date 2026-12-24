@@ -156,6 +156,10 @@ pub struct AbilityFacts {
     /// a cost and effect its Oracle text does not write out.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub level_up: bool,
+    /// An activated ability that may be activated whenever its controller has priority
+    /// (CR 117.1b), so one that attaches its Equipment is not equip (CR 702.6a).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub any_time: bool,
     /// "Saddle N" or "Station" (CR 702.171a, CR 702.184a): an ability an oracle names by its
     /// keyword, whose cost crew's or a plain tap's would otherwise read as.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -512,6 +516,8 @@ fn ability_facts(index: String, face: &Face, ability: &Ability) -> AbilityFacts 
             .replacement()
             .is_some_and(|r| matches!(r.rewrite, vellum_card::Rewrite::EnterAsCopy { .. })),
         level_up: ability.is_level_up(),
+        any_time: ability.kind() == AbilityKind::Activated
+            && ability.timing() == vellum_card::Timing::Instant,
         tap_keyword: match ability.saddle_value() {
             Some(n) => Some(format!("Saddle {n}")),
             None => ability.is_station().then(|| "Station".to_owned()),

@@ -143,6 +143,9 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         raise Unsupported("an activated ability not found by its cost in Oracle text")
     paragraph, activation = written[0]
     others = [p for p in paragraphs if p != paragraph and ": " in p]
+    # Forge's description of equip writes out "Attach to target creature you control", even
+    # where the card prints only the keyword.
+    others += [": Attach" for p in paragraphs if p.startswith("Equip ")]
     whole_effect = activation.partition(": ")[2]
     effect = SELF_REFERENCE.split(whole_effect, maxsplit=1)[0]
     cost_words = activation.partition(": ")[0]

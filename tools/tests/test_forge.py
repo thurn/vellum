@@ -18,6 +18,7 @@ from vellum_tools import (
 from vellum_tools.card_facts import Cards, ESCAPE, FREE, Unsupported
 from vellum_tools.casting_facts import GIVEN_WARP, KEYED
 from vellum_tools.payment_trace import payment_position
+from vellum_tools.forge_abilities import activate_step
 from vellum_tools.forge_payment import (
     floating_mana,
     record_payment_pick,
@@ -517,6 +518,7 @@ def played_in_forge(
         jar, java = oracles.forge_jar(), oracles.java_home()
     except oracles.StepFailed as error:
         pytest.skip(str(error))
+        raise  # Unreachable: `skip` raises.
     scenarios = tmp_path / "scenarios.json"
     scenarios.write_text(json.dumps([scenario]))
     [result] = oracle_runner.run_forge_harness(
@@ -616,12 +618,14 @@ def test_forge_passes_until_it_asks_the_choice_vellum_answered_next(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    result = played_in_forge(
-        {"card": "Island", "name": "a later choice", "seed": 0, "steps": steps}
-        | {"state": f"turn=3\np0life=20\np1life=20\n{state}"},
-        tmp_path,
-        monkeypatch,
-    )
+    scenario: Json = {
+        "card": "Island",
+        "name": "a later choice",
+        "seed": 0,
+        "state": f"turn=3\np0life=20\np1life=20\n{state}",
+        "steps": steps,
+    }
+    result = played_in_forge(scenario, tmp_path, monkeypatch)
     assert result["status"] == "pass", result
 
 
@@ -2633,6 +2637,55 @@ def test_a_painlands_tap_names_the_color_vellum_made() -> None:
     assert taps(action, [action], trace, 0, cards, {brushland}) == [
         {"card": brushland, "color": "W", "restricted": False}
     ]
+
+
+def test_an_attach_ability_usable_at_any_time_is_not_taken_for_equip() -> None:
+    # Cranial Plating's "{B}{B}: Attach" has no timing limit, so it isn't equip
+    # (CR 702.6a), and Forge's description of its "Equip {1}" says "Attach" too.
+    attach: Json = {
+        "kind": "Activated",
+        "instructions": [{"kind": "Attach", "objects": "This"}],
+    }
+    plating = "Cranial Plating"
+    cards = Cards(
+        {
+            plating: {
+                "faces": [
+                    {
+                        "name": plating,
+                        "abilities": [
+                            attach
+                            | {
+                                "index": "Own 0",
+                                "cost": {"mana": "{B}{B}"},
+                                "any_time": True,
+                            },
+                            attach | {"index": "Own 1", "cost": {"mana": "{1}"}},
+                        ],
+                    }
+                ]
+            }
+        },
+        {
+            plating: "{B}{B}: Attach this Equipment to target creature you control."
+            "\nEquip {1}"
+        },
+    )
+
+    selectors = [
+        activate_step(
+            cards,
+            {
+                "action": "Activate",
+                "player": 0,
+                "card": plating,
+                "ability": {"Own": index},
+            },
+        )["ability"]
+        for index in (0, 1)
+    ]
+
+    assert selectors == ["{B}{B}:", "Equip"]
 
 
 def test_a_crewing_creature_is_not_also_tapped_for_mana() -> None:
