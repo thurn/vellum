@@ -9,6 +9,7 @@ import pytest
 from vellum_tools import render_diff
 from vellum_tools.phase_draft import Build, Unsupported
 from vellum_tools.phase_draft.amounts import condition
+from vellum_tools.phase_draft.bridge.b7_conditions_counters import station_symbols
 from vellum_tools.phase_draft.compose import gated
 from vellum_tools.phase_draft.node import Json, Node
 from vellum_tools.phase_draft.registry import CONDITIONS, GATES, STATIC_LISTS
@@ -418,8 +419,8 @@ def test_counters_rejected(
 def station(entry: Json) -> tuple[set[int], list[str]] | None:
     build = Build(card_type=entry["card_type"], card_name=str(entry["name"]))
     nodes = [Node(raw, "static") for raw in cast(list[Json], entry["static_abilities"])]
-    [reader] = list(STATIC_LISTS)
-    found = reader(nodes, build)
+    assert station_symbols in list(STATIC_LISTS)
+    found = station_symbols(nodes, build)
     return None if found is None else (found[0], [a.builder for a in found[1]])
 
 

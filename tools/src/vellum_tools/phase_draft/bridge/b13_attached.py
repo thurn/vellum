@@ -354,11 +354,12 @@ def grant_to_host(previous: Reader) -> Reader:
 
     def read(code: Node, build: Build) -> str:
         statics = items(code.fields.get("static_abilities", []))
-        if len(statics) == 1 and isinstance(statics[0], dict):
-            value = statics[0].get("affected")
+        only = statics[0] if len(statics) == 1 else None
+        if isinstance(only, dict):
+            value = only.get("affected")
             if code.fields.get("target") is None and bare_attached(value):
                 if SINGULAR.search(build.description):
-                    grant = {**statics[0], "affected": {"type": "AttachedTo"}}
+                    grant = {**only, "affected": {"type": "AttachedTo"}}
                     code.fields["static_abilities"] = [grant]
         return previous(code, build)
 
