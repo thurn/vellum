@@ -19,8 +19,11 @@ pub static CARD: CardDef = Printed::ChandraNovicePyromancer
             &[Modification::ModifyPt(2, 0)],
             Duration::EndOfTurn,
         )),
-        Ability::activated(Cost::loyalty(-1))
-            .effect(&add_mana(you(), ManaSet::of(ManaColor::Red, 2))),
+        Ability::activated(Cost::loyalty(-1)).effect(&add_mana_of_kind(
+            you(),
+            ManaColor::Red,
+            Amount::Fixed(2),
+        )),
         Ability::activated(Cost::loyalty(-2))
             .target(&TargetSpec::any_target())
             .effect(&deal_damage_to_any_target(2)),

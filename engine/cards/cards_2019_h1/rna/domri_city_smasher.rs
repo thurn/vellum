@@ -36,7 +36,10 @@ pub static CARD: CardDef = Printed::DomriCitySmasher
                 3,
             ),
             modify(
-                those(),
+                permanents(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                ])),
                 &[Modification::AddKeywords(Keywords::TRAMPLE)],
                 Duration::EndOfTurn,
             ),

@@ -42,7 +42,7 @@ pub static CARD: CardDef = Printed::RowanFearlessSparkmage
                 change_rule(
                     &RuleChange {
                         players: Players::You,
-                        what: Governed::Block(those()),
+                        what: Governed::Block(target()),
                         when: When::Never,
                     },
                     Duration::EndOfTurn,

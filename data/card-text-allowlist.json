@@ -1414,5 +1414,13 @@
     "missing": [],
     "extra": [],
     "order": "discard, draw, activate -> discard, draw, activate, activate"
+  },
+  "Mu Yanling": {
+    "reason": "wording",
+    "note": "The renderer leaves out \"You\" before \"take an extra turn\"; the extra turn still goes to the ability's controller.",
+    "missing": [
+      "you"
+    ],
+    "extra": []
   }
 }
