@@ -161,6 +161,31 @@ pub(super) fn clear_back_row(mut words: Element, below: f32, input: &HudIn) -> E
     at_right(words.background_image(vec![gradient::PROMPT_HEADING_BAND]))
 }
 
+/// The gap between the dock's rows: `space::M`, or less where a dock with that gap would put its
+/// words over the front card of the stack, down to `space::S`. `controls` is the height of the
+/// dock's buttons and controls without the gaps between them, `gaps` counts the gaps in the dock,
+/// and `words` holds the size of each line of words above the controls.
+///
+/// At 1180x820, "Select Cost" and the line under it stood over two buttons and a row of cost
+/// symbols, and the title covered the foot of the Dismember it asked about.
+pub(super) fn row_gap(controls: f32, gaps: usize, words: &[TypeStyle], input: &HudIn) -> f32 {
+    let profile = input.profile;
+    let Some((card, slot)) =
+        super::heading::front_of_stack(input).zip(profile.slot(SlotName::PromptBar))
+    else {
+        return space::M;
+    };
+    if words.is_empty() || gaps == 0 || slot.rect.right() <= card.x {
+        return space::M;
+    }
+    let scale = (profile.window().size.height / size::SHORT_WINDOW_HEIGHT).min(1.0);
+    let lines: f32 = (words.iter())
+        .map(|style| style.size * style.line_height * input.font_scale)
+        .sum();
+    let room = (dock_foot(profile, slot.rect) - card.bottom()) / scale;
+    ((room - lines - controls) / gaps as f32).clamp(space::S, space::M)
+}
+
 /// The top and bottom of the viewer's back row of permanents, their lands, planeswalkers and
 /// other noncreature permanents, in window points, as the table's camera projects it.
 #[must_use]

@@ -11,7 +11,7 @@ use crate::hud::HudIn;
 use crate::hud::placement_scene::rect;
 use crate::prompts::number::inline_confirm;
 use crate::prompts::{Piles, bar_buttons, covers_table, holds_up};
-use kit_base::tokens::{shadow, size, space, type_style};
+use kit_base::tokens::{shadow, size, type_style};
 use kit_ui::element::{Align, Anchor, Element, LayerDepth, TextAlign, column, holder, row, text};
 use kit_ui::widgets::{self, icon_button, icons};
 
@@ -170,10 +170,19 @@ fn action_dock(
         .collect();
     let shortcut = super::shortcut::label(prompt, input);
     let rows = others.len() + usize::from(forward.is_some()) + usize::from(shortcut.is_some());
-    let below = rows as f32 * (size::BUTTON_HEIGHT + space::M)
-        + controls
-            .as_ref()
-            .map_or(0.0, |controls| controls.size.1 + space::M);
+    let under = rows + usize::from(controls.is_some());
+    let heights = rows as f32 * size::BUTTON_HEIGHT
+        + controls.as_ref().map_or(0.0, |controls| controls.size.1);
+    let words: Vec<_> = [
+        title.as_ref().map(|_| type_style::TITLE),
+        subtitle.as_ref().map(|_| type_style::BODY),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    let gaps = (under + words.len()).saturating_sub(1);
+    let gap = super::question::row_gap(heights, gaps, &words, input);
+    let below = heights + under as f32 * gap;
     let clear = |words: Element| super::question::clear_back_row(words, below, input);
     let (title, subtitle) = (title.map(clear), subtitle.map(clear));
     // The stepper for X, replicate or multikicker stands with its question over Cancel.
@@ -183,6 +192,7 @@ fn action_dock(
         (None, controls)
     };
     let dock = bar_column(input.profile)
+        .gap(gap)
         .children(title)
         .children(subtitle)
         .children(payment_heading)

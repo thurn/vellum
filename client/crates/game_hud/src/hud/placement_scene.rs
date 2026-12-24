@@ -21,6 +21,7 @@ const PROMPT_PILL: ElementId = ElementId(u32::MAX - 6);
 const PROMPT_STACK: ElementId = ElementId(u32::MAX - 7);
 const PILES: ElementId = ElementId(u32::MAX - 8);
 const VIEWER_POOL: ElementId = ElementId(u32::MAX - 9);
+const PROMPT_TOGGLE: ElementId = ElementId(u32::MAX - 10);
 
 /// A group of table nodes whose occupied boxes can be queried by a control.
 #[derive(Clone, Copy)]
@@ -164,6 +165,28 @@ impl PlacementScene {
     #[must_use]
     pub(crate) fn prompt_stack(&self) -> Option<Rect> {
         self.bounds(PROMPT_STACK)
+    }
+
+    /// Registers the box of the buttons under the opponent's hand, such as "Lands", which open a
+    /// viewer or put a chooser aside, so that what the prompt asks does not run under them.
+    pub(crate) fn register_prompt_toggle(&self, bounds: Rect) {
+        self.tree
+            .borrow_mut()
+            .push(Node::screen(PROMPT_TOGGLE, "prompt toggle", bounds));
+    }
+
+    /// The boxes of the controls that a prompt's question keeps clear of wherever it stands: the
+    /// life orb with the Mana button's space, the floating mana pool, the stepper or stacked
+    /// buttons, which may stand on the strip's line, and the buttons under the opponent's hand.
+    pub(crate) fn controls(&self) -> impl Iterator<Item = Rect> + '_ {
+        [VIEWER_CONTROLS, VIEWER_POOL, PROMPT_STACK, PROMPT_TOGGLE]
+            .into_iter()
+            .filter_map(|id| self.bounds(id))
+    }
+
+    #[must_use]
+    pub(crate) fn prompt_toggle_query() -> NodeQuery {
+        NodeQuery::Node(NodeRef::Id(PROMPT_TOGGLE))
     }
 
     #[must_use]
@@ -445,6 +468,7 @@ fn obstacles(tree: &Tree, index: u32, of: &[NodeQuery], candidate: Rect) -> Vec<
                     "stack" => "stack",
                     "zone piles" => "zone piles",
                     "life orb" => "life orb",
+                    "prompt toggle" => "prompt toggle",
                     _ => "phase",
                 },
                 bounds,

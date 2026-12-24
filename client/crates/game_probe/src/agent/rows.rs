@@ -6,12 +6,12 @@ use game_table::table::labels::OVERLAPPED;
 use game_table::table::{Place, ROWS, Scroller, Table, row_slots, tucked_cards};
 use glam::Vec2;
 use kit_base::data::profiles::SizeClass;
-use kit_frame::frame::{Frame, Role, StateBits};
+use kit_frame::frame::{ElementId, Frame, Role, StateBits};
 use kit_probe::agent::{Context, Fault, Rule, Subject, tree::locator_of};
 use kit_scene::hit::bounds;
 use kit_ui::input::Rect;
 use vellum_protocol::PlayerView;
-use vellum_protocol::protocol::{Side, ZoneName};
+use vellum_protocol::protocol::{ObjectId, RowName, Side, ZoneName};
 
 /// How far, in logical points, two cards' outlines may run into each other before they count
 /// as overlapping. It allows for rounding where two cards meet edge to edge.
@@ -120,6 +120,9 @@ pub fn row_overlaps(frame: &Frame, context: &Context) -> Vec<Fault> {
 /// The landscape and desktop layouts reserve room for the piles and the prompt's buttons, so
 /// there the row's limits are its room.
 ///
+/// Cards tucked under a shown card, such as those Knowledge Pool exiled, take up room beside it. A
+/// hidden card with cards tucked under it needs a strip for each of them as well as its own room.
+///
 /// A pile that holds a card tucked under another is not judged: such a row also collapses when
 /// its cards would leave one of them too little uncovered to press, however wide the room.
 ///
@@ -167,7 +170,7 @@ pub fn hidden_with_room(
                 && element.place.label() == place.label()
         };
         let cards: Vec<u32> = (0..frame.resolved.len() as u32).filter(in_row).collect();
-        let Some((&first, rest)) = cards.split_first() else {
+        let Some(&first) = cards.first() else {
             continue;
         };
         // While a script plays, the table can hold a row at rest as a pile that the frame still
@@ -177,7 +180,10 @@ pub fn hidden_with_room(
             continue;
         }
         let outline = |index: u32| bounds(&frame.resolved[index as usize]);
-        let shown = rest.iter().fold(outline(first), |all, &index| {
+        let standing: Vec<u32> = (cards.iter().copied())
+            .chain(tucked_in_row(frame, place.label()))
+            .collect();
+        let shown = standing.iter().fold(outline(first), |all, &index| {
             let next = outline(index);
             let (x, y) = (all.x.min(next.x), all.y.min(next.y));
             Rect {
@@ -190,7 +196,7 @@ pub fn hidden_with_room(
         let upright =
             context.size_class == SizeClass::Compact && context.size.width <= context.size.height;
         let limits = if upright {
-            open_edges(frame, shown, context, &cards)
+            open_edges(frame, shown, context, &standing)
         } else {
             table.row_edges(side, row)
         };
@@ -202,6 +208,7 @@ pub fn hidden_with_room(
                 .iter()
                 .map(|&card| longest(outline(card)))
                 .fold(0.0, f32::max)
+                + context.checks.target_points * hidden_tucks(frame, view, (side, row)) as f32
         } else {
             // Cards that leave during a script are gone from the frame before the row at rest,
             // which is still laid out for them.
@@ -227,6 +234,42 @@ pub fn hidden_with_room(
         });
     }
     faults
+}
+
+/// The cards drawn under a card of the battlefield row `label`, which lie in another zone, such as
+/// the cards Knowledge Pool exiled.
+fn tucked_in_row<'a>(frame: &'a Frame, label: &'a str) -> impl Iterator<Item = u32> + 'a {
+    let row = label.trim_start_matches("battlefield");
+    (0..frame.resolved.len() as u32).filter(move |&index| {
+        let element = &frame.resolved[index as usize];
+        let place = element.place.label();
+        element.role == Role::Card
+            && element.opacity > 0.0
+            && !element.state.has(StateBits::SHOWN)
+            && place != label
+            && place.ends_with(row)
+    })
+}
+
+/// The fewest cards tucked under one of the row's permanents that `frame` does not draw, 0 when
+/// one of them has none.
+fn hidden_tucks(frame: &Frame, view: &PlayerView, (side, row): (Side, RowName)) -> usize {
+    let slots = row_slots(view, side, row);
+    let under: Vec<_> = (slots.iter())
+        .flat_map(|&host| tucked_cards(view, host).map(|card| card.slot))
+        .collect();
+    let drawn = |slot: ObjectId| {
+        (frame.resolved.iter()).any(|element| {
+            element.role == Role::Card
+                && element.id == ElementId(u32::from(slot.0))
+                && element.opacity > 0.0
+        })
+    };
+    (slots.iter())
+        .filter(|slot| !under.contains(slot) && !drawn(**slot))
+        .map(|&host| tucked_cards(view, host).count())
+        .min()
+        .unwrap_or(0)
 }
 
 /// The nearest edges left and right of `shown`, the box around the shown `cards` of a row: of

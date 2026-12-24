@@ -46,9 +46,7 @@ pub(super) fn place(
     let mut fixed: Vec<Rect> = [Group::Stack, Group::Piles]
         .into_iter()
         .flat_map(|group| scene.group(group))
-        .chain(scene.viewer_controls_bounds())
-        .chain(scene.viewer_pool_bounds())
-        .chain(scene.prompt_stack())
+        .chain(scene.controls())
         .chain(slots.phase_corner)
         .map(|bounds| grown(bounds, gap))
         .collect();

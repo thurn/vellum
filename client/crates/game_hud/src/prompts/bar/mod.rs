@@ -14,9 +14,11 @@ mod view;
 
 use kit_scene::{Context, Feature};
 use kit_ui::element::{Element, holder};
+use kit_ui::input::Rect;
 use vellum_protocol::prompt::ButtonId;
 
 use super::feature::{Command, Details, Inputs, ViewKey};
+use super::has_browser;
 
 pub use graveyards::ZONE_TABS;
 pub(super) use heading::front_of_stack;
@@ -122,6 +124,13 @@ impl Feature for PromptBar {
             if hud.browser_hidden {
                 browser::battlefield(prompt, hud)
             } else {
+                // The question keeps clear of these buttons, so their box is registered first.
+                if (has_browser(prompt) || stands_in_toggle_slot(prompt, hud))
+                    && let Some(scene) = hud.placement_scene
+                    && let Some((slot, y, height)) = browser::place(hud)
+                {
+                    scene.register_prompt_toggle(Rect { y, height, ..slot });
+                }
                 view::bar(prompt, hud, super::number::stepper(prompt, hud))
                     .children(browser::toggle(prompt, hud))
                     .children(lands::buttons(prompt, hud))
