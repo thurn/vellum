@@ -174,6 +174,14 @@ impl Ctx {
         if yours && step == TurnStep::BeginningOfCombat {
             return "at the beginning of combat on your turn".to_owned();
         }
+        if step == TurnStep::BeginningOfCombat
+            && trigger.whose == Players::EachPlayer
+            && !trigger.delayed
+            && !trigger.next_turn
+            && !trigger.exact_turn
+        {
+            return "at the beginning of each combat".to_owned();
+        }
         if step == TurnStep::EndOfCombat {
             if yours {
                 return "at the end of combat on your turn".to_owned();

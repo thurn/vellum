@@ -326,6 +326,9 @@ impl Ctx {
     /// what an instruction sacrificed ([`Objects::Sacrificed`]), as "draw X cards, ... where X
     /// is the sacrificed creature's mana value".
     pub(super) fn says_x(&mut self, amount: Amount) -> bool {
+        if self.carried_x && amount == Amount::Carried {
+            return true;
+        }
         let says = matches!(
             amount,
             Amount::Power(Objects::Sacrificed)

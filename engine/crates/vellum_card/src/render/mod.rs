@@ -87,6 +87,7 @@ mod resources;
 mod revealed;
 mod rules;
 mod statics;
+mod this_way;
 mod top_cards;
 mod triggers;
 mod turn_points;
@@ -226,6 +227,17 @@ struct Ctx {
     /// What "that many" says after an instruction that paid a number its player chose
     /// ([`crate::Effect::MayPayAnyCounters`]): "the amount of {E} paid this way".
     paid_this_way: Option<String>,
+    /// Whether an instruction before let a player pay a cost with {X} in it, so that the number
+    /// a reflexive ability carries from it is "X".
+    paid_x: bool,
+    /// Whether the reflexive ability being written calls what it carries "X" ([`Ctx::paid_x`]).
+    carried_x: bool,
+    /// Whether the instruction before lost a player life, for the life gained for it
+    /// ([`Amount::ThatMany`]): "life equal to the life lost this way".
+    lost_this_way: bool,
+    /// The kind of permanent the instruction before destroyed every one of, for the life
+    /// gained for them ([`Amount::ThatMany`]): "1 life for each creature destroyed this way".
+    destroyed_this_way: Option<String>,
     /// Whether an "if [it] is dealt excess damage this way" came before, so that the amount of
     /// that damage ([`Amount::ExcessDamage`]) is "that much" in what follows.
     excess_named: bool,
@@ -396,6 +408,10 @@ impl Ctx {
             sacrificers: None,
             attached_said: None,
             paid_this_way: None,
+            paid_x: false,
+            carried_x: false,
+            lost_this_way: false,
+            destroyed_this_way: None,
             excess_named: false,
             that_player: None,
             put_for_colors: None,
@@ -440,6 +456,9 @@ impl Ctx {
         self.done_this_way = None;
         self.sacrificers = None;
         self.paid_this_way = None;
+        self.paid_x = false;
+        self.lost_this_way = false;
+        self.destroyed_this_way = None;
         self.excess_named = false;
         self.put_for_colors = None;
         self.exiled_this_way = None;

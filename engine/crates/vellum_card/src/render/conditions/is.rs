@@ -77,6 +77,15 @@ impl Ctx {
             );
             return format!("it had {counters} on it");
         }
+        // "Draw a card if it was attacking": what the creature that left was.
+        if let (Objects::TriggeredOn | Objects::This, Filter::Attacking) = (objects, filter)
+            && matches!(
+                self.trigger.map(|trigger| trigger.event),
+                Some(TriggerEvent::Dies | TriggerEvent::Leaves)
+            )
+        {
+            return "it was attacking".to_owned();
+        }
         // "As long as this creature has a counter on it".
         if let Filter::WithCounter(kind) = filter
             && !self.is_plural(objects)

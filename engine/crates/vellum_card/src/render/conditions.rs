@@ -24,6 +24,7 @@ mod is;
 mod moved;
 mod players_who;
 mod tally;
+mod this_way;
 mod turn_history;
 mod turns;
 mod without_you;
@@ -393,6 +394,9 @@ impl Ctx {
         {
             let nth = super::words::ordinal(n);
             return format!("this is the {nth} time this ability has resolved this turn");
+        }
+        if let Some(said) = self.compare_this_way(left, comparison, right) {
+            return said;
         }
         // Unravel's "if the amount of mana spent to cast that spell was less than its mana
         // value".

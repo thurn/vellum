@@ -41,6 +41,7 @@ mod self_reference;
 mod statics;
 mod summons;
 mod then_joins;
+mod this_way;
 mod trigger_wordings;
 mod triggers_and_effects;
 mod turn_history;
