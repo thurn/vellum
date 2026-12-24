@@ -17,6 +17,7 @@ mod costs;
 mod mana;
 mod numbers;
 mod recipients;
+mod shields;
 mod standing;
 mod static_conditions;
 mod targets;

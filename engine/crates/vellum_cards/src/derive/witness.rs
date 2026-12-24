@@ -50,7 +50,7 @@ mod void;
 pub(in crate::derive) use combat::blocks_only_flying;
 pub(super) use effects::{
     apart_openings, copy_openings, effect_openings, recipient_openings, sequence_openings,
-    told_apart_openings,
+    told_apart_openings, told_apart_unavailable,
 };
 pub(super) use trigger::{
     additional_trigger_openings, condition_contrasts, trigger_contrasts, trigger_openings,

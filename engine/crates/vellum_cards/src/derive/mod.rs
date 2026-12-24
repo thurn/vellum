@@ -641,6 +641,9 @@ impl Generator<'_> {
             self.play_recipe(&opening);
         }
         self.generated.failures.truncate(failures);
+        let next = self.generated.scenarios.len() + 1;
+        let unavailable = witness::told_apart_unavailable(self.def, next);
+        self.generated.scenarios.extend(unavailable);
     }
 
     fn play_recipe(&mut self, opening: &recipe::Opening) {
