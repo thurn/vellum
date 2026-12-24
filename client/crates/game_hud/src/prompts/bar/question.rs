@@ -102,13 +102,20 @@ pub(super) fn bar_column(profile: Profile) -> Element {
 const BAND_REACH: (f32, f32) = (space::M, DOCK_RIGHT);
 
 /// Keeps the dock's `words`, its question or subtitle, off the viewer's back row of permanents.
-/// `below` is the height of the dock's controls under them, at the dock's own scale.
+/// `below` is the height of the dock's controls under them and `controls_width` the width of the
+/// widest, such as the stepper for X, both at the dock's own scale.
 ///
 /// A question of one line is wider than the buttons, so it reached left over a permanent at the
 /// row's right end, with nothing behind its letters. It wraps in the room right of the row
 /// instead. Where the row leaves less room than a button's width, the words stand over the row
-/// and take the dark band that a question written across the table has.
-pub(super) fn clear_back_row(mut words: Element, below: f32, input: &HudIn) -> Element {
+/// and take the dark band that a question written across the table has, and a press goes through
+/// them to the cards.
+pub(super) fn clear_back_row(
+    mut words: Element,
+    below: f32,
+    controls_width: f32,
+    input: &HudIn,
+) -> Element {
     let profile = input.profile;
     let Some((row_right, slot)) = input.back_row_right.zip(profile.slot(SlotName::PromptBar))
     else {
@@ -135,6 +142,12 @@ pub(super) fn clear_back_row(mut words: Element, below: f32, input: &HudIn) -> E
     } else if words.style.width.is_none() {
         words.style.max_width = Some(width.min(size::DOCK_MAX_WIDTH));
     }
+    // Controls wider than the words widen the dock, whose column starts its children at its left
+    // edge, over the row. The words stand at its right edge instead.
+    if let Some(limit) = words.style.width.or(words.style.max_width) {
+        let left = words.style.margin[3];
+        words.style.margin[3] += (controls_width - limit - left).max(0.0);
+    }
     if room >= size::BUTTON_WIDTH {
         return words;
     }
@@ -147,7 +160,9 @@ pub(super) fn clear_back_row(mut words: Element, below: f32, input: &HudIn) -> E
     for limit in [&mut words.style.width, &mut words.style.max_width] {
         *limit = limit.map(|limit| limit + 2.0 * wide);
     }
-    words.background_image(vec![gradient::PROMPT_HEADING_BAND])
+    words
+        .passes(true)
+        .background_image(vec![gradient::PROMPT_HEADING_BAND])
 }
 
 /// The top and bottom of the viewer's back row of permanents, their lands, planeswalkers and

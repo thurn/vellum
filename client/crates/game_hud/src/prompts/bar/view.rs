@@ -162,7 +162,9 @@ fn action_dock(
         + controls
             .as_ref()
             .map_or(0.0, |controls| controls.size.1 + space::M);
-    let clear = |words: Element| super::question::clear_back_row(words, below, input);
+    let controls_width = controls.as_ref().map_or(0.0, |controls| controls.size.0);
+    let clear =
+        |words: Element| super::question::clear_back_row(words, below, controls_width, input);
     let (title, subtitle) = (title.map(clear), subtitle.map(clear));
     // The stepper for X, replicate or multikicker stands with its question over Cancel.
     let (above, below) = if inline.is_some() {
