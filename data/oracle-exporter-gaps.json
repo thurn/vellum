@@ -2321,5 +2321,11 @@
     "card": "Synchronized Charge",
     "scenario": "generated 19: cast with options 1 and on to the next upkeep from the graveyard with filter partners",
     "gap": "Cast for its harmonize cost, XMage is still waiting for the amounts of the distributed counters when the script offers the creature to tap ('Must be target amount, but found unknown target'), so the script's answers do not line up."
+  },
+  {
+    "oracle": "xmage",
+    "card": "United Battlefront",
+    "scenario": "generated 14: take the last of 7 cards looked at from hand",
+    "gap": "Only one of the seven cards looked at can be taken. XMage stops with the script's resolve and later steps unrun (\"must have 0 actions but found 93\"); the cause on XMage's side was not determined. XMage's card uses the same filter as the definition, and Forge plays the scenario successfully."
   }
 ]
