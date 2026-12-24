@@ -684,7 +684,7 @@ impl Ctx {
                 tapped,
                 linked: false,
                 attacking,
-                counters: None,
+                counters: &[],
                 changed: &[],
                 attacking_if,
             }),

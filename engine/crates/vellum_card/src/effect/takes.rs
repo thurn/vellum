@@ -60,7 +60,8 @@ impl Effect {
             Effect::May { effect, .. }
             | Effect::Unless { effect, .. }
             | Effect::ForEachPlayer { effect, .. }
-            | Effect::ForEachObject { effect, .. } => effect.takes(target, how),
+            | Effect::ForEachObject { effect, .. }
+            | Effect::ForEachColor(effect) => effect.takes(target, how),
             Effect::Repeat { body, stop, .. } => {
                 body.takes(target, how)
                     || match stop.action() {

@@ -119,6 +119,11 @@ pub(super) struct Noun {
 }
 
 impl Noun {
+    /// Says `adjective` before any other: "white" in "a white Dragon".
+    pub(super) fn first_adjective(&mut self, adjective: &str) {
+        self.adjectives.insert(0, adjective.to_owned());
+    }
+
     /// Says that it is `state` ("untapped") and that you control it, where the filter did not.
     pub(super) fn of_yours(&mut self, state: &str) {
         if !self.adjectives.iter().any(|adjective| adjective == state) {

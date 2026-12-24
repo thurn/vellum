@@ -677,7 +677,8 @@ fn divided<L: Layout>(
 /// or their duration has expired." For "a [filter] source of your choice" the controller
 /// chooses the source first, among the eligible objects the filter accepts ([CR 609.7a]):
 /// "The source is chosen when the effect is created." With none to choose, no shield begins.
-/// The outcome is the permanents shielded.
+/// The outcome is the permanents shielded. With `then`, that ability waits for the shield to
+/// prevent damage ([`crate::stack::delayed_triggers::wait_for_prevention`]).
 ///
 /// [CR 615.3]: https://yawgatog.com/resources/magic-rules/#R6153
 /// [CR 609.7a]: https://yawgatog.com/resources/magic-rules/#R6097a
@@ -688,6 +689,7 @@ pub(crate) fn prevent_instruction<L: Layout>(
     from: Option<&'static Filter>,
     side: PreventSide,
     combat_only: bool,
+    then: Option<vellum_card::AbilityIx>,
 ) -> Result<Outcome<L>, Stop> {
     let chosen = match from {
         None => None,
@@ -725,6 +727,9 @@ pub(crate) fn prevent_instruction<L: Layout>(
             let (game, resolution) = run.resolving();
             let effect = Continuous::Prevent(Subject::Player(player), shield);
             continuous::start(game, resolution, effect, Duration::EndOfTurn)?;
+        }
+        if let Some(then) = then {
+            crate::stack::delayed_triggers::wait_for_prevention(run, then)?;
         }
     }
     let Some(objects) = permanents else {

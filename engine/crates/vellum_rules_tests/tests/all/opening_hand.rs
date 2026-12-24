@@ -27,7 +27,7 @@ use vellum_kernel::format::Format;
 
 /// "Begin the game with it on the battlefield", under its owner's control, with these
 /// counters.
-const fn onto_battlefield(counters: Option<(CounterKind, u8)>) -> PutOnto {
+const fn onto_battlefield(counters: &'static [(CounterKind, u8)]) -> PutOnto {
     PutOnto {
         objects: Objects::This,
         under: None,
@@ -40,8 +40,8 @@ const fn onto_battlefield(counters: Option<(CounterKind, u8)>) -> PutOnto {
     }
 }
 
-static ONTO: PutOnto = onto_battlefield(None);
-static ONTO_LUCKY: PutOnto = onto_battlefield(Some((CounterKind::Luck, 1)));
+static ONTO: PutOnto = onto_battlefield(&[]);
+static ONTO_LUCKY: PutOnto = onto_battlefield(&[(CounterKind::Luck, 1)]);
 static BEGIN_ON_BATTLEFIELD: Effect = put_onto_battlefield(&ONTO);
 
 /// An enchantment card's face: "If this card is in your opening hand, you may begin the game

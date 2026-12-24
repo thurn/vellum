@@ -172,7 +172,7 @@ static EARTHBEND_RETURN_EFFECT: Effect = Effect::PutOntoBattlefield(&PutOnto {
     tapped: true,
     linked: false,
     attacking: None,
-    counters: None,
+    counters: &[],
     changed: &[],
     attacking_if: None,
 });

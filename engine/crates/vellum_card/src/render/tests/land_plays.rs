@@ -89,7 +89,7 @@ fn putting_the_source_onto_the_battlefield_from_hand_renders_as_the_card_says() 
         tapped: false,
         linked: false,
         attacking: None,
-        counters: None,
+        counters: &[],
         changed: &[],
         attacking_if: None,
     };

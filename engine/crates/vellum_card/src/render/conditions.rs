@@ -408,6 +408,9 @@ impl Ctx {
         if let Some(phrase) = self.tally_condition(left, comparison, right) {
             return phrase;
         }
+        if let Some(phrase) = self.put_on_this_way(left, comparison, right) {
+            return phrase;
+        }
         // "An opponent controls more lands than you": the most any of them has against
         // yours.
         if let Amount::Most(players, inner) = left

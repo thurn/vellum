@@ -84,7 +84,7 @@ fn others_entering<L: Layout>(
                 count::<L>(crate::interpret::amount_for(s, t, p, you, *amount)?)?
             };
             if !n.is_zero() {
-                add(&mut entry, kind, n)?;
+                entry.enters_with(kind, n)?;
             }
         } else {
             // See CR 614.1d: "Continuous effects that read ‘[This permanent] enters . . .’
@@ -98,30 +98,6 @@ fn others_entering<L: Layout>(
 /// `n` as a number of counters, or [`Full`] past what the layout holds.
 pub(super) fn count<L: Layout>(n: u32) -> Result<L::Count, Full> {
     L::Count::try_from_i64(n.into()).ok_or_else(Full::here)
-}
-
-/// Adds `n` counters of `kind` to what `entry` enters with: to [`Entry::counters`] if they are
-/// of its kind or it has none, else to [`Entry::additional`]. [`Full`] for a third kind, which
-/// no card of the game gives yet.
-pub(super) fn add<L: Layout>(
-    entry: &mut Entry<L>,
-    kind: CounterKind,
-    n: L::Count,
-) -> Result<(), Full> {
-    for place in [&mut entry.counters, &mut entry.additional] {
-        match place {
-            Some((k, have)) if *k == kind => {
-                *have = have.checked_add(n).ok_or_else(Full::here)?;
-                return Ok(());
-            }
-            None => {
-                *place = Some((kind, n));
-                return Ok(());
-            }
-            Some(_) => {}
-        }
-    }
-    Err(Full::here())
 }
 
 /// The counters `entry` enters with, as the replacement effects of counters leave them
@@ -174,7 +150,10 @@ pub(super) fn counters_entering<L: Layout>(
         };
         entry.saga_lore = super::super::entering_counters(s, t, sink, proposal, entering)?;
     }
-    if let Some((kind, amount)) = entry.additional {
+    for place in &mut entry.additional {
+        let Some((kind, amount)) = *place else {
+            break;
+        };
         let proposal = super::super::Counters {
             on: slot,
             kind,
@@ -182,7 +161,7 @@ pub(super) fn counters_entering<L: Layout>(
             by_effect: true,
         };
         let n = super::super::entering_counters(s, t, sink, proposal, entering)?;
-        entry.additional = Some((kind, n));
+        *place = Some((kind, n));
     }
     Ok(entry)
 }

@@ -14,7 +14,7 @@ use crate::prelude::*;
 
 /// "Return ... to the battlefield with a finality counter on it."
 const RETURNED: PutOnto = PutOnto {
-    counters: Some((CounterKind::Finality, 1)),
+    counters: &[(CounterKind::Finality, 1)],
     ..onto_battlefield_under(target(), you())
 };
 

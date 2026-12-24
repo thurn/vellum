@@ -25,7 +25,7 @@ pub static CARD: CardDef = Printed::FlamerushRider
                     target(),
                     Amount::Fixed(1),
                     None,
-                    Arrival::attacking(each_opponent()),
+                    &Arrival::attacking(each_opponent()),
                 ),
                 delay_with(2, those()),
             ])),

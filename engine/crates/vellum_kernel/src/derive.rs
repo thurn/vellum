@@ -125,12 +125,18 @@ impl<L: Layout> Rederive<'_, L> {
     }
 
     /// Adds `row` to the table of grants, after those so far, and returns its place: the bit
-    /// of each permanent's [`Derived::granted`] that it grants the ability to. [`Full`] past
+    /// of each permanent's [`Derived::granted`] that it grants the ability to. The counters of
+    /// every permanent share one row ([`crate::state::GrantSource::Counter`]). [`Full`] past
     /// [`crate::state::GRANTS`] in a fixed layout, or past the width of the layout's mask.
     ///
     /// [`Full`]: crate::fixed::Full
     #[inline]
     pub fn add_grant(&mut self, row: GrantRow<L>) -> Result<usize, crate::fixed::Full> {
+        if row.source == crate::state::GrantSource::Counter
+            && let Some(k) = self.0.grants.rows.iter().position(|had| *had == row)
+        {
+            return Ok(k);
+        }
         let k = self.0.grants.rows.len();
         if k >= L::AbilityMask::WIDTH {
             return Err(crate::fixed::Full::here());

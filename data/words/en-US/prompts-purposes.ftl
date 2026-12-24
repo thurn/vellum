@@ -342,6 +342,10 @@ prompt-attach-to =
 # Composed: as `prompt-attach-to`, where the Equipment or the filter is unknown.
 prompt-attach-to-unnamed = Choose what to attach it to.
 
+# Composed: the instruction of an effect that does something "for each color", asked once for
+# each. `$what` is "a white Dragon".
+prompt-choose-of-color = Choose { $what }.
+
 # Arena: lD1ugQMKlDo 1:04:15.0, 1:06:08.0. One pick pays, with no Submit.
 prompt-station =
     .title = Tap a creature to add charge counters equal to its power.

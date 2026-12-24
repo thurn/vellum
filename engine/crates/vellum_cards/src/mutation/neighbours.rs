@@ -399,6 +399,7 @@ fn rewrite(
             starting_with_you,
             effect,
         }),
+        Effect::ForEachColor(body) => inner(body).map(|body| Effect::ForEachColor(body)),
         Effect::ForEachObject { objects, effect } => {
             inner(effect).map(|effect| Effect::ForEachObject { objects, effect })
         }

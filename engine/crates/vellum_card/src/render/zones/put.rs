@@ -5,9 +5,10 @@
 //! other into your hand".
 
 use super::super::Ctx;
+use super::super::arrival::arrival_counters;
 use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
-use super::super::words::{counted, number, possessive};
+use super::super::words::{number, possessive};
 use super::owners;
 use crate::continuous::Modification;
 use crate::effect::{Amount, Choose, LibraryRest, Objects, Players, PutOnto, PutTo, Revealed};
@@ -277,14 +278,13 @@ impl Ctx {
         } else {
             (("return", "returns"), "to")
         };
-        let counters = onto.counters.map_or_else(String::new, |(kind, n)| {
-            let name = kind.name();
-            let what = counted(n, &format!("{name} counter"), &format!("{name} counters"));
-            format!(
-                " with {what} on {}",
-                if plural { "each of them" } else { "it" }
-            )
-        });
+        let counters = if onto.counters.is_empty() {
+            String::new()
+        } else {
+            let what = arrival_counters(onto.counters);
+            let on = if plural { "each of them" } else { "it" };
+            format!(" with {what} on {on}")
+        };
         // "Onto the battlefield under your control tapped and attacking" names the control
         // first.
         let rest = if from_graveyard && onto.attacking.is_some() && onto.under.is_some() {

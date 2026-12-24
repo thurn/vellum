@@ -24,7 +24,7 @@ pub static CARD: CardDef = Printed::ArborealGrazer
             tapped: true,
             linked: false,
             attacking: None,
-            counters: None,
+            counters: &[],
             changed: &[],
             attacking_if: None,
         }),

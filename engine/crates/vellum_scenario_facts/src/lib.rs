@@ -586,6 +586,11 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             });
             walk(effect, shape, out);
         }
+        // "For each color", then the choice and the counters.
+        Effect::ForEachColor(body) => {
+            out.push(instruction("ForEachColor", shape));
+            walk(body, shape, out);
+        }
         Effect::Unless {
             effect,
             player,

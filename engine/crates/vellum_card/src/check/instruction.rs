@@ -106,6 +106,12 @@ impl Scope<'_> {
         if super::movement::misplaced_battlefield_or_hand(effect) {
             return Err(Malformed::Dig);
         }
+        if let Err(malformed) = super::both(
+            super::counters::placed_by(self.face, effect),
+            super::prevention::rider(self.face, effect),
+        ) {
+            return Err(malformed);
+        }
         let entry = match effect {
             Effect::Search {
                 filter,
@@ -284,9 +290,10 @@ impl Scope<'_> {
                 }
                 self.divided_target(*spec, *total, false)
             }
-            Effect::PreventDamage { to, side, .. }
-                if !matches!(side, crate::PreventSide::To)
-                    && !matches!(to, Recipients::Permanents(_)) =>
+            Effect::PreventDamage {
+                to, side, then: None, ..
+            } if !matches!(side, crate::PreventSide::To)
+                && !matches!(to, Recipients::Permanents(_)) =>
             {
                 Err(Malformed::Target)
             }
@@ -541,6 +548,7 @@ impl Scope<'_> {
             | Effect::Unless { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
+            | Effect::ForEachColor(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }

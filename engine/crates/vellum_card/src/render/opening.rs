@@ -4,7 +4,8 @@
 
 use super::Ctx;
 use super::abilities::sentences;
-use super::words::{counted, uncapitalized};
+use super::arrival::arrival_counters;
+use super::words::uncapitalized;
 use crate::ability::OpeningHand;
 use crate::effect::{Effect, Objects};
 
@@ -25,11 +26,11 @@ impl Ctx {
         } else if let Effect::PutOntoBattlefield(onto) = first
             && onto.objects == Objects::This
         {
-            let counters = onto.counters.map_or_else(String::new, |(kind, n)| {
-                let name = kind.name();
-                let what = counted(n, &format!("{name} counter"), &format!("{name} counters"));
-                format!(" with {what} on it")
-            });
+            let counters = if onto.counters.is_empty() {
+                String::new()
+            } else {
+                format!(" with {} on it", arrival_counters(onto.counters))
+            };
             match condition {
                 // "If this card is in your opening hand and you're not the starting player, you
                 // may begin the game with this card on the battlefield".

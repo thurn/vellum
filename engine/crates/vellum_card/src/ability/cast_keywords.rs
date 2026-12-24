@@ -38,7 +38,7 @@ static SQUAD_COPIES: Effect = Effect::CreateCopies {
     of: Objects::This,
     count: Amount::TimesKicked,
     except: None,
-    arrival: crate::Arrival::NONE,
+    arrival: &crate::Arrival::NONE,
 };
 
 /// Demonstrate's copies: "you may copy it and you may choose new targets for the copy. If you

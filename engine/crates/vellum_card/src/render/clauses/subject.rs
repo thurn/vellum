@@ -82,6 +82,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::RestartGame { .. } => None,
         Effect::ForEachPlayer { .. }
         | Effect::ForEachObject { .. }
+        | Effect::ForEachColor(_)
         | Effect::ChooseAtRandom(_)
         | Effect::ChooseFor(_)
         | Effect::Counter(_)

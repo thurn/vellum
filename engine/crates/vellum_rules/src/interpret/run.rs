@@ -138,6 +138,17 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.chosen = Some(value);
     }
 
+    /// The value this resolution chose last, for an instruction that chooses others in its own
+    /// loop and then puts it back with [`Run::restore_chosen`].
+    pub(crate) fn chosen_value(&self) -> Option<ChosenValue<L>> {
+        self.registers.chosen
+    }
+
+    /// Puts back what [`Run::chosen_value`] returned.
+    pub(crate) fn restore_chosen(&mut self, value: Option<ChosenValue<L>>) {
+        self.registers.chosen = value;
+    }
+
     /// The number of the card name this resolution chose ([`ChosenValue::number`]), or of "a
     /// name no card of the game has" when it chose none, for a delayed ability it makes to keep
     /// ([`vellum_card::Trigger::with_the_chosen_name`]).

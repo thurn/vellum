@@ -18,7 +18,7 @@ static BEGIN_ON_BATTLEFIELD: PutOnto = PutOnto {
     tapped: false,
     linked: false,
     attacking: None,
-    counters: Some((CounterKind::Luck, 1)),
+    counters: &[(CounterKind::Luck, 1)],
     changed: &[],
     attacking_if: None,
 };

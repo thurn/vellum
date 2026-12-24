@@ -384,7 +384,7 @@ impl GameTable {
         let mut delayed = Listens::NONE;
         let mut granted = Indexed::default();
         for def in &defs {
-            granted.push(listeners::granted(def).iter());
+            granted.push_granted(def);
             let (of, delayed_events) =
                 listener::of(def).map_err(|unmatched| TableError::Trigger {
                     card: def.name,

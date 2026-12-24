@@ -139,6 +139,13 @@ pub(super) fn effect_neighbours(
                 Rc::new(move |effect| Effect::ForEachObject { objects, effect }),
             );
         }
+        Effect::ForEachColor(body) => {
+            child(
+                body,
+                format!("{at}, for each color"),
+                Rc::new(|body| Effect::ForEachColor(body)),
+            );
+        }
         Effect::ExileUntil {
             player,
             matching,
@@ -331,6 +338,7 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         | Effect::Unless { effect, .. }
         | Effect::ForEachPlayer { effect, .. }
         | Effect::ForEachObject { effect, .. }
+        | Effect::ForEachColor(effect)
         | Effect::ExileUntil {
             when_found: effect, ..
         } => vec![effect],
@@ -380,7 +388,6 @@ fn record(effect: &Effect, neighbours: &[(Kind, String, Effect)]) {
                 | Effect::DistributeCounters { .. }
                 | Effect::MoveCounter { .. }
                 | Effect::PutCountersOf { .. }
-                | Effect::PutOntoBattlefield(_)
         )
     {
         operands::fixed_counter(kind);

@@ -42,7 +42,7 @@ pub static CARD: CardDef = Printed::SummonersGrimoire
             tapped: true,
             linked: false,
             attacking: Some(Attacking::Players(Defenders::EachOpponent)),
-            counters: None,
+            counters: &[],
             changed: &[],
             attacking_if: Some(&Filter::Types(Types::ENCHANTMENT)),
         }),

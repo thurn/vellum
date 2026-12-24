@@ -69,13 +69,13 @@ pub const fn create_attacking_tokens(
 /// ([CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "the effect uses
 /// the object's last known information."
 pub const fn create_copy(player: Players, of: Objects) -> Effect {
-    create_copies_arriving(player, of, Amount::Fixed(1), None, Arrival::NONE)
+    create_copies_arriving(player, of, Amount::Fixed(1), None, &Arrival::NONE)
 }
 
 /// [`Effect::CreateCopies`] of one copy made with the exception at `except` among those the
 /// ability's face lists: "[player] creates a token that's a copy of [object], except ...".
 pub const fn create_copy_except(player: Players, of: Objects, except: ExceptIx) -> Effect {
-    create_copies_arriving(player, of, Amount::Fixed(1), Some(except), Arrival::NONE)
+    create_copies_arriving(player, of, Amount::Fixed(1), Some(except), &Arrival::NONE)
 }
 
 /// [`Effect::CreateCopies`] arriving as `arrival` says: "[player] creates [count] tokens that
@@ -87,7 +87,7 @@ pub const fn create_copies_arriving(
     of: Objects,
     count: Amount,
     except: Option<ExceptIx>,
-    arrival: Arrival,
+    arrival: &'static Arrival,
 ) -> Effect {
     Effect::CreateCopies {
         player,

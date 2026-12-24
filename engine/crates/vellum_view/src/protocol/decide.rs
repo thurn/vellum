@@ -623,6 +623,18 @@ fn decision_what<L: Layout>(
             filter, n, &words,
         ));
     }
+    // "A white Dragon", one color of a "for each color".
+    if d.prompt.purpose == Purpose::ChooseOfColor
+        && let Some(e) = resolving
+        && let Some(filter) = d.filter.and_then(|ix| e.ability_in(t)?.filter_at(ix))
+    {
+        let words = obs.shown().entry_words(e);
+        return Some(vellum_card::render::render_permanent_of_color(
+            filter,
+            d.prompt.count,
+            &words,
+        ));
+    }
     // A choice from exile can name a filter over the entire zone, rather than filtering
     // one player's pile. In that case the decision carries no filter index.
     if d.prompt.purpose == Purpose::Choose

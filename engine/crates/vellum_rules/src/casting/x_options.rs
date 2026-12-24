@@ -21,7 +21,7 @@ use super::costs::{Payability, spent_by_entry, total_cost, x_range_start};
 use super::graveyard;
 use super::parts;
 use super::steps::top;
-use super::targets::{Itself, costs as target_costs, x::XTargets};
+use super::targets::{Itself, costs as target_costs, targetable_through, x::XTargets};
 
 /// Upper bound for X search in `Large`, matching `Large::ManaSupply`'s `i64::MAX` cap.
 const MAX_X_CAP: u64 = i64::MAX as u64;
@@ -92,6 +92,23 @@ pub(super) fn x_options<L: Layout>(
         && ability.cost().exactly_x().is_some()
     {
         return exactly_x_options(s, t, c, *ability.cost(), least, |x| pay_at(x, 0));
+    }
+    if t.can(Capability::XTargets)
+        && matches!(entry.item, StackItem::Activated { .. })
+        && let Some(ability) = entry.ability_in(t)
+        && (ability.targets().iter()).any(vellum_card::TargetSpec::filled_by_x)
+    {
+        // "Each of X target creatures": an X larger than the number of legal targets can't be
+        // announced, as for a spell (see CR 601.2c, and see CR 602.2b, which applies it to an
+        // ability). A larger X never has more legal targets for itself.
+        let words = s.entry_words(entry);
+        return affordable_x_options::<L>(least, |x| {
+            let itself = Itself::top(entry);
+            Ok(pay_at(x, 0)?
+                && targetable_through(
+                    s, t, Some(ability), c.player, itself, x, entry.source(), || words,
+                ))
+        });
     }
     let can_pay = |x| pay_at(x, 0);
     if t.rules_can_change_x_options()

@@ -95,11 +95,7 @@ fn add_entering<L: Layout>(
         by_effect: true,
     };
     let count = super::entering_counters(s, t, sink, proposal, entering)?;
-    m.entry.counters = Some(match m.entry.counters {
-        Some((had, n)) if had == kind => (kind, n.checked_add(count).ok_or(Full::here())?),
-        _ => (kind, count),
-    });
-    Ok(())
+    m.entry.enters_with(kind, count)
 }
 
 /// Applies a [`Rewrite::ForEach`] replacement to `m`, a move onto the battlefield whose other

@@ -155,7 +155,8 @@ fn has_per_object_mutation(effect: &Effect) -> bool {
     }
     if let Effect::May { effect, .. }
     | Effect::ForEachPlayer { effect, .. }
-    | Effect::ForEachObject { effect, .. } = effect
+    | Effect::ForEachObject { effect, .. }
+    | Effect::ForEachColor(effect) = effect
     {
         return has_per_object_mutation(effect);
     }

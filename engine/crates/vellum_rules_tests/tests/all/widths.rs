@@ -948,7 +948,7 @@ fn three_hundred_token_copies_can_enter_as_one_event_in_large() {
         of: Objects::This,
         count: Amount::Times(3, &HUNDRED),
         except: None,
-        arrival: vellum_card::Arrival::NONE,
+        arrival: &vellum_card::Arrival::NONE,
     };
     let (t, mut small, p) = game();
     let source = put(&mut small, &t, p, "Test Bear");

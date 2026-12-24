@@ -22,7 +22,7 @@ pub static CARD: CardDef = Printed::CompySwarm
                 this(),
                 Amount::Fixed(1),
                 None,
-                Arrival::TAPPED,
+                &Arrival::TAPPED,
             )),
     ])
     .card();

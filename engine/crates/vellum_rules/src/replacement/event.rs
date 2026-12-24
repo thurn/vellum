@@ -70,8 +70,10 @@ pub struct Entry<L: Layout = Small> {
     /// Counters of another kind than [`Entry::counters`] that it enters with too, which
     /// another permanent's replacement gives it ("enters with an additional +1/+1 counter on
     /// it"), so a planeswalker keeps its loyalty and gets them both. Counters of the same kind
-    /// are added to [`Entry::counters`] instead.
-    pub additional: Option<(CounterKind, L::Count)>,
+    /// are added to [`Entry::counters`] instead. An effect that puts the permanent onto the
+    /// battlefield with several kinds has the others here too ("with a hexproof counter and an
+    /// indestructible counter on it"). They fill from the front ([`Entry::enters_with`]).
+    pub additional: [Option<(CounterKind, L::Count)>; ADDITIONAL],
     /// The lore counters of a Saga's intrinsic entering replacement (one, unless a replacement
     /// of counters changed the number), which can be placed alongside other entry counters.
     pub saga_lore: L::Count,
@@ -117,6 +119,33 @@ pub struct Entry<L: Layout = Small> {
     pub changed: &'static [vellum_card::Modification],
 }
 
+/// The most kinds of counter besides [`Entry::counters`] a permanent enters with: the others of
+/// the [`vellum_card::effect::MOST_ARRIVAL_COUNTERS`] an effect gives, its own (a planeswalker's
+/// loyalty), and one that another permanent's replacement gives.
+const ADDITIONAL: usize = vellum_card::effect::MOST_ARRIVAL_COUNTERS + 1;
+
+impl<L: Layout> Entry<L> {
+    /// Adds `n` counters of `kind` to what the permanent enters with: to those of its kind if
+    /// it has any, and otherwise in the first free place. [`Full`] for more kinds than there
+    /// are places.
+    pub(crate) fn enters_with(&mut self, kind: CounterKind, n: L::Count) -> Result<(), Full> {
+        for place in std::iter::once(&mut self.counters).chain(&mut self.additional) {
+            match place {
+                Some((k, have)) if *k == kind => {
+                    *have = vellum_kernel::Number::checked_add(*have, n).ok_or_else(Full::here)?;
+                    return Ok(());
+                }
+                None => {
+                    *place = Some((kind, n));
+                    return Ok(());
+                }
+                Some(_) => {}
+            }
+        }
+        Err(Full::here())
+    }
+}
+
 /// Whether tribute was paid for an arriving permanent ([`Entry::tribute`]).
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Tribute {
@@ -154,11 +183,14 @@ pub(crate) fn arrive<L: Layout>(
     if !entry.changed.is_empty() {
         super::entry_choice::changed_as_entered(s, t, permanent, entry.changed)?;
     }
-    if let Some((kind, amount)) = entry.additional {
-        let object = s
-            .current(crate::state::ObjectRef::from(permanent))
-            .expect("just arrived");
-        let _ = s.add_counters(object, kind, amount, false)?;
+    // They fill from the front, so nearly every arrival tests one place.
+    if entry.additional[0].is_some() {
+        for (kind, amount) in entry.additional.into_iter().flatten() {
+            let object = s
+                .current(crate::state::ObjectRef::from(permanent))
+                .expect("just arrived");
+            let _ = s.add_counters(object, kind, amount, false)?;
+        }
     }
     if let Some(time) = entry.time_of_day {
         crate::turn::day_night::entered_making(s, t, time);

@@ -42,7 +42,7 @@ pub static CARD: CardDef = Printed::AirbenderAscension
                     tapped: false,
                     linked: false,
                     attacking: None,
-                    counters: None,
+                    counters: &[],
                     changed: &[],
                     attacking_if: None,
                 }),

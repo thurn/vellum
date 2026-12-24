@@ -117,6 +117,18 @@ pub const fn for_each_object(objects: Objects, effect: &'static Effect) -> Effec
     Effect::ForEachObject { objects, effect }
 }
 
+/// [`Effect::ForEachColor`]: "for each color, put a +1/+1 counter on a Dragon you control of
+/// that color", as Call the Spirit Dragons says. `body` is a sequence of an
+/// [`Effect::Choose`] with [`crate::Purpose::ChooseOfColor`] and an [`Effect::AddCounters`] on
+/// [`Objects::Those`]. The choice is made once for each of the five colors, white, blue, black,
+/// red and green in that order, and [`Filter::Chosen`] of a color reads the one it is being
+/// made for. Then all the counters are put at the same time, so an object chosen for two
+/// colors gets both of its counters at once. To the instructions after, [`Objects::Those`] is
+/// each object that got a counter, once however many it got.
+pub const fn for_each_color(body: &'static Effect) -> Effect {
+    Effect::ForEachColor(body)
+}
+
 /// [`Effect::Choose`]: "[player] chooses one of [among]", for what `prompt` says.
 pub const fn choose(player: Players, among: Objects, prompt: Prompt) -> Effect {
     Effect::Choose {

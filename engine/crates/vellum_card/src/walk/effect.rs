@@ -51,6 +51,7 @@ impl Effect {
                 | Effect::Unless { .. }
                 | Effect::ForEachPlayer { .. }
                 | Effect::ForEachObject { .. }
+                | Effect::ForEachColor(_)
                 | Effect::Repeat { .. }
                 | Effect::Choose { .. }
                 | Effect::ChooseCards { .. }
@@ -183,7 +184,23 @@ impl Effect {
         found.into_inner()
     }
 
-    /// The kind of counter this instruction itself places on an object or player, if any.
+    /// The counters each permanent this instruction puts onto the battlefield or creates enters
+    /// with ([`crate::Arrival::counters`]).
+    #[allow(
+        clippy::wildcard_enum_match_arm,
+        reason = "only these three put permanents onto the battlefield with counters"
+    )]
+    fn arrival_counters(&self) -> &'static [(CounterKind, u8)] {
+        match self {
+            Effect::PutOntoBattlefield(put) => put.counters,
+            Effect::CreateTokens { arrival, .. } => arrival.counters,
+            Effect::CreateCopies { arrival, .. } => arrival.counters,
+            _ => &[],
+        }
+    }
+
+    /// The kind of counter this instruction itself places on an object or player, if any, but
+    /// for those a permanent enters with (`arrival_counters`).
     /// Exhaustive so every new [`Effect`] variant must be classified.
     #[allow(clippy::too_many_lines)]
     pub fn placed_counter(&self) -> Option<CounterKind> {
@@ -196,7 +213,6 @@ impl Effect {
             Effect::Earthbend { .. } | Effect::Monstrosity(_) | Effect::Adapt(_) => {
                 Some(CounterKind::PlusOne)
             }
-            Effect::PutOntoBattlefield(put) => put.counters.map(|(kind, _)| kind),
             // Doubling counters, and putting as many as another object has, only adds counters
             // of a kind already present; removing or paying counters places none.
             Effect::DoubleCounters { .. }
@@ -212,6 +228,7 @@ impl Effect {
             | Effect::Unless { .. }
             | Effect::ForEachPlayer { .. }
             | Effect::ForEachObject { .. }
+            | Effect::ForEachColor(_)
             | Effect::Repeat { .. }
             | Effect::Choose { .. }
             | Effect::ChooseCards { .. }
@@ -227,6 +244,7 @@ impl Effect {
             | Effect::CopySpell { .. }
             | Effect::Destroy { .. }
             | Effect::Regenerate(_)
+            | Effect::PutOntoBattlefield(_)
             | Effect::Tap(_)
             | Effect::Untap(_)
             | Effect::SkipNextUntap(_)
@@ -332,7 +350,8 @@ impl Effect {
     }
 
     pub fn walk(&self, visit: Visit) {
-        if let Some(kind) = self.placed_counter() {
+        let arriving = self.arrival_counters().iter().map(|&(kind, _)| kind);
+        for kind in self.placed_counter().into_iter().chain(arriving) {
             visit(Node::PlacedCounter(kind));
         }
         let operands = self.operands();
@@ -399,7 +418,7 @@ impl Effect {
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)
             | Branches::ForEachObject(effect)
-            | Branches::WhenFound(effect) => {
+            | Branches::Within(effect) => {
                 effect.walk(visit);
             }
             Branches::Table(rows) => {

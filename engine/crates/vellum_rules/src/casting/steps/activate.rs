@@ -115,6 +115,6 @@ fn granter<L: Layout>(
     };
     match s.granted_row(slot, k)?.1.source {
         GrantSource::Permanent(granter) => Some(s.object_ref(granter)),
-        GrantSource::Effect(_) => None,
+        GrantSource::Effect(_) | GrantSource::Counter => None,
     }
 }

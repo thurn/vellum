@@ -23,7 +23,7 @@ pub static CARD: CardDef = Printed::RiteOfTheMoth
             tapped: false,
             linked: false,
             attacking: None,
-            counters: Some((CounterKind::Finality, 1)),
+            counters: &[(CounterKind::Finality, 1)],
             changed: &[],
             attacking_if: None,
         }))])

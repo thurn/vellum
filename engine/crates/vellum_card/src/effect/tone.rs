@@ -298,7 +298,8 @@ impl Effect {
             Effect::May { effect, .. }
             | Effect::Unless { effect, .. }
             | Effect::ForEachPlayer { effect, .. }
-            | Effect::ForEachObject { effect, .. } => effect.tone_acc(target, kind),
+            | Effect::ForEachObject { effect, .. }
+            | Effect::ForEachColor(effect) => effect.tone_acc(target, kind),
             Effect::Repeat { body, stop, .. } => {
                 let acc = body.tone_acc(target, kind);
                 match stop.action() {

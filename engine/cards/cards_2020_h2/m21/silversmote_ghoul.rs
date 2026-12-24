@@ -20,7 +20,7 @@ pub static CARD: CardDef = Printed::SilversmoteGhoul
                 tapped: true,
                 linked: false,
                 attacking: None,
-                counters: None,
+                counters: &[],
                 changed: &[],
                 attacking_if: None,
             })),

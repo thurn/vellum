@@ -137,6 +137,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 self.for_each_object(objects, effect)?;
                 self.registers.outcome
             }
+            Effect::ForEachColor(body) => crate::interpret::each_color::instruction(self, body)?,
             Effect::Repeat { player, body, stop } => {
                 repeat::instruction(self, player, body, stop)?;
                 self.registers.outcome
@@ -204,7 +205,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 from,
                 side,
                 combat_only,
-            } => damage::prevent_instruction(self, to, prevention, from, side, combat_only)?,
+                then,
+            } => {
+                damage::prevent_instruction(self, to, prevention, from, side, combat_only, then)?
+            }
             Effect::Attach { objects, to } => attach::instruction(self, objects, to)?,
             Effect::Exile(objects) => exile::instruction(self, objects)?,
             Effect::ExileUntil {
@@ -354,7 +358,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 count,
                 except,
                 arrival,
-            } => tokens::create_copies_instruction(self, player, of, count, except, arrival)?,
+            } => tokens::create_copies_instruction(self, player, of, count, except, *arrival)?,
             Effect::BecomeCopy {
                 objects,
                 of,

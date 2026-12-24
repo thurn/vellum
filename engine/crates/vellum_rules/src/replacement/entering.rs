@@ -195,18 +195,18 @@ pub(super) fn entering<L: Layout>(
             // replacement effects." X is its spell's, which a permanent that was not cast
             // enters with as zero (see CR 107.3m).
             Rewrite::EntersWithCounters(kind, Amount::X) => {
-                entry.counters = Some((kind, entry.x));
+                entry.enters_with(kind, entry.x)?;
             }
             Rewrite::EntersWithCounters(kind, &Amount::Fixed(n)) => {
-                entry.counters = Some((kind, n.into()));
+                entry.enters_with(kind, n.into())?;
             }
             // "For each time it was kicked" counts what the spell still in this slot remembers
             // of its multikicker payments (see CR 702.33c); a permanent not cast counts none.
             Rewrite::EntersWithCounters(kind, Amount::TimesKicked) => {
-                entry.counters = Some((kind, s.times_kicked(slot)));
+                entry.enters_with(kind, s.times_kicked(slot))?;
             }
             Rewrite::EntersWithCounters(kind, Amount::ManaValue(Objects::Paid(_))) => {
-                entry.counters = Some((kind, entry.returned));
+                entry.enters_with(kind, entry.returned)?;
             }
             // "For each land that entered ... this turn" and "for each other creature ... you
             // control" count before the permanent enters, so it is never one of them, and
@@ -226,15 +226,15 @@ pub(super) fn entering<L: Layout>(
                 )),
             ) => {
                 let n = crate::interpret::amount_for(s, t, slot, controller, amount)?;
-                entry.counters = Some((kind, others::count::<L>(n)?));
+                entry.enters_with(kind, others::count::<L>(n)?)?;
             }
             // The mana spent on the spell still in this slot, none for a permanent that was
             // not cast.
             Rewrite::EntersWithCounters(kind, Amount::ManaSpent(Objects::This)) => {
-                entry.counters = Some((kind, others::count::<L>(entry.mana_spent)?));
+                entry.enters_with(kind, others::count::<L>(entry.mana_spent)?)?;
             }
             Rewrite::EntersWithCounters(kind, &amount) => {
-                entry.counters = Some((kind, exiled_to_pay(s, t, slot, amount)?.into()));
+                entry.enters_with(kind, exiled_to_pay(s, t, slot, amount)?.into())?;
             }
             // CR 702.44a: "If this object is entering as a creature, ignoring any
             // type-changing effects that would affect it, it enters with a +1/+1 counter on it
@@ -245,8 +245,8 @@ pub(super) fn entering<L: Layout>(
             // adds counters only if the object with sunburst is entering the battlefield from
             // the stack as a resolving spell").
             Rewrite::Sunburst => {
-                if let Some(counters) = sunburst(s, slot, face) {
-                    entry.counters = Some(counters);
+                if let Some((kind, n)) = sunburst(s, slot, face) {
+                    entry.enters_with(kind, n)?;
                 }
             }
             Rewrite::Choose(kind, among) => choose(s, t, sink, slot, controller, (kind, among))?,
@@ -282,9 +282,9 @@ pub(super) fn entering<L: Layout>(
     // Life is paid only to an ability that applied.
     entry.pay_life = pays_life;
     if let Some(loyalty) = face.loyalty {
-        entry.counters = Some((CounterKind::Loyalty, loyalty.into()));
+        entry.enters_with(CounterKind::Loyalty, loyalty.into())?;
     } else if t.can(Capability::Battles) {
-        crate::combat::battles::defense_entering::<L>(face, &mut entry.counters);
+        crate::combat::battles::defense_entering::<L>(face, &mut entry)?;
     }
     if t.can(Capability::Saga) {
         crate::saga::entering(s, t, slot, &mut entry, copied)?;
@@ -292,7 +292,7 @@ pub(super) fn entering<L: Layout>(
     if t.can(Capability::CastsFromGraveyard)
         && let Some(kind) = crate::casting::counter_entering(s, t, slot)
     {
-        others::add(&mut entry, kind, L::Count::from(1))?;
+        entry.enters_with(kind, L::Count::from(1))?;
     }
     if s.replacing()
         .is_some_and(|r| r.replaces(ReplacementKind::Counters))

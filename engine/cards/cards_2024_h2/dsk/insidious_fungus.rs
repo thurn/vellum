@@ -17,7 +17,7 @@ const LAND_FROM_HAND: PutOnto = PutOnto {
     tapped: true,
     linked: false,
     attacking: None,
-    counters: None,
+    counters: &[],
     changed: &[],
     attacking_if: None,
 };

@@ -129,6 +129,7 @@ impl Effect {
             | Effect::Flip(_)
             | Effect::FlipCoin(_)
             | Effect::ForEachObject { .. }
+            | Effect::ForEachColor(_)
             | Effect::ForEachPlayer { .. }
             | Effect::GainFlashback(_)
             | Effect::GainLife { .. }

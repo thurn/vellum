@@ -53,7 +53,7 @@ fn a_walk_meets_every_counter_kind_placed_by_effects_and_replacements() {
         tapped: false,
         linked: false,
         attacking: None,
-        counters: Some((CounterKind::Stun, 1)),
+        counters: &[(CounterKind::Stun, 1)],
         changed: &[],
         attacking_if: None,
     };

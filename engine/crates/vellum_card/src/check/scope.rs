@@ -341,7 +341,7 @@ impl Scope<'_> {
                     None => Ok(then),
                 }
             }
-            Branches::May(effect) | Branches::WhenFound(effect) => self.effect(effect),
+            Branches::May(effect) | Branches::Within(effect) => self.effect(effect),
             Branches::Unless(effect, cost) => {
                 if let Err(malformed) = self.resolution_cost(cost) {
                     return Err(malformed);

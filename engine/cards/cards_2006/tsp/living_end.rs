@@ -32,7 +32,7 @@ pub static CARD: CardDef = Printed::LivingEnd
                 tapped: false,
                 linked: true,
                 attacking: None,
-                counters: None,
+                counters: &[],
                 changed: &[],
                 attacking_if: None,
             }),

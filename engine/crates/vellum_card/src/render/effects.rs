@@ -57,6 +57,7 @@ impl Ctx {
             } => self.unless_clauses(effect, player, cost),
             Effect::ForEachPlayer { .. } => self.each_player(effect),
             Effect::ForEachObject { objects, effect } => self.for_each_object(objects, effect),
+            Effect::ForEachColor(body) => self.for_each_color(body),
             Effect::Repeat { player, body, stop } => self.repeat(player, body, stop),
             Effect::Choose {
                 player,
@@ -614,7 +615,13 @@ impl Ctx {
                 from,
                 side,
                 combat_only,
-            } => vec![self.prevention(to, prevention, from, side, combat_only)],
+                then,
+            } => {
+                let prevented = self.prevention(to, prevention, from, side, combat_only);
+                let mut clauses = vec![prevented];
+                clauses.extend(then.into_iter().flat_map(|then| self.when_prevented(then)));
+                clauses
+            }
             // Copies.
             Effect::CreateCopies {
                 player,
@@ -622,7 +629,7 @@ impl Ctx {
                 count,
                 except,
                 arrival,
-            } => vec![self.create_copies(player, of, count, except, arrival)],
+            } => vec![self.create_copies(player, of, count, except, *arrival)],
             Effect::BecomeCopy {
                 objects,
                 of,

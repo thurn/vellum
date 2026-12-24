@@ -20,7 +20,7 @@ impl Effect {
             | Branches::Unless(effect, _)
             | Branches::ForEachPlayer(effect)
             | Branches::ForEachObject(effect)
-            | Branches::WhenFound(effect) => effect.runs(is),
+            | Branches::Within(effect) => effect.runs(is),
             Branches::Repeat { body, action, .. } => {
                 body.runs(is) || action.is_some_and(|effect| effect.runs(is))
             }

@@ -23,6 +23,12 @@ const SIX: TargetSpec = TargetSpec::up_to(6, TargetKind::GraveyardCard, Filter::
 
 static X_SPELL: [Ability; 1] = [Ability::spell().targeting(&[X]).effect(&TAP)];
 static X_ACTIVATED: [Ability; 1] = [Ability::activated(Cost::NONE).targeting(&[X]).effect(&TAP)];
+static X_PAID: [Ability; 1] = [Ability::activated(Cost::mana(ManaCost {
+    x: 1,
+    ..ManaCost::generic(0)
+}))
+.targeting(&[X])
+.effect(&TAP)];
 static NAMES: [Ability; 1] = [Ability::spell()
     .targeting(&[SIX.different(Quality::Name)])
     .effect(&TAP)];
@@ -77,8 +83,9 @@ fn a_target_for_a_paid_cost_belongs_to_a_spell_with_that_cost() {
 }
 
 #[test]
-fn x_targets_belong_to_a_spell() {
+fn x_targets_belong_to_what_announces_x() {
     assert_eq!(checked(&X_SPELL), Ok(()));
+    assert_eq!(checked(&X_PAID), Ok(()));
     assert_eq!(checked(&X_ACTIVATED), Err(Malformed::ExactlyX));
 }
 

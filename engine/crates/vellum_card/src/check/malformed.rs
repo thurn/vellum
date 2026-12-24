@@ -71,7 +71,8 @@ pub enum Malformed {
     MultiplyPt,
     /// [`crate::TargetSpec::different`] where no two targets can be compared by the quality.
     Different,
-    /// [`crate::TargetSpec::exactly_x`] on anything but a spell's own target.
+    /// [`crate::TargetSpec::exactly_x`] on anything but the own target of a spell or of
+    /// an activated ability with {X} in its mana cost.
     ExactlyX,
     /// [`crate::TargetSpec::if_paid`] or [`crate::TargetSpec::unless_paid`] on the target of an
     /// ability that is not a spell's, or both on one target.
@@ -275,6 +276,19 @@ pub enum Malformed {
     /// [`Ability::flanking`] of its face's [`Face::grants`], or grants that ability without
     /// adding the bit.
     FlankingGrant,
+    /// An instruction that puts a decayed counter on a permanent, on a face whose
+    /// [`Face::grants`] list no [`Ability::decayed`]: the counter gives the creature that
+    /// triggered ability, which layer 6 grants from there.
+    DecayedCounter,
+    /// A permanent that enters with more kinds of counter than
+    /// [`crate::effect::MOST_ARRIVAL_COUNTERS`], or with one kind listed twice.
+    ArrivalCounters,
+    /// An [`Effect::PreventDamage`] whose `then` names no [`crate::Trigger::REFLEXIVE`] ability
+    /// of the face, or that does more than prevent the next damage to you.
+    PreventionRider,
+    /// An [`Effect::ForEachColor`] of anything but an [`Effect::Choose`] with
+    /// [`crate::Purpose::ChooseOfColor`] among permanents and the counters put on it.
+    ForEachColor,
     /// An [`crate::Effect::CreateSizedTokens`] whose token has no [`Ability::sized_by_x`] on its
     /// one face: the size would make no token X/X.
     SizedToken,
@@ -378,6 +392,18 @@ impl Malformed {
             Malformed::FlankingGrant => {
                 "a grant of flanking has both halves: list `Modification::AddKeywords(Keywords::FLANKING)` beside a `Modification::grant(n)` of an `Ability::flanking()` in the face's `.grants(...)`, or neither"
             }
+            Malformed::DecayedCounter => {
+                "a decayed counter gives its creature the whole keyword: list `Ability::decayed(n)` in the face's `.grants(...)`, where `n` is the index of an `Ability::decayed_sacrifice()` in its `.abilities(...)`"
+            }
+            Malformed::ArrivalCounters => {
+                "`counters` of a `PutOnto` or an `Arrival` lists each kind once, and at most `MOST_ARRIVAL_COUNTERS` kinds"
+            }
+            Malformed::PreventionRider => {
+                "the `then` of an `Effect::PreventDamage` names by index an ability of the face written with `Trigger::REFLEXIVE`, and the shield prevents the next damage to you: build it with `prevent_next_damage_then`"
+            }
+            Malformed::ForEachColor => {
+                "`for_each_color` takes `&sequence(&[choose(.., permanents, Prompt::new(Purpose::ChooseOfColor).most(1)), add_counters(those(), kind, n)])`"
+            }
             Malformed::SearchRestriction => {
                 "use a library search for a constrained search, with two alternatives and count two for one of each"
             }
@@ -422,7 +448,7 @@ impl Malformed {
                 "`TargetSpec::different` takes a quality with one value for each object, `Quality::Name` or `Quality::Power`, on a spec that chooses several objects and requires none"
             }
             Malformed::ExactlyX => {
-                "`TargetSpec::exactly_x` belongs on a spell's own target, not on a mode's or on an activated or triggered ability's, whose X nothing limits to the legal targets yet"
+                "`TargetSpec::exactly_x` belongs on the own target of a spell or of an activated ability with {X} in its mana cost, not on a mode's or on a triggered ability's, whose X nothing limits to the legal targets"
             }
             Malformed::PaidTarget => {
                 "`TargetSpec::if_paid` and `unless_paid` belong on a spell's own target, one of them at most: put `.only_if(&Condition::Paid(..))` on a triggered ability that asks what was paid"

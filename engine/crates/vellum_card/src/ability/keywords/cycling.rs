@@ -27,7 +27,7 @@ const NINJUTSU_ONTO: PutOnto = PutOnto {
     tapped: true,
     linked: false,
     attacking: Some(Attacking::WhatCostAttacked),
-    counters: None,
+    counters: &[],
     changed: &[],
     attacking_if: None,
 };

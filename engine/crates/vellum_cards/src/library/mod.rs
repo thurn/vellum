@@ -29,6 +29,7 @@ pub mod copies;
 pub mod costs;
 pub mod counter_clauses;
 pub mod counters;
+pub mod counters_and_shields;
 pub mod counters_of;
 pub mod crew_and_day;
 pub mod crimes;
@@ -144,6 +145,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     costs::BY_CARD,
     counter_clauses::BY_CARD,
     counters::BY_CARD,
+    counters_and_shields::BY_CARD,
     counters_of::BY_CARD,
     crew_and_day::BY_CARD,
     crimes::BY_CARD,

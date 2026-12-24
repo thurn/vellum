@@ -28,7 +28,25 @@ pub(super) fn instruction<L: Layout>(
     player: Players,
     among: Objects,
     prompt: Prompt,
+    how: (bool, bool),
+) -> Result<Outcome<L>, Stop> {
+    // "Attach {name} to a Samurai." is about the Equipment the loop is on.
+    let about = if prompt.purpose == Purpose::AttachTo {
+        run.scene().objects(Objects::Each)
+    } else {
+        Bitboard::EMPTY
+    };
+    about_instruction(run, player, among, prompt, how, about)
+}
+
+/// [`instruction`], whose prompt is about `about`, if it is about anything.
+pub(super) fn about_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Players,
+    among: Objects,
+    prompt: Prompt,
     (optional, hidden): (bool, bool),
+    about: Bitboard<L::Slot>,
 ) -> Result<Outcome<L>, Stop> {
     let candidates = run.scene().objects(among);
     let Some(player) = run.chooser(player) else {
@@ -40,6 +58,8 @@ pub(super) fn instruction<L: Layout>(
         Objects::InZoneOf { filter, .. }
         | Objects::Matching(_, filter)
         | Objects::WasAttachedToThis(&filter) => filter,
+        // "Choose a white Dragon."
+        Objects::All { filter, .. } if prompt.purpose == Purpose::ChooseOfColor => filter,
         Objects::This
         | Objects::Target(_)
         | Objects::AttachedTo
@@ -99,12 +119,6 @@ pub(super) fn instruction<L: Layout>(
     if candidates.is_empty() {
         return Ok(Outcome::NOTHING);
     }
-    // "Attach {name} to a Samurai." is about the Equipment the loop is on.
-    let about = if prompt.purpose == Purpose::AttachTo {
-        run.scene().objects(Objects::Each)
-    } else {
-        Bitboard::EMPTY
-    };
     let (game, resolution) = run.resolving();
     let chosen = resolution.described_by(described, |resolution| {
         if !about.is_empty() {

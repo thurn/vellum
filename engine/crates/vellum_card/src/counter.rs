@@ -59,10 +59,12 @@ impl CounterKind {
         use crate::Keywords;
         match self {
             CounterKind::Deathtouch => Keywords::DEATHTOUCH,
+            CounterKind::Decayed => Keywords::DECAYED,
             CounterKind::DoubleStrike => Keywords::DOUBLE_STRIKE,
             CounterKind::FirstStrike => Keywords::FIRST_STRIKE,
             CounterKind::Flying => Keywords::FLYING,
             CounterKind::Haste => Keywords::HASTE,
+            CounterKind::Hexproof => Keywords::HEXPROOF,
             CounterKind::Indestructible => Keywords::INDESTRUCTIBLE,
             CounterKind::Lifelink => Keywords::LIFELINK,
             CounterKind::Menace => Keywords::MENACE,
@@ -71,6 +73,18 @@ impl CounterKind {
             CounterKind::Vigilance => Keywords::VIGILANCE,
             _ => Keywords::NONE,
         }
+    }
+
+    /// Whether the keyword a counter of this kind grants is more than its bit in
+    /// [`CounterKind::keywords`]: decayed is also a triggered ability ([CR 702.147a]):
+    /// "“Decayed” means “This creature can’t block” and “When this creature attacks, sacrifice
+    /// it at end of combat.”" A card that puts such a counter on a permanent lists the ability,
+    /// [`crate::Ability::decayed`], in its face's [`crate::Face::grants`], and layer 6 grants
+    /// it from there.
+    ///
+    /// [CR 702.147a]: https://yawgatog.com/resources/magic-rules/#R702147a
+    pub const fn grants_ability(self) -> bool {
+        matches!(self, CounterKind::Decayed)
     }
 
     /// The kind the rules call `name`.

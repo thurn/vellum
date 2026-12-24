@@ -18,6 +18,7 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
 use crate::replacement::protection;
+use crate::stack::delayed_triggers::fire_on_prevention;
 use crate::state::{
     ChosenSource, CounterKind, ObjectRef, RuleKind, ShieldAt, ShieldLimit, State, Subject, Zone,
     ZoneKey,
@@ -278,7 +279,18 @@ fn replaced<L: Layout>(
         p.amount = match c.change {
             Change::PreventAll => L::Count::default(),
             Change::PreventNextTime | Change::PreventSome => {
-                p.amount - game.state.prevent_with(c.at, p.amount)
+                let shield = (game.state)
+                    .shields_for(subject(p.to), p.source, p.combat)
+                    .find(|shield| shield.at == c.at)
+                    .map(|shield| shield.source);
+                let prevented = game.state.prevent_with(c.at, p.amount);
+                if let (Some(card), Recipient::Player(player)) = (shield, p.to)
+                    && !game.state.delayed().is_empty()
+                {
+                    let (s, t) = (&mut *game.state, game.table);
+                    fire_on_prevention(s, t, (card, player), p.source, prevented)?;
+                }
+                p.amount - prevented
             }
             Change::Multiply(n) => {
                 vellum_kernel::Number::checked_mul(p.amount, n.into()).ok_or(Full::here())?
@@ -517,7 +529,8 @@ fn prevention_filter(effect: &'static Effect) -> Option<&'static Filter> {
         Effect::May { effect, .. }
         | Effect::Unless { effect, .. }
         | Effect::ForEachPlayer { effect, .. }
-        | Effect::ForEachObject { effect, .. } => prevention_filter(effect),
+        | Effect::ForEachObject { effect, .. }
+        | Effect::ForEachColor(effect) => prevention_filter(effect),
         Effect::Repeat { body, stop, .. } => {
             prevention_filter(body).or_else(|| stop.action().and_then(prevention_filter))
         }

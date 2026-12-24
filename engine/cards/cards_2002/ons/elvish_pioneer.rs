@@ -30,7 +30,7 @@ pub static CARD: CardDef = Printed::ElvishPioneer
             tapped: true,
             linked: false,
             attacking: None,
-            counters: None,
+            counters: &[],
             changed: &[],
             attacking_if: None,
         }),
