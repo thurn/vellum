@@ -85,6 +85,28 @@ fn an_adventure_layout_whose_inset_face_is_an_omen_is_an_omen_card() {
     }
 }
 
+/// A split card whose type line has the subtype Room is a Room, and any other is a split card.
+#[test]
+fn a_split_layout_with_the_subtype_room_is_a_room() {
+    for (line, shape) in [
+        ("Enchantment — Room", "Room"),
+        ("Instant", "Split { fuse: false }"),
+    ] {
+        let left = face("Test Hall", line, "");
+        let right = face("Test Attic", line, "");
+        let record: vellum_card_store::Record = serde_json::from_str(&format!(
+            r#"{{
+                "name":"Test Hall // Test Attic", "oracle_id":"o", "scryfall_id":"c",
+                "set":"s", "collector_number":"1", "layout":"split",
+                "faces":[{left},{right}]
+            }}"#
+        ))
+        .unwrap();
+        let written = format!("vellum_card::definition::Shape::{shape}");
+        assert_eq!(shape_source(&record), Some(written));
+    }
+}
+
 #[test]
 fn a_prototype_line_becomes_the_faces_casting_option() {
     let text = ",\"mana_cost\":\"{7}\",\"power\":\"4\",\"toughness\":\"3\",\"oracle_text\":\

@@ -8,7 +8,7 @@ use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger, Tar
 
 use super::entered::entered_amount;
 use super::subject::MatchSubject;
-use super::{attack, begins, blocked, cast_number, counters, damage, graveyard};
+use super::{attack, begins, blocked, cast_number, counters, damage, doors, graveyard};
 use crate::card::{Act, CastingKinds, Castings, Trigger, Words};
 use crate::filter::is_for;
 use crate::fixed::Full;
@@ -264,6 +264,12 @@ pub(super) fn fires<L: Layout>(
             subject
                 .matches(object, words)
                 .then(|| info(Some(object), you, L::Count::ZERO))
+        }
+        MatchedEvent::DoorUnlocked { object, player, .. } => {
+            (doors::unlocked(t, of, classified, e)
+                && whose(player)
+                && subject.matches(object, words))
+            .then(|| info(Some(object), player, L::Count::ZERO))
         }
         MatchedEvent::TurnedFaceUp { object } => {
             let ClassifiedTrigger::TurnedFaceUp = classified else {

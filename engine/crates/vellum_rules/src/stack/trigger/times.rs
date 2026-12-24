@@ -62,6 +62,7 @@ pub(super) fn times<L: Layout>(
         | MatchedEvent::Mutated { .. }
         | MatchedEvent::TurnedFaceUp { .. }
         | MatchedEvent::Transformed { .. }
+        | MatchedEvent::DoorUnlocked { .. }
         | MatchedEvent::ClassLevel { .. }
         | MatchedEvent::BecomesMonstrous { .. }
         | MatchedEvent::DesignationTaken { .. }
@@ -363,6 +364,7 @@ pub(super) fn batch<L: Layout>(
         | MatchedEvent::Mutated { .. }
         | MatchedEvent::TurnedFaceUp { .. }
         | MatchedEvent::Transformed { .. }
+        | MatchedEvent::DoorUnlocked { .. }
         | MatchedEvent::ClassLevel { .. }
         | MatchedEvent::BecomesMonstrous { .. }
         | MatchedEvent::DesignationTaken { .. }

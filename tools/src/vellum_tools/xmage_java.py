@@ -36,6 +36,7 @@ from .card_facts import (
     token_combat_facts,
 )
 from .xmage_classes import xmage_cards as xmage_cards
+from .xmage_rooms import room_card
 
 PACKAGE = "org.mage.test.vellum"
 BASE: Path = Path(__file__).parent / "VellumScenarioTest.java"
@@ -529,6 +530,8 @@ def battlefield_card(
     """The setup commands for one permanent and the counters it starts with."""
     lines: list[str] = []
     card = cast(str, permanent["card"])
+    if cards.shapes.get(card) == "Room":
+        return room_card(who, java_string(card), permanent, STEPS[start])
     if permanent.get("token") and (made := xmage_token(card, cards.faces)):
         if permanent["counters"] is not None or permanent.get("sick"):
             raise Unsupported("a token that starts with counters or summoning sick")

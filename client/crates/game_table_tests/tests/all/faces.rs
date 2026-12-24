@@ -207,6 +207,7 @@ fn an_ability_wears_the_picture_of_the_printing_its_source_object_shows() {
         }
     }
     let trigger = |source, controller| StackItem::Ability {
+        door: None,
         source: Some(source),
         ability: 1,
         granted: false,

@@ -578,6 +578,7 @@ pub(crate) fn choose_target<L: Layout>(
         | Opt::Number(_)
         | Opt::Plan(_)
         | Opt::TurnFaceUp(_)
+        | Opt::Unlock { .. }
         | Opt::Companion => target,
     })
 }

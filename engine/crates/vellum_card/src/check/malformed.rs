@@ -37,6 +37,11 @@ pub enum Malformed {
     ExpectedTwoFaces,
     /// A split card with fuse must define its combined spell after its printed halves.
     ExpectedFusedFace,
+    /// A definition of the shape [`crate::definition::Shape::Room`] without its four faces.
+    ExpectedDoors,
+    /// A [`crate::TriggerEvent::UnlocksDoor`] on a card that is no Room, or of another object
+    /// than the one that has the ability.
+    Doors,
     /// A face's generated use does not agree with its definition.
     FaceUse,
     /// [`Objects::Target`] or [`Players::Target`] of a target its ability does not have, or
@@ -461,6 +466,12 @@ impl Malformed {
             }
             Malformed::ExpectedFusedFace => {
                 "a split card with fuse takes three faces: its two halves, then `Face::fused(...)` for the combined spell"
+            }
+            Malformed::ExpectedDoors => {
+                "a Room has four faces: write its two halves in `room!(...)`, which adds those with both doors unlocked and with neither"
+            }
+            Malformed::Doors => {
+                "`Trigger::UNLOCKS_THIS_DOOR` is an ability of a half of a Room, about itself (`Subject::This`)"
             }
             Malformed::FaceUse => {
                 "the faces are out of order: list the card's generated printed faces front first, then any `Face::prototyped()`, `Face::bestowed()` or `Face::fused(...)` face"

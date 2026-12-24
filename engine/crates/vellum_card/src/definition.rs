@@ -3,8 +3,10 @@
 
 mod bestow;
 mod face;
+mod room;
 pub use bestow::BESTOW_ENCHANT;
 pub use face::{FACE_DOWN, FACE_DOWN_WARD, Face, FaceAbility, FaceUse, FlavorWord, ObjectAbility};
+pub use room::{Door, joined};
 
 /// How a card's printed characteristics are divided. Sagas, Classes, Cases and levelers
 /// have one face with abilities that depend on counters or designations. A prototype card is
@@ -27,6 +29,21 @@ pub enum Shape {
     Split {
         fuse: bool,
     },
+    /// A Room, a split permanent card whose halves share one type line ([CR 709.5]): "A shared
+    /// type line on such an object represents two static abilities that function on the
+    /// battlefield. These are “As long as this permanent doesn’t have the ‘left half unlocked’
+    /// designation, it doesn’t have the name, mana cost, or rules text of this object’s left
+    /// half”", and the same of the right half. The two halves are cast, and are combined in
+    /// every zone but the stack and the battlefield, as those of any split card.
+    ///
+    /// The definition has four faces, and which one a permanent has up says which of its
+    /// halves, its doors ([CR 709.5j]), are unlocked: [`FaceIx::FRONT`] the left one,
+    /// [`FaceIx::BACK`] the right one, [`FaceIx::FUSED`] both and [`FaceIx::LOCKED`] neither.
+    /// [`crate::room!`] makes the last two of the halves.
+    ///
+    /// [CR 709.5]: https://yawgatog.com/resources/magic-rules/#R7095
+    /// [CR 709.5j]: https://yawgatog.com/resources/magic-rules/#R7095j
+    Room,
     /// An adventurer card. Its resolving Adventure exiles it, and that permission lets its
     /// controller cast the normal face when they could normally cast a spell of its type
     /// ([CR 716.3d]).
@@ -89,6 +106,7 @@ impl Shape {
             Self::Transforming
             | Self::Modal
             | Self::Split { .. }
+            | Self::Room
             | Self::Adventure
             | Self::Omen
             | Self::Prepared
@@ -101,9 +119,24 @@ impl Shape {
         matches!(self, Self::Split { fuse: true })
     }
 
-    /// The number of sets of characteristics, including the fused spell if present.
+    /// Whether the card is a split card, with two castable halves on one face ([CR 709.2]):
+    /// "Although split cards have two castable halves, each split card is only one card."
+    ///
+    /// [CR 709.2]: https://yawgatog.com/resources/magic-rules/#R7092
+    #[inline]
+    pub const fn is_split(self) -> bool {
+        matches!(self, Self::Split { .. } | Self::Room)
+    }
+
+    /// The number of sets of characteristics: the printed ones, the fused spell if present, and
+    /// for a Room those with both doors unlocked and with neither.
     pub const fn characteristics_count(self) -> usize {
-        self.face_count() + self.has_fuse() as usize
+        let made = if matches!(self, Self::Room) {
+            2
+        } else {
+            self.has_fuse() as usize
+        };
+        self.face_count() + made
     }
 
     /// Whether the card itself is double-faced, with a different face printed on each side.
@@ -124,7 +157,7 @@ impl Shape {
     pub const fn can_cast_back(self) -> bool {
         matches!(
             self,
-            Self::Modal | Self::Split { .. } | Self::Adventure | Self::Omen
+            Self::Modal | Self::Split { .. } | Self::Room | Self::Adventure | Self::Omen
         )
     }
 
@@ -137,6 +170,7 @@ impl Shape {
             | Self::Transforming
             | Self::Modal
             | Self::Split { .. }
+            | Self::Room
             | Self::Adventure
             | Self::Omen
             | Self::Prepared
@@ -153,7 +187,8 @@ impl Shape {
 pub struct CardDef {
     pub name: &'static str,
     pub shape: Shape,
-    /// The printed faces, front first, followed by the combined spell for a card with fuse.
+    /// The printed faces, front first, followed by the combined spell for a card with fuse
+    /// and by the permanent with both doors unlocked and with neither for a Room.
     pub faces: &'static [Face],
     /// The tokens and emblems this card can create, so a game's table holds them.
     pub tokens: &'static [&'static CardDef],
@@ -209,7 +244,7 @@ impl CardDef {
     /// empty string.
     pub fn face_name(&self, face: FaceIx) -> &'static str {
         if face == FaceIx::FRONT
-            && (!matches!(self.shape, Shape::Split { .. } | Shape::Prepared)
+            && (!(self.shape.is_split() || matches!(self.shape, Shape::Prepared))
                 || self.front().name.is_empty())
         {
             self.name
@@ -239,8 +274,12 @@ impl FaceIx {
     pub const FRONT: FaceIx = FaceIx(0);
     /// The back face of a double-faced card.
     pub const BACK: FaceIx = FaceIx(1);
-    /// The combined characteristics of a split spell cast with fuse.
+    /// The combined characteristics of a split spell cast with fuse, and of a Room with both
+    /// doors unlocked ([`Shape::Room`]).
     pub const FUSED: FaceIx = FaceIx(2);
+    /// A Room with neither door unlocked, which has no name, mana cost or abilities
+    /// ([`Shape::Room`]).
+    pub const LOCKED: FaceIx = FaceIx(3);
     /// The prototyped characteristics of a prototype card, which has one printed face
     /// ([`Face::prototyped`]).
     pub const PROTOTYPE: FaceIx = FaceIx(1);

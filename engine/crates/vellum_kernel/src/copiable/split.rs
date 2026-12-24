@@ -4,7 +4,6 @@
 
 use std::hash::{Hash, Hasher};
 
-use vellum_card::definition::Shape;
 use vellum_card::{
     Ability, Colors, CopyChange, Face, FaceIx, Keywords, ManaCost, Supertypes, Types,
 };
@@ -37,15 +36,14 @@ impl<L: Layout> Copiable<L> {
     }
 
     /// The other half when both exist ([CR 709.4]): "In every zone except the stack,
-    /// the characteristics of a split card are those of its two halves combined."
+    /// the characteristics of a split card are those of its two halves combined." A Room on the
+    /// battlefield has those of its unlocked doors, which the face up gives (see CR 709.5).
     ///
     /// [CR 709.4]: https://yawgatog.com/resources/magic-rules/#R7094
     #[inline]
     pub(super) fn other_half(self, t: &GameTable) -> Option<&'static Face> {
-        (self.off_stack
-            && !self.face.is_face_down()
-            && matches!(self.shape(t), Shape::Split { .. }))
-        .then(|| t.def(self.card).face(FaceIx::BACK))
+        (self.off_stack && !self.face.is_face_down() && self.shape(t).is_split())
+            .then(|| t.def(self.card).face(FaceIx::BACK))
     }
 
     /// The abilities of the other half of a split card off the stack, which it has as well as
@@ -130,7 +128,8 @@ impl<L: Layout> Copiable<L> {
     #[must_use]
     pub fn names(self, t: &GameTable) -> [Option<&'static str>; 2] {
         // CR 709.4d: "The characteristics of a fused split spell on the stack are also
-        // those of its two halves combined".
+        // those of its two halves combined". A Room with both doors unlocked has both names too
+        // (see CR 709.5).
         if self.face == FaceIx::FUSED {
             let def = t.def(self.card);
             return [

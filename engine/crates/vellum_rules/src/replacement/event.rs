@@ -10,8 +10,8 @@
 
 pub use vellum_kernel::cause::{Cause, StackIx, Tag};
 pub use vellum_kernel::event::{
-    CounterAction, Event, EventKind, Impact, Listens, LossCause, MatchedEvent, Reason, Recipient,
-    ReplacementKind, Replaces, Sink, Tagged, Work,
+    CounterAction, DoorChange, Event, EventKind, Impact, Listens, LossCause, MatchedEvent, Reason,
+    Recipient, ReplacementKind, Replaces, Sink, Tagged, Work,
 };
 
 pub use crate::zones::tokens::TokenEntry;
@@ -506,7 +506,10 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         let from = s.object(slot).zone();
         // A token a replacement effect added to those of the batch (see CR 614.1a).
         let added = from == Zone::Nowhere && sink.added.contains(slot);
-        let entry = if added { entry.of_added() } else { entry };
+        let mut entry = if added { entry.of_added() } else { entry };
+        if to == Zone::Battlefield {
+            entry.face = crate::objects::room::entering(s, t, slot, entry.face);
+        }
         let mut proposal = replacement::Move {
             slot,
             from,
@@ -685,6 +688,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
         Some(putters) => {
             match_shared(s, t, moves.as_slice(), putters.as_slice(), reasons, place)?;
         }
+    }
+    if t.can(Capability::Rooms) && !arrived.is_empty() {
+        crate::objects::room::match_arrivals(s, t, arrived.as_slice())?;
     }
     if !arrived.is_empty() && crate::zones::counters::listened(t) {
         moved_triggers::entered_with_counters(s, t, moves.as_slice())?;

@@ -48,6 +48,16 @@ impl AbilityKey {
         }
     }
 
+    /// The number of the ability its face gives it, for an own ability
+    /// ([`AbilityKey::numbered`]).
+    pub(super) const fn own(self) -> Option<u8> {
+        if self.kind == 0 {
+            Some(self.index)
+        } else {
+            None
+        }
+    }
+
     /// The key of an ability of an object, as a decision to activate it names it.
     pub const fn of(ability: ObjectAbility) -> AbilityKey {
         let (kind, index) = match ability {

@@ -775,6 +775,7 @@ fn default_candidate_label(option: &Candidate, view: &PlayerView) -> String {
         Candidate::Block { slot } => format!("Block with {}", slot_name(*slot)),
         Candidate::Lethal { slot } => format!("Lethal to {}", slot_name(*slot)),
         Candidate::TurnFaceUp { slot } => format!("Turn {} face up", slot_name(*slot)),
+        Candidate::Unlock { slot, door } => format!("Unlock {door:?} of {}", slot_name(*slot)),
         Candidate::Mana { slot, color } => format!("Tap {} for {color:?}", slot_name(*slot)),
         Candidate::Pool { color } => format!("Spend {color:?}"),
         Candidate::Number { n } => n.to_string(),

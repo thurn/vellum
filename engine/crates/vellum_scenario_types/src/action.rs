@@ -28,6 +28,13 @@ pub enum Action {
     /// `player` turns the face-down permanent `card` face up at a priority decision, a
     /// special action (CR 116.2b). Its payment's questions follow as decisions.
     TurnFaceUp { player: Seat, card: &'static str },
+    /// `player` unlocks the locked half named `door` of the Room `card` at a priority decision, a
+    /// special action (CR 116.2m). Its payment's questions follow as decisions.
+    Unlock {
+        player: Seat,
+        card: &'static str,
+        door: &'static str,
+    },
     /// `player` pays {3} to put their revealed companion from outside the game into their
     /// hand at a priority decision, a special action (CR 116.2g). Its payment's questions
     /// follow as decisions.

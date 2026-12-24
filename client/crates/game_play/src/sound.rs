@@ -254,6 +254,7 @@ fn pair(act: &Act, found: &Found<'_>) -> [Option<Cue>; 2] {
             // A library is shuffled.
             Fact::Library { .. } | Fact::ShuffledLibrary { .. } => at(Edge::Start, Some("fan")),
             Fact::Forget { .. }
+            | Fact::Door { .. }
             | Fact::Item { .. }
             | Fact::SeenCards { .. }
             | Fact::Designations { .. } => [None, None],

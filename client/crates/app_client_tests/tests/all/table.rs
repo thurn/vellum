@@ -443,6 +443,7 @@ fn abilities_on_the_stack_are_drawn_as_cards_above_the_spell_beneath_them() {
     builder.card(ZoneName::Stack, Side::YOU, "Lightning Bolt");
     let mut update = builder.update();
     let ability = |controller| StackItem::Ability {
+        door: None,
         source: Some(angel),
         ability: 0,
         granted: false,

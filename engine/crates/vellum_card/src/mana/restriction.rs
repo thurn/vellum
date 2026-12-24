@@ -66,6 +66,9 @@ pub enum AlsoPays {
     /// The equip abilities of any permanent (see CR 702.6a), as Freya Crescent's "Spend this
     /// mana only to cast an Equipment spell or activate an equip ability." says.
     EquipAbilities,
+    /// The unlock costs of the doors of Rooms (see CR 116.2m), as Smoky Lounge's "Spend this mana
+    /// only to cast Room spells and unlock doors." says.
+    UnlockCosts,
 }
 
 impl AlsoPays {
@@ -74,17 +77,21 @@ impl AlsoPays {
     pub const fn ability_sources(self) -> Option<&'static Filter> {
         match self {
             AlsoPays::AbilitiesOf(filter) | AlsoPays::AbilitiesOfSources(filter) => Some(filter),
-            AlsoPays::Nothing | AlsoPays::Everything | AlsoPays::EquipAbilities => None,
+            AlsoPays::Nothing
+            | AlsoPays::Everything
+            | AlsoPays::EquipAbilities
+            | AlsoPays::UnlockCosts => None,
         }
     }
 
-    /// Whether the mana pays for some activated abilities, which the game says of each
-    /// activation.
+    /// Whether the mana pays for some activated abilities or for unlocking a door, which the
+    /// game says of each such payment.
     pub const fn pays_abilities(self) -> bool {
         match self {
             AlsoPays::AbilitiesOf(_)
             | AlsoPays::AbilitiesOfSources(_)
-            | AlsoPays::EquipAbilities => true,
+            | AlsoPays::EquipAbilities
+            | AlsoPays::UnlockCosts => true,
             AlsoPays::Nothing | AlsoPays::Everything => false,
         }
     }

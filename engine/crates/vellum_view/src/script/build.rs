@@ -443,6 +443,11 @@ impl<'a> Builder<'a> {
             } => self.cast(i, *slot, *controller, item, cause),
             GameEvent::Ability { item, .. } => self.announce(item, said),
             &GameEvent::ClassLevel { slot, level } => self.level_class(slot, level, cause),
+            &GameEvent::DoorChanged {
+                slot,
+                door,
+                unlocked,
+            } => self.change_door(slot, door, unlocked, cause),
             GameEvent::Attack { attackers, .. } => self.attack(attackers, cause),
             &GameEvent::Block {
                 blocker, attacker, ..

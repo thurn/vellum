@@ -13,7 +13,7 @@ pub use vellum_card::{
     Abilities, Ability, AbilityIx, AbilityKind, Act, Amount, BasicLandTypes, Behavior, CardDef,
     CastTerms, CastingIx, CastingKind, CastingKinds, CastingOption, Castings, Choose, Chosen,
     ChosenKind, Colors, Comparison, Condition, Cost, CostAction, CostPart, Custom, Designation,
-    Drawers, Duration, Effect, ExceptIx, FACE_DOWN, FACE_DOWN_COPY, FACE_DOWN_WARD, Face,
+    Door, Drawers, Duration, Effect, ExceptIx, FACE_DOWN, FACE_DOWN_COPY, FACE_DOWN_WARD, Face,
     FaceAbility, FaceIx, Filter, FilterIx, Finish, Found, Governed, GrantIx, Hybrid,
     INTRINSIC_MANA, KeywordEffect, Keywords, Layer, LayerSpec, Limit, ManaColor, ManaCost, ManaSet,
     Measure, Modal, Mode, ModeIx, ModePicks, Modification, Node, ObjectAbility, Objects,

@@ -660,11 +660,7 @@ impl<L: Layout> State<L> {
         let object = self.object(slot);
         match object.face {
             face if face.is_face_down() => def.name,
-            _ if object.zone != Zone::Stack
-                && matches!(def.shape, vellum_card::definition::Shape::Split { .. }) =>
-            {
-                def.name
-            }
+            _ if object.zone != Zone::Stack && def.shape.is_split() => def.name,
             face => def.face_name(face),
         }
     }

@@ -123,6 +123,15 @@ impl Player {
         }
     }
 
+    /// Unlocks the locked half named `door` of the Room `card` ([`Action::Unlock`]).
+    pub const fn unlocks(self, card: &'static str, door: &'static str) -> Action {
+        Action::Unlock {
+            player: self.0,
+            card,
+            door,
+        }
+    }
+
     /// Pays {3} to put their revealed companion into their hand ([`Action::Companion`]).
     pub const fn takes_companion(self) -> Action {
         Action::Companion { player: self.0 }

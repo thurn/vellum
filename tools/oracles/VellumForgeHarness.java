@@ -330,6 +330,11 @@ public final class VellumForgeHarness {
     static final class Setup extends GameState {
         void apply(Game game) {
             applyGameOnThread(game);
+            // GameState gives a Room the doors its line names, and leaves one with neither as it
+            // is in every other zone, with both halves (CR 709.4).
+            for (Card card : game.getCardsIn(ZoneType.Battlefield)) {
+                card.updateRooms();
+            }
         }
     }
 
@@ -2257,11 +2262,13 @@ public final class VellumForgeHarness {
 
         // ---- Asserts ----
 
-        /** Whether `card` goes by `name` in a scenario: its own name, or for a face-down card, which has none (CR 708.2a), or one whose name an effect set (CR 612.8), its card's. */
+        /** Whether `card` goes by `name` in a scenario: its own name, or for a face-down card, which has none (CR 708.2a), or one whose name an effect set (CR 612.8), its card's. A Room goes by both names of its card, whichever doors are unlocked (CR 709.5). */
         static boolean named(Card card, String name) {
             return card.getName().equals(name)
                     || (card.hasNameOverwrite() && card.getCurrentState().getName().equals(name))
                     || (card.isFaceDown() && card.getState(CardStateName.Original).getName().equals(name))
+                    || (card.isRoom() && name.equals(card.getState(CardStateName.LeftSplit).getName()
+                        + " // " + card.getState(CardStateName.RightSplit).getName()))
                     || (card.isSplitCard() && card.getCurrentStateName() == CardStateName.Original
                         && card.getState(CardStateName.LeftSplit).getName().equals(name));
         }

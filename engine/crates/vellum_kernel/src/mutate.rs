@@ -9,6 +9,7 @@
 //!
 //! Implements: none. The mutators update object records for actions selected by the rules.
 
+mod doors;
 mod merge;
 
 use vellum_card::definition::Shape;
@@ -287,6 +288,10 @@ impl<L: Layout> State<L> {
         let o = self.object_mut(slot);
         o.face = if o.flags.has(Flag::Flipped) && t.def(o.card).shape == Shape::Flip {
             FaceIx::BACK
+        } else if t.def(o.card).shape == Shape::Room {
+            // Neither half was cast as a spell, so it has neither unlocked designation (see
+            // CR 709.5d).
+            FaceIx::LOCKED
         } else {
             FaceIx::FRONT
         };

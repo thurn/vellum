@@ -1659,12 +1659,62 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     }
 
     /**
+     * Unlocks doors of one Room named `name` that `owner` controls and that has both locked, at
+     * the first priority of `active` in `step`, without the events of unlocking one: the
+     * scenario starts with them unlocked, so no ability triggers.
+     */
+    protected void doorsAtStart(
+            TestPlayer active, TestPlayer owner, PhaseStep step, String name, boolean left, boolean right) {
+        runCode("unlock doors of " + name + " at the start", 1, step, active, (info, who, game) -> {
+            Permanent room = controlled(owner, name).stream()
+                    .filter(p -> !p.isLeftDoorUnlocked() && !p.isRightDoorUnlocked())
+                    .findFirst()
+                    .orElse(null);
+            Assert.assertNotNull(owner.getName() + " controls no locked " + name, room);
+            setDoor(room, "leftHalfUnlocked", left);
+            setDoor(room, "rightHalfUnlocked", right);
+            for (Ability ability : room.getAbilities(game)) {
+                if (ability instanceof mage.abilities.common.RoomAbility) {
+                    ((mage.abilities.common.RoomAbility) ability).restoreUnlockedStats(
+                            game, (mage.game.permanent.PermanentImpl) room);
+                    break;
+                }
+            }
+            game.applyEffects();
+        });
+    }
+
+    private static void setDoor(Permanent room, String door, boolean unlocked) {
+        try {
+            java.lang.reflect.Field field = mage.game.permanent.PermanentImpl.class.getDeclaredField(door);
+            field.setAccessible(true);
+            field.setBoolean(room, unlocked);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    /**
+     * The card `permanent` is a Room of, whose name a scenario calls it by whichever doors are
+     * unlocked (CR 709.5): of what it copies, if it is a copy.
+     */
+    private static mage.cards.RoomCard roomCard(Permanent permanent) {
+        MageObject copied = permanent.isCopy() ? permanent.getCopyFrom() : null;
+        Card card = copied instanceof Card ? ((Card) copied).getMainCard() : currentGame.getCard(permanent.getId());
+        return card instanceof mage.cards.RoomCard ? (mage.cards.RoomCard) card : null;
+    }
+
+    /**
      * Whether `permanent` goes by `name` in a scenario: its own name, or for a face-down
      * permanent, which has none (CR 708.2a), or one whose name an effect set (CR 612.8), its
      * card's.
      */
     private static boolean named(Permanent permanent, String name) {
         if (permanent.getName().equals(name)) {
+            return true;
+        }
+        mage.cards.RoomCard room = name.contains(" // ") ? roomCard(permanent) : null;
+        if (room != null && room.getName().equals(name) && !permanent.isFaceDown(currentGame)) {
             return true;
         }
         Card card = currentGame.getCard(permanent.getId());
@@ -1718,7 +1768,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
     /** XMage's own count reads only the name a permanent has now. */
     @Override
     public void assertPermanentCount(Player player, String cardName, int count) throws AssertionError {
-        if (NAMES_SET.isEmpty()) {
+        if (NAMES_SET.isEmpty() && !cardName.contains(" // ")) {
             super.assertPermanentCount(player, cardName, count);
         } else {
             Assert.assertEquals("(Battlefield) " + player.getName() + " controls " + cardName, count,

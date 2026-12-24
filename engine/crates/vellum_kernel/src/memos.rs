@@ -39,6 +39,7 @@ use crate::table::GameTable;
 mod combat;
 mod control;
 mod designation;
+mod doors;
 mod face_down;
 mod graveyard_cast;
 mod holds;
@@ -50,6 +51,7 @@ mod paired;
 mod piles;
 mod preparation;
 mod spell;
+mod variant;
 
 pub use chosen::chosen_color;
 pub use graveyard_cast::AbilityKey;

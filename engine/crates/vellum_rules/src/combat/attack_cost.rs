@@ -456,12 +456,20 @@ fn begin_payment<L: Layout>(
     if s.profile().payment != Payment::Manual {
         let greedy = s.profile().payment == Payment::Greedy;
         let mut as_paid = owed;
-        let plans = face_down::plans(s, t, sink, player, &mut as_paid, greedy)?;
+        let plans = face_down::plans(
+            s,
+            t,
+            sink,
+            player,
+            &mut as_paid,
+            greedy,
+            mana::Paying::NOTHING,
+        )?;
         debug_assert!(!plans.is_empty(), "an attack offered is paid for");
         if let Some(plan) = plans.only()
             && !crate::turn::stops::asks_payment(s, player)
         {
-            face_down::pay_plan(s, t, sink, player, as_paid, plan)?;
+            face_down::pay_plan(s, t, sink, player, as_paid, plan, mana::Paying::NOTHING)?;
             return Ok(true);
         }
     }
@@ -479,7 +487,14 @@ pub(crate) fn decision<L: Layout>(
     sink: &mut Sink<L>,
     remaining: ManaCost<L::Mana>,
 ) -> Result<Decision<L>, Full> {
-    face_down::special_action_payment(s, t, sink, s.turn().active(), remaining)
+    face_down::special_action_payment(
+        s,
+        t,
+        sink,
+        s.turn().active(),
+        remaining,
+        mana::Paying::NOTHING,
+    )
 }
 
 /// Applies an answer to the question of paying the cost to attack, then finishes the
@@ -494,7 +509,8 @@ pub(crate) fn pay<L: Layout>(
     option: Opt<L>,
 ) -> Result<(), Full> {
     let player = s.turn().active();
-    let remaining = face_down::pay_mana(s, t, sink, player, remaining, option)?;
+    let remaining =
+        face_down::pay_mana(s, t, sink, player, remaining, option, mana::Paying::NOTHING)?;
     if remaining.is_zero() {
         s.settle_question();
         sink.together();

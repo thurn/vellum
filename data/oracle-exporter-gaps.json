@@ -2393,5 +2393,11 @@
     "card": "Kaito, Bane of Nightmares",
     "scenario": "ninjutsu is paid with the mana of the attacker it returns",
     "gap": "XMage pays the {2} of Pili-Pala's mana ability from the pool in its own order and spends the blue mana that ninjutsu needs. The exporter has no way to say which mana pays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Grand Entryway // Elegant Rotunda",
+    "scenario": "a Room is unlocked by its controller, who does not own it",
+    "gap": "XMage's test player picks a target by its name, and a Room with both doors locked has none (CR 709.5), so it never finds the Room that Avarice Totem's ability targets."
   }
 ]

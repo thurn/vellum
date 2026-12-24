@@ -323,6 +323,7 @@ fn action_card(action: &Action) -> Option<&'static str> {
         | Action::Cast { card, .. }
         | Action::Activate { card, .. }
         | Action::TurnFaceUp { card, .. }
+        | Action::Unlock { card, .. }
         | Action::Assert {
             assertion:
                 Assertion::CastAvailable { card, .. } | Assertion::ActivationAvailable { card, .. },
@@ -354,6 +355,8 @@ pub fn card_facts(def: &'static CardDef) -> CardFacts {
         fuse: matches!(def.shape, CardShape::Split { fuse: true }),
         faces: def
             .face_ixs()
+            // A Room with both doors unlocked, or with neither, has only what its halves say.
+            .filter(|&ix| !def.face(ix).is_doors())
             .map(|ix| {
                 face_facts(
                     def.face_name(ix),

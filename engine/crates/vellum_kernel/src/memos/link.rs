@@ -274,6 +274,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::TurnsUpWhenUsed
             | Memo::Holds(_)
             | Memo::TributePaid
+            | Memo::Doors(_)
             | Memo::Damaged
             | Memo::Resolutions(..)
             | Memo::AbilityUsedThisTurn(_)

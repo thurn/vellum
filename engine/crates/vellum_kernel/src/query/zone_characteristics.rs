@@ -26,7 +26,6 @@
 //! [CR 604.2]: https://yawgatog.com/resources/magic-rules/#R6042
 //! [CR 613.1]: https://yawgatog.com/resources/magic-rules/#R6131
 
-use vellum_card::definition::Shape;
 use vellum_card::{
     Colors, Condition, FaceIx, Filter, FlashbackCost, Layer, LayerSpec, Modification, Objects,
     Players, Subtype, Supertypes, Types, Words, Zone,
@@ -275,7 +274,7 @@ impl<L: Layout> State<L> {
                 .contains(t.subtypes(), subtype);
         }
         let o = self.object(slot);
-        if matches!(t.def(o.card).shape, Shape::Split { .. }) && o.zone() != Zone::Stack {
+        if t.def(o.card).shape.is_split() && o.zone() != Zone::Stack && !o.on_battlefield() {
             return what.subtypes(t).contains(t.subtypes(), subtype);
         }
         what.face(t)

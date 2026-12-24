@@ -5,7 +5,7 @@
 //! candidate that does the same ([`Chosen::find`]); the index it had is kept as a hint, which
 //! only breaks ties between candidates that do the same and shows drift.
 
-pub use vellum_protocol::protocol::CastingName;
+pub use vellum_protocol::protocol::{CastingName, DoorSide};
 
 use serde::{Deserialize, Serialize};
 use vellum_engine::card::{AbilityKind, ChosenKind, FaceAbility, ManaColor, Purpose};
@@ -539,6 +539,11 @@ pub enum Act {
     TurnFaceUp {
         card: Obj,
     },
+    /// Unlock a door of a Room.
+    Unlock {
+        card: Obj,
+        door: DoorSide,
+    },
     /// Put the revealed companion into its owner's hand.
     Companion,
 }
@@ -568,7 +573,8 @@ impl Act {
             | Act::Mana { source: card, .. }
             | Act::ConvokeHybrid { creature: card, .. }
             | Act::Object { object: card }
-            | Act::TurnFaceUp { card } => Some(card),
+            | Act::TurnFaceUp { card }
+            | Act::Unlock { card, .. } => Some(card),
             Act::Trigger { source: card, .. }
             | Act::Defender { planeswalker: card }
             | Act::Ability { source: card, .. } => card.as_ref(),
@@ -589,7 +595,8 @@ impl Act {
             | Act::Mana { source: card, .. }
             | Act::ConvokeHybrid { creature: card, .. }
             | Act::Object { object: card }
-            | Act::TurnFaceUp { card } => Some(card),
+            | Act::TurnFaceUp { card }
+            | Act::Unlock { card, .. } => Some(card),
             Act::Trigger { source: card, .. }
             | Act::Defender { planeswalker: card }
             | Act::Ability { source: card, .. } => card.as_mut(),
@@ -739,6 +746,10 @@ impl Act {
             }
             Opt::Object(slot) => Act::Object { object: obj(slot) },
             Opt::TurnFaceUp(slot) => Act::TurnFaceUp { card: obj(slot) },
+            Opt::Unlock { slot, door } => Act::Unlock {
+                card: obj(slot),
+                door: door.into(),
+            },
             Opt::Companion => Act::Companion,
         }
     }

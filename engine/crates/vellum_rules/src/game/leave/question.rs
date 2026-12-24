@@ -57,7 +57,9 @@ impl<L: Layout> Before<L> {
         }
         let asked = match *s.pending() {
             Pending::Casting(c) => Some(c.player),
-            Pending::CompanionPayment { player, .. } => Some(player),
+            Pending::CompanionPayment { player, .. } | Pending::UnlockingDoor { player, .. } => {
+                Some(player)
+            }
             Pending::ManaType(choice) => Some(choice.player),
             Pending::TurningFaceUp { slot, .. }
             | Pending::ManaColor { slot, .. }
@@ -239,7 +241,7 @@ pub(super) fn settle<L: Layout>(
             sink,
             before.kept && !asked_left && mana::keeps_own_ability(s, t, slot, ability),
         ),
-        Pending::TurningFaceUp { slot, .. } => {
+        Pending::TurningFaceUp { slot, .. } | Pending::UnlockingDoor { slot, .. } => {
             let stays = s.object(slot).zone() == Zone::Battlefield;
             close_unless(s, t, sink, before.kept && !asked_left && stays)
         }

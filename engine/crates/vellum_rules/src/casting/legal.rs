@@ -740,6 +740,7 @@ pub fn phyrexian_least_life<L: Layout>(
         | Opt::Ability(_)
         | Opt::Object(_)
         | Opt::TurnFaceUp(_)
+        | Opt::Unlock { .. }
         | Opt::Companion
         | Opt::ConvokeHybrid { .. }
         | Opt::FreeMulligan => 0,

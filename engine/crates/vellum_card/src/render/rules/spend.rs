@@ -71,6 +71,11 @@ impl Ctx {
                 "Spend this mana only to cast {spell} or activate an equip ability{rider}."
             );
         }
+        if restriction.also == AlsoPays::UnlockCosts {
+            // "Spend this mana only to cast Room spells and unlock doors."
+            let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
+            return format!("Spend this mana only to cast {spells} and unlock doors{rider}.");
+        }
         // "Spend this mana only to cast a spell from anywhere other than your hand."
         if restriction.from == ZoneSet::OUTSIDE_HAND {
             return format!(

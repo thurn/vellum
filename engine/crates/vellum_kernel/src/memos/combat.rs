@@ -121,6 +121,7 @@ impl<L: Layout> State<L> {
                 | Memo::TurnsUpWhenUsed
                 | Memo::Holds(_)
                 | Memo::TributePaid
+                | Memo::Doors(_)
                 | Memo::Cast
                 | Memo::ClassLevel(_)
                 | Memo::Solved

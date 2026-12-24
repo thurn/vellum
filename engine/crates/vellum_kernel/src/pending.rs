@@ -357,6 +357,15 @@ pub enum Pending<L: Layout = Small> {
     /// The controller of `battle`, which has no player who can protect it designated, chooses
     /// its new protector among several (see CR 704.5x and 704.5y).
     ChooseProtector { battle: L::Slot },
+    /// `player` pays the unlock cost of the locked door `door` of the Room in `slot`, a special
+    /// action (see CR 116.2m): `remaining` is the mana still to pay, by a payment plan or under
+    /// manual payment one source at a time.
+    UnlockingDoor {
+        player: Seat,
+        slot: L::Slot,
+        door: vellum_card::Door,
+        remaining: ManaCost,
+    },
 }
 
 impl Copy for Pending<Small> {}
@@ -389,6 +398,7 @@ impl<L: Layout> Pending<L> {
             | Pending::ManaPrice { .. }
             | Pending::Companion { .. }
             | Pending::CompanionPayment { .. }
+            | Pending::UnlockingDoor { .. }
             | Pending::PayingToAttack { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }

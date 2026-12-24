@@ -4,11 +4,11 @@ use serde::{Deserialize, Serialize};
 use vellum_messages::Msg;
 
 use super::{Arrow, Mark, Span, Subject, Verb};
-use crate::protocol::ObjectId;
 use crate::protocol::{
     CardHandling, Counter, CounterAction, LossReason, Mana, ManaPool, NamedCounter, ObjectView,
     PlayerDesignation, Side, StackItem, Step as TurnStep, Why, ZoneName, ZoneRef,
 };
+use crate::protocol::{DoorSide, ObjectId};
 
 /// A verb with what it is applied to. An `object` is always the object's whole record once
 /// the step is done, and replaces the one the table held.
@@ -167,7 +167,7 @@ impl Act {
                     | Tally::Damage { object },
             }
             | Act::Set {
-                fact: Fact::Object { object },
+                fact: Fact::Object { object } | Fact::Door { object, .. },
             } => Some(object),
             Act::Vanish { object, .. }
             | Act::Strike { object, .. }
@@ -191,7 +191,7 @@ impl Act {
                     | Tally::Damage { object },
             }
             | Act::Set {
-                fact: Fact::Object { object },
+                fact: Fact::Object { object } | Fact::Door { object, .. },
             } => Some(object),
             Act::Vanish { object, .. }
             | Act::Strike { object, .. }
@@ -308,6 +308,12 @@ pub enum Fact {
     /// An object's record, where no verb shows the change: summoning sickness or marked
     /// damage wearing off, a characteristic an effect changed.
     Object { object: ObjectView },
+    /// The door `door` of the Room `object` is unlocked now, or locked. The record says both.
+    Door {
+        object: ObjectView,
+        door: DoorSide,
+        unlocked: bool,
+    },
     /// A library's order, bottom first, after a shuffle. Its cards' records change by steps
     /// of their own. In a shared-deck game `player` is whoever shuffled, and the order is the
     /// shared library's.

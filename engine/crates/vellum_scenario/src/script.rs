@@ -49,6 +49,11 @@ pub fn script<L: Layout>(
             player,
             card: card(slot),
         },
+        Opt::Unlock { slot, door } => Action::Unlock {
+            player,
+            card: card(slot),
+            door: s.copiable(slot).turned(t, door.face()).name(t),
+        },
         Opt::Companion => Action::Companion { player },
         _ => return None,
     })
@@ -199,6 +204,7 @@ pub(crate) fn value_name<L: Layout>(
 
 /// `action` as a card file's scenarios write it, or as a comment where no builder spells it
 /// (several casting options at once, an assertion).
+#[allow(clippy::too_many_lines, reason = "one arm for each action")]
 pub fn source(action: &Action) -> String {
     let seat = |p: Seat| format!("P{}", p.get());
     match *action {
@@ -251,6 +257,10 @@ pub fn source(action: &Action) -> String {
                 seat(player)
             )
         }
+        Action::Unlock { player, card, door } => format!(
+            "Action::Unlock {{ player: {}, card: {card:?}, door: {door:?} }}",
+            seat(player)
+        ),
         Action::Companion { player } => {
             format!("Action::Companion {{ player: {} }}", seat(player))
         }

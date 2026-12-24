@@ -9,7 +9,6 @@ mod warp;
 use core::cell::Cell;
 
 pub use vellum_card::Filter;
-use vellum_card::definition::Shape;
 use vellum_card::{
     Ability, Behavior, CardDef, ChosenKind, Colors, Comparison, Effect, Face, FaceIx, Keywords,
     Players, Stat, StatValue, Words,
@@ -320,7 +319,7 @@ pub(super) fn stat_value(value: StatValue, x: u32, own_power: impl FnOnce() -> i
 /// [CR 709.4]: https://yawgatog.com/resources/magic-rules/#R7094
 /// [CR 712.6a]: https://yawgatog.com/resources/magic-rules/#R7126a
 pub fn matches_outside(filter: &Filter, card: &CardDef, owner: Seat, words: &Words, x: u8) -> bool {
-    let back = matches!(card.shape, Shape::Split { .. }).then(|| card.face(FaceIx::BACK));
+    let back = card.shape.is_split().then(|| card.face(FaceIx::BACK));
     matches_printed(filter, card.front(), back, owner, words, u32::from(x), 0)
 }
 

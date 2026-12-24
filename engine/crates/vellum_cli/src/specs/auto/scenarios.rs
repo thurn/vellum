@@ -21,6 +21,7 @@ pub(super) fn decides(action: &Action) -> bool {
             | Action::Cast { .. }
             | Action::Activate { .. }
             | Action::TurnFaceUp { .. }
+            | Action::Unlock { .. }
             | Action::Companion { .. }
             | Action::Answer { .. }
     )
@@ -413,6 +414,7 @@ pub(in crate::specs) fn label_of(def: &'static CardDef, action: &Action) -> Opti
         }
         Action::PlayLand { card, .. } if card == def.name => Some("Play".to_owned()),
         Action::TurnFaceUp { card, .. } if card == def.name => Some("Turn up".to_owned()),
+        Action::Unlock { card, .. } if card == def.name => Some("Unlock".to_owned()),
         Action::Activate {
             card,
             ability: ObjectAbility::Own(k),

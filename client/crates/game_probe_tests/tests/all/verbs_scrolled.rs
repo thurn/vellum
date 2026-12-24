@@ -72,6 +72,7 @@ fn scripted(
 /// A triggered ability of the viewer's with no source on the table.
 fn trigger() -> StackItem {
     StackItem::Ability {
+        door: None,
         source: None,
         ability: 0,
         granted: false,

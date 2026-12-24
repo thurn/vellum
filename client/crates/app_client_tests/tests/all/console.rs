@@ -272,6 +272,7 @@ fn completion_test_page() -> Page {
         count: 1,
     });
     update.view.stack.push(StackItem::Ability {
+        door: None,
         source: Some(ObjectId(100)),
         ability: 0,
         granted: false,

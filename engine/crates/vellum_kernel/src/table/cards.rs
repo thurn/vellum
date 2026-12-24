@@ -2,7 +2,6 @@
 //!
 //! Implements: none. Indexes supported card definitions by name.
 
-use vellum_card::definition::Shape;
 use vellum_card::{CardDef, FaceIx};
 
 /// Every card the program knows, built once and shared by every thread as a `&'static`: the
@@ -146,7 +145,7 @@ impl CardTable {
                     map.entry(card.name).or_insert(card);
                 }
                 for &card in cards.iter().chain(from_store) {
-                    if matches!(card.shape, Shape::Split { .. }) {
+                    if card.shape.is_split() {
                         for face in [FaceIx::FRONT, FaceIx::BACK] {
                             map.entry(card.face_name(face)).or_insert(card);
                         }

@@ -52,6 +52,9 @@ pub(super) struct Offered {
     label: Msg,
     casting: Option<Vec<CastingCost>>,
     land: bool,
+    /// It unlocks a door of a Room, which a click asks about even where it is the one way to use
+    /// the Room: the mana is not spent by a stray click.
+    pub(super) unlocks: bool,
 }
 
 impl From<&CandidateView> for Offered {
@@ -59,6 +62,7 @@ impl From<&CandidateView> for Offered {
         Self {
             label: candidate.label.clone(),
             land: matches!(candidate.option, Candidate::PlayLand { .. }),
+            unlocks: matches!(candidate.option, Candidate::Unlock { .. }),
             casting: match &candidate.option {
                 Candidate::Cast { casting_costs, .. } => Some(casting_costs.clone()),
                 _ => None,

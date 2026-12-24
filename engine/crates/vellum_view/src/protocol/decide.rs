@@ -19,8 +19,8 @@ use vellum_messages::Msg;
 use super::asker::{any_number_what, decision_does};
 use super::{
     Candidate, CandidateView, CastingName, DecisionId, DecisionView, Kind, PassTo, RefusalView,
-    Refused, StackItem, StopsSetting, candidate, card_label, catalog_label, name, shown, side,
-    stack_item,
+    Refused, StackItem, StopsSetting, candidate, card_label, catalog_label, door_label, name,
+    shown, side, stack_item,
 };
 use super::{ObjectId, optional};
 use crate::prompt::wording::Does;
@@ -53,6 +53,8 @@ fn decision_candidates<L: Layout>(
                     let mut view = candidate(t, obs, o);
                     if let Some(label) = catalog_label(t, obs, d, o) {
                         view.label = Msg::literal(label);
+                    } else if let Some(label) = door_label(t, obs, d, o) {
+                        view.label = label;
                     }
                     view
                 })

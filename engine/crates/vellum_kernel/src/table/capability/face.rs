@@ -35,11 +35,11 @@ impl Capability {
         {
             capabilities |= Self::AttachmentStateChecks.bit();
         }
-        if defs
-            .iter()
-            .any(|def| matches!(def.shape, Shape::Split { .. }))
-        {
+        if defs.iter().any(|def| def.shape.is_split()) {
             capabilities |= Self::Split.bit() | Self::OtherZoneCharacteristics.bit();
+        }
+        if defs.iter().any(|def| def.shape == Shape::Room) {
+            capabilities |= Self::Rooms.bit();
         }
         if capabilities.intersects(Self::Split.bit() | Self::Merges.bit()) {
             capabilities |= Self::OtherFaceAbilities.bit();

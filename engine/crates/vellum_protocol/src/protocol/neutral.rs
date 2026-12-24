@@ -116,6 +116,7 @@ impl ObjectView {
             printing: None,
             other_face: None,
             transformed: false,
+            doors: None,
             facing: Facing::Up,
             token: false,
             count: 1,

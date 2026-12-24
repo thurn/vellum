@@ -266,12 +266,12 @@ impl Scene<'_> {
             .and_then(|playing| record(playing.update.as_deref(), slot));
         let Some(object) = self
             .current_object(slot)
-            .filter(|object| object.name.is_some())
+            .filter(|object| object.printed_name().is_some())
             .or(leads_to)
         else {
             return kit_base::data::effect::SubjectColors::NONE;
         };
-        let name = object.name.as_deref().unwrap_or("");
+        let name = object.printed_name().unwrap_or("");
         let (listed, _) = self.show.faces.listed_board_of(object, name);
         let Some(face) = listed else {
             return kit_base::data::effect::SubjectColors::NONE;

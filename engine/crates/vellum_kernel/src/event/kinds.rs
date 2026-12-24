@@ -189,6 +189,8 @@ vellum_card::bit_kinds! {
         /// `TriggerEvent::PutIntoExile`): matched, as "leaves the battlefield" is, before the
         /// cards of the event move (see CR 603.10a), and all of them together.
         PutIntoExile = 43,
+        /// A door of a Room becoming unlocked ([`crate::event::Event::DoorChanged`]).
+        DoorUnlocked = 44,
     }
     /// The kind's bit in a [`Listens`] mask.
     const fn bit(self) -> u64;

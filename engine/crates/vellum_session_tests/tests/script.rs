@@ -61,6 +61,7 @@ fn spell(slot: u16, targets: Vec<TargetRef>) -> StackItem {
 
 fn trigger(source: Option<u16>, name: &str, targets: Vec<TargetRef>) -> StackItem {
     StackItem::Ability {
+        door: None,
         source: source.map(ObjectId),
         ability: 0,
         granted: false,

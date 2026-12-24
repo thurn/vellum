@@ -131,6 +131,7 @@ pub(crate) fn declare<L: Layout>(
         | Opt::Ability(_)
         | Opt::Object(_)
         | Opt::TurnFaceUp(_)
+        | Opt::Unlock { .. }
         | Opt::Companion => {
             unreachable!("KeepOrMulligan offers only Keep, Mulligan or FreeMulligan")
         }

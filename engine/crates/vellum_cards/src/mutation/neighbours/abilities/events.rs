@@ -46,8 +46,12 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::Enters | Event::Dies | Event::LeavesWithoutDying => Event::Leaves,
         // Sacrificing the source instead of exploiting a creature.
         Event::Exploits => Event::Sacrifices,
-        // Without "untapped", a permanent that enters tapped triggers it too.
-        Event::EntersUntapped | Event::EntersFrom(_) => Event::Enters,
+        // Without "untapped", a permanent that enters tapped triggers it too. A Room that enters
+        // unlocks no door of its own unless it was cast.
+        Event::EntersUntapped
+        | Event::EntersFrom(_)
+        | Event::UnlocksDoor
+        | Event::FullyUnlocksRoom => Event::Enters,
         // Entering too, or only transforming.
         Event::EntersOrTransformsInto => Event::Transforms,
         Event::Transforms => Event::EntersOrTransformsInto,

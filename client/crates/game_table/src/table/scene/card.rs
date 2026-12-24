@@ -78,7 +78,7 @@ impl Table {
         (back, dress, waiting): (u16, &Dress<'_>, bool),
         builder: &mut FrameBuilder,
     ) {
-        let name = shown.name.as_deref().unwrap_or("");
+        let name = shown.printed_name().unwrap_or("");
         let resting = self.objects.cards.get(slot).copied().flatten();
         let earlier = resting.map(|r| &shown_view.objects[r.view_index as usize]);
         let face_record = kept_face(shown, earlier).unwrap_or(shown);

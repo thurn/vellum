@@ -15,7 +15,7 @@ use crate::layout::{Layout, Number, Queue, Small, UnsignedNumber};
 use crate::observation::Observation;
 use crate::reference::Permanent;
 use crate::state::{StackEntry, State};
-use vellum_card::{Castings, FaceIx, FilterIx, ManaColor, ObjectAbility, Prompt, Subtype};
+use vellum_card::{Castings, Door, FaceIx, FilterIx, ManaColor, ObjectAbility, Prompt, Subtype};
 
 // The kinds are vocabulary: a scenario names the kind of question it answers, and a card's
 // scenarios compile against `vellum_card` alone.
@@ -440,7 +440,7 @@ impl CatalogPage {
 /// is four, paid in each of a [`Small`] decision's [`OPTIONS`] places on every engine step. The
 /// slots of [`Candidates::Objects`], [`Decision::about`] and an open question
 /// ([`crate::state::Pending`]) are bare for the same reason.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub enum Opt<L: Layout = Small> {
     /// Pass priority.
     #[default]
@@ -523,9 +523,25 @@ pub enum Opt<L: Layout = Small> {
     /// one defending player offers [`Opt::Defender`]`(None)` instead, so its decisions stay as
     /// they were before games seated more than two.
     AttackPlayer(Seat),
+    /// Pay the mana cost of the locked door `door` of the Room in `slot` to unlock it, a special
+    /// action (see CR 116.2m).
+    Unlock {
+        slot: L::Slot,
+        door: Door,
+    },
 }
 
 const _: () = assert!(size_of::<Opt<Small>>() == 4);
+
+/// Copies the option's few bytes. The derived clone matches on the variant for a type with a layout
+/// parameter, on each option of a [`Decision`] that is cloned.
+#[allow(clippy::expl_impl_clone_on_copy)]
+impl<L: Layout> Clone for Opt<L> {
+    #[inline]
+    fn clone(&self) -> Self {
+        *self
+    }
+}
 
 impl<L: Layout> Opt<L> {
     /// Declares an attacker without joining a band.
@@ -533,8 +549,8 @@ impl<L: Layout> Opt<L> {
         Opt::Attack { slot, band: None }
     }
 
-    /// The object this option names, if it names one: the card to play, cast, activate or
-    /// turn face up, a creature to attack or block with, a blocker, a mana source, a
+    /// The object this option names, if it names one: the card to play, cast, activate,
+    /// turn face up or unlock a door of, a creature to attack or block with, a blocker, a mana source, a
     /// planeswalker to attack, an object chosen, or a waiting trigger's or a targeted
     /// ability's source.
     pub fn object_named(self, s: &State<L>) -> Option<L::Slot> {
@@ -549,7 +565,8 @@ impl<L: Layout> Opt<L> {
             | Opt::Mana { slot, .. }
             | Opt::ConvokeHybrid { slot, .. }
             | Opt::Object(slot)
-            | Opt::TurnFaceUp(slot) => Some(slot),
+            | Opt::TurnFaceUp(slot)
+            | Opt::Unlock { slot, .. } => Some(slot),
             Opt::Defender(slot) => slot,
             Opt::Trigger(i) => s
                 .triggers()

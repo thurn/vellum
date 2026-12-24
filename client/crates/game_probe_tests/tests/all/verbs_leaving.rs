@@ -42,6 +42,7 @@ fn slot(view: &PlayerView, zone: ZoneName, side: Side, name: &str) -> ObjectId {
 /// An ability of the viewer's, from the card in `source` if it names one.
 fn ability(source: Option<ObjectId>, triggered: bool) -> StackItem {
     StackItem::Ability {
+        door: None,
         source,
         ability: 0,
         granted: false,

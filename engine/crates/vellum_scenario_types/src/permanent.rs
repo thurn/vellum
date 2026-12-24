@@ -75,6 +75,23 @@ impl Permanent {
         }
     }
 
+    /// A Room with these doors unlocked: its left half, and its right half
+    /// ([CR 709.5c](https://yawgatog.com/resources/magic-rules/#R7095c)): "“Left half unlocked”
+    /// and “right half unlocked” are designations that a permanent on the battlefield can have."
+    /// Without this a Room of a setup has its left door unlocked, as if its left half was cast.
+    #[must_use]
+    pub const fn doors(self, left: bool, right: bool) -> Permanent {
+        Permanent {
+            face: match (left, right) {
+                (true, true) => FaceIx::FUSED,
+                (true, false) => FaceIx::FRONT,
+                (false, true) => FaceIx::BACK,
+                (false, false) => FaceIx::LOCKED,
+            },
+            ..self
+        }
+    }
+
     /// With its back face up, as a double-faced card put onto the battlefield transformed.
     #[must_use]
     pub const fn transformed(self) -> Permanent {

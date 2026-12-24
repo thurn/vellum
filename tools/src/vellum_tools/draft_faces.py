@@ -80,12 +80,17 @@ def compose(
             return Draft("", (clause,), source_note)
     faces = "".join(f"\n        {face}," for face in listed)
     creating = list(dict.fromkeys(t for part in parts for t in part.build.creating))
-    expression = (
-        "card_with_shape(\n"
-        f"    {card},\n"
-        f"    PrintedShape::{set_groups.camel(names[0])},\n"
-        f"    &[{faces}\n    ],\n)"
-    )
+    if is_room(record):
+        # The macro adds the faces a Room has with both doors unlocked and with neither.
+        rooms = "".join(f"\n    {part.expression}," for part in parts)
+        expression = f"room!(\n    {card},{rooms}\n)"
+    else:
+        expression = (
+            "card_with_shape(\n"
+            f"    {card},\n"
+            f"    PrintedShape::{set_groups.camel(names[0])},\n"
+            f"    &[{faces}\n    ],\n)"
+        )
     if creating:
         expression += f".creating(&[{', '.join(creating)}])"
     uses = sorted({use for part in parts for use in part.build.uses})
@@ -118,6 +123,13 @@ def distinct_triggers(parts: list[FaceDraft]) -> list[FaceDraft]:
             taken.add(new)
         renamed.append(replace(part, expression=expression))
     return renamed
+
+
+def is_room(record: Json) -> bool:
+    """Whether the card is a Room, a split card whose halves share one type line (CR 709.5)."""
+    faces = cast(list[Json], record.get("faces", []))
+    types = str(faces[0].get("type_line", "")) if faces else ""
+    return record.get("layout") == "split" and "Room" in types.split()
 
 
 def merged_statics(parts: list[FaceDraft]) -> tuple[list[str], str]:

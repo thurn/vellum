@@ -160,7 +160,10 @@ pub(crate) fn number(defs: &[&'static CardDef]) -> Vec<&'static ManaRestriction>
     // `Paying`), and those that pay for everything but other spells last, so that a payment
     // for no spell asks only the last whether any does.
     list.sort_by_key(|r| match r.also {
-        AlsoPays::AbilitiesOf(_) | AlsoPays::AbilitiesOfSources(_) | AlsoPays::EquipAbilities => 0,
+        AlsoPays::AbilitiesOf(_)
+        | AlsoPays::AbilitiesOfSources(_)
+        | AlsoPays::EquipAbilities
+        | AlsoPays::UnlockCosts => 0,
         AlsoPays::Nothing => 1,
         AlsoPays::Everything => 2,
     });

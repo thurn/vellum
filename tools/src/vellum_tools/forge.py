@@ -57,6 +57,7 @@ from .card_facts import (
     DESIGNATIONS,
     made_by,
     named_cards,
+    UNLOCKED_DOORS,
 )
 from .forge_abilities import ability_selector as ability_selector, activate_step
 from .distribution import add_shares, replays_share
@@ -180,11 +181,30 @@ def state_text(
             lines.append(f"p{seat}sideboard={printed}")
         permanents = []
         for permanent in cast(list[JsonObject], player["battlefield"]):
-            text = permanent_text(permanent, faces, store, cards.faces)
+            text = (
+                room_text(permanent)
+                if cards.shapes.get(cast(str, permanent["card"])) == "Room"
+                else permanent_text(permanent, faces, store, cards.faces)
+            )
             text += melded(cards, cast(str, permanent["card"]))
             permanents.append(marker.mark(text, cast(str, permanent["card"])))
         lines.append(f"p{seat}battlefield={';'.join(permanents)}")
     return "\n".join(lines)
+
+
+def room_text(permanent: JsonObject) -> str:
+    """A Room's GameState entry, which names each door that it has unlocked."""
+    parts = [cast(str, permanent["card"]), "NoETBTrigs"]
+    if permanent["tapped"]:
+        parts.append("Tapped")
+    if permanent["counters"] is not None:
+        raise Unsupported(f"{permanent['card']} starting with counters")
+    for unlocked, state in zip(
+        UNLOCKED_DOORS[placed_face(permanent)], ("LeftSplit", "RightSplit")
+    ):
+        if unlocked:
+            parts.append(f"UnlockedRoom:{state}")
+    return "|".join(parts)
 
 
 def permanent_text(
@@ -266,6 +286,14 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             "player": action["player"],
             "card": action["card"],
             "ability": "Unmanifest",
+        }
+    if kind == "Unlock":
+        # Forge offers each locked door as an ability that says "Unlock [name]".
+        return {
+            "op": "activate",
+            "player": action["player"],
+            "card": action["card"],
+            "ability": f"Unlock {action['door']}",
         }
     if kind == "Resolve":
         return {"op": "resolve"}

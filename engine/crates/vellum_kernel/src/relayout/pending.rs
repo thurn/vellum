@@ -99,6 +99,17 @@ impl<L: Layout> Relayout for Pending<L> {
             &Pending::CompanionPayment { player, remaining } => {
                 Pending::CompanionPayment { player, remaining }
             }
+            &Pending::UnlockingDoor {
+                player,
+                slot: s,
+                door,
+                remaining,
+            } => Pending::UnlockingDoor {
+                player,
+                slot: slot(s),
+                door,
+                remaining,
+            },
             &Pending::ArrangePiles { group } => Pending::ArrangePiles { group: bits(group) },
             &Pending::CommandZone { chosen } => Pending::CommandZone {
                 chosen: bits(chosen),

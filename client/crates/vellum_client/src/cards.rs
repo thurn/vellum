@@ -117,7 +117,7 @@ impl CardFeed {
                 (given.sent.as_ref()).is_none_or(|faces| faces.faceless_object(object))
             })
             .flat_map(|object| {
-                (object.name.as_deref().into_iter()).chain(object.token_printing.as_deref())
+                (object.printed_name().into_iter()).chain(object.token_printing.as_deref())
             })
             .chain(abilities)
             .filter(|name| !name.is_empty() && !given.asked.contains(*name))

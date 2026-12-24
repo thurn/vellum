@@ -17,6 +17,7 @@ impl Kinds {
     pub(super) const EXILED_WITH: u32 = 1 << 9;
     pub(super) const EXILED_UNTIL: u32 = 1 << 10;
     pub(super) const CHOSEN: u32 = 1 << 11;
+    /// Shared by [`Memo::Really`] and [`Memo::Doors`], both of a permanent that is a copy.
     pub(super) const REALLY: u32 = 1 << 12;
     pub(super) const PUT_WITH: u32 = 1 << 13;
     pub(super) const PHASED_OUT_UNDER: u32 = 1 << 14;

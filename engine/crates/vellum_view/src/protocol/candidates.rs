@@ -19,8 +19,10 @@ use super::{
 };
 
 mod division;
-pub use division::division_targets;
+mod doors;
 mod triggers;
+pub use division::division_targets;
+pub(crate) use doors::door_label;
 pub(super) use triggers::trigger;
 
 /// What each candidate of `d` is called, to the seat `obs` sees for: as the UI names the
@@ -38,7 +40,10 @@ pub fn candidate_labels<L: Layout>(
             .candidates
             .options()
             .map(|o| {
-                catalog_label(t, obs, d, o).map_or_else(|| candidate(t, obs, o).label, Msg::Literal)
+                catalog_label(t, obs, d, o)
+                    .map(Msg::Literal)
+                    .or_else(|| door_label(t, obs, d, o))
+                    .unwrap_or_else(|| candidate(t, obs, o).label)
             })
             .collect(),
     }
@@ -187,6 +192,7 @@ pub fn catalog_label<L: Layout>(
         .map(|value| value.name(t))
 }
 
+#[allow(clippy::too_many_lines, reason = "one arm for each option")]
 pub(super) fn candidate<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
@@ -274,6 +280,13 @@ pub(super) fn candidate<L: Layout>(
         Opt::TurnFaceUp(slot) => (
             Msg::prompt_candidate_turn_face_up(named(slot)),
             Candidate::TurnFaceUp { slot: id(slot) },
+        ),
+        Opt::Unlock { slot, door } => (
+            Msg::prompt_candidate_unlock(),
+            Candidate::Unlock {
+                slot: id(slot),
+                door: door.into(),
+            },
         ),
         Opt::Companion => companion(t, obs),
     };

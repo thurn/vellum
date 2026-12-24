@@ -26,6 +26,7 @@ const MS: u64 = 1_000_000;
 
 fn trigger(name: &str) -> StackItem {
     StackItem::Ability {
+        door: None,
         source: None,
         ability: 0,
         granted: false,

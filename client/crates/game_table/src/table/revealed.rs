@@ -78,7 +78,7 @@ impl Table {
         let pose = camera.screen_pose(at, tuning.depth, Quat::IDENTITY, height / window.height);
         let look = Look::new(pose, face, None, StateBits::PASSES, false);
         let id = ElementId(REVEALED_FACE + u32::from(shown.slot.0));
-        let name = shown.name.as_deref().unwrap_or("");
+        let name = shown.printed_name().unwrap_or("");
         self.write_look(
             name,
             (id, Role::Card, 1),
@@ -141,7 +141,7 @@ impl Table {
             };
             let place = Place::Revealed;
             let id = ElementId(REVEALED_FACE + u32::from(slot.0));
-            let name = shown.name.as_deref().unwrap_or("");
+            let name = shown.printed_name().unwrap_or("");
             self.write_look(name, (id, Role::Card, 1), place, &look, back, builder);
         }
     }
