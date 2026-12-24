@@ -1271,5 +1271,13 @@
       "battlefield"
     ],
     "extra": []
+  },
+  "Guidelight Optimizer": {
+    "reason": "wording",
+    "note": "\"An ability of a source\" with no restriction on the source is any ability, which is what \"activate an ability\" says.",
+    "missing": [],
+    "extra": [
+      "source"
+    ]
   }
 }
