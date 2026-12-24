@@ -71,7 +71,12 @@ def choice(kind: str, code: Node, build: Build) -> Reader | None:
         if random:
             raise refused("a random target", "random_target")
         return None
-    if marked and not random and kind == "MultiplyCounter" and chooses_nothing(code, build):
+    if (
+        marked
+        and not random
+        and kind == "MultiplyCounter"
+        and chooses_nothing(code, build)
+    ):
         return None
     if kind not in KINDS:
         if marked or random:

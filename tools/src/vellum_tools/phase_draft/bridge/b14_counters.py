@@ -172,6 +172,9 @@ def removal(code: Node, build: Build) -> str:
 
 
 def fixed_count(value: object) -> int:
+    """A `Fixed` count, which the shape tables may already have written as a number."""
+    if type(value) is int:
+        return ALL if value == ALL else number(value, 1, 255)
     node = Node(value, "RemoveCounter.count")
     if node.take("type") != "Fixed":
         raise refused("RemoveCounter", "count")
@@ -226,7 +229,7 @@ def removal_cost(node: Node, build: Build) -> tuple[str, list[str]]:
 
 
 def chosen_cost(node: Node, build: Build) -> tuple[str, list[str]]:
-    """"Remove a +1/+1 counter from a creature you control", and "from among" them."""
+    """ "Remove a +1/+1 counter from a creature you control", and "from among" them."""
     label = "cost"
     among = node.take("selection", "SingleObject") == "AmongObjects"
     kind = counter_type(node.take("counter_type"), label)
@@ -361,7 +364,7 @@ def multiply(code: Node, build: Build) -> str:
 
 
 def had_counters(node: Node, build: Build) -> str:
-    """"If it had a +1/+1 counter on it", of the permanent whose leaving triggered."""
+    """ "If it had a +1/+1 counter on it", of the permanent whose leaving triggered."""
     label = "condition:HadCounters"
     kind = counter_type(node.take("counter_type"), label)
     named = f"{re.escape(printed(kind))} " if kind else ""
