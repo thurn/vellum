@@ -1126,10 +1126,16 @@ public final class VellumForgeHarness {
                     // passes in the steps between: pass here until Forge asks.
                     return null;
                 }
-                if (phases.getPhase() == PhaseType.END_OF_TURN
-                        && isAnswerFor(head, phases.getPlayerTurn(), "cleanup")) {
-                    // Vellum can skip the remaining end step passes. Forge still gives
-                    // priority before it enters cleanup and asks for the CR 514.1 discard.
+                if (isAnswerFor(head, phases.getPlayerTurn(), "cleanup")) {
+                    // Vellum gives no priority where neither player could act, so its next
+                    // answer can be the CR 514.1 discard while Forge is still giving priority
+                    // in an earlier step of that turn: pass here until Forge asks.
+                    return null;
+                }
+                if (purpose.equals("cast-offer")) {
+                    // The offer of a suspended card comes when its last time counter is removed
+                    // in its owner's upkeep (CR 702.62a), which Vellum reaches without the
+                    // priority that only passes in the steps before: pass here until Forge asks.
                     return null;
                 }
                 if (!UNASKED_PURPOSES.contains(purpose) && (!game.getStack().isEmpty() || phases.inCombat())) {

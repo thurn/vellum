@@ -508,25 +508,16 @@ def test_an_activation_forge_resolves_itself_gets_no_resolve(
     assert resolve_after_activation([activation], before, before | after) is None
 
 
-def test_a_card_the_forge_build_lacks_makes_the_scenario_unsupported(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    """A card newer than the pinned Forge has no script, so GameState leaves it out of the
-    opening. That is nothing for Forge to disagree with."""
+def played_in_forge(
+    scenario: Json, tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> Json:
+    """The Forge harness's result for one scenario, or a skip where Forge isn't built."""
     monkeypatch.setenv("VELLUM_CACHE", str(MACHINE_CACHE))
     try:
         jar, java = oracles.forge_jar(), oracles.java_home()
     except oracles.StepFailed as error:
         pytest.skip(str(error))
-        return
     scenarios = tmp_path / "scenarios.json"
-    scenario: Json = {
-        "card": "A Card Forge Lacks",
-        "name": "cast from hand",
-        "seed": 0,
-        "state": "turn=3\nactiveplayer=p0\nactivephase=MAIN1\np0hand=A Card Forge Lacks",
-        "steps": [],
-    }
     scenarios.write_text(json.dumps([scenario]))
     [result] = oracle_runner.run_forge_harness(
         java,
@@ -538,10 +529,100 @@ def test_a_card_the_forge_build_lacks_makes_the_scenario_unsupported(
         tmp_path / "harness.log",
         tmp_path / "harness.jsa",
     )
+    return result
+
+
+def test_a_card_the_forge_build_lacks_makes_the_scenario_unsupported(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """A card newer than the pinned Forge has no script, so GameState leaves it out of the
+    opening. That is nothing for Forge to disagree with."""
+    scenario: Json = {
+        "card": "A Card Forge Lacks",
+        "name": "cast from hand",
+        "seed": 0,
+        "state": "turn=3\nactiveplayer=p0\nactivephase=MAIN1\np0hand=A Card Forge Lacks",
+        "steps": [],
+    }
+    result = played_in_forge(scenario, tmp_path, monkeypatch)
     assert result["status"] == "unsupported"
     assert (
         result["reason"] == "the Forge build has no card script for A Card Forge Lacks"
     )
+
+
+@pytest.mark.parametrize(
+    ("state", "steps"),
+    [
+        # CR 514.1: the discard comes in cleanup, several priorities after the script
+        # reaches it.
+        (
+            "activeplayer=p0\nactivephase=MAIN1\n"
+            "p0hand=Island;Island;Island;Island;Island;Island;Island;Island",
+            [
+                {
+                    "op": "answer",
+                    "player": 0,
+                    "kind": "ChooseObject",
+                    "purpose": "cleanup",
+                    "pick": {"pick": "Card", "card": "Island"},
+                },
+                {
+                    "op": "assert",
+                    "assertion": {
+                        "assert": "Count",
+                        "player": 0,
+                        "zone": "Graveyard",
+                        "card": "Island",
+                        "count": 1,
+                    },
+                },
+            ],
+        ),
+        # CR 702.62a: the offer comes in the owner's next upkeep.
+        (
+            "activeplayer=p1\nactivephase=MAIN1\np0library=Island;Island\n"
+            "p0exile=Durkwood Baloth|Counters:TIME=1",
+            [
+                {
+                    "op": "answer",
+                    "player": 0,
+                    "kind": "CastOffer",
+                    "purpose": "cast-offer",
+                    "pick": {
+                        "pick": "Cast",
+                        "card": "Durkwood Baloth",
+                        "face": 0,
+                        "costs": 0,
+                    },
+                },
+                {"op": "resolve"},
+                {
+                    "op": "assert",
+                    "assertion": {
+                        "assert": "Controls",
+                        "player": 0,
+                        "card": "Durkwood Baloth",
+                        "count": 1,
+                    },
+                },
+            ],
+        ),
+    ],
+)
+def test_forge_passes_until_it_asks_the_choice_vellum_answered_next(
+    state: str,
+    steps: list[Json],
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    result = played_in_forge(
+        {"card": "Island", "name": "a later choice", "seed": 0, "steps": steps}
+        | {"state": f"turn=3\np0life=20\np1life=20\n{state}"},
+        tmp_path,
+        monkeypatch,
+    )
+    assert result["status"] == "pass", result
 
 
 @pytest.mark.parametrize(
@@ -561,13 +642,6 @@ def test_an_unattached_aura_in_a_setup_leaves_as_its_abilities_say(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    monkeypatch.setenv("VELLUM_CACHE", str(MACHINE_CACHE))
-    try:
-        jar, java = oracles.forge_jar(), oracles.java_home()
-    except oracles.StepFailed as error:
-        pytest.skip(str(error))
-        return
-    scenarios = tmp_path / "scenarios.json"
     count: Json = {
         "assert": "Count",
         "player": 0,
@@ -585,17 +659,7 @@ def test_an_unattached_aura_in_a_setup_leaves_as_its_abilities_say(
         "steps": [{"op": "resolve"}] * opening_stack
         + [{"op": "assert", "assertion": count}],
     }
-    scenarios.write_text(json.dumps([scenario]))
-    [result] = oracle_runner.run_forge_harness(
-        java,
-        jar,
-        tmp_path / "harness",
-        oracles.checkout(oracles.FORGE) / "forge-gui",
-        scenarios,
-        tmp_path / "results.json",
-        tmp_path / "harness.log",
-        tmp_path / "harness.jsa",
-    )
+    result = played_in_forge(scenario, tmp_path, monkeypatch)
     assert result["status"] == "pass", result
 
 
