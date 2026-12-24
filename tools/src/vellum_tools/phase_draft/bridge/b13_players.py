@@ -183,6 +183,8 @@ def parent_controller(node: Node, build: Build, up_to: TargetCounts | None) -> T
         ):
             return _parent_controller(node, build, up_to)
         return Target(players="controller_of(target())", kind="Parent")
+    if not build.trigger_mode:
+        return _parent_controller(node, build, up_to)
     found = OBJECT_TRIGGER.match(text)
     if (
         found is None
@@ -257,7 +259,7 @@ def life(kind: str, fallback: Reader) -> Reader:
 
 
 # The tags of a damage recipient that may name one player without targeting them.
-NAMED_PLAYERS = PLAYER_FIELD[2:]
+NAMED_PLAYERS: tuple[str, ...] = PLAYER_FIELD[2:]
 
 
 def damage(fallback: Reader) -> Reader:
