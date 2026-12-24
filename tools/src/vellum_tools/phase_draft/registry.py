@@ -414,6 +414,13 @@ PLAYER_SCOPES: Registry[PlayerScope] = Registry(
 )
 
 
+# Keyed by the type of a `player_scope` other than each opponent and each player: the
+# `Players` expression of who it names.
+SCOPE_PLAYERS: Registry[Callable[[object, Build], str]] = Registry(
+    "player_scope", "ability.player_scope", bridge_only=True
+)
+
+
 class Listed(Protocol):
     field: str
     bridge_only: bool
@@ -476,6 +483,7 @@ ALL: dict[str, Listed] = {
     "SACRIFICERS": SACRIFICERS,
     "TOKEN_ABILITIES": TOKEN_ABILITIES,
     "PLAYER_SCOPES": PLAYER_SCOPES,
+    "SCOPE_PLAYERS": SCOPE_PLAYERS,
     "GENERIC_EFFECT_HEADS": GENERIC_EFFECT_HEADS,
     "SELF_SUBJECTS": SELF_SUBJECTS,
     "FACE_FINISHERS": FACE_FINISHERS,
