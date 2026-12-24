@@ -5,6 +5,7 @@
 //! Road Rage deals X damage to target creature or planeswalker, where X is 2 plus the number of
 //! Mounts and Vehicles you control.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

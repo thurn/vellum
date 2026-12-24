@@ -7,6 +7,7 @@
 //! control that are creatures and/or Vehicles.
 //! • Destroy target artifact.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

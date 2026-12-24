@@ -7,6 +7,7 @@
 //! Vehicles you control become artifact creatures until end of turn. Creatures you control gain
 //! haste until end of turn.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! Choose target creature, planeswalker, or Vehicle. Mill two cards, then destroy the chosen
 //! permanent if its mana value is less than or equal to the number of cards in your graveyard.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

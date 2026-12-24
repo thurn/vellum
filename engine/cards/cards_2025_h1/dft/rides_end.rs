@@ -5,6 +5,7 @@
 //! This spell costs {3} less to cast if it targets a tapped permanent.
 //! Exile target creature or Vehicle.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
