@@ -120,6 +120,16 @@ def fixture_trigger(
             "Ability::triggered(&Trigger::of(TriggerEvent::Transforms, vellum_card::Subject::This))"
             ".target(&TargetSpec::creature()).effect(&may(you(), &destroy(target())))",
         ),
+        (
+            "webstrike elite",
+            0,
+            "Ability::triggered(&Trigger::CYCLED)"
+            ".in_zones(ZoneSet::GRAVEYARD.union(ZoneSet::EXILE))"
+            ".target(&TargetSpec::up_to_one(TargetKind::Permanent, Filter::AnyOf(&["
+            "Filter::All(&[Filter::Types(Types::ARTIFACT), mana_value_is_x()]), "
+            "Filter::All(&[Filter::Types(Types::ENCHANTMENT), mana_value_is_x()])])))"
+            ".effect(&destroy(target()))",
+        ),
     ],
 )
 def test_event_expression(
@@ -156,7 +166,6 @@ def test_exert_links_the_next_ability(
 @pytest.mark.parametrize(
     ("name", "index", "kind", "message"),
     [
-        ("webstrike elite", 0, "ability.multi_target@trigger", "top-level spell"),
         ("rattleback apothecary", 0, "", "unsupported on GainLife"),
         ("malady invoker", 0, "qty:SelfPower", ""),
     ],
