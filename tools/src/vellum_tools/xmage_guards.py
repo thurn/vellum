@@ -345,6 +345,25 @@ CASTS_ONCE_EACH_TURN: re.Pattern[str] = re.compile(
 )
 
 
+def copies_itself_then_sacrifices(cards: Cards, source: str) -> bool:
+    """Whether an ability of `source` creates a token that's a copy of it and then has a player
+    choose a permanent to sacrifice, as Joo Dee, One of Many's does. The original and the token
+    share a name, and XMage's test player takes whichever permanent of that name it finds first,
+    in an order that changes from run to run. Vellum's pick by name is the older of the two, the
+    original, which "[no copy]" after the name says to XMage."""
+    for ability in cards.abilities(source):
+        copied = False
+        for instruction in cast(list[Json], ability.get("instructions", [])):
+            if (
+                instruction["kind"] == "CreateCopies"
+                and instruction.get("objects") == "This"
+            ):
+                copied = True
+            elif copied and instruction["kind"] == "SacrificeChosen":
+                return True
+    return False
+
+
 def casts_once_each_turn(oracle: str) -> bool:
     """Whether a trigger with this text offers a cast and says "Do this only once each turn".
     XMage makes such a trigger optional (`TriggeredAbilityImpl.setDoOnlyOnceEachTurn`), so it

@@ -1620,18 +1620,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Joo Dee, One of Many",
-    "scenario": "generated 12: pay exactly for ability 0 on the battlefield",
-    "gap": "Vellum asks which permanent to sacrifice, and the exporter names the token copy of the source as a Plains, which the oracle does not offer."
-  },
-  {
-    "oracle": "forge",
-    "card": "Joo Dee, One of Many",
-    "scenario": "generated 12: pay exactly for ability 0 on the battlefield",
-    "gap": "Vellum asks which permanent to sacrifice, and the exporter names the token copy of the source as a Plains, which the oracle does not offer."
-  },
-  {
-    "oracle": "xmage",
     "card": "Invasion Submersible",
     "scenario": "generated 14: activate ability 1 on the battlefield with every permanent an enchantment",
     "gap": "The exporter commands the activation as \"waterbend {3}\", which XMage does not find for this exhaust ability."

@@ -1381,6 +1381,60 @@ def test_revealed_library_card_choice_uses_xmages_target_queue() -> None:
 
 
 @pytest.mark.parametrize(
+    ("kinds", "chosen"),
+    [
+        (["CreateCopies", "SacrificeChosen"], "Copier[no copy]"),
+        (["SacrificeChosen"], "Copier"),
+    ],
+)
+def test_sacrificing_the_original_beside_its_token_copy_tells_xmage_which(
+    kinds: list[str], chosen: str
+) -> None:
+    source = "Copier"
+    ability: card_facts.Json = {
+        "index": "Own 0",
+        "kind": "Activated",
+        "instructions": [
+            (
+                {"kind": kind, "objects": "This"}
+                if kind == "CreateCopies"
+                else {"kind": kind}
+            )
+            for kind in kinds
+        ],
+    }
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+        "cards": {source: {"faces": [{"name": source, "abilities": [ability]}]}},
+    }
+    export = xmage_java.Export(card=source, scenario="copy", method="copy")
+    writer = xmage.Exporter(entry, fixture_faces(), export)
+    position = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": "ChooseObject",
+            "purpose": "sacrifice",
+            "stack": [{"name": source, "spell": False, "controller": 0}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    writer.answer(
+        {
+            "player": 0,
+            "kind": "ChooseObject",
+            "pick": {"pick": "Card", "card": source},
+        },
+        position,
+    )
+    assert export.body == [f'setChoice(playerA, "{chosen}");']
+
+
+@pytest.mark.parametrize(
     ("second", "amounts"), [(1, "1, 1, 0, 0, 0"), (0, "2, 0, 0, 0, 0")]
 )
 def test_resolving_mana_colors_export_as_one_distribution(

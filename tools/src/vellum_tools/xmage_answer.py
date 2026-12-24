@@ -622,6 +622,10 @@ def queue_answer(
         elif purpose in ("discard", "sacrifice"):
             # These picks use the choice queue even when a later search needs targets.
             command = "setChoice"
+            if card == resolving and xmage_guards.copies_itself_then_sacrifices(
+                exporter.cards, resolving
+            ):
+                name = java_string(f"{p.object_name(card)}[no copy]")
         else:
             command = choice_command(exporter, source, kind, purpose)
         exporter.emit(f"{command}({who}, {name});")
