@@ -106,6 +106,12 @@ fn player_acts(acts: Acts, third: bool) -> String {
             "activate an exhaust ability that isn't a mana ability"
         });
     }
+    if acts.has(Act::GivesGift) {
+        verbs.push(if third { "gives a gift" } else { "give a gift" });
+    }
+    if acts.has(Act::Forages) {
+        verbs.push(if third { "forages" } else { "forage" });
+    }
     // In the order Avatar Aang names them.
     for (act, you, they) in [
         (Act::Waterbends, "waterbend", "waterbends"),

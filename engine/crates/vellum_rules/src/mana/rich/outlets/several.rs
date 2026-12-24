@@ -1,9 +1,10 @@
-//! Outlets that tap several permanents at once, as "Tap two untapped creatures you control: Add
-//! one mana of any color", in the search over outlets. Each activation taps them together (see
+//! Outlets that take several objects at once, as "Tap two untapped creatures you control: Add
+//! one mana of any color" and forage's "Exile three cards from your graveyard" do, in the search
+//! over outlets. Each activation takes them together (see
 //! [CR 118.3]): "A player can't pay a cost without having the necessary resources to pay it
 //! fully."
 //!
-//! Implements: none. Counts the mana of outlets that tap several permanents.
+//! Implements: none. Counts the mana of outlets that take several objects.
 //!
 //! [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 
@@ -14,7 +15,7 @@ use vellum_kernel::UnsignedNumber;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use crate::bitboard::Bitboard;
-use crate::card::ManaCost;
+use crate::card::{CostAction, ManaCost};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -55,7 +56,7 @@ pub(in crate::mana) fn pays_through_outlets<L: Layout>(
         return pays_unstacked(s, t, player, cost, exclude, paying);
     }
     let mut peeled = None;
-    for o in outlets(s, t, player, exclude) {
+    for o in outlets(s, t, player, exclude | paying.spared(s, player)) {
         // Each activation adds at least one mana.
         let most = (cost.total(0).to_u64())
             .saturating_mul(o.takes.into())
@@ -83,12 +84,12 @@ pub(super) fn merge_supply(pool: &RichSupply, delta: &RichSupply) -> RichSupply 
 }
 
 impl<L: Layout> Search<'_, L> {
-    /// Whether the cost is paid after the outlet at `i`, whose cost taps several permanents,
-    /// taps some of those it can take and what follows. What is left of a stack of tokens
+    /// Whether the cost is paid after the outlet at `i`, whose cost taps several permanents or
+    /// exiles several cards, takes some of those it can and what follows. What is left of a stack of tokens
     /// ([`pays_through_outlets`]) counts for as many as it holds, and is used no further once
     /// one of them is tapped.
     #[allow(clippy::too_many_arguments)]
-    pub(super) fn tap_several(
+    pub(super) fn take_several(
         &self,
         i: usize,
         gone: Bitboard<L::Slot>,
@@ -100,13 +101,18 @@ impl<L: Layout> Search<'_, L> {
         let o = &self.outlets[i];
         let able = o.fodder & !gone & !tapped;
         for taken in self.sets(able, o.takes.into()) {
-            let mut next = tapped | taken;
+            let (mut next, mut next_gone) = (tapped, gone);
+            if o.action == CostAction::Tap {
+                next |= taken;
+            } else {
+                next_gone |= taken;
+            }
             if o.taps_self {
                 next.insert(o.slot);
             }
             for delta in &self.products[i].outcomes {
                 let p = merge_supply(pool, delta);
-                if self.dfs(gone, next, &p, restricted, seen)? {
+                if self.dfs(next_gone, next, &p, restricted, seen)? {
                     return Ok(true);
                 }
             }

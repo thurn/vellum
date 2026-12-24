@@ -441,33 +441,7 @@ impl Scope<'_> {
                     Err(Malformed::Delayed)
                 }
             }
-            // A delayed ability with a duration is one of the face's own, written with
-            // `Trigger::until`.
-            Effect::GrantTrigger { ability } => {
-                let abilities = self.face.abilities;
-                let granted = ability.index() < abilities.len()
-                    && matches!(
-                        abilities[ability.index()].trigger(),
-                        Some(t) if t.delayed
-                            && t.until.is_some()
-                            && !matches!(
-                                t.until,
-                                Some(
-                                    Duration::WhileAttached
-                                        | Duration::WhileSource(_)
-                                        | Duration::EndOfCombat
-                                        | Duration::EndOfYourNextTurn
-                                        | Duration::UntilAnotherExiledWithThis
-                                        | Duration::WhileAffectedHas(_)
-                                )
-                            )
-                    );
-                if granted {
-                    Ok(())
-                } else {
-                    Err(Malformed::Delayed)
-                }
-            }
+            Effect::GrantTrigger { ability } => super::trigger::granted(self.face, *ability),
             // A reflexive ability is one of the face's own, written with `Trigger::REFLEXIVE`.
             Effect::Reflexive {
                 condition,
@@ -519,6 +493,21 @@ impl Scope<'_> {
             } => Err(Malformed::ManaChange),
             Effect::ChangeMana { change, .. } if !change.adds_what_it_asks() => {
                 Err(Malformed::ManaChange)
+            }
+            Effect::ChooseValue {
+                kind,
+                among: Some(filter),
+                ..
+            } if !matches!(
+                (*kind, **filter),
+                (crate::continuous::ChosenKind::CardName, _)
+                    | (
+                        crate::continuous::ChosenKind::CardType,
+                        crate::Filter::Types(_) | crate::Filter::Not(&crate::Filter::Types(_))
+                    )
+            ) =>
+            {
+                Err(Malformed::ChosenAmong)
             }
             Effect::Sequence(_)
             | Effect::If { .. }

@@ -408,6 +408,16 @@ purposes! {
     RemoveCountersAmong = "remove-counters-among" => Pick,
     /// Which alternative of a cost's "[A] or [B]" to pay; an answer is its index.
     CostChoice = "cost-choice" => Mode,
+    /// Whether and how to forage as an effect resolves
+    /// ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a), CR 118.12). An answer
+    /// is the index of a way of [`CostPart::FORAGE`](crate::CostPart::FORAGE) that can be paid,
+    /// or done to not forage.
+    Forage = "forage" => Mode,
+    /// The first object that pays for forage
+    /// ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a)) as part of the cost
+    /// of a mana ability: a card in the player's graveyard, of which two more follow, or a Food,
+    /// which is sacrificed.
+    ForageCost = "forage-cost" => Pick,
     /// The creature that becomes the player's Ring-bearer as the Ring tempts them
     /// ([CR 701.54a](https://yawgatog.com/resources/magic-rules/#R70154a)): "Each time the Ring
     /// tempts you, choose a creature you control." Asked even of a player with one creature,

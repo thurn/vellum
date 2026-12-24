@@ -9,7 +9,7 @@
 //! here (`vellum_kernel`'s `payable`), so every other arm is unreachable.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Act, Castings, Chosen, CostAction, CostPart, Face, Measure, Prompt, Purpose};
+use crate::card::{Castings, Chosen, Cost, CostAction, CostPart, Face, Measure, Prompt, Purpose};
 use crate::decision::{Candidates, Decision, DecisionKind, OPTIONS, Opt};
 use crate::engine::{collapse, collapse_in_order};
 use crate::fixed::Full;
@@ -35,6 +35,9 @@ use super::delve::{DELVE, DELVE_PART, delve_candidates, delve_most, delves};
 use super::steps::{finish, pay_mana, top};
 use super::waterbend;
 
+mod acts;
+pub(crate) use acts::raise_foraged;
+pub(super) use acts::{foraged, waterbent};
 mod among;
 mod behold;
 pub(crate) use behold::payable as behold_payable;
@@ -54,6 +57,7 @@ mod object_picks;
 mod paid;
 mod substitutes;
 
+pub(super) use substitutes::substitute;
 use substitutes::substitute_options;
 mod player_counters;
 use player_counters::pay_with_player;
@@ -146,27 +150,6 @@ fn part_listed<L: Layout>(
     moving::ordered_parts(t, face, costs).nth(index)
 }
 
-/// The spell or ability on top of the stack has just been paid for as the casting `c`: if a
-/// waterbend cost was part of its total cost, its player waterbends (see CR 701.67c, which
-/// [`waterbend`] implements), even if mana alone paid it. Its caller tests first that a card of
-/// the game listens for acts.
-#[cold]
-#[inline(never)]
-pub(super) fn waterbent<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    c: &Casting<L>,
-) -> Result<(), Full> {
-    let entry = top(s);
-    let waterbends = (0..DELVE_PART)
-        .map_while(|index| part_paid(t, entry, c, index))
-        .any(|paid| matches!(paid, Paid::Part(part) if part.is_waterbend()));
-    if waterbends {
-        crate::stack::trigger::player_acted(s, t, c.player, Act::Waterbends)?;
-    }
-    Ok(())
-}
-
 /// The object the cost of `entry` is on: the spell's card, or the ability's source.
 fn itself<L: Layout>(entry: &StackEntry<L>) -> L::Slot {
     let object = entry
@@ -225,47 +208,6 @@ fn step_count(count: u64) -> Result<u8, Full> {
     u8::try_from(count).map_err(|_| Full::here())
 }
 
-/// The part of an ability's cost paid rather than generic mana, with its place among the
-/// parts and the most mana it pays: a number the part says ([`Measure::ForGeneric`]), or the
-/// ability's X, `x` ([`Measure::ForGenericX`]). A card table holds no cost with two.
-pub(super) fn substitute(
-    parts: &'static [CostPart],
-    x: u64,
-) -> Option<(u8, CostAction, &'static Chosen, u8)> {
-    parts.iter().zip(0..).find_map(|(part, index)| match part {
-        CostPart::Chosen(action, chosen) => match chosen.measure {
-            Measure::ForGeneric(n) => Some((index, *action, chosen, n)),
-            // More permanents than a byte counts pay the rest with mana.
-            Measure::ForGenericX => {
-                Some((index, *action, chosen, u8::try_from(x).unwrap_or(u8::MAX)))
-            }
-            Measure::Count(_)
-            | Measure::TotalPower(_)
-            | Measure::ForMana
-            | Measure::CardTypes(_)
-            | Measure::TotalManaValue(_)
-            | Measure::AtLeast(_)
-            | Measure::UpTo(_)
-            | Measure::ExactlyX => None,
-        },
-        CostPart::This(_)
-        | CostPart::Loyalty(_)
-        | CostPart::Life(_)
-        | CostPart::LifeFor(_)
-        | CostPart::LifeX
-        | CostPart::GenericFor(_)
-        | CostPart::PayCounters(..)
-        | CostPart::OneOf(_)
-        | CostPart::DiscardHand
-        | CostPart::Mill(_)
-        | CostPart::Choose(_)
-        | CostPart::Materials(_)
-        | CostPart::DiscardAtRandom(_)
-        | CostPart::ExileGranter
-        | CostPart::Behold(_) => None,
-    })
-}
-
 /// Whether `player` has the objects to pay every part of the cost of casting `face` of the
 /// card in `slot` with the options `costs`.
 pub(super) fn spell_payable<L: Layout>(
@@ -320,9 +262,8 @@ fn spell_parts_payable<L: Layout>(
             CostPart::Choose(objects) => choose::payable(s, t, player, slot, objects),
             // Some alternative's parts can be paid: its mana is the total cost's
             // ([`super::cost_choice::least_spell_cost`]).
-            CostPart::OneOf(alternatives) => alternatives.iter().any(|cost| {
-                super::cost_choice::parts_payable(s, t, player, slot, cost, s.words_of(slot))
-            }),
+            CostPart::OneOf(alternatives) => (alternatives.iter())
+                .any(|cost| alternative_payable(s, t, player, slot, face, costs, cost)),
             CostPart::This(_)
             | CostPart::Loyalty(_)
             | CostPart::LifeFor(_)
@@ -341,7 +282,22 @@ fn spell_parts_payable<L: Layout>(
         }
     }
     // An object can pay for only one part. A single part has already found enough objects.
-    Ok(!shares_objects || moving::parts_share_enough(s, t, player, slot, face, costs))
+    Ok(!shares_objects || moving::parts_share_enough(s, t, player, slot, face, costs, None))
+}
+
+/// Whether `player` has what it takes to pay the parts of `cost`, an alternative of the choice
+/// of costs of `face`, together with the other parts of casting the card in `slot`.
+pub(super) fn alternative_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+    cost: &Cost,
+) -> bool {
+    super::cost_choice::parts_payable(s, t, player, slot, cost, s.words_of(slot))
+        && moving::parts_share_enough(s, t, player, slot, face, costs, Some(cost))
 }
 
 /// Whether `player` can pay `cost`, paying up to `most` of its generic mana with one of
@@ -397,7 +353,7 @@ pub(super) fn after_free_substitutes<L: Layout>(
 
 /// Whether the ability being activated pays its mana before its other costs. An ability that
 /// moves a chosen permanent off the battlefield pays its mana first, so that permanent may tap
-/// for that mana ([`Cost::moves_chosen`](vellum_card::Cost::moves_chosen)). An ordinary activation cost can remove a spending permission. In a game with
+/// for that mana ([`activation_payment::takes_objects`]). An ordinary activation cost can remove a spending permission. In a game with
 /// that rule, pay the mana of a colored activation first, as the order in [CR 601.2h] permits.
 /// Both depend on the game's capabilities, so the same ability can pay in a different order on
 /// another table. False when no ability is being activated.
@@ -426,7 +382,7 @@ pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     activation_payment::needs_planner(t)
         && top(s).ability_in(t).is_some_and(|ability| {
             let cost = ability.cost();
-            cost.moves_chosen()
+            activation_payment::takes_objects(t, cost)
                 || (activation_payment::has_rule(t) && activation_payment::mana_before_parts(cost))
         })
 }
@@ -636,7 +592,14 @@ pub(super) fn pay_substitutes<L: Layout>(
         .map(|(part, _, _, most)| (part, most)),
     };
     if let Some((part, most)) = found {
-        let count = convoke::payable_count(part, total_cost(s, t, entry, &c)?);
+        // A part that pays for any mana counts the colored symbols too, as convoke does.
+        let counted = match part_at(t, entry, part) {
+            Some(CostPart::Chosen(_, chosen)) if chosen.measure == Measure::ForMana => {
+                convoke::CONVOKE_PART
+            }
+            _ => part,
+        };
+        let count = convoke::payable_count(counted, total_cost(s, t, entry, &c)?);
         let left = step_count(count)?.min(most);
         c.step = CastStep::Objects(PayingObjects::start(part, left));
         if left > 0 && !substitute_options(s, t, &c)?.is_empty() {

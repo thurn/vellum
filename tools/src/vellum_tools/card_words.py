@@ -90,6 +90,8 @@ PHRASES: list[tuple[str, str]] = [
         r"\b(becomes? an artifact creature) in addition to (?:its|their) other types\b",
         r"\1",
     ),
+    # A Class refers to itself by its type, where the rendered text names it.
+    (r"\bthis class\b", "~"),
     # Only effects create tokens, so these are one rule.
     (r"\ban effect would create\b", "would create"),
     (r"\b(?:would be|is|are) created\b", "create"),

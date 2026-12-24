@@ -1,6 +1,7 @@
 //! Convoke ([CR 702.51a]) and improvise ([CR 702.126a]): tapping creatures or artifacts as a
 //! spell is cast, each rather than pay one mana of its total cost. The parts of a spell's cost
-//! that these keywords add, which a face has, and whether it can be paid; `parts` pays them.
+//! that these keywords add, which a face has, and whether it can be paid; `parts` pays them. An
+//! ability's cost may list such a part in its own words, which is paid as convoke is.
 //!
 //! Implements: CR 702.51a, CR 702.51b, CR 702.126a, CR 702.126b
 //!
@@ -27,13 +28,14 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana::{self, FreeSubstitutes, Funds};
 use crate::replacement::event::{self, Sink};
-use crate::state::{Casting, Memo, StackEntry, StackItem, State, Zone};
+use crate::state::{CastStep, Casting, Memo, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 use vellum_card::Monocolored;
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_kernel::Number as _;
 use vellum_kernel::layout::PaymentCost;
 use vellum_kernel::memos::Link;
+use vellum_kernel::payable::ANY_COLOR;
 
 use super::payment_keywords;
 
@@ -134,13 +136,59 @@ pub(super) fn objects<L: Layout>(s: &State<L>, player: Seat, index: u8) -> Bitbo
 
 /// The kinds of mana the object in `slot` pays when the part at `index` taps it, a bit per
 /// [`crate::card::ManaColor`]: for convoke, the creature's colors as the layers give them
-/// (none for a colorless creature, which pays generic mana only); for improvise, none.
+/// (none for a colorless creature, which pays generic mana only); for improvise, none. A part
+/// a cost lists ([`CostPart::creatures_pay_mana`]) says "for each mana", so it pays a symbol of
+/// any color.
 pub(super) fn kinds<L: Layout>(s: &State<L>, index: u8, slot: L::Slot) -> u8 {
-    if index == CONVOKE_PART {
-        s.derived(slot).colors.0
-    } else {
-        0
+    match index {
+        CONVOKE_PART => s.derived(slot).colors.0,
+        IMPROVISE_PART => 0,
+        _ => ANY_COLOR,
     }
+}
+
+/// The part being paid with creatures, at [`CastStep::Objects`].
+fn paying_part<L: Layout>(c: &Casting<L>) -> u8 {
+    let CastStep::Objects(paying) = c.step else {
+        unreachable!("a casting paying with creatures");
+    };
+    paying.part
+}
+
+/// The creatures the part being paid, at `index`, may tap, and the permanents that may make no
+/// mana for the rest: convoke's own, or, for a part an ability's cost lists, those its filter
+/// accepts, less the ones the ability's other parts spend, such as the source of its {T}.
+fn tappers<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    c: &Casting<L>,
+    entry: &StackEntry<L>,
+    index: u8,
+) -> (Bitboard<L::Slot>, Bitboard<L::Slot>) {
+    if index == CONVOKE_PART {
+        return (objects(s, c.player, index), Bitboard::EMPTY);
+    }
+    let (action, chosen) = super::parts::part_being_paid(t, entry, c);
+    let source = entry.object().expect("an ability's source").slot;
+    let words = s.entry_words(entry);
+    let able = super::parts::candidates_through(s, t, c.player, source, action, chosen, words);
+    let spent = super::costs::spent_by_entry(s, t, entry);
+    (able & !spent, spent)
+}
+
+/// Whether `cost`, the mana of an activation whose cost lets creatures pay it
+/// ([`CostPart::creatures_pay_mana`]), can be paid by tapping some of `able` and paying the rest
+/// with mana, with none of `spent`, which the cost's other parts take.
+pub(super) fn creatures_pay<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    funds: &Funds<L>,
+    cost: PaymentCost<L>,
+    able: Bitboard<L::Slot>,
+    spent: Bitboard<L::Slot>,
+    paying: mana::Paying<L>,
+) -> bool {
+    funds.pays_with_objects(s, t, cost, spent, paying, able & !spent, |_| ANY_COLOR)
 }
 
 /// Whether `player` can pay `cost` for casting the card in `slot` as its face `face`, a spell
@@ -309,7 +357,8 @@ pub(super) fn options<L: Layout>(
     cost: PaymentCost<L>,
 ) -> Result<L::Queue<Opt<L>, OPTIONS>, Full> {
     let mut out: L::Queue<Opt<L>, OPTIONS> = Default::default();
-    let able = objects(s, c.player, CONVOKE_PART);
+    let index = paying_part(c);
+    let (able, spent) = tappers(s, t, c, entry, index);
     let no_mana = super::parts::forbids_mana(t, entry);
     let funds = if no_mana {
         None
@@ -317,7 +366,7 @@ pub(super) fn options<L: Layout>(
         Some(Funds::of(s, t, c.player)?)
     };
     let paying = super::owed::paying(s, t, c);
-    let kinds = |o: L::Slot| kinds(s, CONVOKE_PART, o);
+    let kinds = |o: L::Slot| kinds(s, index, o);
     let supply = match &funds {
         Some(funds) => funds.with_free_substitutes(t, able, kinds),
         None => Some(FreeSubstitutes::objects_only(s, able, kinds)),
@@ -331,7 +380,7 @@ pub(super) fn options<L: Layout>(
                 s,
                 t,
                 fewer,
-                Bitboard::single(slot),
+                spent | Bitboard::single(slot),
                 paying,
                 able,
                 kinds,
@@ -375,7 +424,7 @@ pub(super) fn options<L: Layout>(
     if picks.is_empty() {
         return Ok(out);
     }
-    if !no_mana && mana::payable(s, t, c.player, cost, Bitboard::EMPTY, paying)? {
+    if !no_mana && mana::payable(s, t, c.player, cost, spent, paying)? {
         out.push(Opt::Done)?;
     }
     for &o in picks.iter() {
@@ -511,7 +560,8 @@ pub(super) fn pay_with<L: Layout>(
     let entry = super::steps::top(s);
     let spell = entry.spell();
     let cost = super::costs::total_cost(s, t, entry, c)?;
-    let symbol = symbol.or_else(|| matching_symbols(&cost, kinds(s, CONVOKE_PART, slot)).next());
+    let index = paying_part(c);
+    let symbol = symbol.or_else(|| matching_symbols(&cost, kinds(s, index, slot)).next());
     match symbol {
         Some(Symbol::Color(color)) if cost.symbols[color].is_zero() => {
             let (paid, _) = (c.paid_hybrid).plus(Hybrid::NONE.with_monocolored(one_of(color)));

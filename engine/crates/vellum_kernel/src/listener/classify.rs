@@ -157,6 +157,10 @@ pub enum ClassifiedTrigger {
     /// A permanent goes to a graveyard or to exile ([`TriggerEvent::DiesOrExiled`]). It is
     /// indexed under departures, and the rules' matcher asks where the permanent goes.
     DiesOrExiled,
+    /// A permanent leaves the battlefield for any zone but a graveyard
+    /// ([`TriggerEvent::LeavesWithoutDying`]). It is indexed under departures, and the rules'
+    /// matcher asks where the permanent goes.
+    LeavesWithoutDying,
     State(&'static Condition),
     Chapter {
         first: u8,
@@ -236,6 +240,7 @@ impl ClassifiedTrigger {
             TriggerEvent::Dies => Self::Dies,
             TriggerEvent::DiesOrExiled => Self::DiesOrExiled,
             TriggerEvent::Leaves => Self::Leaves,
+            TriggerEvent::LeavesWithoutDying => Self::LeavesWithoutDying,
             TriggerEvent::Attacks => Self::Attack(AttackTrigger::Attacks),
             TriggerEvent::Blocks { what: None } => Self::Block,
             TriggerEvent::Blocks { what: Some(what) } => {
@@ -349,7 +354,7 @@ impl ClassifiedTrigger {
             Self::DesignationTaken(_) => EventKind::DesignationTaken,
             Self::CombatDamageBatch => EventKind::CombatDamageBatch,
             Self::Dies => EventKind::Dies,
-            Self::Leaves | Self::DiesOrExiled => EventKind::Leaves,
+            Self::Leaves | Self::DiesOrExiled | Self::LeavesWithoutDying => EventKind::Leaves,
             Self::State(_) => EventKind::State,
             Self::Chapter { .. } => EventKind::Chapter,
             Self::Blocked(_) => EventKind::Blocked,

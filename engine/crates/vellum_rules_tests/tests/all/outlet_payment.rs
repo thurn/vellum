@@ -24,6 +24,7 @@ use vellum_card::Filter;
 use vellum_card::prelude::{creature_you_control, permanents};
 
 mod couples;
+mod foragers;
 mod manual;
 
 /// "Sacrifice an artifact: Add {C}{C}."

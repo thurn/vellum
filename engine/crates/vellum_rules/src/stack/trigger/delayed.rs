@@ -3,7 +3,7 @@
 //!
 //! Implements: none. It matches events for the delayed triggers `stack::delayed_triggers` owns.
 
-use vellum_card::{ChosenKind, Subject, Trigger};
+use vellum_card::{ChosenKind, Filter, Subject, Trigger};
 use vellum_kernel::Number as _;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::listener::{AttackTrigger, ClassifiedTrigger};
@@ -37,10 +37,15 @@ use crate::table::GameTable;
 /// [CR 603.2c]): "An ability triggers only once each time its trigger event occurs. However, it
 /// can trigger repeatedly if one event contains multiple occurrences."
 ///
+/// An ability on damage about a carried object, "whenever that creature deals combat damage
+/// this turn", matches only damage whose source is that object. A permanent that left the
+/// battlefield and returned is a new object, so it is not watched (see CR 400.7).
+///
 /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_lines, reason = "one pass over the waiting abilities")]
 pub(super) fn match_delayed<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -67,6 +72,11 @@ pub(super) fn match_delayed<L: Layout>(
             i += 1;
             continue;
         }
+        let Some(watched) = watching(trigger, d.info.object, e) else {
+            i += 1;
+            continue;
+        };
+        let trigger = &watched;
         let once = trigger.until.is_none();
         // The number a trigger "with the chosen name" carries is the name, which `named` reads.
         let carried = !trigger.chosen_name && d.info != TriggerInfo::default();
@@ -156,6 +166,24 @@ pub(super) fn match_delayed<L: Layout>(
 fn of_another<L: Layout>(d: &DelayedTrigger<L>, trigger: &Trigger, e: &MatchedEvent<L>) -> bool {
     matches!(*e, MatchedEvent::ControlChanged { object, .. }
         if matches!(trigger.subject, Subject::Carried(_)) && d.info.object != Some(object))
+}
+
+/// `trigger` as it is matched against `e`, or `None` if `e` is damage from another source than
+/// the `object` the ability carries, as "whenever that creature deals combat damage this turn"
+/// watches one creature. No subject filter reads a carried object, so once the source is that
+/// object the trigger accepts any subject.
+fn watching<L: Layout>(
+    trigger: &Trigger,
+    object: Option<ObjectRef<L>>,
+    e: &MatchedEvent<L>,
+) -> Option<Trigger> {
+    let (Subject::Carried(_), &MatchedEvent::Damage { source, .. }) = (trigger.subject, e) else {
+        return Some(*trigger);
+    };
+    (object == Some(source)).then_some(Trigger {
+        subject: Subject::A(Filter::Any),
+        ..*trigger
+    })
 }
 
 /// Matches the permanents of one event that are about to leave the battlefield against each

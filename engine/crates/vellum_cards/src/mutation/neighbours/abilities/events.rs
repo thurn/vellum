@@ -41,7 +41,7 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
     // Choose an event with the same kind of subject, and prefer adjacent timing for
     // step triggers. The engine matcher rejects combinations it would never read.
     Some(match trigger.event {
-        Event::Enters | Event::Dies => Event::Leaves,
+        Event::Enters | Event::Dies | Event::LeavesWithoutDying => Event::Leaves,
         // Sacrificing the source instead of exploiting a creature.
         Event::Exploits => Event::Sacrifices,
         // Without "untapped", a permanent that enters tapped triggers it too.

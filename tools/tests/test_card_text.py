@@ -255,6 +255,10 @@ def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
     ("oracle", "rendered"),
     [
         (
+            "When this Class enters, draw a card.",
+            "When Bear enters, draw a card.",
+        ),
+        (
             "If this creature didn't enter the battlefield this turn, return it.",
             "If this creature didn't enter this turn, return it.",
         ),

@@ -125,6 +125,7 @@ fn take_turn<L: Layout>(
     s.expire(Duration::until_your_next_turn(active));
     if !s.delayed().is_empty() {
         crate::stack::delayed_triggers::expire(s, t, Duration::until_your_next_turn(active));
+        crate::stack::delayed_triggers::begin_last_turn(s, t, active);
     }
     // See CR 514.2: "all 'until end of turn' and 'this turn' effects end" in the cleanup step.
     // An effect lasting until the end of this player's next turn now lasts until the end of

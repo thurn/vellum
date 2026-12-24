@@ -287,6 +287,31 @@ impl Ability {
             .effect(&COPY)
     }
 
+    /// "[Spells] you cast have storm", said by an emblem. Storm ([CR 702.40a]): "Storm is a
+    /// triggered ability that functions on the stack. 'Storm' means 'When you cast this spell,
+    /// copy it for each other spell that was cast before it this turn. If the spell has any
+    /// targets, you may choose new targets for any of the copies.'" The ability is the
+    /// emblem's (see CR 114.4) and triggers once for each such spell, beside any storm the
+    /// spell has of its own ([CR 702.40b]): "If a spell has multiple instances of storm, each
+    /// triggers separately." `cast` is `Trigger::casts(Players::You, spells)`.
+    ///
+    /// [CR 702.40a]: https://yawgatog.com/resources/magic-rules/#R70240a
+    /// [CR 702.40b]: https://yawgatog.com/resources/magic-rules/#R70240b
+    pub const fn spells_have_storm(cast: &'static Trigger) -> Ability {
+        const COPY: Effect = Effect::CopySpell {
+            spells: Objects::TriggeredOn,
+            count: Amount::SpellsCastBefore,
+            except: None,
+            new_targets: true,
+            controller: Players::You,
+        };
+        assert!(
+            matches!(cast.event, TriggerEvent::Casts),
+            "storm triggers on a cast"
+        );
+        Ability::triggered(cast).effect(&COPY)
+    }
+
     /// Cascade ([CR 702.85a]): "When you cast this spell, exile cards from the top of your
     /// library until you exile a nonland card whose mana value is less than this spell’s
     /// mana value." The eligible spell can be cast for free, then the remaining cards

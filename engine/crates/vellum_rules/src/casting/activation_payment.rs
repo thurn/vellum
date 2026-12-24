@@ -8,7 +8,9 @@ use vellum_kernel::UnsignedNumber as _;
 use vellum_kernel::layout::PaymentCost;
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, Chosen, Cost, CostAction, ManaColor, ManaCost, Measure, Words};
+use crate::card::{
+    Ability, Chosen, Cost, CostAction, CostPart, ManaColor, ManaCost, Measure, Words,
+};
 use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
@@ -16,9 +18,10 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana::{self, Funds, Paying, Plans};
 use crate::replacement::event::Sink;
-use crate::state::{ObjectRef, RuleKind, StackEntry, StackItem, State};
+use crate::state::{ObjectRef, RuleKind, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
 
+use super::cost_choice::parts_payable;
 use super::costs::spent_by_entry;
 use super::outlets::{self, simulate};
 use super::owed;
@@ -32,15 +35,27 @@ enum ChosenRemoval {
     Exile(&'static Chosen),
     Return(&'static Chosen),
     Materials(&'static Chosen),
+    /// A choice of costs, and the alternative chosen once the ability is announced.
+    OneOf(&'static [Cost], Option<u8>),
 }
 
 impl ChosenRemoval {
-    fn chosen(self) -> &'static Chosen {
+    /// Whether tapping permanents changes nothing about whether it can be paid: it counts them
+    /// by a filter that reads neither whether they are tapped nor their power or toughness.
+    fn survives_taps(self) -> bool {
+        let counts = |chosen: &Chosen| {
+            matches!(chosen.measure, Measure::Count(_) | Measure::AtLeast(_))
+                && !chosen.filter.reads_tapped_or_size()
+        };
         match self {
             Self::Sacrifice(chosen)
             | Self::Exile(chosen)
             | Self::Return(chosen)
-            | Self::Materials(chosen) => chosen,
+            | Self::Materials(chosen) => counts(chosen),
+            Self::OneOf(costs, _) => costs.iter().flat_map(Cost::parts).all(|part| {
+                matches!(part, CostPart::Chosen(action, chosen)
+                    if *action != CostAction::Tap && counts(chosen))
+            }),
         }
     }
 }
@@ -52,6 +67,9 @@ pub(super) struct ActivationPayment<L: Layout> {
     pub exclude: Bitboard<L::Slot>,
     needs_source: bool,
     removal: Option<(ChosenRemoval, Words)>,
+    /// The part that exiles cards from the player's graveyard, in a game where a mana ability
+    /// may exile them first ([`Capability::GraveyardOutlet`]).
+    graveyard: Option<(&'static Chosen, Words)>,
     /// The life the ability's cost still takes once its mana is paid ([`owed`]).
     owes: u16,
     /// Whether it activates an exhaust ability not begun yet ([`Paying::activating_ability`]).
@@ -70,6 +88,7 @@ impl<L: Layout> ActivationPayment<L> {
         t: &GameTable,
         entry: &StackEntry<L>,
         cost: PaymentCost<L>,
+        choice: Option<u8>,
     ) -> Option<Self> {
         let StackItem::Activated { of, .. } = entry.item else {
             return None;
@@ -77,7 +96,7 @@ impl<L: Layout> ActivationPayment<L> {
         if !needs_planner(t) {
             return None;
         }
-        Self::for_entry(s, t, entry, of.source?, cost)
+        Self::for_entry(s, t, entry, of.source?, cost, choice)
     }
 
     #[cold]
@@ -88,9 +107,10 @@ impl<L: Layout> ActivationPayment<L> {
         entry: &StackEntry<L>,
         source: ObjectRef<L>,
         cost: PaymentCost<L>,
+        choice: Option<u8>,
     ) -> Option<Self> {
         let ability = entry.ability_in(t)?;
-        let has_removal = ability.cost().moves_chosen();
+        let has_removal = takes_objects(t, ability.cost());
         if !has_removal && (!has_rule(t) || !has_colored_symbols(cost)) {
             return None;
         }
@@ -101,6 +121,9 @@ impl<L: Layout> ActivationPayment<L> {
             ability,
             s.entry_words(entry),
         );
+        if let Some((ChosenRemoval::OneOf(_, chosen), _)) = &mut payment.removal {
+            *chosen = choice;
+        }
         payment.owes = owed::after_mana(s, t, entry);
         Some(payment)
     }
@@ -120,6 +143,10 @@ impl<L: Layout> ActivationPayment<L> {
             .or_else(|| cost.chosen_exile().map(ChosenRemoval::Exile))
             .or_else(|| cost.chosen_return().map(ChosenRemoval::Return))
             .or_else(|| materials.map(ChosenRemoval::Materials))
+            .or_else(|| {
+                let costs = super::cost_choice::among(cost.parts());
+                (!costs.is_empty()).then_some(ChosenRemoval::OneOf(costs, None))
+            })
             .map(|part| (part, words));
         Self {
             source,
@@ -129,6 +156,15 @@ impl<L: Layout> ActivationPayment<L> {
                 || (removal.is_some() && cost.does(CostAction::Tap))
                 || materials.is_some(),
             removal,
+            graveyard: cost.parts().iter().find_map(|part| {
+                if let CostPart::Chosen(CostAction::Exile, chosen) = part
+                    && chosen.zone == Zone::Graveyard
+                {
+                    Some((chosen, words))
+                } else {
+                    None
+                }
+            }),
             owes: 0,
             exhausts: false,
             equip: ability.is_equip(),
@@ -143,7 +179,7 @@ impl<L: Layout> ActivationPayment<L> {
     }
 
     fn paying(&self, s: &State<L>, t: &GameTable) -> Paying<L> {
-        let paying = if self.removal.is_some() {
+        let paying = if self.removal.is_some() || self.graveyard.is_some() {
             Paying::activating(s, t, self.source.slot, self.equip)
         } else {
             Paying::NOTHING
@@ -284,14 +320,9 @@ impl<L: Layout> ActivationPayment<L> {
     }
 
     /// Whether tapping permanents for mana cannot change whether the costs other than mana can
-    /// be paid: the source stays, and a sacrifice counts permanents by a filter that reads
-    /// neither whether they are tapped nor their power or toughness.
+    /// be paid ([`ChosenRemoval::survives_taps`]).
     fn taps_keep_other_costs(&self) -> bool {
-        self.removal.is_none_or(|(part, _)| {
-            let chosen = part.chosen();
-            matches!(chosen.measure, Measure::Count(_) | Measure::AtLeast(_))
-                && !chosen.filter.reads_tapped_or_size()
-        })
+        (self.removal).is_none_or(|(part, _)| part.survives_taps())
     }
 
     fn other_costs_available(&self, s: &State<L>, t: &GameTable) -> bool {
@@ -327,6 +358,24 @@ impl<L: Layout> ActivationPayment<L> {
                 ChosenRemoval::Materials(chosen) => {
                     parts::materials_payable(s, t, self.player, self.source.slot, chosen, words)
                 }
+                ChosenRemoval::OneOf(costs, chosen) => {
+                    let payable =
+                        |cost| parts_payable(s, t, self.player, self.source.slot, cost, words);
+                    if let Some(chosen) = chosen {
+                        payable(&costs[usize::from(chosen)])
+                    } else {
+                        // The mana asked about is the least of any alternative that can be paid
+                        // ([`super::cost_choice::least_ability_cost`]), so only one that asks no
+                        // more than the least is paid with it.
+                        let least = costs.iter().map(|cost| cost.mana.mana_value()).min();
+                        (costs.iter())
+                            .any(|cost| Some(cost.mana.mana_value()) == least && payable(cost))
+                    }
+                }
+            })
+            && self.graveyard.is_none_or(|(chosen, words)| {
+                let (player, source) = (self.player, self.source.slot);
+                parts::payable_through(s, t, player, source, CostAction::Exile, chosen, words)
             })
     }
 
@@ -389,7 +438,7 @@ impl<L: Layout> ActivationPayment<L> {
         funds: &Funds<L>,
         cost: PaymentCost<L>,
     ) -> bool {
-        if self.removal.is_some() {
+        if self.removal.is_some() || self.graveyard.is_some() {
             return self.payable(s, t, cost).unwrap_or(true);
         }
         let mut reserve = self.exclude;
@@ -477,12 +526,10 @@ impl<L: Layout> ActivationPayment<L> {
         }
         if t.can(Capability::PricedMana) {
             let keeps = |after: &State<L>, cost| self.payable(after, t, cost);
-            for outlet in &mana::outlets(s, t, self.player, self.exclude) {
-                if !outlets::takes(s, t, outlet, Bitboard::EMPTY, cost, &keeps)?.is_empty() {
-                    out.push(Opt::Activate {
-                        slot: outlet.slot,
-                        ability: outlet.ability,
-                    })?;
+            let all = mana::outlets(s, t, self.player, self.exclude);
+            for ways in outlets::by_ability(&all) {
+                if !outlets::takes(s, t, ways, Bitboard::EMPTY, cost, &keeps)?.is_empty() {
+                    out.push(outlets::activation(ways))?;
                 }
             }
         }
@@ -523,14 +570,26 @@ pub(super) fn has_colored_symbols(
 
 #[inline]
 pub(super) fn needs_planner(t: &GameTable) -> bool {
-    has_rule(t) || t.can(Capability::ActivationSacrifice)
+    has_rule(t) || t.can_either(Capability::ActivationSacrifice, Capability::GraveyardOutlet)
+}
+
+/// Whether paying `cost` takes objects that a mana ability of the same payment could take
+/// first, so that both must be payable together and the mana is paid first: permanents
+/// ([`Cost::moves_chosen`]), or cards of a graveyard in a game with an outlet that exiles them.
+#[inline]
+pub(super) fn takes_objects(t: &GameTable, cost: &Cost) -> bool {
+    cost.moves_chosen() || (t.can(Capability::GraveyardOutlet) && cost.takes_from_graveyard())
 }
 
 /// An ability may need funding first when the objects it sacrifices can produce that mana.
 /// Chosen objects that pay a tap cost must still be untapped.
 pub(super) fn mana_before_parts(cost: &Cost) -> bool {
     has_colored_symbols(cost.mana)
-        && (!cost.chooses() || matches!(cost.measure(), Some(Measure::ForGeneric(_))))
+        && (!cost.chooses()
+            || matches!(
+                cost.measure(),
+                Some(Measure::ForGeneric(_) | Measure::ForMana)
+            ))
 }
 
 /// Removing or changing counters still needs the permanent after the mana is spent.

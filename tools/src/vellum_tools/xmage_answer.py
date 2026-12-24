@@ -156,6 +156,11 @@ def queue_answer(
     if action.get("purpose", p.purpose) == "choose-keyword":
         choose_keyword(exporter, who, cast(int, pick["n"]))
         return
+    if action.get("purpose", p.purpose) == "forage":
+        # XMage's DoIfCostPaid asks `chooseUse` whether to forage. Its ForageCost asks which
+        # way only when both can be paid, which this answer does not say.
+        exporter.emit(f"setChoice({who}, {'true' if what == 'Number' else 'false'});")
+        return
     if action.get("purpose", p.purpose) == "cost-choice":
         # XMage's OrCost asks `chooseUse` between its first two payable costs, yes for the
         # first, in the card's order, as Vellum's alternatives are numbered.

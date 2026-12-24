@@ -12,7 +12,8 @@
 //! tapped for its own mana before it is sacrificed, since a tapped permanent can still be
 //! sacrificed. A permanent an outlet taps may still sacrifice itself for its own mana where
 //! that ability's cost has no {T}, as an Eldrazi Spawn's does. An outlet may be sacrificed to
-//! itself, which ends its use, and one with {T} in its cost is used once.
+//! itself, which ends its use, and one with {T} in its cost is used once. An outlet with a choice
+//! of costs, as "{T}, Forage" has, is one [`Outlet`] for each way to pay it.
 //!
 //! Implements: none. Counts outlet mana in the payability check of CR 605.3a.
 //!
@@ -22,14 +23,16 @@ use std::collections::BTreeSet;
 use vellum_card::mana::SymbolCount;
 
 use crate::bitboard::Bitboard;
-use crate::card::{Ability, CostAction, ManaCost, ManaSet, ObjectAbility};
+use crate::card::{Ability, Chosen, CostAction, ManaCost, ManaSet, ObjectAbility};
 use crate::continuous::ability_cost::is_raised;
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::state::State;
-use crate::table::{Capability, FaceFacts, GameTable, outlet_part, outlet_takes};
+use crate::table::{
+    ANY_COLOR, Capability, FaceFacts, GameTable, adds_two_colors, outlet_part, outlet_takes,
+};
 
 use super::super::changes::{self, Product};
 use super::super::outlet::outlet_candidates;
@@ -42,12 +45,14 @@ use super::{RichSupply, each_units_payment, pays_from_units};
 
 mod prices;
 mod several;
+mod two_colors;
 use several::merge_supply;
 pub(in crate::mana) use several::pays_through_outlets;
 mod untappers;
 use untappers::{Untappers, untappers};
 
-/// One outlet mana ability that a player could activate now, and the permanents it could take.
+/// One way to pay the cost of an outlet mana ability that a player could activate now, and the
+/// objects it could take.
 #[derive(Clone, Copy, Debug)]
 pub(crate) struct Outlet<L: Layout> {
     /// The permanent whose ability it is.
@@ -56,18 +61,25 @@ pub(crate) struct Outlet<L: Layout> {
     pub(crate) printed: &'static Ability,
     /// Whether its cost has {T}, which taps the outlet itself.
     taps_self: bool,
-    /// Whether its cost sacrifices the permanent chosen, or taps it.
-    action: CostAction,
-    /// How many permanents its cost takes ([`outlet_takes`]): more than one only to tap them.
+    /// Whether its cost sacrifices the permanent chosen, taps it, or exiles a card.
+    pub(crate) action: CostAction,
+    /// What its cost takes.
+    pub(crate) chosen: Chosen,
+    /// How many objects its cost takes ([`outlet_takes`]): more than one only to tap or exile
+    /// them.
     pub(crate) takes: u32,
-    /// The permanents its cost may take now.
+    /// The objects its cost may take now.
     pub(crate) fodder: Bitboard<L::Slot>,
 }
 
 impl<L: Layout> Outlet<L> {
     /// The kinds of mana the ability may add, a bit per [`crate::card::ManaColor`]: one kind,
-    /// or any color, chosen as it is activated.
+    /// or any color, chosen as it is activated, or each of two in any color
+    /// ([`adds_two_colors`]).
     pub(crate) fn kinds(&self) -> u8 {
+        if adds_two_colors(self.printed) {
+            return ANY_COLOR;
+        }
         self.printed.produces().colors
     }
 
@@ -104,7 +116,7 @@ pub(crate) fn outlets<L: Layout>(
             continue;
         }
         for (ability, a) in abilities_if(s, t, slot, FaceFacts::has_mana_beyond_tap) {
-            let Some((action, chosen)) = outlet_part(a) else {
+            let Some(cost) = outlet_part(a) else {
                 continue;
             };
             let taps_self = a.cost().does(CostAction::Tap);
@@ -116,21 +128,24 @@ pub(crate) fn outlets<L: Layout>(
             {
                 continue;
             }
-            let fodder =
-                outlet_candidates(s, t, player, slot, ability, a, action, &chosen) & !exclude;
-            let takes = outlet_takes(&chosen);
-            if s.count_objects(fodder) < takes.into() {
-                continue;
+            for (action, chosen) in cost.ways() {
+                let fodder =
+                    outlet_candidates(s, t, player, slot, ability, a, action, &chosen) & !exclude;
+                let takes = outlet_takes(&chosen);
+                if s.count_objects(fodder) < takes.into() {
+                    continue;
+                }
+                out.push(Outlet {
+                    slot,
+                    ability,
+                    printed: a,
+                    taps_self,
+                    action,
+                    chosen,
+                    takes,
+                    fodder,
+                });
             }
-            out.push(Outlet {
-                slot,
-                ability,
-                printed: a,
-                taps_self,
-                action,
-                takes,
-                fodder,
-            });
         }
     }
     out
@@ -147,7 +162,7 @@ fn pays_unstacked<L: Layout>(
     exclude: Bitboard<L::Slot>,
     paying: Paying<L>,
 ) -> Result<bool, Full> {
-    let outlets = outlets(s, t, player, exclude);
+    let outlets = outlets(s, t, player, exclude | paying.spared(s, player));
     if outlets.is_empty() {
         return Ok(false);
     }
@@ -233,6 +248,9 @@ fn outlet_product<L: Layout>(
     o: &Outlet<L>,
     has_changes: bool,
 ) -> Result<OutletProduct, Full> {
+    if adds_two_colors(o.printed) {
+        return two_colors::product(s, t, o, has_changes);
+    }
     let base = o.printed.produces();
     if !o.taps_self || !has_changes {
         return Ok(OutletProduct {
@@ -621,7 +639,7 @@ impl<L: Layout> Search<'_, L> {
                 continue;
             }
             if o.takes > 1 {
-                if self.tap_several(i, gone, tapped, pool, restricted, seen)? {
+                if self.take_several(i, gone, tapped, pool, restricted, seen)? {
                     return Ok(true);
                 }
                 continue;

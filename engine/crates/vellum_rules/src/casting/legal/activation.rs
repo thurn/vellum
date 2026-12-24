@@ -13,7 +13,7 @@ use crate::decision::{Candidates, OPTIONS, Opt};
 use crate::engine::collapse;
 use crate::fixed::Full;
 use crate::game::life;
-use crate::ids::{Seat, SlotId};
+use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana;
 use crate::objects::designation;
@@ -22,26 +22,16 @@ use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::AbilityKey;
 
 use super::super::activation_payment::{self, ActivationPayment};
+use super::super::convoke;
 use super::super::owed;
 use super::super::parts;
 use super::super::targets::{Itself, targetable_through};
 use super::super::timing::{activated, sorcery_timing};
 use super::super::x_from_cost;
 use super::others::{ActivationRows, activation_rows, granted, has_others, has_others_derived};
+use super::spent_by_cost;
 use super::{Failure, Situation, split_second};
 use crate::card::Measure;
-
-/// The permanents that pay for an ability with themselves, and so cannot also tap for its
-/// mana.
-pub(in crate::casting) fn spent_by_cost<S: SlotId>(slot: S, a: &Ability) -> Bitboard<S> {
-    let mut b = Bitboard::EMPTY;
-    // An untapped source pays no mana for the ability whose {Q} untapped it: its mana
-    // abilities are activated before the cost is paid (see CR 601.2g).
-    if a.cost().does(CostAction::Tap) || a.consumes_permanent() || a.cost().untaps() {
-        b.insert(slot);
-    }
-    b
-}
 
 /// Checks one source against the same prohibitions as the priority scan.
 pub(super) fn prohibited<L: Layout>(
@@ -310,8 +300,8 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
     let color_rule = activation_payment::has_rule(t)
         && s.object(slot).on_battlefield()
         && activation_payment::has_colored_symbols(cost);
-    let checks_remaining_costs =
-        color_rule || (t.can(Capability::ActivationSacrifice) && a.cost().moves_chosen());
+    let checks_remaining_costs = color_rule
+        || (activation_payment::needs_planner(t) && activation_payment::takes_objects(t, a.cost()));
     let spent = spent_by_cost(slot, a);
     // Only mana that a card remembers asks whether it pays for an equip ability.
     let equip = t.can(Capability::RemembersMana) && a.is_equip();
@@ -359,6 +349,9 @@ fn activation_mana_payable<L: Layout, const TARGETS: bool>(
                     .try_map_symbols()
                     .expect("printed symbols fit");
                 let Some(payment) = payment else {
+                    if chosen.measure == Measure::ForMana {
+                        return convoke::creatures_pay(s, t, funds, cost, objects, spent, paying);
+                    }
                     return parts::payable_with_substitutes(
                         s, t, funds, cost, most, objects, spent, paying,
                     );

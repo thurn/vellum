@@ -15,11 +15,11 @@ use crate::ids::Seat;
 use crate::layout::{Layout, Queue as _};
 use crate::state::State;
 use crate::table::{
-    Capability, GameTable, is_life_price, mana_life, outlet_part, outlet_takes, removed_counter,
+    Capability, GameTable, is_life_price, is_outlet_mana, mana_life, removed_counter,
 };
 
 use super::limits::used_up;
-use super::outlet::outlet_candidates;
+use super::outlet::{can_pay, ways};
 use super::pool::Funds;
 use super::priority::{mana_price, price_payment};
 use super::sources::{allowed, can_tap, can_untap};
@@ -51,11 +51,8 @@ pub(super) fn can_activate<L: Layout>(
     {
         return false;
     }
-    if let Some((action, chosen)) = outlet_part(a) {
-        let able = outlet_candidates(s, t, player, slot, ability, a, action, &chosen);
-        if s.count_objects(able) < outlet_takes(&chosen).into() {
-            return false;
-        }
+    if is_outlet_mana(a) && !can_pay(s, t, player, slot, ability, a) {
+        return false;
     }
     let price = mana_price(s, t, player, slot, a);
     let exclude = kept_from_price(s, t, player, slot, ability, a);
@@ -78,7 +75,7 @@ pub(super) fn options<L: Layout>(
 ) -> Result<(), Full> {
     for (ability, a) in s.abilities(t, slot) {
         if a.timing() != Timing::AsInstant
-            && outlet_part(a).is_none()
+            && !is_outlet_mana(a)
             && can_activate(s, t, player, slot, (ability, a), funds)
         {
             out.push(Opt::Activate { slot, ability })?;
@@ -115,14 +112,23 @@ pub(super) fn kept_from_price<L: Layout>(
     if !t.can(Capability::ActivationTax) {
         return itself;
     }
-    let Some((action, chosen)) = outlet_part(a) else {
+    if !is_outlet_mana(a) {
         return itself;
-    };
-    let able = outlet_candidates(s, t, player, slot, ability, a, action, &chosen);
-    let used_up = able.filter(|other| {
-        action == CostAction::Tap || s.definition(other).facts(t).has_mana_beyond_tap()
-    });
-    itself | used_up
+    }
+    // The price takes no card of a graveyard, so a cost that can exile some always keeps enough.
+    let mut kept = Bitboard::EMPTY;
+    for way in ways(s, t, player, slot, ability, a, Bitboard::EMPTY) {
+        let used_up = way.able.filter(|other| {
+            way.action == CostAction::Tap
+                || (way.action == CostAction::Sacrifice
+                    && s.definition(other).facts(t).has_mana_beyond_tap())
+        });
+        if used_up.is_empty() {
+            return itself;
+        }
+        kept |= used_up;
+    }
+    itself | kept
 }
 
 /// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose whole cost is

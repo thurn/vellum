@@ -39,7 +39,7 @@ mod names;
 mod ring;
 mod rules;
 
-pub use crate::payable::{ANY_COLOR, is_instant_mana, is_outlet_mana, outlet_part, outlet_takes};
+pub use crate::payable::{ANY_COLOR, is_instant_mana, outlets::*};
 pub use capability::{Capabilities, Capability};
 pub use cards::CardTable;
 pub use face_facts::FaceFacts;

@@ -1,6 +1,7 @@
 //! Trigger shapes supported by the rules engine.
 
 use crate::ability::{Ability, Behavior, Limit};
+use crate::continuous::Duration;
 use crate::effect::{Branches, Effect, Objects};
 use crate::filter::Filter;
 use crate::trigger::{DealtTo, Declared, Subject, TriggerEvent};
@@ -87,17 +88,26 @@ pub(super) const fn check(ability: &Ability) -> Checked {
             Ok(())
         };
     }
+    if trigger.delayed && matches!(trigger.event, TriggerEvent::LeavesWithoutDying) {
+        return Err(Malformed::NotYet("a delayed \"leaves without dying\""));
+    }
+    // Which permanents a batched enters trigger is about is said by its subject's filter alone.
     if trigger.batched
         && (trigger.delayed
             || !matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
             || !matches!(
                 trigger.event,
-                TriggerEvent::Dies
+                TriggerEvent::Enters
+                    | TriggerEvent::Dies
                     | TriggerEvent::DiesOrExiled
                     | TriggerEvent::Leaves
+                    | TriggerEvent::LeavesWithoutDying
+                    | TriggerEvent::Sacrifices
                     | TriggerEvent::PutIntoGraveyard { .. }
                     | TriggerEvent::LeavesGraveyard
-            ))
+            )
+            || (matches!(trigger.event, TriggerEvent::Enters)
+                && !matches!(trigger.whose, crate::Players::EachPlayer)))
     {
         return Err(Malformed::BatchedTrigger);
     }
@@ -160,5 +170,34 @@ const fn offers_choice(effect: &Effect) -> bool {
         | Branches::Within(_)
         | Branches::Table(_)
         | Branches::Single => false,
+    }
+}
+
+/// Whether `ability` of `face` is a delayed ability with a duration, which
+/// [`crate::Effect::GrantTrigger`] gives a player: one of the face's own, written with
+/// [`crate::Trigger::until`].
+pub(super) const fn granted(face: &crate::Face, ability: crate::AbilityIx) -> Checked {
+    if ability.index() < face.abilities.len()
+        && matches!(
+            face.abilities[ability.index()].trigger(),
+            Some(t) if t.delayed
+                && t.until.is_some()
+                // Nothing is remembered for it to watch: `Effect::Delay` does that.
+                && !matches!(t.subject, Subject::Carried(_))
+                && !matches!(
+                    t.until,
+                    Some(
+                        Duration::WhileAttached
+                            | Duration::WhileSource(_)
+                            | Duration::EndOfCombat
+                            | Duration::UntilAnotherExiledWithThis
+                            | Duration::WhileAffectedHas(_)
+                    )
+                )
+        )
+    {
+        Ok(())
+    } else {
+        Err(Malformed::Delayed)
     }
 }

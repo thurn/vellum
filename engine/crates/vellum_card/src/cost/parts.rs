@@ -1,7 +1,7 @@
 //! The constructors of cost parts, and the tables a `const fn` points a cost at.
 
 use super::{Chosen, Cost, CostAction, CostPart, Measure};
-use crate::characteristics::Types;
+use crate::characteristics::{Subtype, Types};
 use crate::counter::CounterKind;
 use crate::effect::Objects;
 use crate::filter::Filter;
@@ -20,6 +20,17 @@ const fn may_be_a_permanent(objects: &Objects) -> bool {
             }
         )
     }
+}
+
+impl Cost {
+    /// The first half of forage
+    /// ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a)): "To forage means
+    /// “Exile three cards from your graveyard or sacrifice a Food.”"
+    pub const FORAGE_EXILE: Cost =
+        Cost::of_parts(&[CostPart::exile(3, Zone::Graveyard, Filter::Any)]);
+    /// The second half of forage (see CR 701.61a).
+    pub const FORAGE_SACRIFICE: Cost =
+        Cost::of_parts(&[CostPart::sacrifice(Filter::Subtype(Subtype::Food))]);
 }
 
 impl CostPart {
@@ -68,6 +79,32 @@ impl CostPart {
             | Self::PayCounters(..)
             | Self::Mill(_)
             | Self::Materials(_)
+            | Self::DiscardAtRandom(_)
+            | Self::ExileGranter => false,
+        }
+    }
+
+    /// Whether paying it may take objects of `zone` that its payer chooses. Craft's materials
+    /// come from the battlefield and a graveyard (see CR 702.167a), and a choice of costs
+    /// takes what any of its alternatives does.
+    pub fn takes_from(&self, zone: Zone) -> bool {
+        match self {
+            Self::Chosen(_, chosen) => chosen.zone == zone,
+            Self::Materials(_) => matches!(zone, Zone::Battlefield | Zone::Graveyard),
+            Self::OneOf(costs) => {
+                (costs.iter()).any(|cost| cost.parts().iter().any(|part| part.takes_from(zone)))
+            }
+            Self::This(_)
+            | Self::Loyalty(_)
+            | Self::Life(_)
+            | Self::LifeFor(_)
+            | Self::LifeX
+            | Self::GenericFor(_)
+            | Self::DiscardHand
+            | Self::PayCounters(..)
+            | Self::Mill(_)
+            | Self::Choose(_)
+            | Self::Behold(_)
             | Self::DiscardAtRandom(_)
             | Self::ExileGranter => false,
         }
@@ -142,6 +179,47 @@ impl CostPart {
     pub const DISCARD: CostPart = CostPart::This(CostAction::Discard);
     /// "Exert [this permanent]" (CR 701.43a), as a cost of its own activated ability.
     pub const EXERT: CostPart = CostPart::This(CostAction::Exert);
+    /// Forage ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a)): "To forage
+    /// means “Exile three cards from your graveyard or sacrifice a Food.”" The exile comes
+    /// first, so a policy that takes the first way keeps its Food. A cost that also offers
+    /// another way ("forage or pay {B}") lists both halves and the other way in one
+    /// [`CostPart::OneOf`], since choices do not nest.
+    pub const FORAGE: CostPart = CostPart::OneOf(&[Cost::FORAGE_EXILE, Cost::FORAGE_SACRIFICE]);
+
+    /// Whether this is a choice of costs that offers forage: its first two ways are forage's
+    /// halves.
+    #[must_use]
+    pub const fn is_forage(&self) -> bool {
+        let [first, second, ..] = self.alternatives() else {
+            return false;
+        };
+        let exiles = matches!(
+            first.parts(),
+            [CostPart::Chosen(
+                CostAction::Exile,
+                Chosen {
+                    zone: Zone::Graveyard,
+                    filter: Filter::Any,
+                    measure: Measure::Count(3),
+                    ..
+                },
+            )]
+        );
+        let sacrifices = match second.parts() {
+            [
+                CostPart::Chosen(
+                    CostAction::Sacrifice,
+                    Chosen {
+                        filter: Filter::SubtypeWord(word),
+                        measure: Measure::Count(1),
+                        ..
+                    },
+                ),
+            ] => matches!(word.printed(), Subtype::Food),
+            _ => false,
+        };
+        exiles && sacrifices
+    }
 
     /// "Remove a [kind] counter from this permanent".
     pub const fn remove(kind: CounterKind) -> CostPart {
@@ -311,6 +389,25 @@ impl CostPart {
                 filter: Filter::Types(Types::ARTIFACT.union(Types::CREATURE)),
                 other: false,
                 measure: Measure::ForGeneric(n),
+            },
+        )
+    }
+
+    /// "For each mana in this ability's activation cost, you may tap an untapped creature you
+    /// control rather than pay that mana." The creatures are chosen as the mana is paid
+    /// ([CR 601.2h](https://yawgatog.com/resources/magic-rules/#R6012h): "The player pays the
+    /// total cost."): any number up to the mana, including none. The words are the card's own.
+    /// It works as convoke does ([CR 702.51a]) but is not convoke.
+    ///
+    /// [CR 702.51a]: https://yawgatog.com/resources/magic-rules/#R70251a
+    pub const fn creatures_pay_mana() -> CostPart {
+        CostPart::Chosen(
+            CostAction::Tap,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter: Filter::Types(Types::CREATURE),
+                other: false,
+                measure: Measure::ForMana,
             },
         )
     }

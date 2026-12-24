@@ -80,6 +80,13 @@ pub(crate) struct Product {
     pub(super) multiplier: u64,
 }
 
+impl Product {
+    /// Whether an effect makes the ability add other mana than it says.
+    pub(super) fn replaces(&self) -> bool {
+        self.mana.is_some()
+    }
+}
+
 impl Replacement {
     fn apply(self, base: u64, product: Product) -> Option<Product> {
         let amount = product.mana.map_or(base, |mana| u64::from(mana.amount));

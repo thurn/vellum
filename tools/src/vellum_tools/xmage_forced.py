@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING, cast
 
 from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json, Unsupported
 from .xmage_java import STEPS, java_string
-from .xmage_take import chooses_creature, conditionally_takes
+from .xmage_take import chooses_creature, chooses_to_counter, conditionally_takes
 from .xmage_trace import (
     FORCED_ASKED,
     FORCED_CHOICES,
@@ -128,7 +128,15 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
     if (
         kind in FORCED_CHOICES
         and "card" in pick
-        and answer.get("purpose") in (FORCED_TARGETS)
+        and (
+            answer.get("purpose") in FORCED_TARGETS
+            or (
+                answer.get("purpose") == "choose"
+                and chooses_to_counter(
+                    exporter.cards, top or resolved_last(exporter) or ""
+                )
+            )
+        )
     ):
         who = exporter.player(answer["player"])
         exporter.emit(f"addTarget({who}, {java_string(cast(str, pick['card']))});")

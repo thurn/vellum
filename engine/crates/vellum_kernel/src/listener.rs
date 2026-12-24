@@ -12,21 +12,21 @@
 
 use vellum_card::{
     Ability, AbilityIx, AbilityKind, Act, CardDef, CopyChange, DamageTaker, Face, FaceIx, Filter,
-    Governed, Limit, Objects, Players, Replaced, Rewrite, Subject, Trigger, TriggerEvent, Zone,
-    ZoneSet,
+    Governed, Limit, Players, Subject, Trigger, TriggerEvent, Zone, ZoneSet,
 };
 
 use vellum_card::trigger::CastNumber;
 
 use crate::event::{EventKind, Listens};
 use crate::filter::reads;
-use crate::rule_changes::RuleKind;
 
 mod classify;
 pub use classify::{
     AttackTrigger, BlockedTrigger, CastTrigger, ClassifiedTrigger, DamageTrigger, EntersTrigger,
     EventlessTrigger, StepTrigger, TargetedTrigger, Toward,
 };
+mod when_granted;
+pub use when_granted::read_when_granted;
 
 /// One triggered ability of a card of the game, under the kind of event it listens to.
 #[derive(Clone, Copy, Debug)]
@@ -151,7 +151,10 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | ClassifiedTrigger::Blocked(_) => (About::Either, false),
         // The player who controls the permanent as it leaves: of "one or more" of them, and of the
         // one a delayed ability carries, "when it dies under your control this turn".
-        ClassifiedTrigger::Dies | ClassifiedTrigger::Leaves | ClassifiedTrigger::DiesOrExiled => (
+        ClassifiedTrigger::Dies
+        | ClassifiedTrigger::Leaves
+        | ClassifiedTrigger::DiesOrExiled
+        | ClassifiedTrigger::LeavesWithoutDying => (
             About::Either,
             trigger.batched || matches!(trigger.subject, Subject::Carried(_)),
         ),
@@ -248,6 +251,13 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     }
     let cast_on_the_stack = trigger.event.is_cast() && zones.contains(Zone::Stack);
     let subject = match (about, trigger.subject) {
+        // A delayed ability on damage a carried object deals, which the delayed-trigger store
+        // compares with the source of the damage.
+        (About::This | About::Either, Subject::Carried(_))
+            if trigger.delayed && trigger.until.is_some() && kind == EventKind::Damage =>
+        {
+            Ok(())
+        }
         (About::Either, Subject::Carried(_))
             if trigger.delayed
                 && matches!(
@@ -712,82 +722,6 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
         )
         | Err(_) => None,
     }
-}
-
-/// Whether the engine reads `ability` when another object grants it to a permanent
-/// (see [CR 613.1f]): "Layer 6: Ability-adding effects, keyword counters, ability-removing
-/// effects, and effects that say an object can't have an ability are applied." An activated
-/// ability, a plain mana ability (`table::is_simple`), one with a mana price
-/// (`table::is_granted_with_mana_price`) or one whose mana is restricted
-/// (`table::is_restricted_grant`) is offered from the abilities the permanent has ([`crate::State::abilities`]), a static ability's continuous effect is
-/// applied by the layers, and a triggered ability of [`granted_kind`] is matched from the rows
-/// of the table of grants each permanent has. Every other kind is found only through what the
-/// card table records of each face's own abilities, so a granted one would silently do
-/// nothing: another triggered ability is matched only from the listeners of the faces' own
-/// abilities ([`of`]), and a replacement effect or a rule change only through the faces'
-/// replacement and rule masks. Two of those are read of the permanent instead: the choice of
-/// an additional counter as it enters, and a rule about itself that the rules read of the
-/// permanent.
-///
-/// [CR 613.1f]: https://yawgatog.com/resources/magic-rules/#R6131f
-pub fn read_when_granted(ability: &Ability) -> bool {
-    match ability.kind() {
-        AbilityKind::Activated => ability.works_where_its_kind_does(),
-        AbilityKind::Static if ability.rule().is_some() => rule_of_its_own(ability),
-        // A granted effect on objects in every zone would leave the battlefield's layers for
-        // reads the kernel makes from the face of the permanent with it (`crate::query::zone_characteristics`),
-        // and the granted one is on no face.
-        // Toxic is read from the abilities a creature has (`crate::State::abilities`) as its
-        // combat damage is dealt. See CR 702.164c: "Combat damage dealt to a player by a
-        // creature with toxic causes that creature's controller to give the player a number of
-        // poison counters equal to that creature's total toxic value, in addition to the
-        // damage's other results."
-        AbilityKind::Static if ability.toxic_value().is_some() => true,
-        AbilityKind::Static => {
-            ability
-                .layer()
-                .is_some_and(|spec| !matches!(spec.affected, vellum_card::Objects::Everywhere(_)))
-                && ability.replacement().is_none()
-        }
-        // An Aura's enchant ability is what its spell ability targets. See CR 702.5a:
-        // "The enchant ability restricts what an Aura spell can target and what an Aura can
-        // enchant." The rules read the enchant abilities an Aura has through the query of its
-        // abilities (`State::abilities`), as Animate Dead gains "enchant creature put onto the
-        // battlefield with this Aura".
-        AbilityKind::Spell => !ability.targets().is_empty(),
-        AbilityKind::Mana => {
-            crate::table::is_simple(ability)
-                || crate::table::is_granted_with_mana_price(ability)
-                || crate::table::is_restricted_grant(ability)
-        }
-        AbilityKind::Triggered => granted_kind(ability).is_some(),
-        // Riot, and any other "you may have this enter with an additional counter", is found
-        // among the abilities the entering permanent would have on the battlefield (see
-        // CR 614.12).
-        AbilityKind::Replacement => ability.replacement().is_some_and(|r| {
-            matches!(
-                (r.replaces, r.rewrite),
-                (Replaced::ThisEnters, Rewrite::MayAddCounter { .. })
-            )
-        }),
-        AbilityKind::ManaChange => false,
-    }
-}
-
-/// Whether `ability` is a static ability that only changes a combat rule for the creature with
-/// it, as "This creature attacks each combat if able." does, or keeps its permanent from being
-/// sacrificed. The declarations of attackers and blockers, and whatever sacrifices a permanent,
-/// read such a rule from the abilities the permanent has, granted ones among them (the rules'
-/// `object_rules`).
-fn rule_of_its_own(ability: &Ability) -> bool {
-    let of_this = ability.rule().is_some_and(|rule| {
-        rule.what.about() == Some(Objects::This)
-            && RuleKind::of(rule).is_ok_and(|kind| {
-                kind == RuleKind::CantBeSacrificed
-                    || RuleKind::OF_A_CREATURE_IN_COMBAT.contains(&kind)
-            })
-    });
-    of_this && ability.layer().is_none() && ability.replacement().is_none()
 }
 
 #[cfg(test)]

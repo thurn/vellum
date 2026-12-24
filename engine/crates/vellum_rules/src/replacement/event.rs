@@ -716,6 +716,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             putters.as_ref().map(Queue::as_slice),
         )?;
     }
+    if !arrived.is_empty() && t.can(Capability::BatchedEntries) {
+        trigger::match_batched_entering(s, t, arrived.as_slice())?;
+    }
     if !arrived.is_empty() && t.can(Capability::Saga) {
         crate::saga::match_arrivals(s, t, arrived.as_slice())?;
     }

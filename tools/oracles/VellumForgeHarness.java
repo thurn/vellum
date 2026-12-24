@@ -40,6 +40,7 @@ import forge.game.cost.Cost;
 import forge.game.cost.CostBlight;
 import forge.game.cost.CostDiscard;
 import forge.game.cost.CostExile;
+import forge.game.cost.CostForage;
 import forge.game.cost.CostPayment;
 import forge.game.cost.CostPayEnergy;
 import forge.game.cost.CostPart;
@@ -1668,14 +1669,16 @@ public final class VellumForgeHarness {
                 if (payment.getCostParts().stream().anyMatch(part -> part instanceof CostSacrifice sac && "X".equals(sac.getAmount()))) {
                     ability.setXManaCostPaid(picks.size());
                 }
-                payment.getCostParts().replaceAll(part -> part instanceof CostSacrifice sac && !sac.payCostFromSource()
+                payment.getCostParts().replaceAll(part -> part instanceof CostForage ? new ScriptedForage(picks)
+                        : part instanceof CostSacrifice sac && !sac.payCostFromSource()
                         ? new ScriptedSacrifice(sac, picks) : part);
                 sacrificePayment = picks;
             }
             if (hasExile) {
                 // "Exile a creature you control": the AI would choose the creature.
                 ArrayDeque<JsonObject> picks = costPicks(step, "exile-cost");
-                payment.getCostParts().replaceAll(part -> part instanceof CostExile exile && !exile.payCostFromSource()
+                payment.getCostParts().replaceAll(part -> part instanceof CostForage ? new ScriptedForage(picks)
+                        : part instanceof CostExile exile && !exile.payCostFromSource()
                         ? new ScriptedExile(exile, picks) : part);
             }
             if (hasDiscard) {
@@ -1866,6 +1869,32 @@ public final class VellumForgeHarness {
                         getType().split(";"), payer, ability.getHostCard(), ability);
                 candidates = CardLists.filter(candidates, CardPredicates.canBeSacrificedBy(ability, effect));
                 return super.payAsDecided(payer, scriptedCostCards(this, ability, candidates, picks), ability, effect);
+            }
+        }
+
+        /**
+         * Replays the Food or the three cards that Vellum foraged with. The AI sacrifices a Food
+         * wherever it has one.
+         */
+        private final class ScriptedForage extends CostForage {
+            private final ArrayDeque<JsonObject> picks;
+
+            ScriptedForage(ArrayDeque<JsonObject> picks) {
+                this.picks = picks;
+            }
+
+            @Override
+            public boolean payAsDecided(Player payer, PaymentDecision decision, SpellAbility ability, boolean effect) {
+                CardCollection candidates = new CardCollection(payer.getCardsIn(ZoneType.Graveyard));
+                candidates.addAll(CardLists.filter(payer.getCardsIn(ZoneType.Battlefield), CardPredicates.isType("Food")));
+                CardCollection chosen = new CardCollection();
+                for (JsonObject pick : picks) {
+                    Card card = (Card) resolvePick(pick, List.copyOf(candidates));
+                    candidates.remove(card);
+                    chosen.add(card);
+                }
+                picks.clear();
+                return super.payAsDecided(payer, PaymentDecision.card(chosen), ability, effect);
             }
         }
 
@@ -3750,6 +3779,10 @@ public final class VellumForgeHarness {
                 run.take(player, Set.of("ChooseUpTo"), "optional trigger " + wrapper);
                 return false;
             }
+            // Vellum asks how to forage, and whether to, in one question, taken as Forge pays.
+            if (run.isAnswerFor(run.peekPastAsserts(), player, "forage")) {
+                return true;
+            }
             return yes(YES_NO, "optional trigger " + wrapper, true);
         }
 
@@ -3826,6 +3859,19 @@ public final class VellumForgeHarness {
                 payment.getCostParts().replaceAll(part -> part instanceof CostSacrifice sac && !sac.payCostFromSource()
                         ? run.new ScriptedSacrifice(sac, picks) : part);
                 ability.setPayCosts(payment);
+            }
+            // "You may forage" is a cost of the trigger too.
+            if (ability.getPayCosts() != null
+                    && ability.getPayCosts().getCostParts().stream().anyMatch(part -> part instanceof CostForage)) {
+                ArrayDeque<JsonObject> picks = forageAnswer();
+                if (picks != null && picks.isEmpty()) {
+                    return;
+                }
+                if (picks != null) {
+                    Cost payment = ability.getPayCosts().copy();
+                    payment.getCostParts().replaceAll(part -> part instanceof CostForage ? run.new ScriptedForage(picks) : part);
+                    ability.setPayCosts(payment);
+                }
             }
             super.playSpellAbilityNoStack(ability, canSetupTargets);
         }
@@ -4017,6 +4063,14 @@ public final class VellumForgeHarness {
 
         @Override
         public SpellAbility chooseSingleSpellForEffect(List<SpellAbility> options, SpellAbility sa, String title, Map<String, Object> params) {
+            // "Choose artifact or enchantment" is a choice of two effects, each described by the
+            // card type it reads (Vellum's purpose "card-type").
+            JsonObject type = run.takeFollowingFor(player, "card-type");
+            if (type != null) {
+                String named = type.get("name").getAsString();
+                return options.stream().filter(option -> named.equals(option.getDescription().trim())).findFirst()
+                        .orElseThrow(() -> new StepFailed("card type " + named + " among " + options));
+            }
             JsonObject pick = run.takeFollowingFor(player, "room");
             if (pick == null) {
                 return super.chooseSingleSpellForEffect(options, sa, title, params);
@@ -4047,6 +4101,37 @@ public final class VellumForgeHarness {
             Cost scripted = cost.copy();
             scripted.getCostParts().set(0, run.new ScriptedTapType(tap, picks));
             return Optional.of(new CostPayment(scripted, sa).payComputerCosts(new AiCostDecision(player, sa, true)));
+        }
+
+        /**
+         * "You may forage": Vellum asks which way ("forage"), 0 to exile three cards and 1 to
+         * sacrifice a Food, and then for each object where there is a choice. The objects it
+         * took, none of them where it declined, or null with no such answer.
+         */
+        private ArrayDeque<JsonObject> forageAnswer() {
+            JsonObject way = run.takeFor(player, "forage");
+            if (way == null) {
+                return null;
+            }
+            ArrayDeque<JsonObject> picks = new ArrayDeque<>();
+            if (!way.has("n")) {
+                return picks;
+            }
+            boolean food = way.get("n").getAsInt() == 1;
+            for (int left = food ? 1 : 3; left > 0; left--) {
+                JsonObject pick = run.takeFollowingFor(player, food ? "sacrifice" : "exile-cost");
+                if (pick == null) {
+                    // Vellum took the only objects there were, or some of several alike.
+                    List<Card> cards = List.copyOf(food
+                            ? CardLists.filter(player.getCardsIn(ZoneType.Battlefield), CardPredicates.isType("Food"))
+                            : player.getCardsIn(ZoneType.Graveyard));
+                    pick = new JsonObject();
+                    pick.addProperty("pick", "Card");
+                    pick.addProperty("card", cards.get(left - 1).getName());
+                }
+                picks.add(pick);
+            }
+            return picks;
         }
 
         @Override
@@ -5051,6 +5136,17 @@ public final class VellumForgeHarness {
                         run.chooseTargets(player, sa);
                     }
                     getGame().getStack().add(sa);
+                } else if (!sa.isCopied() && sa instanceof WrappedAbility wrapped
+                        && wrapped.getWrappedAbility().getPayCosts() != null
+                        && wrapped.getWrappedAbility().getPayCosts().getCostParts().stream()
+                                .anyMatch(part -> part instanceof CostForage)) {
+                    // Forge's AI leaves a trigger whose cost it would not pay off the stack.
+                    // Whether to forage is asked as the trigger resolves.
+                    if (run.mode == Run.Mode.RESOLVE && !run.onStack(run.resolving)) {
+                        // Stop at the next priority with the trigger on the stack, as above.
+                        run.stopped = true;
+                    }
+                    ComputerUtil.playStack(sa, player, getGame());
                 } else {
                     super.orderAndPlaySimultaneousSa(List.of(sa));
                 }

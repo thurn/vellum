@@ -32,6 +32,7 @@ FORCED_COSTS = (
     "waterbend",
     "exile-cost",
     "exile-other-cost",
+    "forage-cost",
     "delve",
     "convoke",
     "improvise",

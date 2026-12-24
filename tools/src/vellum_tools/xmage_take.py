@@ -95,6 +95,17 @@ def choose_as_targets(cards: Cards, source: str) -> bool:
         or any(not i.get("optional") for i in cards.hand_exile_choices(source))
         or chooses_destroyed(cards, source)
         or chooses_creature(source)
+        or chooses_to_counter(cards, source)
+    )
+
+
+def chooses_to_counter(cards: Cards, source: str) -> bool:
+    """Whether resolving `source` chooses the permanent it then puts counters on, "Put a +1/+1
+    counter on a creature you control", in a class of XMage's that asks for it as a target.
+    """
+    kinds = [i["kind"] for i in cards.instructions(source)]
+    return ("Choose", "AddCounters") in zip(kinds, kinds[1:]) and xmage_classes.uses(
+        source, "controller.chooseTarget("
     )
 
 
@@ -123,6 +134,7 @@ def choice_command(
         exporter.cards.choices_as_targets(source or "")
         or chooses_destroyed(exporter.cards, source or "")
         or chooses_creature(source or "")
+        or (purpose == "choose" and chooses_to_counter(exporter.cards, source or ""))
     )
     return "addTarget" if targets else "setChoice"
 

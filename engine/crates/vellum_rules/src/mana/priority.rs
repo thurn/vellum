@@ -18,8 +18,7 @@ use crate::state::{Derived, Pending, State};
 use crate::table::{
     Capability, FaceFacts, GameTable, has_dynamic_kinds, is_bare_mana_price, is_consumed,
     is_instant_mana, is_life_price, is_outlet_mana, is_priced, is_simple, is_tap_for_mana,
-    is_tap_with_mana_price, is_untap_with_mana_price, mana_life, outlet_part, outlet_takes,
-    removed_counter,
+    is_tap_with_mana_price, is_untap_with_mana_price, mana_life, removed_counter,
 };
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::reference::Permanent;
@@ -162,7 +161,7 @@ fn has_mana_priced<L: Layout>(
     s.abilities(t, slot).any(|(ability, a)| {
         if t.can(Capability::ActivationTax) && is_raised(s, t, player, slot, a) {
             return a.timing() != Timing::AsInstant
-                && outlet_part(a).is_none()
+                && !is_outlet_mana(a)
                 && can_activate(s, t, player, slot, (ability, a), funds);
         }
         ((tap && is_tap_with_mana_price(a))
@@ -269,8 +268,8 @@ fn list_instant_options<L: Layout>(
             // What the ability is first, which rules out nearly every one, then whether it
             // may be activated now.
             let is_instant = has_instant && is_instant_mana(a);
-            let outlet = if has_priced { outlet_part(a) } else { None };
-            if !is_instant && outlet.is_none() {
+            let is_outlet = has_priced && is_outlet_mana(a);
+            if !is_instant && !is_outlet {
                 return false;
             }
             if taxes && is_raised(s, t, player, slot, a) {
@@ -284,13 +283,7 @@ fn list_instant_options<L: Layout>(
             {
                 return false;
             }
-            is_instant
-                || outlet.is_some_and(|(action, chosen)| {
-                    let able = super::outlet::outlet_candidates(
-                        s, t, player, slot, ability, a, action, &chosen,
-                    );
-                    s.count_objects(able) >= outlet_takes(&chosen).into()
-                })
+            is_instant || super::outlet::can_pay(s, t, player, slot, ability, a)
         })
     };
     let objects = unlocked(s, t, player, |slot, _| instant(slot).next().is_some());
@@ -348,7 +341,7 @@ fn activate_paid<L: Layout>(
     ability: ObjectAbility,
     printed: &'static Ability,
 ) -> Result<(), Full> {
-    if outlet_part(printed).is_some() || is_instant_mana(printed) {
+    if is_outlet_mana(printed) || is_instant_mana(printed) {
         activate_unpriced(s, t, sink, permanent, ability, printed)
     } else {
         activate_product(s, t, sink, permanent, ability, printed)
@@ -366,10 +359,8 @@ fn activate_unpriced<L: Layout>(
     printed: &'static Ability,
 ) -> Result<(), Full> {
     let slot = permanent.slot();
-    if let Some((action, chosen)) = outlet_part(printed) {
-        return super::outlet::begin_outlet(
-            s, t, sink, permanent, ability, printed, action, &chosen,
-        );
+    if is_outlet_mana(printed) {
+        return super::outlet::begin_outlet(s, t, sink, permanent, ability, printed);
     }
     if is_tap_product(printed, true) {
         return activate_product(s, t, sink, permanent, ability, printed);

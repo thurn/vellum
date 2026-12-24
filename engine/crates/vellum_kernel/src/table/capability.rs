@@ -377,10 +377,18 @@ vellum_card::bit_kinds! {
         /// An activated ability can be activated only once each turn, so a permanent remembers
         /// which of its abilities were activated this turn.
         AbilityUsedThisTurn = 84,
+        /// A mana ability's cost may exile cards from its controller's graveyard, as "{T},
+        /// Forage" does, so a cost that takes cards from there too is checked together with
+        /// its mana.
+        GraveyardOutlet = 180,
         /// A trigger fires once for a batch of cards put into a zone at the same time, as "Whenever
         /// one or more cards are put into exile from your library", so zone moves are gathered
         /// into batches before triggers are matched.
         BatchedZoneTriggers = 85,
+        /// A trigger fires once for all the permanents that enter together, as "whenever one or
+        /// more creatures you control enter" does, so each event that put any onto the
+        /// battlefield is matched again once all of them are there.
+        BatchedEntries = 181,
         /// A card reads how much mana was spent to cast its spell, so a spell remembers the amount.
         ManaSpent = 86,
         /// A card reads the mana spent on any spell, not only its own, as a trigger on "a spell

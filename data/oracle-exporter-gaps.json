@@ -1177,6 +1177,12 @@
   },
   {
     "oracle": "xmage",
+    "card": "Feed the Cycle",
+    "scenario": "generated 10: cast from hand with a shield counter",
+    "gap": "The caster can't forage and pays {1}{B} and the additional {B} from lands of several colors. XMage lists the spell as castable, but its test player does not complete the cast, and the exporter cannot say which mana pays which part."
+  },
+  {
+    "oracle": "xmage",
     "card": "Doomsday",
     "scenario": "Doomsday then Brainstorm draws the top three cards in the order chosen",
     "gap": "The exporter's order for cards put on top of the library in any order comes out reversed against Vellum's picks: XMage ends with the first pick lowest where Vellum puts it on top."
@@ -2360,12 +2366,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Soul-Shackled Zombie",
-    "scenario": "generated 2: cast from hand",
-    "gap": "The graveyard of the first target holds no second card, so XMage stops asking for targets after one. The script still queues a skip for the second, which XMage leaves unused. Forge plays the scenario."
-  },
-  {
-    "oracle": "xmage",
     "card": "Hollowmurk Siege",
     "scenario": "Hollowmurk Siege asks for one of its two words as it enters",
     "gap": "The scenario ends at the question which anchor word to choose, which it leaves unanswered. XMage asks it before the run ends and finds no choice queued."
@@ -2375,5 +2375,11 @@
     "card": "Osseous Exhale",
     "scenario": "Osseous Exhale asks which Dragon to behold, in hand or on the battlefield",
     "gap": "The scenario ends at the question which Dragon to behold, which it leaves unanswered. XMage asks it before the run ends and finds no choice queued."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Soul-Shackled Zombie",
+    "scenario": "generated 2: cast from hand",
+    "gap": "The graveyard of the first target holds no second card, so XMage stops asking for targets after one. The script still queues a skip for the second, which XMage leaves unused. Forge plays the scenario."
   }
 ]

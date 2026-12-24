@@ -289,7 +289,9 @@ pub enum Measure {
     /// mana in this spell's total cost, you may tap an untapped creature of that color you
     /// control rather than pay that mana. For each generic mana in this spell's total cost,
     /// you may tap an untapped creature you control rather than pay that mana." An object
-    /// never pays a colorless symbol ({C}) this way.
+    /// never pays a colorless symbol ({C}) this way. The part an ability's cost lists
+    /// ([`CostPart::creatures_pay_mana`]) says "for each mana", so there an object of any color
+    /// pays a colored mana.
     ForMana,
     /// Any number with at least this many card types among them, as Nethergoyf's escape
     /// cost: "Exile any number of other cards from your graveyard with four or more card
@@ -624,12 +626,14 @@ impl Cost {
     }
 
     /// Whether paying it may move a permanent its player chooses off the battlefield: a
-    /// sacrifice, an exile, a return to hand, or craft's materials. That permanent may tap for
+    /// sacrifice, an exile, a return to hand, craft's materials, or a choice of costs with one
+    /// of them. That permanent may tap for
     /// the mana first ([CR 601.2g](https://yawgatog.com/resources/magic-rules/#R6012g): "Mana
     /// abilities must be activated before costs are paid."), so such a cost pays its mana
     /// before its other parts.
+    #[inline]
     pub fn moves_chosen(&self) -> bool {
-        self.chooses()
+        (self.chooses() || self.pays_player_resources_or_chooses())
             && self.parts.iter().any(|part| match part {
                 // Every action is named, so a new one must say whether it moves a permanent.
                 CostPart::Chosen(action, _) => match action {
@@ -646,11 +650,11 @@ impl Cost {
                     | CostAction::Exert => false,
                 },
                 CostPart::Materials(_) => true,
+                CostPart::OneOf(costs) => Self::some_moves_chosen(costs),
                 CostPart::This(_)
                 | CostPart::Loyalty(_)
                 | CostPart::Life(_)
                 | CostPart::PayCounters(..)
-                | CostPart::OneOf(_)
                 | CostPart::DiscardHand
                 | CostPart::Mill(_)
                 | CostPart::LifeFor(_)
@@ -661,6 +665,20 @@ impl Cost {
                 | CostPart::Choose(_)
                 | CostPart::Behold(_) => false,
             })
+    }
+
+    /// [`Self::moves_chosen`] of any of `costs`, the alternatives of a choice of costs. Out of
+    /// line, so that the question stays small for the costs with no choice.
+    #[cold]
+    #[inline(never)]
+    fn some_moves_chosen(costs: &[Self]) -> bool {
+        costs.iter().any(Self::moves_chosen)
+    }
+
+    /// Whether paying it may take cards from its payer's graveyard ([`CostPart::takes_from`]).
+    pub fn takes_from_graveyard(&self) -> bool {
+        (self.chooses() || self.pays_player_resources_or_chooses())
+            && (self.parts.iter()).any(|part| part.takes_from(Zone::Graveyard))
     }
 
     /// The materials a craft cost takes ([`CostPart::Materials`]).

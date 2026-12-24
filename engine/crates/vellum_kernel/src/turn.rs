@@ -339,6 +339,17 @@ impl<L: Layout> State<L> {
         self.delayed.retain(keep);
     }
 
+    /// Marks each delayed ability `due` accepts as in its last turn, the one under way: one
+    /// that lasts "until the end of your next turn", as that turn begins (see CR 611.2a).
+    pub fn begin_last_delayed_turn(&mut self, due: impl Fn(&DelayedTrigger<L>) -> bool) {
+        let turn = NonZeroU16::new(self.turn.number);
+        for delayed in self.delayed.as_mut_slice() {
+            if due(delayed) {
+                delayed.turn = turn;
+            }
+        }
+    }
+
     /// Removes the delayed ability at `index` of [`State::delayed`], one that triggered once
     /// and is done (see CR 603.7b).
     pub fn remove_delayed(&mut self, index: usize) {

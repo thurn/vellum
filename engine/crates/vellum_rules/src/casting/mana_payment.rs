@@ -3,16 +3,17 @@
 //! Implements: none. Checks the complete payment required by the enclosing casting module.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, Cost, CostPart, Face, FaceIx, Prompt, Purpose};
+use crate::card::{Castings, Cost, CostPart, Face, FaceIx, ManaCost, Prompt, Purpose};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::mana::{self, Paying, Plans};
 use crate::replacement::event::Sink;
-use crate::state::{CastStep, Casting, OutletPayment, StackEntry, StackItem, State};
+use crate::state::{CastStep, Casting, OutletPayment, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable, is_unlimited};
 use vellum_kernel::layout::PaymentCost;
+use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::activation_payment::{self, ActivationPayment};
 use super::costs::{From, spent_by_entry, total_cost};
@@ -21,7 +22,8 @@ use super::owed;
 use super::parts;
 use super::steps::{advance, after_mana, top};
 
-/// A spell whose other costs can use one of the permanents that pays its mana.
+/// A spell whose other costs can use one of the permanents that pays its mana, or one of the
+/// graveyard's cards that a mana ability exiles.
 /// See [CR 601.2g], "Mana abilities must be activated before costs are paid," and
 /// [CR 601.2h], "Partial payments are not allowed."
 ///
@@ -55,15 +57,17 @@ impl<L: Layout> PermanentCost<L> {
         let chosen = choice.and_then(|index| {
             super::cost_choice::among(face.additional_cost).get(usize::from(index))
         });
-        face.cost_parts(costs, t.keyed_grants())
+        let shares = face
+            .cost_parts(costs, t.keyed_grants())
             .any(CostPart::requires_permanent)
-            .then_some(Self {
-                player,
-                slot,
-                face,
-                costs,
-                chosen,
-            })
+            || (t.can(Capability::GraveyardOutlet) && takes_from_graveyard(t, face, costs));
+        shares.then_some(Self {
+            player,
+            slot,
+            face,
+            costs,
+            chosen,
+        })
     }
 
     #[inline]
@@ -77,7 +81,7 @@ impl<L: Layout> PermanentCost<L> {
         entry: &StackEntry<L>,
         choice: Option<u8>,
     ) -> Option<Self> {
-        if !t.can(Capability::UsesPermanentToCast) {
+        if !t.can_either(Capability::UsesPermanentToCast, Capability::GraveyardOutlet) {
             return None;
         }
         let StackItem::Spell {
@@ -159,8 +163,8 @@ impl<L: Layout> PermanentCost<L> {
         Ok(
             parts::spell_payable(s, t, self.player, self.slot, self.face, self.costs)?
                 && self.chosen.is_none_or(|cost| {
-                    let words = s.words_of(self.slot);
-                    super::cost_choice::parts_payable(s, t, self.player, self.slot, cost, words)
+                    let (player, slot) = (self.player, self.slot);
+                    parts::alternative_payable(s, t, player, slot, self.face, self.costs, cost)
                 }),
         )
     }
@@ -224,6 +228,14 @@ impl<L: Layout> PermanentCost<L> {
     }
 }
 
+/// Whether casting `face` with `costs` takes cards from a graveyard.
+#[cold]
+#[inline(never)]
+fn takes_from_graveyard(t: &GameTable, face: &'static Face, costs: Castings) -> bool {
+    face.cost_parts(costs, t.keyed_grants())
+        .any(|part| part.takes_from(Zone::Graveyard))
+}
+
 /// Checks the full cost in a game that can ask a caster to tap or move a permanent.
 #[cold]
 #[inline(never)]
@@ -241,18 +253,126 @@ pub(super) fn whole_cost_payable<L: Layout>(
     exclude: Bitboard<L::Slot>,
 ) -> Result<bool, Full> {
     // Casting is legal where the alternative whose mana `mana` holds, the least that can be
-    // paid ([`super::cost_choice::least_spell_choice`]), can be paid whole.
-    let choice = super::cost_choice::least_spell_choice(s, t, player, slot, face);
-    match PermanentCost::of(t, player, slot, face, costs, choice) {
-        Some(other) => {
-            let paying = Paying::casting(s, t, slot, face_index)
-                .with_tap_cost(t, slot, face_index, face, costs)
-                .owing(owed::of_face(t, face, costs));
-            let mana = super::legal::permitted_cost(s, t, player, slot, face_index, from, mana);
-            other.payable(s, t, mana, exclude, paying)
-        }
-        None => parts::spell_payable(s, t, player, slot, face, costs),
+    // paid ([`super::cost_choice::least_spell_choice`]), can be paid whole, or another can.
+    let least = super::cost_choice::least_spell_choice(s, t, player, slot, face);
+    if payable_with(
+        s, t, player, slot, face_index, face, costs, from, mana, exclude, least,
+    )? {
+        return Ok(true);
     }
+    match least {
+        Some(least) => another_payable(
+            s, t, player, slot, face_index, face, costs, from, mana, exclude, least,
+        ),
+        None => Ok(false),
+    }
+}
+
+/// Whether the full cost can be paid with the alternative at `choice` of the choice of costs of
+/// `face`, if it has one, where `mana` is what the spell costs with it.
+#[expect(
+    clippy::inline_always,
+    reason = "every spell a player may cast asks this in a game with such a cost"
+)]
+#[inline(always)]
+#[allow(clippy::too_many_arguments)]
+fn payable_with<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face_index: FaceIx,
+    face: &'static Face,
+    costs: Castings,
+    from: From,
+    mana: PaymentCost<L>,
+    exclude: Bitboard<L::Slot>,
+    choice: Option<u8>,
+) -> Result<bool, Full> {
+    let Some(other) = PermanentCost::of(t, player, slot, face, costs, choice) else {
+        return parts::spell_payable(s, t, player, slot, face, costs);
+    };
+    let paying = Paying::casting(s, t, slot, face_index)
+        .with_tap_cost(t, slot, face_index, face, costs)
+        .owing(owed::of_face(t, face, costs));
+    let mana = super::legal::permitted_cost(s, t, player, slot, face_index, from, mana);
+    other.payable(s, t, mana, exclude, paying)
+}
+
+/// Whether an alternative other than the one at `least` can be paid whole.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+fn another_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face_index: FaceIx,
+    face: &'static Face,
+    costs: Castings,
+    from: From,
+    mana: PaymentCost<L>,
+    exclude: Bitboard<L::Slot>,
+    least: u8,
+) -> Result<bool, Full> {
+    for (index, mana) in other_alternatives::<L>(face, least, mana) {
+        if payable_with(
+            s,
+            t,
+            player,
+            slot,
+            face_index,
+            face,
+            costs,
+            from,
+            mana,
+            exclude,
+            Some(index),
+        )? {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
+/// The alternatives of the choice of costs of `face` but the one at `least`, each with the mana
+/// the spell costs with it, where `mana` is what it costs with `least`. The least mana may leave
+/// its alternative's parts unpaid, where a mana ability takes the cards or the Food that the
+/// alternative needs too.
+fn other_alternatives<L: Layout>(
+    face: &'static Face,
+    least: u8,
+    mana: PaymentCost<L>,
+) -> impl Iterator<Item = (u8, PaymentCost<L>)> {
+    let alternatives = super::cost_choice::among(face.additional_cost);
+    let paid = &alternatives[usize::from(least)].mana;
+    (0u8..)
+        .zip(alternatives)
+        .filter(move |&(index, _)| index != least)
+        .filter_map(move |(index, cost)| Some((index, replacing::<L>(mana, paid, &cost.mana)?)))
+}
+
+/// `cost` with the mana `more` in place of `less`, both of the alternatives of a choice of
+/// costs: `None` where `less` is no part of it any more, for a reduction took some of it, or
+/// where either has hybrid symbols.
+fn replacing<L: Layout>(
+    cost: PaymentCost<L>,
+    less: &ManaCost,
+    more: &ManaCost,
+) -> Option<PaymentCost<L>> {
+    if !less.hybrid.is_empty() || !more.hybrid.is_empty() {
+        return None;
+    }
+    let swap = |n: L::Mana, less: u8, more: u8| -> Option<L::Mana> {
+        L::Mana::try_from_u64((n.to_u64().checked_sub(less.into())?).checked_add(more.into())?)
+    };
+    let mut out = cost;
+    out.generic = swap(cost.generic, less.generic, more.generic)?;
+    for (k, n) in out.symbols.iter_mut().enumerate() {
+        *n = swap(cost.symbols[k], less.symbols[k], more.symbols[k])?;
+    }
+    Some(out)
 }
 
 /// Finds plans for the spell or ability `c` casts, on top of the stack, that leave the other
@@ -270,7 +390,7 @@ pub(super) fn plans<L: Layout>(
 ) -> Result<Plans<L>, Full> {
     let entry = top(s);
     let paying = owed::paying(s, t, c);
-    if let Some(payment) = ActivationPayment::of_entry(s, t, entry, *cost) {
+    if let Some(payment) = ActivationPayment::of_entry(s, t, entry, *cost, c.cost_choice()) {
         return payment.plans(s, t, sink, cost, greedy);
     }
     let exclude = spent_by_entry(s, t, entry);
@@ -293,7 +413,7 @@ pub(super) fn manual_decision<L: Layout>(
     let entry = top(s);
     let list = if activation_payment::needs_planner(t) {
         let printed = total_cost(s, t, entry, c)?;
-        if let Some(payment) = ActivationPayment::of_entry(s, t, entry, printed) {
+        if let Some(payment) = ActivationPayment::of_entry(s, t, entry, printed, c.cost_choice()) {
             payment.manual_options(s, t, printed, remaining)?
         } else {
             options(s, t, entry, c, remaining)?
@@ -331,7 +451,7 @@ pub(super) fn perform_manual<L: Layout>(
     let mut matched = remaining;
     if activation_payment::needs_planner(t) {
         let printed = total_cost(s, t, entry, &c)?;
-        if let Some(payment) = ActivationPayment::of_entry(s, t, entry, printed) {
+        if let Some(payment) = ActivationPayment::of_entry(s, t, entry, printed, c.cost_choice()) {
             if !matches!(option, mana::ManualOption::Pool(_)) {
                 mana::manual_float(s, t, sink, c.player, option)?;
                 return advance(s, t, sink, c);

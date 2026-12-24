@@ -1,7 +1,7 @@
-//! Act triggers ([`crate::card::TriggerEvent::Acts`]): a player scries, surveils or searches
-//! their library; a creature crews a Vehicle or saddles a Mount; a Vehicle or Mount becomes
-//! crewed or saddled; day becomes night or night becomes day; a player bends or activates an
-//! exhaust ability. No
+//! Act triggers ([`crate::card::TriggerEvent::Acts`]): a player scries, surveils, searches
+//! their library or gives a gift; a creature crews a Vehicle or saddles a Mount; a Vehicle or
+//! Mount becomes crewed or saddled; day becomes night or night becomes day; a player bends or
+//! activates an exhaust ability. No
 //! [`crate::replacement::event::Event`] says an act, so the rule that performs one raises it
 //! here, once the act is done, in a game whose cards listen for acts.
 //!
@@ -15,7 +15,7 @@ use crate::layout::Layout;
 use crate::replacement::event::{EventKind, MatchedEvent};
 use crate::state::{Count, LinkKind, Memo, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
-use vellum_card::Span;
+use vellum_card::{CastingKind, Span};
 use vellum_kernel::Number as _;
 
 /// Matches `player` performing `act`, a player's act with no object, against the act triggers
@@ -204,7 +204,12 @@ fn creature_tapped<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> R
     )
 }
 
-/// The ability of `entry` has just resolved: if it is a crew ability, its Vehicle becomes
+/// The ability of `entry` has just resolved: if it is a permanent's gift ability, or it is the
+/// spell ability of an instant or sorcery whose gift was promised, its controller gives a gift
+/// (see [CR 702.174c]): "Some effects trigger whenever a player gives a gift. Such an ability
+/// triggers whenever an instant or sorcery spell that player controls whose gift cost was paid
+/// resolves. It also triggers whenever the gift triggered ability of a permanent that player
+/// controls resolves." If it is a crew ability, its Vehicle becomes
 /// crewed (see [CR 702.122e]: "'Whenever [this Vehicle] becomes crewed' means 'Whenever a crew
 /// ability of [this Vehicle] resolves.'"). A saddle ability's Mount becomes saddled the same way
 /// (see CR 702.171b). If it is a firebending ability, its controller firebends
@@ -213,6 +218,7 @@ fn creature_tapped<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> R
 /// listens for acts.
 ///
 /// [CR 702.122e]: https://yawgatog.com/resources/magic-rules/#R702122e
+/// [CR 702.174c]: https://yawgatog.com/resources/magic-rules/#R702174c
 /// [CR 702.189b]: https://yawgatog.com/resources/magic-rules/#R702189b
 #[cold]
 #[inline(never)]
@@ -222,6 +228,9 @@ pub(crate) fn act_resolved<L: Layout>(
     entry: &StackEntry<L>,
     ability: &Ability,
 ) -> Result<(), Full> {
+    if gives_a_gift(t, entry, ability) {
+        return player_acted(s, t, entry.controller(), Act::GivesGift);
+    }
     if ability.is_firebending() {
         return player_acted(s, t, entry.controller(), Act::Firebends);
     }
@@ -240,4 +249,26 @@ pub(crate) fn act_resolved<L: Layout>(
             after: L::Count::ZERO,
         },
     )
+}
+
+/// Whether resolving `ability` of `entry` gives a gift (see CR 702.174c): it is a permanent's
+/// gift ability, or `entry` is an instant or sorcery spell, or a copy of one, whose gift cost
+/// was paid.
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face the spell was cast as"
+)]
+fn gives_a_gift<L: Layout>(t: &GameTable, entry: &StackEntry<L>, ability: &Ability) -> bool {
+    if matches!(ability.gift(), Some((_, true))) {
+        return true;
+    }
+    let costs = entry.costs();
+    if costs.is_empty() {
+        return false;
+    }
+    let face = t.def(entry.card()).face(entry.face());
+    face.is_instant_or_sorcery()
+        && costs
+            .kinds(face, t.keyed_grants())
+            .contains(CastingKind::Gift)
 }

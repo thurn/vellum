@@ -228,6 +228,17 @@ pub const fn choose_name_among(player: Players, among: &'static Filter) -> Effec
     }
 }
 
+/// [`Effect::ChooseValue`] of a card type among those `among` accepts: "choose artifact or
+/// enchantment". `among` is a filter of card types only (`Filter::Types`, or `Filter::Not` of
+/// one).
+pub const fn choose_type_among(player: Players, among: &'static Filter) -> Effect {
+    Effect::ChooseValue {
+        player,
+        kind: ChosenKind::CardType,
+        among: Some(among),
+    }
+}
+
 /// [`Effect::ChooseAtRandom`]: one of `among` chosen at random.
 pub const fn choose_at_random(among: Objects) -> Effect {
     Effect::ChooseAtRandom(among)

@@ -92,8 +92,10 @@ pub(super) fn fitted(widget: Element, width: f32, height: f32, input: &HudIn<'_>
 }
 
 pub(super) fn battlefield(prompt: &PromptView, input: &HudIn<'_>) -> Element {
-    let instruction = (prompt.is(Purpose::ExileCost) || prompt.is(Purpose::ExileOtherCost))
-        .then(|| instruction(prompt, input));
+    let instruction = (prompt.is(Purpose::ExileCost)
+        || prompt.is(Purpose::ExileOtherCost)
+        || prompt.is(Purpose::ForageCost))
+    .then(|| instruction(prompt, input));
     holder()
         .name(super::NAME)
         .children(toggle(prompt, input))

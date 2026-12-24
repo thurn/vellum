@@ -17,6 +17,8 @@ impl Ctx {
             [part] if let Some(n) = part.evidence() => {
                 (("collect", "collects"), format!("evidence {n}"))
             }
+            // "You may forage" (see CR 701.61a).
+            [part] if part.is_forage() => (("forage", "forages"), String::new()),
             [CostPart::Chosen(CostAction::Tap, chosen)] => {
                 (("tap", "taps"), self.untapped_things(*chosen))
             }

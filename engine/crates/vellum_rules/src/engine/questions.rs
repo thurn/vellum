@@ -615,7 +615,7 @@ pub(super) fn perform_machine<L: Layout>(
                 &mut x.events,
                 source,
                 ability,
-                paid.slots(),
+                paid,
                 d.candidates.option(c),
                 d.candidates.object(c),
             );

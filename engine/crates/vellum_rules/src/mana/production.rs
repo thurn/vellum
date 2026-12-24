@@ -405,6 +405,52 @@ fn finish_product<L: Layout>(
     crate::continuous::layers::refresh(s, t, sink)
 }
 
+/// Adds one mana of each of `colors`, which the activator of an outlet has chosen, with what the
+/// effects in `changes` make of a tap for them.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn add_two<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    source: ObjectRef<L>,
+    player: Seat,
+    colors: [ManaColor; 2],
+    words: vellum_card::Words,
+    tapped: bool,
+    (changes, product): (MatchingChanges<L::Slot>, changes::Product),
+) -> Result<(), Full> {
+    let mana = |n: u64| L::Mana::try_from_u64(n).ok_or(Full::here());
+    let each = |all: [u64; 6]| -> Result<[L::Mana; 6], Full> {
+        let mut out = [L::Mana::ZERO; 6];
+        for (dst, n) in out.iter_mut().zip(all) {
+            *dst = mana(n)?;
+        }
+        Ok(out)
+    };
+    // No matching effect leaves the multiplier of a default product at 0.
+    let amount = mana(product.multiplier.max(1))?;
+    let mut production = ManaProduction {
+        words,
+        exiled_colors: 0,
+        terms: &[],
+        multiplier: amount,
+        fixed: each(changes.fixed)?,
+        type_produced: mana(changes.type_produced)?,
+        if_produced: each(changes.if_produced)?,
+        any_color: mana(changes.any_color)?,
+        produced: 0,
+        tapped,
+        restricted: None,
+    };
+    for color in colors {
+        add(s, sink, source, player, color, amount, None)?;
+        production.produced |= 1 << color.index();
+    }
+    finish_product(s, t, sink, source, player, production)
+}
+
 /// Adds the chosen kind and continues any remaining choices or terms of this activation.
 pub(crate) fn choose_mana_type<L: Layout>(
     s: &mut State<L>,

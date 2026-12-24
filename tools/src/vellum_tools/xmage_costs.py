@@ -22,6 +22,23 @@ if TYPE_CHECKING:
 GRANTED_SELF_REFERENCE: re.Pattern[str] = re.compile(r"\b[Tt]his \w+")
 
 
+def settled_forage(exporter: Exporter, action: Json) -> None:
+    """XMage asks "Forage or pay {B}?" wherever its player can forage. Where Vellum did not
+    ask, for its player could not pay the mana too, what it exiled or sacrificed says yes.
+    """
+    paid = False
+    for at in range(exporter.index + 1, len(exporter.trace)):
+        position = exporter.trace[at]
+        if position.purpose == "cost-choice":
+            return
+        purposes = [f.get("purpose") for f in position.forced] + [position.purpose]
+        paid = paid or any(p in ("exile-cost", "sacrifice") for p in purposes)
+        if position.kind == "Priority":
+            break
+    if paid:
+        exporter.emit(f"setChoice({exporter.player(action['player'])}, true);")
+
+
 def settled_first_cost(exporter: Exporter, action: Json, p: Position) -> None:
     """XMage's `OrCost` asks "Blight N or pay {M}?" wherever a creature can be blighted, and
     "Sacrifice or pay {M}?" wherever one can be sacrificed. Vellum asks only where both can
@@ -29,6 +46,9 @@ def settled_first_cost(exporter: Exporter, action: Json, p: Position) -> None:
     asked, follows the cast."""
     card, face = cast(str, action["card"]), cast(int, action["face"])
     first = exporter.cards.first_cost(card, face)
+    if first == "Exile":
+        settled_forage(exporter, action)
+        return
     blights = first == "PutCounters" and p.creatures[cast(int, action["player"])] > 0
     if not blights and first != "Sacrifice":
         return

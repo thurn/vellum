@@ -235,14 +235,6 @@ static TEFERIS_CARE: CardDef = CardDef {
     tokens: &[],
 };
 
-/// To forage ([CR 701.61a](https://yawgatog.com/resources/magic-rules/#R70161a)): "Exile
-/// three cards from your graveyard or sacrifice a Food." Food is a subtype `Subtype` lacks,
-/// left out as the printed ones are.
-const FORAGE: CostPart = CostPart::OneOf(&[
-    Cost::of_parts(&[CostPart::exile(3, Zone::Graveyard, Filter::Any)]),
-    Cost::of_parts(&[CostPart::sacrifice(Filter::Types(Types::ARTIFACT))]),
-]);
-
 /// The costs of the paper test's misfits. Of its 60 cards, 8 asked for a part of a cost paid
 /// with other objects, or an additional cost that is one. A cost is now mana and parts, so
 /// each is said here under its card and its words; the three cards with nothing else missing
@@ -268,7 +260,7 @@ const COSTS: [(&str, &str, Cost); 8] = [
     (
         "Camellia, the Seedmiser",
         "{2}, Forage",
-        Cost::of(mana("{2}"), &[FORAGE]),
+        Cost::of(mana("{2}"), &[CostPart::FORAGE]),
     ),
     (
         "Channel",

@@ -74,6 +74,7 @@ pub use legal::{
     payable_responses, phyrexian_least_life, pointless, why,
 };
 pub(crate) use legal::{priority_options, refusal};
+pub(crate) use parts::raise_foraged;
 pub use parts::{mana_before_parts, quality_being_beheld};
 pub(crate) use replicate::{cast_amount, times_kicked};
 pub use spent::converge_x;

@@ -62,6 +62,51 @@ impl Ctx {
         ))
     }
 
+    /// "Put a +1/+1 counter on a creature you control", of a choice among permanents and the
+    /// counter put on the one chosen.
+    pub(super) fn chosen_then_countered(
+        &mut self,
+        choose: &Effect,
+        add: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::Choose {
+                player: Players::You,
+                among:
+                    Objects::All {
+                        zone: crate::Zone::Battlefield,
+                        filter,
+                    },
+                optional: false,
+                hidden: false,
+                prompt,
+            },
+            &Effect::AddCounters {
+                objects: Objects::Those,
+                kind,
+                count,
+            },
+        ) = (choose, add)
+        else {
+            return None;
+        };
+        if prompt.most != 1 {
+            return None;
+        }
+        self.discarded = None;
+        self.those_named = None;
+        self.plural = false;
+        let permanent = super::super::filters::Kind::Permanent;
+        let chosen = self.noun(filter, permanent).indefinite(permanent);
+        let name = kind.name();
+        let counters = self.count_of(
+            count,
+            &format!("{name} counter"),
+            &format!("{name} counters"),
+        );
+        Some(format!("put {counters} on {chosen}"))
+    }
+
     /// "Put a stun counter on one of them", of a choice among the targets and the counter put
     /// on the one chosen.
     pub(super) fn counter_on_one_of_targets(

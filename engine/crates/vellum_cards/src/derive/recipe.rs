@@ -351,13 +351,15 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         // transforms). Miracle's ability triggers as its own card is revealed while drawn, which
         // no recipe of another object reaches, and "when you cycle this card" as its own
         // cycling ability is activated, which the recipes of that ability reach. No recipe yet
-        // takes a card out of a graveyard, makes the source's controller lose life, or cycles
-        // another card, and none gives an opponent control of a permanent. A player who loses the
-        // game leaves it only in a game of three or more, which no recipe plays.
+        // takes a card out of a graveyard, returns a permanent to a hand, makes the source's
+        // controller lose life, or cycles another card, and none gives an opponent control of a
+        // permanent. A player who loses the game leaves it only in a game of three or more,
+        // which no recipe plays.
         TriggerEvent::LosesLife
         | TriggerEvent::PlayerLoses
         | TriggerEvent::ControlChanges { .. }
         | TriggerEvent::LeavesGraveyard
+        | TriggerEvent::LeavesWithoutDying
         | TriggerEvent::BecomesMonstrous
         | TriggerEvent::TurnedFaceUp
         | TriggerEvent::Transforms

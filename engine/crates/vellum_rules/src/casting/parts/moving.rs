@@ -6,7 +6,8 @@
 use vellum_kernel::reference::{Graveyard, Hand};
 
 use crate::bitboard::Bitboard;
-use crate::card::{Behavior, CastingKind, Castings, CostAction, CostPart, Face, Measure};
+use crate::card::{Behavior, CastingKind, Castings, Cost, CostAction, CostPart, Face, Measure};
+use crate::casting::cost_choice::parts_payable;
 use crate::fixed::Full;
 use crate::game::{Game, life};
 use crate::ids::Seat;
@@ -282,6 +283,7 @@ impl<L: Layout> Payment<'_, L> {
         if let Some(current) = current {
             counted.push(current)?;
         }
+        let mut choice: Option<&'static [Cost]> = None;
         for &CostPartRef(part) in parts {
             match part {
                 CostPart::Chosen(action, chosen) => {
@@ -304,22 +306,8 @@ impl<L: Layout> Payment<'_, L> {
                         return Ok(false);
                     }
                 }
-                // Some alternative's parts can be paid, each alone.
-                CostPart::OneOf(alternatives) => {
-                    let words = s.words_of(self.spell);
-                    if !alternatives.iter().any(|cost| {
-                        crate::casting::cost_choice::parts_payable(
-                            s,
-                            self.t,
-                            self.player,
-                            self.spell,
-                            cost,
-                            words,
-                        )
-                    }) {
-                        return Ok(false);
-                    }
-                }
+                // Some alternative's parts can be paid together with the others, as below.
+                CostPart::OneOf(alternatives) => choice = Some(*alternatives),
                 CostPart::This(_)
                 | CostPart::Loyalty(_)
                 | CostPart::LifeFor(_)
@@ -335,7 +323,30 @@ impl<L: Layout> Payment<'_, L> {
                 }
             }
         }
-        Ok(costs_fit(s, counted.as_slice()))
+        let fits = |parts: &'static [CostPart]| -> Result<bool, Full> {
+            let mut counted = counted.clone();
+            for part in parts {
+                if let CostPart::Chosen(action, chosen) = part
+                    && let Measure::Count(n) = chosen.measure
+                {
+                    let able =
+                        candidates(s, self.t, self.player, self.spell, *action, chosen) & !picked;
+                    counted.push((chosen.zone, u32::from(n), able))?;
+                }
+            }
+            Ok(costs_fit(s, counted.as_slice()))
+        };
+        let Some(alternatives) = choice else {
+            return fits(&[]);
+        };
+        let words = s.words_of(self.spell);
+        for cost in alternatives {
+            if parts_payable(s, self.t, self.player, self.spell, cost, words) && fits(cost.parts())?
+            {
+                return Ok(true);
+            }
+        }
+        Ok(false)
     }
 }
 
@@ -527,7 +538,8 @@ pub(crate) fn pay_with_all<L: Layout>(
 /// [`payable`] answers for each part alone. Here every set of the parts that share a zone
 /// must have, among the objects any of them accepts, as many as the set's parts take
 /// together. By Hall's theorem that is exactly when the objects can be shared out. A spell
-/// has at most a few parts, so the sets are few.
+/// has at most a few parts, so the sets are few. `alternative` is the one paid of a choice of
+/// costs, whose parts count too: a spell that forages and has escape exiles six cards.
 ///
 /// [CR 601.2h]: https://yawgatog.com/resources/magic-rules/#R6012h
 pub(super) fn parts_share_enough<L: Layout>(
@@ -537,12 +549,14 @@ pub(super) fn parts_share_enough<L: Layout>(
     slot: L::Slot,
     face: &Face,
     costs: Castings,
+    alternative: Option<&Cost>,
 ) -> bool {
     const MOST: usize = 8;
     let mut counted: [(Zone, u32, Bitboard<L::Slot>); MOST] =
         [(Zone::Graveyard, 0, Bitboard::EMPTY); MOST];
     let mut len = 0;
-    for part in face.cost_parts(costs, t.keyed_grants()) {
+    let parts = face.cost_parts(costs, t.keyed_grants());
+    for part in parts.chain(alternative.iter().flat_map(|cost| cost.parts())) {
         if let CostPart::Chosen(action, chosen) = part
             && let Measure::Count(n) = chosen.measure
             && len < MOST

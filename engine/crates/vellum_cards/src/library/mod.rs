@@ -53,8 +53,10 @@ pub mod exiled_by_type;
 pub mod expend;
 pub mod first_of_turn;
 pub mod first_time;
+pub mod forage;
 pub mod gift_targets;
 pub mod given_rules;
+pub mod granted_storm;
 pub(crate) mod interactions;
 pub mod keywords;
 pub mod layer_amounts;
@@ -82,8 +84,10 @@ pub mod resolving_choices;
 pub mod retarget;
 pub mod roles;
 pub mod rulings;
+pub mod seasons;
 pub mod second_halves;
 pub mod shared;
+pub mod small_triggers;
 pub mod speed;
 pub mod standing_conditions;
 pub mod standing_rules;
@@ -96,6 +100,7 @@ pub mod targets_filter;
 pub mod targets_together;
 pub mod this_way;
 pub mod tokens;
+pub mod tokens_pay;
 pub mod transforming;
 pub mod trigger_clauses;
 pub mod trigger_events;
@@ -103,6 +108,7 @@ pub mod triggers;
 pub mod turn;
 pub mod turn_history;
 pub mod x_costs;
+pub mod zone_triggers;
 pub mod zones;
 
 /// The modules' scenarios by the card that has the effect, which the oracles play as
@@ -178,8 +184,10 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     expend::BY_CARD,
     first_of_turn::BY_CARD,
     first_time::BY_CARD,
+    forage::BY_CARD,
     gift_targets::BY_CARD,
     given_rules::BY_CARD,
+    granted_storm::BY_CARD,
     entering_ways::BY_CARD,
     interactions::BY_CARD,
     layer_amounts::BY_CARD,
@@ -198,6 +206,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     pilots::BY_CARD,
     references::BY_CARD,
     replaced_events::BY_CARD,
+    seasons::BY_CARD,
     replacement::BY_CARD,
     resolving_choices::BY_CARD,
     retarget::BY_CARD,
@@ -208,6 +217,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     shared::BY_CARD,
     speed::BY_CARD,
     standing_conditions::BY_CARD,
+    small_triggers::BY_CARD,
     standing_rules::BY_CARD,
     station::BY_CARD,
     summons::BY_CARD,
@@ -219,10 +229,12 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     targets_filter::BY_CARD,
     targets_together::BY_CARD,
     tokens::BY_CARD,
+    tokens_pay::BY_CARD,
     transforming::BY_CARD,
     triggers::BY_CARD,
     turn::BY_CARD,
     x_costs::BY_CARD,
+    zone_triggers::BY_CARD,
     zones::BY_CARD,
 ];
 

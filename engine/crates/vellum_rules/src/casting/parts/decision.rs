@@ -156,6 +156,10 @@ pub(in crate::casting) fn decision<L: Layout>(
         && matches!(chosen.measure, Measure::TotalPower(_) | Measure::Count(1))
     {
         keyword_purpose(t, entry).unwrap_or_else(|| purpose(action, chosen))
+    } else if chosen.measure == Measure::ForMana && entry.spell().is_none() {
+        // An ability's own words let creatures pay for it. That is not convoke, so it is
+        // asked as the other costs paid by tapping are, with the mana left to pay.
+        Purpose::Waterbend
     } else {
         purpose(action, chosen)
     };

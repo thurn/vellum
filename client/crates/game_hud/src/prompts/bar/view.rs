@@ -97,7 +97,7 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
     if held_up
         && matches!(
             prompt.purpose,
-            Purpose::Surveil | Purpose::ExileCost | Purpose::ExileOtherCost
+            Purpose::Surveil | Purpose::ExileCost | Purpose::ExileOtherCost | Purpose::ForageCost
         )
     {
         return super::heading::browser(prompt, &asks, input);
