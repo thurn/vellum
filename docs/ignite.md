@@ -5983,12 +5983,12 @@ refuses a repair that would rerun most of the generation (see
 
 The hub tries the matching revert on `staging` on its own, through the gate. If
 that is unsafe, the change stays on `staging` and a P0 ticket fixes it there.
-The train does not wait for this revert. Each platform verifies the reverted head
-first, and searches for the culprits of a new failure first. A platform with
-neither to do tries the revert on `staging`, and stops it as soon as the train
-needs the machine. The train ships only once `staging` has reverted the change
-or retained it. Until 2026-12-23 the revert came first: the only verifier of
-release train 34 spent 30 minutes on one before it verified the new head.
+The train does not wait for this revert. Each platform verifies the reverted
+head first, and searches for the culprits of a new failure first. A platform
+with neither to do tries the revert on `staging`, and stops it as soon as the
+train needs the machine. The train ships only once `staging` has reverted the
+change or retained it. Until 2026-12-23 the revert came first: the only verifier
+of release train 34 spent 30 minutes on one before it verified the new head.
 
 Each deferral stores the original commits, the ticket and acceptance IDs, the
 dependent group, the evidence, the disposition on each branch (pending,
