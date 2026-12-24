@@ -487,7 +487,7 @@ def token(node: Node, build: Build) -> str:
 def owned(node: Node, build: Build) -> str:
     players = {"You": "Players::You", "Opponent": "Players::EachOpponent"}
     who = node.take("controller")
-    if who not in players:
+    if not isinstance(who, str) or who not in players:
         raise Unsupported(
             f"target property.controller: unsupported value {who!r}",
             "target_property:Owned",
