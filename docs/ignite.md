@@ -9618,15 +9618,14 @@ through the release ref.
   releases the ticket with a comment. If the claim names no machine, or is still
   held 30 minutes after the request, the hub releases it itself. It releases a
   cloud session's claim at once, since no request can reach that session. A
-  session is
-  active when the hub has seen a command through Ignite or a transcript line
-  from it in the last 30 minutes. The transcript counts because a command run
-  without Ignite leaves no record, and a worker waiting on a long one used to be
-  stopped just before it landed. An active session is never stopped; after a day
-  its ticket appears as one card in the dashboard's attention section until the
-  claim ends. A session whose machine started or finished a batch of the
-  ticket's nightly audit in the last 30 minutes, or started one in the last hour
-  that is still open, also counts as active.
+  session is active when the hub has seen a command through Ignite or a
+  transcript line from it in the last 30 minutes. The transcript counts because
+  a command run without Ignite leaves no record, and a worker waiting on a long
+  one used to be stopped just before it landed. An active session is never
+  stopped; after a day its ticket appears as one card in the dashboard's
+  attention section until the claim ends. A session whose machine started or
+  finished a batch of the ticket's nightly audit in the last 30 minutes, or
+  started one in the last hour that is still open, also counts as active.
 - With release trains enabled, upkeep checks for a missed cut or an overdue
   train as described in [Release train recovery](#release-train-recovery). With
   trains off, candidate verification with revert-first uses candidate incidents.
