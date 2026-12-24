@@ -3,7 +3,7 @@
 
 use super::super::abilities::{blitz_line, warp_line};
 use super::super::filters::Kind;
-use super::super::words::{capitalized, list, mana_text, mana_text_in_pair_order, with_article};
+use super::super::words::{capitalized, list, mana_text, with_article};
 use super::Ctx;
 use super::face_down_line;
 use crate::CounterKind;
@@ -292,7 +292,7 @@ fn reduced_line(
 ) -> String {
     let (name, reminder) = keyword.words();
     if let Some(reminder) = reminder {
-        return format!("{name} {} ({reminder})", mana_text_in_pair_order(cost));
+        return format!("{name} {} ({reminder})", mana_text(cost));
     }
     match parts {
         [CostPart::Chosen(_, chosen)] if chosen.filter != Filter::Types(Types::CREATURE) => {
@@ -339,7 +339,7 @@ fn graveyard_line(ctx: &mut Ctx, option: CastingOption) -> String {
         )
     };
     let (cost, parts) = (option.cost(), option.parts());
-    let mana = mana_text_in_pair_order(cost);
+    let mana = mana_text(cost);
     let price = if parts.is_empty() {
         format!(" {mana}")
     } else {

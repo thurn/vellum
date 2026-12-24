@@ -12,9 +12,7 @@ pub use counters::{counter_payment, own_counters_paid};
 
 use super::Ctx;
 use super::filters::{Kind, Noun, zone_name};
-use super::words::{
-    capitalized, counted, list, mana_text, mana_text_in_pair_order, number, with_article,
-};
+use super::words::{capitalized, counted, list, mana_text, number, with_article};
 use crate::Filter;
 use crate::ability::{Ability, Limit, Timing};
 use crate::cost::{Chosen, Cost, CostAction, CostPart, Measure};
@@ -277,7 +275,7 @@ impl Ctx {
             parts.push(format!("Waterbend {}", mana_text(cost.mana)));
         } else if !cost.mana.is_zero() {
             // A two-color cost reads in its pair's order, "{3}{G}{W}", as a mana cost does.
-            parts.push(mana_text_in_pair_order(cost.mana));
+            parts.push(mana_text(cost.mana));
         }
         parts.extend(self.cost_actions(*cost).iter().map(|a| capitalized(a)));
         if parts.is_empty() {
@@ -417,7 +415,7 @@ impl Ctx {
                     forage.then(|| "forage".to_owned()).into_iter().collect();
                 each.extend(costs.iter().skip(if forage { 2 } else { 0 }).map(|c| {
                     if c.parts().is_empty() {
-                        format!("pay {}", mana_text_in_pair_order(c.mana))
+                        format!("pay {}", mana_text(c.mana))
                     } else if matches!(
                         c.measure(),
                         Some(Measure::ForGeneric(_) | Measure::ForGenericX)

@@ -470,6 +470,24 @@ impl Ctx {
         clippy::too_many_lines,
         reason = "one arm for each place a found card goes"
     )]
+    /// "An instant card or a card with flash": one card of a type or of a keyword is two
+    /// phrases, each with its article.
+    fn card_or_card_with(&mut self, filter: Filter, count: Amount) -> Option<String> {
+        let Filter::AnyOf(kinds) = filter else {
+            return None;
+        };
+        let keyword = |kind: &Filter| matches!(kind, Filter::Keywords(_));
+        if count != Amount::Fixed(1) || !kinds.iter().any(keyword) || kinds.iter().all(keyword) {
+            return None;
+        }
+        let each: Vec<String> = (kinds.iter())
+            .map(|&kind| {
+                with_article(&self.noun(kind, Kind::Card(None)).singular(Kind::Card(None)))
+            })
+            .collect();
+        Some(list(&each, "or"))
+    }
+
     pub(super) fn search(
         &mut self,
         player: Players,
@@ -498,7 +516,9 @@ impl Ctx {
             // which Oracle says as "up to" for more than one. The largest count already reads
             // "any number of", which needs no "up to" (see `counted`).
             // "That many" of them is "up to that many" likewise.
-            let cards = if matches!(count, Amount::Carried | Amount::ThatMany)
+            let cards = if let Some(each) = c.card_or_card_with(filter, count) {
+                each
+            } else if matches!(count, Amount::Carried | Amount::ThatMany)
                 || matches!(count, Amount::Fixed(n) if n > 1 && n != u8::MAX)
             {
                 format!("up to {}", c.count_of(count, &one, &many))

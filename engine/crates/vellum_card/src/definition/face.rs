@@ -83,6 +83,9 @@ pub struct Face {
     ///
     /// [CR 207.2d]: https://yawgatog.com/resources/magic-rules/#R2072d
     pub flavor_words: &'static [FlavorWord],
+    /// A token face that the card creating it names without describing: "Create a Spellgorger
+    /// Weird token." Only the card's text reads it.
+    pub named_only: bool,
     /// The anchor words its controller chooses among as it enters ([`Face::anchors`]).
     pub anchors: &'static [&'static str],
 }
@@ -229,6 +232,7 @@ impl Face {
                     grants: self.grants,
                     excepts: self.excepts,
                     flavor_words: self.flavor_words,
+                    named_only: self.named_only,
                     anchors: self.anchors,
                 };
             }
@@ -646,6 +650,15 @@ impl Face {
         }
     }
 
+    /// A token the creating card only names ([`Face::named_only`]).
+    #[must_use]
+    pub const fn named_only(self) -> Face {
+        Face {
+            named_only: true,
+            ..self
+        }
+    }
+
     /// The anchor words of "As this enchantment enters, choose Sultai or Abzan", in the order
     /// printed ([`crate::ChosenKind::Anchor`]). [`Ability::anchored`] marks the abilities.
     #[must_use]
@@ -691,6 +704,7 @@ impl Face {
         grants: &[],
         excepts: &[],
         flavor_words: &[],
+        named_only: false,
         anchors: &[],
     };
 

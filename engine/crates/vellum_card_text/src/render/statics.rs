@@ -244,7 +244,10 @@ impl Ctx {
                     _,
                     Amount::Fixed(_),
                 ),
-            ) if (ability.layer()).is_some_and(|layer| !sets_base_pt_alone(layer)) => {
+            ) if (ability.layer()).is_some_and(|layer| !sets_base_pt_alone(layer))
+                // A quoted ability ends the sentence, so Oracle says the condition first.
+                && !text.ends_with('"') =>
+            {
                 vec![format!("{text} as long as {}", self.condition(condition))]
             }
             // "During turns other than yours, Midnight Mangler is an artifact creature."

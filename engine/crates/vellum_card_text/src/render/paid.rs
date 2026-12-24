@@ -3,7 +3,7 @@
 
 use super::Ctx;
 use super::filters::Kind;
-use super::words::{mana_text, mana_text_in_pair_order};
+use super::words::mana_text;
 use crate::CounterKind;
 use crate::ability::AbilityKind;
 use crate::characteristics::Types;
@@ -329,7 +329,7 @@ impl super::Ctx {
             .noun(noun, super::filters::Kind::Spell)
             .singular(super::filters::Kind::Spell);
         let name = keyword.words().0.to_lowercase();
-        let price = mana_text_in_pair_order(cost);
+        let price = mana_text(cost);
         format!("each {spell} {who} cast{colors} has {name} {price}")
     }
 }

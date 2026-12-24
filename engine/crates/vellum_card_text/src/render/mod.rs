@@ -126,7 +126,7 @@ pub use filters::{
 pub use mobilize::mobilize_trigger_label;
 pub use paid::render_beheld;
 pub use turn_points::{render_cast_condition, render_flash_permission};
-pub use words::{mana_text, mana_text_in_pair_order, render_keyword};
+pub use words::{mana_text, render_keyword};
 
 use crate::ability::AbilityKind;
 use crate::characteristics::{Subtype, Supertypes, Types};

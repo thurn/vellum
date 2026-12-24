@@ -66,7 +66,7 @@ pub struct PartFacts {
 
 pub(super) fn cost_facts(cost: &Cost) -> Option<CostFacts> {
     // As Oracle text writes an ability's cost, a two-color one in its pair's order ("{3}{G}{W}").
-    let mana = (!cost.mana.is_zero()).then(|| vellum_card_text::mana_text_in_pair_order(cost.mana));
+    let mana = (!cost.mana.is_zero()).then(|| vellum_card_text::mana_text(cost.mana));
     let parts: Vec<PartFacts> = cost.parts().iter().map(part_facts).collect();
     (mana.is_some() || !parts.is_empty()).then_some(CostFacts { mana, parts })
 }

@@ -235,7 +235,7 @@ impl Ctx {
             } else {
                 "they"
             };
-            let price = super::super::words::mana_text_in_pair_order(cost);
+            let price = super::super::words::mana_text(cost);
             return format!(
                 "{who} may pay {price} rather than pay the mana cost for {noun} {caster} cast"
             );

@@ -85,6 +85,18 @@ impl Ctx {
         let Some(face) = token.faces.first() else {
             return self.count_of(count, "token", "tokens");
         };
+        // CR 111.3: the effect defines the token; a card that says only its name leaves the
+        // characteristics to the token the set prints.
+        if face.named_only {
+            let (one, many) = (
+                format!("{adjectives}{} token", token.name),
+                format!("{adjectives}{} tokens", token.name),
+            );
+            return match count {
+                Amount::Fixed(1) => with_article(&one),
+                _ => self.count_of(count, &one, &many),
+            };
+        }
         // CR 612.4: "A token’s subtypes and rules text are defined by the spell or ability
         // that created the token."
         let subtypes: Vec<&str> = face

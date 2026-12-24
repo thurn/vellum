@@ -185,19 +185,22 @@ pub(super) fn sentence(text: &str) -> String {
 /// ("{2}{W/B}{U}"). The Phyrexian symbols, such as {B/P} (see CR 107.4f), come after the
 /// ordinary symbols of their color ("{2}{U}{U/P}"). Monocolored hybrid symbols follow the
 /// generic mana, in color order ("{2/W}{2/B}{2/R}").
+/// Two and three colors come in the order printed costs use ([`printed_order`]).
 pub fn mana_text(cost: ManaCost<impl Into<u64>, impl SymbolCount>) -> String {
-    mana_text_in_order(cost.map_generic(Into::into), ManaColor::ALL)
+    let cost = cost.map_generic(Into::into);
+    let order = printed_order(&cost);
+    mana_text_in_order(cost, order)
 }
 
-/// Prints a two-color cost in the same color order as the corresponding hybrid symbol, and a
-/// three-color cost in the order printed costs use: three neighbours on the color wheel from
+/// A two-color cost's colors in the same order as the corresponding hybrid symbol, and a
+/// three-color cost's in the order printed costs use: three neighbours on the color wheel from
 /// the first of them ("{G}{W}{U}"), and three with a gap between each from the one two steps
 /// before the next ("{G}{U}{R}", Mammoth Bellow's harmonize cost).
-pub fn mana_text_in_pair_order(cost: ManaCost) -> String {
+fn printed_order<S: SymbolCount>(cost: &ManaCost<u64, S>) -> [ManaColor; 6] {
     use ManaColor::{Blue, Green, Red, White};
 
     let mut order = ManaColor::ALL;
-    let present = |i: usize| cost.symbols[ManaColor::ALL[i % 5].index()] > 0;
+    let present = |i: usize| cost.symbols[ManaColor::ALL[i % 5].index()] != S::NO_SYMBOLS;
     let count = (0..5).filter(|&i| present(i)).count();
     if count == 3 {
         let step = if (0..5).any(|i| present(i) && present(i + 1) && present(i + 2)) {
@@ -215,13 +218,13 @@ pub fn mana_text_in_pair_order(cost: ManaCost) -> String {
     } else if count == 2 {
         // These pairs run opposite to WUBRG order (CR 107.4).
         for (first, second) in [(Red, White), (Green, White), (Green, Blue)] {
-            if cost.symbols[first.index()] > 0 && cost.symbols[second.index()] > 0 {
+            if present(first.index()) && present(second.index()) {
                 order.swap(first.index(), second.index());
                 break;
             }
         }
     }
-    mana_text_in_order(cost.map_generic(u64::from), order)
+    order
 }
 
 fn mana_text_in_order<S: SymbolCount>(
@@ -340,7 +343,7 @@ pub(super) fn supertypes(supertypes: Supertypes) -> Vec<String> {
 
 /// The colors of a token, as Oracle text orders them: a pair whose colors are not neighbors
 /// in the order white, blue, black, red, green is said the other way round, as its mana
-/// symbols are ([`mana_text_in_pair_order`]): "green and white", "red and white", "green and
+/// symbols are ([`mana_text`]): "green and white", "red and white", "green and
 /// blue".
 pub(super) fn colors_in_pair_order(set: Colors) -> Vec<String> {
     let mut named = colors(set);

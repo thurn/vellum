@@ -5,7 +5,7 @@ from pathlib import Path
 
 import pytest
 
-from vellum_tools import card_header, card_text, render_diff
+from vellum_tools import card_header, card_text, card_words, render_diff
 from vellum_tools.card_store import Json
 from vellum_tools.card_ingest import marker
 from vellum_tools.render_diff import Diff, Face
@@ -400,3 +400,24 @@ def test_phrases_that_oracle_text_uses_for_one_another(
     oracle: str, rendered: str
 ) -> None:
     assert card_text.problems({"Bear": compared(oracle, rendered)}, {}, {}, ()) == []
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "destroy each artifact with mana value x or less .",
+            "destroy all artifacts with mana value x or less .",
+        ),
+        (
+            "you may play them until the end of your next turn .",
+            "until the end of your next turn , you may play those cards .",
+        ),
+    ],
+)
+def test_two_oracle_phrasings_of_one_instruction_use_the_same_words(
+    oracle: str, rendered: str
+) -> None:
+    diff = Diff(lines=[], causes=[], pairs=[(oracle, rendered)])
+    found = card_words.difference(diff)
+    assert (found.missing, found.extra, found.order) == ([], [], "")
