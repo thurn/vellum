@@ -6,6 +6,7 @@
 //! Whenever you cast a noncreature spell, put three +1/+1 counters on target creature you control.
 //! Landfall — Whenever a land you control enters, you gain 3 life.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static BEAST: CardDef = Token::BeastToken.card();

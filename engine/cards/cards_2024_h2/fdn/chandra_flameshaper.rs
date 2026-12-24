@@ -9,6 +9,7 @@
 //! −4: Chandra deals 8 damage divided as you choose among any number of target creatures and/or
 //! planeswalkers.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,6 +5,7 @@
 //! Reach (This creature can block creatures with flying.)
 //! Landfall — Whenever a land you control enters, create a 1/1 green Elf Warrior creature token.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

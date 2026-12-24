@@ -5,6 +5,7 @@
 //! Create two 1/1 blue Faerie creature tokens with flying. When you do, tap target creature an
 //! opponent controls.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

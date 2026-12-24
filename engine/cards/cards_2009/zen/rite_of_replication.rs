@@ -6,6 +6,7 @@
 //! Create a token that's a copy of target creature. If this spell was kicked, create five of those
 //! tokens instead.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

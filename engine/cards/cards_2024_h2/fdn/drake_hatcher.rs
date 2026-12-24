@@ -8,6 +8,7 @@
 //! Remove three incubation counters from this creature: Create a 2/2 blue Drake creature token with
 //! flying.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static DRAKE: CardDef = Token::DrakeToken.keywords(Keywords::FLYING).card();
