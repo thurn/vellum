@@ -110,9 +110,7 @@
     ],
     "tools/tests/test_capability_merge.py": [
       ".gitattributes",
-      "engine/crates/vellum_kernel/src/table/capability.rs",
-      "tools/src/vellum_tools/capability_merge.py",
-      "tools/src/vellum_tools/efficiency_merge.py"
+      "engine/crates/vellum_kernel/src/table/capability.rs"
     ],
     "tools/tests/test_card.py": [
       "data/set-groups.json",
@@ -457,9 +455,7 @@
       "client/crates/game_probe/src/agent",
       "data/client",
       "ignite.toml",
-      "ignite/checks/client.toml",
-      "tools/src/vellum_tools/ignite/client_profile_digests.py",
-      "tools/src/vellum_tools/ignite/interface_matrix.py"
+      "ignite/checks/client.toml"
     ],
     "tools/tests/test_ignite_oracle.py": [
       "data/oracle-exporter-gaps.json",
@@ -1087,8 +1083,7 @@
     ],
     "tools/tests/test_phase_coverage.py": [
       "data/phase-data.json",
-      "engine/crates/vellum_card/src/characteristics.rs",
-      "tools/src/vellum_tools/card_ingest/marker.py"
+      "engine/crates/vellum_card/src/characteristics.rs"
     ],
     "tools/tests/test_phase_draft.py": [
       "tools/tests/fixtures/phase-draft.json"
@@ -1406,6 +1401,11 @@
     "tools/tests/test_phase_bridge_b14_props.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b14-props.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_costs.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b14-costs.json"
     ]
   }
 }

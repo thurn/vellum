@@ -103,16 +103,20 @@ def test_the_keystones_payments_read_and_only_their_effects_are_missing() -> Non
 
 def test_the_payment_reads_each_cost_and_its_words() -> None:
     assert b5_may_pay.paid(
-        {"type": "Life", "amount": {"type": "Fixed", "value": 2}}
+        {"type": "Life", "amount": {"type": "Fixed", "value": 2}}, Build()
     ) == (
         "may_pay_cost",
         "Cost::of(ManaCost::NONE, &[CostPart::Life(2)])",
-        "2 life",
+        "pay 2 life",
     )
     vault = CARDS["mana vault"]["triggers"]
     assert isinstance(vault, list)
     cost = vault[0]["execute"]["effect"]["cost"]
-    assert b5_may_pay.paid(copy.deepcopy(cost)) == ("may_pay", 'mana("{4}")', "{4}")
+    assert b5_may_pay.paid(copy.deepcopy(cost), Build()) == (
+        "may_pay",
+        'mana("{4}")',
+        "pay {4}",
+    )
 
 
 def test_life_given_by_a_quantity_is_rejected() -> None:
