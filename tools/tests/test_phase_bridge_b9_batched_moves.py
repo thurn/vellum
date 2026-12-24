@@ -65,8 +65,6 @@ def test_a_filtered_subject_is_batched() -> None:
 @pytest.mark.parametrize(
     ("name", "kind"),
     [
-        ("ark of hunger", "trigger:ChangesZoneAll.zones:Graveyard>None"),
-        ("quintorius, history chaser", "trigger:ChangesZoneAll.zones:Graveyard>None"),
         ("wan shi tong, all-knowing", "trigger:ChangesZoneAll.zones:None>Library"),
         ("hedge shredder", "trigger.ChangesZoneAll.moved:ParentTarget"),
         ("voracious brood", "trigger.ChangesZoneAll.moved:EventContextAmount"),

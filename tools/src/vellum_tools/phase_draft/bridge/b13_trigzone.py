@@ -18,7 +18,7 @@ from dataclasses import replace
 from typing import cast as cast_type
 
 from ..build import Ability, Build
-from ..node import Json, Node, Unsupported, items
+from ..node import Json, Node, Unsupported, items, tag
 from ..registry import EFFECTS, TRIGGER_WRAPPERS, TriggerReader
 from ..trigger_events import BATTLEFIELD, GRAVEYARD, SELF, finish
 
@@ -128,13 +128,12 @@ def return_this(code: Node, build: Build) -> str:
             "tapped: true, linked: false, attacking: None, counters: None })"
         )
     raise Unsupported(
-        "effect: a tapped card moved off the battlefield", f"effect:{RETURN_THIS}.enter_tapped"
+        "effect: a tapped card moved off the battlefield",
+        f"effect:{RETURN_THIS}.enter_tapped",
     )
 
 
-def from_graveyard(
-    previous: TriggerReader, node: Node, build: Build
-) -> list[Ability]:
+def from_graveyard(previous: TriggerReader, node: Node, build: Build) -> list[Ability]:
     if "your graveyard" not in build.description:
         raise Unsupported(
             "trigger.trigger_zones: a graveyard the wording does not say",
@@ -147,13 +146,18 @@ def from_graveyard(
         drafts = previous(node, build)
     finally:
         build.graveyard_trigger = False
-    # The ability word is in the card's text and not in Phase's description (CR 207.2c).
-    word = (
-        ".landfall()"
-        if f"Landfall — {build.description}" in build.oracle_lines
-        else ""
+    return [replace(d, builder=f"{d.builder}.in_graveyard()") for d in drafts]
+
+
+def names_self(valid_card: object) -> bool:
+    """Whether the subject is this object, alone or with more said of it."""
+    if valid_card == SELF:
+        return True
+    return (
+        isinstance(valid_card, dict)
+        and tag(valid_card) == "And"
+        and SELF in items(cast_type(Json, valid_card).get("filters"))
     )
-    return [replace(d, builder=f"{d.builder}{word}.in_graveyard()") for d in drafts]
 
 
 def zoned(previous: TriggerReader) -> TriggerReader:
@@ -167,7 +171,11 @@ def zoned(previous: TriggerReader) -> TriggerReader:
             return cycled(previous, node, build)
         # A trigger about this object in a graveyard is an event of its arrival there, as
         # "dies" is, and says nothing of where the ability works.
-        if zones == GRAVEYARD and not this and mode not in READS_GRAVEYARD:
+        if (
+            zones == GRAVEYARD
+            and not names_self(node.fields.get("valid_card"))
+            and mode not in READS_GRAVEYARD
+        ):
             return from_graveyard(previous, node, build)
         return previous(node, build)
 

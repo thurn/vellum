@@ -158,7 +158,6 @@ def test_exert_links_the_next_ability(
     [
         ("webstrike elite", 0, "ability.multi_target@trigger", "top-level spell"),
         ("rattleback apothecary", 0, "", "unsupported on GainLife"),
-        ("forsaken miner", 0, "effect.origin", ""),
         ("malady invoker", 0, "qty:SelfPower", ""),
     ],
 )

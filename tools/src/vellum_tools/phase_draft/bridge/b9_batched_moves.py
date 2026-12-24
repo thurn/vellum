@@ -2,9 +2,8 @@
 event however many objects move.
 
 Two shapes are `Trigger::batched`: creatures that die, and cards put into your graveyard from
-your library or from anywhere. Every other pair of zones is rejected. So is "leave your
-graveyard", because `Malformed::BatchedTrigger` refuses `TriggerEvent::LeavesGraveyard`, and
-so is an effect that reads the objects that moved ("them", "that many", "their total
+your library or from anywhere. Every other pair of zones is rejected here ("leave your
+graveyard" is read by `b13_moves`), and so is an effect that reads the objects that moved ("them", "that many", "their total
 power"), which a batched trigger does not carry.
 """
 

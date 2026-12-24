@@ -670,13 +670,9 @@ def match_clause(
             said = remaining[: len(parts)]
             if not parts or len(said) != len(parts) or (exact and said != parts):
                 continue
-            worded: tuple[str, ...] = said
-            if ".landfall()" in candidate.ability.builder:
-                # The builder renders the ability word, which Phase's description omits.
-                worded = (without_ability_word(said[0]),) + said[1:]
             if not all(
                 clause_text.same(oracle, part, name, candidate.another)
-                for oracle, part in zip(worded, parts, strict=True)
+                for oracle, part in zip(said, parts, strict=True)
             ):
                 continue
             builder = candidate.ability.builder

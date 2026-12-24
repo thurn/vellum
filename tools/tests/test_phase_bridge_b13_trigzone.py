@@ -60,9 +60,9 @@ def test_a_cast_watched_from_the_graveyard() -> None:
     )
 
 
-def test_landfall_from_the_graveyard() -> None:
+def test_a_land_entering_watched_from_the_graveyard() -> None:
     result = drafted("akoum firebird")
-    assert result.startswith("Ability::triggered(&TRIGGER_0).landfall().in_graveyard()")
+    assert result.startswith("Ability::triggered(&TRIGGER_0).in_graveyard()")
     assert "&return_to_battlefield(this())" in result
 
 
