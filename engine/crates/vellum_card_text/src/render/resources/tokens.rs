@@ -147,16 +147,13 @@ impl Ctx {
             // CR 111.3: "The spell or ability that creates a token may define the values of
             // any number of characteristics for the token."
             let mut keywords = words::keywords(face.keywords);
-            if face
-                .keywords
-                .contains(Keywords::TRAMPLE.union(Keywords::HASTE))
+            // Token creation text puts trample before haste, whatever else the token has.
+            let trample = keywords.iter().position(|word| word == "trample");
+            let haste = keywords.iter().position(|word| word == "haste");
+            if let (Some(trample), Some(haste)) = (trample, haste)
+                && haste < trample
             {
-                // Token creation text puts trample before haste when it grants both.
-                let trample = keywords.iter().position(|word| word == "trample");
-                let haste = keywords.iter().position(|word| word == "haste");
-                if let (Some(trample), Some(haste)) = (trample, haste) {
-                    keywords.swap(trample, haste);
-                }
+                keywords.swap(trample, haste);
             }
             // An ability of a token is the token's own, so its quoted text names the
             // token ("Sacrifice this token: Add {C}."), not the spell that creates it.

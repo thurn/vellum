@@ -20,9 +20,12 @@ use super::words::{capitalized, keywords, list, mana_set, mana_text};
 use crate::CastingIx;
 use crate::ability::{Ability, AbilityKind, Designation};
 use crate::characteristics::{Keywords, Types};
+use crate::continuous::Governed;
 use crate::cost::{CastingOption, Castings, Cost};
 use crate::definition::{CardDef, Face, FaceIx};
+use crate::effect::Objects;
 use crate::effect::{Amount, Effect, Players};
+use crate::ids::ZoneSet;
 use crate::mana::ManaSet;
 use crate::trigger::Subject;
 use crate::words::Words;
@@ -124,7 +127,8 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
                 trigger.event.is_cast() && matches!(trigger.subject, Subject::This)
             })
         });
-    let mut lines = opening_paragraphs(&mut ctx, face, costs, combined, trailing_haste);
+    let (mut lines, keyword_line) =
+        opening_paragraphs(&mut ctx, face, costs, combined, trailing_haste);
     let overloaded: Vec<usize> = face
         .casting
         .iter()
@@ -133,11 +137,7 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
     let mut previous: Option<&Ability> = None;
     // The mana the mana abilities on the last line add between them.
     let mut mana: Option<ManaSet> = None;
-    let printed_basics =
-        crate::characteristics::BasicLandTypes::of(face.subtypes.read(&Words::NONE));
-    let read_basics = crate::characteristics::BasicLandTypes::of(face.subtypes.read(words));
-    let lost_bits = printed_basics.minus(read_basics).mana().intrinsic_mana();
-    let gained_bits = read_basics.minus(printed_basics).mana().intrinsic_mana();
+    let (lost_bits, gained_bits) = intrinsic_mana_changes(face, words);
     // How many of the next abilities the last line already says.
     let mut said = 0;
     for (index, ability) in face.abilities.iter().enumerate() {
@@ -209,7 +209,7 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
         }
         previous = Some(ability);
     }
-    reorder_opening(face, &mut lines);
+    reorder_opening(face, keyword_line, &mut lines);
     append_closing_paragraphs(&mut ctx, face, &mut lines, combined || trailing_haste, fuse);
     lines.join("\n")
 }
@@ -230,8 +230,9 @@ fn indestructible_after_entering(face: &Face, lines: &mut [String]) {
 }
 
 /// The paragraphs Oracle text prints in another order than the definition gives them.
-fn reorder_opening(face: &Face, lines: &mut [String]) {
+fn reorder_opening(face: &Face, keyword_line: Option<usize>, lines: &mut [String]) {
     indestructible_after_entering(face, lines);
+    casting_changes_above_keywords(face, keyword_line, lines);
     cost_before_keywords(face, lines);
 }
 
@@ -295,8 +296,9 @@ fn opening_paragraphs(
     costs: Option<Castings>,
     combined: bool,
     trailing_haste: bool,
-) -> Vec<String> {
+) -> (Vec<String>, Option<usize>) {
     let mut lines = Vec::new();
+    let mut keyword_line = None;
     if let Some(condition) = face.cast_condition {
         lines.push(ctx.cast_restriction(*condition));
     }
@@ -362,16 +364,51 @@ fn opening_paragraphs(
         lines.push("Convoke, delve".to_owned());
     } else if !trailing_haste {
         let later = keywords_after_chapters(face);
-        push_keywords(
-            &mut lines,
-            ctx.words
-                .landwalk(face.keywords.minus(SEPARATE_KEYWORD_LINES).minus(later)),
-        );
+        let shown = ctx
+            .words
+            .landwalk(face.keywords.minus(SEPARATE_KEYWORD_LINES).minus(later));
+        push_keywords(&mut lines, shown);
+        if !shown.minus(Keywords::FLASH).is_empty() {
+            keyword_line = Some(lines.len() - 1);
+        }
     }
     if face.keywords.contains(Keywords::ASCEND) {
         lines.push("Ascend (If you control ten or more permanents, you get the city's blessing for the rest of the game.)".to_owned());
     }
-    lines
+    (lines, keyword_line)
+}
+
+/// The intrinsic mana of its basic land types that the face has lost to a text change, and
+/// what it has gained.
+fn intrinsic_mana_changes(face: &Face, words: &Words) -> (u8, u8) {
+    let printed_basics =
+        crate::characteristics::BasicLandTypes::of(face.subtypes.read(&Words::NONE));
+    let read_basics = crate::characteristics::BasicLandTypes::of(face.subtypes.read(words));
+    (
+        printed_basics.minus(read_basics).mana().intrinsic_mana(),
+        read_basics.minus(printed_basics).mana().intrinsic_mana(),
+    )
+}
+
+/// Cards print what changes casting them above their keyword line: "This spell costs {1} less
+/// to cast if you attacked this turn." and "This spell can't be countered." come before
+/// "Flying". Those abilities are the face's first, one line each.
+fn casting_changes_above_keywords(face: &Face, keyword_line: Option<usize>, lines: &mut [String]) {
+    let changes = (face.abilities.iter())
+        .take_while(|ability| {
+            ability.rule().is_some_and(|rule| {
+                matches!(rule.what, Governed::SpellCosts { .. })
+                    && ability.zones() == ZoneSet::STACK
+                    || matches!(rule.what, Governed::Counter(Objects::This))
+            })
+        })
+        .count();
+    if let Some(at) = keyword_line
+        && changes > 0
+        && at + changes < lines.len()
+    {
+        lines[at..=at + changes].rotate_left(1);
+    }
 }
 
 /// The rules text after the face's numbered abilities, in Oracle order.

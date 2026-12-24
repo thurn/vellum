@@ -338,7 +338,9 @@ def face_expression(
     if flavored := [
         f"FlavorWord::new({index}, {json.dumps(ability.flavor_word, ensure_ascii=False)})"
         for index, ability in enumerate(abilities)
+        # A channel ability's line already starts with its ability word.
         if ability.flavor_word
+        and not ability.expression(index).startswith("Ability::channel(")
     ]:
         expression += f".flavor_words(&[{', '.join(flavored)}])"
     for method, parts in (

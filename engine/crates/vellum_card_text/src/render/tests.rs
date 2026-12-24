@@ -25,6 +25,7 @@ mod exiled_and_returned;
 mod graveyards;
 mod groups;
 mod investigates;
+mod keyword_order;
 mod keywords;
 mod land_plays;
 mod large_changes;

@@ -225,6 +225,8 @@ fn printed_order<S: SymbolCount>(cost: &ManaCost<u64, S>) -> [ManaColor; 6] {
             }
         }
     }
+    // Colorless is printed before the colors.
+    order.rotate_right(1);
     order
 }
 
@@ -367,7 +369,7 @@ pub(super) fn color_words(set: Colors) -> String {
     if set == Colors::NONE {
         "colorless".to_owned()
     } else {
-        list(&colors(set), "and")
+        list(&colors_in_pair_order(set), "and")
     }
 }
 
@@ -438,6 +440,16 @@ pub(super) fn keywords(keywords: Keywords) -> Vec<String> {
         _ => 2,
     };
     names.sort_by_key(rank);
+    // "Trample and haste", "hexproof and menace", "deathtouch and lifelink".
+    for (first, second) in [
+        ("trample", "haste"),
+        ("hexproof", "menace"),
+        ("deathtouch", "lifelink"),
+    ] {
+        if names == [second, first] {
+            names.swap(0, 1);
+        }
+    }
     names
 }
 

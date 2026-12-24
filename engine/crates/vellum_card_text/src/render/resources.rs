@@ -514,7 +514,7 @@ impl Ctx {
 
     /// "Your devotion to black", "your devotion to white and black" (CR 700.5).
     pub(super) fn devotion(&mut self, players: Players, colors: crate::Colors) -> String {
-        let colors = super::words::list(&super::words::colors(colors), "and");
+        let colors = super::words::list(&super::words::colors_in_pair_order(colors), "and");
         format!("{} devotion to {colors}", self.possessive(players))
     }
 

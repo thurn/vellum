@@ -314,3 +314,16 @@ def test_a_recipient_named_before_equal_to_is_marked() -> None:
     )
     assert draft.worded(ability, [strike]).builder.endswith(".recipient_first()")
     assert draft.worded(ability, [other]).builder == ability.builder
+
+
+def test_a_channel_ability_says_its_ability_word_once() -> None:
+    channel = 'Ability::channel(mana("{R}"))'
+    assert draft.definition(
+        record("Example", "", type_line="Creature"),
+        [
+            draft.Ability(channel, flavor_word="Channel"),
+            draft.Ability("Ability::offspring()", flavor_word="Threshold"),
+        ],
+        [],
+        draft.Build(),
+    ).endswith('.flavor_words(&[FlavorWord::new(1, "Threshold")]).card()')
