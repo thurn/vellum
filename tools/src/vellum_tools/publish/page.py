@@ -39,6 +39,19 @@ def site_files(site_dir: Path = SITE_DIR) -> list[tuple[str, Path, str]]:
     return entries
 
 
+def publish_with_release(store: Store, repo: Path, step: Print) -> None:
+    """Uploads the site after a release. It comes from `repo`, the checkout running these tools,
+    not from the commit just built: its pages read the `releases.json` these tools write, and
+    pushing an older commit again to undo a bad push must not bring back pages that cannot read
+    it. A site that cannot be uploaded is reported, and `publish page` uploads it later.
+    """
+    try:
+        sent = publish_page(store, site_dir=repo / "data" / "site", out=lambda _: None)
+        step(f"uploaded {len(sent)} download site files")
+    except (OSError, ValueError) as e:
+        step(f"download site not uploaded: {e}")
+
+
 def publish_page(
     store: Store | None,
     *,

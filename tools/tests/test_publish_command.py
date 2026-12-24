@@ -181,12 +181,15 @@ def test_default_platform_on_macos_publishes_every_platform_at_same_commit(
         linux_latest = json.loads(store.objects["installers/linux-x64/latest.json"][0])
         assert mac_latest["installer"].endswith(".dmg")
         assert linux_latest["installer"].endswith(".deb")
-        windows_latest = store.objects["installers/windows-x64/latest.json"][0]
-        assert json.loads(windows_latest)["installer"].endswith("/VellumSetup.exe")
     else:
         assert "installers/macos-arm64/latest.json" not in store.objects
         assert "installers/linux-x64/latest.json" not in store.objects
-        assert "installers/windows-x64/latest.json" not in store.objects
+    # The public Windows installer changes only when the command names Windows.
+    assert "installers/windows-x64/latest.json" not in store.objects
+    assert "download/VellumSetup.exe" not in store.objects
+    named = [verb, "--dry-run", "--platform", "windows-x64"]
+    assert release.command(_parse(named)) == 0
+    assert store.exists("download/VellumSetup.exe") == (verb == "installer")
 
 
 def test_an_expired_azure_sign_in_stops_before_any_platform_is_built(

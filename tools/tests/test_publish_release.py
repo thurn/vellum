@@ -662,12 +662,18 @@ def test_a_windows_installer_offers_the_signed_host_it_installs(
     r.runner, r.facts = FakeGit(SHA), lambda _: ((2, 6), 16)
     newer = push(r, store)
     assert newer.host == manifest.HostRelease(3, SHA, (2, 6))
-    latest = json.loads(store.objects[release.latest_key("windows-x64")][0])
-    assert "/3/" in latest["installer"]
-    assert latest["download"] == "download/VellumSetup.exe"
-    third = store.objects[latest["installer"]][0]
-    assert third != stable
-    assert store.objects["download/VellumSetup.exe"][0] == third
+    (host,) = [f for f in newer.files if f.group == manifest.HOST_GROUP]
+    assert store.exists(f"files/{host.sha256}")
+    # That push leaves the public installer, and what points at it, exactly as they were.
+    assert store.objects["download/VellumSetup.exe"][0] == stable
+    assert json.loads(store.objects[release.latest_key("windows-x64")][0]) == latest
+    newest = history.parse(store.objects["releases.json"][0])[0]
+    assert (newest.serial, newest.installer) == (3, None)
+
+    # Asking for a Windows installer replaces it.
+    r.runner = FakeGit(SHA_2)
+    push(r, store, installer=True)
+    assert store.objects["download/VellumSetup.exe"][0] != stable
 
 
 def test_a_windows_push_refuses_an_unsigned_dll(tmp_path: Path) -> None:

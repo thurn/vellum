@@ -25,7 +25,9 @@ and offers them in the public manifest of the same release. It saves the offer i
 interface than that recorded host packs the installer too, because an installed host is replaced
 only by the host a manifest offers, and a library uses the features of a newer minor only in a
 host that has them. Windows does the same with `VellumSetup.exe` and the signed `Vellum.exe`
-inside it. Each platform uploads its installer to `installers/<platform>/<sha12>/<serial>/` and
+inside it, but keeps the public `VellumSetup.exe` as it is unless the command was `installer
+--platform windows-x64`: download checks treat a rebuilt file as a new one, and an install made
+with an older installer gets the offered host from the manifest. Each platform uploads its installer to `installers/<platform>/<sha12>/<serial>/` and
 points `installers/<platform>/latest.json`, which the download page reads, at it. A copy goes to
 an address that never changes, which that page links to (`installers.DOWNLOADS`). Both add the
 version to `releases.json`, which the releases page lists (`history`), and then upload the site
@@ -443,6 +445,7 @@ def publish(
     if built.exists():
         shutil.rmtree(built)
     linux = platform == pack_linux.PLATFORM
+    asked_for_installer = installer
     report = (
         r.build(sha, tree, built)
         if r.build
@@ -517,7 +520,8 @@ def publish(
     if served and major not in served and not installer:
         raise Stop(
             f"{platform}: nothing serves interface major {interface[0]} yet, and no installed "
-            f"host can load it; run `publish installer` for the first build of a new major"
+            f"host can load it; run `publish installer --platform {platform}` for the first build "
+            f"of a new major"
         )
     serial = history.next_serial(store, CHANNEL, platform, sha, served)
     ios = None
@@ -604,13 +608,16 @@ def publish(
     # `bases` is newest first, so its first manifest is the version published just before.
     download = history.download_size(store, m, bases[0] if bases else None)
     entry = history.from_manifest(m, download)
-    if packed is not None:
+    public_host = pack_ios.PUBLIC_HOST
+    if have.has("public_host"):
+        public_host = str(have.get("public_host"))
+    if packed is not None and windows and not asked_for_installer:
+        r.step(f"the public {packed.name} is unchanged; only its host is offered")
+    elif packed is not None:
         image = packed.read_bytes()
         key = installers.upload(store, platform, sha, serial, packed.name, image)
         entry = history.from_manifest(m, download, key, len(image))
-        public_host = have.get("public_host") if have.has("public_host") else None
-        url = f"https://{public_host}/{key}" if public_host else key
-        r.step(f"installer at {url}")
+        r.step(f"installer at https://{public_host}/{key}")
     try:
         manifest.write_channel(store, CHANNEL, platform, body, signature)
     except manifest.Refused as e:
@@ -623,12 +630,7 @@ def publish(
         if ios is None:
             history.record(store, entry)
         else:
-            host = (
-                str(have.get("public_host"))
-                if have.has("public_host")
-                else pack_ios.PUBLIC_HOST
-            )
-            pack_ios.publish(store, ios, entry, host)
+            pack_ios.publish(store, ios, entry, public_host)
         r.step(f"recorded serial {serial} in {history.KEY}")
     except history.HistoryError as e:
         if ios is not None:
@@ -636,17 +638,7 @@ def publish(
                 f"macOS was published, but iOS release metadata failed: {e}"
             ) from None
         r.step(f"{history.KEY} not updated: {e}")
-    # The site comes from the checkout running these tools, not from the commit just built: its
-    # pages read the `releases.json` these tools write, and pushing an older commit again to
-    # undo a bad push must not bring back pages that cannot read it. Like the history, a site
-    # that cannot be uploaded is reported, and `publish page` uploads it later.
-    try:
-        sent = page.publish_page(
-            store, site_dir=r.repo / "data" / "site", out=lambda _: None
-        )
-        r.step(f"uploaded {len(sent)} download site files")
-    except (OSError, ValueError) as e:
-        r.step(f"download site not uploaded: {e}")
+    page.publish_with_release(store, r.repo, r.step)
     return m
 
 
@@ -747,7 +739,10 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
                     signer,
                     have,
                     commit=resolved_sha,
-                    installer=installer,
+                    # Only a command that names Windows replaces its public installer.
+                    installer=installer
+                    and (target.platform, args.platform)
+                    != (pack_windows.PLATFORM, ALL_PLATFORMS),
                     identity=identity,
                     notary_profile=profile,
                 )
@@ -781,7 +776,10 @@ def command(args: argparse.Namespace, r: Release | None = None) -> int:
 def register(verbs: argparse._SubParsersAction[argparse.ArgumentParser]) -> None:
     for verb, help_text in (
         ("push", "build staging and send it to every installed copy"),
-        ("installer", "push the game and host updates and upload the installers"),
+        (
+            "installer",
+            "push, and upload new installers (Windows only when --platform names it)",
+        ),
     ):
         v = verbs.add_parser(verb, help=help_text)
         v.add_argument(
