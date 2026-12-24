@@ -6,6 +6,7 @@ use crate::facade::bitboard::Bitboard;
 use crate::facade::card::{Purpose, Types};
 use crate::facade::decision::Candidates;
 use crate::facade::game::Game;
+use crate::facade::interpret::Run;
 use crate::facade::state::{Zone, ZoneKey};
 use crate::facade::zone::Place;
 use crate::facade::zones::library;
@@ -98,8 +99,7 @@ fn a_reveal_can_take_one_card_for_each_distinct_type() {
             answers,
             |game, resolution| {
                 library::dig(
-                    game,
-                    resolution,
+                    &mut Run::new(game, resolution),
                     player,
                     player,
                     10,
@@ -192,8 +192,7 @@ fn declining_a_reveal_puts_all_revealed_cards_on_the_bottom_in_random_order() {
             &[0], // Done is the first option before any picks.
             |game, resolution| {
                 library::dig(
-                    game,
-                    resolution,
+                    &mut Run::new(game, resolution),
                     player,
                     player,
                     10,
@@ -240,8 +239,7 @@ fn a_revealed_permanent_is_optional_and_the_rest_go_to_the_graveyard() {
             answers,
             |game, resolution| {
                 library::dig(
-                    game,
-                    resolution,
+                    &mut Run::new(game, resolution),
                     player,
                     player,
                     4,

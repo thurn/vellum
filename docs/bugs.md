@@ -6,6 +6,15 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- A look at the top cards of a library for a card "of the chosen type" never
+  found one: Icon of Ancestry with Bear chosen offered nothing with Grizzly
+  Bears among the three cards. The dig applied its filter to the cards directly,
+  which compares a chosen value with zero, where every other resolving effect
+  reads it through the resolution. `dig` now takes the resolution (`Run`) and
+  matches the cards with `Scene::passing`, so a chosen value, a shared name and
+  a comparison with an amount work in a dig too. Guard: the type system (`dig`
+  and the looks it calls take a `Run`) and `a_dig_takes_a_card_of_the_chosen_type`.
+
 - **A discard of two cards put the first onto the battlefield before the second
   was chosen.** When an opponent's Mind Rot had a player discard two copies of
   Wilt-Leaf Liege, the first was already on the battlefield while its owner

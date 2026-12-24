@@ -13,14 +13,13 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
-use crate::interpret::choices;
+use crate::interpret::{Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Reason;
 use crate::resolution::Resolution;
 use crate::state::Zone;
 use crate::zone::Place;
 use crate::zones;
-use vellum_kernel::UnsignedNumber as _;
 
 /// `player` puts `cards` where `to` names, all in one event, so that what triggers on their
 /// arrival sees them together. Onto the battlefield they enter under `player`'s control
@@ -88,8 +87,7 @@ pub(crate) const fn place_of(to: PutTo) -> prompt::Place {
 /// [CR 609.3]: https://yawgatog.com/resources/magic-rules/#R6093
 #[allow(clippy::too_many_arguments)]
 pub(super) fn choose_from_look<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
+    run: &mut Run<'_, '_, L>,
     player: Seat,
     looked: Bitboard<L::Slot>,
     top_count: u8,
@@ -99,16 +97,16 @@ pub(super) fn choose_from_look<L: Layout>(
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let count = u16::try_from(looked.count()).unwrap_or(u16::MAX);
     if choose.is_may_reveal_into_hand() {
-        return may_take_from_look(game, resolution, player, looked, count, choose.filter, true);
+        return may_take_from_look(run, player, looked, count, choose.filter, true);
     }
     let to = place_of(choose.to);
+    // As [`may_take_from_look`] reads it (see CR 607.2d).
     let eligible = if choose.filter == Filter::Any {
         looked
     } else {
-        let words = resolution.words(game);
-        let x = resolution.x().to_u32_saturating();
-        (choose.filter).select_x(game.state, game.table, looked, player, &words, x)
+        run.scene().passing(looked, choose.filter)
     };
+    let (game, resolution) = run.resolving();
     let most = u16::from(choose.count);
     let taken = if !choose.up_to && u16::try_from(eligible.count()).unwrap_or(u16::MAX) <= most {
         game.state.record_automatic_look(game.sink, player, looked);
@@ -181,16 +179,15 @@ pub(super) fn choose_from_look<L: Layout>(
 #[cold]
 #[inline(never)]
 pub(super) fn choose_twice<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
+    run: &mut Run<'_, '_, L>,
     player: Seat,
     looked: Bitboard<L::Slot>,
     rest_place: prompt::Place,
     (first, then): (Choose, Choose),
 ) -> Result<Bitboard<L::Slot>, Stop> {
-    let taken = choose_from_look(game, resolution, player, looked, 0, rest_place, first, true)?;
-    let left = looked & !taken & game.state.in_zone(Zone::Library);
-    let more = choose_from_look(game, resolution, player, left, 0, rest_place, then, true)?;
+    let taken = choose_from_look(run, player, looked, 0, rest_place, first, true)?;
+    let left = looked & !taken & run.resolving().0.state.in_zone(Zone::Library);
+    let more = choose_from_look(run, player, left, 0, rest_place, then, true)?;
     Ok(taken | more)
 }
 
