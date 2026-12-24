@@ -1,0 +1,837 @@
+{
+ "Acquired Mutation": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ],
+   "supertypes": []
+  },
+  "oracle_text": "Enchant creature\nEnchanted creature gets +2/+2 and is goaded. (It attacks each combat if able and attacks a player other than you if able.)\nWhenever enchanted creature attacks, defending player gets two rad counters.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever enchanted creature attacks, defending player gets two rad counters.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "counter_kind": "Rad",
+      "target": {
+       "type": "DefendingPlayer"
+      },
+      "type": "GivePlayerCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Aether Chaser": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Artificer"
+   ],
+   "supertypes": []
+  },
+  "oracle_text": "First strike\nWhen this creature enters, you get {E}{E} (two energy counters).\nWhenever this creature attacks, you may pay {E}{E}. If you do, create a 1/1 colorless Servo artifact creature token.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, you get {E}{E} .",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "type": "GainEnergy"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, you may pay {E}{E}. If you do, create a 1/1 colorless Servo artifact creature token.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "cost": {
+       "amount": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "type": "PayEnergy"
+      },
+      "payer": {
+       "type": "Controller"
+      },
+      "type": "PayCost"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "signal": "OptionalEffectPerformed",
+       "type": "EffectOutcome"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "colors": [],
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "enters_attacking": false,
+       "keywords": [],
+       "name": "Servo",
+       "owner": {
+        "type": "Controller"
+       },
+       "power": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "tapped": false,
+       "toughness": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "Token",
+       "types": [
+        "Artifact",
+        "Creature",
+        "Servo"
+       ]
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": true,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Aethertide Whale": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "amount": {
+      "type": "Fixed",
+      "value": 4
+     },
+     "type": "PayEnergy"
+    },
+    "description": "Pay {E}{E}{E}{E}: Return ~ to its owner's hand.",
+    "duration": null,
+    "effect": {
+     "destination": null,
+     "target": {
+      "type": "SelfRef"
+     },
+     "type": "Bounce"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Whale"
+   ],
+   "supertypes": []
+  },
+  "oracle_text": "Flying\nWhen this creature enters, you get six {E} (energy counters).\nPay {E}{E}{E}{E}: Return this creature to its owner's hand.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, you get six {E} .",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 6
+      },
+      "type": "GainEnergy"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Electrosiphon": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Counter target spell. You get an amount of {E}  equal to its mana value.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "type": "StackSpell"
+     },
+     "type": "Counter"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "scope": {
+         "type": "Recipient"
+        },
+        "type": "ObjectManaValue"
+       },
+       "type": "Ref"
+      },
+      "type": "GainEnergy"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "oracle_text": "Counter target spell. You get an amount of {E} (energy counters) equal to its mana value.",
+  "triggers": []
+ },
+ "Glint-Sleeve Siphoner": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Rogue"
+   ],
+   "supertypes": []
+  },
+  "oracle_text": "Menace\nWhenever this creature enters or attacks, you get {E} (an energy counter).\nAt the beginning of your upkeep, you may pay {E}{E}. If you do, you draw a card and you lose 1 life.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ enters or attacks, you get {E} .",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "GainEnergy"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "EntersOrAttacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your upkeep, you may pay {E}{E}. If you do, you draw a card and you lose 1 life.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "cost": {
+       "amount": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "type": "PayEnergy"
+      },
+      "payer": {
+       "type": "Controller"
+      },
+      "type": "PayCost"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": {
+       "signal": "OptionalEffectPerformed",
+       "type": "EffectOutcome"
+      },
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Draw"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "amount": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "target": {
+         "type": "Controller"
+        },
+        "type": "LoseLife"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": true,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Hand of the Praetors": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Zombie"
+   ],
+   "supertypes": []
+  },
+  "oracle_text": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nOther creatures you control with infect get +1/+1.\nWhenever you cast a creature spell with infect, target player gets a poison counter.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever you cast a creature spell with infect, target player gets a poison counter.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "declares_chosen_group": 2147483648,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_kind": "Poison",
+      "target": {
+       "type": "Player"
+      },
+      "type": "GivePlayerCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "filters": [
+      {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      {
+       "controller": null,
+       "properties": [
+        {
+         "type": "WithKeyword",
+         "value": "Infect"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": []
+      }
+     ],
+     "type": "And"
+    },
+    "valid_source": null,
+    "valid_target": {
+     "type": "Controller"
+    }
+   }
+  ]
+ },
+ "Marsh Viper": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Snake"
+   ],
+   "supertypes": []
+  },
+  "oracle_text": "Whenever this creature deals damage to a player, that player gets two poison counters. (A player with ten or more poison counters loses the game.)",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ deals damage to a player, that player gets two poison counters.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "counter_kind": "Poison",
+      "target": {
+       "type": "TriggeringPlayer"
+      },
+      "type": "GivePlayerCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "DamageDone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": {
+     "type": "SelfRef"
+    },
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "Phyrexian Vatmother": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Horror"
+   ],
+   "supertypes": []
+  },
+  "oracle_text": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nAt the beginning of your upkeep, you get a poison counter.",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of your upkeep, you get a poison counter.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_kind": "Poison",
+      "target": {
+       "type": "Controller"
+      },
+      "type": "GivePlayerCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "Pistus Strike": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Destroy target creature with flying. Its controller gets a poison counter.",
+    "duration": null,
+    "effect": {
+     "cant_regenerate": false,
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "WithKeyword",
+        "value": "Flying"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "type": "Destroy"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_kind": "Poison",
+      "target": {
+       "type": "ParentTargetController"
+      },
+      "type": "GivePlayerCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "oracle_text": "Destroy target creature with flying. Its controller gets a poison counter.",
+  "triggers": []
+ },
+ "Rogue Refiner": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Rogue"
+   ],
+   "supertypes": []
+  },
+  "oracle_text": "When this creature enters, draw a card and you get {E}{E} (two energy counters).",
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, draw a card and you get {E}{E} .",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "type": "GainEnergy"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}

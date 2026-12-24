@@ -1446,6 +1446,9 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b14-emblem.json"
     ],
+    "tools/tests/test_phase_bridge_b14_energy.py": [
+      "tools/tests/fixtures/phase-bridge-b14-energy.json"
+    ],
     "tools/tests/test_phase_bridge_b14_generic.py": [
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
