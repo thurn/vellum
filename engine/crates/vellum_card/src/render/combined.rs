@@ -110,6 +110,31 @@ impl Ctx {
             .or_else(|| self.types_and_ability(layer))
     }
 
+    /// "It's a 0/0 creature in addition to its other types and it has annihilator 2": a
+    /// permanent that becomes a creature is said with its power and toughness in front.
+    pub(super) fn creature_with_base_pt(&mut self, layer: &LayerSpec) -> Option<String> {
+        let [
+            Modification::AddTypes(Types::CREATURE),
+            Modification::SetBasePt(Amount::Fixed(power), Amount::Fixed(toughness)),
+            Modification::Grant(_),
+        ] = layer.modifications
+        else {
+            return None;
+        };
+        if layer.affected != Objects::This {
+            return None;
+        }
+        let text = self.layered(layer);
+        let based = format!(", has base power and toughness {power}/{toughness}, and ");
+        let (types, rest) = text.split_once(&based)?;
+        let types = types.replacen(
+            " creature in addition",
+            &format!(" {power}/{toughness} creature in addition"),
+            1,
+        );
+        Some(format!("{types} and it {rest}"))
+    }
+
     /// A static ability that sets a creature type and the base power and toughness of one
     /// object, as Spider-Man No More says it: "Enchanted creature is a Citizen with base power
     /// and toughness 1/1. It has defender and loses all other abilities." Losing all abilities

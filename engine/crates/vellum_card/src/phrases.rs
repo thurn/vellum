@@ -1,5 +1,7 @@
 //! Prelude functions that compose the card vocabulary.
 
+mod discover;
+
 use crate::continuous::{Replacement, Rewrite};
 use crate::effect::build::{
     choose, exists, its_controller, permanents, return_to_hand, sequence, unless_pays,

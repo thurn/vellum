@@ -26,6 +26,7 @@ mod named_x;
 mod pairs;
 mod plays;
 mod riders;
+mod shapes;
 mod subject;
 mod unless;
 
@@ -346,7 +347,8 @@ impl Ctx {
     #[allow(clippy::too_many_lines)] // One chain of joins, then one loop over them.
     pub(super) fn sequence(&mut self, effects: &[Effect]) -> Vec<String> {
         if let Some(clauses) = self
-            .optional_cost(effects)
+            .whole_shape(effects)
+            .or_else(|| self.optional_cost(effects))
             .or_else(|| Self::choose_exiled_to_play(effects))
             .or_else(|| self.exile_until_then_bottom(effects))
             .or_else(|| self.counters_named_x(effects))

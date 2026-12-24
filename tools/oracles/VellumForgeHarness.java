@@ -3918,10 +3918,12 @@ public final class VellumForgeHarness {
                     return !(kind.equals("Pass") || kind.equals("No") || kind.equals("Done"));
                 }
             }
-            // "Do you want to play [card] transformed?" (a defeated Siege): Forge asks this
-            // before it casts the spell, where Vellum's cast offer is one pick. A pass is the
-            // answer no; a cast is left for `playSaFromPlayEffect`, which casts the spell.
-            if (sa != null && sa.getApi() == ApiType.Play && sa.hasParam("CastTransformed")) {
+            // "Do you want to play [card] transformed?" (a defeated Siege) and discover's "cast
+            // it or put it into your hand": Forge asks this before it casts the spell, where
+            // Vellum's cast offer is one pick. A pass is the answer no; a cast is left for
+            // `playSaFromPlayEffect`, which casts the spell.
+            if (sa != null && (sa.getApi() == ApiType.Discover
+                    || sa.getApi() == ApiType.Play && sa.hasParam("CastTransformed"))) {
                 JsonObject head = run.peekPastAsserts();
                 if (run.isAnswer(head, player, Set.of("CastOffer"))) {
                     String kind = head.getAsJsonObject("pick").get("pick").getAsString();

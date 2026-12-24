@@ -141,7 +141,17 @@ impl Ctx {
             if let Some(text) = self.whole_layer(layer) {
                 return vec![text];
             }
-            (layer.condition, self.layered_of(layer))
+            let text = self.creature_with_base_pt(layer);
+            (
+                layer.condition,
+                text.unwrap_or_else(|| self.layered_of(layer)),
+            )
+        } else if let Some(rule) = ability.rule()
+            && ability.condition().is_none()
+            && ability.zones().contains(Zone::Battlefield)
+            && let Some(text) = self.affinity_for_spells(rule)
+        {
+            (None, text)
         } else if let Some(rule) = ability.rule() {
             // A spell's own ability, "This spell costs {1} less to cast for each creature on
             // the battlefield.", which works on the stack (CR 113.6).

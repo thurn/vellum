@@ -1,0 +1,279 @@
+//! Instructions that Oracle text says as one, written from the several instructions that
+//! carry them.
+
+use super::super::Ctx;
+use super::super::filters::Kind;
+use super::super::words::with_article;
+use crate::cost::CostAction;
+use crate::effect::{Amount, Comparison, Condition, Effect, ExileMatch, Objects, Players};
+use crate::filter::Filter;
+use crate::{CardDef, CastingKind, CounterKind, LibraryPosition, TargetSpec, Zone};
+
+impl Ctx {
+    /// A run of instructions said as a whole, if it is one of the shapes below.
+    pub(super) fn whole_shape(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        self.discover(effects)
+            .or_else(|| self.counter_then_double(effects))
+            .or_else(|| self.graveyard_the_rest_for_tokens(effects))
+            .or_else(|| self.cast_if_same_mana_value(effects))
+            .or_else(|| self.draw_for_each_who_cannot_discard(effects))
+    }
+
+    /// "Discover X, where X is that spell's mana value" ([`crate::discover`]).
+    fn discover(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::ExileUntil {
+                player: Players::You,
+                matching:
+                    ExileMatch::Card {
+                        below: Some(Amount::Plus(1, x)),
+                        ..
+                    },
+                when_found:
+                    Effect::ForEachObject {
+                        effect:
+                            Effect::Sequence(
+                                [
+                                    Effect::MayCast {
+                                        free_below: Some(_),
+                                        ..
+                                    },
+                                    Effect::If {
+                                        then: Effect::ReturnToHand(Objects::Each),
+                                        ..
+                                    },
+                                ],
+                            ),
+                        ..
+                    },
+            },
+            Effect::PutIntoLibrary {
+                position: LibraryPosition::BottomRandom,
+                ..
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        Some(vec![if let Amount::Fixed(n) = **x {
+            format!("discover {n}")
+        } else {
+            format!("discover X, where X is {}", self.amount(**x))
+        }])
+    }
+
+    /// "Put a +1/+1 counter on target creature you control, then double the number of +1/+1
+    /// counters on each creature that had a +1/+1 counter put on it this way."
+    fn counter_then_double(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::AddCounters {
+                objects,
+                kind: CounterKind::PlusOne,
+                count: Amount::Fixed(1),
+            },
+            Effect::DoubleCounters {
+                objects: Objects::Those,
+                kind: Some(CounterKind::PlusOne),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let what = self.objects(*objects);
+        let name = CounterKind::PlusOne.name();
+        Some(vec![format!(
+            "put a {name} counter on {what}, then double the number of {name} counters on each \
+             creature that had a {name} counter put on it this way"
+        )])
+    }
+
+    /// "If any of those cards remain exiled, put them into your graveyard, then create a token
+    /// for each card put into your graveyard this way", in a delayed ability that carries the
+    /// cards an earlier instruction exiled.
+    fn graveyard_the_rest_for_tokens(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            Effect::PutIntoGraveyard(Objects::Carried),
+            Effect::CreateTokens {
+                player: Players::You,
+                token,
+                count:
+                    Amount::Count(Objects::Matching(Objects::Those, Filter::InZone(Zone::Graveyard))),
+                arrival,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if !self.carries_exiled() {
+            return None;
+        }
+        let one = self.created_tokens(token, Amount::Fixed(1), *arrival);
+        let for_each = " for each card put into your graveyard this way";
+        let tokens = match one.split_once(" with \"") {
+            Some((token, quoted)) => format!("{token}{for_each} with \"{quoted}"),
+            None => format!("{one}{for_each}"),
+        };
+        Some(vec![format!(
+            "if any of those cards remain exiled, put them into your graveyard, then create \
+             {tokens}"
+        )])
+    }
+
+    /// "If you do, you may cast that card without paying its mana cost if the two spells have
+    /// the same mana value": the condition on the two spells stands after the instruction.
+    fn cast_if_same_mana_value(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            first @ Effect::May { .. },
+            Effect::If {
+                condition: Condition::Did,
+                then:
+                    Effect::If {
+                        condition:
+                            Condition::Compare(
+                                Amount::ManaValue(Objects::Those),
+                                Comparison::Equal,
+                                Amount::ManaValue(Objects::TriggeredOn),
+                            ),
+                        then: cast @ Effect::MayCast { .. },
+                        otherwise: None,
+                    },
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut clauses = self.effect(first);
+        let cast = self.effect(cast).join(". ");
+        clauses.push(format!(
+            "if you do, {cast} if the two spells have the same mana value"
+        ));
+        Some(clauses)
+    }
+
+    /// "Each opponent discards a card. For each opponent who can't, you draw a card": every
+    /// player told to discard a card less the cards discarded.
+    fn draw_for_each_who_cannot_discard(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            discard @ Effect::Discard {
+                player: told,
+                count: Amount::Fixed(1),
+            },
+            Effect::Draw {
+                player: Players::You,
+                count:
+                    Amount::Difference(
+                        Amount::PlayersWho(counted, Condition::All([])),
+                        Amount::ThatMany,
+                    ),
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        if told != counted || *told != Players::EachOpponent {
+            return None;
+        }
+        let mut clauses = self.effect(discard);
+        clauses.push("for each opponent who can't, you draw a card".to_owned());
+        Some(clauses)
+    }
+
+    /// "Choose target creature with mana value 3 or less. If this spell was kicked, instead
+    /// choose target creature. Exile the chosen creature, then ...": two targets, of which the
+    /// cost paid says which is asked, and the same instructions for either.
+    pub(super) fn chosen_instead(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        // Oracle text says a promised gift's other target with its instruction instead.
+        let (Condition::Paid(kind @ CastingKind::Kicker), Some(otherwise)) = (condition, otherwise)
+        else {
+            return None;
+        };
+        let [first, second] = *self.targets else {
+            return None;
+        };
+        if !asked_by(first, second, kind) || self.mentioned.iter().any(|&said| said) {
+            return None;
+        }
+        let phrases = [self.target_phrase(first), self.target_phrase(second)];
+        let mut said = [0, 1].into_iter().map(|index| {
+            let mut one = [true; 2];
+            one.swap_with_slice(&mut self.mentioned);
+            let effect = if index == 0 { otherwise } else { then };
+            let text = self.effect(effect).join(", then ");
+            one.swap_with_slice(&mut self.mentioned);
+            text
+        });
+        let (unpaid, paid) = (said.next()?, said.next()?);
+        if unpaid != paid {
+            return None;
+        }
+        let noun = self
+            .noun(second.filter, Kind::Permanent)
+            .singular(Kind::Permanent);
+        let chosen = format!("the chosen {noun}");
+        let body = ["it", "that creature", "that permanent"]
+            .into_iter()
+            .find_map(|named| {
+                let verb = unpaid.split_once(' ')?.0;
+                let lead = format!("{verb} {named}");
+                unpaid
+                    .starts_with(&lead)
+                    .then(|| unpaid.replacen(&lead, &format!("{verb} {chosen}"), 1))
+            })?;
+        self.mentioned = vec![true; 2];
+        let condition = self.condition(condition);
+        Some(vec![
+            format!("choose {}", phrases[0]),
+            format!("if {condition}, instead choose {}", phrases[1]),
+            body,
+        ])
+    }
+
+    /// "Create a Blood token. If you sacrificed an Angel this way, create a number of Blood
+    /// tokens equal to its toughness instead": more of the token the other branch makes.
+    pub(super) fn sacrificed_tokens_instead(
+        &mut self,
+        condition: Condition,
+        then: &Effect,
+        otherwise: Option<&Effect>,
+    ) -> Option<Vec<String>> {
+        let Condition::Is(Objects::Paid(CostAction::Sacrifice), Filter::SubtypeWord(word)) =
+            condition
+        else {
+            return None;
+        };
+        let (
+            Effect::CreateTokens {
+                token: more,
+                count: Amount::Toughness(Objects::Paid(CostAction::Sacrifice)),
+                ..
+            },
+            Some(instruction @ Effect::CreateTokens { token: one, .. }),
+        ) = (then, otherwise)
+        else {
+            return None;
+        };
+        if !std::ptr::eq::<CardDef>(*more, *one) {
+            return None;
+        }
+        let mut clauses = self.effect(instruction);
+        let name = more.front().name.trim_end_matches(" Token");
+        let what = with_article(word.read(&self.words).name());
+        clauses.push(format!(
+            "if you sacrificed {what} this way, create a number of {name} tokens equal to its \
+             toughness instead"
+        ));
+        Some(clauses)
+    }
+}
+
+/// Whether `first` is the target only while a cost of this kind is not paid, and `second` only
+/// while it is.
+fn asked_by(first: TargetSpec, second: TargetSpec, kind: CastingKind) -> bool {
+    first.unless_paid == Some(kind) && second.if_paid == Some(kind)
+}

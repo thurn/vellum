@@ -762,19 +762,6 @@
     ],
     "extra": []
   },
-  "Sami, Wildcat Captain": {
-    "reason": "wording",
-    "note": "Affinity for artifacts means \"costs {1} less to cast for each artifact you control\", which the renderer prints for the rule it gives your spells.",
-    "missing": [
-      "affinity"
-    ],
-    "extra": [
-      "control",
-      "cost",
-      "less",
-      "{1}"
-    ]
-  },
   "Cryoshatter": {
     "reason": "wording",
     "note": "Oracle says one ability for both events; the definition has one triggered ability for each, and each event still puts one trigger that destroys the enchanted creature on the stack.",
@@ -1265,14 +1252,6 @@
       "player"
     ]
   },
-  "Glimmerpost": {
-    "reason": "wording",
-    "note": "The renderer leaves out \"on the battlefield\", which counting permanents already means.",
-    "missing": [
-      "battlefield"
-    ],
-    "extra": []
-  },
   "Gonti, Night Minister": {
     "reason": "wording",
     "note": "The player dealt damage is one of your opponents either way, \"that player\" is that opponent, and \"its controller\" is the player the card calls \"they\". The spell cast is the exiled card, which the card says with \"this way\".",
@@ -1321,14 +1300,6 @@
     "extra": [
       "owner"
     ]
-  },
-  "Cloudpost": {
-    "reason": "wording",
-    "note": "A subtype named without \"card\" or \"spell\" means a permanent on the battlefield (CR 109.2), so \"each Locus\" and \"each Locus on the battlefield\" count the same lands.",
-    "missing": [
-      "battlefield"
-    ],
-    "extra": []
   },
   "Guidelight Optimizer": {
     "reason": "wording",

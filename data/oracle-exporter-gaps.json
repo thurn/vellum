@@ -2773,5 +2773,23 @@
     "card": "Another Round",
     "scenario": "generated 1: cast from hand",
     "gap": "The player controls no creature as a pass begins. Vellum asks nothing, while XMage asks for up to any number of targets, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Idol of False Gods",
+    "scenario": "generated 17: spend one mana after ability 0 on the battlefield",
+    "gap": "Vellum pays for Leonin Scimitar by sacrificing the Eldrazi Spawn the ability made, which triggers Idol of False Gods. The script's payment plan does not sacrifice the Spawn in the oracle, so the trigger is never there to resolve."
+  },
+  {
+    "oracle": "forge",
+    "card": "Idol of False Gods",
+    "scenario": "generated 17: spend one mana after ability 0 on the battlefield",
+    "gap": "Vellum pays for Leonin Scimitar by sacrificing the Eldrazi Spawn the ability made, which triggers Idol of False Gods. The script's payment plan does not sacrifice the Spawn in the oracle, so the trigger is never there to resolve."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Refurbished Familiar",
+    "scenario": "Of two opponents, the one with no card draws you a card",
+    "gap": "XMage asks an opponent with no cards in hand to choose a card to discard. Vellum asks nothing, so the exporter has no answer for that choice."
   }
 ]

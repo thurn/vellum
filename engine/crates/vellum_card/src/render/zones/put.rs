@@ -270,6 +270,39 @@ impl Ctx {
         Some(format!("each {noun} exiled with {}", self.this))
     }
 
+    /// "Return each creature card from your graveyard to the battlefield with a finality
+    /// counter on it. Those creatures are Vampires in addition to their other types."
+    fn return_each_from_your_graveyard(&mut self, onto: &PutOnto, tapped: &str) -> Option<String> {
+        let Objects::InZoneOf {
+            zone: crate::Zone::Graveyard,
+            players: Players::You,
+            filter,
+        } = onto.objects
+        else {
+            return None;
+        };
+        if onto.under.is_some() || onto.attacking.is_some() || onto.changed.is_empty() {
+            return None;
+        }
+        let Filter::Types(types) = filter else {
+            return None;
+        };
+        if types != crate::Types::CREATURE
+            || !matches!(onto.changed, [Modification::AddSubtypeWord(_)])
+        {
+            return None;
+        }
+        let counters = with_counters(onto, false);
+        let changed = self.changed_as_entering(onto.changed, true)?;
+        let changed = changed.replacen("they're ", "those creatures are ", 1);
+        self.plural = true;
+        Some(format!(
+            "return each creature card from your graveyard to the battlefield{tapped}{counters}. \
+             {}",
+            capitalized(&changed)
+        ))
+    }
+
     /// "Return enchanted creature card to the battlefield under your control", for a
     /// [`PutOnto`]. A card "returns" to the battlefield from a graveyard or from exile.
     pub(in crate::render) fn put_onto(&mut self, onto: &PutOnto) -> String {
@@ -279,6 +312,9 @@ impl Ctx {
             (false, true) => " attacking",
             (false, false) => "",
         };
+        if let Some(each) = self.return_each_from_your_graveyard(onto, tapped) {
+            return each;
+        }
         if let Some(itself) = self.put_itself_onto(onto, tapped) {
             return itself;
         }

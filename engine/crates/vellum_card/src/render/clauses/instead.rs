@@ -90,7 +90,11 @@ impl Ctx {
         then: &Effect,
         otherwise: Option<&Effect>,
     ) -> Option<Vec<String>> {
-        if let Some(clauses) = self.twice_that_damage_instead(condition, then, otherwise) {
+        if let Some(clauses) = self
+            .twice_that_damage_instead(condition, then, otherwise)
+            .or_else(|| self.chosen_instead(condition, then, otherwise))
+            .or_else(|| self.sacrificed_tokens_instead(condition, then, otherwise))
+        {
             return Some(clauses);
         }
         let (

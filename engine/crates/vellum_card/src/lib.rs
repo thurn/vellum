@@ -129,6 +129,7 @@ pub mod prelude {
     pub use crate::FaceDownWay;
     pub use crate::SourceBound;
     pub use crate::definition::{doors, halves, room};
+    pub use crate::discover;
     pub use crate::effect::build::*;
     pub use crate::effect::{row, row_up};
     pub use crate::filter::stat::{
