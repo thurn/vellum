@@ -97,7 +97,9 @@ mechanism is released waiting for the oracle work.
   `client/crates/vellum_client/tests/all/ffi.rs` does, or `just smoke`. Tests
   that assemble the pieces themselves, autoplay and `just mp-pair` all go
   through `src/app/run.rs` instead, and passed while Host game failed for every
-  player.
+  player. When the epic changes how two apps connect, one item runs through the
+  local relay with no direct path (`engine/crates/vellum_test_relay`). No item
+  asks for a test on two networks, which no agent can run.
 - **Milestones** are child epics when the plan has phases, each depending on the
   one before. A large or uncertain plan may file the first milestone's tickets
   and one planning ticket for each later milestone.
