@@ -458,7 +458,7 @@ def hand_counts(previous: SetCounts) -> SetCounts:
 BECOMES_LAND: re.Pattern[str] = re.compile(
     r"\bbecomes? (?:an? )?(Plains|Island|Swamp|Mountain|Forest)\b(?!\w| in addition)"
 )
-_set_land = MODIFICATIONS.reader("SetBasicLandType")
+_set_land: Reader = MODIFICATIONS.reader("SetBasicLandType")
 
 
 def set_land_type(node: Node, build: Build) -> str:
