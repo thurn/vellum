@@ -50,21 +50,16 @@ Tests that install a global allocator have their own binaries. Programs that
 spread work over threads use `vellum_inspect::runner::threads` for the core
 count Ignite granted.
 
-`ignite test <check>` runs the `client-*` families in
-`ignite/checks/client.toml`. Use the smallest check that observes the change.
-`just client test` checks the corpus and standalone scenes in the desktop and
-phone window matrices. Use a test name prefix for one scene or `--phone-only`
-for only the phone windows. After you add or change a rule in
-`client/crates/game_probe/src/agent/`, run
-`ignite run -- just client rule-sample`. It plays every recording from one seat
-at the plain desktop and phone windows, as the landing's gate will, in about 11
-CPU-minutes. Do not run all 112,000 checks of the family for it.
-`just client record` builds the corpus pack from the fixtures in
-`data/client/fixtures.json` and card spec moments. `just client corpus --sweep`
-checks card spec moments for signatures the corpus lacks. `corpus.txt` omits
+`ignite test <check>` runs the `client-*` families; pick the smallest check.
+`just client test` checks the corpus and standalone scenes in desktop and phone
+windows (a name prefix picks one scene, `--phone-only` the phones). After
+changing a rule in `client/crates/game_probe/src/agent/`, run
+`ignite run -- just client rule-sample`. `just client record` builds the corpus
+pack from `data/client/fixtures.json` and card spec moments, and
+`just client corpus --sweep` finds signatures it lacks. `corpus.txt` omits
 `// Phase draft` cards (the nightly sweep samples one in eight).
 `ignite test client-completion --all` plays each moment. Run `client-clippy`
-once, after your last edit; `ignite land` runs it too.
+once, after your last edit.
 
 ## Language and test locales
 
