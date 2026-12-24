@@ -8,7 +8,7 @@ use super::{ObjectId, Side};
 /// ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b)): "If the spell has
 /// alternative or additional costs that will be paid as it's being cast ... the player
 /// announces their intentions to pay any or all of those costs".
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub enum PaidCost {
     Kicker,
@@ -47,6 +47,12 @@ pub enum PaidCost {
     /// A spell whose gift was promised
     /// ([CR 702.174k](https://yawgatog.com/resources/magic-rules/#R702174k)).
     Gift,
+    /// A spell cast beholding what its optional additional cost asks for, `what` without an
+    /// article: "Dragon"
+    /// ([CR 701.4b](https://yawgatog.com/resources/magic-rules/#R7014b)).
+    Beheld {
+        what: String,
+    },
 }
 
 /// A player or an object, as a target or a recipient of damage.

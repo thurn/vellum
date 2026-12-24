@@ -196,6 +196,11 @@ pub(super) fn option_cost(option: CastingOption, face: &Face) -> CastingCost {
             vellum_card::render::render_cost(&Cost::of(cost, parts))
         }
         CastingOption::Gift => vellum_card::render::render_gift(face).unwrap_or_default(),
+        CastingOption::Additional { .. } | CastingOption::AdditionalForFlash { .. }
+            if let Some(what) = super::rules_text::optionally_beheld(option) =>
+        {
+            what
+        }
         _ if option.cost() == ManaCost::NONE => String::new(),
         _ => mana_text(option.cost()),
     };

@@ -71,7 +71,13 @@ pub(super) fn view(
                         enabled: open.is_some(),
                         badge: cost.as_deref().or(room),
                         bare_badge: option.pawprints.is_some(),
-                        name: option.name.as_deref().filter(|_| cost.is_some()),
+                        // Arena writes an anchor word above its face, whose text begins with it
+                        // (`nvFECVD1Sfg` 56:10.0).
+                        name: if prompt.is(Purpose::Anchor) {
+                            label.split_once(" \u{2014} ").map(|(word, _)| word)
+                        } else {
+                            option.name.as_deref().filter(|_| cost.is_some())
+                        },
                         // Arena lights only legal modes (krskVfn2v5Q 16:53.0).
                         ring: if (selection.range || option.additional_cost.is_some())
                             && *picked != 0
@@ -79,7 +85,7 @@ pub(super) fn view(
                             Some(color::GOLD)
                         } else if matches!(
                             prompt.purpose,
-                            Purpose::Modes | Purpose::Fabricate | Purpose::Endure
+                            Purpose::Modes | Purpose::Fabricate | Purpose::Endure | Purpose::Anchor
                         ) && open.is_some()
                         {
                             Some(color::CYAN)

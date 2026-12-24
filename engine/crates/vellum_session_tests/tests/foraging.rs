@@ -243,7 +243,7 @@ fn forage_or_mana_asks_which_first() {
         }
         asks(&play, Purpose::CostChoice);
         assert_eq!(title(&play), "Choose an additional cost.");
-        assert_eq!(buttons(&play), ["Forage", "Pay {B}", "Cancel"]);
+        assert_eq!(buttons(&play), ["Forage.", "Pay {B}.", "Cancel"]);
         play
     };
     let mut paid = feed();

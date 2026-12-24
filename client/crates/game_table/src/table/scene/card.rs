@@ -192,7 +192,7 @@ impl Table {
         (now, band): (u64, PaintBand),
         builder: &mut FrameBuilder,
     ) {
-        if spell.cast_for == Some(PaidCost::Gift) {
+        if spell.cast_for == Some(&PaidCost::Gift) {
             own::promised_gift((look, &self.data.own), band, builder);
         }
         if spell.waterbends {

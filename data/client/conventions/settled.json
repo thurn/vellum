@@ -755,6 +755,21 @@
       "recording": "bark-knuckle-boxer/gains-indestructible-until-end-of-turn-on-expend-4",
       "at": "step:9.3.0",
       "shows": "card \"Bark-Knuckle Boxer\" battlefield.yours.creatures"
+    },
+    "A permanent's chosen value": {
+      "recording": "painters-servant/with-red-chosen-a-colorless-artifact-is-a-red-source",
+      "at": "end",
+      "shows": "card \"Painter's Servant\" battlefield.yours.creatures interactive note(\"Red\")"
+    },
+    "Behold": {
+      "recording": "behold-optional",
+      "at": "end",
+      "shows": "text \"Behold a Dragon?\""
+    },
+    "Choosing an anchor word": {
+      "recording": "siege-chooser",
+      "at": "end",
+      "shows": "text \"Sultai\""
     }
   }
 }

@@ -1,7 +1,7 @@
 //! The decision types: what the viewer is asked and what they may answer.
 
 use serde::{Deserialize, Serialize};
-use vellum_card::{CastingOption, CostKeyword, ReducingKeyword, RewritingKeyword};
+use vellum_card::{CastingOption, CostKeyword, CostPart, ReducingKeyword, RewritingKeyword};
 use vellum_messages::Msg;
 
 use super::{DecisionId, DoorSide, Kind, Mana, ObjectId, Side, StackItem, Step, TargetRef};
@@ -57,6 +57,9 @@ pub enum CastingName {
     Conspire,
     Evidence,
     Additional,
+    /// An optional additional cost that beholds something, as Osseous Exhale's "you may behold
+    /// a Dragon".
+    Behold,
     /// From the graveyard by an ability of the card that no keyword names, with the additional
     /// cost it asks for, as Alien Symbiosis is cast "by discarding a card".
     FromGraveyard,
@@ -113,6 +116,13 @@ impl From<CastingOption> for CastingName {
             CastingOption::Squad(_) => CastingName::Squad,
             CastingOption::Conspire => CastingName::Conspire,
             CastingOption::Evidence(_) => CastingName::Evidence,
+            CastingOption::Additional {
+                parts: [CostPart::Behold(_)],
+                ..
+            }
+            | CastingOption::AdditionalForFlash {
+                parts: [CostPart::Behold(_)],
+            } => CastingName::Behold,
             CastingOption::Additional { .. }
             | CastingOption::AdditionalForFlash { .. }
             | CastingOption::ReducingSacrifice { .. } => CastingName::Additional,
@@ -134,7 +144,8 @@ impl From<CastingOption> for CastingName {
 pub struct CastingCost {
     pub kind: CastingName,
     /// Empty for an option with no mana payment, such as exiling a card for evoke. For a
-    /// promised gift, the gift as the card names it: "a Food".
+    /// promised gift, the gift as the card names it: "a Food". For a cost that beholds, what it
+    /// beholds: "a Dragon".
     pub mana: String,
 }
 

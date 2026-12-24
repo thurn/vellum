@@ -30,13 +30,18 @@
     "Targets that share a creature type": {
       "recording": "targets-sharing-a-type",
       "at": "end",
-      "do": ["press card \"Llanowar Elves\""],
+      "do": [
+        "press card \"Llanowar Elves\""
+      ],
       "shows": "With Llanowar Elves picked, only Elvish Visionary and Chameleon Colossus keep the outline of a target."
     },
     "Targets with a limit on their total": {
       "recording": "targets-with-a-total",
       "at": "end",
-      "do": ["press card \"Ornithopter\"", "press card \"Watchwolf\""],
+      "do": [
+        "press card \"Ornithopter\"",
+        "press card \"Watchwolf\""
+      ],
       "shows": "Submit counts the total mana value picked against X, as Submit 2/5."
     },
     "Distributing counters": {
@@ -400,11 +405,6 @@
       "recording": "manabarbs/triggers-separately-for-both-lands-tapped-to-cast-counterspell",
       "at": "prompt:1",
       "shows": "Both Manabarbs triggers sit above Counterspell after its two Islands have tapped."
-    },
-    "A permanent's chosen value": {
-      "recording": "painters-servant/with-red-chosen-a-colorless-artifact-is-a-red-source",
-      "at": "end",
-      "shows": "card \"Painter's Servant\" battlefield.yours.creatures interactive note(\"Red\")"
     },
     "Artifact ability restrictions and spell cost modifiers": {
       "recording": "named-spell-cost",

@@ -97,6 +97,10 @@ hud-inspector-paid-harmonize = harmonize
 # Composed: as `hud-inspector-paid-kicker`.
 hud-inspector-paid-conspire = conspire
 
+# Composed: a line of its own on a spell that was cast beholding something. `$what` is what was
+# beheld ("Dragon").
+hud-inspector-beheld = { $what } beheld
+
 # Composed: why a card can't be played or a creature can't attack. `$by` is the source's name.
 hud-inspector-refusal-timing-by = Sorcery speed: { $by }
 # Composed: as `hud-inspector-refusal-timing-by`.

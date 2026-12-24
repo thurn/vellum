@@ -532,6 +532,13 @@ pub struct ObjectRecord {
     /// from the spelling of a card name.
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub chosen_player: bool,
+    /// On the battlefield, for a permanent that chose an anchor word: the paragraph of its text
+    /// that the word gives it, "• Sultai — Whenever ...", empty where the word gives this card
+    /// nothing, as for a Siege that became a copy of another
+    /// ([CR 607.2m](https://yawgatog.com/resources/magic-rules/#R6072m)). The face dims the
+    /// paragraphs of the other words.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub anchored: Option<String>,
     /// Rules text and type lines that differ from the printed face. A text change can
     /// alter either (CR 612.1), and a copy exception can add a subtype (CR 707.9b).
     #[serde(default, skip_serializing_if = "Option::is_none")]

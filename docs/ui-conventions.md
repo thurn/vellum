@@ -484,6 +484,16 @@ restore the old behavior.
   row instead of a chain across the card, to keep card faces readable and to
   reuse the badge code (3sEoP_s4DQE 26:27.0, 3sEoP_s4DQE 26:31.0, 3sEoP_s4DQE
   27:30.0).
+- **A permanent's chosen value.** A permanent shows the value chosen as it
+  entered on one line of its card, for both players, for as long as it stays.
+  The anchor word of a Siege, such as "Sultai", is one of these values. Its
+  inspection panel shows "Chosen:" and the value. For a player it shows "Chosen
+  player:" and the same name as the avatar, relative to the viewer. As Windcrag
+  Siege or Hollowmurk Siege reaches the table, the chosen word appears in a dark
+  speech bubble over its controller's avatar, fades after a few seconds, and is
+  not written on the card. Vellum writes the word on the card so that two Sieges
+  with different words can be told apart (nvFECVD1Sfg 56:12.5, 4_5h98ZoL50
+  1:09:32.5).
 - **A planeswalker that becomes a creature.** While a planeswalker is also a
   creature, as Kaito, Bane of Nightmares is on his controller's turn, it stands
   in the creatures' row with its power and toughness on its plaque and its
@@ -845,6 +855,29 @@ restore the old behavior.
   line to it (by-p00u). Attackers that can attack get a cyan outline; a clicked
   attacker turns gold, the opponent's life total and the planeswalker glow, and
   an arrow follows the cursor to the planeswalker (SswBO8aOOgc 33:30.5).
+- **Behold.** A spell that may behold asks "Behold a Dragon?" over the table,
+  with "Behold" and "Decline", when its card is clicked. A player who has
+  nothing to behold is not asked. A spell that must behold or pay asks "Choose
+  an additional cost." over the table, with one button for each cost, such as
+  "Pay {1}." and "Behold a Dragon." The pick is titled "Behold a Dragon." over
+  the table. The Dragons in the hand and on the table are outlined where they
+  lie, one of either is picked, and "Submit 1" confirms it, over "Cancel". A
+  lone Dragon in the hand is still picked by the player, because beholding it
+  reveals it. A lone one on the table is taken without asking. An effect that
+  beholds as it resolves asks the same pick, after the existing yes or no
+  buttons where it says "you may", and takes a lone candidate without asking. A
+  card beheld from an opponent's hand is listed under "Revealed Cards" and stays
+  face up in the hand. A permanent beheld on the table flashes once, for both
+  players. The inspector of the spell on the stack says what was beheld, as
+  "Dragon beheld". "Choose an additional cost." stands over the table with the
+  buttons "Pay {2}." and "Behold a Merfolk.", both blue. "Behold a Merfolk."
+  follows after the lands have tapped. The Merfolk in the hand and on the table
+  are outlined in blue, and the rest of the table is dimmed. A click outlines
+  the picked one in gold, and "Cancel" stands over "Submit 1". Piercing Exhale
+  and Dispelling Exhale ask "Behold a Dragon?" after the targets are chosen and
+  the lands have tapped. A face camera covers its buttons (g_Oit-lEcs4 12:05.5,
+  g_Oit-lEcs4 12:08.5, g_Oit-lEcs4 20:49.5, SsXhLYvN2gk 21:10.0, SsXhLYvN2gk
+  38:44.5).
 - **Button order.** It follows Arena prompt by prompt; there is no blanket
   "default on the right" (by-ceo3).
 - **Cards discarded at random.** Cards discarded at random fly in the order they
@@ -910,6 +943,18 @@ restore the old behavior.
   the spell and Cancel in the action dock. Its trigger is a separate ability
   card reading Replicate {U} (yvNZVakbnrQ 54:31.5, sMpAJ0HKDdg 30:21.0,
   yvNZVakbnrQ 46:04.5).
+- **Choosing an anchor word.** As a permanent that asks for an anchor word
+  enters, such as Hollowmurk Siege, its controller sees "Choose One" over "Click
+  an option below to select it." One copy of the card stands for each word, with
+  the word above it and only that word's ability in its text box. A click on one
+  chooses it. The choice cannot be cancelled, and "View Battlefield" puts it
+  aside. On the table the card keeps its whole text, with the ability of the
+  other word dimmed, for both players. The table dims behind two ability faces
+  side by side, ringed in blue, with "Mardu" and "Jeskai" above them. The
+  Siege's own card stays dimmed at the right, where it resolves from. "View
+  Battlefield" is at the upper right, and there is no Cancel. A hovered face
+  grows, and a click on it chooses it. The card then flies from the stack to the
+  table (nvFECVD1Sfg 56:10.0, nvFECVD1Sfg 56:11.5, 4_5h98ZoL50 1:09:30.0).
 - **Choosing an energy payment.** Choose amount of {E} to pay. appears across
   the table. The stepper has single steps and starts at Pay 0. Its buttons have
   at least 40-point targets on phones. The confirm button shows the selected
@@ -2023,10 +2068,6 @@ recordings do not show them.
 - **A permanent changing sides.** It flies across the battlefield to its new
   controller's row. Seen only before and after its move (0VsYGs88NXA 27:39.5,
   gIhJjyoJ0_M 53:21.5).
-- **A permanent's chosen value.** A permanent shows the value chosen as it
-  entered on one line. Its inspection panel shows "Chosen:" and the value. For a
-  player it shows "Chosen player:" and the same name as the avatar, relative to
-  the viewer.
 - **A player leaving a game of more than two.** Arena has no game of more than
   two players. When a player leaves, each object they own fades out where it
   lies, as a token does when it ceases to exist, and their avatar takes the
@@ -2209,13 +2250,6 @@ recordings do not show them.
   identical copy of a spell or triggered ability, its card on the stack wears
   the same `×N` badge as a battlefield pile, and the stack count badge above the
   stack sums the full count across every entry.
-- **Beholding.** A cost or an effect that beholds asks for one object in the
-  existing pick prompt, titled "Behold a Dragon." with the quality the cost
-  names. Cards in hand and permanents are laid out together, and Submit confirms
-  the pick. A card picked from the hand is shown to the opponent with the
-  existing reveal. A lone candidate is beheld without asking. "You may behold"
-  first asks with the existing yes or no buttons, and asks nothing when there is
-  nothing to behold.
 - **Bloodthirst.** A creature that enters with +1/+1 counters because of
   bloodthirst shows them in the counter badge, as any creature that enters with
   counters does. No recording shows bloodthirst.
@@ -2304,10 +2338,6 @@ recordings do not show them.
   trigger stands at the right edge with a line curving to its controller's
   avatar; the streamer sees no question while the opponent answers (pE4XSNi-nZc
   46:22.5, pE4XSNi-nZc 47:47.0, pE4XSNi-nZc 50:06.0).
-- **Choosing an anchor word.** A permanent that asks for an anchor word as it
-  enters, as Hollowmurk Siege's "choose Sultai or Abzan", uses the chooser of a
-  modal spell's modes, titled "Choose One", with one card for each word. Each
-  card shows the word and the ability it gives.
 - **Choosing cards to splice.** As a spell is cast, the caster picks cards to
   splice onto it from their hand in the pick prompt, headed "Splice" over
   "Choose cards to splice", with "Done" to cast with those picked or none. Each
@@ -2530,8 +2560,8 @@ recordings do not show them.
   their text, while the text on cards that Vellum draws itself stays unscaled.
 - **Forage or pay mana.** A spell whose additional cost is to forage or pay
   mana, such as Feed the Cycle, first says "Choose an additional cost." on the
-  line over the table, with the buttons "Forage", "Pay {B}" and "Cancel".
-  "Forage" then asks the question of a forage cost. A cost that can't be paid
+  line over the table, with the buttons "Forage.", "Pay {B}." and "Cancel".
+  "Forage." then asks the question of a forage cost. A cost that can't be paid
   has no button, and with one left nothing is asked.
 - **Foretold cards in exile.** A foretold card waits in its owner's exile as a
   card back for the opponent, who does not know its face, and as its face with a

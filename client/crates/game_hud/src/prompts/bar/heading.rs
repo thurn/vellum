@@ -14,7 +14,7 @@ use super::view::{subtitle, turn_action};
 use super::{Controls, Message, captioned_dock, dock_sized};
 use crate::hud::placement_scene::{Group, rect};
 use crate::hud::{HudIn, players::face_centre};
-use crate::prompts::bar_buttons;
+use crate::prompts::{bar_buttons, modal_selection};
 use game_table::words::Words;
 use kit_base::data::profiles::{Heading, SlotName};
 use kit_base::geometry::Rect;
@@ -159,16 +159,21 @@ pub(super) fn payment(prompt: &PromptView, asks: &str, input: &HudIn) -> Option<
 }
 
 /// Whether `prompt`'s words go in the heading centred across the table rather than in the dock:
-/// a pick from the viewer's hand, or the legend rule. Arena writes the legend rule's question
-/// over the table's dark band (`krskVfn2v5Q 27:53.0`), though the permanents it picks lie on the
-/// battlefield; in the dock its lines stood over the hand with nothing behind them. It writes
-/// the question of forage there too (`yL8aHeztXdY 27:08.7`), and a choice of costs that has no
-/// chooser of cards stands in the same place.
+/// a pick from the viewer's hand, the object to behold wherever it lies (`g_Oit-lEcs4` 12:08.0,
+/// 20:49.0), or the legend rule. Arena writes the legend rule's question over the table's dark
+/// band (`krskVfn2v5Q 27:53.0`), though the permanents it picks lie on the battlefield; in the
+/// dock its lines stood over the hand with nothing behind them. It writes the question of forage
+/// there too (`yL8aHeztXdY 27:08.7`), and that of a spell's additional cost, which has no chooser
+/// of cards (`g_Oit-lEcs4` 12:05.5).
 pub(super) fn over_table(prompt: &PromptView, view: Option<&PlayerView>) -> bool {
     matches!(
         prompt.purpose,
-        Purpose::LegendRule | Purpose::ChoosePlayer | Purpose::Forage | Purpose::ForageCost
-    ) || (prompt.is(Purpose::CostChoice) && crate::prompts::modal_selection(prompt).is_none())
+        Purpose::LegendRule
+            | Purpose::ChoosePlayer
+            | Purpose::Forage
+            | Purpose::ForageCost
+            | Purpose::Behold
+    ) || (prompt.is(Purpose::CostChoice) && modal_selection(prompt).is_none())
         || view.is_some_and(|view| picks_in_hand(prompt, view))
 }
 

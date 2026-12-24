@@ -261,9 +261,14 @@ impl Holes<'_> {
                 ..Said::default()
             },
             // Composed: the keyword an effect gives, chosen as it resolves. The options name it.
-            // So are an anchor word's, the words and their abilities.
-            Purpose::Anchor | Purpose::ChooseKeyword => Said {
+            Purpose::ChooseKeyword => Said {
                 title: Msg::prompt_modes_title(1),
+                ..Said::default()
+            },
+            // Arena: `nvFECVD1Sfg` 56:10.0 and `4_5h98ZoL50` 1:09:30.0.
+            Purpose::Anchor => Said {
+                title: Msg::prompt_modes_title(1),
+                subtitle: Msg::prompt_act_subtitle(),
                 ..Said::default()
             },
             // Choose One over "Select a zone to search." (`TxBsHuzGkzQ` 32:51.5).
@@ -288,7 +293,7 @@ impl Holes<'_> {
                 |what| Msg::prompt_remove_counters_among_title(what),
                 Msg::prompt_remove_counters_among_unnamed(),
             )),
-            // Composed: as blight's, the keyword and what is beheld.
+            // Arena: `g_Oit-lEcs4` 12:08.0 and 20:49.0.
             Purpose::Behold => Said::picks(named(
                 what,
                 |what| Msg::prompt_behold_title(what),

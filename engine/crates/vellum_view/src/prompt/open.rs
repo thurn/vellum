@@ -161,6 +161,12 @@ fn show_answers<L: Layout>(
     holes: &Holes<'_>,
 ) {
     match d.prompt.purpose {
+        // Arena asks it as a line over the table with a button for each cost
+        // (`g_Oit-lEcs4` 12:05.5), not in the chooser of an ability's costs.
+        Purpose::CostChoice if crate::protocol::asks_additional_cost(obs, d) => {
+            view.title = Msg::prompt_additional_cost_title();
+            view.subtitle = Msg::default();
+        }
         Purpose::Room
         | Purpose::Dungeon
         | Purpose::Learn

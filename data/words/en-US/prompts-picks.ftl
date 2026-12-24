@@ -171,6 +171,12 @@ prompt-cost-choice =
     .subtitle = Click an option below to select it.
 # Composed: an option of `prompt-cost-choice`, the alternative's cost as Oracle text writes it.
 prompt-cost-choice-option = { $cost }
+# Arena: g_Oit-lEcs4 12:05.5, 20:47.5 ("Choose an additional cost.", over the table, with the
+# buttons "Pay {2}." and "Behold a Merfolk."), for a spell that asks for one cost or another.
+prompt-additional-cost =
+    .title = Choose an additional cost.
+    .pay = Pay { $cost }.
+    .option = { $cost }.
 
 # Arena: yL8aHeztXdY 55:40, fsCskc9PJC4 25:55 (the question of an effect that offers forage, over
 # "Decline").
@@ -184,21 +190,23 @@ prompt-forage-submit = Submit Food
 # Arena: fsCskc9PJC4 25:56.5, 33:16.5 (under "Choose 3", the browser of the graveyard that forage
 # opens).
 prompt-forage-browser = Exile three cards or sacrifice a Food
-# Composed: no recording shows "forage or pay {B}", the additional cost of Feed the Cycle.
-prompt-forage-or-pay =
-    .title = Choose an additional cost.
-    .forage = Forage
-    .pay = Pay { $cost }
 
 # Composed: no recording shows a blight. The title is the keyword and its number, as Arena
 # titles a fabricate choice (`HZqIS7wFshc` 9:03.5); the pick is the existing single-creature pick.
 prompt-blight =
     .title = Blight { $count }
 
-# Composed: the keyword and its quality, as the cost says it. `$what` is the quality ("a Dragon").
+# Arena: g_Oit-lEcs4 12:08.0, 20:49.0 ("Behold a Merfolk."). `$what` is the quality ("a Dragon").
+# `.unnamed` is composed.
 prompt-behold =
     .title = Behold { $what }.
     .unnamed = Behold a card or permanent.
+# Arena: SsXhLYvN2gk 21:09.5, 38:44.5 ("Behold a Dragon?", the question of a cost that may be
+# paid). A face camera covers its buttons there, so they are composed as Arena words other
+# questions, by their verb and "Decline".
+prompt-behold-whether =
+    .title = Behold { $what }?
+    .yes = Behold
 
 # Composed: the cost as Oracle text says it, each pick taking one counter. `$what` is the counters
 # and the permanents they come from ("two +1/+1 counters from among artifacts").

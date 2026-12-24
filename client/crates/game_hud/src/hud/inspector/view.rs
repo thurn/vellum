@@ -683,19 +683,27 @@ fn state(input: &CardInputs<'_>) -> Vec<String> {
         let costs = paid
             .iter()
             .filter(|cost| **cost != PaidCost::Escape)
-            .map(|cost| words.format(&paid_word(*cost)))
+            .filter_map(paid_word)
+            .map(|word| words.format(&word))
             .collect::<Vec<_>>()
             .join(", ");
         if !costs.is_empty() {
             lines.push(words.format(&Msg::hud_inspector_cast_with(costs)));
         }
+        lines.extend(paid.iter().filter_map(|cost| match cost {
+            PaidCost::Beheld { what } => {
+                Some(words.format(&Msg::hud_inspector_beheld(what.as_str())))
+            }
+            _ => None,
+        }));
     }
     lines
 }
 
-/// The name of an alternative or additional cost, as its keyword is written.
-fn paid_word(cost: PaidCost) -> Msg {
-    match cost {
+/// The name of an alternative or additional cost, as its keyword is written, or none for a
+/// cost with a line of its own.
+fn paid_word(cost: &PaidCost) -> Option<Msg> {
+    Some(match cost {
         PaidCost::Kicker => Msg::hud_inspector_paid_kicker(),
         PaidCost::Offspring => Msg::hud_inspector_paid_offspring(),
         PaidCost::Impending => Msg::hud_inspector_paid_impending(),
@@ -715,7 +723,8 @@ fn paid_word(cost: PaidCost) -> Msg {
         PaidCost::Harmonize => Msg::hud_inspector_paid_harmonize(),
         PaidCost::Gift => Msg::hud_inspector_paid_gift(),
         PaidCost::Conspire => Msg::hud_inspector_paid_conspire(),
-    }
+        PaidCost::Beheld { .. } => return None,
+    })
 }
 
 /// An inspector slot described relative to its card.

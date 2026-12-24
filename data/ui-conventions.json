@@ -1065,6 +1065,24 @@
     },
     {
       "kind": "settled",
+      "name": "A permanent's chosen value",
+      "rule": "A permanent shows the value chosen as it entered on one line of its card, for both players, for as long as it stays. The anchor word of a Siege, such as \"Sultai\", is one of these values. Its inspection panel shows \"Chosen:\" and the value. For a player it shows \"Chosen player:\" and the same name as the avatar, relative to the viewer.",
+      "arena": {
+        "does": "As Windcrag Siege or Hollowmurk Siege reaches the table, the chosen word appears in a dark speech bubble over its controller's avatar, fades after a few seconds, and is not written on the card. Vellum writes the word on the card so that two Sieges with different words can be told apart.",
+        "evidence": [
+          {
+            "recording": "nvFECVD1Sfg",
+            "time": "56:12.5"
+          },
+          {
+            "recording": "4_5h98ZoL50",
+            "time": "1:09:32.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "A planeswalker that becomes a creature",
       "rule": "While a planeswalker is also a creature, as Kaito, Bane of Nightmares is on his controller's turn, it stands in the creatures' row with its power and toughness on its plaque and its loyalty in the first disc down its right edge, below the name bar. When it stops being a creature it slides to the other permanents' row as the turn changes, and back again on its controller's next turn.",
       "arena": {
@@ -1849,6 +1867,36 @@
     },
     {
       "kind": "settled",
+      "name": "Behold",
+      "rule": "A spell that may behold asks \"Behold a Dragon?\" over the table, with \"Behold\" and \"Decline\", when its card is clicked. A player who has nothing to behold is not asked. A spell that must behold or pay asks \"Choose an additional cost.\" over the table, with one button for each cost, such as \"Pay {1}.\" and \"Behold a Dragon.\" The pick is titled \"Behold a Dragon.\" over the table. The Dragons in the hand and on the table are outlined where they lie, one of either is picked, and \"Submit 1\" confirms it, over \"Cancel\". A lone Dragon in the hand is still picked by the player, because beholding it reveals it. A lone one on the table is taken without asking. An effect that beholds as it resolves asks the same pick, after the existing yes or no buttons where it says \"you may\", and takes a lone candidate without asking. A card beheld from an opponent's hand is listed under \"Revealed Cards\" and stays face up in the hand. A permanent beheld on the table flashes once, for both players. The inspector of the spell on the stack says what was beheld, as \"Dragon beheld\".",
+      "arena": {
+        "does": "\"Choose an additional cost.\" stands over the table with the buttons \"Pay {2}.\" and \"Behold a Merfolk.\", both blue. \"Behold a Merfolk.\" follows after the lands have tapped. The Merfolk in the hand and on the table are outlined in blue, and the rest of the table is dimmed. A click outlines the picked one in gold, and \"Cancel\" stands over \"Submit 1\". Piercing Exhale and Dispelling Exhale ask \"Behold a Dragon?\" after the targets are chosen and the lands have tapped. A face camera covers its buttons.",
+        "evidence": [
+          {
+            "recording": "g_Oit-lEcs4",
+            "time": "12:05.5"
+          },
+          {
+            "recording": "g_Oit-lEcs4",
+            "time": "12:08.5"
+          },
+          {
+            "recording": "g_Oit-lEcs4",
+            "time": "20:49.5"
+          },
+          {
+            "recording": "SsXhLYvN2gk",
+            "time": "21:10.0"
+          },
+          {
+            "recording": "SsXhLYvN2gk",
+            "time": "38:44.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Button order",
       "rule": "It follows Arena prompt by prompt; there is no blanket \"default on the right\".",
       "reports": [
@@ -2041,6 +2089,28 @@
           {
             "recording": "yvNZVakbnrQ",
             "time": "46:04.5"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
+      "name": "Choosing an anchor word",
+      "rule": "As a permanent that asks for an anchor word enters, such as Hollowmurk Siege, its controller sees \"Choose One\" over \"Click an option below to select it.\" One copy of the card stands for each word, with the word above it and only that word's ability in its text box. A click on one chooses it. The choice cannot be cancelled, and \"View Battlefield\" puts it aside. On the table the card keeps its whole text, with the ability of the other word dimmed, for both players.",
+      "arena": {
+        "does": "The table dims behind two ability faces side by side, ringed in blue, with \"Mardu\" and \"Jeskai\" above them. The Siege's own card stays dimmed at the right, where it resolves from. \"View Battlefield\" is at the upper right, and there is no Cancel. A hovered face grows, and a click on it chooses it. The card then flies from the stack to the table.",
+        "evidence": [
+          {
+            "recording": "nvFECVD1Sfg",
+            "time": "56:10.0"
+          },
+          {
+            "recording": "nvFECVD1Sfg",
+            "time": "56:11.5"
+          },
+          {
+            "recording": "4_5h98ZoL50",
+            "time": "1:09:30.0"
           }
         ]
       }
@@ -4295,11 +4365,6 @@
     },
     {
       "kind": "not-seen",
-      "name": "A permanent's chosen value",
-      "rule": "A permanent shows the value chosen as it entered on one line. Its inspection panel shows \"Chosen:\" and the value. For a player it shows \"Chosen player:\" and the same name as the avatar, relative to the viewer."
-    },
-    {
-      "kind": "not-seen",
       "name": "A player leaving a game of more than two",
       "rule": "Arena has no game of more than two players. When a player leaves, each object they own fades out where it lies, as a token does when it ceases to exist, and their avatar takes the defeat glow. Their region stays in place, so the table does not reflow. On the phone their badge greys out. When the viewer leaves while other players remain, the game-over screen shows \"Defeat\" with \"Keep watching\" and \"Leave\". \"Keep watching\" returns to the table without prompts while the other players' turns play on, and \"Leave\" concedes the session. When the game ends, the ordinary game-over screen names the winner."
     },
@@ -4509,12 +4574,6 @@
     },
     {
       "kind": "not-seen",
-      "name": "Beholding",
-      "rule": "A cost or an effect that beholds asks for one object in the existing pick prompt, titled \"Behold a Dragon.\" with the quality the cost names. Cards in hand and permanents are laid out together, and Submit confirms the pick. A card picked from the hand is shown to the opponent with the existing reveal. A lone candidate is beheld without asking. \"You may behold\" first asks with the existing yes or no buttons, and asks nothing when there is nothing to behold.",
-      "reports": []
-    },
-    {
-      "kind": "not-seen",
       "name": "Bloodthirst",
       "rule": "A creature that enters with +1/+1 counters because of bloodthirst shows them in the counter badge, as any creature that enters with counters does. No recording shows bloodthirst."
     },
@@ -4621,12 +4680,6 @@
           }
         ]
       }
-    },
-    {
-      "kind": "not-seen",
-      "name": "Choosing an anchor word",
-      "rule": "A permanent that asks for an anchor word as it enters, as Hollowmurk Siege's \"choose Sultai or Abzan\", uses the chooser of a modal spell's modes, titled \"Choose One\", with one card for each word. Each card shows the word and the ability it gives.",
-      "reports": []
     },
     {
       "kind": "not-seen",
@@ -4878,7 +4931,7 @@
     {
       "kind": "not-seen",
       "name": "Forage or pay mana",
-      "rule": "A spell whose additional cost is to forage or pay mana, such as Feed the Cycle, first says \"Choose an additional cost.\" on the line over the table, with the buttons \"Forage\", \"Pay {B}\" and \"Cancel\". \"Forage\" then asks the question of a forage cost. A cost that can't be paid has no button, and with one left nothing is asked."
+      "rule": "A spell whose additional cost is to forage or pay mana, such as Feed the Cycle, first says \"Choose an additional cost.\" on the line over the table, with the buttons \"Forage.\", \"Pay {B}.\" and \"Cancel\". \"Forage.\" then asks the question of a forage cost. A cost that can't be paid has no button, and with one left nothing is asked."
     },
     {
       "kind": "not-seen",

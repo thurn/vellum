@@ -107,7 +107,8 @@ pub enum Event<L: Layout = Small> {
         player: Seat,
         value: ChosenValue<L>,
     },
-    /// A resolving effect chose this permanent or changed its stats. The event tag names the cause.
+    /// A resolving effect chose this permanent or changed its stats, or a cost beheld it. The
+    /// event tag names the cause.
     PermanentAffected {
         object: ObjectRef<L>,
         controller: Seat,

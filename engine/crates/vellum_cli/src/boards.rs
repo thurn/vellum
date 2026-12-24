@@ -3,6 +3,7 @@
 //! actions in order as the session asks its decisions, so a fixture built on a board shows the
 //! same game however the agents are tuned or the decks change.
 
+mod behold;
 mod choices;
 mod combat;
 mod commander;
@@ -37,6 +38,7 @@ pub const BOARDS: &[&[Scenario]] = &[
     targets::TARGETS,
     choices::CHOICES,
     costs::COSTS,
+    behold::BEHOLD,
     many::MANY,
     mayhem::MAYHEM,
     table::TABLE,

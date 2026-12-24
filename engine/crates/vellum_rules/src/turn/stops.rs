@@ -9,14 +9,14 @@ use vellum_kernel::{StepPosition, StepTarget};
 use crate::bitboard::Bitboard;
 use crate::card::{Part, Purpose};
 use crate::combat;
-use crate::decision::{Decision, DecisionKind};
+use crate::decision::{Candidates, Decision, DecisionKind};
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::mana::Paying;
 use crate::observation::Observation;
 use crate::profile::{Profile, StepStops, Stops};
 use crate::replacement::event::EventKind;
-use crate::state::{Pending, State, TurnStep};
+use crate::state::{Pending, State, TurnStep, Zone};
 use crate::table::GameTable;
 use crate::turn::any_attacking;
 use vellum_card::TriggerEvent;
@@ -56,7 +56,8 @@ pub(crate) fn asks_payment<L: Layout>(s: &State<L>, player: crate::ids::Seat) ->
 
 /// Whether `d`, a decision with one candidate, is still asked: a target of a spell its
 /// player casts or an ability they activate, while [`Profile::asks_targets`] names them,
-/// or a costed mode or payment even when only one is available to the human.
+/// or a costed mode or payment even when only one is available to the human. So is the only
+/// card in hand to behold, as beholding it reveals it (see CR 701.4a); a lone permanent is not.
 /// A human also sees the first choice of a range when only one mode is legal.
 /// The chooser shows why the other modes are unavailable (see [CR 700.2a]):
 /// "If one of the modes would be illegal (due to an inability to choose legal
@@ -94,6 +95,10 @@ pub(crate) fn asks_lone<L: Layout>(s: &State<L>, t: &GameTable, d: &Decision<L>)
                 .is_some_and(|modal| {
                     !modal.spree && modal.extra.is_none() && modal.choose.is_range()
                 })
+        || d.prompt.purpose == Purpose::Behold
+            && profile.asks_targets.contains(d.player)
+            && matches!(d.candidates, Candidates::Objects(able)
+                if able.sole().is_some_and(|slot| s.object(slot).zone() == Zone::Hand))
         || d.kind == DecisionKind::Target
             && profile.asks_targets.contains(d.player)
             && (matches!(s.pending(), Pending::Casting(c) if !c.triggered())

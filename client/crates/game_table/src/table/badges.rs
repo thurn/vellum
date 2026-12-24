@@ -348,7 +348,7 @@ pub(super) struct On {
 type Marked<'a> = (
     &'a ObjectView,
     Option<&'a ListedFace>,
-    (u64, Option<PaidCost>),
+    (u64, Option<&'static PaidCost>),
 );
 
 impl Badges {

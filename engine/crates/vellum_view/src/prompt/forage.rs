@@ -128,7 +128,7 @@ impl Forage {
             .filter(|(_, number)| numbers.contains(number))
             .map(|(cost, number)| {
                 let cost = vellum_card::render::render_cost(cost);
-                (number, Msg::prompt_forage_or_pay_pay(cost))
+                (number, Msg::prompt_additional_cost_pay(cost))
             })
             .collect();
         let foraged = !takes.is_empty() || !foods.is_empty();
@@ -312,9 +312,9 @@ impl Forage {
         view.marks = Vec::new();
         match &self.stage {
             Stage::Costs => {
-                view.title = Msg::prompt_forage_or_pay_title();
+                view.title = Msg::prompt_additional_cost_title();
                 let forage = (!self.foods.is_empty() || self.graveyard.is_some())
-                    .then(Msg::prompt_forage_or_pay_forage);
+                    .then(|| Msg::prompt_additional_cost_option("Forage"));
                 view.buttons = (forage.into_iter().map(|words| (0, words)))
                     .chain((1u16..).zip(self.others.iter().map(|(_, words)| words.clone())))
                     .map(|(index, words)| labelled(ButtonId::Option { index }, words, true, false))

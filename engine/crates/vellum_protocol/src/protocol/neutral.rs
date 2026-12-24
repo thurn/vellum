@@ -147,6 +147,7 @@ impl ObjectView {
             really: None,
             chosen: None,
             chosen_player: false,
+            anchored: None,
             text: None,
             type_line: None,
             granted: Vec::new(),

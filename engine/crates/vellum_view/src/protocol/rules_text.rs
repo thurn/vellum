@@ -18,9 +18,10 @@ use vellum_card::render::{
 };
 use vellum_card_store::STORE;
 use vellum_engine::card::{
-    Amount, CardDef, CardShape as Shape, FaceAbility, FaceIx, Keywords, Players, Subtype,
-    Supertypes, Types, Words,
+    Amount, CardDef, CardShape as Shape, CastingOption, CostPart, FaceAbility, FaceIx, Keywords,
+    Players, Subtype, Supertypes, Types, Words,
 };
+use vellum_engine::chosen::ChosenValue;
 use vellum_engine::state::{CastStep, Count, Flag, ObjectMarks, Pending, StackEntry};
 use vellum_engine::{CardId, GameTable, Layout, Observation, UnsignedNumber as _, Zone};
 use vellum_protocol::protocol::{is_activated_ability_paragraph, is_triggered_ability_paragraph};
@@ -97,6 +98,45 @@ pub fn mode_label<L: Layout>(t: &GameTable, obs: Observation<'_, L>, index: u8) 
 pub(super) fn beheld<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Option<String> {
     vellum_engine::quality_being_beheld(obs.shown(), t)
         .map(|(&quality, words)| render_beheld(quality, &words))
+}
+
+/// The paragraph of the text of the permanent in `slot` that the anchor word it chose gives it,
+/// as "Sultai — Whenever ...". It is empty where the permanent has none of its face's words, as
+/// one that became a copy of a Siege, and none for a face with no anchor words.
+pub(super) fn anchored<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    slot: L::Slot,
+) -> Option<String> {
+    let object = obs.object(slot);
+    if t.anchor_count() == 0 || !object.on_battlefield() || object.face().is_face_down() {
+        return None;
+    }
+    let face = t.def(obs.card(slot)?).face(object.face());
+    if face.anchors.is_empty() {
+        return None;
+    }
+    let word = match obs.shown().chosen(slot) {
+        Some(ChosenValue::Anchor(n)) => t.anchors_of(face).find(|&word| word == n),
+        _ => None,
+    };
+    let text = word.and_then(|n| Some(t.anchor(n)?.text()));
+    Some(text.unwrap_or_default())
+}
+
+/// What the optional additional cost of a spell cast with `option` beholds, "a Dragon", as its
+/// card prints it.
+pub(super) fn optionally_beheld(option: CastingOption) -> Option<String> {
+    match option {
+        CastingOption::Additional {
+            parts: &[CostPart::Behold(&quality)],
+            ..
+        }
+        | CastingOption::AdditionalForFlash {
+            parts: &[CostPart::Behold(&quality)],
+        } => Some(render_beheld(quality, &Words::NONE)),
+        _ => None,
+    }
 }
 
 /// The room at place `index` of the dungeon `player` has in the command zone, as its card

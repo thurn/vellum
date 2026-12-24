@@ -423,6 +423,14 @@ fn is_transformed<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Sl
             .is_some_and(|card| t.def(card).shape == Shape::Transforming)
 }
 
+/// What a permanent chose as it entered, by name; a player by their side of the table.
+fn chosen_name<L: Layout>(t: &GameTable, obs: Observation<'_, L>, value: ChosenValue<L>) -> String {
+    match value {
+        ChosenValue::Player(seat) => side(obs, seat).label().to_owned(),
+        _ => value.name(t),
+    }
+}
+
 #[allow(clippy::too_many_lines, reason = "one record, field by field")]
 fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot) -> ObjectView {
     let o = obs.object(slot);
@@ -506,11 +514,9 @@ fn object_view<L: Layout>(t: &GameTable, obs: Observation<'_, L>, slot: L::Slot)
         really: really(t, obs, slot)
             .filter(|_| obs.shown().pile(slot).next().is_none())
             .map(str::to_owned),
-        chosen: chosen.map(|value| match value {
-            ChosenValue::Player(seat) => side(obs, seat).label().to_owned(),
-            _ => value.name(t),
-        }),
+        chosen: chosen.map(|value| chosen_name(t, obs, value)),
         chosen_player: matches!(chosen, Some(ChosenValue::Player(_))),
+        anchored: super::rules_text::anchored(t, obs, slot),
         text,
         type_line,
         granted: super::rules_text::granted_text(t, obs, slot),
