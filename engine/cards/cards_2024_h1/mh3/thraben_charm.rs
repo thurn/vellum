@@ -38,3 +38,52 @@ pub static CARD: CardDef = Printed::ThrabenCharm
         ),
     ]))])
     .card();
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const CHARM: &str = Card::ThrabenCharm;
+    const PLAINS: &[&str] = &[Card::Plains, Card::Plains, Prop::Vanilla, Prop::Vanilla];
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Thraben Charm deals twice as much damage as you control creatures")
+            .battlefield(P0, PLAINS)
+            .battlefield(P1, &[Prop::GreenWhiteCreature])
+            .hand(P0, &[CHARM])
+            .actions(&[
+                ME.casts(CHARM),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+                ME.targets(Prop::GreenWhiteCreature),
+                Resolve,
+                THEM.has(Zone::Graveyard, Prop::GreenWhiteCreature, 1),
+            ]),
+        Scenario::new("Thraben Charm destroys an enchantment")
+            .interaction(&[Card::GloriousAnthem])
+            .battlefield(P0, PLAINS)
+            .battlefield(P1, &[Card::GloriousAnthem])
+            .hand(P0, &[CHARM])
+            .actions(&[
+                ME.casts(CHARM),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 1 }),
+                ME.targets(Card::GloriousAnthem),
+                Resolve,
+                THEM.has(Zone::Graveyard, Card::GloriousAnthem, 1),
+            ]),
+        Scenario::new("Thraben Charm exiles two players' graveyards")
+            .battlefield(P0, PLAINS)
+            .graveyard(P0, &[Prop::Vanilla])
+            .graveyard(P1, &[Prop::Vanilla, Prop::Flier])
+            .hand(P0, &[CHARM])
+            .actions(&[
+                ME.casts(CHARM),
+                ME.answers(DecisionKind::Mode, Pick::Number { n: 2 }),
+                ME.target_count(2),
+                ME.targets_player(ME),
+                ME.targets_player(THEM),
+                Resolve,
+                ME.has(Zone::Exile, Prop::Vanilla, 1),
+                THEM.has_cards(Zone::Graveyard, 0),
+            ]),
+    ];
+}
