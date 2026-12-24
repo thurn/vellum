@@ -206,12 +206,12 @@ def test_clippy_uses_target_rustflags_on_targets_with_config_rustflags() -> None
     import platform
 
     expected = (
-        'target.x86_64-pc-windows-msvc.rustflags=["--cap-lints=warn"]'
+        'target.x86_64-pc-windows-msvc.rustflags=["--cap-lints=warn", "--cfg=lint_only"]'
         if sys.platform == "win32"
         else (
-            'target.x86_64-unknown-linux-gnu.rustflags=["--cap-lints=warn"]'
+            'target.x86_64-unknown-linux-gnu.rustflags=["--cap-lints=warn", "--cfg=lint_only"]'
             if sys.platform == "linux" and platform.machine() in ("x86_64", "AMD64")
-            else 'build.rustflags=["--cap-lints=warn"]'
+            else 'build.rustflags=["--cap-lints=warn", "--cfg=lint_only"]'
         )
     )
     assert expected in rust.CLIPPY
@@ -431,3 +431,11 @@ def test_a_provisional_card_may_show_too_little_but_not_be_wrong() -> None:
     results = card_scenarios.results(list(asked), asked, output, {"x:owes", "x:wrong"})
     assert [r.outcome for r in results] == ["pass", "fail", "fail"]
     assert results[1].message == "life 18, not 20\na mutant survives"
+
+
+def test_both_sides_clippy_share_their_units() -> None:
+    # Cargo reuses a unit only under the same directory, settings and flags. When the client's
+    # Clippy had its own, each landing that ran both checked the engine's crates twice.
+    engine = rust.clippy_command(["-p", "vellum_rules"])
+    client = rust.clippy_command(["-p", "vellum_rules"], client=True)
+    assert engine == client

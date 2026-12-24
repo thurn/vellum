@@ -420,6 +420,7 @@
       "tools/src/vellum_tools/ignite/client.py"
     ],
     "tools/tests/test_ignite_client.py": [
+      "client/.cargo/config.toml",
       "client/crates",
       "data/client",
       "ignite.toml",
@@ -512,6 +513,11 @@
       "tools/src/vellum_tools/video_cloud.py",
       "tools/src/vellum_tools/video_fleet.py",
       "tools/src/vellum_tools/video_source.py"
+    ],
+    "tools/tests/test_lint_targets.py": [
+      "client/crates",
+      "engine/cards",
+      "engine/crates"
     ],
     "tools/tests/test_manifest.py": [
       "client/crates/vellum_update/tests/fixtures/manifest.json",

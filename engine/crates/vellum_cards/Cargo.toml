@@ -157,6 +157,7 @@ required-features = ["scenarios"]
 # This executable defines no unit tests. Integration tests and the oracle
 # still use the regular binary to run and export the scenarios.
 test = false
+bench = false
 
 [[test]]
 name = "cards"

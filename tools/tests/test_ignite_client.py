@@ -412,7 +412,7 @@ def test_b3d_clippy_preserves_diagnostics_after_an_unsuccessful_exit(
     )
 
     def run(command: list[str], **options: object) -> subprocess.CompletedProcess[str]:
-        assert options["cwd"] == adapter.WORKSPACE
+        assert options["cwd"] == paths.ENGINE
         print("Finished `dev` profile", file=sys.stderr)
         return subprocess.CompletedProcess(command, 1, output)
 
@@ -569,7 +569,8 @@ def test_client_clippy_uses_dedicated_product_and_unoptimized_profile(
     product = loaded["product"]["client-clippy"]
     assert product["compiles"] is True
     assert product["dir"] == "client"
-    assert product["outputs"] == ["client/target/clippy"]
+    # The engine's Clippy builds here too, so each engine unit is checked once.
+    assert product["outputs"] == ["engine/target/clippy"]
     assert str(product["build"]).endswith("client client-clippy build {packages}")
     product_inputs = product["inputs"]
     assert isinstance(product_inputs, list)
@@ -610,7 +611,7 @@ def test_client_clippy_uses_dedicated_product_and_unoptimized_profile(
 
     monkeypatch.setattr(subprocess, "run", fake_run)
     assert adapter.main(["client-clippy", "build"]) == 0
-    assert seen == [(adapter.CLIPPY, adapter.WORKSPACE)]
+    assert seen == [(adapter.CLIPPY, paths.ENGINE)]
 
 
 @pytest.mark.parametrize(
@@ -671,7 +672,7 @@ def test_client_clippy_replays_warnings_in_the_built_packages(
     seen: list[list[str]] = []
 
     def run(command: list[str], **options: object) -> subprocess.CompletedProcess[str]:
-        assert options["cwd"] == adapter.WORKSPACE
+        assert options["cwd"] == paths.ENGINE
         seen.append(command)
         return subprocess.CompletedProcess(command, 0, stdout=output)
 

@@ -95,6 +95,7 @@ build = "build.rs"
 [lib]
 path = "lib.rs"
 test = false
+bench = false
 doctest = false
 
 [lints]

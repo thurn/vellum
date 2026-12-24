@@ -8341,11 +8341,12 @@ stays on the fleet.
 client families `client-clippy`, `client-validation`, `client-test`,
 `client-platform-test`, `client-interface`, `client-corpus`, `client-gate` and
 `client-autoplay`, and `refuse_paths` names no client path. The pack includes
-`client/target/clippy` so a client change can reuse Clippy's dependencies while
-the tests use the shared build directory. A container skips the three frame
-families, `client-startup-counts`, `native-android` and the Windows families,
-which tip verification runs on the fleet. `native-app` and `native-swap` do not
-list Linux, which ships no desktop client.
+`engine/target/clippy`, which both sides' Clippy builds share, so a client
+change can reuse Clippy's dependencies while the tests use the shared build
+directory. A container skips the three frame families, `client-startup-counts`,
+`native-android` and the Windows families, which tip verification runs on the
+fleet. `native-app` and `native-swap` do not list Linux, which ships no desktop
+client.
 
 The client families were skipped from 2026-12-06 to 2026-12-09. The first cloud
 landing that ran them had a 57-minute gate (2,870 s building 5 products and 568

@@ -1,12 +1,15 @@
 //! Embeds the story catalog. Authored tables become recordings here, keeping the protocol's
 //! synthetic view builders out of the release client.
 
+#![allow(
+    unexpected_cfgs,
+    reason = "`lint_only` is set by Clippy's builds alone, for this script and its dependencies"
+)]
+
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
 use std::path::{Path, PathBuf};
-
-use game_probe::story::{Body, Capture, Story};
 
 fn main() {
     let crates = Path::new("..");
@@ -107,32 +110,20 @@ fn collect(
     }
 }
 
+/// The story's text as the catalog embeds it, and whether it plays through several views.
+#[cfg(not(lint_only))]
 fn compile(name: &str, text: String) -> Result<(String, bool), String> {
-    if !(text.starts_with("story table ") || text.starts_with("story feature ")) {
-        return Ok((text, false));
-    }
-    let story = Story::parse(&text)?;
-    let Body::Table(table) = story.body else {
-        return Ok((text, false));
-    };
-    let plays = table.views.len() > 1 && table.actions.is_empty();
-    let capture = Capture {
-        source: name.to_owned(),
-        at: 0,
-        seat: vellum_protocol::protocol::Side::YOU,
-        scale: 1.0,
-        catch_up: false,
-        messages: table.messages(),
-        story_catalog: None,
-        end_press: None,
-        actions: table.actions,
-    };
-    capture
-        .write(
-            story.header,
-            table.feature.as_deref(),
-            story.profile.as_deref(),
-        )
-        .map(|text| (text, plays))
-        .map_err(|why| why.to_string())
+    game_probe::story::embedded_text(name, text)
+}
+
+/// Clippy's builds (`CLIPPY_FLAGS` in `tools/src/vellum_tools/ignite/rust.py`) embed each story
+/// as it is written. No lint reads the text, and compiling `game_probe` and the crates under it only
+/// to convert it took about a third of the CPU of the two Clippy builds after an engine edit.
+#[cfg(lint_only)]
+#[allow(
+    clippy::unnecessary_wraps,
+    reason = "matches the function of a real build"
+)]
+fn compile(_name: &str, text: String) -> Result<(String, bool), String> {
+    Ok((text, false))
 }

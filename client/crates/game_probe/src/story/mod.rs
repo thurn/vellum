@@ -2,6 +2,8 @@
 //! protocol views; captured moments keep the messages needed to reconstruct the client state.
 
 mod capture;
+#[cfg(feature = "stories")]
+mod embedded;
 mod records;
 mod source;
 mod table;
@@ -16,6 +18,8 @@ use kit_scene::rebinds::{Device, Overrides};
 use vellum_protocol::ipc::FixtureMessage;
 use vellum_protocol::protocol::Side;
 
+#[cfg(feature = "stories")]
+pub use embedded::embedded_text;
 pub use records::placeholder_records;
 pub use source::Source;
 pub use table::TableStory;

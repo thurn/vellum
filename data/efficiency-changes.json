@@ -3555,5 +3555,10 @@
     "label": "The repair of the active release train takes any free build slot even on a machine over its build-ticket limit, and when none is free upkeep takes one ordinary ticket back after 2 minutes instead of 15, on one machine instead of on every machine. On December 23 the repair of train 34 waited 18.7 minutes of its 30-minute repair window for a slot, and two machines each gave up a ticket for it.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`clippy` and `client-clippy` share one build directory and one set of build settings, so the engine crates that the client uses are linted once for both. Card crates and other libraries without tests are no longer linted a second time as benches, and a lint build no longer compiles `game_probe` and the crates under it for `app_client`'s build script. Baseline: from 6:00 AM to 1:20 PM Pacific on December 23, landings built `clippy` 235 times for 99 tickets (10.6 core-hours) and `client-clippy` 114 times for 38 tickets (8.4 core-hours).",
+    "metric": "ignite.cpu-per-work",
+    "expect": "down"
   }
 ]

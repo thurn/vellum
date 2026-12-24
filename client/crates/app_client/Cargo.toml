@@ -12,6 +12,7 @@ workspace = true
 # not recompile `libapp_client` a second time at `opt-level = 2`.
 [lib]
 test = false
+bench = false
 
 [features]
 # Exposes the recorded and authored story inputs to scene tools.
@@ -50,7 +51,9 @@ vellum_words = { workspace = true, features = ["pseudo"] }
 game_play = { workspace = true, features = ["driver"] }
 client_workspace_hack.workspace = true
 
-[build-dependencies]
+# What the build script converts authored stories with. Clippy's builds set `lint_only` and leave
+# it out, because no lint reads the converted text (`compile` in build.rs).
+[target.'cfg(not(lint_only))'.build-dependencies]
 # Enables the embedded card store when the build script compiles authored table stories.
 vellum_card_store = { path = "../../../engine/crates/vellum_card_store" }
 # Compiles authored table stories to protocol messages for the embedded gallery catalog.
@@ -59,5 +62,3 @@ game_probe = { workspace = true, features = ["stories"] }
 # on the build host, so those libraries can also be reused on the target.
 game_play = { workspace = true, features = ["driver"] }
 vellum_words = { workspace = true, features = ["pseudo"] }
-# Names the recorded seat of an authored table at build time.
-vellum_protocol.workspace = true

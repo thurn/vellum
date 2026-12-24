@@ -728,7 +728,7 @@ repository = "https://github.com/thurn/vellum"
 # to an engine crate rebuilds most of the engine's tests, which took more than 1,400 s on a
 # container's 4 cores; a change to a card file or elsewhere rebuilds little, and the download
 # costs about a minute. A change to a client crate can also make a container rebuild several
-# products, including Clippy in `client/target/clippy`. Both patterns keep the shared
+# products, including Clippy in `engine/target/clippy`. Both patterns keep the shared
 # `target` directory, where Cargo puts the units these builds reuse. When space is short the
 # daemon can leave out the last pattern's `client/target` and still unpack `engine/target`
 # and the shared units.

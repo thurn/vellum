@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import re
+import shutil
 import subprocess
 import sys
 import tomllib
@@ -18,7 +19,7 @@ from . import Listed, Result, listed, report
 from .client_build import SHARED_BUILD as SHARED_BUILD
 from .client_build import build, nextest, recordings, run_out
 from .rust import CLIENT_CLIPPY as CLIPPY
-from .rust import asked, clippy_command, parse_packages, unformatted
+from .rust import asked, clippy_command, clippy_env, parse_packages, unformatted
 from .rust import clippy_run as run_clippy
 
 WORKSPACE: Path = client_paths.WORKSPACE
@@ -513,9 +514,18 @@ def format_run(checks: list[str]) -> list[Result]:
     return format_results(done.returncode, done.stdout, dirs, chosen)
 
 
+# Where this family built before it shared the engine's directory. No product declares it now, so
+# Ignite's cleanup never frees its 10 GB. Remove this once every tree has built past December 2026.
+RETIRED_CLIPPY_TARGET: Path = WORKSPACE / "target" / "clippy"
+
+
 def clippy_build(scope: Sequence[str] = ()) -> int:
+    shutil.rmtree(RETIRED_CLIPPY_TARGET, ignore_errors=True)
     return subprocess.run(
-        clippy_command(scope, client=True), cwd=WORKSPACE, check=False
+        clippy_command(scope, client=True),
+        cwd=paths.ENGINE,
+        env=clippy_env(client=True),
+        check=False,
     ).returncode
 
 

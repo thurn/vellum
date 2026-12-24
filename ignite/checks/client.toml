@@ -255,12 +255,13 @@ inputs = [
 ]
 outputs = ["target", "client/target/debug"]
 
-# Clippy's pass over the client workspace in its own target directory, `client/target/clippy`.
-# Clippy's check units differ from the units `client` and `client-tests` build.
-# Keeping them separate avoids waiting for Cargo's lock on the root `target`.
-# Lints are capped at warnings so Cargo keeps
-# every unit's result and `[family.client-clippy]` replays them (`CLIPPY` in
-# `tools/src/vellum_tools/ignite/client.py`).
+# Clippy's pass over the client's packages. Its check units differ from the units `client` and
+# `client-tests` build, so it keeps out of the root `target` and never waits for Cargo's lock there.
+# It shares `engine/target/clippy` with the `clippy` product, with the same directory and settings
+# (`CLIPPY_TARGET` in `tools/src/vellum_tools/ignite/rust.py`), so the engine crates that the client
+# uses are checked once for both. In a directory of its own, it checked about 170 engine units
+# again in every landing that ran both. Lints are capped at warnings so Cargo keeps every unit's
+# result and `[family.client-clippy]` replays them.
 [product.client-clippy]
 compiles = true
 dir = "client"
@@ -268,6 +269,9 @@ build = "uv run --quiet --project ../tools python -m vellum_tools.ignite.client 
 grows = true
 inputs = [
   ".cargo/config.toml",
+  # Its Cargo runs in `engine/`.
+  "engine/.cargo/config.toml",
+  "engine/clippy.toml",
   "client/.cargo/config.toml",
   "client/*.rs",
   "crate-closure",
@@ -313,7 +317,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/workspace.py",
 ]
-outputs = ["client/target/clippy"]
+outputs = ["engine/target/clippy"]
 
 # Debug cross-build of `vellum` for `x86_64-pc-windows-msvc` in its own target directory,
 # `client/target/windows-build`. Declaring it as a compiled product lets Ignite schedule it in a
@@ -428,15 +432,14 @@ inputs = [
   "tools/src/vellum_tools/xmage_classes.py",
 ]
 
-# Clippy over the workspace, one check per package. It builds in its own target directory,
-# client/target/clippy: its check units are not the ones a build makes, so in the shared
-# directory it would share no work with the `client` build, only Cargo's lock on it, and wait for
-# it. Lints are capped at warnings so that cargo keeps every unit's result and a later run
-# replays them (`CLIPPY` in tools/src/vellum_tools/ignite/client.py).
+# Clippy over the client's packages, one check per package, in the directory it shares with the
+# `clippy` family (`[product.client-clippy]`). Lints are capped at warnings so that cargo keeps
+# every unit's result and a later run replays them (`CLIPPY_FLAGS` in
+# tools/src/vellum_tools/ignite/rust.py).
 #
 # It is in the always set only for a change to the client's own files, its toolchain or this
-# family's commands. Its run checks the game's crates once more in its own target directory, so
-# on every change to the game it cost about 1,900 billion instructions, four times the gate's
+# family's commands. While it checked the game's crates once more in a target directory of its
+# own, on every change to the game it cost about 1,900 billion instructions, four times the gate's
 # whole budget: four minutes of a one-card change's landing. It never failed after a change
 # that touched only the game's crates. The client build also checks the API
 # that it calls. The candidate checks Clippy on macOS. Linux

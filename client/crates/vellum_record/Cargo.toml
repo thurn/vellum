@@ -13,6 +13,7 @@ workspace = true
 name = "record"
 path = "src/main.rs"
 test = false
+bench = false
 
 [dependencies]
 # Enables the embedded card store for the standalone recorder binary.

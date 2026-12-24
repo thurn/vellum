@@ -238,7 +238,9 @@ def test_build_script_dependencies_share_the_test_profiles_units() -> None:
     pending = [
         name
         for package in members.values()
-        for name in package.get("build-dependencies", {})
+        # `app_client` declares its own for a `cfg`, which lint builds turn off.
+        for table in [package, *package.get("target", {}).values()]
+        for name in table.get("build-dependencies", {})
         if name in members
     ]
     host: set[str] = set()

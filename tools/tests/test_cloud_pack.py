@@ -169,7 +169,7 @@ def test_declared_builds_cover_the_engine_and_the_client() -> None:
     assert "client" in builds and "client-tests" in builds
     clippy = builds["client-clippy"]
     assert clippy.dir == "client"
-    assert clippy.outputs == ("client/target/clippy",)
+    assert clippy.outputs == ("engine/target/clippy",)
     assert clippy.command[
         clippy.command.index("build") + 1 :
     ] == cloud_builds.side_scope(REPO, "client")

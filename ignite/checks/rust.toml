@@ -395,6 +395,7 @@ outputs = ["target", "engine/target/debug"]
 # other: from 2026-11-14 to 16 the old fast check killed clippy at its 180 s limit in 102 of 160
 # runs while it printed "Blocking waiting for file lock on build directory". Lints are capped at warnings so that
 # every unit's result is kept and the `clippy` family's run replays them (rust.py, `CLIPPY`).
+# The `client-clippy` product builds in the same directory and reuses these units.
 [product.clippy]
 compiles = true
 dir = "engine"

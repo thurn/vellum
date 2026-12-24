@@ -10,6 +10,7 @@ publish = false
 # The search and scenario suites exercise this facade. It has no unit tests
 # of its own, so a libtest executable would compile the rules a second time.
 test = false
+bench = false
 
 [lints]
 workspace = true

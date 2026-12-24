@@ -406,10 +406,10 @@ def render_command(name: str, summary: str) -> Command:
     return Command(name, summary, (), run_render(name), passthrough=True)
 
 
-# Clippy's own target directory, nested in the workspace's as the main workspace's is
-# (`paths.CLIPPY_TARGET`). Its check units are not the ones a build produces, so in the shared
-# directory it would share no work with the build, only Cargo's lock on it.
-CLIPPY_TARGET: Path = paths.WORKSPACE / "target" / "clippy"
+# Clippy's own target directory, which the `clippy` and `client-clippy` checks use too. Its check
+# units are not the ones a build produces, so in the shared directory it would share no work with
+# the build, only Cargo's lock on it.
+CLIPPY_TARGET: Path = repo_paths.CLIPPY_TARGET
 
 
 def run_clippy(_args: argparse.Namespace) -> int:

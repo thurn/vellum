@@ -10,6 +10,7 @@ publish = false
 # The pinned move tests run in vellum_search. This crate has no unit tests,
 # so a second copy of its search implementation would run an empty harness.
 test = false
+bench = false
 
 [lints]
 workspace = true

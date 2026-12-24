@@ -9,6 +9,7 @@ publish = false
 [lib]
 # `vellum_session_tests` builds `src/lib.rs` as its unit test target at opt-level 0.
 test = false
+bench = false
 
 [lints]
 workspace = true

@@ -21,6 +21,7 @@ import platform
 import re
 import subprocess
 import sys
+import tomllib
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
@@ -42,10 +43,16 @@ LEFT_OUT: tuple[str, ...] = paths.NIGHTLY_PACKAGES
 # Clippy also checks packages that the default test build leaves out, but `LEFT_OUT`.
 SCOPE: list[str] = workspace.side_scope(paths.ENGINE, exclude=LEFT_OUT)
 
-# Clippy's own target and build directory, relative to the side's directory (`engine/` or
-# `client/`; `paths.CLIPPY_TARGET` says why). Cargo reads a `--config` path relative to the
-# directory it runs in. Without the build directory, `build-dir` in that directory's
-# `.cargo/config.toml` would put clippy's units in the build directory the builds share.
+# Clippy's own target and build directory, relative to `engine/`, where the Clippy of both sides
+# runs (`paths.CLIPPY_TARGET` says why it has its own). Cargo reads a `--config` path relative to
+# the directory it runs in. Without the build directory, `build-dir` in `engine/.cargo/config.toml`
+# would put clippy's units in the build directory the builds share.
+#
+# `clippy` and `client-clippy` share this directory, so the engine crates that the client uses are
+# checked once for both. A unit is shared only when Cargo gives it the same hash, so both commands
+# run in the same directory with the same `--config` settings. Each family had its own directory
+# and profile settings until December 2026, and a landing that ran both checked about 170 of the
+# engine's units twice.
 CLIPPY_TARGET = "target/clippy"
 
 # Clippy with every lint capped at a warning. The workspace denies every warning
@@ -55,6 +62,9 @@ CLIPPY_TARGET = "target/clippy"
 # warnings on the next run, which reads each workspace package's warning as that package's
 # failure. A type error is still an error, and fails the product's build.
 # Targets that set their own rustflags in .cargo/config.toml override build.rustflags.
+#
+# `lint_only` leaves out what a build needs and no lint reads: the crates with which `app_client`'s
+# build script converts stories (client/crates/app_client/build.rs).
 CLIPPY_FLAGS: str = (
     "target.x86_64-pc-windows-msvc.rustflags"
     if sys.platform == "win32"
@@ -94,27 +104,14 @@ def _clippy_prefix() -> list[str]:
 
 
 _CLIPPY_PREFIX: list[str] = _clippy_prefix()
-# Cargo still compiles proc macros, build scripts and their dependencies during Clippy.
-# Skip debuginfo in the lint build. The card build helpers still scan the store once per
-# set crate, so keep their dev-profile optimization.
-_CLIPPY_SUFFIX: list[str] = [
-    "--all-targets",
-    *paths.own_target_args(Path(CLIPPY_TARGET)),
-    "--config",
-    f'{CLIPPY_FLAGS}=["--cap-lints=warn"]',
-    "--config",
-    "profile.dev.debug=0",
-]
-CLIPPY: list[str] = [*_CLIPPY_PREFIX, *SCOPE, *_CLIPPY_SUFFIX]
-
-# Client clippy checks workspace targets without codegen, but Cargo still compiles proc-macros,
-# build scripts, and their dependencies (including `game_probe`'s 14-crate tree for
-# `app_client/build.rs`, plus `ctt-*`/`zstd-sys` C/C++ build scripts) under `[profile.dev]`.
+# Clippy checks workspace targets without codegen, but Cargo still compiles proc-macros,
+# build scripts, and their dependencies (such as `ctt-*`/`zstd-sys` C/C++ build scripts) under
+# `[profile.dev]`.
 # Disabling debuginfo and optimization here keeps lint coverage identical while cutting CPU;
 # card-store build-script crates stay at opt-level 1 so the 50 `cards_*` scripts stay fast.
 # `"*"` matches only packages outside the workspace, so the engine's packages, which the root
 # `Cargo.toml` builds at opt-level 1 in `dev`, are named too.
-_CLIENT_CLIPPY_OPT0: list[str] = [
+_CLIPPY_OPT0: list[str] = [
     *str(
         '"*" app_client vellum_inspect ctt ctt-astcenc ctt-bc7f ctt-etcpak '
         "fast_image_resize fearless_simd half miniz_oxide"
@@ -125,24 +122,25 @@ _CLIENT_CLIPPY_OPT0: list[str] = [
         if name not in ("vellum_card_build", "vellum_card_store")
     ),
 ]
-_CLIENT_CLIPPY_CONFIG: list[str] = [
-    f'{CLIPPY_FLAGS}=["--cap-lints=warn"]',
+_CLIPPY_CONFIG: list[str] = [
+    f'{CLIPPY_FLAGS}=["--cap-lints=warn", "--cfg=lint_only"]',
     "profile.dev.debug=0",
-    *(f"profile.dev.package.{p}.opt-level=0" for p in _CLIENT_CLIPPY_OPT0),
+    *(f"profile.dev.package.{p}.opt-level=0" for p in _CLIPPY_OPT0),
     *(
         f"profile.dev.package.{p}.opt-level=1"
         for p in ("vellum_card_build", "vellum_card_store", "serde_json")
     ),
 ]
-_CLIENT_CLIPPY_SUFFIX: list[str] = [
+_CLIPPY_SUFFIX: list[str] = [
     "--all-targets",
     *paths.own_target_args(Path(CLIPPY_TARGET)),
-    *[arg for setting in _CLIENT_CLIPPY_CONFIG for arg in ("--config", setting)],
+    *[arg for setting in _CLIPPY_CONFIG for arg in ("--config", setting)],
 ]
+CLIPPY: list[str] = [*_CLIPPY_PREFIX, *SCOPE, *_CLIPPY_SUFFIX]
 CLIENT_CLIPPY: list[str] = [
     *_CLIPPY_PREFIX,
     *workspace.client_scope(),
-    *_CLIENT_CLIPPY_SUFFIX,
+    *_CLIPPY_SUFFIX,
 ]
 
 
@@ -150,8 +148,18 @@ def clippy_command(scope: Sequence[str] = (), *, client: bool = False) -> list[s
     """`cargo clippy` for `scope` (Cargo's `-p` or `--workspace --exclude` arguments),
     or the whole side when `scope` is empty."""
     selected = list(scope) if scope else (workspace.client_scope() if client else SCOPE)
-    suffix = _CLIENT_CLIPPY_SUFFIX if client else _CLIPPY_SUFFIX
-    return [*_CLIPPY_PREFIX, *selected, *suffix]
+    return [*_CLIPPY_PREFIX, *selected, *_CLIPPY_SUFFIX]
+
+
+def clippy_env(*, client: bool = False) -> dict[str, str] | None:
+    """The environment of a Clippy command. The client's runs in `engine/`, where Cargo does not
+    read `client/.cargo/config.toml`, so it is given that file's fixed `VELLUM_COMMIT` here.
+    Without it, `vellum_client`'s build script would stamp each new commit and rebuild.
+    """
+    if not client:
+        return None
+    config = tomllib.loads((paths.REPO / "client/.cargo/config.toml").read_text())
+    return {**config["env"], **os.environ}
 
 
 # Where the `engine-bins` product leaves `vellum_scenario`, relative to `rust/`: it builds in
@@ -342,7 +350,8 @@ def clippy_run(
         command = clippy_command(scope, client=client)
     run = subprocess.run(
         [*command, "--message-format=json"],
-        cwd=workspace,
+        cwd=paths.ENGINE,
+        env=clippy_env(client=client),
         stdout=subprocess.PIPE,
         text=True,
         errors="replace",

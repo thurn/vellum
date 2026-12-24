@@ -13,24 +13,28 @@ workspace = true
 # stay in this package so Cargo builds the binaries they launch.
 [lib]
 test = false
+bench = false
 
 # `just client list`, `info`, `tree`, `diff`, `check` and `test`.
 [[bin]]
 name = "client"
 path = "src/main.rs"
 test = false
+bench = false
 
 # Allocation gate binary, run by `just client gate` (`tools/src/vellum_tools/client/gate.py`).
 [[bin]]
 name = "gate"
 path = "src/bin/gate.rs"
 test = false
+bench = false
 
 # One gated board's playback, which `just client gate --counts` runs under Callgrind.
 [[bin]]
 name = "client-frame-counts"
 path = "src/bin/frame_counts.rs"
 test = false
+bench = false
 
 [dependencies]
 # The id of a shortcut's label, which the feature map prints in English.

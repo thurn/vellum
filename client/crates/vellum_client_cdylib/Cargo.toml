@@ -19,6 +19,7 @@ publish = false
 path = "lib.rs"
 crate-type = ["cdylib"]
 test = false
+bench = false
 doctest = false
 
 [lints]

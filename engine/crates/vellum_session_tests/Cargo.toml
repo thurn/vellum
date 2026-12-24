@@ -12,6 +12,7 @@ workspace = true
 
 [lib]
 test = false
+bench = false
 doctest = false
 
 # Compile the private unit tests from the same crate root as Cargo's default library

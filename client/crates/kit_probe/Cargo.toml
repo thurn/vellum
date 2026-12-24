@@ -11,6 +11,7 @@ workspace = true
 # All tests live in `tests/all/`; skip compiling an empty `lib` test harness.
 [lib]
 test = false
+bench = false
 
 [dependencies]
 glam.workspace = true

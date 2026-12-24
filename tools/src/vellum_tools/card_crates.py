@@ -42,6 +42,7 @@ path = "lib.rs"
 # A card file has no tests or doctests: its scenarios run in vellum_cards'
 # tests. An empty test binary per crate still cost a link and a launch.
 test = false
+bench = false
 doctest = false
 
 [lints]
