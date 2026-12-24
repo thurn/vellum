@@ -81,6 +81,7 @@ pub(super) fn view(
                         face: face.map(|face| Shown::Face(face, FaceSize::Full)),
                         enabled: open.is_some(),
                         badge: cost.as_deref().or(room),
+                        bare_badge: option.pawprints.is_some(),
                         name: option.name.as_deref().filter(|_| cost.is_some()),
                         // Arena lights only legal modes (krskVfn2v5Q 16:53.0).
                         ring: if (selection.range || option.additional_cost.is_some())

@@ -410,6 +410,7 @@ fn draw_way(
             face,
             enabled: way.enabled,
             badge: None,
+            bare_badge: false,
             name: None,
             ring: None,
             mark: None,
