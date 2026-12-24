@@ -4,12 +4,14 @@
 //!
 //! Implements: CR 702.27a, CR 702.88a, CR 702.127a
 
+use vellum_card::Objects;
 use vellum_card::definition::Shape;
 use vellum_kernel::reference::Spell;
 
-use crate::card::{AbilityIx, CastingOption, Castings, FaceIx};
+use crate::card::{AbilityIx, CastingOption, Castings, FaceIx, Flow};
 use crate::fixed::Full;
-use crate::layout::Layout;
+use crate::interpret::Run;
+use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Reason, Sink};
 use crate::state::{
     AbilityRef, Continuous, Duration, MoveReplacement, StackEntry, State, TriggeredAbility, Zone,
@@ -104,7 +106,8 @@ pub(crate) fn finish_inset<L: Layout>(
 /// rebound ability of the spell's face ([`vellum_card::Ability::rebound`]), so a second does
 /// nothing more (see CR 702.88c). It carries the card the spell became in exile, which it
 /// casts only if that card is still there (see CR 400.7). It is created only if the card was
-/// exiled: another replacement effect may have put it elsewhere.
+/// exiled: another replacement effect may have put it elsewhere. A spell with no rebound of its
+/// own may have been given it ([`gain_rebound`]).
 ///
 /// [CR 702.27a]: https://yawgatog.com/resources/magic-rules/#R70227a
 /// [CR 702.88a]: https://yawgatog.com/resources/magic-rules/#R70288a
@@ -127,11 +130,20 @@ fn resolved_elsewhere<L: Layout>(
     }) {
         return leave_stack(s, t, sink, entry, Zone::Hand, Reason::Resolve);
     }
-    let rebound = face
+    let printed = face
         .abilities
         .iter()
         .position(vellum_card::Ability::is_rebound);
-    let Some(index) = rebound.filter(|_| s.cast_from(spell.slot) == Some(Zone::Hand)) else {
+    let rebound = if let Some(index) = printed {
+        Some(TriggeredAbility::own(AbilityIx::new(
+            u8::try_from(index).expect("a face has fewer than 256 abilities"),
+        )))
+    } else {
+        s.move_replacements(spell)
+            .any(|r| r == MoveReplacement::Rebound)
+            .then_some(TriggeredAbility::given_rebound())
+    };
+    let Some(ability) = rebound.filter(|_| s.cast_from(spell.slot) == Some(Zone::Hand)) else {
         return leave_stack(s, t, sink, entry, Zone::Graveyard, Reason::Resolve);
     };
     leave_stack(s, t, sink, entry, Zone::Exile, Reason::Resolve)?;
@@ -143,9 +155,7 @@ fn resolved_elsewhere<L: Layout>(
         source: Some(card),
         card: entry.card(),
         face: entry.face(),
-        ability: TriggeredAbility::own(AbilityIx::new(
-            u8::try_from(index).expect("a face has fewer than 256 abilities"),
-        )),
+        ability,
         controller: entry.controller().into(),
     };
     s.delay_trigger(
@@ -155,6 +165,33 @@ fn resolved_elsewhere<L: Layout>(
         crate::bitboard::Bitboard::single(spell.slot),
         None,
     )
+}
+
+/// [`StackEffect::GainsRebound`](vellum_card::StackEffect::GainsRebound): gives rebound to each of
+/// `spells` still on the stack, which [`resolved_elsewhere`] reads as the spell resolves. A spell
+/// given it twice has one entry of it that matters (see [CR 702.88c]): "Multiple instances of
+/// rebound
+/// on the same spell are redundant."
+///
+/// [CR 702.88c]: https://yawgatog.com/resources/magic-rules/#R70288c
+#[cold]
+#[inline(never)]
+pub(crate) fn gain_rebound<L: Layout>(run: &mut Run<'_, '_, L>, spells: Objects) -> Flow {
+    run.carry_out_or_nothing(None)?;
+    let spells = run.scene().objects(spells);
+    let source = run.resolution().entry.card();
+    for &slot in run.in_game_order(spells)?.iter() {
+        if run.state().spell_stack_position(slot).is_none() {
+            continue;
+        }
+        let spell = run.state().object_ref(slot);
+        let rebound = Continuous::Move(spell, MoveReplacement::Rebound);
+        run.game()
+            .state
+            .start_effect(source, rebound, Duration::Indefinite)?;
+        run.count_as_done();
+    }
+    Ok(())
 }
 
 /// Whether `costs`, the casting options a spell of `face` was cast with, include one that

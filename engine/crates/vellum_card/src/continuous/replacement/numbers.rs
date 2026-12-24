@@ -55,6 +55,22 @@ impl Replacement {
         }
     }
 
+    /// "If [players] would lose life, they lose [N times] that much life instead." (Bloodletter
+    /// of Aclazotz). It applies to each loss. Damage causes one ([CR 120.3a]): "Damage dealt to
+    /// a player by a source without infect causes that player to lose that much life." The
+    /// damage itself keeps its number. So does a payment of life ([CR 119.4]): "If a player pays
+    /// life, the payment is subtracted from their life total; in other words, the player loses
+    /// that much life."
+    ///
+    /// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+    /// [CR 120.3a]: https://yawgatog.com/resources/magic-rules/#R1203a
+    pub const fn multiplies_life_lost(players: Players, n: u8) -> Replacement {
+        Replacement {
+            replaces: Replaced::LoseLife(players),
+            rewrite: Rewrite::Multiply(n),
+        }
+    }
+
     /// "If one or more tokens would be created under [players'] control, those tokens plus a
     /// [token] are created instead." (Quina, Qu Gourmet). The added token is created with the others: tapped
     /// or attacking as they are. It has none of the abilities the effect gives them.

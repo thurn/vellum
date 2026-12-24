@@ -57,6 +57,10 @@ pub(super) fn fewest_has(
         return Some(format!("{who} controls no {kinds}s"));
     }
     if let Amount::Count(objects) = inner {
+        // "A player has one or fewer cards in hand": the hand is no place a card names whole.
+        if whole_zone(*objects)? == (Players::You, Zone::Hand) {
+            return Some(format!("{who} has {many} cards in hand"));
+        }
         // Each player's own zone, read in their place: "a library".
         let (Players::You, zone @ (Zone::Library | Zone::Graveyard)) = whole_zone(*objects)? else {
             return None;

@@ -19,4 +19,11 @@ pub enum MoveReplacement {
     /// Erebos say of the permanent they return: "If it would leave the battlefield, exile it
     /// instead of putting it anywhere else."
     ExileInsteadOfLeaving,
+    /// Rebound that an effect gave a spell (`vellum_card`'s `StackEffect::GainsRebound`). It
+    /// replaces only where the spell goes as it resolves (see [CR 702.88a]): "instead of putting
+    /// it into your graveyard as it resolves, exile it". The rules read it there, so any other
+    /// move of the spell leaves it out.
+    ///
+    /// [CR 702.88a]: https://yawgatog.com/resources/magic-rules/#R70288a
+    Rebound,
 }

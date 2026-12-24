@@ -21,11 +21,13 @@ pub(super) fn turned(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)
     }
 }
 
-/// Returns other cards, or the same ones under their owners' control or the control of another
+/// Returns other cards, or the same ones tapped or untapped, under their owners' control or the
+/// control of another
 /// player, or with other counters or none.
 pub(super) fn return_transformed(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     let Effect::ReturnTransformed {
         cards,
+        tapped,
         under,
         counters: placed,
     } = *effect
@@ -34,9 +36,17 @@ pub(super) fn return_transformed(effect: &Effect, add: &mut impl FnMut(Kind, Str
     };
     let build = |cards, under, counters| Effect::ReturnTransformed {
         cards,
+        tapped,
         under,
         counters,
     };
+    let other = Effect::ReturnTransformed {
+        cards,
+        tapped: !tapped,
+        under,
+        counters: placed,
+    };
+    add(Kind::PutTapped, format!("tapped {}", !tapped), other);
     objects_of(cards, |cards| build(cards, under, placed), add);
     if let Some(controller) = under {
         add(

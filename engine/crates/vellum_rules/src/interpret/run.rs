@@ -618,8 +618,8 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.unpaid = unpaid;
     }
 
-    /// Keeps the players an instruction to sacrifice found nothing for, for the rest of the
-    /// effect ([`Players::Unable`]).
+    /// Keeps the players an instruction to sacrifice or to discard found nothing for, for the
+    /// rest of the effect ([`Players::Unable`]).
     pub(crate) fn keep_unable(&mut self, unable: PlayerSet) {
         self.registers.unable = unable;
     }

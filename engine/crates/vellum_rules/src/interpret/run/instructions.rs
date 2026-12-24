@@ -134,6 +134,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 crate::stack::retarget::instruction(self, of, how)?;
                 self.registers.outcome
             }
+            Effect::OnStack(vellum_card::StackEffect::GainsRebound(spells)) => {
+                crate::casting::gain_rebound(self, spells)?;
+                self.registers.outcome
+            }
             Effect::ForEachPlayer {
                 players,
                 starting_with_you,
@@ -271,9 +275,10 @@ impl<L: Layout> Run<'_, '_, L> {
             }
             Effect::ReturnTransformed {
                 cards,
+                tapped,
                 under,
                 counters,
-            } => transform::return_instruction(self, cards, under, counters)?,
+            } => transform::return_instruction(self, cards, tapped, under, counters)?,
             Effect::PutIntoLibrary { objects, position } => {
                 library::put_instruction(self, objects, position)?
             }

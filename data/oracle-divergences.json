@@ -1356,5 +1356,19 @@
     "scenario": "Two opponents choose for Osseous Sticktwister before either sacrifices",
     "cr": "CR 101.4 (https://yawgatog.com/resources/magic-rules/#R1014): \"If multiple players would make choices and/or take actions at the same time, the active player (the player whose turn it is) makes any choices required, then the next player in turn order (usually the player seated to the active player's left) makes any choices required, followed by the remaining nonactive players in turn order. Then the actions happen simultaneously. This rule is often referred to as the 'Active Player, Nonactive Player (APNAP) order' rule.\"",
     "reason": "Forge carries out the first opponent's sacrifice before it asks the second opponent. Every opponent chooses first, and then all of them act at the same time."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ojer Pakpatiq, Deepest Epoch",
+    "scenario": "a God returns as a tapped temple with three time counters",
+    "cr": "CR 122.6 (https://yawgatog.com/resources/magic-rules/#R1226): \"Some spells and abilities refer to counters being put on an object. This refers to putting counters on that object while it’s on the battlefield and also to an object that’s given counters as it enters the battlefield.\"",
+    "reason": "The card says that it returns with three time counters on it. XMage keeps those counters for the God's half of the card and looks for them by the permanent's own ID, so the temple enters with none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ojer Pakpatiq, Deepest Epoch",
+    "scenario": "generated 16: destroy a creature on the battlefield",
+    "cr": "CR 122.6 (https://yawgatog.com/resources/magic-rules/#R1226): \"Some spells and abilities refer to counters being put on an object. This refers to putting counters on that object while it’s on the battlefield and also to an object that’s given counters as it enters the battlefield.\"",
+    "reason": "The card says that it returns with three time counters on it. XMage keeps those counters for the God's half of the card and looks for them by the permanent's own ID, so the temple enters with none."
   }
 ]

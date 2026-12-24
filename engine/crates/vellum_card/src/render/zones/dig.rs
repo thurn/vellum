@@ -7,6 +7,7 @@ use super::super::moves::dig_rest_place;
 use super::super::words::number;
 use super::put::{dig_rest, other_place};
 use crate::effect::{Amount, Choose, LibraryRest, Players, PutTo, Taken};
+use crate::filter::Filter;
 
 /// "Up to " before the number of cards a dig puts on top, when that number is a most.
 const fn up_to(optional: bool) -> &'static str {
@@ -44,6 +45,7 @@ impl Ctx {
                 | Taken::ExiledOneOfEachType
                 | Taken::MayTakeRevealed(_)
                 | Taken::ChooseRevealed(_)
+                | Taken::OneOfEach(..)
         );
         let looks = if reveals {
             self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look))
@@ -134,6 +136,20 @@ impl Ctx {
                     return vec![looks, takes, others.to_owned()];
                 }
                 takes
+            }
+            Taken::OneOfEach(filter, to) => {
+                self.may = true;
+                self.clause(player, ("put", "puts"), |c| {
+                    let card = Kind::Card(None);
+                    let kinds: Vec<String> = if let Filter::AnyOf(kinds) = *filter {
+                        let kinds = kinds.iter();
+                        kinds.map(|&k| c.noun(k, card).indefinite(card)).collect()
+                    } else {
+                        vec![c.noun(*filter, card).indefinite(card)]
+                    };
+                    let place = c.put_to(player, to);
+                    format!("{} from among them {place}", kinds.join(" and/or "))
+                })
             }
             Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),
             Taken::FaceDownPile { .. } => unreachable!("worded by `dig_piles`"),

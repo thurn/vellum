@@ -380,6 +380,8 @@ pub(super) enum Dealt {
     /// "That much damage plus N."
     Plus(u8),
     PlusAmount(Amount),
+    /// "Damage equal to" the amount, of damage that would be less.
+    AtLeast(Amount),
     /// "Double (triple, N times) that damage."
     Times(u8),
 }
@@ -409,7 +411,19 @@ impl Ctx {
         } else {
             ""
         };
+        // "If a red source you control would deal an amount of noncombat damage less than Ojer
+        // Axonil's power to an opponent, that source deals damage equal to Ojer Axonil's power
+        // instead."
+        if let Dealt::AtLeast(amount) = dealt {
+            let least = self.amount(amount);
+            return format!(
+                "if {source} would deal an amount of {damage} less than {least} to {to}, that \
+                 source deals damage equal to {least} instead"
+            );
+        }
         let dealt = match dealt {
+            // Said above.
+            Dealt::AtLeast(_) => String::new(),
             Dealt::PlusAmount(amount) => format!(
                 "that much damage plus an amount of damage equal to {}",
                 self.amount(amount)

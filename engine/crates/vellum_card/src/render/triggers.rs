@@ -331,6 +331,11 @@ impl Ctx {
                             let kind = Kind::Card(None);
                             format!("another {}", self.noun(filter, kind).singular(kind))
                         }
+                        // "Whenever an opponent discards a land card".
+                        Subject::A(filter) if filter != crate::filter::Filter::Any => {
+                            let kind = Kind::Card(None);
+                            self.noun(filter, kind).indefinite(kind)
+                        }
                         Subject::This
                         | Subject::AttachedTo
                         | Subject::Carried(_)

@@ -394,6 +394,11 @@ fn turn_trackers() {
         Count::SpellsCastFromHand,
         Count::FaceDownPlays,
         Count::DiedKinds,
+        Count::NoncombatDamageWhite,
+        Count::NoncombatDamageBlue,
+        Count::NoncombatDamageBlack,
+        Count::NoncombatDamageRed,
+        Count::NoncombatDamageGreen,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

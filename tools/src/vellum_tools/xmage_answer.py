@@ -68,6 +68,7 @@ from .xmage_take import (
     automatic_take,
     choice_command,
     conditionally_takes,
+    discards_as_targets,
     look_take,
     keep_by_power,
     take,
@@ -633,13 +634,11 @@ def queue_answer(
         purpose = action.get("purpose", p.purpose)
         text = exporter.faces.oracle.get(resolving, "").lower()
         # XMage's simultaneous discard effect uses TargetDiscard for each player.
-        owner = exporter.cards.card_of(resolving)
-        discard_together = (
+        if (
             purpose == "discard"
             and ("each opponent discards" in text or "each player discards" in text)
-            and xmage_classes.uses(owner, "DiscardEachPlayerEffect")
-        )
-        if discard_together:
+            and discards_as_targets(exporter.cards.card_of(resolving))
+        ):
             command = "addTarget"
         elif purpose == "discard" and p.discards_hand is not None:
             return  # XMage discards a whole hand without asking.

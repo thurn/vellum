@@ -67,6 +67,7 @@ pub const fn reveal_until_then(player: Players, filter: Filter, then: &'static R
 pub const fn return_transformed(cards: Objects) -> Effect {
     Effect::ReturnTransformed {
         cards,
+        tapped: false,
         under: None,
         counters: None,
     }
@@ -79,6 +80,38 @@ pub const fn return_transformed(cards: Objects) -> Effect {
 pub const fn return_transformed_with(cards: Objects, kind: CounterKind, count: u8) -> Effect {
     Effect::ReturnTransformed {
         cards,
+        tapped: false,
+        under: None,
+        counters: Some((kind, count)),
+    }
+}
+
+/// [`Effect::ReturnTransformed`]: "return [cards] to the battlefield tapped and transformed under
+/// their owners' control", as the Gods of Ixalan say of themselves when they die. A card that
+/// isn't double-faced stays where it is ([CR 712.11a]): "If a player is instructed to put a card
+/// that isn't a double-faced card onto the battlefield transformed or converted, that card stays
+/// in its current zone."
+///
+/// [CR 712.11a]: https://yawgatog.com/resources/magic-rules/#R71211a
+pub const fn return_transformed_tapped(cards: Objects) -> Effect {
+    Effect::ReturnTransformed {
+        cards,
+        tapped: true,
+        under: None,
+        counters: None,
+    }
+}
+
+/// [`Effect::ReturnTransformed`]: [`return_transformed_tapped`] "with [count] [kind] counters on"
+/// each, placed as it enters (see CR 614.12).
+pub const fn return_transformed_tapped_with(
+    cards: Objects,
+    kind: CounterKind,
+    count: u8,
+) -> Effect {
+    Effect::ReturnTransformed {
+        cards,
+        tapped: true,
         under: None,
         counters: Some((kind, count)),
     }
@@ -89,6 +122,7 @@ pub const fn return_transformed_with(cards: Objects, kind: CounterKind, count: u
 pub const fn return_transformed_under(cards: Objects, controller: Players) -> Effect {
     Effect::ReturnTransformed {
         cards,
+        tapped: false,
         under: Some(controller),
         counters: None,
     }

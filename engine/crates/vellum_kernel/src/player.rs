@@ -320,12 +320,12 @@ impl<L: Layout> State<L> {
         player: Seat,
         amount: L::Count,
         combat: bool,
-        loses_life: bool,
+        life_lost: L::Count,
     ) -> Result<Event<L>, Full> {
-        if loses_life {
+        if !life_lost.is_zero() {
             let life = &mut self.player_mut(player).life;
             *life = life
-                .checked_sub(amount.to_layout().ok_or(Full::here())?)
+                .checked_sub(life_lost.to_layout().ok_or(Full::here())?)
                 .ok_or(Full::here())?;
             self.life_changed();
         }

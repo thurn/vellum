@@ -287,6 +287,22 @@ kinds! {
         /// `vellum_card`'s `Condition::CreatureDiedThisTurn` asks about
         /// ([`crate::trackers::Tallies::death_filters`]).
         DiedKinds = "kinds of creature that died this turn, one bit each" => None,
+        /// The noncombat damage that white sources the player controlled dealt this turn, each
+        /// source judged as it deals the damage (see [CR 120.1]): "An object that deals damage is
+        /// the source of that damage." This count and the four after it are one for each color,
+        /// and a source of several colors adds to each of them. Temple of Power's "red sources
+        /// you controlled dealt 4 or more noncombat damage this turn" reads them.
+        ///
+        /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+        NoncombatDamageWhite = "noncombat damage their white sources dealt this turn" => None,
+        /// The same of blue sources.
+        NoncombatDamageBlue = "noncombat damage their blue sources dealt this turn" => None,
+        /// The same of black sources.
+        NoncombatDamageBlack = "noncombat damage their black sources dealt this turn" => None,
+        /// The same of red sources.
+        NoncombatDamageRed = "noncombat damage their red sources dealt this turn" => None,
+        /// The same of green sources.
+        NoncombatDamageGreen = "noncombat damage their green sources dealt this turn" => None,
     }
 }
 

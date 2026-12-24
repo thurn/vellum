@@ -84,7 +84,7 @@ pub(crate) use spent::{
     carry_mana_spent, pays as spent_pays, reads_color_spent, reads_colors_spent,
     remember_mana_spent,
 };
-pub(crate) use stack::{finish_inset, finish_resolving, leave_stack, unstack};
+pub(crate) use stack::{finish_inset, finish_resolving, gain_rebound, leave_stack, unstack};
 pub use start::permission_met;
 pub(crate) use start::search_cast_options;
 pub(crate) use steps::{

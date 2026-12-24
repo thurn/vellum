@@ -668,6 +668,11 @@ vellum_card::bit_kinds! {
         /// the Trackers store keeps both for each player as combat damage is dealt
         /// ([`crate::trackers::Count::CombatDamageTaken`]).
         CombatDamageDealt = 160,
+        /// A card asks how much noncombat damage a player's sources of a color dealt this turn
+        /// (`vellum_card`'s `Tally::NoncombatDamage`), so the Trackers store adds it for each
+        /// color of the source as noncombat damage is dealt
+        /// ([`crate::trackers::Count::noncombat_damage`]).
+        NoncombatDamageByColor = 190,
         /// A card asks whether a permanent has dealt damage
         /// ([`vellum_card::Filter::HasDealtDamage`]), so a permanent's source of damage is marked
         /// ([`crate::memos::ObjectMarks::DEALT_DAMAGE`]).

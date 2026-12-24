@@ -552,6 +552,16 @@ pub enum Taken {
     ///
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     ExiledOneOfEachType,
+    /// "Reveal the top N cards of your library. You may put a creature card and/or a land card
+    /// from among them [somewhere]": the filter is a [`Filter::AnyOf`] of the kinds named, and
+    /// the player may take one card for each, in their order. The cards taken are moved together,
+    /// so permanents enter at the same time ([CR 608.2c]): "The controller of the spell or ability
+    /// follows its instructions in the order written." A card of two of the kinds counts for the
+    /// one it is taken for. A card taken that could not enter the battlefield goes with the rest,
+    /// as after [`Taken::ChooseRevealed`]. Ojer Kaslem, Deepest Growth.
+    ///
+    /// [CR 608.2c]: https://yawgatog.com/resources/magic-rules/#R6082c
+    OneOfEach(&'static Filter, PutTo),
     /// "Exile [n] of them face down", or all of them if there are fewer (CR 609.3), as hideaway
     /// says of one
     /// ([CR 702.75a](https://yawgatog.com/resources/magic-rules/#R70275a)): "look at the top N

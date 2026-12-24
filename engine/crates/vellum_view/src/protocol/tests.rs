@@ -950,7 +950,7 @@ fn large_damage_and_life_gain_events_are_preserved() {
 
     let source_ref = state.object_ref(source);
     let damage = state
-        .damage_player(source_ref, Seat::P1, 123_456, false, true)
+        .damage_player(source_ref, Seat::P1, 123_456, false, 123_456)
         .unwrap();
     let gain = state.gain_life(Seat::P0, 123_456).unwrap();
 
@@ -1039,7 +1039,7 @@ fn a_commander_cast_twice_that_dealt_damage_shows_its_tax_and_damage() {
     vellum_engine::rederive(&mut state, &table).unwrap();
     state.add_commander_damage(Seat::P2, leader, 5);
     let hit = state
-        .damage_player(state.object_ref(leader), Seat::P2, 5, true, true)
+        .damage_player(state.object_ref(leader), Seat::P2, 5, true, 5)
         .unwrap();
 
     let view = player_view(

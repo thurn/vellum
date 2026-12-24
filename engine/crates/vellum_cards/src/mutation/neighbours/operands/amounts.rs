@@ -1,7 +1,8 @@
 //! Neighbouring values of [`Amount`]s.
 
 use vellum_card::{
-    Amount, DividedTotal, Filter, Objects, Players, Quality, Span, Stat, Tally, Types, Zone,
+    Amount, DividedTotal, Filter, ManaColor, Objects, Players, Quality, Span, Stat, Tally, Types,
+    Zone,
 };
 
 use super::super::targets::{Scope, filters_in};
@@ -442,6 +443,11 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                 Tally::CardsLeftGraveyard => Some(Tally::Descended),
                 // A creature that was exiled, and one that died.
                 Tally::CreaturesExiled => Some(Tally::CreaturesDied),
+                // The damage of sources of another color.
+                Tally::NoncombatDamage(ManaColor::Red) => {
+                    Some(Tally::NoncombatDamage(ManaColor::White))
+                }
+                Tally::NoncombatDamage(_) => Some(Tally::NoncombatDamage(ManaColor::Red)),
                 _ => None,
             };
             if let Tally::EnteredMatching(filter) = tally {

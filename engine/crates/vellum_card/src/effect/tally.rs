@@ -3,6 +3,7 @@
 
 use super::Comparison;
 use crate::filter::Filter;
+use crate::mana::ManaColor;
 
 /// What a turn tally counts, for each player it is kept for: "the life you gained this turn"
 /// (Silversmote Ghoul), "no spells were cast last turn" (Afflicted Deserter), "you descended
@@ -72,6 +73,14 @@ pub enum Tally {
     /// dealt 6 or more combat damage this turn" (Sidequest: Play Blitzball) compares the most any
     /// player was dealt ([`crate::Amount::Most`]).
     CombatDamageTaken,
+    /// The noncombat damage that sources of this color the player controlled dealt this turn, to
+    /// players and permanents alike: "red sources you controlled dealt 4 or more noncombat damage
+    /// this turn" (Temple of Power). Each source is judged as it deals the damage, by last known
+    /// information if it has left ([CR 120.1]): "An object that deals damage is the source of that
+    /// damage." The color is never [`ManaColor::Colorless`], which is no color (see CR 105.1).
+    ///
+    /// [CR 120.1]: https://yawgatog.com/resources/magic-rules/#R1201
+    NoncombatDamage(ManaColor),
     /// The permanents the filter accepts that entered the battlefield under the player's control,
     /// tokens included, whether or not they are still there or the filter still accepts them:
     /// Cloudspire Coordinator's "the number of Mounts and/or Vehicles that entered the

@@ -239,6 +239,8 @@ fn move_hand_cards_in_order<L: Layout>(
 /// - [`Taken::ChooseThen`]: the first pick, and then the second among the cards left
 ///   ([`put::choose_twice`]).
 /// - [`Taken::MayTakeRevealed`]: reveal all the cards, then the same optional pick.
+/// - [`Taken::OneOfEach`]: reveal all the cards, then an optional pick for each kind named, and
+///   the cards picked move together ([`put::choose_each`]).
 /// - [`Taken::OneOfEachType`]: reveal all the cards, then offer picks that can each count for
 ///   a different card type, with an end available from the first pick.
 /// - [`Taken::ExiledOneOfEachType`]: the same, but the cards picked are exiled and linked to
@@ -299,6 +301,10 @@ pub fn dig<L: Layout>(
         Taken::ChooseThen(&first, &then) => {
             taken = put::choose_twice(run, player, looked, rest_place, (first, then))?;
         }
+        Taken::OneOfEach(kinds, to) => {
+            revealed::reveal_dig(run.resolving().0, player, looked)?;
+            taken = put::choose_each(run, player, looked, *kinds, to)?;
+        }
         Taken::MayTakeRevealed(filter) => {
             taken = revealed::take_one(run, player, looked, cards(looked), filter)?;
         }
@@ -324,7 +330,7 @@ pub fn dig<L: Layout>(
     let mut left = looked & game.state.in_zone(Zone::Library);
     // "All cards revealed this way that weren't put onto the battlefield" has a card picked
     // that couldn't enter; every other look leaves what was picked out of "the rest".
-    if !matches!(take, Taken::ChooseRevealed(_)) {
+    if !matches!(take, Taken::ChooseRevealed(_) | Taken::OneOfEach(..)) {
         left &= !taken;
     }
     if top_count > 0 && !left.is_empty() {

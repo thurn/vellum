@@ -91,6 +91,16 @@ def look_take(
         flush_look_take(exporter, stopped=True)
 
 
+def discards_as_targets(card: str) -> bool:
+    """Whether XMage's class for `card` has several players discard at once from the target queue:
+    with its `DiscardEachPlayerEffect`, or with an effect of its own that asks each player for a
+    `TargetDiscard` with `chooseTarget`, as Aclazotz, Deepest Betrayal's does."""
+    return xmage_classes.uses(card, "DiscardEachPlayerEffect") or (
+        xmage_classes.uses(card, "new TargetDiscard(")
+        and xmage_classes.uses(card, ".chooseTarget(")
+    )
+
+
 CHOOSE_AS_TARGETS = ("Bolster", "Populate")
 
 

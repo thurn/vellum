@@ -1,0 +1,75 @@
+//! The static abilities of permanents that change where an object goes.
+//!
+//! Implements: none. Finds the replacements that its parent module applies to a move.
+
+use super::{Destination, may_replace, replacements};
+use crate::card::{Ability, AbilityKind, ObjectAbility, Replaced, Replacement, Rewrite};
+use crate::filter::Evaluate;
+use crate::layout::Layout;
+use crate::replacement::event::ReplacementKind;
+use crate::state::{State, Zone};
+use crate::table::GameTable;
+use vellum_card::Filter;
+
+/// The static abilities of permanents that replace the object in `slot` being put into `to`,
+/// each with the zone it goes to instead, in the order of the battlefield: "If a card or token
+/// would be put into a graveyard from anywhere, exile it instead." The filter is read for the
+/// permanent's controller. A permanent's replacement of its own move ("If this would be put
+/// into a graveyard from anywhere, reveal it and shuffle it into its owner's library
+/// instead", [`Replaced::ThisPutInto`]) applies to that permanent alone.
+pub(super) fn static_destinations<'a, L: Layout>(
+    s: &'a State<L>,
+    t: &'a GameTable,
+    slot: L::Slot,
+    from: Zone,
+    to: Zone,
+) -> impl Iterator<Item = (L::Slot, ObjectAbility, Destination<L::Slot>)> + 'a {
+    let put_into = move |p, a: &Ability, r: &Replacement| match *r {
+        Replacement {
+            replaces: Replaced::PutInto(objects, zone),
+            rewrite: Rewrite::ToZone(instead),
+        } if a.kind() == AbilityKind::Replacement && zone == to => Some((objects, instead.into())),
+        Replacement {
+            replaces: Replaced::PutInto(objects, zone),
+            rewrite: Rewrite::ToZoneWithCounter(instead, counter),
+        } if a.kind() == AbilityKind::Replacement && zone == to => Some((
+            objects,
+            Destination {
+                zone: instead,
+                counter: Some(counter),
+                shuffle: false,
+                then: None,
+            },
+        )),
+        Replacement {
+            replaces: Replaced::Dies(objects),
+            rewrite: Rewrite::ExileLinked,
+        } if from == Zone::Battlefield && to == Zone::Graveyard => {
+            Some((objects, Zone::Exile.into()))
+        }
+        Replacement {
+            replaces: Replaced::ThisPutInto(zone),
+            rewrite: Rewrite::RevealAndShuffleIntoLibrary,
+        } if p == slot && a.kind() == AbilityKind::Replacement && zone == to => {
+            Some((&Filter::Any, Destination::SHUFFLED_INTO_LIBRARY))
+        }
+        _ => None,
+    };
+    replacements(s, t, ReplacementKind::Move, put_into).filter_map(
+        move |(p, ability, a, (objects, instead))| {
+            if !objects.matches(s, t, slot, s.controller(p), &s.words_of(p)) {
+                return None;
+            }
+            crate::coverage::hit(a);
+            // Each such ability exiles it with its own permanent, so each is another result.
+            // So does "exile it instead" of a permanent with an ability about "cards exiled
+            // with" it (see CR 607.2b).
+            let rewrite = a.replacement().map(|r| r.rewrite);
+            let linked = rewrite == Some(Rewrite::ExileLinked)
+                || rewrite == Some(Rewrite::ToZone(Zone::Exile))
+                    && may_replace(s, t, p, ReplacementKind::ExileLink);
+            let then = linked.then_some((p, ability));
+            Some((p, ability, Destination { then, ..instead }))
+        },
+    )
+}
