@@ -27,6 +27,8 @@ pub(super) struct FakeExpress {
     /// The express commands each `run_in` was given.
     commands: Mutex<Vec<Vec<String>>>,
     fails: bool,
+    /// The end of the failed command's output, when the test says one.
+    output: Option<&'static str>,
     hooks: Mutex<VecDeque<Hook>>,
 }
 
@@ -42,9 +44,10 @@ impl ExpressLane for FakeExpress {
         self.ran.lock().unwrap().push(commit.clone());
         ExpressRun {
             ran: vec![("cargo test".to_owned(), 12.0)],
-            failure: self
-                .fails
-                .then(|| ("cargo test".to_owned(), "test x ... FAILED".to_owned())),
+            failure: self.fails.then(|| {
+                let output = self.output.unwrap_or("test x ... FAILED");
+                ("cargo test".to_owned(), output.to_owned())
+            }),
             cores: 3,
             carried: false,
             reused_after_s: None,
@@ -69,6 +72,7 @@ pub(super) fn express_world(lane: &Arc<FakeExpress>) -> World {
     let mut world = world_with_checks(vec![
         ("unit:a", vec!["a.txt"]),
         ("rel:smoke", vec!["ignite/lib.rs"]),
+        ("unit:suite::both", vec!["ignite/both.rs"]),
     ]);
     let config = &mut world.ctx.config;
     config.repository.release = Some("release".to_owned());
@@ -176,6 +180,68 @@ fn a_failing_express_command_lands_nothing_and_shows_its_output() {
     assert!(world.landings().is_empty());
     assert_eq!(world.hub.holder("staging"), None);
     assert!(released(&world).is_empty());
+}
+
+/// What cargo-nextest prints last when `suite both` failed.
+const BOTH_FAILED: &str = "     Summary [   9.1s] 7 tests run: 6 passed, 1 failed\n        \
+     FAIL [   0.093s] ( 5/17) suite both\nerror: test run failed";
+
+/// A world whose express run fails the test `suite both`, which reads `ignite/both.rs` and fails
+/// wherever that file says `broken`.
+fn world_failing_both() -> World {
+    let lane = Arc::new(FakeExpress {
+        fails: true,
+        output: Some(BOTH_FAILED),
+        ..FakeExpress::default()
+    });
+    let mut world = express_world(&lane);
+    let express = world.ctx.config.express.as_mut().unwrap();
+    express.families = vec!["unit".to_owned()];
+    world
+        .gate
+        .broken_by
+        .lock()
+        .unwrap()
+        .push(("unit:suite::both", "ignite/both.rs", "broken"));
+    world
+}
+
+#[test]
+fn an_express_test_that_fails_at_the_tip_too_is_said_to_and_its_regression_is_filed() {
+    let world = world_failing_both();
+    world.git.land_other(&[("ignite/both.rs", "broken")]);
+    world.hold("tree-01", "t.1", "local_a", &[("ignite/lib.rs", "new")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    let text = &reply.text;
+    assert!(
+        text.contains("tip      unit:suite::both fails on staging"),
+        "{text}"
+    );
+    assert!(text.contains("without this change too (tk.1)"), "{text}");
+    assert!(text.contains("ignite release --hold-until tk.1"), "{text}");
+    assert!(!text.contains("fix it in your tree"), "{text}");
+    assert_eq!(world.hub.hub.regressions().len(), 1);
+    assert!(world.git.pushes().is_empty());
+}
+
+#[test]
+fn an_express_test_that_passes_at_the_tip_is_the_changes_to_fix() {
+    let world = world_failing_both();
+    world.hold("tree-01", "t.1", "local_a", &[("ignite/lib.rs", "new")]);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    let text = &reply.text;
+    assert!(
+        text.contains("tip      unit:suite::both passes on staging"),
+        "{text}"
+    );
+    assert!(text.contains("next     fix it in your tree"), "{text}");
+    assert!(world.hub.hub.regressions().is_empty());
 }
 
 /// The release branch holds a commit pushed there by hand, which the landing rebased: the

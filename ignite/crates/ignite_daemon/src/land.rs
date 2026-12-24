@@ -65,6 +65,7 @@ pub(crate) mod by_verdict;
 mod comparison;
 pub mod env;
 pub mod express;
+mod express_tip;
 pub mod format;
 mod frozen;
 pub(crate) mod kept_tree;
@@ -508,13 +509,11 @@ impl Landing {
             if steps::stop_requested() {
                 return Err(stopped());
             }
-            if let Some(run) = expressed.as_ref().filter(|run| !run.passed()) {
-                return Err(format_onto(express::failed_express(
-                    express
-                        .as_ref()
-                        .map_or("", |(_, section)| section.dir.as_str()),
-                    run,
-                )));
+            if let (Some(run), Some((_, section))) = (&expressed, &express)
+                && !run.passed()
+            {
+                let refused = self.refused_express(ctx, &rebased, section, run, &options);
+                return Err(format_onto(refused));
             }
             self.observe_gate(&options, &gated, &excused);
             if expressed.is_none() {

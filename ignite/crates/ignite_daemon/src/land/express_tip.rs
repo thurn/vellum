@@ -1,0 +1,168 @@
+//! Whether the tests that refuse an express landing fail on the integration branch as well.
+//!
+//! The express commands stop at the first one that fails and say nothing about the tip. On
+//! December 23, 2026 a test that fails on every Mac reached the branch from a Linux container.
+//! The next express landing on a Mac was told to fix it in its tree. It did, and lost its landing
+//! half an hour later to a conflict with the fix another ticket had made meanwhile.
+//!
+//! So the tests that failed run once more at the tip, as a gate's failures do
+//! (`Landing::compare_once`): an open regression answers for a test without a run, and one that
+//! fails there and has none gets one. The landing is refused either way, because its commit
+//! becomes Ignite's release, but the refusal says whose failure it is and which ticket has it.
+
+use ignite_core::config::Express;
+use ignite_core::ids::CheckName;
+use ignite_core::protocol::Outcome;
+use ignite_core::protocol::client::Reply;
+
+use super::base::file_confirmed_failures;
+use super::express::{ExpressRun, failed_express};
+use super::verification::hold_next;
+use super::{Landing, Rebased, line, short};
+use crate::checks::{Excused, RunOptions};
+use crate::server::Context;
+use crate::steps;
+
+/// The most failed tests that are run at the tip. A change that breaks more broke them itself.
+const MOST_COMPARED: usize = 10;
+
+/// What the tip says of the tests that failed.
+struct AtTip {
+    /// The `tip` lines of the refusal.
+    lines: Vec<(String, String)>,
+    /// What to do next, when none of the failures is the change's.
+    next: Option<String>,
+}
+
+impl Landing {
+    /// The refusal of a landing whose express commands failed, with what its failed tests do at
+    /// the tip it was rebased onto.
+    pub(super) fn refused_express(
+        &self,
+        ctx: &Context,
+        rebased: &Rebased,
+        express: &Express,
+        run: &ExpressRun,
+        options: &RunOptions,
+    ) -> Reply {
+        let output = run.failure.as_ref().map_or("", |(_, output)| output);
+        let failed = failed_tests(express, output);
+        if failed.is_empty() || failed.len() > MOST_COMPARED {
+            return failed_express(&express.dir, run, Vec::new(), None);
+        }
+        let at_tip = self.failed_at_tip(ctx, rebased, &failed, options);
+        failed_express(&express.dir, run, at_tip.lines, at_tip.next)
+    }
+
+    fn failed_at_tip(
+        &self,
+        ctx: &Context,
+        rebased: &Rebased,
+        failed: &[CheckName],
+        options: &RunOptions,
+    ) -> AtTip {
+        let onto = &rebased.onto;
+        let staging = &ctx.config.repository.staging;
+        let ticket = options.ticket.as_ref();
+        steps::step(format!(
+            "running {} failed tests at the tip {}",
+            failed.len(),
+            short(onto)
+        ));
+        let holder = format!("{}:express-tip", ctx.machine);
+        let compared = self.compare_once(ctx, onto, ticket, failed, &|_| false, true, |left| {
+            self.checks_in_landing_tree(ctx, &holder, onto, left, options)
+        });
+        let compared = match compared {
+            Ok(compared) => compared,
+            Err(why) => {
+                let text = format!("not compared with {staging} {}: {why}", short(onto));
+                return AtTip {
+                    lines: vec![line("tip", text)],
+                    next: None,
+                };
+            }
+        };
+        let mut held: Excused = compared.known;
+        let broken: Vec<_> = compared
+            .verdicts
+            .iter()
+            .filter(|verdict| verdict.outcome == Outcome::Fail)
+            .collect();
+        if !broken.is_empty() && !steps::stop_requested() {
+            // One that cannot be filed, or that a newer tip may have fixed, is named without a
+            // ticket.
+            let _ = file_confirmed_failures(ctx, onto, &broken, std::iter::empty(), &mut held);
+        }
+        let mut lines = Vec::new();
+        let mut all_older = true;
+        for check in failed {
+            let verdict = compared.verdicts.iter().find(|v| v.check == *check);
+            let at = short(onto);
+            let text = match (held.get(check), verdict.map(|v| v.outcome)) {
+                (Some(own), _) if Some(own) == ticket => {
+                    all_older = false;
+                    format!("{check} fails on {staging} {at}: this ticket is the one to fix it")
+                }
+                (Some(ticket), _) => {
+                    format!("{check} fails on {staging} {at} without this change too ({ticket})")
+                }
+                (None, Some(Outcome::Fail)) => format!(
+                    "{check} fails on {staging} {at} without this change too; no ticket has it"
+                ),
+                (None, Some(Outcome::Pass | Outcome::Flaky)) => {
+                    all_older = false;
+                    format!("{check} passes on {staging} {at}: this change fails it")
+                }
+                (None, _) => {
+                    all_older = false;
+                    format!("{check} gave no verdict on {staging} {at}")
+                }
+            };
+            lines.push(line("tip", text));
+        }
+        AtTip {
+            lines,
+            next: all_older.then(|| next_for(staging, &held)),
+        }
+    }
+}
+
+/// What to do when every failed test fails at the tip too.
+fn next_for(staging: &str, held: &Excused) -> String {
+    match held.values().next() {
+        Some(ticket) => hold_next(ticket),
+        None => format!(
+            "not this change's failure: `ignite sync` and land again in case {staging} has its \
+             fix by then, and fix it in your tree only if it does not"
+        ),
+    }
+}
+
+/// The tests that cargo-nextest's status lines in `output` name as failed, as checks of the
+/// first of the `[express]` section's families, which holds the workspace's tests. A status line
+/// is `FAIL [   0.093s] ( 5/17) <binary> <test>`; a test ended by its time limit or by a signal
+/// has `TIMEOUT` or the signal's name for `FAIL`.
+fn failed_tests(express: &Express, output: &str) -> Vec<CheckName> {
+    let Some(family) = express.families.first() else {
+        return Vec::new();
+    };
+    let mut failed: Vec<CheckName> = output
+        .lines()
+        .filter_map(|text| {
+            let (status, rest) = text.trim().split_once(" [")?;
+            let ended = matches!(status, "FAIL" | "TIMEOUT" | "ABORT") || status.starts_with("SIG");
+            let (_, named) = rest.split_once(']').filter(|_| ended)?;
+            let named = named.trim_start();
+            let named = match named.strip_prefix('(') {
+                Some(counted) => counted.split_once(')')?.1,
+                None => named,
+            };
+            let (binary, test) = named.trim().split_once(' ')?;
+            CheckName::new(format!("{family}:{binary}::{test}")).ok()
+        })
+        .collect();
+    failed.sort();
+    failed.dedup();
+    failed
+}

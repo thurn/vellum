@@ -426,8 +426,14 @@ pub(super) fn is_build_input(file: &str, dir: &str) -> bool {
 }
 
 /// The reply to an express run that failed: exit code 2, the command and the end of its
-/// output, and how to run the same command in the ticket tree.
-pub(super) fn failed_express(dir: &str, run: &ExpressRun) -> Reply {
+/// output, and how to run the same command in the ticket tree. `at_tip` says what the failed tests do at the tip, and `next` what to do instead of fixing them
+/// (see [`super::express_tip`]).
+pub(super) fn failed_express(
+    dir: &str,
+    run: &ExpressRun,
+    at_tip: Vec<(String, String)>,
+    next: Option<String>,
+) -> Reply {
     let (command, output) = run.failure.clone().unwrap_or_default();
     let rerun = rerun_command(&command, &output);
     let mut lines = vec![line(
@@ -436,10 +442,11 @@ pub(super) fn failed_express(dir: &str, run: &ExpressRun) -> Reply {
     )];
     lines.extend(output.lines().map(|text| line("", text.to_owned())));
     lines.push(line("rerun", format!("cd {dir} && {rerun}, in your tree")));
-    lines.push(line(
-        "next",
-        "fix it in your tree; nothing landed and the tree stays rebased",
-    ));
+    lines.extend(at_tip);
+    let next = next.unwrap_or_else(|| {
+        "fix it in your tree; nothing landed and the tree stays rebased".to_owned()
+    });
+    lines.push(line("next", next));
     Reply {
         exit: Exit::CheckFailed,
         text: render(&lines),
