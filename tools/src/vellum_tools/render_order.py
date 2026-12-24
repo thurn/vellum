@@ -20,7 +20,7 @@ TIME_FIRST: re.Pattern[str] = re.compile(
 def trail_time(text: str, context: Context) -> str:
     """Writes when a delayed ability (CR 603.7) happens after what it does: Oracle says "at end
     of combat, destroy it" on some cards and "destroy it at end of combat" on others."""
-    return TIME_FIRST.sub(r"\2 \1", text)
+    return TIME_FIRST.sub(lambda m: f"{m[2]} {m[1].lower()}", text)
 
 
 def trail_instead(text: str, context: Context) -> str:
@@ -113,7 +113,7 @@ def trail_if(text: str, context: Context) -> str:
     triggered ability's "if" is left where it stands."""
     text = re.sub(
         r"^((?:• |[^\n\"]*?\{[^\n\"]*?: ))if ([^,.\"\n]+), (draw a card)\.",
-        r"\1\3 if \2.",
+        lambda m: f"{m[1]}{m[3].capitalize()} if {m[2]}.",
         text,
         flags=re.M | re.I,
     )
@@ -126,6 +126,21 @@ def trail_if(text: str, context: Context) -> str:
 
 
 ONLY_WHEN = r"(during your upkeep|during your turn|once each turn|as a sorcery)"
+
+
+# A cost change of the card itself, and the line of a face-down keyword.
+LEADING_LINE: re.Pattern[str] = re.compile(
+    r"~ costs \{[^}]+\} less to cast\b|(?:mega)?morph \{", flags=re.I
+)
+
+
+def lead_with_costs(text: str, context: Context) -> str:
+    """Puts the lines of a card's own cost change and of morph first: the order of a card's
+    paragraphs of abilities says nothing about what they do (CR 113.2c), and Oracle text puts
+    these before the others."""
+    return "\n".join(
+        sorted(text.split("\n"), key=lambda line: not LEADING_LINE.match(line))
+    )
 
 
 def order_activation_limits(text: str, context: Context) -> str:
@@ -269,7 +284,8 @@ def trail_duration(text: str, context: Context) -> str:
 # no quoted ability, whose own periods would end the sentence early.
 # It may follow an ability word, or open a quoted ability.
 LEADING_CONDITION: re.Pattern[str] = re.compile(
-    r"(^(?:[\w' ]+ ?[—-] ?)?|(?<=\"))as long as ([^.,\"\n]+), ([^.\"\n]+)\.", flags=re.M | re.I
+    r"(^(?:[\w' ]+ ?[—-] ?)?|(?<=\"))as long as ([^.,\"\n]+), ([^.\"\n]+)\.",
+    flags=re.M | re.I,
 )
 
 

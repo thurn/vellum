@@ -368,10 +368,10 @@ def test_compare_shows_each_differing_paragraph_as_a_word_diff() -> None:
     oracle = [Face("Elf", "Flying\nWhen this creature enters, you may play it.")]
     rendered = [Face("Elf", "Flying\nWhen this creature enters, you may cast it.")]
     diff = render_diff.compare("Elf", oracle, rendered)
-    assert diff.lines == ["Elf: when ~ enters , you may [-play-] {+cast+} it ."]
+    assert diff.lines == ["Elf: whenever ~ enters , you may [-play-] {+cast+} it ."]
     assert diff.causes == ["'play' -> 'cast'"]
     missing = render_diff.compare("Elf", oracle, [Face("Elf", "Flying")])
-    assert missing.lines == ["Elf: [-when ~ enters , you may play it .-]"]
+    assert missing.lines == ["Elf: [-whenever ~ enters , you may play it .-]"]
     assert render_diff.compare("Elf", oracle, []).causes == ["no rendered face"]
 
 

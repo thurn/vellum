@@ -2,7 +2,7 @@
 //! ability resolves, and after the trigger event when it is the intervening one.
 
 use crate::prelude::{
-    Ability, Amount, Comparison, Condition, Players, TurnStep, Trigger, draw, gain_life, if_else,
+    Ability, Amount, Comparison, Condition, Players, Trigger, TurnStep, draw, gain_life, if_else,
     if_then, you,
 };
 use crate::render::render_ability;
@@ -39,9 +39,8 @@ fn an_intervening_if_follows_the_trigger_event() {
 
 #[test]
 fn an_if_between_two_forms_of_one_instruction_stays_first() {
-    static MORE: Ability = Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).effect(
-        &if_else(AHEAD, &gain_life(you(), 3), &gain_life(you(), 1)),
-    );
+    static MORE: Ability = Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+        .effect(&if_else(AHEAD, &gain_life(you(), 3), &gain_life(you(), 1)));
     assert!(render_ability(&MORE).starts_with("At the beginning of your end step, if "));
 }
 
