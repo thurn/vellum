@@ -161,7 +161,7 @@ const STATIONS_WITH_TOUGHNESS: &[Scenario] = &[
         ]),
     // Two creatures can be tapped, so the player is asked which.
     Scenario::new("With Tapestry Warden the creature picked of two stations with its toughness")
-        .interaction(&[TURTLE])
+        .interaction(&[TURTLE, GUNSHIP])
         .permanents(P0, &[Permanent::new(WARDEN).tapped()])
         .battlefield(P0, &[GUNSHIP, TURTLE, BEARS])
         .actions(&[

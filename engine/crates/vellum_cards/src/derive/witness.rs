@@ -294,6 +294,14 @@ fn targets_a_creature_card(ability: &Ability) -> bool {
     })
 }
 
+/// Whether `ability` targets a token, which no card of a starting position is.
+fn targets_a_token(ability: &Ability) -> bool {
+    ability.targets().iter().any(|spec| {
+        spec.filter == Filter::Token
+            || matches!(spec.filter, Filter::All(parts) if parts.contains(&Filter::Token))
+    })
+}
+
 /// The starting positions put creatures on the opponent's battlefield. A static
 /// effect on creatures its source's controller controls needs one on that side too, as does
 /// an entering permanent that can copy one of its controller's creatures.
@@ -760,6 +768,9 @@ pub(super) fn witnesses(def: &'static CardDef) -> Vec<&'static Witness> {
     }
     if abilities.clone().any(targets_a_spirit_card_of_yours) {
         found.borrow_mut().push(&SPIRIT_CARD_IN_YOUR_GRAVEYARD);
+    }
+    if abilities.clone().any(targets_a_token) {
+        found.borrow_mut().push(&ONE_CREATURE_TOKEN);
     }
     for kind in counted_kinds(def) {
         found.borrow_mut().push(counter_on_creature(kind));

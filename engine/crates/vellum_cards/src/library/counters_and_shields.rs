@@ -114,6 +114,7 @@ pub const TWO_KINDS_ON_ARRIVAL: &[Scenario] = &[
             ME.counters(WALKER, CounterKind::Indestructible, 1),
         ]),
     Scenario::new("A creature returns with a hexproof counter and an indestructible counter")
+        .interaction(&[BOLT])
         .graveyard(P0, &[BEAR])
         .hand(P0, &[PERENNATION])
         .hand(P1, &[BOLT])
@@ -205,10 +206,12 @@ pub const PREVENTED_THIS_WAY: &[Scenario] = &[
 /// "For each color, put a +1/+1 counter on a Dragon you control of that color."
 pub const FOR_EACH_COLOR: &[Scenario] = &[
     Scenario::new("Counters on five Dragons, one of each color, win the game")
+        .interaction(&[WHITE, BLUE, BLACK, RED, GREEN])
         .at(2, P1, TurnStep::End)
         .battlefield(P0, &[CALL, WHITE, BLUE, BLACK, RED, GREEN])
         .actions(&[advance_to(3, TurnStep::Upkeep), stack(1), Resolve, wins(ME)]),
     Scenario::new("A Dragon of two colors can get two counters, and four Dragons don't win")
+        .interaction(&[GREEN_WHITE, BLUE, BLACK, RED])
         .at(2, P1, TurnStep::End)
         .battlefield(P0, &[CALL, GREEN_WHITE, BLUE, BLACK, RED, VANILLA])
         .actions(&[
@@ -222,6 +225,7 @@ pub const FOR_EACH_COLOR: &[Scenario] = &[
             ME.counters(VANILLA, CounterKind::PlusOne, 0),
         ]),
     Scenario::new("The controller chooses between two Dragons of a color")
+        .interaction(&[GREEN_WHITE, WHITE, RED])
         .at(2, P1, TurnStep::End)
         .battlefield(P0, &[CALL, GREEN_WHITE, WHITE])
         .battlefield(P1, &[RED])

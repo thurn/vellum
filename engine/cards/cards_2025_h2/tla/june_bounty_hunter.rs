@@ -42,6 +42,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("June stays blockable beside Secret Tunnel, whose rule has no condition")
+                .interaction(&[Card::SecretTunnel])
                 .battlefield(P0, &[Card::JuneBountyHunter, Card::SecretTunnel])
                 .battlefield(P1, &[Card::WallOfStone])
                 .actions(&[

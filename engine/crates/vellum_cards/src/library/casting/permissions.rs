@@ -233,7 +233,7 @@ pub const OFFERED_FREE: &[Scenario] = &[
             THEM.life(14),
         ]),
     Scenario::new("A spell Seifer Almasy casts from the graveyard is exiled when it is countered")
-        .interaction(&[DIVINATION, names::COUNTERSPELL])
+        .interaction(&[DIVINATION])
         .battlefield(P0, &[SEIFER])
         .graveyard(P0, &[DIVINATION])
         .library(P0, &[names::ISLAND, names::ISLAND, names::ISLAND])

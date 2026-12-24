@@ -93,6 +93,7 @@ const HARNESS: &[Scenario] = &[
             ME.controls(FLIER, 1),
         ]),
     Scenario::new("The Soul Stone is harnessed by exiling the creature that paid for it")
+        .interaction(&[names::LLANOWAR_ELVES])
         .battlefield(P0, &[names::SWAMP; 6])
         .permanents(
             P0,

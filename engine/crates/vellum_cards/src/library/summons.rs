@@ -331,7 +331,7 @@ pub const LORE: &[Scenario] = &[
 /// creature that arrives later (see CR 611.2c), and not the player.
 const PREVENTED: &[Scenario] = &[
     Scenario::new("Damage to a creature that arrived after the chapter resolved is prevented")
-        .interaction(&[names::SHOCK])
+        .interaction(&[names::SHOCK, ELVES])
         .battlefield(
             P0,
             &[
@@ -360,7 +360,7 @@ const PREVENTED: &[Scenario] = &[
             ME.life(18),
         ]),
     Scenario::new("Damage that can't be prevented is dealt to the protected creatures")
-        .interaction(&[names::SHOCK, PUNK])
+        .interaction(&[names::SHOCK, PUNK, ELVES])
         .battlefield(
             P0,
             &[

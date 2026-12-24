@@ -203,6 +203,14 @@ impl Ability {
             .effect(&GRAFT_MOVE)
     }
 
+    /// Whether this is [`Ability::graft_move`]. It moves a counter off its own permanent,
+    /// which a permanent that has left the battlefield can't give.
+    #[must_use]
+    pub fn is_graft_move(&self) -> bool {
+        self.data_effects()
+            .any(|effect| std::ptr::eq(effect, &GRAFT_MOVE))
+    }
+
     /// Sunburst ([`Rewrite::Sunburst`]): "This permanent enters with a +1/+1 counter on it
     /// for each color of mana spent to cast it" if it enters as a creature, and with that
     /// many charge counters otherwise. Pentad Prism and Arcbound Wanderer have it.
