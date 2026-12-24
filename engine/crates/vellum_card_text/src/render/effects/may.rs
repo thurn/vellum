@@ -139,7 +139,7 @@ impl Ctx {
             prefix(&mut clauses, &format!("{who} may {have}"));
             // "You may have it become a 0/0 Elemental creature".
             // Only the main verb: a quoted ability keeps its own.
-            if matches!(effect, Effect::Modify { .. })
+            if !have.is_empty()
                 && let Some(first) = clauses.first_mut()
             {
                 *first = bare_verbs(first);
@@ -192,6 +192,7 @@ fn bare_verbs(clause: &str) -> String {
         (" gains ", " gain "),
         (" has ", " have "),
         (" loses ", " lose "),
+        (" deals ", " deal "),
     ] {
         said = said.replacen(verb, bare, 1);
     }

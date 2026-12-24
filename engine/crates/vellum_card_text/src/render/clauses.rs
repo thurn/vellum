@@ -727,7 +727,8 @@ impl Ctx {
         self.those_named = None;
         let lead = self.per_lead(objects);
         // One for each player is said of one at a time: "into its owner's library".
-        let plural = lead.is_empty() && self.is_plural(objects);
+        let every_other = matches!(objects, Objects::Other(Objects::All { .. }));
+        let plural = lead.is_empty() && (every_other || self.is_plural(objects));
         let clause = self.clause(Players::You, verb, |c| {
             format!("{}{rest}", c.moved(objects))
         });

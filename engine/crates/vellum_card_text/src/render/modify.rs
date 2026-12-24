@@ -136,7 +136,8 @@ impl Ctx {
         let who = self.modified_objects(objects);
         // "Other creatures" are said together, where "each other creature" is one at a time.
         let plural = self.is_plural(objects)
-            || (matches!(objects, Objects::Other(_)) && who.starts_with("other "));
+            || (matches!(objects, Objects::Other(_))
+                && (who.starts_with("other ") || who.starts_with("all other ")));
         let becoming = becomes_one_thing(modifications);
         let animated = super::combined::artifact_creature_base(modifications);
         let mut clauses = Vec::new();
@@ -203,6 +204,7 @@ impl Ctx {
             // gets.
             let each = if let Objects::Target(n) = objects
                 && self.target_is_plural(n)
+                && !grants_only(modifications)
             {
                 " each"
             } else {
@@ -459,6 +461,13 @@ impl Ctx {
 
 /// Whether the effect sets the card types and something more that a card says in the same
 /// words, "becomes a green Elk creature with base power and toughness 3/3".
+/// Whether every part gives a keyword or an ability, which several targets "gain" with no
+/// "each": "X target creatures gain islandwalk".
+fn grants_only(modifications: &[Modification]) -> bool {
+    (modifications.iter())
+        .all(|m| matches!(m, Modification::AddKeywords(_) | Modification::Grant(_)))
+}
+
 fn becomes_one_thing(modifications: &[Modification]) -> bool {
     (modifications
         .iter()

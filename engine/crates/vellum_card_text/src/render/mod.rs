@@ -323,6 +323,8 @@ struct Ctx {
     x_is: Option<String>,
     /// Whether the ability being written calls its amount X ([`Ability::where_x`]).
     where_x: bool,
+    /// Whether the modification being written ends with the turn.
+    lasts_turn: bool,
     /// Whether the ability being written names a damage recipient first
     /// ([`Ability::recipient_first`]).
     recipient_first: bool,
@@ -497,6 +499,7 @@ impl Ctx {
             zone_shown: false,
             x_is: None,
             where_x: false,
+            lasts_turn: false,
             recipient_first: false,
             sacrificed: None,
             ability: None,

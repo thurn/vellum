@@ -185,6 +185,13 @@ impl Ctx {
         if let Objects::All { zone, filter } = objects {
             let kind = Kind::of_zone(zone);
             format!("each {}", self.noun(filter, kind).each_one(kind))
+        } else if let Objects::Target(n) = objects
+            && self.target_is_plural(n)
+        {
+            // "Each of up to two target creatures": each target takes all of it. The same
+            // targets said again are "them".
+            let said = self.objects(objects);
+            format!("each of {said}")
         } else {
             self.objects(objects)
         }

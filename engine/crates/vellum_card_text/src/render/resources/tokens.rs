@@ -198,10 +198,13 @@ impl Ctx {
         adjectives: &str,
     ) -> (String, String) {
         let colors = words::colors_in_pair_order(face.defined_colors());
-        let colors = if colors.is_empty() {
-            "colorless".to_owned()
+        // A land token is said with no color: "a tapped Planet land token named New Planet".
+        let colors = if !colors.is_empty() {
+            format!("{} ", words::list(&colors, "and"))
+        } else if face.types == Types::LAND {
+            String::new()
         } else {
-            words::list(&colors, "and")
+            "colorless ".to_owned()
         };
         let mut types = words::type_line(face.types.minus(Types::KINDRED));
         if !subtypes.is_empty() {
@@ -249,7 +252,7 @@ impl Ctx {
         if !supertypes.is_empty() {
             supertypes.push(' ');
         }
-        let named = format!("{adjectives}{supertypes}{colors} {types}");
+        let named = format!("{adjectives}{supertypes}{colors}{types}");
         (
             format!("{named} token named {name}{with}"),
             format!("{named} tokens named {name}{with}"),

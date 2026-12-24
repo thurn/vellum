@@ -11,6 +11,36 @@ impl Ctx {
     /// library".
     pub(in crate::render) fn moved(&mut self, objects: Objects) -> String {
         match objects {
+            // "Destroy all other creatures": an instruction on every other one says "all".
+            Objects::Other(&Objects::All {
+                zone: crate::Zone::Battlefield,
+                filter,
+            }) => {
+                self.this_named.set(false);
+                let zone = crate::Zone::Battlefield;
+                format!("all other {}", self.every_object(zone, filter, true))
+            }
+            // "Tap all creatures target player controls".
+            Objects::InZoneOf {
+                zone: crate::Zone::Battlefield,
+                ..
+            } => {
+                let said = self.taken_from(objects);
+                if said.starts_with("all ") || said.starts_with("each ") {
+                    said
+                } else {
+                    format!("all {said}")
+                }
+            }
+            // "Return that card": what died is a card where it went (CR 700.4).
+            Objects::TriggeredOn if self.moves_what_died() => {
+                let said = self.taken_from(objects);
+                if said == "that creature" {
+                    "that card".to_owned()
+                } else {
+                    said
+                }
+            }
             // "Exile target player's graveyard": a graveyard is named whole.
             Objects::InZoneOf {
                 zone: crate::Zone::Graveyard,
@@ -67,6 +97,15 @@ impl Ctx {
             | Objects::Paid(_)
             | Objects::Other(_)) => self.taken_from(other),
         }
+    }
+
+    /// Whether the trigger is the death of something other than this object, so that an
+    /// instruction that moves it moves a card.
+    pub(in crate::render) fn moves_what_died(&self) -> bool {
+        self.trigger.is_some_and(|trigger| {
+            trigger.event == crate::TriggerEvent::Dies
+                && !matches!(trigger.subject, crate::Subject::This)
+        })
     }
 
     /// Objects an instruction takes from where they are, as in "exile target creature card
