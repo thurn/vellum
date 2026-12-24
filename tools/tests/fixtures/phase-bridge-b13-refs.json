@@ -1,0 +1,3176 @@
+{
+ "Access Denied": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": null,
+     "description": "Counter target spell. Create X 1/1 colorless Thopter artifact creature tokens with flying, where X is that spell's mana value.",
+     "duration": null,
+     "effect": {
+      "target": {
+       "type": "StackSpell"
+      },
+      "type": "Counter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "colors": [],
+       "count": {
+        "qty": {
+         "scope": {
+          "type": "EventSource"
+         },
+         "type": "ObjectManaValue"
+        },
+        "type": "Ref"
+       },
+       "enters_attacking": false,
+       "keywords": [
+        "Flying"
+       ],
+       "name": "Thopter",
+       "owner": {
+        "type": "Controller"
+       },
+       "power": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "tapped": false,
+       "toughness": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "Token",
+       "types": [
+        "Artifact",
+        "Creature",
+        "Thopter"
+       ]
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Instant"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Blue"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "oathbreaker": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 3,
+    "shards": [
+     "Blue",
+     "Blue"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "related_token_ids": [
+     "147e652c-87f3-5002-b778-e6e9f1ae3176"
+    ],
+    "source_printing_ids": [
+     "1642df77-6fe8-47cf-b750-ca4dd9b331ba",
+     "fa019966-96e5-430d-976e-aed09c8a69e3"
+    ]
+   },
+   "name": "Access Denied",
+   "non_ability_text": null,
+   "oracle_text": "Counter target spell. Create X 1/1 colorless Thopter artifact creature tokens with flying, where X is that spell's mana value.",
+   "power": null,
+   "printings": [
+    "NEC",
+    "PRM"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "scryfall_oracle_id": "353dd446-2ea6-41c9-a10f-5a03e4de19b4",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": []
+  },
+  "record": {
+   "artist": "Johan Grenier",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "11",
+   "color_identity": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "mana_cost": "{3}{U}{U}",
+     "name": "Access Denied",
+     "oracle_text": "Counter target spell. Create X 1/1 colorless Thopter artifact creature tokens with flying, where X is that spell's mana value.",
+     "side": "front",
+     "type_line": "Instant"
+    }
+   ],
+   "first_released": "2022-02-18",
+   "first_set": "nec",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Access Denied",
+   "oracle_id": "353dd446-2ea6-41c9-a10f-5a03e4de19b4",
+   "rarity": "rare",
+   "scryfall_id": "1642df77-6fe8-47cf-b750-ca4dd9b331ba",
+   "set": "nec",
+   "tokens": [
+    {
+     "name": "Thopter Token",
+     "scryfall_id": "65dd4252-09d0-4666-8d80-10432265ae4a"
+    }
+   ]
+  }
+ },
+ "Ceaseless Conflict": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": null,
+     "description": "Destroy all creatures. Then create a 3/2 red and white Spirit creature token for each nontoken creature you controlled that was destroyed this way.",
+     "duration": null,
+     "effect": {
+      "cant_regenerate": false,
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "DestroyAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "colors": [
+        "Red",
+        "White"
+       ],
+       "count": {
+        "qty": {
+         "caused_by": "Destroyed",
+         "filter": {
+          "controller": "You",
+          "properties": [
+           {
+            "type": "NonToken"
+           }
+          ],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "FilteredTrackedSetSize"
+        },
+        "type": "Ref"
+       },
+       "enters_attacking": false,
+       "keywords": [],
+       "name": "Spirit",
+       "owner": {
+        "type": "Controller"
+       },
+       "power": {
+        "type": "Fixed",
+        "value": 3
+       },
+       "tapped": false,
+       "toughness": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "type": "Token",
+       "types": [
+        "Creature",
+        "Spirit"
+       ]
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Sorcery"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_identity": [
+    "White"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "oathbreaker": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 3,
+    "shards": [
+     "White",
+     "White"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "related_token_ids": [
+     "07bf15fe-42d6-55cf-bc81-982b936a68ae"
+    ],
+    "source_printing_ids": [
+     "a0e18f74-7fa6-4e3a-bc80-390a25055205",
+     "f8d6abe4-0008-4cdd-89b5-dfbb9389a587"
+    ]
+   },
+   "name": "Ceaseless Conflict",
+   "non_ability_text": null,
+   "oracle_text": "Destroy all creatures. Then create a 3/2 red and white Spirit creature token for each nontoken creature you controlled that was destroyed this way.",
+   "power": null,
+   "printings": [
+    "SOC"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "scryfall_oracle_id": "2f109125-b743-4ecf-84da-690d8e8ddf9c",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": []
+  },
+  "record": {
+   "artist": "Liiga Smilshkalne",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "12",
+   "color_identity": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "mana_cost": "{3}{W}{W}",
+     "name": "Ceaseless Conflict",
+     "oracle_text": "Destroy all creatures. Then create a 3/2 red and white Spirit creature token for each nontoken creature you controlled that was destroyed this way.",
+     "side": "front",
+     "type_line": "Sorcery"
+    }
+   ],
+   "first_released": "2026-04-24",
+   "first_set": "soc",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Ceaseless Conflict",
+   "oracle_id": "2f109125-b743-4ecf-84da-690d8e8ddf9c",
+   "rarity": "rare",
+   "scryfall_id": "a0e18f74-7fa6-4e3a-bc80-390a25055205",
+   "set": "soc",
+   "tokens": [
+    {
+     "name": "Spirit Token",
+     "scryfall_id": "5a9c5b21-c770-4fc0-b205-d96862e6be3e"
+    }
+   ]
+  }
+ },
+ "Celestine, the Living Saint": {
+  "phase": {
+   "abilities": [],
+   "brawl_commander": true,
+   "card_type": {
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Human",
+     "Warrior"
+    ],
+    "supertypes": [
+     "Legendary"
+    ]
+   },
+   "color_identity": [
+    "White"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "is_commander": true,
+   "keywords": [
+    "Flying",
+    "Lifelink"
+   ],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "oathbreaker": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 4,
+    "shards": [
+     "White"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "6a5bd8cd-8f5c-4a92-bdfc-9798c1731c2d",
+     "a099cbd2-e92a-433a-bc51-0aa2f8fc6857"
+    ]
+   },
+   "name": "Celestine, the Living Saint",
+   "non_ability_text": null,
+   "oracle_text": "Flying, lifelink\nHealing Tears — At the beginning of your end step, return target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of life you gained this turn.",
+   "power": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "printings": [
+    "40K"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2022-10-07",
+     "text": "Celestine's triggered ability looks at the total amount of life you gained to determine X, regardless of whether or not you also lost any life. For example, if you gained 3 life this turn, X is 3, even if you also lost some amount of life in the same turn."
+    },
+    {
+     "date": "2022-10-07",
+     "text": "The target creature card is chosen as the triggered ability is put on the stack. Gaining life after that point won't let you choose a target with a higher mana value."
+    }
+   ],
+   "scryfall_oracle_id": "6503ed78-6499-47f6-856b-ee1003ce4a4f",
+   "static_abilities": [],
+   "toughness": {
+    "type": "Fixed",
+    "value": 4
+   },
+   "triggers": [
+    {
+     "batched": false,
+     "condition": null,
+     "constraint": {
+      "type": "OnlyDuringYourTurn"
+     },
+     "damage_kind": "Any",
+     "description": "At the beginning of your end step, return target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of life you gained this turn.",
+     "destination": null,
+     "execute": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Battlefield",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": "Graveyard",
+       "owner_library": false,
+       "target": {
+        "controller": "You",
+        "properties": [
+         {
+          "comparator": "LE",
+          "type": "Cmc",
+          "value": {
+           "qty": {
+            "basis": {
+             "type": "Controller"
+            },
+            "type": "LifeGained"
+           },
+           "type": "Ref"
+          }
+         },
+         {
+          "type": "InZone",
+          "zone": "Graveyard"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "type": "ChangeZone"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "mode": "Phase",
+     "optional": false,
+     "origin": null,
+     "phase": "End",
+     "secondary": false,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "valid_card": null,
+     "valid_source": null,
+     "valid_target": null
+    }
+   ]
+  },
+  "record": {
+   "artist": "Irina Nordsol",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "10★",
+   "color_identity": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "mana_cost": "{4}{W}",
+     "name": "Celestine, the Living Saint",
+     "oracle_text": "Flying, lifelink\nHealing Tears — At the beginning of your end step, return target creature card with mana value X or less from your graveyard to the battlefield, where X is the amount of life you gained this turn.",
+     "power": "3",
+     "side": "front",
+     "toughness": "4",
+     "type_line": "Legendary Creature — Human Warrior"
+    }
+   ],
+   "first_released": "2022-10-07",
+   "first_set": "40k",
+   "keywords": [
+    "Flying",
+    "Lifelink",
+    "Healing Tears"
+   ],
+   "layout": "normal",
+   "name": "Celestine, the Living Saint",
+   "oracle_id": "6503ed78-6499-47f6-856b-ee1003ce4a4f",
+   "rarity": "rare",
+   "scryfall_id": "6a5bd8cd-8f5c-4a92-bdfc-9798c1731c2d",
+   "set": "40k"
+  }
+ },
+ "Cruel Bargain": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": null,
+     "description": "Draw four cards. You lose half your life, rounded up.",
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 4
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "divisor": 2,
+        "inner": {
+         "qty": {
+          "player": {
+           "type": "Controller"
+          },
+          "type": "LifeTotal"
+         },
+         "type": "Ref"
+        },
+        "rounding": "Up",
+        "type": "DivideRounded"
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "LoseLife"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Sorcery"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Black"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "oathbreaker": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 0,
+    "shards": [
+     "Black",
+     "Black",
+     "Black"
+    ],
+    "type": "Cost"
+   },
+   "name": "Cruel Bargain",
+   "non_ability_text": null,
+   "oracle_text": "Draw four cards. You lose half your life, rounded up.",
+   "power": null,
+   "printings": [
+    "POR",
+    "VMA"
+   ],
+   "replacements": [],
+   "scryfall_oracle_id": "dcf105c1-d37b-4e92-a420-9872a2187764",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": []
+  },
+  "record": {
+   "artist": "Adrian Smith",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "111",
+   "color_identity": [
+    "B"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B"
+     ],
+     "mana_cost": "{B}{B}{B}",
+     "name": "Cruel Bargain",
+     "oracle_text": "Draw four cards. You lose half your life, rounded up.",
+     "side": "front",
+     "type_line": "Sorcery"
+    }
+   ],
+   "first_released": "1997-05-01",
+   "first_set": "por",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Cruel Bargain",
+   "oracle_id": "dcf105c1-d37b-4e92-a420-9872a2187764",
+   "rarity": "rare",
+   "scryfall_id": "679aefa9-d68b-496c-8a03-bc14d7c9228b",
+   "set": "vma"
+  }
+ },
+ "Deadshot": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": null,
+     "description": "Tap target creature. It deals damage equal to its power to another target creature.",
+     "duration": null,
+     "effect": {
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      },
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "SetTapState"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "qty": {
+         "scope": {
+          "type": "Anaphoric"
+         },
+         "type": "Power"
+        },
+        "type": "Ref"
+       },
+       "damage_source": "Target",
+       "target": {
+        "controller": null,
+        "properties": [
+         {
+          "type": "Another"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "type": "DealDamage"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Sorcery"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Red"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "oathbreaker": "legal",
+    "premodern": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 3,
+    "shards": [
+     "Red"
+    ],
+    "type": "Cost"
+   },
+   "name": "Deadshot",
+   "non_ability_text": null,
+   "oracle_text": "Tap target creature. It deals damage equal to its power to another target creature.",
+   "power": null,
+   "printings": [
+    "TMP",
+    "TPR"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2004-10-04",
+     "text": "Deadshot can target a creature which is already tapped as its first target, and it will still damage the second target. This is because it taps that creature as an effect, not as a cost."
+    }
+   ],
+   "scryfall_oracle_id": "711c10cb-7a85-417d-be24-79d4e4a89993",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": []
+  },
+  "record": {
+   "artist": "Heather Hudson",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "129",
+   "color_identity": [
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R"
+     ],
+     "mana_cost": "{3}{R}",
+     "name": "Deadshot",
+     "oracle_text": "Tap target creature. It deals damage equal to its power to another target creature.",
+     "side": "front",
+     "type_line": "Sorcery"
+    }
+   ],
+   "first_released": "1997-10-14",
+   "first_set": "tmp",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Deadshot",
+   "oracle_id": "711c10cb-7a85-417d-be24-79d4e4a89993",
+   "rarity": "uncommon",
+   "scryfall_id": "ad82258b-3856-49ee-9acd-926feb15e070",
+   "set": "tpr"
+  }
+ },
+ "Dominating Vampire": {
+  "phase": {
+   "abilities": [],
+   "card_type": {
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Vampire"
+    ],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Red"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 1,
+    "shards": [
+     "Red",
+     "Red"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "213112df-439b-454e-ade4-90e4176411c5",
+     "4acfc15c-048a-4e16-94f5-935f0e9ba068",
+     "4b11d234-c6e4-45b2-a3c2-dcacc77cc084"
+    ]
+   },
+   "name": "Dominating Vampire",
+   "non_ability_text": null,
+   "oracle_text": "When this creature enters, gain control of target creature with mana value less than or equal to the number of Vampires you control until end of turn. Untap that creature. It gains haste until end of turn.",
+   "power": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "printings": [
+    "DBL",
+    "PVOW",
+    "VOW"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2021-11-19",
+     "text": "You will keep control of the creature until end of turn even if the number of Vampires you control changes after the ability has resolved."
+    }
+   ],
+   "scryfall_oracle_id": "145ef633-a2e0-4bd9-a866-5767821eb44f",
+   "static_abilities": [],
+   "toughness": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "triggers": [
+    {
+     "batched": false,
+     "condition": null,
+     "constraint": null,
+     "damage_kind": "Any",
+     "description": "When ~ enters, gain control of target creature with mana value less than or equal to the number of Vampires you control until end of turn. Untap that creature. It gains haste until end of turn.",
+     "destination": "Battlefield",
+     "execute": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": "UntilEndOfTurn",
+      "effect": {
+       "target": {
+        "controller": null,
+        "properties": [
+         {
+          "comparator": "LE",
+          "type": "Cmc",
+          "value": {
+           "qty": {
+            "filter": {
+             "controller": "You",
+             "properties": [],
+             "type": "Typed",
+             "type_filters": [
+              {
+               "Subtype": "Vampire"
+              }
+             ]
+            },
+            "type": "ObjectCount"
+           },
+           "type": "Ref"
+          }
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "type": "GainControl"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "scope": {
+         "type": "Single"
+        },
+        "state": {
+         "type": "Untap"
+        },
+        "target": {
+         "type": "ParentTarget"
+        },
+        "type": "SetTapState"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": {
+        "condition": null,
+        "cost": null,
+        "description": null,
+        "duration": "UntilEndOfTurn",
+        "effect": {
+         "duration": "UntilEndOfTurn",
+         "static_abilities": [
+          {
+           "active_zones": [],
+           "affected": {
+            "type": "ParentTarget"
+           },
+           "affected_zone": null,
+           "characteristic_defining": false,
+           "condition": null,
+           "description": "gain haste",
+           "effect_zone": null,
+           "mode": "Continuous",
+           "modifications": [
+            {
+             "keyword": "Haste",
+             "type": "AddKeyword"
+            }
+           ]
+          }
+         ],
+         "target": {
+          "type": "ParentTarget"
+         },
+         "type": "GenericEffect"
+        },
+        "forward_result": false,
+        "kind": "Spell",
+        "optional": false,
+        "optional_targeting": false,
+        "sub_ability": null,
+        "sub_link": "SequentialSibling",
+        "target_prompt": null
+       },
+       "sub_link": "SequentialSibling",
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "mode": "ChangesZone",
+     "optional": false,
+     "origin": null,
+     "phase": null,
+     "secondary": false,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "valid_source": null,
+     "valid_target": null
+    }
+   ]
+  },
+  "record": {
+   "artist": "PINDURSKI",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "154",
+   "color_identity": [
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R"
+     ],
+     "mana_cost": "{1}{R}{R}",
+     "name": "Dominating Vampire",
+     "oracle_text": "When this creature enters, gain control of target creature with mana value less than or equal to the number of Vampires you control until end of turn. Untap that creature. It gains haste until end of turn.",
+     "power": "3",
+     "side": "front",
+     "toughness": "3",
+     "type_line": "Creature — Vampire"
+    }
+   ],
+   "first_released": "2021-11-19",
+   "first_set": "vow",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Dominating Vampire",
+   "oracle_id": "145ef633-a2e0-4bd9-a866-5767821eb44f",
+   "rarity": "rare",
+   "scryfall_id": "4b11d234-c6e4-45b2-a3c2-dcacc77cc084",
+   "set": "vow"
+  }
+ },
+ "Dragonscale General": {
+  "phase": {
+   "abilities": [],
+   "card_type": {
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Human",
+     "Warrior"
+    ],
+    "supertypes": []
+   },
+   "color_identity": [
+    "White"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 3,
+    "shards": [
+     "White"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "df904cc6-3ee0-4326-a854-818695aa2890"
+    ]
+   },
+   "name": "Dragonscale General",
+   "non_ability_text": null,
+   "oracle_text": "At the beginning of your end step, bolster X, where X is the number of tapped creatures you control. (Choose a creature with the least toughness among creatures you control and put X +1/+1 counters on it.)",
+   "power": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "printings": [
+    "FRF",
+    "PFRF",
+    "PRM"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2014-11-24",
+     "text": "Bolster itself doesn’t target any creature, though some spells and abilities that bolster may have other effects that target creatures. For example, you could put counters on a creature with protection from white with Abzan Skycaptain’s bolster ability."
+    },
+    {
+     "date": "2014-11-24",
+     "text": "Count the number of tapped creatures you control as the ability resolves to determine the value of X."
+    },
+    {
+     "date": "2014-11-24",
+     "text": "The creature you put the counters on doesn’t have to be one of the tapped creatures."
+    },
+    {
+     "date": "2014-11-24",
+     "text": "You determine which creature to put counters on as the spell or ability that instructs you to bolster resolves."
+    }
+   ],
+   "scryfall_oracle_id": "9fc6e1db-cf09-4b8c-be4f-bb02ffe7a188",
+   "static_abilities": [],
+   "toughness": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "triggers": [
+    {
+     "batched": false,
+     "condition": null,
+     "constraint": {
+      "type": "OnlyDuringYourTurn"
+     },
+     "damage_kind": "Any",
+     "description": "At the beginning of your end step, bolster X, where X is the number of tapped creatures you control.",
+     "destination": null,
+     "execute": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "qty": {
+         "filter": {
+          "controller": "You",
+          "properties": [
+           {
+            "type": "Tapped"
+           }
+          ],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "ObjectCount"
+        },
+        "type": "Ref"
+       },
+       "type": "Bolster"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "mode": "Phase",
+     "optional": false,
+     "origin": null,
+     "phase": "End",
+     "secondary": false,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "valid_card": null,
+     "valid_source": null,
+     "valid_target": null
+    }
+   ]
+  },
+  "record": {
+   "artist": "Volkan Baǵa",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "11",
+   "color_identity": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "mana_cost": "{3}{W}",
+     "name": "Dragonscale General",
+     "oracle_text": "At the beginning of your end step, bolster X, where X is the number of tapped creatures you control. (Choose a creature with the least toughness among creatures you control and put X +1/+1 counters on it.)",
+     "power": "2",
+     "side": "front",
+     "toughness": "3",
+     "type_line": "Creature — Human Warrior"
+    }
+   ],
+   "first_released": "2015-01-23",
+   "first_set": "frf",
+   "keywords": [
+    "Bolster"
+   ],
+   "layout": "normal",
+   "name": "Dragonscale General",
+   "oracle_id": "9fc6e1db-cf09-4b8c-be4f-bb02ffe7a188",
+   "rarity": "rare",
+   "scryfall_id": "df904cc6-3ee0-4326-a854-818695aa2890",
+   "set": "frf"
+  }
+ },
+ "Endless Ranks of the Dead": {
+  "phase": {
+   "abilities": [],
+   "card_type": {
+    "core_types": [
+     "Enchantment"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Black"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 2,
+    "shards": [
+     "Black",
+     "Black"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "related_token_ids": [
+     "05d9cd8a-966d-5502-a296-62da2690493d",
+     "87df5573-4b61-5eaa-94b2-efd2398be6ac",
+     "ec9a4944-adaf-511f-a79e-40eb615aa5b5"
+    ],
+    "source_printing_ids": [
+     "155ae16c-f32b-421d-a92a-bf13d9f32891",
+     "5db15c5f-80b7-4f7f-985a-9bbec3199ad9",
+     "859a3a66-dae9-4a67-936d-2681397a6bc2"
+    ]
+   },
+   "name": "Endless Ranks of the Dead",
+   "non_ability_text": null,
+   "oracle_text": "At the beginning of your upkeep, create X 2/2 black Zombie creature tokens, where X is half the number of Zombies you control, rounded down.",
+   "power": null,
+   "printings": [
+    "DBL",
+    "FDC",
+    "ISD",
+    "J22",
+    "MIC"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2011-09-22",
+     "text": "If you control fewer than two Zombies, you won't get any tokens."
+    },
+    {
+     "date": "2011-09-22",
+     "text": "The number of Zombies you control is counted when the ability resolves. If you control multiple Endless Ranks of the Dead, the tokens you get when the first ability resolves will count for the subsequent abilities (if the tokens are still under your control at that time)."
+    }
+   ],
+   "scryfall_oracle_id": "69d4ecac-4735-4667-bfc1-c8800b436d08",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": [
+    {
+     "batched": false,
+     "condition": null,
+     "constraint": {
+      "type": "OnlyDuringYourTurn"
+     },
+     "damage_kind": "Any",
+     "description": "At the beginning of your upkeep, create X 2/2 black Zombie creature tokens, where X is half the number of Zombies you control, rounded down.",
+     "destination": null,
+     "execute": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "colors": [
+        "Black"
+       ],
+       "count": {
+        "divisor": 2,
+        "inner": {
+         "qty": {
+          "filter": {
+           "controller": "You",
+           "properties": [],
+           "type": "Typed",
+           "type_filters": [
+            {
+             "Subtype": "Zombie"
+            }
+           ]
+          },
+          "type": "ObjectCount"
+         },
+         "type": "Ref"
+        },
+        "rounding": "Down",
+        "type": "DivideRounded"
+       },
+       "enters_attacking": false,
+       "keywords": [],
+       "name": "Zombie",
+       "owner": {
+        "type": "Controller"
+       },
+       "power": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "tapped": false,
+       "toughness": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "type": "Token",
+       "types": [
+        "Creature",
+        "Zombie"
+       ]
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "mode": "Phase",
+     "optional": false,
+     "origin": null,
+     "phase": "Upkeep",
+     "secondary": false,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "valid_card": null,
+     "valid_source": null,
+     "valid_target": null
+    }
+   ]
+  },
+  "record": {
+   "artist": "Ryan Yee",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "97",
+   "color_identity": [
+    "B"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B"
+     ],
+     "mana_cost": "{2}{B}{B}",
+     "name": "Endless Ranks of the Dead",
+     "oracle_text": "At the beginning of your upkeep, create X 2/2 black Zombie creature tokens, where X is half the number of Zombies you control, rounded down.",
+     "side": "front",
+     "type_line": "Enchantment"
+    }
+   ],
+   "first_released": "2011-09-30",
+   "first_set": "isd",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Endless Ranks of the Dead",
+   "oracle_id": "69d4ecac-4735-4667-bfc1-c8800b436d08",
+   "rarity": "rare",
+   "scryfall_id": "859a3a66-dae9-4a67-936d-2681397a6bc2",
+   "set": "fdc",
+   "tokens": [
+    {
+     "name": "Zombie Token",
+     "scryfall_id": "f7a49477-b7b5-4f0e-885f-e1d2b580c52e"
+    }
+   ]
+  }
+ },
+ "Fumigate": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": null,
+     "description": "Destroy all creatures. You gain 1 life for each creature destroyed this way.",
+     "duration": null,
+     "effect": {
+      "cant_regenerate": false,
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "DestroyAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "qty": {
+         "caused_by": "Destroyed",
+         "filter": {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "FilteredTrackedSetSize"
+        },
+        "type": "Ref"
+       },
+       "type": "GainLife"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Sorcery"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_identity": [
+    "White"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "standard": "legal",
+    "standardbrawl": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 3,
+    "shards": [
+     "White",
+     "White"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "46356861-5519-4970-87bf-006100ab9a7f",
+     "50a2bca4-8bac-4b8d-970e-1f438c9ee6bb",
+     "976f6850-e646-4b51-a103-25240658672d",
+     "bd6b4bc0-0671-4394-abe4-516d291a74a5",
+     "e2c1e655-1883-428f-abe8-69c011cfbd4b",
+     "f00f27a7-9e92-4fbf-baa8-f47a5eee48a6"
+    ]
+   },
+   "name": "Fumigate",
+   "non_ability_text": null,
+   "oracle_text": "Destroy all creatures. You gain 1 life for each creature destroyed this way.",
+   "power": null,
+   "printings": [
+    "EOC",
+    "FDN",
+    "KLD",
+    "KLR",
+    "LTC",
+    "MKC",
+    "ONC",
+    "PKLD"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2024-11-08",
+     "text": "Creatures destroyed this way count toward the life gained even if they're put into a zone other than a graveyard."
+    },
+    {
+     "date": "2024-11-08",
+     "text": "You won't gain 1 life for a creature that isn't actually destroyed, such as a creature with indestructible."
+    }
+   ],
+   "scryfall_oracle_id": "b17ea905-0696-4e58-b564-557e87236e27",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": []
+  },
+  "record": {
+   "artist": "Svetlin Velinov",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "65",
+   "color_identity": [
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "W"
+     ],
+     "mana_cost": "{3}{W}{W}",
+     "name": "Fumigate",
+     "oracle_text": "Destroy all creatures. You gain 1 life for each creature destroyed this way.",
+     "side": "front",
+     "type_line": "Sorcery"
+    }
+   ],
+   "first_released": "2016-09-30",
+   "first_set": "kld",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Fumigate",
+   "oracle_id": "b17ea905-0696-4e58-b564-557e87236e27",
+   "rarity": "rare",
+   "scryfall_id": "976f6850-e646-4b51-a103-25240658672d",
+   "set": "eoc"
+  }
+ },
+ "Gorging Vulture": {
+  "phase": {
+   "abilities": [],
+   "card_type": {
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Bird"
+    ],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Black"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [
+    "Flying"
+   ],
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pauper": "legal",
+    "paupercommander": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 2,
+    "shards": [
+     "Black"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "37cbe5f2-5b6b-41de-9586-c7cc83464cf2"
+    ]
+   },
+   "name": "Gorging Vulture",
+   "non_ability_text": null,
+   "oracle_text": "Flying\nWhen this creature enters, mill four cards. You gain 1 life for each creature card milled this way. (To mill four cards, put the top four cards of your library into your graveyard.)",
+   "power": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "printings": [
+    "CLU",
+    "J22",
+    "J25",
+    "M20"
+   ],
+   "rarities": [
+    "common"
+   ],
+   "replacements": [],
+   "scryfall_oracle_id": "67330f45-d08c-4fe2-8ae3-8d18939c512a",
+   "static_abilities": [],
+   "toughness": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "triggers": [
+    {
+     "batched": false,
+     "condition": null,
+     "constraint": null,
+     "damage_kind": "Any",
+     "description": "When ~ enters, mill four cards. You gain 1 life for each creature card milled this way.",
+     "destination": "Battlefield",
+     "execute": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 4
+       },
+       "destination": "Graveyard",
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Mill"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "amount": {
+         "qty": {
+          "caused_by": "Milled",
+          "filter": {
+           "controller": null,
+           "properties": [],
+           "type": "Typed",
+           "type_filters": [
+            "Creature"
+           ]
+          },
+          "type": "FilteredTrackedSetSize"
+         },
+         "type": "Ref"
+        },
+        "type": "GainLife"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "sub_link": "SequentialSibling",
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "mode": "ChangesZone",
+     "optional": false,
+     "origin": null,
+     "phase": null,
+     "secondary": false,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "valid_card": {
+      "type": "SelfRef"
+     },
+     "valid_source": null,
+     "valid_target": null
+    }
+   ]
+  },
+  "record": {
+   "artist": "Caio Monteiro",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "449",
+   "color_identity": [
+    "B"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B"
+     ],
+     "mana_cost": "{2}{B}",
+     "name": "Gorging Vulture",
+     "oracle_text": "Flying\nWhen this creature enters, mill four cards. You gain 1 life for each creature card milled this way. (To mill four cards, put the top four cards of your library into your graveyard.)",
+     "power": "2",
+     "side": "front",
+     "toughness": "2",
+     "type_line": "Creature — Bird"
+    }
+   ],
+   "first_released": "2019-07-12",
+   "first_set": "m20",
+   "keywords": [
+    "Flying",
+    "Mill"
+   ],
+   "layout": "normal",
+   "name": "Gorging Vulture",
+   "oracle_id": "67330f45-d08c-4fe2-8ae3-8d18939c512a",
+   "rarity": "common",
+   "scryfall_id": "a993a4f2-267f-41fe-bd54-9421abbf1b66",
+   "set": "j25"
+  }
+ },
+ "Heartless Hidetsugu": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": {
+      "type": "Tap"
+     },
+     "description": "{T}: ~ deals damage to each player equal to half that player's life total, rounded down.",
+     "duration": null,
+     "effect": {
+      "amount": {
+       "divisor": 2,
+       "inner": {
+        "qty": {
+         "player": {
+          "type": "Target"
+         },
+         "type": "LifeTotal"
+        },
+        "type": "Ref"
+       },
+       "rounding": "Down",
+       "type": "DivideRounded"
+      },
+      "player_filter": {
+       "type": "All"
+      },
+      "type": "DamageEachPlayer"
+     },
+     "forward_result": false,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    }
+   ],
+   "brawl_commander": true,
+   "card_type": {
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Ogre",
+     "Shaman"
+    ],
+    "supertypes": [
+     "Legendary"
+    ]
+   },
+   "color_identity": [
+    "Red"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "is_commander": true,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 3,
+    "shards": [
+     "Red",
+     "Red"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "46f9aa1d-7ed1-498e-9cdd-45ed4c9e6f43",
+     "5471334d-caac-4c10-a71b-10d66f70fb97",
+     "7b3ff07c-9653-4197-ad3d-638e712e8465",
+     "85fe9de5-3b0d-47ed-9302-ef58972592b7",
+     "9fe4a513-3e64-4452-aff6-b990ece58f38"
+    ]
+   },
+   "name": "Heartless Hidetsugu",
+   "non_ability_text": null,
+   "oracle_text": "{T}: Heartless Hidetsugu deals damage to each player equal to half that player's life total, rounded down.",
+   "power": {
+    "type": "Fixed",
+    "value": 4
+   },
+   "printings": [
+    "BOK",
+    "CMM",
+    "CNS",
+    "PLST",
+    "SLD"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "scryfall_oracle_id": "b68e965a-96f4-447a-99be-35dbd27846e9",
+   "static_abilities": [],
+   "toughness": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "triggers": []
+  },
+  "record": {
+   "artist": "Carl Critchlow",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "231",
+   "color_identity": [
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R"
+     ],
+     "mana_cost": "{3}{R}{R}",
+     "name": "Heartless Hidetsugu",
+     "oracle_text": "{T}: Heartless Hidetsugu deals damage to each player equal to half that player's life total, rounded down.",
+     "power": "4",
+     "side": "front",
+     "toughness": "3",
+     "type_line": "Legendary Creature — Ogre Shaman"
+    }
+   ],
+   "first_released": "2005-02-04",
+   "first_set": "bok",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Heartless Hidetsugu",
+   "oracle_id": "b68e965a-96f4-447a-99be-35dbd27846e9",
+   "rarity": "rare",
+   "scryfall_id": "7b3ff07c-9653-4197-ad3d-638e712e8465",
+   "set": "cmm"
+  }
+ },
+ "Kaya's Wrath": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": null,
+     "description": "Destroy all creatures. You gain life equal to the number of creatures you controlled that were destroyed this way.",
+     "duration": null,
+     "effect": {
+      "cant_regenerate": false,
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "DestroyAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "qty": {
+         "caused_by": "Destroyed",
+         "filter": {
+          "controller": "You",
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ]
+         },
+         "type": "FilteredTrackedSetSize"
+        },
+        "type": "Ref"
+       },
+       "type": "GainLife"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Sorcery"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Black",
+    "White"
+   ],
+   "color_override": [
+    "Black",
+    "White"
+   ],
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 0,
+    "shards": [
+     "White",
+     "White",
+     "Black",
+     "Black"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "20adee32-2144-44ad-a70c-ebfbda0900ec",
+     "5ed140c1-752b-4539-88f2-1fa354049b17"
+    ]
+   },
+   "name": "Kaya's Wrath",
+   "non_ability_text": null,
+   "oracle_text": "Destroy all creatures. You gain life equal to the number of creatures you controlled that were destroyed this way.",
+   "power": null,
+   "printings": [
+    "DMC",
+    "PRNA",
+    "RNA"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2019-01-25",
+     "text": "If a creature you control has indestructible, it isn't destroyed this way and you won't gain life for it. If a creature you control is destroyed but put into a zone other than a graveyard, you will gain life for it."
+    }
+   ],
+   "scryfall_oracle_id": "bc8de6c7-c69d-4add-8f25-825d945874f9",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": []
+  },
+  "record": {
+   "artist": "Victor Adame Minguez",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "155",
+   "color_identity": [
+    "B",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B",
+      "W"
+     ],
+     "mana_cost": "{W}{W}{B}{B}",
+     "name": "Kaya's Wrath",
+     "oracle_text": "Destroy all creatures. You gain life equal to the number of creatures you controlled that were destroyed this way.",
+     "side": "front",
+     "type_line": "Sorcery"
+    }
+   ],
+   "first_released": "2019-01-25",
+   "first_set": "rna",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Kaya's Wrath",
+   "oracle_id": "bc8de6c7-c69d-4add-8f25-825d945874f9",
+   "rarity": "rare",
+   "scryfall_id": "20adee32-2144-44ad-a70c-ebfbda0900ec",
+   "set": "dmc"
+  }
+ },
+ "Mercurial Chemister": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": {
+      "costs": [
+       {
+        "cost": {
+         "generic": 0,
+         "shards": [
+          "Blue"
+         ],
+         "type": "Cost"
+        },
+        "type": "Mana"
+       },
+       {
+        "type": "Tap"
+       }
+      ],
+      "type": "Composite"
+     },
+     "description": "{U}, {T}: Draw two cards.",
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    {
+     "condition": null,
+     "cost": {
+      "costs": [
+       {
+        "cost": {
+         "generic": 0,
+         "shards": [
+          "Red"
+         ],
+         "type": "Cost"
+        },
+        "type": "Mana"
+       },
+       {
+        "type": "Tap"
+       },
+       {
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "filter": null,
+        "random": false,
+        "self_ref": false,
+        "type": "Discard"
+       }
+      ],
+      "type": "Composite"
+     },
+     "description": "{R}, {T}, Discard a card: ~ deals damage to target creature equal to the discarded card's mana value.",
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "scope": {
+         "type": "CostPaidObject"
+        },
+        "type": "ObjectManaValue"
+       },
+       "type": "Ref"
+      },
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Human",
+     "Wizard"
+    ],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Red",
+    "Blue"
+   ],
+   "color_override": [
+    "Red",
+    "Blue"
+   ],
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 3,
+    "shards": [
+     "Blue",
+     "Red"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "24bf4eac-784d-4d9e-b7b3-92da98215376",
+     "803ba67c-4a50-4024-bee3-c3113c8f40b4",
+     "881728ce-4b18-410e-9cdb-4d439ce0b21d",
+     "c7ebace0-4dbf-4dbc-9f5d-2d4d88d753cc"
+    ]
+   },
+   "name": "Mercurial Chemister",
+   "non_ability_text": null,
+   "oracle_text": "{U}, {T}: Draw two cards.\n{R}, {T}, Discard a card: This creature deals damage to target creature equal to the discarded card's mana value.",
+   "power": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "printings": [
+    "C17",
+    "C20",
+    "PLST",
+    "RTR"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2012-10-01",
+     "text": "If the discarded card has no mana symbols in its upper right corner (because it's a land card, for example), its mana value is 0."
+    },
+    {
+     "date": "2012-10-01",
+     "text": "If the discarded card has {X} in its mana cost, X is 0."
+    }
+   ],
+   "scryfall_oracle_id": "4243baf6-9ac2-4f87-988d-3ebf5e177f3b",
+   "static_abilities": [],
+   "toughness": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "triggers": []
+  },
+  "record": {
+   "artist": "Wesley Burt",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "221",
+   "color_identity": [
+    "R",
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R",
+      "U"
+     ],
+     "mana_cost": "{3}{U}{R}",
+     "name": "Mercurial Chemister",
+     "oracle_text": "{U}, {T}: Draw two cards.\n{R}, {T}, Discard a card: This creature deals damage to target creature equal to the discarded card's mana value.",
+     "power": "2",
+     "side": "front",
+     "toughness": "3",
+     "type_line": "Creature — Human Wizard"
+    }
+   ],
+   "first_released": "2012-10-05",
+   "first_set": "rtr",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Mercurial Chemister",
+   "oracle_id": "4243baf6-9ac2-4f87-988d-3ebf5e177f3b",
+   "rarity": "rare",
+   "scryfall_id": "24bf4eac-784d-4d9e-b7b3-92da98215376",
+   "set": "c20"
+  }
+ },
+ "Puca's Mischief": {
+  "phase": {
+   "abilities": [],
+   "card_type": {
+    "core_types": [
+     "Enchantment"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Blue"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 3,
+    "shards": [
+     "Blue"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "8380bd90-35f2-4936-995b-af6427f61752",
+     "8c42fa08-b297-4452-a419-aa3622bd6142",
+     "e741cabc-6722-44a4-8241-78a2356a2a94"
+    ]
+   },
+   "name": "Puca's Mischief",
+   "non_ability_text": null,
+   "oracle_text": "At the beginning of your upkeep, you may exchange control of target nonland permanent you control and target nonland permanent an opponent controls with equal or lesser mana value.",
+   "power": null,
+   "printings": [
+    "PLST",
+    "SHM",
+    "SLD"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2008-05-01",
+     "text": "Even if you don't plan on exchanging control of any permanents, if you can choose two legal targets when the ability triggers, you must do so. If you can't, then you don't choose any targets."
+    },
+    {
+     "date": "2008-05-01",
+     "text": "If either one of the targets becomes illegal (because it leaves the battlefield or for any other reason) by the time the ability resolves, the exchange won't happen. If both targets become illegal, the ability doesn't resolve."
+    },
+    {
+     "date": "2008-05-01",
+     "text": "You choose two targets such that as a set, all of the targeting conditions are met. That means, for example, that if you control a nonland permanent whose mana value is lower than any of your opponents' nonland permanents, you can't choose it as a target. (If you did, you'd be unable to choose a second target.)"
+    }
+   ],
+   "scryfall_oracle_id": "a8e6655c-e63f-4a60-98f6-9d5bf8631488",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": [
+    {
+     "batched": false,
+     "condition": null,
+     "constraint": {
+      "type": "OnlyDuringYourTurn"
+     },
+     "damage_kind": "Any",
+     "description": "At the beginning of your upkeep, you may exchange control of target nonland permanent you control and target nonland permanent an opponent controls with equal or lesser mana value.",
+     "destination": null,
+     "execute": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "target_a": {
+        "controller": "You",
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Permanent",
+         {
+          "Non": "Land"
+         }
+        ]
+       },
+       "target_b": {
+        "controller": "Opponent",
+        "properties": [
+         {
+          "comparator": "LE",
+          "type": "Cmc",
+          "value": {
+           "qty": {
+            "scope": {
+             "type": "Target"
+            },
+            "type": "ObjectManaValue"
+           },
+           "type": "Ref"
+          }
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Permanent",
+         {
+          "Non": "Land"
+         }
+        ]
+       },
+       "type": "ExchangeControl"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": true,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "mode": "Phase",
+     "optional": true,
+     "origin": null,
+     "phase": "Upkeep",
+     "secondary": false,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "valid_card": null,
+     "valid_source": null,
+     "valid_target": null
+    }
+   ]
+  },
+  "record": {
+   "artist": "Scott Altmann",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "47",
+   "color_identity": [
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "U"
+     ],
+     "mana_cost": "{3}{U}",
+     "name": "Puca's Mischief",
+     "oracle_text": "At the beginning of your upkeep, you may exchange control of target nonland permanent you control and target nonland permanent an opponent controls with equal or lesser mana value.",
+     "side": "front",
+     "type_line": "Enchantment"
+    }
+   ],
+   "first_released": "2008-05-02",
+   "first_set": "shm",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Puca's Mischief",
+   "oracle_id": "a8e6655c-e63f-4a60-98f6-9d5bf8631488",
+   "rarity": "rare",
+   "scryfall_id": "8380bd90-35f2-4936-995b-af6427f61752",
+   "set": "shm"
+  }
+ },
+ "Quietus Spike": {
+  "phase": {
+   "abilities": [
+    {
+     "ability_tag": {
+      "type": "Equip"
+     },
+     "activation_restrictions": [
+      {
+       "type": "AsSorcery"
+      }
+     ],
+     "condition": null,
+     "cost": {
+      "cost": {
+       "generic": 3,
+       "shards": [],
+       "type": "Cost"
+      },
+      "type": "Mana"
+     },
+     "description": "Equip {3}",
+     "duration": null,
+     "effect": {
+      "selection": {
+       "at_resolution": {}
+      },
+      "target": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "Attach"
+     },
+     "forward_result": false,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Artifact"
+    ],
+    "subtypes": [
+     "Equipment"
+    ],
+    "supertypes": []
+   },
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 3,
+    "shards": [],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "554f2444-78bd-4312-a1d7-00cadcac7559",
+     "7acf461c-5074-4b13-ba3a-d6b4e56078a8",
+     "7dc8e9cc-1aac-4709-9629-9f4318c86cb0",
+     "e90d1b27-fb90-4649-a905-f8e90d4a1852"
+    ]
+   },
+   "name": "Quietus Spike",
+   "non_ability_text": null,
+   "oracle_text": "Equipped creature has deathtouch.\nWhenever equipped creature deals combat damage to a player, that player loses half their life, rounded up.\nEquip {3}",
+   "power": null,
+   "printings": [
+    "ALA",
+    "BRR",
+    "C17",
+    "NCC",
+    "PC2",
+    "PCA"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2008-10-01",
+     "text": "If multiple Quietus Spikes trigger at the same time, that player loses half their life when the first ability resolves, then loses half of the remainder when the next ability resolves, and so on. The player does not lose the same amount each time."
+    },
+    {
+     "date": "2008-10-01",
+     "text": "That player loses half their life after combat damage has been subtracted from the player's life total. The amount of life the player loses is determined as the triggered ability resolves."
+    },
+    {
+     "date": "2010-06-15",
+     "text": "In a Two-Headed Giant game, after combat damage is dealt, Quietus Spike looks at that player's life total (which is the same as the team's life total) when determining how much life the team will lose, which basically means the team's life total is halved. Here's an example of the math: The team has 19 life, so the player has 19 life. Quietus Spike causes the team to lose 10 life (19 divided by 2, rounded up). The team's life total becomes 9 (19 minus 10)."
+    }
+   ],
+   "scryfall_oracle_id": "0ff0a309-9b4a-4f9e-9ea6-c4d07906ebec",
+   "static_abilities": [
+    {
+     "active_zones": [],
+     "affected": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "EquippedBy"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "affected_zone": null,
+     "characteristic_defining": false,
+     "condition": null,
+     "description": "Equipped creature has deathtouch.",
+     "effect_zone": null,
+     "mode": "Continuous",
+     "modifications": [
+      {
+       "keyword": "Deathtouch",
+       "type": "AddKeyword"
+      }
+     ]
+    }
+   ],
+   "toughness": null,
+   "triggers": [
+    {
+     "batched": false,
+     "condition": null,
+     "constraint": null,
+     "damage_kind": "CombatOnly",
+     "description": "Whenever equipped creature deals combat damage to a player, that player loses half their life, rounded up.",
+     "destination": null,
+     "execute": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "divisor": 2,
+        "inner": {
+         "qty": {
+          "player": {
+           "type": "ScopedPlayer"
+          },
+          "type": "LifeTotal"
+         },
+         "type": "Ref"
+        },
+        "rounding": "Up",
+        "type": "DivideRounded"
+       },
+       "target": {
+        "type": "TriggeringPlayer"
+       },
+       "type": "LoseLife"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "mode": "DamageDone",
+     "optional": false,
+     "origin": null,
+     "phase": null,
+     "secondary": false,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "valid_card": null,
+     "valid_source": {
+      "type": "AttachedTo"
+     },
+     "valid_target": {
+      "type": "Player"
+     }
+    }
+   ]
+  },
+  "record": {
+   "artist": "Mark Brill",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "377",
+   "color_identity": [],
+   "faces": [
+    {
+     "colors": [],
+     "mana_cost": "{3}",
+     "name": "Quietus Spike",
+     "oracle_text": "Equipped creature has deathtouch.\nWhenever equipped creature deals combat damage to a player, that player loses half their life, rounded up.\nEquip {3}",
+     "side": "front",
+     "type_line": "Artifact — Equipment"
+    }
+   ],
+   "first_released": "2008-10-03",
+   "first_set": "ala",
+   "keywords": [
+    "Equip"
+   ],
+   "layout": "normal",
+   "name": "Quietus Spike",
+   "oracle_id": "0ff0a309-9b4a-4f9e-9ea6-c4d07906ebec",
+   "rarity": "rare",
+   "scryfall_id": "7dc8e9cc-1aac-4709-9629-9f4318c86cb0",
+   "set": "ncc"
+  }
+ },
+ "Smokestack": {
+  "phase": {
+   "abilities": [],
+   "card_type": {
+    "core_types": [
+     "Artifact"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "oathbreaker": "legal",
+    "premodern": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 4,
+    "shards": [],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "3a22892e-abf9-4353-82b8-1d1fc2bd9b26",
+     "e272f599-a15e-47be-802e-fc6b4ab77f1f"
+    ]
+   },
+   "name": "Smokestack",
+   "non_ability_text": null,
+   "oracle_text": "At the beginning of your upkeep, you may put a soot counter on this artifact.\nAt the beginning of each player's upkeep, that player sacrifices a permanent of their choice for each soot counter on this artifact.",
+   "power": null,
+   "printings": [
+    "MB2",
+    "PLST",
+    "SLC",
+    "USG",
+    "V14",
+    "VMA"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2004-10-04",
+     "text": "Adding a counter is optional. If you forget to add one during your upkeep, you cannot back up and add one later."
+    },
+    {
+     "date": "2004-10-04",
+     "text": "If a player does not have enough permanents, they sacrifice all the ones they have."
+    }
+   ],
+   "scryfall_oracle_id": "fda61506-ed79-47fd-badd-639185297913",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": [
+    {
+     "batched": false,
+     "condition": null,
+     "constraint": {
+      "type": "OnlyDuringYourTurn"
+     },
+     "damage_kind": "Any",
+     "description": "At the beginning of your upkeep, you may put a soot counter on ~.",
+     "destination": null,
+     "execute": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "counter_type": "soot",
+       "target": {
+        "type": "SelfRef"
+       },
+       "type": "PutCounter"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": true,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "mode": "Phase",
+     "optional": true,
+     "origin": null,
+     "phase": "Upkeep",
+     "secondary": false,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "valid_card": null,
+     "valid_source": null,
+     "valid_target": null
+    },
+    {
+     "batched": false,
+     "condition": null,
+     "constraint": null,
+     "damage_kind": "Any",
+     "description": "At the beginning of each player's upkeep, that player sacrifices a permanent of their choice for each soot counter on ~.",
+     "destination": null,
+     "execute": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "qty": {
+         "counter_type": "soot",
+         "scope": {
+          "type": "Source"
+         },
+         "type": "CountersOn"
+        },
+        "type": "Ref"
+       },
+       "target": {
+        "controller": "ScopedPlayer",
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Permanent"
+        ]
+       },
+       "type": "Sacrifice"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "mode": "Phase",
+     "optional": false,
+     "origin": null,
+     "phase": "Upkeep",
+     "secondary": false,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "valid_card": null,
+     "valid_source": null,
+     "valid_target": {
+      "type": "Player"
+     }
+    }
+   ]
+  },
+  "record": {
+   "artist": "Scott Kirschner",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "309",
+   "color_identity": [],
+   "faces": [
+    {
+     "colors": [],
+     "mana_cost": "{4}",
+     "name": "Smokestack",
+     "oracle_text": "At the beginning of your upkeep, you may put a soot counter on this artifact.\nAt the beginning of each player's upkeep, that player sacrifices a permanent of their choice for each soot counter on this artifact.",
+     "side": "front",
+     "type_line": "Artifact"
+    }
+   ],
+   "first_released": "1998-10-12",
+   "first_set": "usg",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Smokestack",
+   "oracle_id": "fda61506-ed79-47fd-badd-639185297913",
+   "rarity": "rare",
+   "scryfall_id": "6a37ab2d-094f-431e-878f-93aef0360413",
+   "set": "usg"
+  }
+ },
+ "Twisted Justice": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": null,
+     "description": "Target player sacrifices a creature of their choice. You draw cards equal to that creature's power.",
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "controller": "TargetPlayer",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "Sacrifice"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "qty": {
+         "scope": {
+          "type": "Demonstrative"
+         },
+         "type": "Power"
+        },
+        "type": "Ref"
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Draw"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Sorcery"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Black",
+    "Blue"
+   ],
+   "color_override": [
+    "Black",
+    "Blue"
+   ],
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 4,
+    "shards": [
+     "Blue",
+     "Black"
+    ],
+    "type": "Cost"
+   },
+   "name": "Twisted Justice",
+   "non_ability_text": null,
+   "oracle_text": "Target player sacrifices a creature of their choice. You draw cards equal to that creature's power.",
+   "power": null,
+   "printings": [
+    "RAV"
+   ],
+   "replacements": [],
+   "scryfall_oracle_id": "89c5dec1-cefe-4ce3-a9df-b5cb9fa73b35",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": []
+  },
+  "record": {
+   "artist": "Ralph Horsley",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "237",
+   "color_identity": [
+    "B",
+    "U"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "B",
+      "U"
+     ],
+     "mana_cost": "{4}{U}{B}",
+     "name": "Twisted Justice",
+     "oracle_text": "Target player sacrifices a creature of their choice. You draw cards equal to that creature's power.",
+     "side": "front",
+     "type_line": "Sorcery"
+    }
+   ],
+   "first_released": "2005-10-07",
+   "first_set": "rav",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Twisted Justice",
+   "oracle_id": "89c5dec1-cefe-4ce3-a9df-b5cb9fa73b35",
+   "rarity": "uncommon",
+   "scryfall_id": "d8efa02d-c301-47e1-8cdf-26ff9e97a243",
+   "set": "rav"
+  }
+ },
+ "Tyvar's Stand": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": null,
+     "description": "Target creature you control gets +X/+X and gains hexproof and indestructible until end of turn.",
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "duration": "UntilEndOfTurn",
+      "static_abilities": [
+       {
+        "active_zones": [],
+        "affected": {
+         "type": "ParentTarget"
+        },
+        "affected_zone": null,
+        "characteristic_defining": false,
+        "condition": null,
+        "description": "get +X/+X and gains hexproof and indestructible",
+        "effect_zone": null,
+        "mode": "Continuous",
+        "modifications": [
+         {
+          "type": "AddDynamicPower",
+          "value": {
+           "qty": {
+            "type": "CostXPaid"
+           },
+           "type": "Ref"
+          }
+         },
+         {
+          "type": "AddDynamicToughness",
+          "value": {
+           "qty": {
+            "type": "CostXPaid"
+           },
+           "type": "Ref"
+          }
+         },
+         {
+          "keyword": "Hexproof",
+          "type": "AddKeyword"
+         },
+         {
+          "keyword": "Indestructible",
+          "type": "AddKeyword"
+         }
+        ]
+       }
+      ],
+      "target": {
+       "controller": "You",
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Instant"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Green"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 0,
+    "shards": [
+     "X",
+     "Green"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "b6ab0855-782a-498c-a885-b3ab3d1bb362",
+     "c7b362a5-382a-4016-b4f2-aa7b683354c4",
+     "f1c13c1e-35cf-4236-b183-bbfec6f65a19"
+    ]
+   },
+   "name": "Tyvar's Stand",
+   "non_ability_text": null,
+   "oracle_text": "Target creature you control gets +X/+X and gains hexproof and indestructible until end of turn. (It can't be the target of spells or abilities your opponents control. Damage and effects that say \"destroy\" don't destroy it.)",
+   "power": null,
+   "printings": [
+    "ONE",
+    "PLST",
+    "SOC"
+   ],
+   "rarities": [
+    "uncommon"
+   ],
+   "replacements": [],
+   "scryfall_oracle_id": "4247b667-a0a8-4995-97c7-622d20132f7d",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": []
+  },
+  "record": {
+   "artist": "Kieran Yanner",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "291",
+   "color_identity": [
+    "G"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "G"
+     ],
+     "mana_cost": "{X}{G}",
+     "name": "Tyvar's Stand",
+     "oracle_text": "Target creature you control gets +X/+X and gains hexproof and indestructible until end of turn. (It can't be the target of spells or abilities your opponents control. Damage and effects that say \"destroy\" don't destroy it.)",
+     "side": "front",
+     "type_line": "Instant"
+    }
+   ],
+   "first_released": "2023-02-10",
+   "first_set": "one",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Tyvar's Stand",
+   "oracle_id": "4247b667-a0a8-4995-97c7-622d20132f7d",
+   "rarity": "uncommon",
+   "scryfall_id": "b6ab0855-782a-498c-a885-b3ab3d1bb362",
+   "set": "soc"
+  }
+ }
+}
