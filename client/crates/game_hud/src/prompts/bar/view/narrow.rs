@@ -131,6 +131,22 @@ fn right_of(bounds: Rect, obstacles: impl IntoIterator<Item = Rect>, gap: f32) -
     rect(x, bounds.y, bounds.right() - x, bounds.height)
 }
 
+/// About how many lines `label` wraps onto, between words, in `room` at type `size`.
+fn lines(slots: &PromptSlots, label: &str, size: f32, room: f32) -> usize {
+    let space = slots.metrics.text_width(" ", size);
+    let (mut lines, mut used) = (1, 0.0);
+    for word in label.split_whitespace() {
+        let word = slots.metrics.text_width(word, size);
+        if used > 0.0 && used + space + word > room {
+            lines += 1;
+            used = word;
+        } else {
+            used += if used > 0.0 { space + word } else { word };
+        }
+    }
+    lines
+}
+
 fn fit_label(slots: &PromptSlots, mut button: Element, width: f32) -> Element {
     button.style.width = Some(width);
     button.style.padding = [0.0, space::S, 0.0, space::S];
@@ -141,7 +157,19 @@ fn fit_label(slots: &PromptSlots, mut button: Element, width: f32) -> Element {
         button.style.fit = false;
         let two_lines = slots.dock.height / (2.0 * slots.font_scale);
         button.style.text.size = button.style.text.size.min(two_lines);
-        button = button.line_clamp(2);
+        let size = button.style.text.size;
+        let room = width - 2.0 * space::S;
+        // A long card name needs a third line, in type small enough for three to fit.
+        if button
+            .text
+            .as_deref()
+            .is_some_and(|label| lines(slots, label, size * slots.font_scale, room) > 2)
+        {
+            button.style.text.size = size.min(slots.dock.height / (3.75 * slots.font_scale)); // scene-literals: three lines and their leading.
+            button = button.line_clamp(3);
+        } else {
+            button = button.line_clamp(2);
+        }
     }
     // A payment's button holds its words and the amount as two lines of their own. Each shrinks
     // to the button's width, since a line that wrapped would run past the button's edges.
@@ -171,30 +199,55 @@ pub(super) fn place_number(
 }
 
 /// Narrows the amount button of the payment stepper that `more` starts with by `by` pixels, so
-/// that the row fits a room narrower than it was made for. Nothing where `by` is not positive or
-/// `more` holds no stepper with an amount button.
+/// that the row fits a room narrower than it was made for. Where that leaves less room than the
+/// label's longest word needs in the smallest type, as "Multikicker" does at a large font scale,
+/// the steps beside it narrow to the least size a finger presses. Nothing where `by` is not
+/// positive or `more` holds no stepper with an amount button.
 pub(super) fn narrow_amount(slots: &PromptSlots, more: &mut Element, by: f32) {
-    if by > 0.0
-        && let Some(stepper) = more.children.first_mut()
-        && let Some(amount) = stepper.children.iter_mut().find(|button| button.primary)
-        && let Some(width) = amount.style.width
-    {
-        let narrowed = width - by;
-        *amount = fit_label(slots, std::mem::replace(amount, holder()), narrowed);
-        // A wrapped label breaks between words only, so its longest word sets its type size, and
-        // it takes the whole button: a long word has no room to spare for padding.
-        if !amount.style.fit
-            && let Some(label) = amount.text.as_deref()
-        {
-            amount.style.padding = [0.0; 4];
-            let size = amount.style.text.size;
-            let word = label
-                .split_whitespace()
-                .map(|word| slots.metrics.text_width(word, size))
-                .fold(0.0, f32::max);
-            if word > narrowed {
-                amount.style.text.size = (size * narrowed / word).max(slots.text_points);
+    let Some(stepper) = more.children.first_mut().filter(|_| by > 0.0) else {
+        return;
+    };
+    let Some((at, width)) = (stepper.children.iter().enumerate())
+        .find(|(_, button)| button.primary)
+        .and_then(|(at, amount)| Some((at, amount.style.width?)))
+    else {
+        return;
+    };
+    let mut narrowed = width - by;
+    let longest = |size: f32| {
+        (stepper.children[at].text.as_deref().into_iter())
+            .flat_map(str::split_whitespace)
+            .map(|word| slots.metrics.text_width(word, size))
+            .fold(0.0, f32::max)
+    };
+    if longest(slots.text_points) > narrowed {
+        for (index, step) in stepper.children.iter_mut().enumerate() {
+            if index != at
+                && let Some(step_width) = step.style.width
+            {
+                let least = slots.target_points.min(step_width);
+                step.style.width = Some(least);
+                step.style.min_width = Some(least);
+                narrowed += step_width - least;
             }
+        }
+    }
+    let amount = &mut stepper.children[at];
+    *amount = fit_label(slots, std::mem::replace(amount, holder()), narrowed);
+    // A wrapped label breaks between words only, so its longest word sets its type size, and
+    // it takes the whole button: a long word has no room to spare for padding.
+    if !amount.style.fit
+        && let Some(label) = amount.text.as_deref()
+    {
+        amount.style.padding = [0.0; 4];
+        let size = amount.style.text.size;
+        let word = label
+            .split_whitespace()
+            .map(|word| slots.metrics.text_width(word, size * slots.font_scale))
+            .fold(0.0, f32::max);
+        if word > narrowed {
+            amount.style.text.size =
+                (size * narrowed / word).max(slots.text_points / slots.font_scale);
         }
     }
 }

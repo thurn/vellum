@@ -27,6 +27,8 @@ pub(super) struct PromptSlots<'a> {
     pub(super) metrics: FloatingPrompt,
     /// The least size of text the profile's checks allow, in points, or 0.
     pub(super) text_points: f32,
+    /// The least width and height of what a finger presses (`checks.target_points`).
+    pub(super) target_points: f32,
     pub(super) scene: Option<&'a PlacementScene>,
     pub(super) held: bool,
     pub(super) opening: bool,
@@ -93,6 +95,7 @@ impl<'a> PromptSlots<'a> {
             asked: asked?.rect,
             metrics,
             text_points: profile.data().checks.text_points.unwrap_or(0.0),
+            target_points: profile.data().checks.target_points,
             scene: input.placement_scene,
             held,
             opening,
