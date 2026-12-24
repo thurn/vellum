@@ -98,6 +98,17 @@
       "player"
     ]
   },
+  "Finale of Revelation": {
+    "reason": "wording",
+    "note": "The renderer says the \"instead\" branch first and gives the usual draw after \"otherwise\", so X of 10 or more shuffles before drawing and any smaller X only draws, as the card says; the spell is exiled either way.",
+    "missing": [
+      "instead"
+    ],
+    "extra": [
+      "otherwise"
+    ],
+    "order": "draw x, shuffle, draw x, untap, exile -> shuffle, draw x, untap, draw x, exile"
+  },
   "Goblin Negotiation": {
     "reason": "wording",
     "note": "\"X damage\" and \"the excess damage dealt this way\" give the same number of Goblins.",
