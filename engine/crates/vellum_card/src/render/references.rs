@@ -208,6 +208,7 @@ impl Ctx {
                 if *players == Players::EachPlayer {
                     format!("{cards} in all {}s", zone_name(zone))
                 } else {
+                    let owner = self.possessive(*players);
                     format!("{cards} in {owner} {}", zone_name(zone))
                 }
             }
