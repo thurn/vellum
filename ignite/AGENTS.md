@@ -15,16 +15,19 @@ does. These are the rules for its code.
   (the `ignite` executable) and `ignite_sim` (`ignite-sim`, which replays a
   snapshot of the hub's history under other policies; its scenarios are in
   `ignite/sim/`).
-- Check it with `cd ignite && cargo nextest run -p <crate>` for one crate, or
-  `ignite test ignite: ignite-lint: ignite-clippy:` for every test (the `ignite`
-  family), formatting (`ignite-lint`) and clippy (`ignite-clippy`).
+- Check one crate with `cargo nextest run -p <crate>` in `ignite/`. The
+  `ignite` (every test), `ignite-lint` (formatting) and `ignite-clippy` check
+  families cover the whole workspace.
 - While iterating, run `cargo nextest run -p <crate> <filter>` in `ignite/` in
-  your tree: it rebuilds only that crate's test binary. `ignite test ignite:`
-  builds the whole workspace's tests (`ignite-tests`, minutes of CPU), so run it
-  once, after your last edit and before `ignite land`, never after each edit.
+  your tree: it rebuilds only that crate's test binary.
+- Do not run `ignite test ignite:` as a step before landing. `ignite land` runs
+  the whole workspace's tests, formatting and clippy itself and prints what
+  failed, and `ignite test ignite:` builds that workspace again (minutes of CPU)
+  each time an edit follows it. Run it only when a failed `ignite check` or
+  `ignite land` tells you to.
 - After changing Ignite's Rust code, run
   `cargo clippy -p <crate> --all-targets -- -D warnings` in `ignite/` in your
-  tree before `ignite test` or `ignite land`; it takes seconds, and a clippy
+  tree before `ignite land`; it takes seconds, and a clippy
   failure found by Ignite costs a whole round trip. Formatting needs no step:
   `ignite land` runs the formatters of `[format]` and commits what they change.
 

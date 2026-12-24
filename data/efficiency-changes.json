@@ -3485,5 +3485,10 @@
     "label": "The count gate files a count-creep ticket at 0.5% over a bar even when the bar has just moved. A moved bar used to start with nothing to compare with, and on December 23 engine tickets each spent time explaining a rise of 1% that staging already had.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`ignite/AGENTS.md` no longer tells workers to run `ignite test ignite:` before `ignite land`, which runs the same tests itself, so `tier:high` tickets repeat `test ignite` less (0.4 runs a ticket against 0.1 for other tickets in the week before)",
+    "metric": "repeated-command agent-hours a week for test ignite in tier:high",
+    "expect": "down"
   }
 ]
