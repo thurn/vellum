@@ -595,6 +595,9 @@ impl Ctx {
             Amount::Counters(objects, kind) => {
                 Some(self.counter_condition(objects, kind, comparison, n))
             }
+            Amount::AllCounters(objects) => {
+                Some(self.any_counter_condition(*objects, comparison, n))
+            }
             // "If X is 6 or more", "while its power is 4 or greater".
             Amount::X if comparison == Comparison::AtLeast => Some(format!("X is {n} or more")),
             // Of several creatures, what they have together.
@@ -760,7 +763,8 @@ impl Ctx {
             | Amount::ColorsOf(_)
             | Amount::CreatureTypesOf(_)
             | Amount::AtMost(..)
-            | Amount::AllCounters(_)
+            | Amount::BasePower(_)
+            | Amount::OfEach(_)
             | Amount::ManaSpent(_)
             | Amount::ManaSpentFrom { .. }
             | Amount::Life(_)

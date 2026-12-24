@@ -41,9 +41,11 @@ impl<L: Layout> State<L> {
         self.phased_out.hash(h);
         self.elsewhere.hash(h);
         self.stacked.hash(h);
+        self.base_powers.hash(h);
     }
 
     /// Hashes this game's position, with the budgets or without them ([`State::canonical_hash`]).
+    #[allow(clippy::too_many_lines, reason = "a line for every field of the state")]
     pub(crate) fn hash_position<H: std::hash::Hasher>(&self, h: &mut H, with_budgets: bool) {
         use std::hash::Hash;
         let State {
@@ -101,6 +103,8 @@ impl<L: Layout> State<L> {
             stacked: _,
             seating,
             command,
+            // Found from the objects and the effects, which the hash covers.
+            base_powers: _,
         } = self;
         crate::seating::hash_slots::<L, _>(self.seated(), objects.as_slice(), h);
         battlefield.hash(h);

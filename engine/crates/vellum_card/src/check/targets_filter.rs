@@ -146,6 +146,18 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
             "a creature dealt damage by this in a trigger other than \"dies\"",
         ));
     }
+    // The matchers of these events alone read a permanent that cannot have left, and nothing keeps
+    // the base power of one that has.
+    if filter.reads_base_power()
+        && !matches!(
+            trigger.event,
+            TriggerEvent::Attacks | TriggerEvent::CombatDamageBatch
+        )
+    {
+        return Err(Malformed::NotYet(
+            "a base power in the subject of a trigger other than on attacking or on combat damage by one or more creatures",
+        ));
+    }
     // The matcher of an activation reads the ability's targets and no other filter.
     if let TriggerEvent::Acts(acts) = trigger.event
         && acts.has(Act::ActivatesAbility)

@@ -82,6 +82,12 @@ impl<L: Layout> Deref for Rederive<'_, L> {
 }
 
 impl<L: Layout> Rederive<'_, L> {
+    /// The state, for a kernel module that stores what it finds beside the layer results.
+    #[inline]
+    pub(crate) fn state_mut(&mut self) -> &mut State<L> {
+        self.0
+    }
+
     /// The layer results so far, one for each permanent, in battlefield order: what the
     /// layers applied until now made of each, for an effect that finds what it applies to
     /// against them.

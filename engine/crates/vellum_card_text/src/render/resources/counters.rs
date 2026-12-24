@@ -17,6 +17,9 @@ impl Ctx {
         count: Amount,
         on: bool,
     ) -> Vec<String> {
+        if let (Amount::OfEach(amount), Objects::All { zone, filter }) = (count, objects) {
+            return self.counters_of_each(zone, filter, kind, *amount);
+        }
         let name = kind.name();
         let mut each = String::new();
         let counters = if let Some((n, one)) = self.counters_beyond_the_first(count) {
@@ -62,6 +65,33 @@ impl Ctx {
             _ => format!("{counters} {on_what}"),
         };
         vec![self.clause(Players::You, verb, |_| rest.clone())]
+    }
+
+    /// "For each creature you control with power greater than that creature's base power, put a
+    /// number of +1/+1 counters on that creature equal to the difference" ([`Amount::OfEach`]).
+    fn counters_of_each(
+        &mut self,
+        zone: crate::Zone,
+        filter: crate::Filter,
+        kind: CounterKind,
+        amount: Amount,
+    ) -> Vec<String> {
+        let reference = if names_noncreatures(&filter) == Some(false) {
+            "that creature"
+        } else {
+            "that permanent"
+        };
+        let saved = self.each.replace(crate::render::EachObject {
+            yours: false,
+            reference,
+        });
+        let each = self.every_object(zone, filter, false);
+        let amount = self.amount(amount);
+        self.each = saved;
+        vec![format!(
+            "for each {each}, put a number of {} counters on {reference} equal to {amount}",
+            kind.name()
+        )]
     }
 
     /// "Put up to three lore counters on it."

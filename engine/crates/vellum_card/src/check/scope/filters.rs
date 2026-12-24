@@ -2,7 +2,7 @@
 
 use super::super::{Checked, Malformed, Scope};
 use crate::effect::{Comparison, Players};
-use crate::filter::{Filter, StatValue};
+use crate::filter::{Filter, Stat, StatValue};
 
 #[cfg(doc)]
 use crate::effect::Objects;
@@ -39,6 +39,12 @@ impl Scope<'_> {
         if filter.reads_mounted_by() {
             return Err(Malformed::NotYet(
                 "what crewed or saddled this outside a target or the objects an ability names",
+            ));
+        }
+        // Such a reader may ask it of an object that has left, whose base power nothing keeps.
+        if filter.reads_base_power() {
+            return Err(Malformed::NotYet(
+                "a base power outside a trigger's subject, a target or the objects an ability names",
             ));
         }
         self.sourced_filter(filter)
@@ -103,6 +109,11 @@ impl Scope<'_> {
                     self.amount(amount)
                 }
             },
+            Filter::Stat {
+                stat: Stat::ManaValue | Stat::Toughness,
+                value: value @ StatValue::BasePower,
+                ..
+            } => Err(Malformed::StatValue(*value)),
             Filter::SameNameAs(objects) | Filter::OneOf(objects) | Filter::AttachedTo(objects) => {
                 self.objects(objects)
             }

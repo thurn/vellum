@@ -13,6 +13,9 @@ pub(super) enum Counted {
     Number(u8),
     /// The counters of a kind on the permanent with the ability.
     Counters(CounterKind),
+    /// The counters of every kind together on the permanent with the ability: "as long as it has
+    /// three or more counters on it".
+    AllCounters,
     /// The number of permanents the filter accepts, read for the controller of the
     /// permanent with the ability.
     Permanents(Filter),
@@ -62,6 +65,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
     match amount {
         Amount::Fixed(n) => Some(Counted::Number(*n)),
         Amount::Counters(Objects::This, kind) => Some(Counted::Counters(*kind)),
+        Amount::AllCounters(Objects::This) => Some(Counted::AllCounters),
         Amount::Count(Objects::All {
             zone: Zone::Battlefield,
             filter,
@@ -138,6 +142,8 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::AtMost(..)
         | Amount::Counters(..)
         | Amount::AllCounters(_)
+        | Amount::BasePower(_)
+        | Amount::OfEach(_)
         | Amount::PlayerCounters(..)
         | Amount::Life(_)
         | Amount::Most(..)

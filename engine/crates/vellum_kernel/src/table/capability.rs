@@ -798,6 +798,10 @@ vellum_card::bit_kinds! {
         /// so such an activation is checked against who chose, its resolution reads the value, and
         /// a state dealt for another player draws the choice anew ([`crate::Memo::SecretChoice`]).
         SecretChoices = 197,
+        /// A card reads a creature's base power ([`vellum_card::StatValue::BasePower`],
+        /// [`vellum_card::Amount::BasePower`]), so each run of the layers keeps the power every
+        /// permanent has before counters and other changes apply ([`crate::State::base_power`]).
+        ReadsBasePower = 198,
     }
     numbers below Capabilities::BITS;
 }

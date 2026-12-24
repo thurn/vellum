@@ -57,6 +57,7 @@ pub(super) fn unblocked<L: Layout>(s: &State<L>, o: &crate::object::Object<L>) -
 /// back into `matches_x` keeps its operands in saved registers, and inlined there it made
 /// every call save them, even for the single test most filters are.
 #[inline(never)]
+#[allow(clippy::too_many_lines, reason = "one arm per filter")]
 pub(super) fn combined<L: Layout>(
     filter: &Filter,
     s: &State<L>,
@@ -82,6 +83,7 @@ pub(super) fn combined<L: Layout>(
                 StatValue::XPlus(n) => {
                     i64::try_from(wide.saturating_add(u64::from(n))).unwrap_or(i64::MAX)
                 }
+                StatValue::BasePower => crate::layout::Number::to_i64(s.base_power(t, slot)),
                 StatValue::Number(_)
                 | StatValue::SourcePower
                 | StatValue::OwnPower

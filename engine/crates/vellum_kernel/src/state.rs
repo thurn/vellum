@@ -324,11 +324,14 @@ pub struct State<L: Layout = Small> {
     pub(crate) seating: L::Seating,
     /// The command zone and the commanders ([`crate::command_zone`]; ZST in `Small`).
     pub(crate) command: L::Command,
+    /// The base power of each permanent, in battlefield order ([`State::base_power`]): stored with
+    /// the layer results, and empty in a game with no card that reads one.
+    pub(crate) base_powers: L::Queue<L::Pt, BATTLEFIELD>,
 }
 
 // Large-only fields occupy no space in Small.
 const _: () = {
-    assert!(size_of::<State<Small>>() == 20_776);
+    assert!(size_of::<State<Small>>() == 20_904);
     assert!(size_of::<<Small as Layout>::Outer>() == 0);
     assert!(size_of::<<Small as Layout>::SubgameTurns>() == 0);
     assert!(size_of::<<Small as Layout>::Seating>() == 0);

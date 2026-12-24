@@ -248,7 +248,7 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
     let compared = |read: fn(&Counted) -> bool| compares(condition, &read);
     [
         (
-            compared(|n| matches!(n, Counted::Counters(_))),
+            compared(|n| matches!(n, Counted::Counters(_) | Counted::AllCounters)),
             Inputs::COUNTERS,
         ),
         (
@@ -305,19 +305,21 @@ pub fn shared(condition: &Condition) -> bool {
         && !compares(condition, &|n| {
             matches!(
                 n,
-                Counted::Counters(_) | Counted::Others(_) | Counted::ExiledWithThisTypes
+                Counted::Counters(_)
+                    | Counted::AllCounters
+                    | Counted::Others(_)
+                    | Counted::ExiledWithThisTypes
             )
         })
 }
 
 /// Whether a static ability's "as long as" reads the number of `kind` counters on the
-/// permanent with the ability, so that a change in it may change whether the ability
+/// permanent with the ability, alone or among those of every kind, so that a change in it may change whether the ability
 /// applies.
 pub fn reads_counters(condition: &Condition, kind: CounterKind) -> bool {
-    compares(
-        condition,
-        &|n| matches!(n, Counted::Counters(k) if *k == kind),
-    )
+    compares(condition, &|n| {
+        matches!(n, Counted::AllCounters) || matches!(n, Counted::Counters(k) if *k == kind)
+    })
 }
 
 /// The tally a static ability's condition compares only for whether it happened this turn
@@ -490,6 +492,12 @@ fn read_amount<L: Layout>(
         Some(Counted::Counters(kind)) => {
             use crate::layout::Number as _;
             s.counters_of(s.battlefield()[at], kind).to_i64()
+        }
+        // See CR 122.1: "A counter is a marker placed on an object or player", so one of any kind
+        // counts.
+        Some(Counted::AllCounters) => {
+            use crate::layout::Number as _;
+            s.counters(s.battlefield()[at]).total().to_i64()
         }
         Some(Counted::Hand) => i64::from(results.own_hand()),
         Some(Counted::GraveyardCards(filter)) => wide(results.own_graveyard_cards(filter)),

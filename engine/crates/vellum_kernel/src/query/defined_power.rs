@@ -318,6 +318,8 @@ impl<L: Layout> State<L> {
             | Amount::CreatureTypesOf(_)
             | Amount::Counters(..)
             | Amount::AllCounters(_)
+            | Amount::BasePower(_)
+            | Amount::OfEach(_)
             | Amount::PlayerCounters(..)
             | Amount::Life(_)
             | Amount::Most(..)

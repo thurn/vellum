@@ -51,6 +51,14 @@ impl Ctx {
                 amount_phrase(cmp, &power)
             }
             StatValue::OwnPower => amount_phrase(cmp, "its power"),
+            // "For each creature you control with power greater than that creature's base power".
+            StatValue::BasePower => {
+                let whose = match &self.each {
+                    Some(each) => format!("{}'s", each.reference),
+                    None => "its".to_owned(),
+                };
+                amount_phrase(cmp, &format!("{whose} base power"))
+            }
             StatValue::Amount(amount) if stat == Stat::ManaValue && cmp == Comparison::MoreThan => {
                 noun.suffix(self.mana_value_above(*amount));
                 return;
@@ -112,7 +120,8 @@ impl Ctx {
             | StatValue::X
             | StatValue::XPlus(_)
             | StatValue::SourcePower
-            | StatValue::OwnPower => {
+            | StatValue::OwnPower
+            | StatValue::BasePower => {
                 return false;
             }
         }

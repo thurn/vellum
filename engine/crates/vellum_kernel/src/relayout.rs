@@ -636,6 +636,7 @@ impl<L: Layout> Relayout for State<L> {
             stacked,
             seating,
             command,
+            base_powers,
         } = self;
         let mut new_outer = M::Outer::default();
         if let Some(outer) = outer.get() {
@@ -696,6 +697,7 @@ impl<L: Layout> Relayout for State<L> {
             seating: relayout_seating::<L, M>(*seating),
             command: crate::command_zone::relayout::<L, M>(command),
             grants: grants.relayout(),
+            base_powers: queue(base_powers.as_slice(), |&power| number(power)),
             elsewhere: queue(
                 elsewhere.as_slice(),
                 crate::query::zone_characteristics::Reach::relayout,

@@ -622,6 +622,18 @@ impl Scope<'_> {
             }
         ) {
             Ok(())
+        } else if let Effect::AddCounters {
+            objects,
+            count: Amount::OfEach(amount),
+            ..
+        } = effect
+        {
+            // The amount is each permanent's own, which is `Objects::Each` in it.
+            let each = Scope {
+                for_an_object: true,
+                ..self
+            };
+            both(self.objects(objects), each.amount(amount))
         } else if let Effect::SacrificeChosen {
             player,
             filter,

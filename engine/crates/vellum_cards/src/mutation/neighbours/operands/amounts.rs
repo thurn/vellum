@@ -276,6 +276,12 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             }
             out
         }
+        // The power it has, which counters and other changes have raised.
+        Amount::BasePower(which) => vec![("power".to_owned(), Amount::Power(which))],
+        Amount::OfEach(of) => amounts(*of)
+            .into_iter()
+            .map(|(name, of)| (name, Amount::OfEach(leak(of))))
+            .collect(),
         Amount::Toughness(which) => {
             let mut out: Neighbours<Amount> = objects(which)
                 .into_iter()

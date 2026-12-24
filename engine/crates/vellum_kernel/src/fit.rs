@@ -276,6 +276,7 @@ impl<L: Layout> State<L> {
             seating: _,
             // Its own check says ([`State::command_fits`]).
             command: _,
+            base_powers,
         } = self;
         t.fits::<M>()?;
         self.command_fits::<M>()?;
@@ -306,6 +307,9 @@ impl<L: Layout> State<L> {
                 crate::object::SlotSet::<M>::CAPACITY,
             )?;
             fits_derived::<L, M>(&self.derived[i])?;
+        }
+        for &power in base_powers.iter() {
+            fits_number::<M::Pt>("base power", power.to_i64())?;
         }
         let lists = [
             (

@@ -205,6 +205,7 @@ impl Amount {
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
             | Amount::Half { of: amount, .. }
+            | Amount::OfEach(amount)
             | Amount::Divided {
                 total: crate::effect::DividedTotal::Of(amount),
                 ..
@@ -248,6 +249,7 @@ impl Amount {
                 otherwise.walk(visit);
             }
             Amount::Power(objects)
+            | Amount::BasePower(objects)
             | Amount::Toughness(objects)
             | Amount::Devoured(objects)
             | Amount::Blockers { of: objects, .. }

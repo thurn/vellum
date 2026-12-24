@@ -409,6 +409,17 @@ impl Ctx {
                     _ => &who,
                 };
                 let duration = if this_turn { " this turn" } else { "" };
+                // "One or more creatures you control each with power greater than its base power
+                // deals combat damage": what each is compared with is its own.
+                if let Subject::A(filter) | Subject::Another(filter) = trigger.subject
+                    && filter.reads_base_power()
+                {
+                    let creatures = creatures.replacen(" with power", " each with power", 1);
+                    return format!(
+                        "whenever one or more {creatures} deals combat damage to \
+                         {recipient}{duration}"
+                    );
+                }
                 format!(
                     "whenever one or more {creatures} deal combat damage to {recipient}{duration}"
                 )

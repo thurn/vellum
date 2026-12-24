@@ -124,3 +124,49 @@ fn for_each_color_is_a_choice_and_its_counters() {
     assert_eq!(checked(PLAIN), Err(Malformed::ForEachColor));
     assert_eq!(checked(NO_CHOICE), Err(Malformed::ForEachColor));
 }
+
+/// An amount for each permanent is the whole count of an `AddCounters`, and `Objects::Each` is that
+/// permanent only within it. A base power is read of nothing else, of no stat but power, and of no
+/// source of damage or creature that dies, which may have left.
+#[test]
+fn a_base_power_is_read_only_where_something_keeps_it() {
+    use crate::effect::Comparison;
+    use crate::effect::build::{creature, permanents, this};
+    use crate::filter::stat::power_above_base;
+    use crate::filter::{Stat, StatValue};
+    use crate::trigger::{Dealing, DealtTo, Subject};
+    const EACH: Amount = Amount::BasePower(Objects::Each);
+    const fn put(count: Amount) -> Effect {
+        Effect::AddCounters {
+            objects: permanents(creature()),
+            kind: CounterKind::PlusOne,
+            count,
+        }
+    }
+    const OWN: &[Ability] = &[Ability::spell().effect(&put(Amount::OfEach(&EACH)))];
+    const NESTED: &[Ability] =
+        &[Ability::spell().effect(&put(Amount::Plus(1, &Amount::OfEach(&EACH))))];
+    const UNBOUND: &[Ability] = &[Ability::spell().effect(&put(EACH))];
+    const OF_THIS: &[Ability] =
+        &[Ability::spell().effect(&put(Amount::OfEach(&Amount::BasePower(this()))))];
+    const TOUGH: Filter = Filter::stat(Stat::Toughness, Comparison::MoreThan, StatValue::BasePower);
+    const TOUGHNESS: &[Ability] = &[Ability::spell().effect(&Effect::Tap(permanents(TOUGH)))];
+    static DEALS: Trigger = Trigger::deals_damage(
+        Subject::A(power_above_base()),
+        Dealing::Any,
+        DealtTo::Player,
+    );
+    static DIES: Trigger = Trigger::of(crate::TriggerEvent::Dies, Subject::A(power_above_base()));
+    const SOURCE: &[Ability] = &[Ability::triggered(&DEALS).effect(&draw(you(), 1))];
+    const DEAD: &[Ability] = &[Ability::triggered(&DIES).effect(&draw(you(), 1))];
+    assert_eq!(checked(OWN), Ok(()));
+    assert!(matches!(checked(NESTED), Err(Malformed::NotYet(_))));
+    assert_eq!(checked(UNBOUND), Err(Malformed::Each));
+    assert!(matches!(checked(OF_THIS), Err(Malformed::NotYet(_))));
+    assert_eq!(
+        checked(TOUGHNESS),
+        Err(Malformed::StatValue(StatValue::BasePower))
+    );
+    assert!(matches!(checked(SOURCE), Err(Malformed::NotYet(_))));
+    assert!(matches!(checked(DEAD), Err(Malformed::NotYet(_))));
+}

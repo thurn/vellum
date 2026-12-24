@@ -402,7 +402,11 @@ fn apply_layers<L: Layout>(
         let split = (list.as_slice()).partition_point(|a| a.layer <= Layer::PtModifying);
         let (to_7c, after) = list.as_slice().split_at(split);
         let mut begun = None;
-        let first = apply_in_order(s, t, to_7c, &mut begun, trials, trace);
+        let first = if t.can(Capability::ReadsBasePower) {
+            apply_keeping_base_powers(s, t, to_7c, &mut begun, trials, trace)
+        } else {
+            apply_in_order(s, t, to_7c, &mut begun, trials, trace)
+        };
         let counters_res = apply::counters(s);
         trace.record(s, Stage::Counters);
         let second = apply_in_order(s, t, after, &mut begun, trials, trace);
@@ -421,6 +425,9 @@ fn apply_layers<L: Layout>(
         }
     } else {
         listed = listed.and(other_zones::reach(s, t, &[]));
+        if t.can(Capability::ReadsBasePower) {
+            s.keep_base_powers();
+        }
         if has_pt_counters {
             listed = listed.and(apply::counters(s));
             trace.record(s, Stage::Counters);
@@ -508,6 +515,30 @@ fn apply_in_order<L: Layout>(
         head = end;
     }
     applied
+}
+
+/// [`apply_in_order`] for `to_7c`, the effects of every layer up to 7c, in a game with a card that
+/// reads a base power: each permanent's is its power once the effects of layers 7a and 7b have
+/// applied (see [CR 613.4b]): "Effects that set power and/or toughness to a specific number or
+/// value are applied. Effects that refer to the base power and/or toughness of a creature apply in
+/// this layer."
+///
+/// [CR 613.4b]: https://yawgatog.com/resources/magic-rules/#R6134b
+#[cold]
+#[inline(never)]
+fn apply_keeping_base_powers<L: Layout>(
+    s: &mut Rederive<'_, L>,
+    t: &GameTable,
+    to_7c: &[Apply<L>],
+    begun: &mut Option<L::Queue<Begun<L>, 32>>,
+    trials: &mut u64,
+    trace: &mut impl Trace<L>,
+) -> Result<(), Full> {
+    let split = to_7c.partition_point(|a| a.layer <= Layer::PtSetting);
+    let (setting, modifying) = to_7c.split_at(split);
+    let set = apply_in_order(s, t, setting, begun, trials, trace);
+    s.keep_base_powers();
+    set.and(apply_in_order(s, t, modifying, begun, trials, trace))
 }
 
 /// Applies one effect of [`apply_in_order`]: finds what it applies to now

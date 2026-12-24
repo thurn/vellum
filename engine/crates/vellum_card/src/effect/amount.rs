@@ -106,6 +106,10 @@ pub enum Amount {
     /// "Its power", or of several objects, their total power. A power below zero counts as it
     /// is until the result is used (CR 107.1b).
     Power(Objects),
+    /// "Its base power": the power of [`crate::StatValue::BasePower`], of the one object an amount
+    /// is read for in turn ([`Amount::OfEach`], [`Objects::Each`]). Of no other object, because
+    /// last known information does not hold a base power.
+    BasePower(Objects),
     /// "Its toughness", or their total toughness.
     Toughness(Objects),
     /// "Its mana value" ([CR 202.3]): "The mana value of an object is a number equal to the total
@@ -393,6 +397,15 @@ pub enum Amount {
     ///
     /// [CR 700.2d]: https://yawgatog.com/resources/magic-rules/#R7002d
     ModesChosen,
+    /// An amount found for each permanent an instruction puts counters on, which is
+    /// [`Objects::Each`] in it: "for each creature you control with power greater than that
+    /// creature's base power, put a number of +1/+1 counters on that creature equal to the
+    /// difference". Every permanent's amount is read before the first counter is put
+    /// ([CR 608.2h]): "the answer is determined only once, when the effect is applied." Legal only
+    /// as the whole `count` of [`crate::Effect::AddCounters`].
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    OfEach(&'static Amount),
 }
 
 impl Amount {
@@ -462,6 +475,7 @@ impl Amount {
             | Amount::ManaSpentOnEntrants
             | Amount::Divided { .. }
             | Amount::ExcessDamage(_)
+            | Amount::OfEach(_)
             | Amount::PlayersAttacked => true,
             Amount::Count(objects)
             | Amount::GreatestSharingCreatureType(objects)
@@ -500,6 +514,7 @@ impl Amount {
                     || otherwise.needs_a_resolution()
             }
             Amount::Power(objects)
+            | Amount::BasePower(objects)
             | Amount::Toughness(objects)
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
@@ -541,7 +556,8 @@ impl Amount {
             | Amount::Plus(_, amount)
             | Amount::AtMost(_, amount)
             | Amount::DividedBy { of: amount, .. }
-            | Amount::Half { of: amount, .. } => amount.names_paid(),
+            | Amount::Half { of: amount, .. }
+            | Amount::OfEach(amount) => amount.names_paid(),
             Amount::Difference(from, less) | Amount::Sum(from, less) => {
                 from.names_paid() || less.names_paid()
             }
@@ -566,6 +582,7 @@ impl Amount {
                 otherwise,
             } => condition.names_paid() || then.names_paid() || otherwise.names_paid(),
             Amount::Power(objects)
+            | Amount::BasePower(objects)
             | Amount::Toughness(objects)
             | Amount::ManaValue(objects)
             | Amount::Counters(objects, _)
