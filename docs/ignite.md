@@ -729,8 +729,9 @@ survive each other's restarts.
   in a new process counts from 1 again, so a repeated ID is answered with the
   earlier run only when that run ran the same command in the same directory at
   the checkout's current commit, and with the earlier build only when the call
-  orders the same build. Otherwise the command or build starts. A verb process waits for its own commands
-  through their run directories, as a restarted daemon does.
+  orders the same build. Otherwise the command or build starts. A verb process
+  waits for its own commands through their run directories, as a restarted
+  daemon does.
 - **The hub** runs on jarvis as a login service of its own, `ignite hub`,
   started from `bin/current`. It serves the shared database over HTTPS on the
   Tailscale network (`IGNITE_HUB_LISTEN`), and a read-only copy for the public
