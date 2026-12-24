@@ -6,6 +6,7 @@
 //! a legal object in the filter's zone can distinguish it.
 
 use std::cell::Cell;
+use vellum_card::PerPlayer;
 
 use vellum_card::trigger::Subject;
 use vellum_card::words::{ColorWords, SubtypeWord, Words};
@@ -163,10 +164,17 @@ fn loosened(spec: &TargetSpec) -> [Option<(&'static str, TargetSpec)>; 9] {
                 ..*spec
             },
         )),
-        spec.per_opponent.then_some((
-            "not one for each opponent",
+        (spec.per != PerPlayer::No).then_some((
+            "not one for each player",
             TargetSpec {
-                per_opponent: false,
+                per: PerPlayer::No,
+                ..*spec
+            },
+        )),
+        (spec.per == PerPlayer::All).then_some((
+            "one for each opponent only",
+            TargetSpec {
+                per: PerPlayer::Opponent,
                 ..*spec
             },
         )),

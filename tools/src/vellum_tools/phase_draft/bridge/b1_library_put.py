@@ -232,7 +232,7 @@ def reveal_until(code: Node, build: Build) -> str:
         raise Unsupported(
             "RevealUntil: unsupported rest", "RevealUntil.rest_destination"
         )
-    return f"reveal_until_then(you(), {card}, &Revealed {{ found: {found}, rest: {rest} }})"
+    return f"reveal_until_then(you(), {card}, &Revealed {{ found: {found}, rest: {rest}, matches: 1 }})"
 
 
 def sub_ability(node: Node, kind: str) -> Node:

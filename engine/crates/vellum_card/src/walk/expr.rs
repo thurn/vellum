@@ -324,7 +324,8 @@ impl Condition {
             | Condition::HasChosenName(objects) => {
                 objects.walk(visit);
             }
-            Condition::WasControlledBy(objects, players) => {
+            Condition::WasControlledBy(objects, players)
+            | Condition::AnyWasControlledBy(objects, players) => {
                 objects.walk(visit);
                 players.walk(visit);
             }

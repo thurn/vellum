@@ -62,6 +62,9 @@ impl<L: Layout> Scene<'_, L> {
             }
             Condition::Token(names) => self.is_a_token(names),
             Condition::WasControlledBy(names, players) => self.was_controlled_by(names, players),
+            Condition::AnyWasControlledBy(names, players) => {
+                self.any_was_controlled_by(names, players)
+            }
             // "If it's on the battlefield": of the ability's source, still the object it was
             // (see CR 400.7).
             Condition::OnBattlefield(names) => {
@@ -487,6 +490,18 @@ impl<L: Layout> Scene<'_, L> {
         let objects = self.objects(names);
         !objects.is_empty()
             && objects.all(|slot| who.contains(self.controller(slot, names == Objects::Those)))
+    }
+
+    /// [`Condition::AnyWasControlledBy`](vellum_card::Condition::AnyWasControlledBy): one of
+    /// the objects was, read as [`Self::was_controlled_by`] reads each (see CR 608.2h).
+    fn any_was_controlled_by(&self, names: Objects, players: &Players) -> bool {
+        let who = self.players(*players);
+        let mut moved = self.moved(names).peekable();
+        if moved.peek().is_some() {
+            return moved.any(|known| who.contains(known.controller));
+        }
+        self.objects(names)
+            .any(|slot| who.contains(self.controller(slot, names == Objects::Those)))
     }
 
     /// Whether there is an object `names` names and every one is a token. The ability's own

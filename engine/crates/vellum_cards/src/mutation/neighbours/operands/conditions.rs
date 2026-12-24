@@ -118,6 +118,19 @@ fn parts_with(
         Condition::HasChosenName(which) => {
             object_condition(which, Condition::HasChosenName, rebuild, valid)
         }
+        Condition::AnyWasControlledBy(which, who) => {
+            let each = Condition::WasControlledBy(which, who);
+            let mut out: Neighbours<Condition> = chooser_matching(*who, &|p| {
+                valid(rebuild(Condition::AnyWasControlledBy(which, leak(p))))
+            })
+            .into_iter()
+            .map(|(name, p)| (name, Condition::AnyWasControlledBy(which, leak(p))))
+            .collect();
+            if valid(rebuild(each)) {
+                out.push(("each of them, not any".to_owned(), each));
+            }
+            out
+        }
         Condition::WasControlledBy(which, who) => {
             was_controlled_by_parts(which, who, rebuild, valid)
         }

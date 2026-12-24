@@ -1,7 +1,6 @@
 //! Targets that one instance of the word "target" restricts by who has the targets before
 //! them: "up to two target cards from a single graveyard" ([`TargetSpec::same_owner`]) and
-//! "for each opponent, up to one target ... that opponent controls"
-//! ([`TargetSpec::per_opponent`]). Each is part of what makes a target legal, so it is applied
+//! "for each opponent, up to one target ... that player controls" ([`TargetSpec::per`]). Each is part of what makes a target legal, so it is applied
 //! as each target is chosen (see [CR 601.2c]).
 //!
 //! Everything here is out of line and runs only for a spec with such a restriction.
@@ -10,9 +9,9 @@
 //!
 //! [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
 //! [`TargetSpec::same_owner`]: vellum_card::TargetSpec::same_owner
-//! [`TargetSpec::per_opponent`]: vellum_card::TargetSpec::per_opponent
+//! [`TargetSpec::per`]: vellum_card::TargetSpec::per
 
-use vellum_card::{Players, SpecIx, TargetSpec};
+use vellum_card::{PerPlayer, Players, SpecIx, TargetSpec};
 
 use crate::PlayerSet;
 use crate::bitboard::Bitboard;
@@ -27,7 +26,7 @@ use super::TargetSet;
 /// Whether `spec` restricts a target by the targets before it.
 #[inline]
 pub(in crate::casting) const fn restricts(spec: &TargetSpec) -> bool {
-    spec.same_owner || spec.per_opponent || spec.owned_by_target.is_some()
+    spec.same_owner || !matches!(spec.per, PerPlayer::No) || spec.owned_by_target.is_some()
 }
 
 /// Whether the card `object` is owned by the player who is the target of the spec `owner`
@@ -135,11 +134,14 @@ pub(super) fn narrow<L: Layout>(
             .objects
             .filter(|slot| owned_by_chosen(s, entry, owner, slot));
     }
-    if spec.per_opponent {
-        // A changed target stays with its opponent, "that opponent" (see CR 608.2b).
+    if spec.per != PerPlayer::No {
+        // A changed target stays with its player, "that player" (see CR 608.2b).
         let own = except
             .and_then(|at| entry.targets.as_slice()[at.index()].chosen_for())
-            .filter(|&of| filter::is_for(&Players::EachOpponent, of, entry.controller()));
+            .filter(|&of| {
+                spec.per == PerPlayer::All
+                    || filter::is_for(&Players::EachOpponent, of, entry.controller())
+            });
         if let Some(own) = own {
             set.objects = set.objects.filter(|slot| s.controller(slot) == own);
         }

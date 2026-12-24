@@ -50,6 +50,7 @@ pub fn reads_results(condition: &Condition) -> bool {
         | Condition::Monstrous(_)
         | Condition::Renowned(_)
         | Condition::WasControlledBy(..)
+        | Condition::AnyWasControlledBy(..)
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)

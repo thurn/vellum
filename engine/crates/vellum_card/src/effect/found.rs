@@ -75,4 +75,40 @@ pub enum Found {
     ///
     /// [CR 701.23b]: https://yawgatog.com/resources/magic-rules/#R70123b
     OneOfEach(PutTo),
+    /// "Reveal it. Put it onto the battlefield if its mana value is 2 or less. Otherwise, put
+    /// it into your hand": each card found is revealed and goes to `then` if its mana value
+    /// in the library, where X in its cost is 0, is at most `mana_value_at_most`, and to
+    /// `otherwise` if not. The player may find nothing ([CR 701.23b]): "that player isn't required to find
+    /// some or all of those cards". Guidelight Pathmaker.
+    ///
+    /// [CR 701.23b]: https://yawgatog.com/resources/magic-rules/#R70123b
+    Sorted {
+        mana_value_at_most: i8,
+        then: PutTo,
+        otherwise: PutTo,
+    },
+}
+
+impl Found {
+    /// Whether what a search finds may go onto the battlefield.
+    pub const fn may_enter_battlefield(self) -> bool {
+        matches!(
+            self,
+            Found::OntoBattlefield
+                | Found::ThatCardOntoBattlefield
+                | Found::OntoBattlefieldTapped
+                | Found::TappedWithCounters { .. }
+                | Found::OntoBattlefieldTappedWithoutShuffle
+                | Found::DifferentNamesOpponentSplit { .. }
+                | Found::DifferentNamesOntoBattlefieldTapped
+                | Found::Sorted {
+                    then: PutTo::Battlefield { .. },
+                    ..
+                }
+                | Found::Sorted {
+                    otherwise: PutTo::Battlefield { .. },
+                    ..
+                }
+        )
+    }
 }

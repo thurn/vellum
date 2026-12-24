@@ -21,6 +21,7 @@ pub static CARD: CardDef = Printed::TheRegalia
             &Revealed {
                 found: PutTo::Battlefield { tapped: true },
                 rest: LibraryRest::Bottom(LibraryOrder::Random),
+                matches: 1,
             },
         )),
         Ability::crew(1),

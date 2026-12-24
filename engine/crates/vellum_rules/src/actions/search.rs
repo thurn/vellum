@@ -332,6 +332,7 @@ pub(crate) fn instruction<L: Layout>(
             | Found::RevealOnTopAfterShuffle
             | Found::Exile
             | Found::Split { .. }
+            | Found::Sorted { .. }
             | Found::ExileFaceDown
             | Found::TappedWithCounters { .. } => Purpose::Search,
         };
@@ -380,6 +381,14 @@ pub(crate) fn instruction<L: Layout>(
                 zones::put_onto_battlefield_counted(game, player, cards, kind, count)?;
             }
             Found::OneOfEach(to) => library::put_to(game, player, cards, to)?,
+            Found::Sorted {
+                mana_value_at_most,
+                then,
+                otherwise,
+            } => {
+                let places = (then, otherwise);
+                sorted(game, resolution, player, cards, mana_value_at_most, places)?;
+            }
             Found::IntoGraveyard => {
                 zones::move_all_by(game, player, cards, Zone::Graveyard, Reason::Effect)?;
             }
@@ -548,6 +557,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::RevealOneOfEachToHand
         | Found::OneOfEach(_)
+        | Found::Sorted { .. }
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
         Found::ToHand
@@ -575,6 +585,7 @@ pub(crate) fn zones_instruction<L: Layout>(
         | Found::DifferentNamesOntoBattlefieldTapped
         | Found::RevealOneOfEachToHand
         | Found::OneOfEach(_)
+        | Found::Sorted { .. }
         | Found::TappedWithCounters { .. }
         | Found::OntoBattlefieldTappedWithoutShuffle => unreachable!("library search only"),
         Found::Exile => zones::move_all_by(game, searcher, cards, Zone::Exile, Reason::Effect)?,
@@ -676,6 +687,35 @@ fn opponent_split<L: Layout>(
     };
     zones::move_all_by(run.game(), player, chosen, Zone::Graveyard, Reason::Effect)?;
     zones::put_onto_battlefield_tapped(run.game(), player, cards & !chosen)?;
+    Ok(())
+}
+
+/// [`Found::Sorted`]: each card found is revealed (see
+/// [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)). Those whose mana value
+/// in the library is at most `most` then go to the first place together, and the others to
+/// the second (see [CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)).
+#[cold]
+#[inline(never)]
+fn sorted<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    most: i8,
+    (then, otherwise): (PutTo, PutTo),
+) -> Result<(), Stop> {
+    let matching = vellum_card::prelude::mana_value_at_most(most);
+    let words = resolution.words(game);
+    let you = resolution.entry.controller();
+    let mut fits = Bitboard::EMPTY;
+    for &slot in game.state.in_game_order(game.table, cards)?.iter() {
+        reveal::reveal(game, player, slot);
+        if matching.matches_x(game.state, game.table, slot, you, &words, 0) {
+            fits |= Bitboard::single(slot);
+        }
+    }
+    library::put_to(game, player, fits, then)?;
+    library::put_to(game, player, cards & !fits, otherwise)?;
     Ok(())
 }
 

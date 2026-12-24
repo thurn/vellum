@@ -333,7 +333,7 @@ impl Ctx {
                 player,
                 filter,
                 then: None,
-            } => vec![self.reveal_until(player, filter)],
+            } => vec![self.reveal_until(player, filter, 1)],
             Effect::RevealUntil {
                 player,
                 filter,

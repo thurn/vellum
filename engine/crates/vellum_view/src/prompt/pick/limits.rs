@@ -1,6 +1,6 @@
 //! Restrictions that apply to the whole selection while a player edits it.
 
-use vellum_card::{Filter, Quality};
+use vellum_card::{Filter, PerPlayer, Quality};
 use vellum_engine::{
     Layout, Number as _, Seat, SlotId as _,
     card::{CostAction, Measure, Purpose},
@@ -168,7 +168,7 @@ impl Limit {
         };
         let s = table.shown;
         let two_controllers = spec.different == Some(Quality::Controller);
-        if spec.same_owner || spec.per_opponent || two_controllers {
+        if spec.same_owner || spec.per != PerPlayer::No || two_controllers {
             let seats = eligible.iter().filter_map(|&on| {
                 let Subject::Object { slot: id } = on else {
                     return None;

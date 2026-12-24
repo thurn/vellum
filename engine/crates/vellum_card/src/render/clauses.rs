@@ -641,12 +641,14 @@ impl Ctx {
         // What this instruction acts on is what "those" means next, not a discarded card.
         self.discarded = None;
         self.those_named = None;
-        let plural = self.is_plural(objects);
+        let lead = self.per_lead(objects);
+        // One for each player is said of one at a time: "into its owner's library".
+        let plural = lead.is_empty() && self.is_plural(objects);
         let clause = self.clause(Players::You, verb, |c| {
             format!("{}{rest}", c.moved(objects))
         });
         self.plural = plural;
-        clause
+        format!("{lead}{clause}")
     }
 
     /// "Draw two cards", "target player mills two cards".

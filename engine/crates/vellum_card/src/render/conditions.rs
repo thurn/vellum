@@ -115,6 +115,7 @@ impl Ctx {
             Condition::Renowned(objects) => self.designated(objects, "renowned", true),
             Condition::Paired(objects) => self.paired(objects, true),
             Condition::WasControlledBy(o, p) => self.was_controlled(o, p, true),
+            Condition::AnyWasControlledBy(o, p) => self.any_was_controlled(o, p, true),
             Condition::WonFlip => "you win the flip".to_owned(),
             Condition::WonClash => "you win".to_owned(),
             Condition::HasChosenName(Objects::Those) if self.done_this_way.is_some() => format!(
@@ -345,6 +346,9 @@ impl Ctx {
             Condition::Paired(objects) => self.paired(objects, false),
             Condition::WasControlledBy(objects, players) => {
                 self.was_controlled(objects, players, false)
+            }
+            Condition::AnyWasControlledBy(objects, players) => {
+                self.any_was_controlled(objects, players, false)
             }
             Condition::WonFlip => "you lose the flip".to_owned(),
             Condition::WonClash => "you lose".to_owned(),

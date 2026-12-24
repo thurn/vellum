@@ -4,6 +4,7 @@
 use super::super::Ctx;
 use super::super::words::number;
 use super::{Filter, Kind, Noun, Suffix, TargetKind, TargetSpec, Zone, in_stack, list};
+use crate::PerPlayer;
 use crate::effect::{Amount, Quality};
 
 impl Ctx {
@@ -35,7 +36,7 @@ impl Ctx {
         if let Some(whole) = self.whole_phrase(spec) {
             return whole;
         }
-        let several = spec.several() && !spec.per_opponent;
+        let several = spec.several() && spec.per == PerPlayer::No;
         let (prefix, named) = if spec.kind == TargetKind::SpellOrPermanent
             && let Filter::AnyOf(branches) = spec.filter
             && branches.iter().any(|&branch| in_stack(branch))
@@ -107,8 +108,8 @@ impl Ctx {
         } else {
             named
         };
-        if spec.per_opponent {
-            return format!("up to one target {named} that opponent controls");
+        if spec.per != PerPlayer::No {
+            return format!("up to one target {named} that player controls");
         }
         // "With a single target" (see CR 115.9a).
         let single = if spec.single_target {

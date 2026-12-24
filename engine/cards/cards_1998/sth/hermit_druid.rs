@@ -19,6 +19,7 @@ pub static CARD: CardDef = Printed::HermitDruid
             &Revealed {
                 found: PutTo::Hand { reveal: false },
                 rest: LibraryRest::Graveyard,
+                matches: 1,
             },
         )),
     ])

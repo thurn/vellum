@@ -99,6 +99,29 @@ impl Choose {
 pub struct Revealed {
     pub found: PutTo,
     pub rest: LibraryRest,
+    /// How many cards the filter must accept before the revealing stops, 1 unless the card
+    /// says more: "until you reveal two land cards" (Skyserpent Seeker). Every one accepted
+    /// goes to `found`, at once ([CR 101.4]): "Then the actions happen simultaneously."
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    pub matches: u8,
+}
+
+impl Revealed {
+    /// Stops at the first card the filter accepts.
+    pub const fn new(found: PutTo, rest: LibraryRest) -> Revealed {
+        Revealed {
+            found,
+            rest,
+            matches: 1,
+        }
+    }
+
+    /// The same, but stops at the `matches`th card the filter accepts.
+    #[must_use]
+    pub const fn matching(self, matches: u8) -> Revealed {
+        Revealed { matches, ..self }
+    }
 }
 
 /// [`Choose::into_hand`] of every count, so that [`crate::taken_into_hand`] can name one for

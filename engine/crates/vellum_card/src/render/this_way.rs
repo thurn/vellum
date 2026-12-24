@@ -5,6 +5,7 @@ use super::Ctx;
 use super::filters::Kind;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
+use crate::render::words::with_article;
 use crate::{AbilityIx, Arrival, CardDef, Condition, Zone};
 
 impl Ctx {
@@ -73,6 +74,13 @@ impl Ctx {
     pub(super) fn note_destroyed(&mut self, objects: Objects) {
         self.lost_this_way = false;
         self.destroyed_this_way = None;
+        self.destroyed_target = None;
+        if let Objects::Target(n) = objects
+            && let Some(&spec) = self.targets.get(n.index())
+        {
+            let noun = self.noun(spec.filter, Kind::Permanent);
+            self.destroyed_target = Some(with_article(&noun.singular(Kind::Permanent)));
+        }
         if let Objects::All {
             zone: Zone::Battlefield,
             filter,

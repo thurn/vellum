@@ -81,7 +81,8 @@ fn note_revealed<L: Layout>(
 /// player before the filter reads it, so a card whose identity was not yet fixed is fixed
 /// first. With no such card the whole library is revealed (see [CR 609.3]): "If an effect
 /// attempts to do something impossible, it does only as much as possible." Without `then` the
-/// cards stay in the library. With it, the card that matched goes where [`Revealed::found`]
+/// cards stay in the library. With it, revealing stops at the [`Revealed::matches`]th card
+/// accepted, the cards that matched go where [`Revealed::found`]
 /// names and the other cards revealed where [`Revealed::rest`] names, or every card revealed
 /// there when none matched, as Hermit Druid's "Put that card into your hand and all other
 /// cards revealed this way into your graveyard" does. The outcome is every revealed card, and
@@ -105,6 +106,8 @@ pub(crate) fn until_instruction<L: Layout>(
     let x = vellum_kernel::UnsignedNumber::to_u32_saturating(resolving.entry.x);
     let mut shown = Bitboard::EMPTY;
     let mut last = None;
+    let mut matched = Bitboard::EMPTY;
+    let mut wanted = then.map_or(1, |then| then.matches);
     // Read the library anew for each card: revealing a card may fix which card it is.
     loop {
         let next =
@@ -114,11 +117,14 @@ pub(crate) fn until_instruction<L: Layout>(
         shown.insert(slot);
         if filter.matches_x(game.state, game.table, slot, you, &words, x) {
             last = Some(slot);
-            break;
+            matched.insert(slot);
+            wanted = wanted.saturating_sub(1);
+            if wanted == 0 {
+                break;
+            }
         }
     }
-    if let Some(&Revealed { found, rest }) = then {
-        let matched = last.map_or(Bitboard::EMPTY, Bitboard::single);
+    if let Some(&Revealed { found, rest, .. }) = then {
         library::put_to(game, revealer, matched, found)?;
         let others = shown & !matched;
         let bottom =

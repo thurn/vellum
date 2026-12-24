@@ -6,6 +6,7 @@ use super::super::super::Kind;
 use super::super::super::operands::{amounts, amounts_matching, recipients};
 use super::super::super::targets::{Scope, filters_matching};
 use super::super::accepted;
+use crate::mutation::neighbours::leak;
 
 #[allow(
     clippy::too_many_lines,
@@ -85,6 +86,49 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
                     found: Found::OneOfEach(PutTo::Hand { reveal: false }),
                 };
                 add(Kind::SearchFilter, "found into hand".to_owned(), changed);
+            }
+            // A mana value one higher or lower.
+            if let Found::Sorted {
+                mana_value_at_most,
+                then,
+                otherwise,
+            } = found
+            {
+                for (name, most) in [
+                    ("mana value one higher", mana_value_at_most + 1),
+                    ("mana value one lower", mana_value_at_most - 1),
+                ] {
+                    let changed = Effect::Search {
+                        player,
+                        filter,
+                        count,
+                        found: Found::Sorted {
+                            mana_value_at_most: most,
+                            then,
+                            otherwise,
+                        },
+                    };
+                    add(Kind::SearchFilter, name.to_owned(), changed);
+                }
+            }
+            // The two places swapped.
+            if let Found::Sorted {
+                mana_value_at_most,
+                then,
+                otherwise,
+            } = found
+            {
+                let changed = Effect::Search {
+                    player,
+                    filter,
+                    count,
+                    found: Found::Sorted {
+                        mana_value_at_most,
+                        then: otherwise,
+                        otherwise: then,
+                    },
+                };
+                add(Kind::SearchFilter, "places swapped".to_owned(), changed);
             }
             // Cards that may share a name.
             if found == Found::DifferentNamesOntoBattlefieldTapped {
@@ -212,6 +256,19 @@ fn reveal_until(
     then: Option<&'static vellum_card::Revealed>,
     add: &mut impl FnMut(Kind, String, Effect),
 ) {
+    if let Some(&then) = then
+        && then.matches > 1
+    {
+        add(
+            Kind::Amount,
+            "one match fewer".to_owned(),
+            Effect::RevealUntil {
+                player,
+                filter,
+                then: Some(leak(then.matching(then.matches - 1))),
+            },
+        );
+    }
     for (name, player) in recipients(player) {
         add(
             Kind::EffectPlayers,

@@ -2526,5 +2526,17 @@
     "card": "Paranormal Analyst",
     "scenario": "Paranormal Analyst takes one of two cards that couldn't be manifested",
     "gap": "XMage asks which of two cards to manifest even when neither can enter. The exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Demonic Junker",
+    "scenario": "generated 35: cast and on to the next upkeep from hand with regeneration shields",
+    "gap": "The player chooses no creature of their own and one of the opponent's. XMage asks for each player's target in turn, their own first, and the exporter does not say to skip that one before it names the opponent's creature."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Riptide Gearhulk",
+    "scenario": "generated 48: cast from hand with no targets",
+    "gap": "XMage asks for the opponent's target though the opponent controls only lands. Vellum asks nothing, so the exporter has no answer to this extra choice."
   }
 ]

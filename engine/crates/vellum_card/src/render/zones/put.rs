@@ -145,7 +145,7 @@ impl Ctx {
         filter: Filter,
         then: Revealed,
     ) -> Vec<String> {
-        let reveal = self.reveal_until(player, filter);
+        let reveal = self.reveal_until(player, filter, then.matches);
         let put = self.clause(player, ("put", "puts"), |c| {
             let found = c.put_to(player, then.found);
             let library = c.possessive(player);
@@ -160,7 +160,13 @@ impl Ctx {
                     format!("the rest {}", dig_rest_place(rest, &library))
                 }
             };
-            format!("that card {found} and {rest}")
+            let that = if then.matches > 1 {
+                let kind = Kind::Card(None);
+                format!("those {}", c.noun(filter, kind).plural(kind))
+            } else {
+                "that card".to_owned()
+            };
+            format!("{that} {found} and {rest}")
         });
         vec![reveal, put]
     }
