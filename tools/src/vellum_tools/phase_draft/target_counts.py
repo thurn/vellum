@@ -19,6 +19,8 @@ class TargetCounts:
     stated: bool = True
     # What is divided among the targets: the raw `distribute` field, or None.
     distribute: object = None
+    # "exactly_x" or "up_to_x" when X bounds the targets, the `TargetSpec` constructor.
+    x: str = ""
 
 
 def read_range(value: object) -> tuple[int | None, int | None]:
@@ -41,17 +43,10 @@ def read_range(value: object) -> tuple[int | None, int | None]:
 
 
 def target_counts(
-    multi_target: object,
-    optional_targeting: object,
-    distribute: object,
-    *,
-    kind: object,
-    trigger: str,
-    parent: bool,
+    multi_target: object, optional_targeting: object, distribute: object
 ) -> TargetCounts | None:
     """The counts an ability's `multi_target`, `optional_targeting` and `distribute` say, or
-    None when it says none of them. The ability's `kind`, its trigger text and whether it is
-    a later link of a chain decide which counts are read."""
+    None when it says none of them."""
     if type(optional_targeting) is not bool:
         raise Unsupported(
             "ability.optional_targeting: expected a boolean",
@@ -70,22 +65,7 @@ def target_counts(
     if multi_target is None:
         # "Up to one target": the effect reader reads its target with a limit of one.
         return TargetCounts(0, 1, stated=False) if optional_targeting else None
-    if kind != "Spell" or trigger or parent:
-        place = "later" if parent else "trigger" if trigger else str(kind)
-        raise Unsupported(
-            "ability.multi_target: expected a top-level spell",
-            f"ability.multi_target@{place}",
-        )
-    least, most = read_range(multi_target)
-    if least != 0 or most not in (1, 2):
-        raise Unsupported(
-            "ability.multi_target: expected a range of zero to two",
-            "ability.multi_target@range",
-        )
-    # Phase writes "up to one target" as both flags, a range of zero to one.
-    if optional_targeting and most != 1:
-        raise Unsupported(
-            "ability.optional_targeting beside a wider range",
-            "ability.optional_targeting@range",
-        )
-    return TargetCounts(0, most)
+    # Imported here because `registry` imports this module.
+    from .registry import TARGET_COUNTS
+
+    return TARGET_COUNTS.reader("multi_target")(multi_target, optional_targeting)

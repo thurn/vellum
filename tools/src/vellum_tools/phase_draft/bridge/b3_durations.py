@@ -94,13 +94,11 @@ def tap_then_locked(chain: list[Node], build: Build) -> str | None:
         return None
     if tap.get("type") not in ("Tap", "TapAll") or first.get("duration") is not None:
         return None
+    if lock.get("type") != "GenericEffect":
+        return None
     statics = items(lock.get("static_abilities"))
     static = statics[0] if len(statics) == 1 else None
-    if (
-        lock.get("type") != "GenericEffect"
-        or not isinstance(static, dict)
-        or static.get("mode") != "CantUntap"
-    ):
+    if not isinstance(static, dict) or static.get("mode") != "CantUntap":
         return None
     duration = second.get("duration")
     if duration_key(duration) not in BOUND_DURATIONS:

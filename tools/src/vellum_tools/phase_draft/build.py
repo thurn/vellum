@@ -140,6 +140,8 @@ class Scope:
     up_to: TargetCounts | None = None
     keyword: str = ""
     all_players: str | None = None
+    # Whether the ability's `multi_target` counts the target this effect adds.
+    counted: bool = False
 
     @property
     def distribute(self) -> object:

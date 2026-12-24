@@ -102,9 +102,6 @@ def ability(
         node.take("multi_target"),
         node.take("optional_targeting", False),
         node.take("distribute"),
-        kind=kind,
-        trigger=trigger,
-        parent=parent,
     )
     body = Node(node.take("effect"), "effect")
     effect_type = body.fields.get("type")
@@ -251,7 +248,7 @@ def ability(
         targets_before = len(build.targets)
         build.optional, build.chose_itself = optional, False
         expression = effect(body, build, duration, counts, keyword, all_players=players)
-        if counts is not None and counts.distribute is None:
+        if counts is not None and counts.distribute is None and counts.most == 1:
             takes_up_to(build.targets[targets_before:])
         if parent and targets_before and len(build.targets) > targets_before:
             expression = later_target(value, expression, targets_before, build)
