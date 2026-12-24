@@ -219,10 +219,11 @@ fn may_sacrifice<L: Layout>(
     })
 }
 
-/// "You may pay {4}{U}{U}{B}{B} and exile eight cards from your graveyard" as the effect resolves
-/// (see CR 118.12): one question for the whole cost, then the cards, then the mana. A player who
-/// can't pay both parts is not asked (see CR 118.3). The question's count is the number of cards.
-/// The outcome records whether they paid, for a following "if you do", and the cards exiled.
+/// "You may pay {4}{U}{U}{B}{B} and exile eight cards from your graveyard", or "you may exile two
+/// cards from your graveyard", which asks no mana, as the effect resolves (see CR 118.12): one
+/// question for the whole cost, then the cards, then the mana. A player who can't pay both parts is
+/// not asked (see CR 118.3). The question's count is the number of cards. The outcome records
+/// whether they paid, for a following "if you do", and the cards exiled.
 #[cold]
 #[inline(never)]
 fn may_pay_and_exile<L: Layout>(
@@ -273,7 +274,9 @@ fn may_pay_and_exile<L: Layout>(
         player,
         picked,
     )?;
-    super::pay(game, resolution, player, mana)?;
+    if !mana.is_zero() {
+        super::pay(game, resolution, player, mana)?;
+    }
     Ok(Outcome {
         did: true,
         ..Outcome::of(picked, picked.count())?

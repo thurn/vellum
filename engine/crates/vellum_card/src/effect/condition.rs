@@ -151,11 +151,13 @@ pub enum Condition {
     /// spell its controller cast, which became that permanent as it resolved. A copy of a
     /// spell was not cast ([CR 707.10]): "a copy of a spell isn't cast". A permanent that was
     /// put onto the battlefield, or that left and came back, is a new object that was not
-    /// (see [CR 400.7]). Kept only in a game with a card that asks (`vellum_kernel`'s
-    /// `Memo::Cast`).
+    /// (see [CR 400.7]). An ability whose source has left the battlefield asks what the source
+    /// was ([CR 608.2h]): "the effect uses the object's last known information." Kept only in a
+    /// game with a card that asks (`vellum_kernel`'s `Memo::Cast`).
     ///
     /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     Cast(Objects),
     /// "If you cast it from your hand": [`Condition::Cast`], and the spell was cast from this
     /// zone ([CR 601.2a]): "a player first moves that card (or that copy of a card) from

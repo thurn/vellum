@@ -545,6 +545,15 @@ pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool
                 // "Copy that spell, except the copy isn't legendary. Then put a +1/+1 counter on
                 // this creature."
                 | (Effect::CopySpell { .. }, Effect::AddCounters { .. })
+                // "Double the power and toughness of target creature you control until end of
+                // turn. Then it fights ..."
+                | (
+                    Effect::Modify {
+                        modifications: [Modification::MultiplyPt { .. }],
+                        ..
+                    },
+                    Effect::Fight(..)
+                )
                 // "Put X +1/+1 counters on Sita Varma. Then you may have the base power and
                 // toughness of each other creature you control become ..."
                 | (

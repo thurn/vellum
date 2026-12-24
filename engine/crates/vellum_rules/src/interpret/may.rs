@@ -1,6 +1,6 @@
 //! Optional effects ([`Effect::May`]). The effect determines what the question describes,
-//! and the interpreter skips a draw, exile, reveal, or sacrifice question when that instruction
-//! would do nothing. [`yes_no`] records the player's answer.
+//! and the interpreter skips a draw, exile, mill, reveal, or sacrifice question when that
+//! instruction would do nothing or is impossible. [`yes_no`] records the player's answer.
 //!
 //! Implements: none. The resolution choice rule belongs to the choices module.
 
@@ -110,6 +110,31 @@ pub(super) fn instruction<L: Layout>(
             } else {
                 (MAY, Bitboard::EMPTY)
             }
+        }
+        // No question when the library holds too few cards (see CR 701.17b): "If given the
+        // choice to do so, they can't choose to take that action." Another player who is to
+        // mill mills what they have.
+        Effect::Mill {
+            player: millers,
+            count,
+        }
+        | Effect::Sequence(
+            &[
+                Effect::Mill {
+                    player: millers,
+                    count,
+                },
+                ..,
+            ],
+        ) => {
+            if run.one(millers) == Some(player) {
+                let cards = run.scene().count_amount(count)?;
+                let held = run.state().library(player).len();
+                if usize::try_from(cards).map_or(true, |cards| cards > held) {
+                    return run.carry_out_or_nothing(None);
+                }
+            }
+            (MAY, Bitboard::EMPTY)
         }
         Effect::Shuffle { .. } => (Prompt::new(Purpose::MayShuffle), Bitboard::EMPTY),
         // No question when the totals can't be exchanged, or are equal.
@@ -255,7 +280,6 @@ pub(super) fn instruction<L: Layout>(
         | Effect::DiscardCards(_)
         | Effect::DiscardUpTo { .. }
         | Effect::DiscardAtRandom { .. }
-        | Effect::Mill { .. }
         | Effect::Scry { .. }
         | Effect::Surveil { .. }
         | Effect::Explore(_)

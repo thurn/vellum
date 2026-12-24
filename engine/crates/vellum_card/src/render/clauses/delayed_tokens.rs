@@ -4,15 +4,15 @@ use super::super::Ctx;
 use crate::effect::{Amount, Effect, Objects};
 
 impl Ctx {
-    /// The delayed ability after tokens were made, "sacrifice those tokens at the beginning of
-    /// your next end step", or `None` for any other pair of instructions.
+    /// The delayed ability after `made` made tokens, "sacrifice those tokens at the beginning
+    /// of your next end step", or `None` for any other pair of instructions.
     #[allow(
         clippy::wildcard_enum_match_arm,
         reason = "only token instructions are read"
     )]
     pub(in crate::render) fn delayed_for_made_tokens(
         &mut self,
-        previous: Option<&Effect>,
+        made: Option<&Effect>,
         effect: &Effect,
     ) -> Option<Vec<String>> {
         let Effect::Delay {
@@ -23,7 +23,7 @@ impl Ctx {
         else {
             return None;
         };
-        match previous? {
+        match made? {
             // After a copy "that's tapped and attacking", "it" could be the creature copied,
             // so Oracle says "the token": "Exile the token at end of combat."
             Effect::CreateCopies {

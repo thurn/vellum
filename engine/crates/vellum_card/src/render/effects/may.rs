@@ -10,7 +10,8 @@ use crate::effect::{Amount, Effect, Players};
 impl Ctx {
     /// "You may pay {1}", "you may collect evidence 3" (CR 701.59a), "you may tap two untapped
     /// creatures and/or Treasures you control", "you may sacrifice three other nonland permanents",
-    /// or "you may pay {4}{U}{U}{B}{B} and exile eight cards from your graveyard".
+    /// "you may exile two cards from your graveyard", or "you may pay {4}{U}{U}{B}{B} and exile
+    /// eight cards from your graveyard".
     pub(super) fn may_pay(&mut self, player: Players, cost: Cost) -> Vec<String> {
         self.may = true;
         let (verb, what) = match cost.parts() {
@@ -26,7 +27,13 @@ impl Ctx {
                 (("sacrifice", "sacrifices"), self.sacrificed_things(*chosen))
             }
             [CostPart::Chosen(CostAction::Exile, chosen)] => {
-                (("pay", "pays"), self.paid_and_exiled(cost.mana, *chosen))
+                let cards = self.exiled_cards(*chosen);
+                if cost.mana.is_zero() {
+                    (("exile", "exiles"), cards)
+                } else {
+                    let mana = super::super::words::mana_text(cost.mana);
+                    (("pay", "pays"), format!("{mana} and exile {cards}"))
+                }
             }
             _ => (("pay", "pays"), super::super::costs::paid(cost)),
         };

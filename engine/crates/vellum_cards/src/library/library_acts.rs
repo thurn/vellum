@@ -2,7 +2,7 @@
 //! "whenever you surveil" and "whenever an opponent searches their library". A surveil
 //! triggers once it is done (see CR 701.25d), and a search of a player's own library triggers
 //! once the spell or ability that searched has resolved (see CR 701.23f); a search of one's
-//! own library is no opponent's.
+//! own library is no opponent's. Also "you may mill" with too small a library.
 
 use vellum_engine::TurnStep;
 use vellum_engine::state::{CounterKind, Zone};
@@ -14,6 +14,7 @@ use crate::names;
 pub const SPYBUG: &str = names::DIMIR_SPYBUG;
 pub const ARCHIVIST: &str = names::ARCHIVIST_OF_OGHMA;
 
+const PROWLER: &str = names::LASYD_PROWLER;
 const MAZE: &str = names::HEDGE_MAZE;
 const DELTA: &str = names::POLLUTED_DELTA;
 
@@ -90,6 +91,39 @@ pub const SEARCH: &[Scenario] = &[
         ]),
 ];
 
+const PROWLER_CAST: Scenario = Scenario::setup()
+    .battlefield(P0, &[names::FOREST; 4])
+    .hand(P0, &[PROWLER]);
+
+/// "You may mill cards equal to the number of lands you control" ([CR 701.17b]): "A player can't
+/// mill a number of cards greater than the number of cards in their library. If given the choice
+/// to do so, they can't choose to take that action."
+///
+/// [CR 701.17b]: https://yawgatog.com/resources/magic-rules/#R70117b
+const MAY_MILL: &[Scenario] = &[
+    PROWLER_CAST
+        .titled("a player may mill exactly the cards their library holds")
+        .library(P0, &[names::PLAINS; 4])
+        .actions(&[
+            ME.casts(PROWLER),
+            Resolve,
+            Resolve,
+            ME.yes(),
+            ME.has(Zone::Graveyard, names::PLAINS, 4),
+        ]),
+    PROWLER_CAST
+        .titled("a player is not offered to mill more cards than their library holds")
+        .library(P0, &[names::PLAINS; 3])
+        .actions(&[
+            ME.casts(PROWLER),
+            Resolve,
+            Resolve,
+            stack(0),
+            ME.has_cards(Zone::Graveyard, 0),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
-pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[(SPYBUG, SURVEIL), (ARCHIVIST, SEARCH)];
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] =
+    &[(SPYBUG, SURVEIL), (ARCHIVIST, SEARCH), (PROWLER, MAY_MILL)];

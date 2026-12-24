@@ -17,6 +17,23 @@ was not found and fixed in the same session. Newest first.
   `DISCARDED_BY_OPPONENT` in `vellum_cards/src/library/replaced_moves.rs`, whose
   scenario looks at the battlefield between the two picks.
 
+- A creature with "when this creature enters, if you cast it, ..." did nothing
+  if it was destroyed while that trigger was on the stack (`Iridescent Tiger`
+  added no mana). The condition is asked again as the trigger resolves, and
+  `Condition::Cast` read it from the permanent, which was gone. The permanent's
+  last known information (CR 608.2h) now records whether it was cast. "If you
+  cast it from your hand" (`Condition::CastFrom`) still asks the permanent
+  alone; no implemented card asks it in a trigger whose effect works without its
+  source. Guard: `CAST_AND_GONE` in
+  `engine/crates/vellum_cards/src/library/references.rs`, which XMage and Forge
+  play too.
+
+- "You may mill cards equal to the number of lands you control" was offered to a
+  player whose library held fewer cards, and a yes milled what there was. CR
+  701.17b says they can't choose that. `interpret/may.rs` in `vellum_rules`
+  listed `Effect::Mill` among the effects it asks about without a test. Guard:
+  `MAY_MILL` in `engine/crates/vellum_cards/src/library/library_acts.rs`.
+
 - **A creature that deals damage to each other creature damaged only one.**
   Nibelheim Aflame's "It deals damage equal to its power to each other creature"
   killed one creature and left the rest unharmed. `Effect::DealDamageFrom` was

@@ -43,6 +43,36 @@ fn large_and_multiplied_changes_render_as_oracle_text() {
     );
 }
 
+/// Roar of Endless Song's chapter III and Dragonclaw Strike.
+#[test]
+fn a_doubling_of_a_longer_name_or_a_group_names_it_last() {
+    use crate::effect::build::{fight, nth_target, sequence};
+    const DOUBLED: &[Modification] = &[Modification::MultiplyPt {
+        factor: 2,
+        power: true,
+        toughness: true,
+    }];
+    const YOURS: Filter = Filter::All(&[creature(), yours()]);
+    static EACH: crate::Effect = modify(permanents(YOURS), DOUBLED, Duration::EndOfTurn);
+    static FIGHTS: crate::Effect = sequence(&[
+        modify(target(), DOUBLED, Duration::EndOfTurn),
+        fight(target(), nth_target(1)),
+    ]);
+    assert_eq!(
+        render_ability(&Ability::spell().effect(&EACH)),
+        "Double the power and toughness of each creature you control until end of turn."
+    );
+    assert_eq!(
+        render_ability(
+            &Ability::spell()
+                .targeting(&const { [TargetSpec::permanent(YOURS), TargetSpec::creature()] })
+                .effect(&FIGHTS)
+        ),
+        "Double the power and toughness of target creature you control until end of turn. \
+         Then it fights target creature."
+    );
+}
+
 #[test]
 fn a_sum_and_a_group_with_this_render_as_oracle_text() {
     const ALLIES: Amount = Amount::Count(&permanents(Filter::All(&[

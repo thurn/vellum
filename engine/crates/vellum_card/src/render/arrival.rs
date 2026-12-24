@@ -60,9 +60,12 @@ impl Ctx {
         if let Some(clause) = self.tokens_for_milled(player, token, count, arrival) {
             return clause;
         }
-        self.clause(player, ("create", "creates"), |c| {
+        let clause = self.clause(player, ("create", "creates"), |c| {
             c.created_tokens(token, count, arrival)
-        })
+        });
+        // "Create three 1/1 red Warrior creature tokens. They gain menace."
+        self.plural = count != Amount::Fixed(1);
+        clause
     }
 
     pub(super) fn created_tokens(

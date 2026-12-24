@@ -107,6 +107,44 @@ fn a_counter_after_a_copied_spell_starts_with_then() {
     );
 }
 
+/// Salt Road Skirmish: what is said of two tokens is plural, a change to them and the delayed
+/// ability after it, and of one token singular.
+#[test]
+fn tokens_changed_and_then_sacrificed_are_they_and_them() {
+    use crate::effect::build::{modify, sacrifice};
+    use crate::prelude::carried_objects_you_control;
+    const fn made(count: u8) -> [Effect; 3] {
+        [
+            create_tokens(you(), &CITIZEN, count),
+            modify(
+                those(),
+                &[Modification::AddKeywords(Keywords::HASTE)],
+                Duration::EndOfTurn,
+            ),
+            delay_with(1, those()),
+        ]
+    }
+    static TWO: Effect = sequence(&const { made(2) });
+    static ONE: Effect = sequence(&const { made(1) });
+    let said = |effect| {
+        let abilities: &'static [Ability] = Box::leak(Box::new([
+            Ability::spell().effect(effect),
+            Ability::triggered(&const { Trigger::step(TurnStep::End, Players::EachPlayer).next() })
+                .effect(&const { sacrifice(carried_objects_you_control()) }),
+        ]));
+        let faces = Box::leak(Box::new([Face::EMPTY
+            .types(Types::SORCERY)
+            .abilities(abilities)]));
+        render(&one_face("Test Skirmish", faces))
+    };
+    let two = said(&TWO);
+    assert!(two.contains("They gain haste until end of turn."), "{two}");
+    assert!(two.contains("acrifice them at the beginning"), "{two}");
+    let one = said(&ONE);
+    assert!(one.contains("It gains haste until end of turn."), "{one}");
+    assert!(one.contains("acrifice it at the beginning"), "{one}");
+}
+
 /// Mysterio, Master of Illusion: "Exile those tokens when Mysterio leaves the battlefield."
 #[test]
 fn tokens_exiled_as_their_source_leaves_are_those_tokens() {
