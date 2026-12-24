@@ -4,7 +4,7 @@
 //!
 //! Sacrifice an artifact: This creature deals 1 damage to each creature without flying.
 // End of the generated card header.
-// Phase draft 5ff2299518f5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5ff2299518f5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

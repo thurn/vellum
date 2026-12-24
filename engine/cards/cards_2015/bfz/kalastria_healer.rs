@@ -5,7 +5,7 @@
 //! Rally — Whenever this creature or another Ally you control enters, each opponent loses 1 life
 //! and you gain 1 life.
 // End of the generated card header.
-// Phase draft f1baa8c38bd4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f1baa8c38bd4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

@@ -5,7 +5,7 @@
 //! {2}{R}, {T}, Discard a card: This creature deals 2 damage divided as you choose among one or two
 //! targets.
 // End of the generated card header.
-// Phase draft 588fe4e196c1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 588fe4e196c1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

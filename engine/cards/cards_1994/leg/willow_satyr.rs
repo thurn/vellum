@@ -6,7 +6,7 @@
 //! {T}: Gain control of target legendary creature for as long as you control this creature and this
 //! creature remains tapped.
 // End of the generated card header.
-// Phase draft 0fb2940a6046: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0fb2940a6046, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

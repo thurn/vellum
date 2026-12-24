@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature enters, return target land to its owner's hand.
 // End of the generated card header.
-// Phase draft ed1d96dc3671: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ed1d96dc3671, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

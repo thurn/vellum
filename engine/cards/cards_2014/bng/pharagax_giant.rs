@@ -7,7 +7,7 @@
 //! When this creature enters, if tribute wasn't paid, this creature deals 5 damage to each
 //! opponent.
 // End of the generated card header.
-// Phase draft 82bf1b33547a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 82bf1b33547a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

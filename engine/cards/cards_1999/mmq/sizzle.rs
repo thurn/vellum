@@ -4,7 +4,7 @@
 //!
 //! Sizzle deals 3 damage to each opponent.
 // End of the generated card header.
-// Phase draft 5faa021cc76d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5faa021cc76d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! • Target creature gets +1/+1 and gains first strike until end of turn.
 //! • Target Pirate gets +1/+1 and gains double strike until end of turn.
 // End of the generated card header.
-// Phase draft 29c20cc4e274: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 29c20cc4e274, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

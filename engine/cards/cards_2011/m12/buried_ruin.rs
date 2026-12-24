@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {2}, {T}, Sacrifice this land: Return target artifact card from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft d58a45b57fde: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d58a45b57fde, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

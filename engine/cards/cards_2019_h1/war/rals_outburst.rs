@@ -5,7 +5,7 @@
 //! Ral's Outburst deals 3 damage to any target. Look at the top two cards of your library. Put one
 //! of them into your hand and the other into your graveyard.
 // End of the generated card header.
-// Phase draft e06a27c75943: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e06a27c75943, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

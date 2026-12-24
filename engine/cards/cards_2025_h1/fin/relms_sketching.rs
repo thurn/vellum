@@ -4,7 +4,7 @@
 //!
 //! Create a token that's a copy of target artifact, creature, or land.
 // End of the generated card header.
-// Phase draft 878bd2c197e4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 878bd2c197e4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature deals combat damage to a player, draw that many cards.
 // End of the generated card header.
-// Phase draft ab6dd0ad9c7e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ab6dd0ad9c7e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

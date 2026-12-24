@@ -5,7 +5,7 @@
 //! Flash (You may cast this spell any time you could cast an instant.)
 //! This creature enters tapped.
 // End of the generated card header.
-// Phase draft 231ae5172199: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 231ae5172199, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

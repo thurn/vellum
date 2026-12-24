@@ -6,7 +6,7 @@
 //! Whenever a Dragon you control attacks, bolster 2. (Choose a creature with the least toughness
 //! among creatures you control and put two +1/+1 counters on it.)
 // End of the generated card header.
-// Phase draft 1c945acc4fa4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1c945acc4fa4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

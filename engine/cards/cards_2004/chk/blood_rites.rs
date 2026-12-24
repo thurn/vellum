@@ -4,7 +4,7 @@
 //!
 //! {1}{R}, Sacrifice a creature: This enchantment deals 2 damage to any target.
 // End of the generated card header.
-// Phase draft 366441b77f01: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 366441b77f01, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

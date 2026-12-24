@@ -10,7 +10,7 @@
 //! Destroy all non-Giant creatures. (Then exile this card. You may cast the creature later from
 //! exile.)
 // End of the generated card header.
-// Phase draft e837a19f08e7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e837a19f08e7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

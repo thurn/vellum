@@ -6,7 +6,7 @@
 //! and haste until end of turn. (It deals combat damage before creatures without first strike, and
 //! it can attack and {T} as soon as it comes under your control.)
 // End of the generated card header.
-// Phase draft 46e3a42fde89: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 46e3a42fde89, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

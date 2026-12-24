@@ -5,7 +5,7 @@
 //! This creature enters with three -1/-1 counters on it.
 //! Remove a -1/-1 counter from this creature: Put a -1/-1 counter on another target creature.
 // End of the generated card header.
-// Phase draft 0eaa3e05faab: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0eaa3e05faab, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

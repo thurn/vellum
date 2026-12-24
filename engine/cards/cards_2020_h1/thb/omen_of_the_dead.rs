@@ -6,7 +6,7 @@
 //! When this enchantment enters, return target creature card from your graveyard to your hand.
 //! {2}{B}, Sacrifice this enchantment: Scry 2.
 // End of the generated card header.
-// Phase draft 00bc26bed10d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 00bc26bed10d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

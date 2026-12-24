@@ -5,7 +5,7 @@
 //! When this artifact enters, scry 2.
 //! {2}, {T}, Sacrifice this artifact: You gain 3 life and draw a card.
 // End of the generated card header.
-// Phase draft 310767ffd391: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 310767ffd391, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

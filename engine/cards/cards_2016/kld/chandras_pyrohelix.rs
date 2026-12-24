@@ -4,7 +4,7 @@
 //!
 //! Chandra's Pyrohelix deals 2 damage divided as you choose among one or two targets.
 // End of the generated card header.
-// Phase draft e9711f486c8e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e9711f486c8e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! {7}{R}: This creature deals 5 damage to target player or planeswalker.
 // End of the generated card header.
-// Phase draft 98eb6d7ed072: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 98eb6d7ed072, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

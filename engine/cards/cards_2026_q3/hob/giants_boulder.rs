@@ -7,7 +7,7 @@
 //! {1}, {T}: Add one mana of any color.
 //! {7}, {T}, Sacrifice this artifact: Destroy target permanent.
 // End of the generated card header.
-// Phase draft ecdec36758fe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ecdec36758fe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

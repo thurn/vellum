@@ -6,7 +6,7 @@
 //! {T}, Pay 1 life: Add {R}.
 //! {2}{R}{R}, {T}, Sacrifice a Desert: This land deals 2 damage to each opponent.
 // End of the generated card header.
-// Phase draft 8de2ce1b8206: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8de2ce1b8206, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

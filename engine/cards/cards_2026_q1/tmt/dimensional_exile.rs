@@ -6,7 +6,7 @@
 //! When this Aura enters, exile target creature an opponent controls until this Aura leaves the
 //! battlefield.
 // End of the generated card header.
-// Phase draft 60780486082f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 60780486082f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

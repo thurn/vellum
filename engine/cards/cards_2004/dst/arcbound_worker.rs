@@ -5,7 +5,7 @@
 //! Modular 1 (This creature enters with a +1/+1 counter on it. When it dies, you may put its +1/+1
 //! counters on target artifact creature.)
 // End of the generated card header.
-// Phase draft 472f2f3ce230: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 472f2f3ce230, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

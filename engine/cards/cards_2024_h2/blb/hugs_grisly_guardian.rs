@@ -7,7 +7,7 @@
 //! may play those cards.
 //! You may play an additional land on each of your turns.
 // End of the generated card header.
-// Phase draft ecd139383bdd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ecd139383bdd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

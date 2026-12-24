@@ -7,7 +7,7 @@
 //! Other creatures you control get +1/+0.
 //! Whenever you attack with two or more creatures, draw a card.
 // End of the generated card header.
-// Phase draft b6f1c63c0db1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b6f1c63c0db1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

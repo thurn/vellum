@@ -4,7 +4,7 @@
 //!
 //! Creature tokens get -1/-1.
 // End of the generated card header.
-// Phase draft a05a2ed2413a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a05a2ed2413a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

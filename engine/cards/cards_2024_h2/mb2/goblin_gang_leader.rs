@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, create two 1/1 red Goblin creature tokens.
 // End of the generated card header.
-// Phase draft 7680f306f476: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7680f306f476, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Goblin Gang Leader

@@ -4,7 +4,7 @@
 //!
 //! Whenever another creature dies, this creature deals 2 damage to target player or planeswalker.
 // End of the generated card header.
-// Phase draft 6b23a9985c4a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6b23a9985c4a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

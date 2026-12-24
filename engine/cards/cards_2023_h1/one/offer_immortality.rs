@@ -5,7 +5,7 @@
 //! Target creature gains deathtouch and indestructible until end of turn. (Damage and effects that
 //! say "destroy" don't destroy it.)
 // End of the generated card header.
-// Phase draft afafc60f7ebc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread afafc60f7ebc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

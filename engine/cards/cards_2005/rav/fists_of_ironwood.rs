@@ -6,7 +6,7 @@
 //! When this Aura enters, create two 1/1 green Saproling creature tokens.
 //! Enchanted creature has trample.
 // End of the generated card header.
-// Phase draft ef9f5a2ddc16: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ef9f5a2ddc16, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Fists of Ironwood

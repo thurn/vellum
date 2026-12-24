@@ -4,7 +4,7 @@
 //!
 //! Create three 1/1 white Vampire creature tokens with lifelink.
 // End of the generated card header.
-// Phase draft d454b6d15d47: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d454b6d15d47, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Call to the Feast

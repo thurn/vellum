@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature enters, you lose 5 life.
 // End of the generated card header.
-// Phase draft ccfd297bf496: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ccfd297bf496, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

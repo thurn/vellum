@@ -4,7 +4,7 @@
 //!
 //! Whenever a Goblin deals combat damage to a player, that player discards a card.
 // End of the generated card header.
-// Phase draft ecd014f94a27: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ecd014f94a27, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

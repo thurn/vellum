@@ -4,7 +4,7 @@
 //!
 //! Whenever you cast a noncreature spell, this creature deals 1 damage to each opponent.
 // End of the generated card header.
-// Phase draft 96daa8a03e8c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 96daa8a03e8c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

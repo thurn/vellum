@@ -5,7 +5,7 @@
 //! When this creature enters, if an opponent lost life this turn, create a 1/1 black Bat creature
 //! token with flying.
 // End of the generated card header.
-// Phase draft 0ef7c89bc3ec: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0ef7c89bc3ec, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Bat Whisperer

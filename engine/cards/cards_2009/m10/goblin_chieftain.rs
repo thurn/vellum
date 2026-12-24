@@ -5,7 +5,7 @@
 //! Haste (This creature can attack and {T} as soon as it comes under your control.)
 //! Other Goblin creatures you control get +1/+1 and have haste.
 // End of the generated card header.
-// Phase draft 2e524049dfbb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2e524049dfbb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

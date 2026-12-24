@@ -5,7 +5,7 @@
 //! Landfall — Whenever a land you control enters, you may have target creature get -1/-1 until end
 //! of turn.
 // End of the generated card header.
-// Phase draft 1700ecb74982: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1700ecb74982, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

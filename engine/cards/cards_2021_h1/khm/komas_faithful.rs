@@ -6,7 +6,7 @@
 //! When this creature dies, each player mills three cards. (They each put the top three cards of
 //! their library into their graveyard.)
 // End of the generated card header.
-// Phase draft 4420058bc3ef: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4420058bc3ef, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

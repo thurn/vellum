@@ -7,7 +7,7 @@
 //! {4}, {T}, Remove a +1/+1 counter from this creature: Destroy target creature.
 //! {2}, Remove a +1/+1 counter from this creature: Return this creature to its owner's hand.
 // End of the generated card header.
-// Phase draft 4a0fa36ee6cd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4a0fa36ee6cd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

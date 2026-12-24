@@ -6,7 +6,7 @@
 //! Whenever an artifact is put into a graveyard from the battlefield, this creature gets +2/+0
 //! until end of turn.
 // End of the generated card header.
-// Phase draft 08899999d968: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 08899999d968, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

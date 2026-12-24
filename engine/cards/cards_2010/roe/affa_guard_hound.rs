@@ -5,7 +5,7 @@
 //! Flash (You may cast this spell any time you could cast an instant.)
 //! When this creature enters, target creature gets +0/+3 until end of turn.
 // End of the generated card header.
-// Phase draft ee9b140cfee7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ee9b140cfee7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

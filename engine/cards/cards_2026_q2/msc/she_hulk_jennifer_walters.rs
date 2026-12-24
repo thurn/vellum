@@ -5,7 +5,7 @@
 //! Trample (This creature can deal excess combat damage to the player she's attacking.)
 //! {2}{R}, Sacrifice a land: Draw a card and put a +1/+1 counter on She-Hulk.
 // End of the generated card header.
-// Phase draft 7a6de2ae0ace: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7a6de2ae0ace, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

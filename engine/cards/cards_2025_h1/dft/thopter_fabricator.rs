@@ -7,7 +7,7 @@
 //! token with flying.
 //! Crew 2
 // End of the generated card header.
-// Phase draft 2de161814bbd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2de161814bbd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Thopter Fabricator

@@ -4,7 +4,7 @@
 //!
 //! Boltwave deals 3 damage to each opponent.
 // End of the generated card header.
-// Phase draft 12d45591bc74: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 12d45591bc74, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

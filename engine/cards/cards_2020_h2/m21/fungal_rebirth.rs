@@ -5,7 +5,7 @@
 //! Return target permanent card from your graveyard to your hand. If a creature died this turn,
 //! create two 1/1 green Saproling creature tokens.
 // End of the generated card header.
-// Phase draft 674d1092b70b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 674d1092b70b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Fungal Rebirth

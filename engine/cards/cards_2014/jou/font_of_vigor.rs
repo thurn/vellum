@@ -4,7 +4,7 @@
 //!
 //! {2}{W}, Sacrifice this enchantment: You gain 7 life.
 // End of the generated card header.
-// Phase draft d58d85842e9a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d58d85842e9a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

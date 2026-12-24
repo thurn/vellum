@@ -5,7 +5,7 @@
 //! {B}, {T}, Sacrifice this creature: Return target creature card from your graveyard to the
 //! battlefield.
 // End of the generated card header.
-// Phase draft 56e701ab848b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 56e701ab848b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

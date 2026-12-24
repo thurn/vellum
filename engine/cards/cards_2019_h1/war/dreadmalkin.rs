@@ -5,7 +5,7 @@
 //! Menace (This creature can't be blocked except by two or more creatures.)
 //! {2}{B}, Sacrifice another creature or planeswalker: Put two +1/+1 counters on this creature.
 // End of the generated card header.
-// Phase draft d30745b612cc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d30745b612cc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! {U}{U}, {T}: Target creature gains shroud until end of turn. Activate only during your upkeep.
 //! (It can't be the target of spells or abilities.)
 // End of the generated card header.
-// Phase draft 3b1c1eb62a9f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3b1c1eb62a9f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

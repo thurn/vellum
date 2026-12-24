@@ -5,7 +5,7 @@
 //! Flying (This creature can't be blocked except by creatures with flying or reach.)
 //! Whenever this creature deals damage to an opponent, draw a card.
 // End of the generated card header.
-// Phase draft 4e32789910aa: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4e32789910aa, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! {4}{G}: This creature gains indestructible until end of turn. (Damage and effects that say
 //! "destroy" don't destroy this creature.)
 // End of the generated card header.
-// Phase draft 4d9b72fd5604: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4d9b72fd5604, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! Flying, first strike, vigilance, trample, lifelink
 //! Enchanted creature gets +4/+4 and has flying, first strike, vigilance, trample, and lifelink.
 // End of the generated card header.
-// Phase draft e447f7f5d2df: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e447f7f5d2df, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::Chromanticore

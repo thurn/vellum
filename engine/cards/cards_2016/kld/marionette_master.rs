@@ -7,7 +7,7 @@
 //! Whenever an artifact you control is put into a graveyard from the battlefield, target opponent
 //! loses life equal to this creature's power.
 // End of the generated card header.
-// Phase draft e83fcd81a7d0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e83fcd81a7d0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{SERVO, fabricate};

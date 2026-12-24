@@ -4,7 +4,7 @@
 //!
 //! {2}, Sacrifice a land: Create two 1/1 red and white Goblin Soldier creature tokens.
 // End of the generated card header.
-// Phase draft f9d8dace2530: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f9d8dace2530, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Goblin Trenches

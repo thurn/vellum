@@ -5,7 +5,7 @@
 //! Whenever you sacrifice another permanent, you may pay {3}. If you do, create a token that's a
 //! copy of this creature.
 // End of the generated card header.
-// Phase draft 3a2ffceef29c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3a2ffceef29c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

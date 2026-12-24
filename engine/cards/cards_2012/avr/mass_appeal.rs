@@ -4,7 +4,7 @@
 //!
 //! Draw a card for each Human you control.
 // End of the generated card header.
-// Phase draft 0a46c961f3ae: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0a46c961f3ae, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

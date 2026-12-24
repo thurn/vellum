@@ -5,7 +5,7 @@
 //! Flying
 //! This creature gets +1/+1 as long as you control another blue creature.
 // End of the generated card header.
-// Phase draft fd0d06738bf4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fd0d06738bf4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

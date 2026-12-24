@@ -5,7 +5,7 @@
 //! When this artifact enters, create a 1/1 colorless Servo artifact creature token.
 //! {1}{W}, Sacrifice this artifact: Create a 1/1 colorless Servo artifact creature token.
 // End of the generated card header.
-// Phase draft 8c0c0d95273f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8c0c0d95273f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Cogworker's Puzzleknot

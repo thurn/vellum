@@ -4,7 +4,7 @@
 //!
 //! {1}{W}, {Q}: Create a 1/1 white Kithkin Soldier creature token. ({Q} is the untap symbol.)
 // End of the generated card header.
-// Phase draft f1e867d8ea51: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f1e867d8ea51, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Patrol Signaler

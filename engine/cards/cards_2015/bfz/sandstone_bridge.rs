@@ -6,7 +6,7 @@
 //! When this land enters, target creature gets +1/+1 and gains vigilance until end of turn.
 //! {T}: Add {W}.
 // End of the generated card header.
-// Phase draft 14ec1b3e8126: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 14ec1b3e8126, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

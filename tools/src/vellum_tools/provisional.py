@@ -14,12 +14,6 @@ after it are the start of the SHA-256 of the file's text after the line, so a fi
 edited no longer matches them. A card file without `unread` counts as audited: an agent wrote or
 read it. `just set read` removes the word. `card_ingest/marker.py` finds the unread files.
 
-Files that ingest wrote before 2026-12-24 have another line, which reads as `unread` and `ui`:
-
-    // Phase draft 3f9c2a41d07b: written by `just card ingest` and read by no one. ...
-
-Nothing writes that form any more: `stamp` replaces it.
-
 What reads the line, besides the readers of `unread`:
 
 - `card-scenarios` (`ignite/card_scenarios.py`) passes a card with the debt `proof` whose
@@ -60,7 +54,6 @@ DEBTS: dict[str, str] = {
 }
 ORDER: tuple[str, ...] = (*DEBTS, SAMPLED)
 LINE: re.Pattern[str] = re.compile(r"^// Provisional \(([^)\n]*)\):.*\n", re.M)
-FORMER: re.Pattern[str] = re.compile(r"^// Phase draft ([0-9a-f]{12}):.*\n", re.M)
 DIGITS: re.Pattern[str] = re.compile(r"[0-9a-f]{12}")
 
 
@@ -85,9 +78,6 @@ def split(text: str) -> Parts:
         words = tuple(w for w in given if w not in digits)
         unread = (digits or [""])[0] if UNREAD in words else None
         return Parts(text[: found.start()], words, unread, text[found.end() :])
-    if found := FORMER.search(text):
-        head, rest = text[: found.start()], text[found.end() :]
-        return Parts(head, (UNREAD, UI), found.group(1), rest)
     head, end, rest = text.partition(HEADER_END + "\n")
     return Parts(head + end, (), None, rest) if end else Parts("", (), None, text)
 

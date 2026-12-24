@@ -5,7 +5,7 @@
 //! This artifact enters tapped.
 //! {T}: Add {U}.
 // End of the generated card header.
-// Phase draft cde63cd8f1e3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cde63cd8f1e3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! This creature enters with five -1/-1 counters on it.
 //! {W}{U}{B}{R}{G}, Remove five -1/-1 counters from this creature: Target player draws three cards.
 // End of the generated card header.
-// Phase draft 4ad260cf11fd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4ad260cf11fd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

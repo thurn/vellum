@@ -7,7 +7,7 @@
 //! abilities that aren't mana abilities.)
 //! White creatures get +1/-1.
 // End of the generated card header.
-// Phase draft 0c0a90acca38: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0c0a90acca38, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

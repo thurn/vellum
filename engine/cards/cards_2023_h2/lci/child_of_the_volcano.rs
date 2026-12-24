@@ -6,7 +6,7 @@
 //! At the beginning of your end step, if you descended this turn, put a +1/+1 counter on this
 //! creature. (You descended if a permanent card was put into your graveyard from anywhere.)
 // End of the generated card header.
-// Phase draft 259ac0f95afe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 259ac0f95afe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

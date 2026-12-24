@@ -5,7 +5,7 @@
 //! Lifelink
 //! {1}, Sacrifice this creature: Destroy target artifact or enchantment.
 // End of the generated card header.
-// Phase draft ce73aaf8fe02: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ce73aaf8fe02, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

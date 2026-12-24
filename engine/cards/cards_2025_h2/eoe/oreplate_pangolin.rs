@@ -5,7 +5,7 @@
 //! Whenever another artifact you control enters, you may pay {1}. If you do, put a +1/+1 counter on
 //! this creature.
 // End of the generated card header.
-// Phase draft ae35aee850c1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ae35aee850c1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

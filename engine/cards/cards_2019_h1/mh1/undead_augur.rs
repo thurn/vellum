@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature or another Zombie you control dies, you draw a card and lose 1 life.
 // End of the generated card header.
-// Phase draft 6aba61c6f0c2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6aba61c6f0c2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

@@ -6,7 +6,7 @@
 //! When this creature enters, destroy target enchantment.
 //! {W}: Target permanent becomes white until end of turn.
 // End of the generated card header.
-// Phase draft 0c841f885c5a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0c841f885c5a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

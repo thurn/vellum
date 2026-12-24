@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, create a 3/2 colorless Eldrazi Horror creature token.
 // End of the generated card header.
-// Phase draft a47dcc1c5156: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a47dcc1c5156, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Enlightened Maniac

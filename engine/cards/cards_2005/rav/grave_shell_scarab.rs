@@ -6,7 +6,7 @@
 //! Dredge 1 (If you would draw a card, you may mill a card instead. If you do, return this card
 //! from your graveyard to your hand.)
 // End of the generated card header.
-// Phase draft 61f4caca5a75: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 61f4caca5a75, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

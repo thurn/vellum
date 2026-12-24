@@ -6,7 +6,7 @@
 //! card from among them and put it into your hand. Put the rest on the bottom of your library in
 //! any order.
 // End of the generated card header.
-// Phase draft b42c7a72c196: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b42c7a72c196, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

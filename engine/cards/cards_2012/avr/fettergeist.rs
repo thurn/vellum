@@ -6,7 +6,7 @@
 //! At the beginning of your upkeep, sacrifice this creature unless you pay {1} for each other
 //! creature you control.
 // End of the generated card header.
-// Phase draft 244a7aec1d59: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 244a7aec1d59, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

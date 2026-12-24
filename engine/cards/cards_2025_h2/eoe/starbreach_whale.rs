@@ -8,7 +8,7 @@
 //! Warp {1}{U} (You may cast this card from your hand for its warp cost. Exile this creature at the
 //! beginning of the next end step, then you may cast it from exile on a later turn.)
 // End of the generated card header.
-// Phase draft 999cdbcbc675: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 999cdbcbc675, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

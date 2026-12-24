@@ -5,7 +5,7 @@
 //! As this creature enters, choose a basic land type.
 //! Lands you control are the chosen type in addition to their other types.
 // End of the generated card header.
-// Phase draft 782a24f1bc12: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 782a24f1bc12, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

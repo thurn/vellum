@@ -5,7 +5,7 @@
 //! Flying
 //! {2}{B}, Discard a card: Put two +1/+1 counters on this creature.
 // End of the generated card header.
-// Phase draft bcc2fd8371e8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bcc2fd8371e8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

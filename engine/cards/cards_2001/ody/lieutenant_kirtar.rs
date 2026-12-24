@@ -5,7 +5,7 @@
 //! Flying
 //! {1}{W}, Sacrifice Lieutenant Kirtar: Exile target attacking creature.
 // End of the generated card header.
-// Phase draft 383112143237: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 383112143237, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

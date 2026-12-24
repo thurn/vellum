@@ -5,7 +5,7 @@
 //! Target creature gets +1/+0 and gains infect until end of turn. (It deals damage to creatures in
 //! the form of -1/-1 counters and to players in the form of poison counters.)
 // End of the generated card header.
-// Phase draft 691fa9ec5316: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 691fa9ec5316, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! • Abrade deals 3 damage to target creature.
 //! • Destroy target artifact.
 // End of the generated card header.
-// Phase draft cb0cafd1acb2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cb0cafd1acb2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

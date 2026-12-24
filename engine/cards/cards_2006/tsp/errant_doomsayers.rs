@@ -4,7 +4,7 @@
 //!
 //! {T}: Tap target creature with toughness 2 or less.
 // End of the generated card header.
-// Phase draft 1bee0bf71fb0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1bee0bf71fb0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

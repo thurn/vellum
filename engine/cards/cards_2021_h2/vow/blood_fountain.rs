@@ -7,7 +7,7 @@
 //! {3}{B}, {T}, Sacrifice this artifact: Return up to two target creature cards from your graveyard
 //! to your hand.
 // End of the generated card header.
-// Phase draft 301cd84cf3f8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 301cd84cf3f8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::BLOOD;

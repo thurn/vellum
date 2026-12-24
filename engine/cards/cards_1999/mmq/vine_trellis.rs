@@ -5,7 +5,7 @@
 //! Defender (This creature can't attack.)
 //! {T}: Add {G}.
 // End of the generated card header.
-// Phase draft 9b6ee47fd196: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9b6ee47fd196, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! When this artifact enters, target creature you control gets +2/+2 until end of turn.
 //! {4}, {T}, Sacrifice this artifact: Draw a card.
 // End of the generated card header.
-// Phase draft a82b4fe7981a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a82b4fe7981a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

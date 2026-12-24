@@ -5,7 +5,7 @@
 //! Whenever you scry, put a +1/+1 counter on target creature.
 //! {4}{G}{U}: Scry 2.
 // End of the generated card header.
-// Phase draft e238189bb7da: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e238189bb7da, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

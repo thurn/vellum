@@ -5,7 +5,7 @@
 //! Haste (This creature can attack and {T} as soon as it comes under your control.)
 //! {T}, Sacrifice this creature: It deals 1 damage to any target.
 // End of the generated card header.
-// Phase draft 43acaa0d0544: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 43acaa0d0544, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

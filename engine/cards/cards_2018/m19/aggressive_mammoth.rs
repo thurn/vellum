@@ -6,7 +6,7 @@
 //! attacking.)
 //! Other creatures you control have trample.
 // End of the generated card header.
-// Phase draft 4d22a20f25c2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4d22a20f25c2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

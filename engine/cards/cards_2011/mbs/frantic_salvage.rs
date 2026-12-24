@@ -5,7 +5,7 @@
 //! Put any number of target artifact cards from your graveyard on top of your library.
 //! Draw a card.
 // End of the generated card header.
-// Phase draft cef1d5710fa0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cef1d5710fa0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

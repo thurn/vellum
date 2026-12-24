@@ -4,7 +4,7 @@
 //!
 //! Whenever a Beast you control enters, draw a card.
 // End of the generated card header.
-// Phase draft 40ec12f6138e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 40ec12f6138e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

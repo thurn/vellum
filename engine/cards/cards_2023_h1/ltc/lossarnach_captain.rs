@@ -7,7 +7,7 @@
 //! controls.
 //! At the beginning of your upkeep, create a 1/1 white Human Soldier creature token.
 // End of the generated card header.
-// Phase draft 671d7d81e80c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 671d7d81e80c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Lossarnach Captain

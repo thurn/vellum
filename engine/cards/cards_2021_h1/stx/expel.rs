@@ -4,7 +4,7 @@
 //!
 //! Exile target tapped creature.
 // End of the generated card header.
-// Phase draft 33f41908aee5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 33f41908aee5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! share a color with it.)
 //! Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
 // End of the generated card header.
-// Phase draft db17d0d2beea: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread db17d0d2beea, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

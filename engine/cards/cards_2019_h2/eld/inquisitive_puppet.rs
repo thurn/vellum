@@ -5,7 +5,7 @@
 //! When this creature enters, scry 1.
 //! Exile this creature: Create a 1/1 white Human creature token.
 // End of the generated card header.
-// Phase draft 1f18c9681235: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1f18c9681235, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Inquisitive Puppet

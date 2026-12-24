@@ -5,7 +5,7 @@
 //! When this creature enters, it deals 1 damage to each opponent. Create a Blood token. (It's an
 //! artifact with "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
 // End of the generated card header.
-// Phase draft 25e2869ea23a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 25e2869ea23a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::BLOOD;

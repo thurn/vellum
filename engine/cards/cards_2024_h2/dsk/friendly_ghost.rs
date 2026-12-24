@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature enters, target creature gets +2/+4 until end of turn.
 // End of the generated card header.
-// Phase draft e37495b97d7a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e37495b97d7a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

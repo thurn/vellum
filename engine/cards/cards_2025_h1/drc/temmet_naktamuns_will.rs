@@ -6,7 +6,7 @@
 //! Whenever you attack, draw a card, then discard a card.
 //! Whenever you draw a card, Zombies you control get +1/+1 until end of turn.
 // End of the generated card header.
-// Phase draft b749e891e6de: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b749e891e6de, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Deathtouch
 //! Whenever another Goblin you control dies, this creature deals 1 damage to each opponent.
 // End of the generated card header.
-// Phase draft 7b5ebe369854: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7b5ebe369854, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

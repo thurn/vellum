@@ -4,7 +4,7 @@
 //!
 //! Bathe in Dragonfire deals 4 damage to target creature.
 // End of the generated card header.
-// Phase draft 8897177c1c70: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8897177c1c70, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

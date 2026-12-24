@@ -7,7 +7,7 @@
 //! Enchanted creature gets +1/+1.
 //! {G}: Regenerate enchanted creature.
 // End of the generated card header.
-// Phase draft de5cb53f293c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread de5cb53f293c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

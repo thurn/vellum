@@ -4,7 +4,7 @@
 //!
 //! Nightstalker Engine's power is equal to the number of creature cards in your graveyard.
 // End of the generated card header.
-// Phase draft 5991770209e2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5991770209e2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

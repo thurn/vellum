@@ -5,7 +5,7 @@
 //! {1}{W}: Target attacking Zombie gains lifelink until end of turn.
 //! {1}{B}: Target attacking Zombie gains deathtouch until end of turn.
 // End of the generated card header.
-// Phase draft 4c3200a320ce: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4c3200a320ce, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

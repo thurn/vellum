@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature enters, scry 1.
 // End of the generated card header.
-// Phase draft dff8cc1c8614: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dff8cc1c8614, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
 //! Enchanted creature gets +1/+1 and has deathtouch.
 // End of the generated card header.
-// Phase draft 0365f9a0b06d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0365f9a0b06d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const FACE: Face = Printed::BalefulEidolon

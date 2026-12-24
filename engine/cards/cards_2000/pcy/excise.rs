@@ -4,7 +4,7 @@
 //!
 //! Exile target attacking creature unless its controller pays {X}.
 // End of the generated card header.
-// Phase draft 038eea3625fe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 038eea3625fe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

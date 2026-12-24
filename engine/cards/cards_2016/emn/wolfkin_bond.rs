@@ -6,7 +6,7 @@
 //! When this Aura enters, create a 2/2 green Wolf creature token.
 //! Enchanted creature gets +2/+2.
 // End of the generated card header.
-// Phase draft 38c2340b67f5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 38c2340b67f5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Wolfkin Bond

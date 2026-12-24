@@ -4,7 +4,7 @@
 //!
 //! Whenever a player casts a blue spell, this creature gets +2/+2 until end of turn.
 // End of the generated card header.
-// Phase draft 2a60d21b33bd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2a60d21b33bd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

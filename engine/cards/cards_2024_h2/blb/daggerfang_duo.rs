@@ -6,7 +6,7 @@
 //! When this creature enters, you may mill two cards. (You may put the top two cards of your
 //! library into your graveyard.)
 // End of the generated card header.
-// Phase draft 13e4d34664ab: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 13e4d34664ab, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! As long as this creature is monstrous, it has menace. (It can't be blocked except by two or more
 //! creatures.)
 // End of the generated card header.
-// Phase draft eff22657e67a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread eff22657e67a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

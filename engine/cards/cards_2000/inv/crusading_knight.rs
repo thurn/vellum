@@ -5,7 +5,7 @@
 //! Protection from black
 //! This creature gets +1/+1 for each Swamp your opponents control.
 // End of the generated card header.
-// Phase draft 89a47c1093c8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 89a47c1093c8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

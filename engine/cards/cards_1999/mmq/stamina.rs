@@ -6,7 +6,7 @@
 //! Enchanted creature has vigilance.
 //! Sacrifice this Aura: Regenerate enchanted creature.
 // End of the generated card header.
-// Phase draft cfb6bb2b80ac: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cfb6bb2b80ac, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

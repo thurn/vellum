@@ -5,7 +5,7 @@
 //! {B}{B}, {T}: Target player loses 2 life and you gain 2 life.
 //! {G}{G}, {T}: Creatures you control get +2/+2 until end of turn.
 // End of the generated card header.
-// Phase draft dcf37afef8d3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dcf37afef8d3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

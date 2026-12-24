@@ -5,7 +5,7 @@
 //! Prowess (Whenever you cast a noncreature spell, this creature gets +1/+1 until end of turn.)
 //! When this creature dies, draw a card.
 // End of the generated card header.
-// Phase draft 5b2e9b2e53cf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5b2e9b2e53cf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

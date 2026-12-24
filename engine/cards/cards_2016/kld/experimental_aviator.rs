@@ -6,7 +6,7 @@
 //! When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with
 //! flying.
 // End of the generated card header.
-// Phase draft c262679ac38d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c262679ac38d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Experimental Aviator

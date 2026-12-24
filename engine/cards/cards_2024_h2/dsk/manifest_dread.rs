@@ -6,7 +6,7 @@
 //! down as a 2/2 creature and the other into your graveyard. Turn it face up any time for its mana
 //! cost if it's a creature card.)
 // End of the generated card header.
-// Phase draft 14627e863872: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 14627e863872, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

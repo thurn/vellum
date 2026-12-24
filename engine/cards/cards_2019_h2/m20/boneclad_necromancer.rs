@@ -5,7 +5,7 @@
 //! When this creature enters, you may exile target creature card from a graveyard. If you do,
 //! create a 2/2 black Zombie creature token.
 // End of the generated card header.
-// Phase draft 0f69e4df0a3b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0f69e4df0a3b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Boneclad Necromancer

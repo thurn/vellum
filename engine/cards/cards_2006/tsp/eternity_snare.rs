@@ -6,7 +6,7 @@
 //! When this Aura enters, draw a card.
 //! Enchanted creature doesn't untap during its controller's untap step.
 // End of the generated card header.
-// Phase draft 324e0c22ce87: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 324e0c22ce87, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

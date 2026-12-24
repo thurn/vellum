@@ -6,7 +6,7 @@
 //! Ward—Pay 3 life. (Whenever this creature becomes the target of a spell or ability an opponent
 //! controls, counter it unless that player pays 3 life.)
 // End of the generated card header.
-// Phase draft 3291a0c6cfc4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3291a0c6cfc4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

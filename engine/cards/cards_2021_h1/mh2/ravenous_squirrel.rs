@@ -5,7 +5,7 @@
 //! Whenever you sacrifice an artifact or creature, put a +1/+1 counter on this creature.
 //! {1}{B}{G}, Sacrifice an artifact or creature: You gain 1 life and draw a card.
 // End of the generated card header.
-// Phase draft f8a718b3ee8b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f8a718b3ee8b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::sacrifices(

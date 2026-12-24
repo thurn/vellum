@@ -5,7 +5,7 @@
 //! Draw four cards.
 //! Cycling {1} ({1}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Phase draft 9384d7438e5c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9384d7438e5c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

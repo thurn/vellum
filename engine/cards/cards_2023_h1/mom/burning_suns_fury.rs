@@ -6,7 +6,7 @@
 //! pays for {1} or one mana of that creature's color.)
 //! Up to two target creatures each get +2/+0 and gain haste until end of turn.
 // End of the generated card header.
-// Phase draft ec5a51668c59: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ec5a51668c59, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

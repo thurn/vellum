@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, each player gains 4 life.
 // End of the generated card header.
-// Phase draft 067dbd80a6b3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 067dbd80a6b3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

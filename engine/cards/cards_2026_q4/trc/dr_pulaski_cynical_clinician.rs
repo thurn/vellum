@@ -4,7 +4,7 @@
 //!
 //! Seek out — Whenever you draw your second card each turn, you gain 4 life.
 // End of the generated card header.
-// Phase draft 97c5c624c545: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 97c5c624c545, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

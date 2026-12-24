@@ -4,7 +4,7 @@
 //!
 //! This creature gets +1/+2 as long as you control a Forest.
 // End of the generated card header.
-// Phase draft 6f2114e962c2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6f2114e962c2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

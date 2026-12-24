@@ -7,7 +7,7 @@
 //! {2}, {T}: Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
 //! {3}, {T}: Target creature can't be blocked this turn.
 // End of the generated card header.
-// Phase draft acdfb3ba2f2c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread acdfb3ba2f2c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

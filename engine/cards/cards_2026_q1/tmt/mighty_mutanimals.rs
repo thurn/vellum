@@ -6,7 +6,7 @@
 //! Alliance — Whenever another creature you control enters, put a +1/+1 counter on target creature
 //! you control.
 // End of the generated card header.
-// Phase draft 36d5c51e70a2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 36d5c51e70a2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Mighty Mutanimals

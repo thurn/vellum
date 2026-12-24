@@ -5,7 +5,7 @@
 //! Flying
 //! Whenever you cast an instant or sorcery spell, this creature gets +2/+0 until end of turn.
 // End of the generated card header.
-// Phase draft 22a6c9067e96: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 22a6c9067e96, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

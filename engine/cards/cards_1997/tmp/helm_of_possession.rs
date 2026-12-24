@@ -6,7 +6,7 @@
 //! {2}, {T}, Sacrifice a creature: Gain control of target creature for as long as you control this
 //! artifact and this artifact remains tapped.
 // End of the generated card header.
-// Phase draft af7e3d452a47: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread af7e3d452a47, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

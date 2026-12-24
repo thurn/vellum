@@ -5,7 +5,7 @@
 //! Whenever this creature attacks, you may pay {1}{G}. If you do, create a 2/2 green Boar creature
 //! token that's tapped and attacking.
 // End of the generated card header.
-// Phase draft 47b6fe2383c6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 47b6fe2383c6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Carefree Swinemaster

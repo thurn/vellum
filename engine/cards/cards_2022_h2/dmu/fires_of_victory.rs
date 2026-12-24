@@ -6,7 +6,7 @@
 //! If this spell was kicked, draw a card. Fires of Victory deals damage to target creature or
 //! planeswalker equal to the number of cards in your hand.
 // End of the generated card header.
-// Phase draft aa3f3b9cad69: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aa3f3b9cad69, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

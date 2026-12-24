@@ -5,7 +5,7 @@
 //! {2}{B}, {T}, Sacrifice a Zombie: Destroy target non-Zombie creature. It can't be regenerated.
 //! Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 519858cbaa17: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 519858cbaa17, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

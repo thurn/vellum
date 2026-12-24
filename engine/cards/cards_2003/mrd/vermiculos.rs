@@ -4,7 +4,7 @@
 //!
 //! Whenever an artifact enters, this creature gets +4/+4 until end of turn.
 // End of the generated card header.
-// Phase draft 77d642e21dbe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 77d642e21dbe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

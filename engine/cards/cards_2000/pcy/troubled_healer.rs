@@ -4,7 +4,7 @@
 //!
 //! Sacrifice a land: Prevent the next 2 damage that would be dealt to any target this turn.
 // End of the generated card header.
-// Phase draft 18d3fe301547: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 18d3fe301547, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

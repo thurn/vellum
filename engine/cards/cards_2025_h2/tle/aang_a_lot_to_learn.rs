@@ -5,7 +5,7 @@
 //! Aang has vigilance as long as there's a Lesson card in your graveyard.
 //! Whenever another creature you control dies, put a +1/+1 counter on Aang.
 // End of the generated card header.
-// Phase draft e253ccfdef8d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e253ccfdef8d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

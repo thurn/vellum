@@ -6,7 +6,7 @@
 //! of your last upkeep, sacrifice it unless you pay its echo cost.)
 //! Sacrifice this creature: It deals 1 damage to any target.
 // End of the generated card header.
-// Phase draft 2c3e402f3b9f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2c3e402f3b9f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

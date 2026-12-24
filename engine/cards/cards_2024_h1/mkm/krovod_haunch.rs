@@ -8,7 +8,7 @@
 //! create two 1/1 white Dog creature tokens.
 //! Equip {2}
 // End of the generated card header.
-// Phase draft bd51a51f285d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bd51a51f285d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Krovod Haunch

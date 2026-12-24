@@ -6,7 +6,7 @@
 //! At the beginning of your end step, you may pay {1}. If you do, create a 1/1 colorless Spirit
 //! creature token for each Shrine you control.
 // End of the generated card header.
-// Phase draft d46a91c8f8d7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d46a91c8f8d7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Go-Shintai of Shared Purpose

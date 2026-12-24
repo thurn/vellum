@@ -6,7 +6,7 @@
 //! counter it unless that player pays {2}.)
 //! {6}{G}{G}: This creature gets +4/+4 and gains trample until end of turn.
 // End of the generated card header.
-// Phase draft 934c375c7d22: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 934c375c7d22, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

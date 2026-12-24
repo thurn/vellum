@@ -7,7 +7,7 @@
 //! At the beginning of your upkeep, you may return target artifact card from your graveyard to the
 //! battlefield.
 // End of the generated card header.
-// Phase draft c160b16ef78e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c160b16ef78e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

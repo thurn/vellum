@@ -6,7 +6,7 @@
 //! When this enchantment enters, it deals 2 damage to any target.
 //! {2}{R}, Sacrifice this enchantment: Scry 2.
 // End of the generated card header.
-// Phase draft 2799cc694f4e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2799cc694f4e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

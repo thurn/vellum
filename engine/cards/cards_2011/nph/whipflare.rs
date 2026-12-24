@@ -4,7 +4,7 @@
 //!
 //! Whipflare deals 2 damage to each nonartifact creature.
 // End of the generated card header.
-// Phase draft 765266990cae: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 765266990cae, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

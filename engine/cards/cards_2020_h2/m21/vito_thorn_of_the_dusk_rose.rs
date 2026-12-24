@@ -5,7 +5,7 @@
 //! Whenever you gain life, target opponent loses that much life.
 //! {3}{B}{B}: Creatures you control gain lifelink until end of turn.
 // End of the generated card header.
-// Phase draft 04f851b5ed5d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 04f851b5ed5d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

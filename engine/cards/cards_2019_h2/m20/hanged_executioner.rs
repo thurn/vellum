@@ -6,7 +6,7 @@
 //! When this creature enters, create a 1/1 white Spirit creature token with flying.
 //! {3}{W}, Exile this creature: Exile target creature.
 // End of the generated card header.
-// Phase draft c61fae4a094f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c61fae4a094f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Hanged Executioner

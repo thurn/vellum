@@ -5,7 +5,7 @@
 //! Whenever another Cleric you control enters, you gain 1 life.
 //! Whenever you gain life for the first time each turn, put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Phase draft 7fa9f0c1f9ce: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7fa9f0c1f9ce, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

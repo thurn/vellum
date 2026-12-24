@@ -240,15 +240,12 @@ def test_the_check_names_hand_edits_and_stale_drafts(sources: card.Sources) -> N
 
 
 def test_settling_a_debt_leaves_a_draft_as_it_was(sources: card.Sources) -> None:
-    """The check and the recall compare what comes after the line, in both of its forms."""
+    """The check and the recall compare what comes after the line."""
     same = path(sources, SAME)
     text = same.read_text()
-    former = f"// Phase draft {marker.digits(same)}: written by `just card ingest`.\n"
-    head, _, rest = marker.split(text)
     for changed in (
-        head + former + rest,
         provisional.stamp(text, ["unread", "sampled"]),
-        provisional.stamp(head + former + rest, ["unread", "proof"]),
+        provisional.stamp(text, ["unread", "proof"]),
     ):
         same.write_text(changed)
         assert marker.untouched(same)

@@ -8,7 +8,7 @@
 //! Whenever an artifact an opponent controls is put into a graveyard from the battlefield, this
 //! creature deals 1 damage to that player.
 // End of the generated card header.
-// Phase draft 1a0971f20205: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1a0971f20205, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

@@ -5,7 +5,7 @@
 //! As long as this creature is equipped, it has haste.
 //! When this creature dies, it deals damage equal to its power to any target.
 // End of the generated card header.
-// Phase draft 9912353a5505: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9912353a5505, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::SpecIx;

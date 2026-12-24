@@ -5,7 +5,7 @@
 //! Forestwalk (This creature can't be blocked as long as defending player controls a Forest.)
 //! {1}{G}{G}: Target creature gains forestwalk until end of turn.
 // End of the generated card header.
-// Phase draft 01cfa19afb0e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 01cfa19afb0e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Defender
 //! {T}: Prevent the next 1 damage that would be dealt to you this turn.
 // End of the generated card header.
-// Phase draft 9effe911fb67: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9effe911fb67, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

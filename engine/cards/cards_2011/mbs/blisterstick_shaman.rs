@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, it deals 1 damage to any target.
 // End of the generated card header.
-// Phase draft be6e708bc84f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread be6e708bc84f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Whenever you draw a card, target opponent loses 1 life and you gain 1 life.
 // End of the generated card header.
-// Phase draft 925815f75701: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 925815f75701, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

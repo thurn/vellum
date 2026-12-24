@@ -7,7 +7,7 @@
 //! • Destroy target non-Aura enchantment.
 //! • Target creature loses flying until end of turn.
 // End of the generated card header.
-// Phase draft c26730e9961c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c26730e9961c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

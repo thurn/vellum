@@ -5,7 +5,7 @@
 //! Creatures you control have flying.
 //! Creatures your opponents control lose flying and can't have or gain flying.
 // End of the generated card header.
-// Phase draft ca652ae94ff1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ca652ae94ff1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

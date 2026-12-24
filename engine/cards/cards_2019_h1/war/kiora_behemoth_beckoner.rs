@@ -5,7 +5,7 @@
 //! Whenever a creature you control with power 4 or greater enters, draw a card.
 //! −1: Untap target permanent.
 // End of the generated card header.
-// Phase draft 3b8d32353b93: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3b8d32353b93, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

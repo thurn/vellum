@@ -5,7 +5,7 @@
 //! Sacrifice this creature: Return target legendary creature card from your graveyard to the
 //! battlefield. Activate only during your turn, before attackers are declared.
 // End of the generated card header.
-// Phase draft fcebab9e6fd9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fcebab9e6fd9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

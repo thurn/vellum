@@ -6,7 +6,7 @@
 //! When this creature dies, put up to one other target card from a graveyard on the bottom of its
 //! owner's library.
 // End of the generated card header.
-// Phase draft 6a5b127b4686: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6a5b127b4686, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Whenever a creature you control attacks alone, exile the top card of your library. You may play
 //! that card this turn.
 // End of the generated card header.
-// Phase draft 5687f4056860: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5687f4056860, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::attacks_alone(

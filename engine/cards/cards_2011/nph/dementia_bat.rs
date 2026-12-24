@@ -5,7 +5,7 @@
 //! Flying
 //! {4}{B}, Sacrifice this creature: Target player discards two cards.
 // End of the generated card header.
-// Phase draft 85ad35bfb45b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 85ad35bfb45b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

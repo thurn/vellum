@@ -6,7 +6,7 @@
 //! {2}{R}: This creature deals 1 damage to each creature without flying.
 //! {2}{G}: This creature deals 1 damage to each other creature with flying.
 // End of the generated card header.
-// Phase draft f484e8e253a6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f484e8e253a6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! {T}, Sacrifice an artifact: Search your library for a Construct card, reveal it, put it into
 //! your hand, then shuffle.
 // End of the generated card header.
-// Phase draft d224f935fe17: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d224f935fe17, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

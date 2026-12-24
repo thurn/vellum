@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {3}, {T}, Sacrifice a land: Destroy target nonbasic land.
 // End of the generated card header.
-// Phase draft 42021128ea20: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 42021128ea20, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

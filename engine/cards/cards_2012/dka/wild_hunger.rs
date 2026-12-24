@@ -6,7 +6,7 @@
 //! Flashback {3}{R} (You may cast this card from your graveyard for its flashback cost. Then exile
 //! it.)
 // End of the generated card header.
-// Phase draft 66231e2eaea0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 66231e2eaea0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

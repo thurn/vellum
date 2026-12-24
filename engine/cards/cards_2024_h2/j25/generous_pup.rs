@@ -6,7 +6,7 @@
 //! Whenever one or more +1/+1 counters are put on this creature, put a +1/+1 counter on each other
 //! creature you control. This ability triggers only once each turn.
 // End of the generated card header.
-// Phase draft 7612324137ed: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7612324137ed, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

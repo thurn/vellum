@@ -5,7 +5,7 @@
 //! Equipped creature gets +2/+2 and has trample and lifelink.
 //! Equip {3}
 // End of the generated card header.
-// Phase draft 2c8c7f9d147c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2c8c7f9d147c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! When this creature enters, target player mills four cards. (They put the top four cards of their
 //! library into their graveyard.)
 // End of the generated card header.
-// Phase draft a16b9485b10a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a16b9485b10a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

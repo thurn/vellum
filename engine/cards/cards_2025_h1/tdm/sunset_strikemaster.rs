@@ -5,7 +5,7 @@
 //! {T}: Add {R}.
 //! {2}{R}, {T}, Sacrifice this creature: It deals 6 damage to target creature with flying.
 // End of the generated card header.
-// Phase draft 1c9f801dfa48: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1c9f801dfa48, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

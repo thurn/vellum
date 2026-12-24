@@ -7,7 +7,7 @@
 //! You may exert this creature as it attacks. When you do, it gets +1/+2 until end of turn. (An
 //! exerted creature won't untap during your next untap step.)
 // End of the generated card header.
-// Phase draft fe6165ea71e9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fe6165ea71e9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

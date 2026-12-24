@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {2}, {T}: Put a +1/+1 counter on target Bird, Cat, Dog, Goat, Ox, or Snake.
 // End of the generated card header.
-// Phase draft fd21e922b483: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fd21e922b483, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

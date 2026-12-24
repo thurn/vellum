@@ -5,7 +5,7 @@
 //! When this creature enters, create a 3/3 colorless Phyrexian Golem artifact creature token.
 //! {1}: Regenerate target Golem you control.
 // End of the generated card header.
-// Phase draft 4f4c9ce81c1f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4f4c9ce81c1f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Vital Splicer

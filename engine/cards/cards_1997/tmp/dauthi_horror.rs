@@ -5,7 +5,7 @@
 //! Shadow (This creature can block or be blocked by only creatures with shadow.)
 //! This creature can't be blocked by white creatures.
 // End of the generated card header.
-// Phase draft 9de41cb7cdb8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9de41cb7cdb8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Whenever you cast a Villain spell, create a 2/1 black Villain creature token with menace. (It
 //! can't be blocked except by two or more creatures.)
 // End of the generated card header.
-// Phase draft 27488722b9f5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 27488722b9f5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Madame Hydra

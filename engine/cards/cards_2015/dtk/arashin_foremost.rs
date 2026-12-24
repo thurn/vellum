@@ -6,7 +6,7 @@
 //! Whenever this creature enters or attacks, another target Warrior creature you control gains
 //! double strike until end of turn.
 // End of the generated card header.
-// Phase draft fae74a30ef2e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fae74a30ef2e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = modify(

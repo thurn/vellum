@@ -5,7 +5,7 @@
 //! Devoid (This card has no color.)
 //! {C}: This creature gets +2/-2 until end of turn. ({C} represents colorless mana.)
 // End of the generated card header.
-// Phase draft 0f30c2580501: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0f30c2580501, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

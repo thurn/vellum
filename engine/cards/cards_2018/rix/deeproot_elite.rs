@@ -4,7 +4,7 @@
 //!
 //! Whenever another Merfolk you control enters, put a +1/+1 counter on target Merfolk you control.
 // End of the generated card header.
-// Phase draft a0901ce57241: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a0901ce57241, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

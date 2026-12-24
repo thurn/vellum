@@ -4,7 +4,7 @@
 //!
 //! {B}, {T}, Discard a card: Each player loses 2 life.
 // End of the generated card header.
-// Phase draft 89e39f0ea12a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 89e39f0ea12a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

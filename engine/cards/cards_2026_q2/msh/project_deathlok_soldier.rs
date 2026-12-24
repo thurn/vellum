@@ -4,7 +4,7 @@
 //!
 //! {2}{B}: Return this card from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft fc41c6d4287d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fc41c6d4287d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

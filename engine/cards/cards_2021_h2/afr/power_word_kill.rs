@@ -4,7 +4,7 @@
 //!
 //! Destroy target non-Angel, non-Demon, non-Devil, non-Dragon creature.
 // End of the generated card header.
-// Phase draft a5be172de994: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a5be172de994, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

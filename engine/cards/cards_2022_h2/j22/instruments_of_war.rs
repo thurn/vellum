@@ -6,7 +6,7 @@
 //! As this artifact enters, choose a creature type.
 //! Creatures you control of the chosen type get +1/+1.
 // End of the generated card header.
-// Phase draft 0752416c8abb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0752416c8abb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

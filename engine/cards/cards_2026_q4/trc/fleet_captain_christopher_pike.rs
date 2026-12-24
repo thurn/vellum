@@ -5,7 +5,7 @@
 //! Yes — {1}, {T}: Untap two other target creatures.
 //! No — {2}, {T}: Tap two other target creatures.
 // End of the generated card header.
-// Phase draft 067270f0d20f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 067270f0d20f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Flying
 //! When Jugan dies, you may distribute five +1/+1 counters among any number of target creatures.
 // End of the generated card header.
-// Phase draft c0fd9c83e72d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c0fd9c83e72d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

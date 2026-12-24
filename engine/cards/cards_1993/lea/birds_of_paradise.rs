@@ -5,7 +5,7 @@
 //! Flying
 //! {T}: Add one mana of any color.
 // End of the generated card header.
-// Phase draft 430a7e55b0a1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 430a7e55b0a1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

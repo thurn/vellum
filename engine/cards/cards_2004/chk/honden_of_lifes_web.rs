@@ -5,7 +5,7 @@
 //! At the beginning of your upkeep, create a 1/1 colorless Spirit creature token for each Shrine
 //! you control.
 // End of the generated card header.
-// Phase draft 11baba4311dc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 11baba4311dc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Honden of Life's Web

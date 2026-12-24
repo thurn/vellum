@@ -6,7 +6,7 @@
 //! This creature gets +1/+1 as long as you control a white creature.
 //! This creature gets +1/+1 as long as you control a blue creature.
 // End of the generated card header.
-// Phase draft 68c362d34778: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 68c362d34778, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

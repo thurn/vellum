@@ -5,7 +5,7 @@
 //! White creature spells you cast cost {1} less to cast.
 //! Whenever you cast a creature spell, create a 1/1 white Warrior creature token with vigilance.
 // End of the generated card header.
-// Phase draft 59de0871c4ad: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 59de0871c4ad, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Oketra's Monument

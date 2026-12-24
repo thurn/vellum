@@ -6,7 +6,7 @@
 //! Sacrifice this creature: Destroy target noncreature artifact or noncreature enchantment.
 //! Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 47a7866e4972: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 47a7866e4972, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

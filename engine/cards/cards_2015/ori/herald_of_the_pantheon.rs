@@ -5,7 +5,7 @@
 //! Enchantment spells you cast cost {1} less to cast.
 //! Whenever you cast an enchantment spell, you gain 1 life.
 // End of the generated card header.
-// Phase draft fcc1d5ce1d5a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fcc1d5ce1d5a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

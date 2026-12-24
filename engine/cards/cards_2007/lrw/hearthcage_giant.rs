@@ -5,7 +5,7 @@
 //! When this creature enters, create two 3/1 red Elemental Shaman creature tokens.
 //! Sacrifice an Elemental: Target Giant creature gets +3/+1 until end of turn.
 // End of the generated card header.
-// Phase draft 170bc81e76f6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 170bc81e76f6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Hearthcage Giant

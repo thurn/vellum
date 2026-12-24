@@ -5,7 +5,7 @@
 //! When this creature enters, you may search your library for a basic land card, put it onto the
 //! battlefield tapped, then shuffle.
 // End of the generated card header.
-// Phase draft f82ff50da97f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f82ff50da97f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

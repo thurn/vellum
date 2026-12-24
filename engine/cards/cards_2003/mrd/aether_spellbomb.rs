@@ -5,7 +5,7 @@
 //! {U}, Sacrifice this artifact: Return target creature to its owner's hand.
 //! {1}, Sacrifice this artifact: Draw a card.
 // End of the generated card header.
-// Phase draft 21f56c6d573d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 21f56c6d573d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

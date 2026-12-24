@@ -5,7 +5,7 @@
 //! Return two target creatures to their owners' hands.
 //! Cycling {2}{U} ({2}{U}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Phase draft 094247189b0e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 094247189b0e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

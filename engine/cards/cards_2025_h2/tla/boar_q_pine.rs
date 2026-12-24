@@ -4,7 +4,7 @@
 //!
 //! Whenever you cast a noncreature spell, put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Phase draft d0c89fd5bedb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d0c89fd5bedb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

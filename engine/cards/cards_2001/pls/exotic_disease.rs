@@ -5,7 +5,7 @@
 //! Domain — Target player loses X life and you gain X life, where X is the number of basic land
 //! types among lands you control.
 // End of the generated card header.
-// Phase draft 3781c6904270: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3781c6904270, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

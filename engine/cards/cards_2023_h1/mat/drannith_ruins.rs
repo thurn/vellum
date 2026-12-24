@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {2}, {T}: Put two +1/+1 counters on target non-Human creature that entered this turn.
 // End of the generated card header.
-// Phase draft 3a9cd3057960: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3a9cd3057960, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

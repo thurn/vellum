@@ -4,7 +4,7 @@
 //!
 //! Destroy target creature with toughness 4 or greater.
 // End of the generated card header.
-// Phase draft bb9272c122d9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bb9272c122d9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -12,7 +12,7 @@
 //! Nightbound (If a player casts at least two spells during their own turn, it becomes day next
 //! turn.)
 // End of the generated card header.
-// Phase draft 3608b1e45ce1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3608b1e45ce1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

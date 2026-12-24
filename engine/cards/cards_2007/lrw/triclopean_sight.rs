@@ -7,7 +7,7 @@
 //! When this Aura enters, untap enchanted creature.
 //! Enchanted creature gets +1/+1 and has vigilance.
 // End of the generated card header.
-// Phase draft c7e6c88bc17c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c7e6c88bc17c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

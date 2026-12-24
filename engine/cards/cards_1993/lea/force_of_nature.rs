@@ -7,7 +7,7 @@
 //! At the beginning of your upkeep, this creature deals 8 damage to you unless you pay
 //! {G}{G}{G}{G}.
 // End of the generated card header.
-// Phase draft aa70b8baaecc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aa70b8baaecc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

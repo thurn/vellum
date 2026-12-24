@@ -6,7 +6,7 @@
 //! When this creature enters, target opponent creates three 2/2 white Knight creature tokens with
 //! first strike.
 // End of the generated card header.
-// Phase draft 09932ad359fd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 09932ad359fd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Hunted Dragon

@@ -7,7 +7,7 @@
 //! {4}, {T}, Sacrifice this land: Put two +1/+1 counters on target creature. Activate only as a
 //! sorcery.
 // End of the generated card header.
-// Phase draft d4416d3a3071: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d4416d3a3071, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

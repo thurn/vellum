@@ -6,7 +6,7 @@
 //! where X is the number of other attacking creatures.
 //! Summary Execution — {2}, Sacrifice another creature: You gain 2 life and draw a card.
 // End of the generated card header.
-// Phase draft a749f96f3465: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a749f96f3465, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

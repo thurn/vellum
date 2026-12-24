@@ -6,7 +6,7 @@
 //! Double strike (This creature deals both first-strike and regular combat damage.)
 //! When this creature enters, creatures you control gain double strike until end of turn.
 // End of the generated card header.
-// Phase draft 89bfe1915231: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 89bfe1915231, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

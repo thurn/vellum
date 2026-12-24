@@ -6,7 +6,7 @@
 //! discard a card.
 //! {2}: Put target card from your graveyard on the bottom of your library.
 // End of the generated card header.
-// Phase draft 72af99ce794e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 72af99ce794e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

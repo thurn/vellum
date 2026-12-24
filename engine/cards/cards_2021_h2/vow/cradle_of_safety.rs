@@ -8,7 +8,7 @@
 //! target of spells or abilities your opponents control.)
 //! Enchanted creature gets +1/+1.
 // End of the generated card header.
-// Phase draft 4a0a8e338834: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4a0a8e338834, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

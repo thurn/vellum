@@ -4,7 +4,7 @@
 //!
 //! Destroy target nonblack creature. Create a 1/1 black Faerie Rogue creature token with flying.
 // End of the generated card header.
-// Phase draft 244a9239d99f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 244a9239d99f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Violet Pall

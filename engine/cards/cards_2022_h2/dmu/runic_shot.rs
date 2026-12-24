@@ -5,7 +5,7 @@
 //! Kicker {U} (You may pay an additional {U} as you cast this spell.)
 //! Destroy target tapped creature. If this spell was kicked, scry 2.
 // End of the generated card header.
-// Phase draft ba2aa4c49ddf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ba2aa4c49ddf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

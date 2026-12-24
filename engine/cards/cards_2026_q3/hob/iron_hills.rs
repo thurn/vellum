@@ -7,7 +7,7 @@
 //! {2}{R}{W}, {T}, Sacrifice this land: Put two +1/+1 counters on target Dwarf you control.
 //! Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft f8ed3d3ebf29: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f8ed3d3ebf29, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

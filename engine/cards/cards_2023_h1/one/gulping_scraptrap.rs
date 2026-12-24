@@ -5,7 +5,7 @@
 //! When this creature enters or dies, proliferate. (Choose any number of permanents and/or players,
 //! then give each another counter of each kind already there.)
 // End of the generated card header.
-// Phase draft 1de92d516725: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1de92d516725, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static JOINED_EFFECT_0: Effect = Effect::Proliferate;

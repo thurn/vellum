@@ -6,7 +6,7 @@
 //! This land enters tapped.
 //! {B}, {T}: Each opponent loses 1 life. Activate only if you control two or more black permanents.
 // End of the generated card header.
-// Phase draft 375164faba03: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 375164faba03, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

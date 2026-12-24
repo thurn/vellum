@@ -6,7 +6,7 @@
 //! token: Add one mana of any color.")
 //! Whenever you sacrifice a token, this creature gains flying until end of turn.
 // End of the generated card header.
-// Phase draft db3d693e22c7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread db3d693e22c7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

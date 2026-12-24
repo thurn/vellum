@@ -4,7 +4,7 @@
 //!
 //! When this creature dies, destroy target land.
 // End of the generated card header.
-// Phase draft 919183400636: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 919183400636, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Whenever this creature becomes tapped, create a 1/1 blue and black Faerie creature token with
 //! flying.
 // End of the generated card header.
-// Phase draft 9bf73ccc085e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9bf73ccc085e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Pestered Wellguard

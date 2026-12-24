@@ -5,7 +5,7 @@
 //! {3}{G}{G}, Exile this card from your graveyard: Create two 2/2 green Bear creature tokens.
 //! Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 10dc051b28b9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 10dc051b28b9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Mother Bear

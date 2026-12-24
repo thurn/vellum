@@ -5,7 +5,7 @@
 //! Flying
 //! Sacrifice this creature: Counter target spell unless its controller pays {3}.
 // End of the generated card header.
-// Phase draft 0da011814ead: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0da011814ead, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

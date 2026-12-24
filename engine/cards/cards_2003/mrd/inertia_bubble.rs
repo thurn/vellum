@@ -5,7 +5,7 @@
 //! Enchant artifact
 //! Enchanted artifact doesn't untap during its controller's untap step.
 // End of the generated card header.
-// Phase draft bf29c230d0dc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bf29c230d0dc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

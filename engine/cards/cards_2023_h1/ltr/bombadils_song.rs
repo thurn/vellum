@@ -6,7 +6,7 @@
 //! you. (A creature with hexproof can't be the target of spells or abilities your opponents
 //! control.)
 // End of the generated card header.
-// Phase draft b25575d89003: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b25575d89003, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

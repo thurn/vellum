@@ -4,7 +4,7 @@
 //!
 //! {1}, Sacrifice this artifact: Draw a card. If you control an Angel, you gain 5 life.
 // End of the generated card header.
-// Phase draft e3eea693fe2b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e3eea693fe2b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

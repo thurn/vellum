@@ -6,7 +6,7 @@
 //! toughness 4/5.
 //! Draw a card.
 // End of the generated card header.
-// Phase draft 74f254a476a9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 74f254a476a9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

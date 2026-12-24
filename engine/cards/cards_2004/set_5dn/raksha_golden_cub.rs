@@ -6,7 +6,7 @@
 //! As long as Raksha Golden Cub is equipped, Cat creatures you control get +2/+2 and have double
 //! strike.
 // End of the generated card header.
-// Phase draft 810d07738270: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 810d07738270, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

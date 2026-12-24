@@ -5,7 +5,7 @@
 //! Flying
 //! Toxic 1 (Players dealt combat damage by this creature also get a poison counter.)
 // End of the generated card header.
-// Phase draft 4a166332cb14: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4a166332cb14, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

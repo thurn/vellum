@@ -4,7 +4,7 @@
 //!
 //! Sliver creatures you control have "{2}: Untap this creature."
 // End of the generated card header.
-// Phase draft aedb793a607c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aedb793a607c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! {1}, {T}: Untap another target artifact.
 //! {3}, {T}: Target creature can't be blocked this turn.
 // End of the generated card header.
-// Phase draft d5a8b7a5d08f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d5a8b7a5d08f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

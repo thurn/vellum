@@ -6,7 +6,7 @@
 //! cards of your library, then put any number of them on the bottom and the rest on top in any
 //! order.)
 // End of the generated card header.
-// Phase draft 9c48269dc79b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9c48269dc79b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Gather the White Lotus

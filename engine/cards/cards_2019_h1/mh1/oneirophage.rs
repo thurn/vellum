@@ -5,7 +5,7 @@
 //! Flying
 //! Whenever you draw a card, put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Phase draft 3abd04a1ba5e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3abd04a1ba5e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

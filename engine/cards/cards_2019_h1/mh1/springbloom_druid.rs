@@ -5,7 +5,7 @@
 //! When this creature enters, you may sacrifice a land. If you do, search your library for up to
 //! two basic land cards, put them onto the battlefield tapped, then shuffle.
 // End of the generated card header.
-// Phase draft bfa7011dc263: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bfa7011dc263, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

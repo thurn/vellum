@@ -5,7 +5,7 @@
 //! {2}: Target black creature gains wither until end of turn. (It deals damage to creatures in the
 //! form of -1/-1 counters.)
 // End of the generated card header.
-// Phase draft 082a790cc18e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 082a790cc18e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

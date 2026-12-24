@@ -5,7 +5,7 @@
 //! Whenever this creature or another nontoken Zombie you control dies, create a 2/2 black Zombie
 //! creature token.
 // End of the generated card header.
-// Phase draft fa1367e1b044: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fa1367e1b044, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Headless Rider

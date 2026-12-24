@@ -6,7 +6,7 @@
 //! Whenever one or more +1/+1 counters are put on this creature, draw a card. This ability triggers
 //! only once each turn.
 // End of the generated card header.
-// Phase draft 7305589332c0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7305589332c0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

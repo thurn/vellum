@@ -5,7 +5,7 @@
 //! Fuel the Flames deals 2 damage to each creature.
 //! Cycling {2} ({2}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Phase draft 6e28ea14d80c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6e28ea14d80c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

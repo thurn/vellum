@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature has double strike. (It deals both first-strike and regular combat damage.)
 // End of the generated card header.
-// Phase draft 2714c4e26ab4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2714c4e26ab4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

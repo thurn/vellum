@@ -8,7 +8,7 @@
 //! Exile it at the beginning of the next end step or if it would leave the battlefield. Unearth
 //! only as a sorcery.)
 // End of the generated card header.
-// Phase draft 375eacb55eae: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 375eacb55eae, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

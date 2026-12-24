@@ -5,7 +5,7 @@
 //! Tap target creature an opponent controls and put three stun counters on it. Scry 2. (If a
 //! permanent with a stun counter would become untapped, remove one from it instead.)
 // End of the generated card header.
-// Phase draft 7f23e555be7b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7f23e555be7b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

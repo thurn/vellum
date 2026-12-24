@@ -4,7 +4,7 @@
 //!
 //! Landfall — Whenever a land you control enters, this creature gains flying until end of turn.
 // End of the generated card header.
-// Phase draft e1d5f2f91e5d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e1d5f2f91e5d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

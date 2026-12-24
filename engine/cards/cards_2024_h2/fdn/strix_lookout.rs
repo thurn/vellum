@@ -5,7 +5,7 @@
 //! Flying, vigilance (Attacking doesn't cause this creature to tap.)
 //! {1}{U}, {T}: Draw a card, then discard a card.
 // End of the generated card header.
-// Phase draft 9c635c616455: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9c635c616455, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

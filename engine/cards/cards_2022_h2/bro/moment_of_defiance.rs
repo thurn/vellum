@@ -5,7 +5,7 @@
 //! Target creature gets +2/+1 and gains lifelink until end of turn.
 //! Draw a card.
 // End of the generated card header.
-// Phase draft 92f42b9b25ba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 92f42b9b25ba, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

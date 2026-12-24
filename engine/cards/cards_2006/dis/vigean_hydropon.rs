@@ -6,7 +6,7 @@
 //! you may move a +1/+1 counter from this creature onto it.)
 //! This creature can't attack or block.
 // End of the generated card header.
-// Phase draft d55b827799df: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d55b827799df, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

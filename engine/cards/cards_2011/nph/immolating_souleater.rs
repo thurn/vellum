@@ -5,7 +5,7 @@
 //! {R/P}: This creature gets +1/+0 until end of turn. ({R/P} can be paid with either {R} or 2
 //! life.)
 // End of the generated card header.
-// Phase draft 97807f3f82da: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 97807f3f82da, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature gets +2/+2 and has "{U}: This creature gains flying until end of turn."
 // End of the generated card header.
-// Phase draft abc46f6e928e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread abc46f6e928e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

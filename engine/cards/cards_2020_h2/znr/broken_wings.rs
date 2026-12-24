@@ -4,7 +4,7 @@
 //!
 //! Destroy target artifact, enchantment, or creature with flying.
 // End of the generated card header.
-// Phase draft 513a1d7e0a14: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 513a1d7e0a14, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! permanent with a stun counter would become untapped, remove one from it instead.)
 //! {3}{U}, {T}: Tap target creature.
 // End of the generated card header.
-// Phase draft bfedecb6e46d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bfedecb6e46d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

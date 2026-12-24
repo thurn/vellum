@@ -4,7 +4,7 @@
 //!
 //! Exile target creature with toughness 4 or greater.
 // End of the generated card header.
-// Phase draft 8f575385d49c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8f575385d49c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

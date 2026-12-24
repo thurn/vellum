@@ -4,7 +4,7 @@
 //!
 //! As long as you control an artifact, this creature gets +1/+0 and has deathtouch.
 // End of the generated card header.
-// Phase draft d5040365cdf1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d5040365cdf1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

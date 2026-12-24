@@ -4,7 +4,7 @@
 //!
 //! {2}: Create a 1/1 colorless Sliver creature token.
 // End of the generated card header.
-// Phase draft 756b3f1d082c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 756b3f1d082c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Sliver Queen

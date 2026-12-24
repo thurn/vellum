@@ -5,7 +5,7 @@
 //! Flying
 //! As long as you control a Human, this creature has hexproof and indestructible.
 // End of the generated card header.
-// Phase draft 79ce66f539eb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 79ce66f539eb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

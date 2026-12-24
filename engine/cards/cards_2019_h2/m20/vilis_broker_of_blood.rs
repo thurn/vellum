@@ -6,7 +6,7 @@
 //! {B}, Pay 2 life: Target creature gets -1/-1 until end of turn.
 //! Whenever you lose life, draw that many cards. (Damage causes loss of life.)
 // End of the generated card header.
-// Phase draft a064b058c95c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a064b058c95c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

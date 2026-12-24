@@ -5,7 +5,7 @@
 //! Trample
 //! When this creature dies, create a 6/6 black Wurm creature token with trample.
 // End of the generated card header.
-// Phase draft 33d10dd7b0ee: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 33d10dd7b0ee, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Penumbra Wurm

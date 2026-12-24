@@ -4,7 +4,7 @@
 //!
 //! Target creature gets +3/+3 and gains double strike until end of turn.
 // End of the generated card header.
-// Phase draft e37a7cdecf94: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e37a7cdecf94, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

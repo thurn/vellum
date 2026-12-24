@@ -6,7 +6,7 @@
 //! blessing counter on this enchantment.
 //! Creatures you control get +1/+1 for each blessing counter on this enchantment.
 // End of the generated card header.
-// Phase draft 944709a07615: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 944709a07615, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

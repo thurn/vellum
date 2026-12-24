@@ -5,7 +5,7 @@
 //! As long as you control an enchantment, this creature gets +1/+1 and has lifelink. (Damage dealt
 //! by this creature also causes you to gain that much life.)
 // End of the generated card header.
-// Phase draft 87697260c3a3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 87697260c3a3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Target creature gets +3/+3 and gains horsemanship until end of turn. (It can't be blocked except
 //! by creatures with horsemanship.)
 // End of the generated card header.
-// Phase draft 7eec5333d16f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7eec5333d16f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Magecraft — Whenever you cast or copy an instant or sorcery spell, draw a card.
 // End of the generated card header.
-// Phase draft b6fcf800fc20: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b6fcf800fc20, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

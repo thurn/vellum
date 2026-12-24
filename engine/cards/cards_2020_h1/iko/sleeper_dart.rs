@@ -6,7 +6,7 @@
 //! {T}, Sacrifice this artifact: Target creature doesn't untap during its controller's next untap
 //! step.
 // End of the generated card header.
-// Phase draft fec56fd2a5b3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fec56fd2a5b3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! Enchanted creature has flying. (It can't be blocked except by creatures with flying or reach.)
 //! {U}: Return this Aura to its owner's hand.
 // End of the generated card header.
-// Phase draft 652fd7aa0f6d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 652fd7aa0f6d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

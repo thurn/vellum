@@ -5,7 +5,7 @@
 //! Target creature gets -2/-2 until end of turn. Create a Food token. (It's an artifact with "{2},
 //! {T}, Sacrifice this token: You gain 3 life.")
 // End of the generated card header.
-// Phase draft a31a91ab7def: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a31a91ab7def, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

@@ -6,7 +6,7 @@
 //! Whenever this creature attacks, put a +1/+1 counter on target modified creature you control.
 //! (Equipment, Auras you control, and counters are modifications.)
 // End of the generated card header.
-// Phase draft b018b79bc1da: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b018b79bc1da, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

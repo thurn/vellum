@@ -4,7 +4,7 @@
 //!
 //! {U}, Sacrifice a creature: Discard a card, then draw a card.
 // End of the generated card header.
-// Phase draft abd20ce82060: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread abd20ce82060, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

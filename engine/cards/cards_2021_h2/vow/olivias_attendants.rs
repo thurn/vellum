@@ -7,7 +7,7 @@
 //! "{1}, {T}, Discard a card, Sacrifice this token: Draw a card.")
 //! {2}{R}: This creature deals 1 damage to any target.
 // End of the generated card header.
-// Phase draft 8f5c8797087c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8f5c8797087c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::BLOOD;

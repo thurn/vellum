@@ -7,7 +7,7 @@
 //! When this creature enters, if tribute wasn't paid, you may have this creature fight another
 //! target creature. (Each deals damage equal to its power to the other.)
 // End of the generated card header.
-// Phase draft f27fef3f3a19: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f27fef3f3a19, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

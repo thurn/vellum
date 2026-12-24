@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature gets +1/+1 for each Forest you control.
 // End of the generated card header.
-// Phase draft dbf105aa8338: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dbf105aa8338, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Wither (This deals damage to creatures in the form of -1/-1 counters.)
 //! At the beginning of your upkeep, put a -1/-1 counter on each nonblack creature.
 // End of the generated card header.
-// Phase draft 713f30bed6f7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 713f30bed6f7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

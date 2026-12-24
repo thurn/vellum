@@ -8,7 +8,7 @@
 //! • Destroy all creatures with mana value 3 or less.
 //! • Destroy all creatures with mana value 4 or greater.
 // End of the generated card header.
-// Phase draft 09310a2e73a7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 09310a2e73a7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

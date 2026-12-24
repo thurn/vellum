@@ -4,7 +4,7 @@
 //!
 //! Exile target creature with mana value 3 or less.
 // End of the generated card header.
-// Phase draft 43f5bba21351: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 43f5bba21351, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

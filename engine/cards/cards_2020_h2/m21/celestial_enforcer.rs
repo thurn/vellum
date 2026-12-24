@@ -4,7 +4,7 @@
 //!
 //! {1}{W}, {T}: Tap target creature. Activate only if you control a creature with flying.
 // End of the generated card header.
-// Phase draft 36743ec3acab: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 36743ec3acab, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

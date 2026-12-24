@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature gets +1/+3 and has reach. (It can block creatures with flying.)
 // End of the generated card header.
-// Phase draft 9b8e5b4007c7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9b8e5b4007c7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

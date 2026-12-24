@@ -4,7 +4,7 @@
 //!
 //! As long as you control a Faerie, this creature gets +1/+1 and has flying.
 // End of the generated card header.
-// Phase draft ac63084ec01a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ac63084ec01a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

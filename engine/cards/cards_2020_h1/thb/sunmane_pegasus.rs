@@ -6,7 +6,7 @@
 //! {1}{W}: This creature gains vigilance and lifelink until end of turn. (Attacking doesn't cause
 //! it to tap. Damage dealt by it also causes you to gain that much life.)
 // End of the generated card header.
-// Phase draft ee4517bf5478: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ee4517bf5478, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Vigilance
 //! When Chancellor Gorkon dies, exile up to two target creatures.
 // End of the generated card header.
-// Phase draft 9aa58a10066a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9aa58a10066a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

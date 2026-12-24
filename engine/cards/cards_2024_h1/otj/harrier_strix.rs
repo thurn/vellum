@@ -6,7 +6,7 @@
 //! When this creature enters, tap target permanent.
 //! {2}{U}: Draw a card, then discard a card.
 // End of the generated card header.
-// Phase draft d399237c9675: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d399237c9675, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

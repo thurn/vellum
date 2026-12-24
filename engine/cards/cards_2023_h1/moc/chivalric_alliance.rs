@@ -5,7 +5,7 @@
 //! Whenever you attack with two or more creatures, draw a card.
 //! {2}, Discard a card: Create a 2/2 white and blue Knight creature token with vigilance.
 // End of the generated card header.
-// Phase draft 4cf169784c5f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4cf169784c5f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Chivalric Alliance

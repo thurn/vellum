@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {3}{B}{R}, {T}: This land deals 2 damage to target player or planeswalker.
 // End of the generated card header.
-// Phase draft 68752cda1842: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 68752cda1842, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

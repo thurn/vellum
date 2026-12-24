@@ -5,7 +5,7 @@
 //! When this artifact enters, exile all creatures with power 5 or greater until this artifact
 //! leaves the battlefield. (Those creatures return under their owners' control.)
 // End of the generated card header.
-// Phase draft 70332c540aaf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 70332c540aaf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

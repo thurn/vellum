@@ -5,7 +5,7 @@
 //! Target creature you control fights another target creature. (Each deals damage equal to its
 //! power to the other.)
 // End of the generated card header.
-// Phase draft e0a0aeeb7565: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e0a0aeeb7565, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

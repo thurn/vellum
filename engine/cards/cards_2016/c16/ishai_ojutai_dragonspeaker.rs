@@ -6,7 +6,7 @@
 //! Whenever an opponent casts a spell, put a +1/+1 counter on Ishai.
 //! Partner (You can have two commanders if both have partner.)
 // End of the generated card header.
-// Phase draft 25b93b142c4f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 25b93b142c4f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

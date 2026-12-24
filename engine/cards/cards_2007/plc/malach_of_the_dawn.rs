@@ -5,7 +5,7 @@
 //! Flying
 //! {W}{W}{W}: Regenerate this creature.
 // End of the generated card header.
-// Phase draft e2c2f9bc2111: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e2c2f9bc2111, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

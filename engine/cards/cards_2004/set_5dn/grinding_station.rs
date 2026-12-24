@@ -5,7 +5,7 @@
 //! {T}, Sacrifice an artifact: Target player mills three cards.
 //! Whenever an artifact enters, you may untap this artifact.
 // End of the generated card header.
-// Phase draft 850a7ddb10b4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 850a7ddb10b4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Giant's Ire deals 4 damage to target player or planeswalker. If you control a Giant, draw a
 //! card.
 // End of the generated card header.
-// Phase draft 5099132cd1a3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5099132cd1a3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Destroy target attacking or blocking creature. Bolster 1. (Choose a creature with the least
 //! toughness among creatures you control and put a +1/+1 counter on it.)
 // End of the generated card header.
-// Phase draft 9a87ae92b56f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9a87ae92b56f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

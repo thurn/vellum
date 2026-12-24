@@ -6,7 +6,7 @@
 //! menace until end of turn. (A creature with menace can't be blocked except by two or more
 //! creatures.)
 // End of the generated card header.
-// Phase draft 0dc549ff8dd0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0dc549ff8dd0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

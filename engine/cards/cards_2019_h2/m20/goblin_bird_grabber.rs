@@ -5,7 +5,7 @@
 //! {R}: This creature gains flying until end of turn. Activate only if you control a creature with
 //! flying.
 // End of the generated card header.
-// Phase draft d0398e81a439: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d0398e81a439, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Search your library for a card, put that card into your hand, then shuffle.
 //! Cycling {B} ({B}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Phase draft 36d1c2a23c6e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 36d1c2a23c6e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

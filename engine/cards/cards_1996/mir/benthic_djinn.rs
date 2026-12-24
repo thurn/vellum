@@ -5,7 +5,7 @@
 //! Islandwalk (This creature can't be blocked as long as defending player controls an Island.)
 //! At the beginning of your upkeep, you lose 2 life.
 // End of the generated card header.
-// Phase draft 14096d515d3a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 14096d515d3a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! of turn. (It can't be blocked except by artifact creatures and/or creatures that share a color
 //! with it.)
 // End of the generated card header.
-// Phase draft 3335e6ed4700: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3335e6ed4700, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

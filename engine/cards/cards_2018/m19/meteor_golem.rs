@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, destroy target nonland permanent an opponent controls.
 // End of the generated card header.
-// Phase draft 18eea90006ff: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 18eea90006ff, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Target creature gets +2/+2 and gains trample until end of turn.
 // End of the generated card header.
-// Phase draft 60f5cfea77ed: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 60f5cfea77ed, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

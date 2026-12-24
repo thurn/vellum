@@ -5,7 +5,7 @@
 //! Firebending 1 (Whenever this creature attacks, add {R}. This mana lasts until end of combat.)
 //! {5}: Create a 1/1 white Ally creature token.
 // End of the generated card header.
-// Phase draft b1c22ef2785a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b1c22ef2785a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Loyal Fire Sage

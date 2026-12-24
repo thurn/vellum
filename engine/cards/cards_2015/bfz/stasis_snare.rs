@@ -6,7 +6,7 @@
 //! When this enchantment enters, exile target creature an opponent controls until this enchantment
 //! leaves the battlefield.
 // End of the generated card header.
-// Phase draft 892322307cef: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 892322307cef, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

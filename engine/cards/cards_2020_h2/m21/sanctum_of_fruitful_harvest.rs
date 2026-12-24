@@ -5,7 +5,7 @@
 //! At the beginning of your first main phase, add X mana of any one color, where X is the number of
 //! Shrines you control.
 // End of the generated card header.
-// Phase draft 0fa26f87b9df: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0fa26f87b9df, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! {5}{R}: Monstrosity 3. (If this creature isn't monstrous, put three +1/+1 counters on it and it
 //! becomes monstrous.)
 // End of the generated card header.
-// Phase draft be5e84e68188: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread be5e84e68188, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

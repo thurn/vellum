@@ -4,7 +4,7 @@
 //!
 //! Whenever a player casts a black spell, you may pay {1}. If you do, you gain 1 life.
 // End of the generated card header.
-// Phase draft 9b12f356a0f4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9b12f356a0f4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

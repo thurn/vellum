@@ -6,7 +6,7 @@
 //! When this creature enters, if you control another creature with power 4 or greater, this
 //! creature deals 2 damage to each opponent.
 // End of the generated card header.
-// Phase draft df4be8582935: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread df4be8582935, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

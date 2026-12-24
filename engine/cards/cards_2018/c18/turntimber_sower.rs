@@ -6,7 +6,7 @@
 //! Plant creature token.
 //! {G}, Sacrifice three creatures: Return target land card from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft d132b65e5193: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d132b65e5193, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Turntimber Sower

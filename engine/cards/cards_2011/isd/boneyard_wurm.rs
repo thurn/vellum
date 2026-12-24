@@ -5,7 +5,7 @@
 //! Boneyard Wurm's power and toughness are each equal to the number of creature cards in your
 //! graveyard.
 // End of the generated card header.
-// Phase draft 1b3702055b40: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1b3702055b40, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

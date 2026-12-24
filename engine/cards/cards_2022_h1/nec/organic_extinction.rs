@@ -6,7 +6,7 @@
 //! activating mana abilities pays for {1}.)
 //! Destroy all nonartifact creatures.
 // End of the generated card header.
-// Phase draft 2712fd61cd0f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2712fd61cd0f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

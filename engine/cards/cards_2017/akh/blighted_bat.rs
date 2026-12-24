@@ -5,7 +5,7 @@
 //! Flying
 //! {1}: This creature gains haste until end of turn.
 // End of the generated card header.
-// Phase draft e910e31b29c8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e910e31b29c8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

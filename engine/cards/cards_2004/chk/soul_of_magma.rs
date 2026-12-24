@@ -4,7 +4,7 @@
 //!
 //! Whenever you cast a Spirit or Arcane spell, this creature deals 1 damage to target creature.
 // End of the generated card header.
-// Phase draft 9cf1e7ceef00: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9cf1e7ceef00, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

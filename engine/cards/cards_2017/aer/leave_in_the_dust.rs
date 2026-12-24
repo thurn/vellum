@@ -5,7 +5,7 @@
 //! Return target nonland permanent to its owner's hand.
 //! Draw a card.
 // End of the generated card header.
-// Phase draft f12fb1845ea6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f12fb1845ea6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

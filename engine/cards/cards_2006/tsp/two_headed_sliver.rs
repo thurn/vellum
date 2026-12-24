@@ -4,7 +4,7 @@
 //!
 //! All Sliver creatures have menace. (They can't be blocked except by two or more creatures.)
 // End of the generated card header.
-// Phase draft 0807fb674ad7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0807fb674ad7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

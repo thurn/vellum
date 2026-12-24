@@ -10,7 +10,7 @@
 //! Creatures you control gain deathtouch until end of turn. (Then exile this card. You may cast the
 //! creature later from exile.)
 // End of the generated card header.
-// Phase draft 6e55f489e8c7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6e55f489e8c7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

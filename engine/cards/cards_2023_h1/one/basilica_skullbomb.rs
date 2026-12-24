@@ -6,7 +6,7 @@
 //! {2}{W}, Sacrifice this artifact: Target creature you control gets +2/+2 and gains flying until
 //! end of turn. Draw a card. Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 45e208088625: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 45e208088625, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

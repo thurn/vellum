@@ -5,7 +5,7 @@
 //! Counter target spell unless its controller pays {1}.
 //! Draw a card.
 // End of the generated card header.
-// Phase draft b817b0ee8973: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b817b0ee8973, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

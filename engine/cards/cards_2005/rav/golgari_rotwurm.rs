@@ -4,7 +4,7 @@
 //!
 //! {B}, Sacrifice a creature: Target player loses 1 life.
 // End of the generated card header.
-// Phase draft cde0df74b82e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cde0df74b82e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

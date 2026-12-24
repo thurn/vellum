@@ -5,7 +5,7 @@
 //! Whenever an artifact you control enters, put a +1/+1 counter on Tidus.
 //! Whenever Tidus attacks, tap target creature an opponent controls.
 // End of the generated card header.
-// Phase draft fcafa073eb17: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fcafa073eb17, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

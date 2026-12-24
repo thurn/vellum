@@ -5,7 +5,7 @@
 //! ({2/R} can be paid with any two mana or with {R}. This card's mana value is 6.)
 //! Flame Javelin deals 4 damage to any target.
 // End of the generated card header.
-// Phase draft fdfe017653ed: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fdfe017653ed, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

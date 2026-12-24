@@ -5,7 +5,7 @@
 //! Return target creature card from your graveyard to your hand.
 //! Draw a card.
 // End of the generated card header.
-// Phase draft cc64c08b2af4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cc64c08b2af4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

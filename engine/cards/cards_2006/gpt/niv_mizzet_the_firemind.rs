@@ -6,7 +6,7 @@
 //! Whenever you draw a card, Niv-Mizzet deals 1 damage to any target.
 //! {T}: Draw a card.
 // End of the generated card header.
-// Phase draft d41b87978583: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d41b87978583, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Other Warrior creatures you control get +1/+0.
 // End of the generated card header.
-// Phase draft 6db71a4f2c90: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6db71a4f2c90, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

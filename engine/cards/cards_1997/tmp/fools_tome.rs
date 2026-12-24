@@ -4,7 +4,7 @@
 //!
 //! {2}, {T}: Draw a card. Activate only if you have no cards in hand.
 // End of the generated card header.
-// Phase draft e95e97b54fe5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e95e97b54fe5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

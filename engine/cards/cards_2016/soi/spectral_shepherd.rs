@@ -5,7 +5,7 @@
 //! Flying
 //! {1}{U}: Return target Spirit you control to its owner's hand.
 // End of the generated card header.
-// Phase draft b30da67a2d4f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b30da67a2d4f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

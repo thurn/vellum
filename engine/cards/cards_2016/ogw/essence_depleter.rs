@@ -5,7 +5,7 @@
 //! Devoid (This card has no color.)
 //! {1}{C}: Target opponent loses 1 life and you gain 1 life. ({C} represents colorless mana.)
 // End of the generated card header.
-// Phase draft 8bde173026e5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8bde173026e5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

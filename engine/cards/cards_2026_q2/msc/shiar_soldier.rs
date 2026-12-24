@@ -6,7 +6,7 @@
 //! {U}, {T}: Return another target permanent you control to its owner's hand. Activate only during
 //! your turn.
 // End of the generated card header.
-// Phase draft 484574dba5d9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 484574dba5d9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

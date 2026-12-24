@@ -6,7 +6,7 @@
 //! Enchanted creature gets +2/+2 and has flying.
 //! When enchanted creature dies, create a 2/2 white Griffin creature token with flying.
 // End of the generated card header.
-// Phase draft ba6a441ef464: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ba6a441ef464, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Griffin Guide

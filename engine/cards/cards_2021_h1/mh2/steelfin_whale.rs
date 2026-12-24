@@ -5,7 +5,7 @@
 //! Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
 //! Whenever an artifact you control enters, untap this creature.
 // End of the generated card header.
-// Phase draft ef8348d4e0eb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ef8348d4e0eb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

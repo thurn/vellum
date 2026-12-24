@@ -6,7 +6,7 @@
 //! Whenever Oros deals combat damage to a player, you may pay {2}{W}. If you do, Oros deals 3
 //! damage to each nonwhite creature.
 // End of the generated card header.
-// Phase draft d35b1078add9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d35b1078add9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

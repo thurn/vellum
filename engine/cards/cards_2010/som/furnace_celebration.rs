@@ -5,7 +5,7 @@
 //! Whenever you sacrifice another permanent, you may pay {2}. If you do, this enchantment deals 2
 //! damage to any target.
 // End of the generated card header.
-// Phase draft 6e0a23095e5c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6e0a23095e5c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

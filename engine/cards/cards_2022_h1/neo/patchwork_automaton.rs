@@ -6,7 +6,7 @@
 //! counter it unless that player pays {2}.)
 //! Whenever you cast an artifact spell, put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Phase draft f2a4b1e9b563: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f2a4b1e9b563, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Strangle deals 3 damage to target creature or planeswalker.
 // End of the generated card header.
-// Phase draft 47b1008e7139: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 47b1008e7139, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

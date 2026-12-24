@@ -6,7 +6,7 @@
 //! At the beginning of each end step, if you gained life this turn, create a 1/1 black Bat creature
 //! token with flying.
 // End of the generated card header.
-// Phase draft 5ee733a78c3f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5ee733a78c3f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Regal Bloodlord

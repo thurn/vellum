@@ -6,7 +6,7 @@
 //! on the bottom.)
 //! {T}, Exile this artifact: Exile all graveyards.
 // End of the generated card header.
-// Phase draft e410cf409436: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e410cf409436, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

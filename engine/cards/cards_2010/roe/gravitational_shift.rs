@@ -5,7 +5,7 @@
 //! Creatures with flying get +2/+0.
 //! Creatures without flying get -2/-0.
 // End of the generated card header.
-// Phase draft 56f2160c366c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 56f2160c366c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

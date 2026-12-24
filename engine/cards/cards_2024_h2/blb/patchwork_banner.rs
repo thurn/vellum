@@ -6,7 +6,7 @@
 //! Creatures you control of the chosen type get +1/+1.
 //! {T}: Add one mana of any color.
 // End of the generated card header.
-// Phase draft 1f4aafa377ba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1f4aafa377ba, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

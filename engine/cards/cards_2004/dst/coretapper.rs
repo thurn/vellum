@@ -5,7 +5,7 @@
 //! {T}: Put a charge counter on target artifact.
 //! Sacrifice this creature: Put two charge counters on target artifact.
 // End of the generated card header.
-// Phase draft 214421f77976: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 214421f77976, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

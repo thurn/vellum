@@ -5,7 +5,7 @@
 //! Sacrifice this creature: Target creature gets +3/+3 and gains trample until end of turn.
 //! Activate only during your upkeep.
 // End of the generated card header.
-// Phase draft dd863ed34053: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dd863ed34053, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

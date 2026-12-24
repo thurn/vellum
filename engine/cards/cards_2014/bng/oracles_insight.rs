@@ -6,7 +6,7 @@
 //! Enchanted creature has "{T}: Scry 1, then draw a card." (To scry 1, look at the top card of your
 //! library, then you may put that card on the bottom.)
 // End of the generated card header.
-// Phase draft a3110cbfcc92: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a3110cbfcc92, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

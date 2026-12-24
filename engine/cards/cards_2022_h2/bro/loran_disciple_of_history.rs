@@ -5,7 +5,7 @@
 //! Whenever Loran or another legendary creature you control enters, return target artifact card
 //! from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft 62c3bc2d561a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 62c3bc2d561a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

@@ -6,7 +6,7 @@
 //! {T}: Regenerate target Insect, Rat, Spider, or Squirrel. (The next time it would be destroyed
 //! this turn, instead tap it, remove it from combat, and heal all damage on it.)
 // End of the generated card header.
-// Phase draft 68f918a34b26: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 68f918a34b26, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

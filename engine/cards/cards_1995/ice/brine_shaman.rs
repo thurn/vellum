@@ -5,7 +5,7 @@
 //! {T}, Sacrifice a creature: Target creature gets +2/+2 until end of turn.
 //! {1}{U}{U}, Sacrifice a creature: Counter target creature spell.
 // End of the generated card header.
-// Phase draft cefeb6d19312: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cefeb6d19312, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, return target creature an opponent controls to its owner's hand.
 // End of the generated card header.
-// Phase draft aa7e76f79104: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aa7e76f79104, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

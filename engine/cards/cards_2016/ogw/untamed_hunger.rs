@@ -6,7 +6,7 @@
 //! Enchanted creature gets +2/+1 and has menace. (It can't be blocked except by two or more
 //! creatures.)
 // End of the generated card header.
-// Phase draft 481cb6a71d19: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 481cb6a71d19, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

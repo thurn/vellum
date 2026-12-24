@@ -6,7 +6,7 @@
 //! Whenever equipped creature deals combat damage to a player, that player discards a card.
 //! Equip {1} ({1}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Phase draft 91b833894894: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 91b833894894, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

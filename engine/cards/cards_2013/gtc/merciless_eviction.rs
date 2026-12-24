@@ -8,7 +8,7 @@
 //! • Exile all enchantments.
 //! • Exile all planeswalkers.
 // End of the generated card header.
-// Phase draft 7a2b8f9089b8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7a2b8f9089b8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

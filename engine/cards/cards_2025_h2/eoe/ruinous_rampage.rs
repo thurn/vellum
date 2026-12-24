@@ -6,7 +6,7 @@
 //! • Ruinous Rampage deals 3 damage to each opponent.
 //! • Exile all artifacts with mana value 3 or less.
 // End of the generated card header.
-// Phase draft 29bdf6940925: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 29bdf6940925, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

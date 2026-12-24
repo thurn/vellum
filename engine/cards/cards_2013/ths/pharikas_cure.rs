@@ -4,7 +4,7 @@
 //!
 //! Pharika's Cure deals 2 damage to target creature and you gain 2 life.
 // End of the generated card header.
-// Phase draft a273aac4faeb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a273aac4faeb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

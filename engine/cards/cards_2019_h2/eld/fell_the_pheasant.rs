@@ -5,7 +5,7 @@
 //! Fell the Pheasant deals 5 damage to target creature with flying. Create a Food token. (It's an
 //! artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
 // End of the generated card header.
-// Phase draft 1a8dad68a46d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1a8dad68a46d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

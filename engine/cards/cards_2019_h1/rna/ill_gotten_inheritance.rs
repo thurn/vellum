@@ -6,7 +6,7 @@
 //! life.
 //! {5}{B}, Sacrifice this enchantment: It deals 4 damage to target opponent and you gain 4 life.
 // End of the generated card header.
-// Phase draft 1d337d7b769e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1d337d7b769e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

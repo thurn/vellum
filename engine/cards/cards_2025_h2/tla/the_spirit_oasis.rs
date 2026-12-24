@@ -5,7 +5,7 @@
 //! When The Spirit Oasis enters, draw a card for each Shrine you control.
 //! Whenever another Shrine you control enters, draw a card.
 // End of the generated card header.
-// Phase draft d0e7afbb638a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d0e7afbb638a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

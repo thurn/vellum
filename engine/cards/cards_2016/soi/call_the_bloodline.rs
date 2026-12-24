@@ -5,7 +5,7 @@
 //! {1}, Discard a card: Create a 1/1 black Vampire Knight creature token with lifelink. Activate
 //! only once each turn.
 // End of the generated card header.
-// Phase draft fa494743753e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fa494743753e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Call the Bloodline

@@ -7,7 +7,7 @@
 //! Equipped creature gets +1/+1 and has flying.
 //! Equip {3}{W}
 // End of the generated card header.
-// Phase draft 0264277548bf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0264277548bf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{PHYREXIAN_GERM, living_weapon};

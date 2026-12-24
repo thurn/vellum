@@ -6,7 +6,7 @@
 //! • Exile target artifact.
 //! • Exile target enchantment.
 // End of the generated card header.
-// Phase draft 20c0774eec31: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 20c0774eec31, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

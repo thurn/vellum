@@ -4,7 +4,7 @@
 //!
 //! Create four 1/1 white Citizen creature tokens.
 // End of the generated card header.
-// Phase draft 79c3e56d0dfb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 79c3e56d0dfb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Icatian Town

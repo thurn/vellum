@@ -5,7 +5,7 @@
 //! Vigilance (Attacking doesn't cause this creature to tap.)
 //! When this creature enters, create a 2/2 white Knight creature token with vigilance.
 // End of the generated card header.
-// Phase draft 7eb862f1afbc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7eb862f1afbc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Valorous Steed

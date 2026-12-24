@@ -6,7 +6,7 @@
 //! At the beginning of your end step, if you descended this turn, scry 1. (You descended if a
 //! permanent card was put into your graveyard from anywhere.)
 // End of the generated card header.
-// Phase draft 4a7c347b925d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4a7c347b925d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

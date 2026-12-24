@@ -6,7 +6,7 @@
 //! When this creature dies, create two 2/2 green and white Elf Knight creature tokens with
 //! vigilance.
 // End of the generated card header.
-// Phase draft f9cc16b86ad4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f9cc16b86ad4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Conclave Cavalier

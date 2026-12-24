@@ -5,7 +5,7 @@
 //! Untap target creature. It gets +2/+4 and gains reach until end of turn. (It can block creatures
 //! with flying.)
 // End of the generated card header.
-// Phase draft 0b661798dd62: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0b661798dd62, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

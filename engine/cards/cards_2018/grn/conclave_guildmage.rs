@@ -5,7 +5,7 @@
 //! {G}, {T}: Creatures you control gain trample until end of turn.
 //! {5}{W}, {T}: Create a 2/2 green and white Elf Knight creature token with vigilance.
 // End of the generated card header.
-// Phase draft b4843e38347e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b4843e38347e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Conclave Guildmage

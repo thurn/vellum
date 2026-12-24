@@ -5,7 +5,7 @@
 //! Menace (This creature can't be blocked except by two or more creatures.)
 //! Whenever you gain life, put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Phase draft 02c2ac6e743d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 02c2ac6e743d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

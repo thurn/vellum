@@ -6,7 +6,7 @@
 //! Blitz {2}{B} (If you cast this spell for its blitz cost, it gains haste and "When this creature
 //! dies, draw a card." Sacrifice it at the beginning of the next end step.)
 // End of the generated card header.
-// Phase draft eef3090448ca: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread eef3090448ca, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

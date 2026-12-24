@@ -6,7 +6,7 @@
 //! abilities that aren't mana abilities.)
 //! Return target permanent to its owner's hand.
 // End of the generated card header.
-// Phase draft e02df5553c59: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e02df5553c59, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

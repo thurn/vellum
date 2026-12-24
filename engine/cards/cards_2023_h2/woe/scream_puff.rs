@@ -6,7 +6,7 @@
 //! Whenever this creature deals combat damage to a player, create a Food token. (It's an artifact
 //! with "{2}, {T}, Sacrifice this token: You gain 3 life.")
 // End of the generated card header.
-// Phase draft d07d40e11cb8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d07d40e11cb8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

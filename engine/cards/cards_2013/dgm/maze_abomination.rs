@@ -5,7 +5,7 @@
 //! Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
 //! Multicolored creatures you control have deathtouch.
 // End of the generated card header.
-// Phase draft 151baedc8197: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 151baedc8197, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

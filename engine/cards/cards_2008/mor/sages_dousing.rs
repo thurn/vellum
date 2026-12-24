@@ -4,7 +4,7 @@
 //!
 //! Counter target spell unless its controller pays {3}. If you control a Wizard, draw a card.
 // End of the generated card header.
-// Phase draft 521821c532c2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 521821c532c2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

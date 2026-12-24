@@ -5,7 +5,7 @@
 //! Whenever a Forest you control enters, this creature gets +2/+2 until end of turn.
 //! Whenever you cast a Treefolk spell, this creature gets +2/+2 until end of turn.
 // End of the generated card header.
-// Phase draft 20965245e8ab: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 20965245e8ab, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

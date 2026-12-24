@@ -5,7 +5,7 @@
 //! When this artifact enters, you may discard a card. If you do, draw two cards.
 //! {3}, Sacrifice this artifact: Create a tapped 2/2 colorless Robot artifact creature token.
 // End of the generated card header.
-// Phase draft 46368f65aa7a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 46368f65aa7a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Melded Moxite

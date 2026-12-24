@@ -5,7 +5,7 @@
 //! Vigilance (Attacking doesn't cause this creature to tap.)
 //! Whenever you gain life, put a +1/+1 counter on MJ.
 // End of the generated card header.
-// Phase draft 7e5ada39e8bd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7e5ada39e8bd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

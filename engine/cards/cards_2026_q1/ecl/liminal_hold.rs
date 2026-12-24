@@ -5,7 +5,7 @@
 //! When this enchantment enters, exile up to one target nonland permanent an opponent controls
 //! until this enchantment leaves the battlefield. You gain 2 life.
 // End of the generated card header.
-// Phase draft 4ab8c9a85b1f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4ab8c9a85b1f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

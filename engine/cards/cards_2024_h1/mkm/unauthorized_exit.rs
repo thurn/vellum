@@ -5,7 +5,7 @@
 //! Return target nonland permanent to its owner's hand. Surveil 1. (Look at the top card of your
 //! library. You may put it into your graveyard.)
 // End of the generated card header.
-// Phase draft 058d3e876e2f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 058d3e876e2f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

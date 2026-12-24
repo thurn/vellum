@@ -8,7 +8,7 @@
 //! • Target creature gets +2/-1 until end of turn.
 //! • Target player discards a card.
 // End of the generated card header.
-// Phase draft d898857b6f70: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d898857b6f70, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

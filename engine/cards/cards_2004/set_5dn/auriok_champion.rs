@@ -5,7 +5,7 @@
 //! Protection from black and from red
 //! Whenever another creature enters, you may gain 1 life.
 // End of the generated card header.
-// Phase draft 91d09e8c3a0c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 91d09e8c3a0c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

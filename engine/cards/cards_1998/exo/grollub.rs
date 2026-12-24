@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature is dealt damage, each opponent gains that much life.
 // End of the generated card header.
-// Phase draft d3e65461964b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d3e65461964b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

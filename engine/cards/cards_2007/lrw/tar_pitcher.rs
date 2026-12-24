@@ -4,7 +4,7 @@
 //!
 //! {T}, Sacrifice a Goblin: This creature deals 2 damage to any target.
 // End of the generated card header.
-// Phase draft ff12ac825e96: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ff12ac825e96, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Rampage 3 (Whenever this creature becomes blocked, it gets +3/+3 until end of turn for each
 //! creature blocking it beyond the first.)
 // End of the generated card header.
-// Phase draft 4c4faba5b398: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4c4faba5b398, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

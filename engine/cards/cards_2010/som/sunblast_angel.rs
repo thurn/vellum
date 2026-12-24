@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature enters, destroy all tapped creatures.
 // End of the generated card header.
-// Phase draft 5b7afe31215d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5b7afe31215d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

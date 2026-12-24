@@ -4,7 +4,7 @@
 //!
 //! {1}{B}, {T}: Target player discards a card. Activate only during your turn.
 // End of the generated card header.
-// Phase draft 26a39127260b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 26a39127260b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

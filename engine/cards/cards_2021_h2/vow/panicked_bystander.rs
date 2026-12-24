@@ -12,7 +12,7 @@
 //! Whenever this creature or another creature you control dies, you gain 1 life.
 //! {1}{B}: This creature gains deathtouch until end of turn.
 // End of the generated card header.
-// Phase draft 9929efa1efda: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9929efa1efda, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

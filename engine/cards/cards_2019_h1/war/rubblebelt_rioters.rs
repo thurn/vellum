@@ -6,7 +6,7 @@
 //! Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the greatest power
 //! among creatures you control.
 // End of the generated card header.
-// Phase draft c0d2a5111347: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c0d2a5111347, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

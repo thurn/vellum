@@ -5,7 +5,7 @@
 //! Vanishing 2 (This creature enters with two time counters on it. At the beginning of your upkeep,
 //! remove a time counter from it. When the last is removed, sacrifice it.)
 // End of the generated card header.
-// Phase draft 88e6fe141bb6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 88e6fe141bb6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

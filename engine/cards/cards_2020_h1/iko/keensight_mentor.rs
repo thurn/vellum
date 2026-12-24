@@ -5,7 +5,7 @@
 //! When this creature enters, put a vigilance counter on target non-Human creature you control.
 //! {1}{W}, {T}: Put a +1/+1 counter on each creature you control with vigilance.
 // End of the generated card header.
-// Phase draft 4f12e434f004: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4f12e434f004, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

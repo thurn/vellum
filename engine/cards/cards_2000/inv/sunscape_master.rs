@@ -5,7 +5,7 @@
 //! {G}{G}, {T}: Creatures you control get +2/+2 until end of turn.
 //! {U}{U}, {T}: Return target creature to its owner's hand.
 // End of the generated card header.
-// Phase draft d0d1ed78771a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d0d1ed78771a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Defender (This creature can't attack.)
 //! When this creature dies, create a 3/3 white Bird creature token with flying.
 // End of the generated card header.
-// Phase draft 33b2a7324e8f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 33b2a7324e8f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Roc Egg

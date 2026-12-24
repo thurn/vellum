@@ -5,7 +5,7 @@
 //! {W}, Sacrifice an enchantment: Destroy target enchantment.
 //! {3}{U}{U}: Counter target enchantment spell.
 // End of the generated card header.
-// Phase draft b4c7eff95d43: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b4c7eff95d43, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

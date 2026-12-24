@@ -5,7 +5,7 @@
 //! At the beginning of your end step, this creature phases out. (While it's phased out, it's
 //! treated as though it doesn't exist. It phases in before you untap during your next untap step.)
 // End of the generated card header.
-// Phase draft 7545a86cf743: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7545a86cf743, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! Sacrifice this creature: It deals 2 damage to each creature without flying.
 //! {R}{R}{R}: Return this card from your graveyard to your hand. Activate only during your upkeep.
 // End of the generated card header.
-// Phase draft 9d1fbd16e38a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9d1fbd16e38a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

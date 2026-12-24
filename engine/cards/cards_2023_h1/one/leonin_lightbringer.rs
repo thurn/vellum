@@ -6,7 +6,7 @@
 //! counter it unless that player pays {2}.)
 //! As long as this creature is equipped, it gets +1/+1.
 // End of the generated card header.
-// Phase draft 1a2cddb2bdb5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1a2cddb2bdb5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

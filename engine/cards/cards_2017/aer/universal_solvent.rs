@@ -4,7 +4,7 @@
 //!
 //! {7}, {T}, Sacrifice this artifact: Destroy target permanent.
 // End of the generated card header.
-// Phase draft 7321139d183d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7321139d183d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

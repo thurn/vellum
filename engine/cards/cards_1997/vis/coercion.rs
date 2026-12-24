@@ -4,7 +4,7 @@
 //!
 //! Target opponent reveals their hand. You choose a card from it. That player discards that card.
 // End of the generated card header.
-// Phase draft 7d5cc7df7772: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7d5cc7df7772, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

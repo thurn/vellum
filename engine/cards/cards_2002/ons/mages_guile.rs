@@ -5,7 +5,7 @@
 //! Target creature gains shroud until end of turn. (It can't be the target of spells or abilities.)
 //! Cycling {U} ({U}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Phase draft 22847021f5ed: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 22847021f5ed, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

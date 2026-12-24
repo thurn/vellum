@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {4}{B}, {T}, Sacrifice this land: Target opponent sacrifices a creature of their choice.
 // End of the generated card header.
-// Phase draft 6f9c8e623979: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6f9c8e623979, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

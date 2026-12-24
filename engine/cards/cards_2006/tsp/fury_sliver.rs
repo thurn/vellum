@@ -4,7 +4,7 @@
 //!
 //! All Sliver creatures have double strike.
 // End of the generated card header.
-// Phase draft 5ba224d5b7a4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5ba224d5b7a4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! {3}{R}, Sacrifice this enchantment: It deals 5 damage to target player or planeswalker.
 // End of the generated card header.
-// Phase draft 4bcfd1b744da: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4bcfd1b744da, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

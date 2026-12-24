@@ -5,7 +5,7 @@
 //! Menace
 //! Toxic 2 (Players dealt combat damage by this creature also get two poison counters.)
 // End of the generated card header.
-// Phase draft 6b2cd96fdd41: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6b2cd96fdd41, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! battlefield tapped, then shuffle.
 //! {2}{G}, Sacrifice this enchantment: Scry 2.
 // End of the generated card header.
-// Phase draft b9c5da18f0a4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b9c5da18f0a4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

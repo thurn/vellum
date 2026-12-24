@@ -4,7 +4,7 @@
 //!
 //! When this creature dies, put a +1/+1 counter on target Knight you control.
 // End of the generated card header.
-// Phase draft e6e0a1ebab37: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e6e0a1ebab37, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

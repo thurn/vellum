@@ -5,7 +5,7 @@
 //! Whenever you cast a spell that targets a creature you control, put a +1/+1 counter on Colleen
 //! Wing. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
 // End of the generated card header.
-// Phase draft 23e24f9033d5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 23e24f9033d5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

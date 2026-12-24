@@ -5,7 +5,7 @@
 //! Flying
 //! Multicolored creatures you control have flying.
 // End of the generated card header.
-// Phase draft b00f7e207093: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b00f7e207093, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

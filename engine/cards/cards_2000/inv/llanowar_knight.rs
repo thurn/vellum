@@ -4,7 +4,7 @@
 //!
 //! Protection from black
 // End of the generated card header.
-// Phase draft 64f53c51ef99: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 64f53c51ef99, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

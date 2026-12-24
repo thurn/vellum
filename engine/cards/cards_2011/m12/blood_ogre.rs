@@ -6,7 +6,7 @@
 //! counter on it.)
 //! First strike (This creature deals combat damage before creatures without first strike.)
 // End of the generated card header.
-// Phase draft 222552ba2480: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 222552ba2480, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

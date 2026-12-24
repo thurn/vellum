@@ -6,7 +6,7 @@
 //! {G}, Exile this card from your graveyard: Create a 1/1 red Officer creature token. Activate only
 //! as a sorcery.
 // End of the generated card header.
-// Phase draft 3024020b1203: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3024020b1203, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Photosynthetic Physician

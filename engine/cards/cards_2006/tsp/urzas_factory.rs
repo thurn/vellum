@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {7}, {T}: Create a 2/2 colorless Assembly-Worker artifact creature token.
 // End of the generated card header.
-// Phase draft 0fe087c19ab3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0fe087c19ab3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Urza's Factory

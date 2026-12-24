@@ -6,7 +6,7 @@
 //! {5}{U}: Exchange control of this enchantment and target nonland permanent. Activate only as a
 //! sorcery.
 // End of the generated card header.
-// Phase draft f7ce6e593f34: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f7ce6e593f34, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature enters, create a 1/1 blue and red Elemental creature token.
 // End of the generated card header.
-// Phase draft 45ad83c08887: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 45ad83c08887, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Preening Champion

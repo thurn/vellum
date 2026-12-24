@@ -5,7 +5,7 @@
 //! Flying, vigilance
 //! Other nontoken creatures you control get +1/+1 and have vigilance.
 // End of the generated card header.
-// Phase draft 695e3199be93: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 695e3199be93, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

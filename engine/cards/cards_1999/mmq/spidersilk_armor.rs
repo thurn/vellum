@@ -4,7 +4,7 @@
 //!
 //! Creatures you control get +0/+1 and have reach. (They can block creatures with flying.)
 // End of the generated card header.
-// Phase draft 29e4f13d8def: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 29e4f13d8def, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

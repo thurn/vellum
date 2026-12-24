@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature attacks or blocks, each player draws a card.
 // End of the generated card header.
-// Phase draft 9aeb20eb161b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9aeb20eb161b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = draw(each_player(), 1);

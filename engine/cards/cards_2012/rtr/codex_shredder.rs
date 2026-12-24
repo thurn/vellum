@@ -5,7 +5,7 @@
 //! {T}: Target player mills a card. (They put the top card of their library into their graveyard.)
 //! {5}, {T}, Sacrifice this artifact: Return target card from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft 2443b514f5c9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2443b514f5c9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

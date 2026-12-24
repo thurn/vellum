@@ -4,7 +4,7 @@
 //!
 //! {1}{R}, {T}, Discard a card: Target creature gets +1/-1 and gains haste until end of turn.
 // End of the generated card header.
-// Phase draft d0761d88a81c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d0761d88a81c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

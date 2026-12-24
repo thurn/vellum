@@ -6,7 +6,7 @@
 //! At the beginning of your upkeep, put target creature card from a graveyard onto the battlefield
 //! under your control.
 // End of the generated card header.
-// Phase draft 17f644b2b53e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 17f644b2b53e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::PutOnto;

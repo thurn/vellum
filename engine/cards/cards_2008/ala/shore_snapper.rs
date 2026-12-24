@@ -5,7 +5,7 @@
 //! {U}: This creature gains islandwalk until end of turn. (It can't be blocked as long as defending
 //! player controls an Island.)
 // End of the generated card header.
-// Phase draft 9ab32ed3b180: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9ab32ed3b180, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

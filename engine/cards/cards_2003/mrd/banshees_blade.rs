@@ -6,7 +6,7 @@
 //! Whenever equipped creature deals combat damage, put a charge counter on this Equipment.
 //! Equip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Phase draft 8a5455b16c1f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8a5455b16c1f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

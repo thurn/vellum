@@ -7,7 +7,7 @@
 //! Reconfigure {5} ({5}: Attach to target creature you control; or unattach from a creature.
 //! Reconfigure only as a sorcery. While attached, this isn't a creature.)
 // End of the generated card header.
-// Phase draft b740c88a299d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b740c88a299d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

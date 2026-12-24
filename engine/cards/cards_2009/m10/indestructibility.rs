@@ -6,7 +6,7 @@
 //! Enchanted permanent has indestructible. (Effects that say "destroy" don't destroy that
 //! permanent. A creature with indestructible can't be destroyed by damage.)
 // End of the generated card header.
-// Phase draft 521543a0ff02: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 521543a0ff02, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

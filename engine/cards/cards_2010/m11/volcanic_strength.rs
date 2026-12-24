@@ -6,7 +6,7 @@
 //! Enchanted creature gets +2/+2 and has mountainwalk. (It can't be blocked as long as defending
 //! player controls a Mountain.)
 // End of the generated card header.
-// Phase draft e610cb5eab65: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e610cb5eab65, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

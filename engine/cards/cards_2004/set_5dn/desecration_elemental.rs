@@ -5,7 +5,7 @@
 //! Fear (This creature can't be blocked except by artifact creatures and/or black creatures.)
 //! Whenever a player casts a spell, sacrifice a creature.
 // End of the generated card header.
-// Phase draft 604100b0c5d5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 604100b0c5d5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

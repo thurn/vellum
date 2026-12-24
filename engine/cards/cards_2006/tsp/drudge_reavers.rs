@@ -5,7 +5,7 @@
 //! Flash (You may cast this spell any time you could cast an instant.)
 //! {B}: Regenerate this creature.
 // End of the generated card header.
-// Phase draft 15f4f60d3adb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 15f4f60d3adb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! {4}{G}{G}: Adapt 4. (If this creature has no +1/+1 counters on it, put four +1/+1 counters on
 //! it.)
 // End of the generated card header.
-// Phase draft 1f83697b7333: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1f83697b7333, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! nonland card that costs less. You may cast it without paying its mana cost. Put the exiled cards
 //! on the bottom in a random order.)
 // End of the generated card header.
-// Phase draft c08c60193670: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c08c60193670, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

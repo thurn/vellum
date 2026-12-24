@@ -11,7 +11,7 @@
 //! Blow Off Steam deals 1 damage to any target. (Then exile this card. You may cast the creature
 //! later from exile.)
 // End of the generated card header.
-// Phase draft 14ca90131ff1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 14ca90131ff1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

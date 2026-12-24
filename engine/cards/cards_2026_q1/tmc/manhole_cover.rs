@@ -7,7 +7,7 @@
 //! effects that say "destroy" don't destroy it.)
 //! {2}, Sacrifice this artifact: Target player draws a card.
 // End of the generated card header.
-// Phase draft 49e7c9513656: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 49e7c9513656, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

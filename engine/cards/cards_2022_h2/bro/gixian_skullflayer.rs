@@ -5,7 +5,7 @@
 //! At the beginning of your upkeep, if there are three or more creature cards in your graveyard,
 //! put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Phase draft 3d7b03659220: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3d7b03659220, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

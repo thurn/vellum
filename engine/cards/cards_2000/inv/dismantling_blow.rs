@@ -5,7 +5,7 @@
 //! Kicker {2}{U} (You may pay an additional {2}{U} as you cast this spell.)
 //! Destroy target artifact or enchantment. If this spell was kicked, draw two cards.
 // End of the generated card header.
-// Phase draft a0bd31f3325f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a0bd31f3325f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

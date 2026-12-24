@@ -6,7 +6,7 @@
 //! When Memnarch enters, create two 1/1 colorless Myr artifact creature tokens.
 //! Whenever Memnarch attacks, draw a card for each artifact you control.
 // End of the generated card header.
-// Phase draft c7f68d33399e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c7f68d33399e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Memnarch, the Warden

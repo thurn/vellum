@@ -4,7 +4,7 @@
 //!
 //! {T}, Sacrifice this creature: Destroy target attacking creature.
 // End of the generated card header.
-// Phase draft 4cc335b0cf35: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4cc335b0cf35, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

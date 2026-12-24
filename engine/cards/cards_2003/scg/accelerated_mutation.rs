@@ -5,7 +5,7 @@
 //! Target creature gets +X/+X until end of turn, where X is the greatest mana value among
 //! permanents you control.
 // End of the generated card header.
-// Phase draft 0c33d629452e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0c33d629452e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

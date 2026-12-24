@@ -5,7 +5,7 @@
 //! This creature enters with a +1/+1 counter on it.
 //! {1}, Remove a +1/+1 counter from this creature: It deals 1 damage to any target.
 // End of the generated card header.
-// Phase draft 77f7793c423b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 77f7793c423b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

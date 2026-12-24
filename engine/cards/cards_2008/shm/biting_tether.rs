@@ -6,7 +6,7 @@
 //! You control enchanted creature.
 //! At the beginning of your upkeep, put a -1/-1 counter on enchanted creature.
 // End of the generated card header.
-// Phase draft 41249b1f5e83: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 41249b1f5e83, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

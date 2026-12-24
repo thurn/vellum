@@ -6,7 +6,7 @@
 //! {3}{U}: Target player draws a card. Activate only as a sorcery.
 //! {3}{B}: Target player discards a card. Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft d64737b1cf0f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d64737b1cf0f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

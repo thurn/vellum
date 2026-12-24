@@ -5,7 +5,7 @@
 //! When this creature enters, you may sacrifice a creature. When you do, destroy target artifact an
 //! opponent controls.
 // End of the generated card header.
-// Phase draft fe67b490ec92: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fe67b490ec92, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

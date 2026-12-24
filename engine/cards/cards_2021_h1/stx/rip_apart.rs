@@ -6,7 +6,7 @@
 //! • Rip Apart deals 3 damage to target creature or planeswalker.
 //! • Destroy target artifact or enchantment.
 // End of the generated card header.
-// Phase draft 4f8fa06bb5ee: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4f8fa06bb5ee, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

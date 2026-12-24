@@ -5,7 +5,7 @@
 //! Constellation — Whenever this creature or another enchantment you control enters, exile target
 //! player's graveyard.
 // End of the generated card header.
-// Phase draft da9a7d30ad7b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread da9a7d30ad7b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

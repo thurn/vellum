@@ -5,7 +5,7 @@
 //! Flash (You may cast this spell any time you could cast an instant.)
 //! When this creature enters, counter target artifact or creature spell.
 // End of the generated card header.
-// Phase draft fe18a519043d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fe18a519043d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

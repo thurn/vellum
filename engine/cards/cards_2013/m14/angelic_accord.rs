@@ -5,7 +5,7 @@
 //! At the beginning of each end step, if you gained 4 or more life this turn, create a 4/4 white
 //! Angel creature token with flying.
 // End of the generated card header.
-// Phase draft 51d3e829d84f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 51d3e829d84f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Angelic Accord

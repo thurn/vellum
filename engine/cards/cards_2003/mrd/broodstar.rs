@@ -6,7 +6,7 @@
 //! Flying
 //! Broodstar's power and toughness are each equal to the number of artifacts you control.
 // End of the generated card header.
-// Phase draft 5f984aed24c2: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5f984aed24c2, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! {3}, {T}, Sacrifice this land: Create a 2/2 black Zombie creature token. Activate only as a
 //! sorcery.
 // End of the generated card header.
-// Phase draft 16090fc3f200: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 16090fc3f200, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Cradle of the Accursed

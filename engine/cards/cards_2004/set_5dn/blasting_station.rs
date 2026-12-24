@@ -5,7 +5,7 @@
 //! {T}, Sacrifice a creature: This artifact deals 1 damage to any target.
 //! Whenever a creature enters, you may untap this artifact.
 // End of the generated card header.
-// Phase draft 17211c20d6ee: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 17211c20d6ee, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

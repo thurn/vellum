@@ -7,7 +7,7 @@
 //! {2}{G}{U}, {T}, Sacrifice this land: Put two +1/+1 counters on target Elf you control. Activate
 //! only as a sorcery.
 // End of the generated card header.
-// Phase draft 2f32edd69e8a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2f32edd69e8a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

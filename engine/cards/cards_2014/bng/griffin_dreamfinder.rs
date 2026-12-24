@@ -5,7 +5,7 @@
 //! Flying
 //! When this creature enters, return target enchantment card from your graveyard to your hand.
 // End of the generated card header.
-// Phase draft 0eab9f61cf53: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0eab9f61cf53, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

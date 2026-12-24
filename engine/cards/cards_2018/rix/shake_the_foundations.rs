@@ -5,7 +5,7 @@
 //! Shake the Foundations deals 1 damage to each creature without flying.
 //! Draw a card.
 // End of the generated card header.
-// Phase draft a4a986333bab: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a4a986333bab, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

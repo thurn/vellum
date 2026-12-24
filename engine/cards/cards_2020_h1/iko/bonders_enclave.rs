@@ -5,7 +5,7 @@
 //! {T}: Add {C}.
 //! {3}, {T}: Draw a card. Activate only if you control a creature with power 4 or greater.
 // End of the generated card header.
-// Phase draft 8bedf4a95697: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8bedf4a95697, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

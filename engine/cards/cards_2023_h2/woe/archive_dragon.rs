@@ -7,7 +7,7 @@
 //! counter it unless that player pays {2}.)
 //! When this creature enters, scry 2.
 // End of the generated card header.
-// Phase draft 821a4cb5e7ad: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 821a4cb5e7ad, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! When this creature dies, you may exile it. If you do, return target card from your graveyard to
 //! your hand.
 // End of the generated card header.
-// Phase draft 13f5a09d45cf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 13f5a09d45cf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

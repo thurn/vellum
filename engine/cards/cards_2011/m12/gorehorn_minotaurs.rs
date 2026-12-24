@@ -5,7 +5,7 @@
 //! Bloodthirst 2 (If an opponent was dealt damage this turn, this creature enters with two +1/+1
 //! counters on it.)
 // End of the generated card header.
-// Phase draft ebc24106e77b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ebc24106e77b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

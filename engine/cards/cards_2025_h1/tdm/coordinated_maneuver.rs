@@ -7,7 +7,7 @@
 //! creature or planeswalker.
 //! • Destroy target enchantment.
 // End of the generated card header.
-// Phase draft 6107c69e2f77: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6107c69e2f77, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

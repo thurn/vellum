@@ -6,7 +6,7 @@
 //! When this land enters, it deals 1 damage to target opponent.
 //! {T}: Add {U} or {B}.
 // End of the generated card header.
-// Phase draft ab928f1196c5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ab928f1196c5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

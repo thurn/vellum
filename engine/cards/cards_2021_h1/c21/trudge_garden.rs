@@ -5,7 +5,7 @@
 //! Whenever you gain life, you may pay {2}. If you do, create a 4/4 green Fungus Beast creature
 //! token with trample.
 // End of the generated card header.
-// Phase draft e3f249c2a386: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e3f249c2a386, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Trudge Garden

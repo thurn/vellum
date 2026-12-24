@@ -5,7 +5,7 @@
 //! Gain control of target creature until end of turn. Untap that creature. It gains haste until end
 //! of turn. Scry 1. (Look at the top card of your library. You may put that card on the bottom.)
 // End of the generated card header.
-// Phase draft b16c5f0c917e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b16c5f0c917e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! Create a Treasure token. (It's an artifact with "{T}, Sacrifice this token: Add one mana of any
 //! color.")
 // End of the generated card header.
-// Phase draft f2ee0c09fadf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f2ee0c09fadf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

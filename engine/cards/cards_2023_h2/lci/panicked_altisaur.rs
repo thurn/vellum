@@ -5,7 +5,7 @@
 //! Reach
 //! {T}: This creature deals 2 damage to each opponent.
 // End of the generated card header.
-// Phase draft 35845d5a5afe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 35845d5a5afe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

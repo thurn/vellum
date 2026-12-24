@@ -5,7 +5,7 @@
 //! This creature has deathtouch as long as you control another Rogue. (Any amount of damage it
 //! deals to a creature is enough to destroy it.)
 // End of the generated card header.
-// Phase draft dfe0fcd6d993: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread dfe0fcd6d993, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

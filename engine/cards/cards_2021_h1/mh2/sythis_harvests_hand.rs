@@ -4,7 +4,7 @@
 //!
 //! Whenever you cast an enchantment spell, you gain 1 life and draw a card.
 // End of the generated card header.
-// Phase draft c2ad0833c61c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c2ad0833c61c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! Trample
 //! At the beginning of your upkeep, you may create a 3/3 green Beast creature token.
 // End of the generated card header.
-// Phase draft 86371ebd6390: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 86371ebd6390, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Bringer of the Green Dawn

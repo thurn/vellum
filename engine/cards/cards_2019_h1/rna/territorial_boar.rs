@@ -5,7 +5,7 @@
 //! Whenever a creature you control with power 4 or greater enters, this creature gets +1/+1 and
 //! gains vigilance until end of turn.
 // End of the generated card header.
-// Phase draft 25f948a96d92: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 25f948a96d92, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

@@ -7,7 +7,7 @@
 //! {R}, Sacrifice two artifacts: Exile the top card of your library. You may play that card this
 //! turn.
 // End of the generated card header.
-// Phase draft 7651a127a5ed: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7651a127a5ed, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

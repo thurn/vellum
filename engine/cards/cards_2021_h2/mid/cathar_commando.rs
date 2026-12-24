@@ -5,7 +5,7 @@
 //! Flash
 //! {1}, Sacrifice this creature: Destroy target artifact or enchantment.
 // End of the generated card header.
-// Phase draft e2f8a807ac0f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e2f8a807ac0f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Other creatures you control get +1/+1.
 //! Landfall — Whenever a land you control enters, create a 1/1 white Human Warrior creature token.
 // End of the generated card header.
-// Phase draft f0a7f9176ec0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f0a7f9176ec0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Maja, Bretagard Protector

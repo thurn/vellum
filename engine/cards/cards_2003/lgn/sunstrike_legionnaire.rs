@@ -6,7 +6,7 @@
 //! Whenever another creature enters, untap this creature.
 //! {T}: Tap target creature with mana value 3 or less.
 // End of the generated card header.
-// Phase draft e20a57f67e06: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e20a57f67e06, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

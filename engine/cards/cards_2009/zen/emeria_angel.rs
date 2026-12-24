@@ -6,7 +6,7 @@
 //! Landfall — Whenever a land you control enters, you may create a 1/1 white Bird creature token
 //! with flying.
 // End of the generated card header.
-// Phase draft d41f9305e448: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d41f9305e448, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Emeria Angel

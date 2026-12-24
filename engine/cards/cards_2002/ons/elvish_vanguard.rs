@@ -4,7 +4,7 @@
 //!
 //! Whenever another Elf enters, put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Phase draft 8b3257466c05: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8b3257466c05, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

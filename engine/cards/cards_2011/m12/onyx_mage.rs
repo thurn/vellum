@@ -5,7 +5,7 @@
 //! {1}{B}: Target creature you control gains deathtouch until end of turn. (Any amount of damage it
 //! deals to a creature is enough to destroy it.)
 // End of the generated card header.
-// Phase draft d31557893963: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d31557893963, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

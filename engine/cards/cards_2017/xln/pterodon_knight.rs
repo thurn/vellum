@@ -4,7 +4,7 @@
 //!
 //! This creature has flying as long as you control a Dinosaur.
 // End of the generated card header.
-// Phase draft 390da7b8d5fc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 390da7b8d5fc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Delve (Each card you exile from your graveyard while casting this spell pays for {1}.)
 //! Counter target spell unless its controller pays {X}.
 // End of the generated card header.
-// Phase draft f95c569e421c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f95c569e421c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

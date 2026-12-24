@@ -6,7 +6,7 @@
 //! until end of turn. (Damage dealt by those Warriors also causes their controller to gain that
 //! much life.)
 // End of the generated card header.
-// Phase draft b8d7a3914eee: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b8d7a3914eee, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

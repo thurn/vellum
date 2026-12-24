@@ -5,7 +5,7 @@
 //! When this creature dies, create a Treasure token. (It's an artifact with "{T}, Sacrifice this
 //! token: Add one mana of any color.")
 // End of the generated card header.
-// Phase draft 2273e7fd28e5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2273e7fd28e5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

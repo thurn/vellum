@@ -4,7 +4,7 @@
 //!
 //! When this creature dies, create four 1/1 green Insect creature tokens.
 // End of the generated card header.
-// Phase draft 897db22a166b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 897db22a166b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Symbiotic Beast

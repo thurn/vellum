@@ -4,7 +4,7 @@
 //!
 //! Return up to two target creatures to their owners' hands. Scry 1. The Ring tempts you.
 // End of the generated card header.
-// Phase draft 69c0887f63a5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 69c0887f63a5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

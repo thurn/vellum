@@ -6,7 +6,7 @@
 //! you control to hand during the declare blockers step. She enters tapped and attacking.)
 //! When Elektra enters, destroy target creature an opponent controls with power 3 or less.
 // End of the generated card header.
-// Phase draft 679551dcf2bc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 679551dcf2bc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

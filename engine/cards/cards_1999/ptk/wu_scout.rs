@@ -5,7 +5,7 @@
 //! Horsemanship (This creature can't be blocked except by creatures with horsemanship.)
 //! When this creature enters, look at target opponent's hand.
 // End of the generated card header.
-// Phase draft 48d6b9aae9fb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 48d6b9aae9fb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

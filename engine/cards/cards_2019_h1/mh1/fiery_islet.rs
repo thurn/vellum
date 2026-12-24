@@ -5,7 +5,7 @@
 //! {T}, Pay 1 life: Add {U} or {R}.
 //! {1}, {T}, Sacrifice this land: Draw a card.
 // End of the generated card header.
-// Phase draft c666f1a27d51: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c666f1a27d51, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

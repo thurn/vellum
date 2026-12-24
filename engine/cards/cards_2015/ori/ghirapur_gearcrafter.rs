@@ -5,7 +5,7 @@
 //! When this creature enters, create a 1/1 colorless Thopter artifact creature token with flying.
 //! (A creature with flying can't be blocked except by creatures with flying or reach.)
 // End of the generated card header.
-// Phase draft 5378af3bfb69: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5378af3bfb69, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Ghirapur Gearcrafter

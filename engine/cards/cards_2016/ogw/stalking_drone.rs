@@ -6,7 +6,7 @@
 //! {C}: This creature gets +1/+2 until end of turn. Activate only once each turn. ({C} represents
 //! colorless mana.)
 // End of the generated card header.
-// Phase draft 00dacba8de1d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 00dacba8de1d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -7,7 +7,7 @@
 //! Whenever you cast a red spell, this creature deals 3 damage to target player or planeswalker.
 //! Whenever you cast a white spell, you gain 3 life.
 // End of the generated card header.
-// Phase draft a3d725dac01c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a3d725dac01c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

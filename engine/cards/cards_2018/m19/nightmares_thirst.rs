@@ -5,7 +5,7 @@
 //! You gain 1 life. Target creature gets -X/-X until end of turn, where X is the amount of life you
 //! gained this turn.
 // End of the generated card header.
-// Phase draft a3b1d55872cf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a3b1d55872cf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
 //! When this creature enters, return target creature an opponent controls to its owner's hand.
 // End of the generated card header.
-// Phase draft 8b256c1c19a6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8b256c1c19a6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

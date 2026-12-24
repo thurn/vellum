@@ -4,7 +4,7 @@
 //!
 //! Whenever you cast a creature spell, you may draw a card.
 // End of the generated card header.
-// Phase draft 308cdfc8acb1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 308cdfc8acb1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

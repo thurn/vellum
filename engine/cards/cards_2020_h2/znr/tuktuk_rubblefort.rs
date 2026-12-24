@@ -5,7 +5,7 @@
 //! Defender, reach
 //! Creatures you control have haste.
 // End of the generated card header.
-// Phase draft 528be9f6cec0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 528be9f6cec0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

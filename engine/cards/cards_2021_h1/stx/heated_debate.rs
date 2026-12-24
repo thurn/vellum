@@ -5,7 +5,7 @@
 //! This spell can't be countered. (This includes by the ward ability.)
 //! Heated Debate deals 4 damage to target creature or planeswalker.
 // End of the generated card header.
-// Phase draft 1445e704fce4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1445e704fce4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

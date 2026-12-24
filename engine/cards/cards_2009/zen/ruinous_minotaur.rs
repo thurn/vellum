@@ -4,7 +4,7 @@
 //!
 //! Whenever this creature deals damage to an opponent, sacrifice a land.
 // End of the generated card header.
-// Phase draft 61d88b7c0ce7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 61d88b7c0ce7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

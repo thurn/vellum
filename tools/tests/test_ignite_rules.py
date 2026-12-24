@@ -731,3 +731,14 @@ def test_phase_drafts_batches_rustfmt_and_falls_back_on_error(
     assert passes("phase-drafts", root)
     # 1 failing batch call + 4 single-file fallback calls.
     assert len(rustfmt_calls) == 5
+
+
+def test_a_card_file_with_the_former_draft_line_is_refused(tmp_path: Path) -> None:
+    card = "engine/cards/cards_1993/lea/old_bear.rs"
+    write(tmp_path, card, "// Phase draft 0123456789ab: x\nstatic CARD: u8 = 0;\n")
+
+    found = rules.phase_drafts_check(tmp_path)
+
+    assert len(found) == 1
+    assert found[0].startswith(f"{card}: ")
+    assert rules.every_phase_draft_check(tmp_path) == found

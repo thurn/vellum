@@ -6,7 +6,7 @@
 //! At the beginning of your end step, put a +1/+1 counter on each Ooze you control.
 //! {1}{G}{G}{G}: Create a 2/2 green Ooze creature token.
 // End of the generated card header.
-// Phase draft 0ecf9646d8ec: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0ecf9646d8ec, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Biogenic Ooze

@@ -7,7 +7,7 @@
 //! At the beginning of each end step, if you gained 4 or more life this turn, create a 4/4 white
 //! Angel creature token with flying and vigilance.
 // End of the generated card header.
-// Phase draft e28ac18c0629: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e28ac18c0629, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Valkyrie Harbinger

@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature gets +1/+1 for each Plains you control and has flying.
 // End of the generated card header.
-// Phase draft e47c3e1dac01: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e47c3e1dac01, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

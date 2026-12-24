@@ -4,7 +4,7 @@
 //!
 //! Landfall — Whenever a land you control enters, create two 1/1 red Officer creature tokens.
 // End of the generated card header.
-// Phase draft db8e5ae5a46e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread db8e5ae5a46e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: M'Ress, Crew Coordinator

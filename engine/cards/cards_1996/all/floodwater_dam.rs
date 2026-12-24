@@ -4,7 +4,7 @@
 //!
 //! {X}{X}{1}, {T}: Tap X target lands.
 // End of the generated card header.
-// Phase draft cac88cf6542f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cac88cf6542f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

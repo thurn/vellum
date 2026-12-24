@@ -5,7 +5,7 @@
 //! Sliver creatures you control have "When this creature enters, you may exile target creature an
 //! opponent controls until this creature leaves the battlefield."
 // End of the generated card header.
-// Phase draft 6bd7201b095a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6bd7201b095a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

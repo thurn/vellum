@@ -4,7 +4,7 @@
 //!
 //! Counter target creature spell with power or toughness 2 or less.
 // End of the generated card header.
-// Phase draft f2360cc501cc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f2360cc501cc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

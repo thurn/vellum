@@ -4,7 +4,7 @@
 //!
 //! Create three 1/1 white Warrior creature tokens.
 // End of the generated card header.
-// Phase draft ee0da02cfe12: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ee0da02cfe12, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Take Up Arms

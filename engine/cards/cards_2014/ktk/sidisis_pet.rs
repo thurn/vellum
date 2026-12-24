@@ -6,7 +6,7 @@
 //! Morph {1}{B} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any
 //! time for its morph cost.)
 // End of the generated card header.
-// Phase draft 40e193d8f8ff: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 40e193d8f8ff, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

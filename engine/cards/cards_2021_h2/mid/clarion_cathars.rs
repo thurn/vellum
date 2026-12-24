@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, create a 1/1 white Human creature token.
 // End of the generated card header.
-// Phase draft 7626e234e2ba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7626e234e2ba, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Clarion Cathars

@@ -8,7 +8,7 @@
 //! Whenever another artifact you control enters, target creature an opponent controls gets -1/-1
 //! until end of turn.
 // End of the generated card header.
-// Phase draft beab05dcfabb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread beab05dcfabb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

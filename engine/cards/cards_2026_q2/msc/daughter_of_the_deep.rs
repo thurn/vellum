@@ -5,7 +5,7 @@
 //! Whenever you draw your second card each turn, create a 1/1 blue Merfolk creature token.
 //! {U}, {T}: Target Merfolk can't be blocked this turn.
 // End of the generated card header.
-// Phase draft b0e513128167: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b0e513128167, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Daughter of the Deep

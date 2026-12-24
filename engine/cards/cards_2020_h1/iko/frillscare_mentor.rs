@@ -6,7 +6,7 @@
 //! can't be blocked except by two or more creatures.)
 //! {2}{R}, {T}: Put a +1/+1 counter on each creature you control with menace.
 // End of the generated card header.
-// Phase draft f5fc4833ef9c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f5fc4833ef9c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! {1}{B}, {T}, Exile a creature card from your graveyard: Target opponent loses 3 life.
 // End of the generated card header.
-// Phase draft 4ad39452f9b4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4ad39452f9b4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

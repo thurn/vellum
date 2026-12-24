@@ -5,7 +5,7 @@
 //! Red creature spells you cast cost {1} less to cast.
 //! Whenever you cast a creature spell, you may discard a card. If you do, draw a card.
 // End of the generated card header.
-// Phase draft 7643df32d77d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7643df32d77d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

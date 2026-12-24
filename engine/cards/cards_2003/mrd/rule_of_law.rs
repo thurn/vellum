@@ -4,7 +4,7 @@
 //!
 //! Each player can't cast more than one spell each turn.
 // End of the generated card header.
-// Phase draft 4b324de6ae85: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4b324de6ae85, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

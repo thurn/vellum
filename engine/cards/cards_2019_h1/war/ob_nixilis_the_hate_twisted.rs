@@ -5,7 +5,7 @@
 //! Whenever an opponent draws a card, Ob Nixilis deals 1 damage to that player.
 //! −2: Destroy target creature. Its controller draws two cards.
 // End of the generated card header.
-// Phase draft 245a8a8ad868: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 245a8a8ad868, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

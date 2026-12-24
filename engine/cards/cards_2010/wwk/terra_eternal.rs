@@ -4,7 +4,7 @@
 //!
 //! All lands have indestructible.
 // End of the generated card header.
-// Phase draft a19ae4ac124d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a19ae4ac124d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

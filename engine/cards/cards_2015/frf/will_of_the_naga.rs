@@ -6,7 +6,7 @@
 //! Tap up to two target creatures. Those creatures don't untap during their controller's next untap
 //! step.
 // End of the generated card header.
-// Phase draft 59d68a689ce0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 59d68a689ce0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

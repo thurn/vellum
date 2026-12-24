@@ -6,7 +6,7 @@
 //! {1}, {T}, Sacrifice this land: Search your library for a basic land card, put it onto the
 //! battlefield tapped, then shuffle.
 // End of the generated card header.
-// Phase draft 29ab42aff0d5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 29ab42aff0d5, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

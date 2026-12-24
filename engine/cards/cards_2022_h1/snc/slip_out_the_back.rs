@@ -5,7 +5,7 @@
 //! Put a +1/+1 counter on target creature. It phases out. (Treat it and anything attached to it as
 //! though they don't exist until its controller's next turn.)
 // End of the generated card header.
-// Phase draft 52d295d716b9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 52d295d716b9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

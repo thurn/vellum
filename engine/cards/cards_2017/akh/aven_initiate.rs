@@ -6,7 +6,7 @@
 //! Embalm {6}{U} ({6}{U}, Exile this card from your graveyard: Create a token that's a copy of it,
 //! except it's a white Zombie Bird Warrior with no mana cost. Embalm only as a sorcery.)
 // End of the generated card header.
-// Phase draft efc59871fb46: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread efc59871fb46, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

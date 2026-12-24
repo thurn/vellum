@@ -5,7 +5,7 @@
 //! When you control no Islands, sacrifice Skeleton Ship.
 //! {T}: Put a -1/-1 counter on target creature.
 // End of the generated card header.
-// Phase draft 776d812e365d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 776d812e365d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Tap up to two target creatures.
 // End of the generated card header.
-// Phase draft 222bb8cce142: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 222bb8cce142, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Draw two cards.
 // End of the generated card header.
-// Phase draft f54bd367ca5e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f54bd367ca5e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Equipped creature gets +10/+10 and loses flying.
 //! Equip {8} ({8}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Phase draft acc0557994c4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread acc0557994c4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

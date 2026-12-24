@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Enchanted creature has defender and loses flying.
 // End of the generated card header.
-// Phase draft d540ad85245b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d540ad85245b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

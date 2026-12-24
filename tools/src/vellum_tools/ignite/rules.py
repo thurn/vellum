@@ -74,6 +74,7 @@ COMMIT: re.Pattern[str] = re.compile(
 COMMIT_MAX = 60
 # The files that are scanned for conflict markers, by suffix.
 TEXT_SUFFIXES = (".py", ".rs", ".md", ".toml", ".json", ".ts", ".tsx", ".css", ".html")
+FORMER_LINE = re.compile(r"^// Phase draft ", re.M)
 MARKER: re.Pattern[str] = re.compile(r"^(<{7}|>{7}|={7})( |$)")
 # How many problem lines a result quotes.
 QUOTED = 20
@@ -283,8 +284,22 @@ def phase_drafts_check(root: Path) -> list[str]:
     translator and Phase pin draft. It drafts only the files whose inputs changed since the
     tree left `IGNITE_BASE`, and every file without a base or in tip verification
     (`draft_scope.affected`). It leaves the drafts that borrow an ability from a hand-written
-    card to `borrowed_drafts_check`, since rendering a card needs a build."""
-    return phase_drafts(root, os.environ.get("IGNITE_BASE"), "translated")
+    card to `borrowed_drafts_check`, since rendering a card needs a build. It also refuses a
+    card file with the former marker line (`former_lines`)."""
+    return former_lines(root) or phase_drafts(
+        root, os.environ.get("IGNITE_BASE"), "translated"
+    )
+
+
+def former_lines(root: Path) -> list[str]:
+    """Each card file that still marks a draft with a `// Phase draft` line. Nothing reads that
+    line, so the file would count as audited although nobody has read it."""
+    return [
+        f"{path.relative_to(root).as_posix()}: write its `// Phase draft <digits>:` line "
+        "as `// Provisional (unread <digits>, rulings, ui):`"
+        for path in sorted((root / "engine" / "cards").rglob("*.rs"))
+        if FORMER_LINE.search(path.read_text(encoding="utf-8"))
+    ]
 
 
 def borrowed_drafts_check(root: Path) -> list[str]:
@@ -294,7 +309,7 @@ def borrowed_drafts_check(root: Path) -> list[str]:
 
 def every_phase_draft_check(root: Path) -> list[str]:
     """What the two checks above hold, with every file drafted again whatever changed."""
-    return phase_drafts(root, None, "all")
+    return former_lines(root) or phase_drafts(root, None, "all")
 
 
 def phase_drafts(root: Path, base: str | None, part: str) -> list[str]:

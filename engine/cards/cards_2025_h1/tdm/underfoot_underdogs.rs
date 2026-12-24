@@ -5,7 +5,7 @@
 //! When this creature enters, create a 1/1 red Goblin creature token.
 //! {1}, {T}: Target creature you control with power 2 or less can't be blocked this turn.
 // End of the generated card header.
-// Phase draft a94017f925ba: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a94017f925ba, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Underfoot Underdogs

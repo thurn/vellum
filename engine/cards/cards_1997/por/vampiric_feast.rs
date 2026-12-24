@@ -4,7 +4,7 @@
 //!
 //! Vampiric Feast deals 4 damage to any target and you gain 4 life.
 // End of the generated card header.
-// Phase draft 68f1190d8328: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 68f1190d8328, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

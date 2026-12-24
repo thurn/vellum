@@ -4,7 +4,7 @@
 //!
 //! Sacrifice a creature: This creature gains flying until end of turn.
 // End of the generated card header.
-// Phase draft 46c4f42db572: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 46c4f42db572, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

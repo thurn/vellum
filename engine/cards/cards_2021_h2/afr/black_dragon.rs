@@ -6,7 +6,7 @@
 //! Acid Breath — When this creature enters, target creature an opponent controls gets -3/-3 until
 //! end of turn.
 // End of the generated card header.
-// Phase draft 6d2e3e237aab: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6d2e3e237aab, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

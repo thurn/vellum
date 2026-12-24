@@ -4,7 +4,7 @@
 //!
 //! Create a 5/5 green Wurm creature token with trample.
 // End of the generated card header.
-// Phase draft 68a7d167544f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 68a7d167544f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Advent of the Wurm

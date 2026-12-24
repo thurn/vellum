@@ -4,7 +4,7 @@
 //!
 //! Whenever a creature attacks, you gain 1 life.
 // End of the generated card header.
-// Phase draft b75f3c49d5fd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b75f3c49d5fd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

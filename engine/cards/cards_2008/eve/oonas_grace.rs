@@ -6,7 +6,7 @@
 //! Retrace (You may cast this card from your graveyard by discarding a land card in addition to
 //! paying its other costs.)
 // End of the generated card header.
-// Phase draft 5ecf8a596aa1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5ecf8a596aa1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Target creature gets +3/+3 and gains flying until end of turn. (It can't be blocked except by
 //! creatures with flying or reach.)
 // End of the generated card header.
-// Phase draft f50e31a2bc11: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f50e31a2bc11, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

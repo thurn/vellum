@@ -5,7 +5,7 @@
 //! Deathtouch
 //! {8}: Until end of turn, this creature gets +1/+1 for each permanent card in your graveyard.
 // End of the generated card header.
-// Phase draft 22ecda56e92f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 22ecda56e92f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

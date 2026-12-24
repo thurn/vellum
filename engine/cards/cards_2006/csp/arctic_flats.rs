@@ -5,7 +5,7 @@
 //! This land enters tapped.
 //! {T}: Add {G} or {W}.
 // End of the generated card header.
-// Phase draft fa76664c1b87: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fa76664c1b87, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

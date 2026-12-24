@@ -4,7 +4,7 @@
 //!
 //! Gideon's Reproach deals 4 damage to target attacking or blocking creature.
 // End of the generated card header.
-// Phase draft d1e5430f2bd9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d1e5430f2bd9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

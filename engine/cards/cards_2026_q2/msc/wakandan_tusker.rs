@@ -5,7 +5,7 @@
 //! Whenever this creature becomes tapped, you gain 1 life and scry 1. (Look at the top card of your
 //! library. You may put that card on the bottom.)
 // End of the generated card header.
-// Phase draft d8ac92f34907: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d8ac92f34907, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

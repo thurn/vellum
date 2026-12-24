@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, return target artifact or enchantment to its owner's hand.
 // End of the generated card header.
-// Phase draft e3470d0bf443: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e3470d0bf443, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

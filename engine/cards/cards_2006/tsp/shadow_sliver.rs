@@ -4,7 +4,7 @@
 //!
 //! All Sliver creatures have shadow. (They can block or be blocked by only creatures with shadow.)
 // End of the generated card header.
-// Phase draft f140920e741a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f140920e741a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

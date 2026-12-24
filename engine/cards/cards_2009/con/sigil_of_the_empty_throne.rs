@@ -4,7 +4,7 @@
 //!
 //! Whenever you cast an enchantment spell, create a 4/4 white Angel creature token with flying.
 // End of the generated card header.
-// Phase draft 763fb5718d1a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 763fb5718d1a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Sigil of the Empty Throne

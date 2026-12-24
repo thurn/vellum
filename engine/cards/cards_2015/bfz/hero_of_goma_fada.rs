@@ -5,7 +5,7 @@
 //! Rally — Whenever this creature or another Ally you control enters, creatures you control gain
 //! indestructible until end of turn.
 // End of the generated card header.
-// Phase draft ad369cd87eae: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ad369cd87eae, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

@@ -5,7 +5,7 @@
 //! Whenever another creature you control enters, this creature gets +1/+0 and gains trample until
 //! end of turn. (It can deal excess combat damage to the player or planeswalker it's attacking.)
 // End of the generated card header.
-// Phase draft a01fa0955970: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a01fa0955970, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

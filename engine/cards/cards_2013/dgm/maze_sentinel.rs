@@ -5,7 +5,7 @@
 //! Vigilance
 //! Multicolored creatures you control have vigilance.
 // End of the generated card header.
-// Phase draft 988f0a424b54: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 988f0a424b54, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

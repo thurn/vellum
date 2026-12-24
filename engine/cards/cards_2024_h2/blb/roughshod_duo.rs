@@ -6,7 +6,7 @@
 //! Whenever you expend 4, target creature you control gets +1/+1 and gains trample until end of
 //! turn. (You expend 4 as you spend your fourth total mana to cast spells during a turn.)
 // End of the generated card header.
-// Phase draft 029fbb2df492: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 029fbb2df492, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

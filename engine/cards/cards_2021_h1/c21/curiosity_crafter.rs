@@ -6,7 +6,7 @@
 //! You have no maximum hand size.
 //! Whenever a creature token you control deals combat damage to a player, draw a card.
 // End of the generated card header.
-// Phase draft 191a9b375907: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 191a9b375907, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

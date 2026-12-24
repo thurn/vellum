@@ -5,7 +5,7 @@
 //! Regal Bunnicorn's power and toughness are each equal to the number of nonland permanents you
 //! control.
 // End of the generated card header.
-// Phase draft f23840146b8c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f23840146b8c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

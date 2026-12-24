@@ -6,7 +6,7 @@
 //! the form of poison counters.)
 //! {T}: Add {C}.
 // End of the generated card header.
-// Phase draft eaffbd31c02d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread eaffbd31c02d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! At the beginning of your upkeep, this creature deals 3 damage to target creature you control.
 // End of the generated card header.
-// Phase draft 900390304fb1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 900390304fb1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

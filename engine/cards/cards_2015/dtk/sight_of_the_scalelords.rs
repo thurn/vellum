@@ -5,7 +5,7 @@
 //! At the beginning of combat on your turn, creatures you control with toughness 4 or greater get
 //! +2/+2 and gain vigilance until end of turn.
 // End of the generated card header.
-// Phase draft e41493b30a61: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e41493b30a61, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

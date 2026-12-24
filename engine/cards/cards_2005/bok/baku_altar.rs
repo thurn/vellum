@@ -5,7 +5,7 @@
 //! Whenever you cast a Spirit or Arcane spell, you may put a ki counter on this artifact.
 //! {2}, {T}, Remove a ki counter from this artifact: Create a 1/1 colorless Spirit creature token.
 // End of the generated card header.
-// Phase draft 310d6adfbca3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 310d6adfbca3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Baku Altar

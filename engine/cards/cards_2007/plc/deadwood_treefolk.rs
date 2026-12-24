@@ -7,7 +7,7 @@
 //! When this creature enters or leaves the battlefield, return another target creature card from
 //! your graveyard to your hand.
 // End of the generated card header.
-// Phase draft 3d515e3950a8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3d515e3950a8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static JOINED_EFFECT_0: Effect = return_to_hand(target());

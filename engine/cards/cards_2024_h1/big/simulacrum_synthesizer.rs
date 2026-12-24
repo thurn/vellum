@@ -7,7 +7,7 @@
 //! colorless Construct artifact creature token with "This token gets +1/+1 for each artifact you
 //! control."
 // End of the generated card header.
-// Phase draft 30febb7d5bda: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 30febb7d5bda, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Simulacrum Synthesizer

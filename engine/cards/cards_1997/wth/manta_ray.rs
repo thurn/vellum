@@ -6,7 +6,7 @@
 //! This creature can't be blocked except by blue creatures.
 //! When you control no Islands, sacrifice this creature.
 // End of the generated card header.
-// Phase draft 3751357a2c07: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3751357a2c07, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

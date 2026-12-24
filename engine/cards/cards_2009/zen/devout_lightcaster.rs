@@ -5,7 +5,7 @@
 //! Protection from black
 //! When this creature enters, exile target black permanent.
 // End of the generated card header.
-// Phase draft c96e02222f2b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c96e02222f2b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

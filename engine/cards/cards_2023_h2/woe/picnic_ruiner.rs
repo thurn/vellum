@@ -10,7 +10,7 @@
 //!
 //! Distribute three +1/+1 counters among any number of target creatures you control.
 // End of the generated card header.
-// Phase draft b6c8e86b245a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b6c8e86b245a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

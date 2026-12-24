@@ -5,7 +5,7 @@
 //! {U}, {T}: Create a 0/1 blue Homunculus artifact creature token.
 //! At the beginning of your upkeep, sacrifice a Homunculus.
 // End of the generated card header.
-// Phase draft 9c05c5a6ecc1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9c05c5a6ecc1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Puppet Conjurer

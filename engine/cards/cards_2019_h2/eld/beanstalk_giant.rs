@@ -10,7 +10,7 @@
 //! Search your library for a basic land card, put it onto the battlefield, then shuffle. (Then
 //! exile this card. You may cast the creature later from exile.)
 // End of the generated card header.
-// Phase draft 65af7318ef39: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 65af7318ef39, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

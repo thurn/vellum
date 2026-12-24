@@ -6,7 +6,7 @@
 //! Whenever a creature you control with deathtouch deals combat damage to a player, you draw a card
 //! and lose 1 life.
 // End of the generated card header.
-// Phase draft d2c01dd0409e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d2c01dd0409e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

@@ -5,7 +5,7 @@
 //! Heroic — Whenever you cast a spell that targets this creature, put three +1/+1 counters on this
 //! creature.
 // End of the generated card header.
-// Phase draft 43a89a3d1be1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 43a89a3d1be1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

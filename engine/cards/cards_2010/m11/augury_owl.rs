@@ -6,7 +6,7 @@
 //! When this creature enters, scry 3. (Look at the top three cards of your library, then put any
 //! number of them on the bottom and the rest on top in any order.)
 // End of the generated card header.
-// Phase draft e8de9e1d40a4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e8de9e1d40a4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

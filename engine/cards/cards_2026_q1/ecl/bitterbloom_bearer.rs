@@ -7,7 +7,7 @@
 //! At the beginning of your upkeep, you lose 1 life and create a 1/1 blue and black Faerie creature
 //! token with flying.
 // End of the generated card header.
-// Phase draft 5d10aa98ff83: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5d10aa98ff83, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Bitterbloom Bearer

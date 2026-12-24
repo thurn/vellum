@@ -6,7 +6,7 @@
 //! Renown 2 (When this creature deals combat damage to a player, if it isn't renowned, put two
 //! +1/+1 counters on it and it becomes renowned.)
 // End of the generated card header.
-// Phase draft 2732bba2cd12: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2732bba2cd12, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

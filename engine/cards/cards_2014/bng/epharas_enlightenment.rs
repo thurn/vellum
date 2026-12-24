@@ -7,7 +7,7 @@
 //! Enchanted creature has flying.
 //! Whenever a creature you control enters, you may return this Aura to its owner's hand.
 // End of the generated card header.
-// Phase draft e31612446277: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e31612446277, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

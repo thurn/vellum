@@ -5,7 +5,7 @@
 //! Whenever another nontoken creature you control enters, untap Arni.
 //! {T}: Draw a card, then discard a card.
 // End of the generated card header.
-// Phase draft cdb55c2b9596: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread cdb55c2b9596, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

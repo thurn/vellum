@@ -5,7 +5,7 @@
 //! Whenever you cast a blue spell, target creature gains flying until end of turn.
 //! Whenever you cast a red spell, Tibor and Lumia deals 1 damage to each creature without flying.
 // End of the generated card header.
-// Phase draft 85643045a985: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 85643045a985, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Whenever you cast a white spell, this creature gets +1/+1 until end of turn.
 //! Whenever you cast a blue spell, this creature gains flying until end of turn.
 // End of the generated card header.
-// Phase draft 57783f888f8c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 57783f888f8c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

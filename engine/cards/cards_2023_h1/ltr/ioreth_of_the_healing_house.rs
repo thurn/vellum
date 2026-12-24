@@ -5,7 +5,7 @@
 //! {T}: Untap another target permanent.
 //! {T}: Untap two other target legendary creatures.
 // End of the generated card header.
-// Phase draft e0862ac7d90c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e0862ac7d90c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

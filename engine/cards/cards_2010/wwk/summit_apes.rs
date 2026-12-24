@@ -5,7 +5,7 @@
 //! As long as you control a Mountain, this creature has menace. (It can't be blocked except by two
 //! or more creatures.)
 // End of the generated card header.
-// Phase draft c5ead7757a7b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c5ead7757a7b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

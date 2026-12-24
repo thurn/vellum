@@ -5,7 +5,7 @@
 //! Roil's Retribution deals 5 damage divided as you choose among any number of target attacking or
 //! blocking creatures.
 // End of the generated card header.
-// Phase draft 33c4f55d90d1: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 33c4f55d90d1, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

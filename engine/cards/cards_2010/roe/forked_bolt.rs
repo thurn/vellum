@@ -4,7 +4,7 @@
 //!
 //! Forked Bolt deals 2 damage divided as you choose among one or two targets.
 // End of the generated card header.
-// Phase draft 4378138ab5c9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4378138ab5c9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

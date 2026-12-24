@@ -7,7 +7,7 @@
 //! Embalm {3}{W}{W} ({3}{W}{W}, Exile this card from your graveyard: Create a token that's a copy
 //! of it, except it's a white Zombie Bird Soldier with no mana cost. Embalm only as a sorcery.)
 // End of the generated card header.
-// Phase draft c717e8ebdbfe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c717e8ebdbfe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

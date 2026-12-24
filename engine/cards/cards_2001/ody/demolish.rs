@@ -4,7 +4,7 @@
 //!
 //! Destroy target artifact or land.
 // End of the generated card header.
-// Phase draft 3bfd7d61bb9a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3bfd7d61bb9a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

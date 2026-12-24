@@ -6,7 +6,7 @@
 //! Whenever Vorosh deals combat damage to a player, you may pay {2}{G}. If you do, put six +1/+1
 //! counters on Vorosh.
 // End of the generated card header.
-// Phase draft 1d8202e24118: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1d8202e24118, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Whenever this creature attacks, create two 1/1 white Cat creature tokens with lifelink that are
 //! tapped and attacking.
 // End of the generated card header.
-// Phase draft 3850c9602b74: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3850c9602b74, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Leonin Warleader

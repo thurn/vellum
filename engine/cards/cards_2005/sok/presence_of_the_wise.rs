@@ -4,7 +4,7 @@
 //!
 //! You gain 2 life for each card in your hand.
 // End of the generated card header.
-// Phase draft 3adce5900e87: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3adce5900e87, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

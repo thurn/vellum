@@ -5,7 +5,7 @@
 //! Whenever you cast a green spell, this creature gets +1/+1 until end of turn.
 //! Whenever you cast a white spell, this creature gains vigilance until end of turn.
 // End of the generated card header.
-// Phase draft f85e1ac86e6a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f85e1ac86e6a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

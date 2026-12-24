@@ -6,7 +6,7 @@
 //! Echo {2}{W}{W} (At the beginning of your upkeep, if this came under your control since the
 //! beginning of your last upkeep, sacrifice it unless you pay its echo cost.)
 // End of the generated card header.
-// Phase draft a65dd5b00121: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a65dd5b00121, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

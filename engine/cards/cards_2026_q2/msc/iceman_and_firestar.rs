@@ -6,7 +6,7 @@
 //! Whenever you cast a blue spell, tap up to one target creature.
 //! Whenever you cast a red spell, you may discard a card. If you do, draw a card.
 // End of the generated card header.
-// Phase draft b46e16dbdc7c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b46e16dbdc7c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

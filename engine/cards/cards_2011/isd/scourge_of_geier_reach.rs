@@ -4,7 +4,7 @@
 //!
 //! This creature gets +1/+1 for each creature your opponents control.
 // End of the generated card header.
-// Phase draft f1fa6bdcd119: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f1fa6bdcd119, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

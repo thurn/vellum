@@ -4,7 +4,7 @@
 //!
 //! Draw a card for each Island you control, then discard two cards.
 // End of the generated card header.
-// Phase draft a544656abfd3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a544656abfd3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

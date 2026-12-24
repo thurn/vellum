@@ -5,7 +5,7 @@
 //! When this creature dies, it deals 1 damage to any target.
 //! {1}{R}: This creature gets +2/+0 until end of turn.
 // End of the generated card header.
-// Phase draft 73b675ed3bdb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 73b675ed3bdb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

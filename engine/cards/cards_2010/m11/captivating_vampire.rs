@@ -6,7 +6,7 @@
 //! Tap five untapped Vampires you control: Gain control of target creature. It becomes a Vampire in
 //! addition to its other types.
 // End of the generated card header.
-// Phase draft 42d8396f97e6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 42d8396f97e6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::cost::{Chosen, Measure};

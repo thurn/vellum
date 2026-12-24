@@ -4,7 +4,7 @@
 //!
 //! Destroy all creatures. They can't be regenerated.
 // End of the generated card header.
-// Phase draft b7c2fb75fa50: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b7c2fb75fa50, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

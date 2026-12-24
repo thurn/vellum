@@ -5,7 +5,7 @@
 //! {1}, {T}: Another target creature gets +X/+X until end of turn, where X is Picard's power.
 //! Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft bd949f975e84: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bd949f975e84, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

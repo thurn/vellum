@@ -5,7 +5,7 @@
 //! Defender
 //! {1}{U}: This creature loses defender and becomes a Human until end of turn.
 // End of the generated card header.
-// Phase draft 57f0dd7b7741: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 57f0dd7b7741, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

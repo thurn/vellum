@@ -5,7 +5,7 @@
 //! Enchant creature
 //! Whenever an opponent casts a creature spell, put a +1/+1 counter on enchanted creature.
 // End of the generated card header.
-// Phase draft ed02aa2362e4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ed02aa2362e4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

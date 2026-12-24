@@ -5,7 +5,7 @@
 //! Haste (This creature can attack and {T} as soon as it comes under your control.)
 //! {T}: Another target creature with power 2 or less can't be blocked this turn.
 // End of the generated card header.
-// Phase draft 6cd5aaec6fc4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6cd5aaec6fc4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Whenever this creature or another Human creature you control dies, create a tapped 2/2 black
 //! Zombie creature token.
 // End of the generated card header.
-// Phase draft 0aa4630170e6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 0aa4630170e6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Xathrid Necromancer

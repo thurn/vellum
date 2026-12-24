@@ -8,7 +8,7 @@
 //! {1}{R}, {T}: This artifact deals 3 damage to target player or planeswalker.
 //! {1}{G}, {T}: Target creature gets +4/+4 until end of turn.
 // End of the generated card header.
-// Phase draft a55648e31d4b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a55648e31d4b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

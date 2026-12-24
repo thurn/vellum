@@ -5,7 +5,7 @@
 //! As an additional cost to cast this spell, pay 3 life.
 //! Counter target creature spell.
 // End of the generated card header.
-// Phase draft 8d3ae714aa92: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8d3ae714aa92, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,7 +4,7 @@
 //!
 //! Target creature gets -3/-3 until end of turn. You lose 3 life.
 // End of the generated card header.
-// Phase draft fa48f3a06b61: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread fa48f3a06b61, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

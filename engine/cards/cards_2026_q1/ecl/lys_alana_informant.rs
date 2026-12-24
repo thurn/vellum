@@ -5,7 +5,7 @@
 //! When this creature enters or dies, surveil 1. (Look at the top card of your library. You may put
 //! it into your graveyard.)
 // End of the generated card header.
-// Phase draft ed05ff9ec4ed: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ed05ff9ec4ed, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static JOINED_EFFECT_0: Effect = surveil(you(), 1);

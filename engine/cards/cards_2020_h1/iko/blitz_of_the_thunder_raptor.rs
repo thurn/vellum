@@ -6,7 +6,7 @@
 //! of instant and sorcery cards in your graveyard. If that creature or planeswalker would die this
 //! turn, exile it instead.
 // End of the generated card header.
-// Phase draft 6a74e87ec1fe: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 6a74e87ec1fe, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

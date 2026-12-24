@@ -4,7 +4,7 @@
 //!
 //! Pay 1 life: This creature gets +1/+0 until end of turn. Activate only once each turn.
 // End of the generated card header.
-// Phase draft 4af567c40168: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 4af567c40168, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

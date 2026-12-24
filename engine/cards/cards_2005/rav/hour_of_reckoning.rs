@@ -6,7 +6,7 @@
 //! pays for {1} or one mana of that creature's color.)
 //! Destroy all nontoken creatures.
 // End of the generated card header.
-// Phase draft 582d2343d460: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 582d2343d460, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! {2}, {T}: Another target creature you control gets +2/+0 and gains hexproof until end of turn.
 //! (It can't be the target of spells or abilities your opponents control.)
 // End of the generated card header.
-// Phase draft 82c6abb8fe02: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 82c6abb8fe02, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

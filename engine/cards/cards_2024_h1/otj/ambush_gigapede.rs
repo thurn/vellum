@@ -5,7 +5,7 @@
 //! Flash
 //! When this creature enters, target creature an opponent controls gets -2/-2 until end of turn.
 // End of the generated card header.
-// Phase draft b8b0e4129cc9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b8b0e4129cc9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

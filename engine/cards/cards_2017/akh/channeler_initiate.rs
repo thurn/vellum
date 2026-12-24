@@ -5,7 +5,7 @@
 //! When this creature enters, put three -1/-1 counters on target creature you control.
 //! {T}, Remove a -1/-1 counter from this creature: Add one mana of any color.
 // End of the generated card header.
-// Phase draft d9ca14720174: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d9ca14720174, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

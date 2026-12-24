@@ -5,7 +5,7 @@
 //! Vigilance (Attacking doesn't cause this creature to tap.)
 //! {T}: Draw a card.
 // End of the generated card header.
-// Phase draft 809ba9a76159: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 809ba9a76159, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

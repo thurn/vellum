@@ -6,7 +6,7 @@
 //! You control enchanted permanent.
 //! Cycling {2} ({2}, Discard this card: Draw a card.)
 // End of the generated card header.
-// Phase draft f5fde25af862: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f5fde25af862, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Lifelink
 //! This creature has haste as long as you control another Vampire.
 // End of the generated card header.
-// Phase draft df62ecba17d6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread df62ecba17d6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

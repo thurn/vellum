@@ -6,7 +6,7 @@
 //! When this creature enters, you gain 5 life.
 //! {2}{G}, Exile this card from your graveyard: You gain 5 life.
 // End of the generated card header.
-// Phase draft 2feeee229755: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2feeee229755, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

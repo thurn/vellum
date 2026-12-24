@@ -6,7 +6,7 @@
 //! Other green creatures you control get +1/+1.
 //! At the beginning of your upkeep, you may create a 1/1 black and green Worm creature token.
 // End of the generated card header.
-// Phase draft 42b4c2cb8c51: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 42b4c2cb8c51, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Creakwood Liege

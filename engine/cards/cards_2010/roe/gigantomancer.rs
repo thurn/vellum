@@ -4,7 +4,7 @@
 //!
 //! {1}: Target creature you control has base power and toughness 7/7 until end of turn.
 // End of the generated card header.
-// Phase draft 53fa0b30613b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 53fa0b30613b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

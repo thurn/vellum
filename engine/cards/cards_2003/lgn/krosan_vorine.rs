@@ -6,7 +6,7 @@
 //! untap and block it if able.)
 //! This creature can't be blocked by more than one creature.
 // End of the generated card header.
-// Phase draft 7a16cd67e646: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7a16cd67e646, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

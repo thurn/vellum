@@ -6,7 +6,7 @@
 //! pays for {1} or one mana of that creature's color.)
 //! This creature enters with X +1/+1 counters on it.
 // End of the generated card header.
-// Phase draft 63c9e52fa13a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 63c9e52fa13a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

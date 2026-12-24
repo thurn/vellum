@@ -7,7 +7,7 @@
 //! {W}, {T}: Put target card from your graveyard on the bottom of your library. Activate only if
 //! you control two or more white permanents.
 // End of the generated card header.
-// Phase draft 76af69f23923: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 76af69f23923, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

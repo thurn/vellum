@@ -5,7 +5,7 @@
 //! Flying, deathtouch
 //! Whenever you cast a noncreature spell, Black Waltz No. 3 deals 2 damage to each opponent.
 // End of the generated card header.
-// Phase draft 3c37d7a57fcd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3c37d7a57fcd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

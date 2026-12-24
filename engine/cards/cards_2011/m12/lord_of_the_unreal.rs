@@ -5,7 +5,7 @@
 //! Illusion creatures you control get +1/+1 and have hexproof. (They can't be the targets of spells
 //! or abilities your opponents control.)
 // End of the generated card header.
-// Phase draft 5c76081a5126: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5c76081a5126, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

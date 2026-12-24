@@ -5,7 +5,7 @@
 //! This creature has flying as long as you control an artifact. (It can't be blocked except by
 //! creatures with flying or reach.)
 // End of the generated card header.
-// Phase draft 3c7194c628e0: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3c7194c628e0, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

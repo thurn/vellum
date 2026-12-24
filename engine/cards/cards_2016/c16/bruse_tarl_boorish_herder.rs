@@ -6,7 +6,7 @@
 //! lifelink until end of turn.
 //! Partner (You can have two commanders if both have partner.)
 // End of the generated card header.
-// Phase draft aa776762bdb6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread aa776762bdb6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static PAIRED_EFFECT_0: Effect = modify(

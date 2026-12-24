@@ -5,7 +5,7 @@
 //! Creatures you control gain first strike until end of turn.
 //! Draw a card.
 // End of the generated card header.
-// Phase draft d45d800c9b50: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d45d800c9b50, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

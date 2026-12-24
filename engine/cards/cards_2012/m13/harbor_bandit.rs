@@ -5,7 +5,7 @@
 //! This creature gets +1/+1 as long as you control an Island.
 //! {1}{U}: This creature can't be blocked this turn.
 // End of the generated card header.
-// Phase draft e018e9b94b5e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e018e9b94b5e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

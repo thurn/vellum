@@ -5,7 +5,7 @@
 //! Hexproof (This creature can't be the target of spells or abilities your opponents control.)
 //! Zuo Ci can't be blocked by creatures with horsemanship.
 // End of the generated card header.
-// Phase draft 1bd42ee27dc8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1bd42ee27dc8, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

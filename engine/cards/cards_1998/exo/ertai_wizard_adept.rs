@@ -4,7 +4,7 @@
 //!
 //! {2}{U}{U}, {T}: Counter target spell.
 // End of the generated card header.
-// Phase draft 8a652c4a0e10: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 8a652c4a0e10, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

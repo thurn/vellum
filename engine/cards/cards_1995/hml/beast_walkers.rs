@@ -7,7 +7,7 @@
 //! control are blocking or being blocked by a creature, you divide that creature's combat damage,
 //! not its controller, among any of the creatures it's being blocked by or is blocking.)
 // End of the generated card header.
-// Phase draft c030d0451470: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c030d0451470, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

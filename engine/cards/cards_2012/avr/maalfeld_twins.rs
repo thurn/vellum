@@ -4,7 +4,7 @@
 //!
 //! When this creature dies, create two 2/2 black Zombie creature tokens.
 // End of the generated card header.
-// Phase draft ddce9400b771: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread ddce9400b771, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Maalfeld Twins

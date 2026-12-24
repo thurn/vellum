@@ -4,7 +4,7 @@
 //!
 //! As long as this creature is equipped, it gets +1/+1 and has flying.
 // End of the generated card header.
-// Phase draft 70fc01a13097: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 70fc01a13097, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

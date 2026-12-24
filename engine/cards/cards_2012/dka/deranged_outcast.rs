@@ -4,7 +4,7 @@
 //!
 //! {1}{G}, Sacrifice a Human: Put two +1/+1 counters on target creature.
 // End of the generated card header.
-// Phase draft c2e734c5732d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread c2e734c5732d, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

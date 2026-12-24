@@ -6,7 +6,7 @@
 //! you may move a +1/+1 counter from this creature onto it.)
 //! {G}: Target creature with a +1/+1 counter on it gains trample until end of turn.
 // End of the generated card header.
-// Phase draft b67963aaa208: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b67963aaa208, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

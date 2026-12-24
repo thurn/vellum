@@ -6,7 +6,7 @@
 //! Melee (Whenever this creature attacks, it gets +1/+1 until end of turn for each opponent you
 //! attacked this combat.)
 // End of the generated card header.
-// Phase draft 3bc53d407bcc: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3bc53d407bcc, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

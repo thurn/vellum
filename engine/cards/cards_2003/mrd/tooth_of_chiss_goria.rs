@@ -6,7 +6,7 @@
 //! Affinity for artifacts (This spell costs {1} less to cast for each artifact you control.)
 //! {T}: Target creature gets +1/+0 until end of turn.
 // End of the generated card header.
-// Phase draft bc8aba85826c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread bc8aba85826c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

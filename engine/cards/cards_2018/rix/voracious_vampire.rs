@@ -6,7 +6,7 @@
 //! When this creature enters, target Vampire you control gets +1/+1 and gains menace until end of
 //! turn.
 // End of the generated card header.
-// Phase draft b6ad20634269: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b6ad20634269, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

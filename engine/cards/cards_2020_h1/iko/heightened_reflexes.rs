@@ -4,7 +4,7 @@
 //!
 //! Target creature gets +1/+0 until end of turn. Put a first strike counter on it.
 // End of the generated card header.
-// Phase draft 99cec8031c11: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 99cec8031c11, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

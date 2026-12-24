@@ -6,7 +6,7 @@
 //! When this creature enters, you may search your library for a Merfolk card, reveal it, then
 //! shuffle and put that card on top.
 // End of the generated card header.
-// Phase draft b060ff75a1bf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b060ff75a1bf, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

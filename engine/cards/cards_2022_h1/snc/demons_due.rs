@@ -4,7 +4,7 @@
 //!
 //! Scry 2, then draw two cards. You lose 2 life.
 // End of the generated card header.
-// Phase draft a5e2e9470b8b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a5e2e9470b8b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

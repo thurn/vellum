@@ -5,7 +5,7 @@
 //! Defender
 //! This creature can attack as though it didn't have defender as long as you control a Gate.
 // End of the generated card header.
-// Phase draft 049539e5446e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 049539e5446e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

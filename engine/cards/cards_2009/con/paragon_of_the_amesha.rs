@@ -6,7 +6,7 @@
 //! {W}{U}{B}{R}{G}: Until end of turn, this creature becomes an Angel, gets +3/+3, and gains flying
 //! and lifelink.
 // End of the generated card header.
-// Phase draft 169f8b29d524: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 169f8b29d524, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! (It's an artifact with "{2}, {T}, Sacrifice this token: You gain 3 life.")
 //! {4}, Sacrifice a Food: Destroy target artifact.
 // End of the generated card header.
-// Phase draft 97a5093f7874: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 97a5093f7874, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::FOOD;

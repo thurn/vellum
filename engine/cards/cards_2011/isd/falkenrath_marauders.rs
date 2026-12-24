@@ -6,7 +6,7 @@
 //! Haste (This creature can attack and {T} as soon as it comes under your control.)
 //! Whenever this creature deals combat damage to a player, put two +1/+1 counters on it.
 // End of the generated card header.
-// Phase draft 17f78c1bca20: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 17f78c1bca20, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

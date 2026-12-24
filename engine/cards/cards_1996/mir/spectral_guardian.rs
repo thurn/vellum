@@ -5,7 +5,7 @@
 //! As long as this creature is untapped, noncreature artifacts have shroud. (They can't be the
 //! targets of spells or abilities.)
 // End of the generated card header.
-// Phase draft 7227032d708f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7227032d708f, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

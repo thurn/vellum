@@ -8,7 +8,7 @@
 //! Embalm {5}{W} ({5}{W}, Exile this card from your graveyard: Create a token that's a copy of it,
 //! except it's a white Zombie Angel with no mana cost. Embalm only as a sorcery.)
 // End of the generated card header.
-// Phase draft f4d85ee18386: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread f4d85ee18386, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,7 +6,7 @@
 //! Artifact creatures you control have haste. (They can attack and {T} as soon as they come under
 //! your control.)
 // End of the generated card header.
-// Phase draft 7642f9a6493b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7642f9a6493b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Thopter Engineer

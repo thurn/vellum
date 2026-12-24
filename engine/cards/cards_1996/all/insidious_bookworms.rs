@@ -4,7 +4,7 @@
 //!
 //! When this creature dies, you may pay {1}{B}. If you do, target player discards a card at random.
 // End of the generated card header.
-// Phase draft 85799bcd4f0c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 85799bcd4f0c, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! This artifact enters with two oil counters on it.
 //! {3}, {T}: Target player mills X cards, where X is the number of oil counters on this artifact.
 // End of the generated card header.
-// Phase draft de424487c4a7: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread de424487c4a7, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

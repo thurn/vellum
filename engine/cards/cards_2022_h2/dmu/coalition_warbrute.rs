@@ -6,7 +6,7 @@
 //! summoning sickness. When you do, add its power to this creature's until end of turn.)
 //! Trample
 // End of the generated card header.
-// Phase draft 34e953c06a40: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 34e953c06a40, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

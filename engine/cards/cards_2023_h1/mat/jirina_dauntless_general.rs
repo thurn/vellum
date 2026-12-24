@@ -5,7 +5,7 @@
 //! When Jirina enters, exile target player's graveyard.
 //! Sacrifice Jirina: Humans you control gain hexproof and indestructible until end of turn.
 // End of the generated card header.
-// Phase draft e50ef84716d3: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e50ef84716d3, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

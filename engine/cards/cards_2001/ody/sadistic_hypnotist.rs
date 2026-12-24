@@ -4,7 +4,7 @@
 //!
 //! Sacrifice a creature: Target player discards two cards. Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 33ce580d1fda: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 33ce580d1fda, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

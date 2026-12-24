@@ -6,7 +6,7 @@
 //! When this creature enters, each player sacrifices a creature of their choice.
 //! Whenever a player sacrifices a permanent, put a +1/+1 counter on this creature.
 // End of the generated card header.
-// Phase draft 7e14adb1ae06: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7e14adb1ae06, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

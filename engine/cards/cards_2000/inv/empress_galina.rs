@@ -4,7 +4,7 @@
 //!
 //! {U}{U}, {T}: Gain control of target legendary permanent. (This effect lasts indefinitely.)
 // End of the generated card header.
-// Phase draft 382ac0ce0270: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 382ac0ce0270, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

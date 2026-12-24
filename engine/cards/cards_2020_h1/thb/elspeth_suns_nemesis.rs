@@ -8,7 +8,7 @@
 //! Escape—{4}{W}{W}, Exile four other cards from your graveyard. (You may cast this card from your
 //! graveyard for its escape cost.)
 // End of the generated card header.
-// Phase draft db2c47c5efd6: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread db2c47c5efd6, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Elspeth, Sun's Nemesis

@@ -5,7 +5,7 @@
 //! {W}, {T}: Prevent the next 2 damage that would be dealt to you this turn.
 //! {B}, {T}: Target creature gets -1/-1 until end of turn.
 // End of the generated card header.
-// Phase draft 36d4215e3e53: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 36d4215e3e53, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

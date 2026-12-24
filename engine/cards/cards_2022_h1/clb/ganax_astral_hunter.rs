@@ -7,7 +7,7 @@
 //! with "{T}, Sacrifice this token: Add one mana of any color.")
 //! Choose a Background (You can have a Background as a second commander.)
 // End of the generated card header.
-// Phase draft 5536d04e5f78: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 5536d04e5f78, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

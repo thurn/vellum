@@ -5,7 +5,7 @@
 //! Trample
 //! When this creature enters, another target Human you control gets +2/+2 until end of turn.
 // End of the generated card header.
-// Phase draft a5925002304a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a5925002304a, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

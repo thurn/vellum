@@ -5,7 +5,7 @@
 //! This creature has vigilance as long as you control a white creature.
 //! This creature has flying as long as you control a blue creature.
 // End of the generated card header.
-// Phase draft 27e82abefe20: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 27e82abefe20, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

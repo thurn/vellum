@@ -6,7 +6,7 @@
 //! Noncreature spells you cast cost {1} less to cast.
 //! Whenever you cast a noncreature spell, Longshot deals 2 damage to each opponent.
 // End of the generated card header.
-// Phase draft 31f29642723e: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 31f29642723e, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

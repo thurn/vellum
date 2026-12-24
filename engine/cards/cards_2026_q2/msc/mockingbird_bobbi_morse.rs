@@ -5,7 +5,7 @@
 //! Whenever Mockingbird is dealt damage, put a +1/+1 counter on her. (She must survive the damage
 //! to get the counter.)
 // End of the generated card header.
-// Phase draft 3ff2dafc90bd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 3ff2dafc90bd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

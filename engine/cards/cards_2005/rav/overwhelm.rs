@@ -6,7 +6,7 @@
 //! pays for {1} or one mana of that creature's color.)
 //! Creatures you control get +3/+3 until end of turn.
 // End of the generated card header.
-// Phase draft 1b19c8c729df: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1b19c8c729df, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! {W}, Sacrifice this artifact: You gain 2 life.
 //! When this artifact is put into a graveyard from the battlefield, draw a card.
 // End of the generated card header.
-// Phase draft e47e134ecfbb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e47e134ecfbb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

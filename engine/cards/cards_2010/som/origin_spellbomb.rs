@@ -6,7 +6,7 @@
 //! When this artifact is put into a graveyard from the battlefield, you may pay {W}. If you do,
 //! draw a card.
 // End of the generated card header.
-// Phase draft a20d668527fd: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a20d668527fd, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Origin Spellbomb

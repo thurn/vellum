@@ -6,7 +6,7 @@
 //! Enchanted creature gets +1/+1.
 //! {2}, Sacrifice this Aura: Draw a card.
 // End of the generated card header.
-// Phase draft 7382d450a699: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 7382d450a699, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

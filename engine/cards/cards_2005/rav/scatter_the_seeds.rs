@@ -6,7 +6,7 @@
 //! pays for {1} or one mana of that creature's color.)
 //! Create three 1/1 green Saproling creature tokens.
 // End of the generated card header.
-// Phase draft a6c747fad8ee: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a6c747fad8ee, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Scatter the Seeds

@@ -5,7 +5,7 @@
 //! Deathtouch (Any amount of damage this deals to a creature is enough to destroy it.)
 //! When this creature enters, destroy target artifact, enchantment, or land.
 // End of the generated card header.
-// Phase draft e8a33efd8186: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread e8a33efd8186, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

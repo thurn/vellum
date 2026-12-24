@@ -4,7 +4,7 @@
 //!
 //! When this creature enters, add {B}{B}{B}.
 // End of the generated card header.
-// Phase draft b034ba9913b9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread b034ba9913b9, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

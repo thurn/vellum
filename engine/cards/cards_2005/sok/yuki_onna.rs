@@ -5,7 +5,7 @@
 //! When this creature enters, destroy target artifact.
 //! Whenever you cast a Spirit or Arcane spell, you may return this creature to its owner's hand.
 // End of the generated card header.
-// Phase draft 939a11a36aca: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 939a11a36aca, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

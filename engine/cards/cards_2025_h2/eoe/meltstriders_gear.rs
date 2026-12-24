@@ -6,7 +6,7 @@
 //! Equipped creature gets +2/+1 and has reach.
 //! Equip {5} ({5}: Attach to target creature you control. Equip only as a sorcery.)
 // End of the generated card header.
-// Phase draft 1e680b31b06b: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 1e680b31b06b, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

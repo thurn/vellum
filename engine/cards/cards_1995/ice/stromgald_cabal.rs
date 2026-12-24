@@ -4,7 +4,7 @@
 //!
 //! {T}, Pay 1 life: Counter target white spell.
 // End of the generated card header.
-// Phase draft 9319559c8cfb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 9319559c8cfb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

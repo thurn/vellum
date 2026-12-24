@@ -5,7 +5,7 @@
 //! Look at the top four cards of your library. Put one of them into your hand and the rest into
 //! your graveyard. You gain 3 life.
 // End of the generated card header.
-// Phase draft d6a52f633460: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread d6a52f633460, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

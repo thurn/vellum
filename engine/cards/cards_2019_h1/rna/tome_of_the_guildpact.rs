@@ -5,7 +5,7 @@
 //! Whenever you cast a multicolored spell, draw a card.
 //! {T}: Add one mana of any color.
 // End of the generated card header.
-// Phase draft 86648c63d4d4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 86648c63d4d4, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

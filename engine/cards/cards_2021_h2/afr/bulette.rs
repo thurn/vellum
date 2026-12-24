@@ -5,7 +5,7 @@
 //! At the beginning of your end step, if a creature died this turn, put a +1/+1 counter on this
 //! creature.
 // End of the generated card header.
-// Phase draft a267757715cb: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread a267757715cb, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -5,7 +5,7 @@
 //! Whenever you cast an instant or sorcery spell, create a 1/1 blue Bird Illusion creature token
 //! with flying.
 // End of the generated card header.
-// Phase draft 2b43ae773002: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 2b43ae773002, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Murmuring Mystic

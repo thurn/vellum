@@ -5,7 +5,7 @@
 //! This creature gets +1/+1 as long as you control a Swamp.
 //! {B}: Regenerate this creature.
 // End of the generated card header.
-// Phase draft 73595653e178: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Provisional (unread 73595653e178, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
