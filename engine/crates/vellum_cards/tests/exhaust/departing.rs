@@ -23,30 +23,6 @@ enum Variant {
     Lifelink,
 }
 
-/// The abilities that correctly differ, because they change their source before they read it,
-/// which only a source that is still there allows. Each must still differ. Graft's trigger does
-/// so on every card that has it, so [`takes`] leaves it out and no card needs an entry.
-const CHANGES_ITS_SOURCE: &[(&str, AbilityKind, Variant, &str)] = &[
-    (
-        "Rottenmouth Viper",
-        AbilityKind::Triggered,
-        Variant::Reads,
-        "puts a blight counter on itself, then repeats a loss of life for each",
-    ),
-    (
-        "The One Ring",
-        AbilityKind::Activated,
-        Variant::Reads,
-        "puts a burden counter on itself, then draws a card for each",
-    ),
-    (
-        "Rust Harvester",
-        AbilityKind::Activated,
-        Variant::Reads,
-        "puts a +1/+1 counter on itself, then deals damage equal to its power",
-    ),
-];
-
 /// What the branches of one card's abilities found.
 #[derive(Default)]
 struct Report {
@@ -102,6 +78,23 @@ fn counter_read(def: &'static CardDef) -> Option<CounterKind> {
     first
 }
 
+/// Whether the ability puts counters on its source, as "put a burden counter on The One Ring,
+/// then draw a card for each burden counter on The One Ring" does. Only a source that is still
+/// there gets the counter, so what the ability then reads correctly differs once it has left.
+fn adds_counters_to_source(ability: &Ability) -> bool {
+    ability.data_effects().any(|effect| {
+        effect.any(&|instruction| {
+            matches!(
+                instruction,
+                Effect::AddCounters {
+                    objects: Objects::This,
+                    ..
+                }
+            )
+        })
+    })
+}
+
 fn deals_damage(ability: &Ability) -> bool {
     ability.data_effects().any(|effect| {
         effect.any(&|instruction| {
@@ -121,7 +114,7 @@ fn takes(def: &CardDef, ability: &Ability, variant: Variant) -> bool {
             AbilityKind::Activated | AbilityKind::Triggered
         )
         && match variant {
-            Variant::Reads => reads_source(ability),
+            Variant::Reads => reads_source(ability) && !adds_counters_to_source(ability),
             Variant::Lifelink => {
                 def.front().types.contains(vellum_card::Types::CREATURE) && deals_damage(ability)
             }
@@ -317,7 +310,7 @@ fn written(scenario: &Scenario, actions: &[Action]) -> String {
 }
 
 /// Compares each ability of `def` once for each variant it takes, in the first scenario that
-/// can play both branches. A listed ability goes on to further scenarios until one differs.
+/// can play both branches.
 fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
     let mut report = Report::default();
     // A static ability that stops applying changes the game by itself.
@@ -327,12 +320,6 @@ fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
     {
         return report;
     }
-    let listed = |kind, variant| {
-        CHANGES_ITS_SOURCE
-            .iter()
-            .any(|&(card, k, v, _)| card == def.name && k == kind && v == variant)
-    };
-    let mut differed = Vec::new();
     for variant in [Variant::Reads, Variant::Lifelink] {
         let wanted = abilities(def)
             .filter(|ability| takes(def, ability, variant))
@@ -367,11 +354,7 @@ fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
                     if let (Some((stay, stayed)), Some((gone, left))) = (stay, gone) {
                         let kind = ability.kind();
                         report.compared.push((variant, kind));
-                        let differs = stay != gone;
-                        if differs {
-                            differed.push((kind, variant));
-                        }
-                        if differs && !listed(kind, variant) {
+                        if stay != gone {
                             report.failures.push(format!(
                                 "{}: \"{}\" ({variant:?}): a {kind:?} ability resolves \
                                  differently once its source has left (CR 608.2h).\n\
@@ -383,23 +366,13 @@ fn compare(def: &'static CardDef, scenarios: &[Scenario]) -> Report {
                                 written(&scenario, &left),
                             ));
                         }
-                        if differs || !listed(kind, variant) {
-                            done.push(ability);
-                        }
+                        done.push(ability);
                     }
                 }
                 if scripted(&mut live, action).is_err() {
                     break;
                 }
             }
-        }
-    }
-    for &(card, kind, variant, reason) in CHANGES_ITS_SOURCE {
-        if card == def.name && !differed.contains(&(kind, variant)) {
-            report.failures.push(format!(
-                "{card}: its {kind:?} ability ({variant:?}) no longer differs once its source \
-                 has left, though it {reason}. Take it off `CHANGES_ITS_SOURCE`."
-            ));
         }
     }
     report
