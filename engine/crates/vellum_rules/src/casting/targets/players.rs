@@ -21,6 +21,7 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Attacking
             | Filter::Unblocked
             | Filter::Blocking

@@ -483,6 +483,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Multicolored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::WithCounter(_)
         // An attachment's change marks the layers' results stale (`State::attach_to` and

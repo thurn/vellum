@@ -527,3 +527,29 @@ fn a_stale_carried_object_does_not_name_a_stack_made_in_its_slot() {
     assert_eq!(s.carried_group(info), Bitboard::single(first));
     s.check_invariants(&t).unwrap();
 }
+
+/// "Whenever one or more creatures attack you, those creatures get -1/-0": a stack of attacking
+/// tokens is carried whole, and tokens that leave it for a stack of their own are still among
+/// "those creatures".
+#[test]
+fn tokens_split_from_a_carried_stack_are_carried_too() {
+    let (t, mut s) = dealt_large();
+    let card = LargeCardIx::FIRST;
+    let slot = make_battlefield_stack(&t, &mut s, Seat::P0, 5, Copiable::of_card(card));
+    let info = s
+        .carry(TriggerInfo::default(), Bitboard::single(slot))
+        .unwrap();
+    s.put_on_stack(
+        &mut Sink::off(),
+        StackEntry::<Large>::new(StackItem::Triggered {
+            of: AbilityRef::default(),
+            info,
+        }),
+    )
+    .unwrap();
+    let split = s.split_token_stack(&mut Sink::off(), slot, 2).unwrap();
+    let mut both = Bitboard::single(slot);
+    both.insert(split);
+    assert_eq!(s.carried_group(info), both);
+    s.check_invariants(&t).unwrap();
+}

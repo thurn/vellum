@@ -80,6 +80,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
@@ -140,6 +141,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::During { .. }
@@ -202,6 +204,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
@@ -234,6 +237,10 @@ pub(super) fn inputs_read(condition: &Condition) -> Inputs {
         (
             compared(|n| matches!(n, Counted::GraveyardCards(_) | Counted::GraveyardTypes(_))),
             Inputs::GRAVEYARDS,
+        ),
+        (
+            compared(|n| matches!(n, Counted::ExiledCards)),
+            Inputs::EXILE,
         ),
         (
             condition_reads_filter(condition, mentions_tapped),
@@ -374,6 +381,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::MeldPair(_)
@@ -455,6 +463,7 @@ pub fn holds<L: Layout>(
             i64::try_from(results.graveyard_types(scope)).expect("card types fit in i64")
         }
         Some(Counted::ExiledWithThisTypes) => i64::from(results.exiled_card_types()),
+        Some(Counted::ExiledCards) => wide(s.cards_in_exile()),
         Some(Counted::Permanents(filter)) => wide(results.count(filter)),
         Some(Counted::Others(filter)) => wide(results.count_others(filter)),
         Some(Counted::Life) => {
@@ -564,6 +573,7 @@ pub fn holds<L: Layout>(
         | Condition::CastSpellOfColor(..)
         | Condition::CastSpellThisTurn(..)
         | Condition::AttackedWith(..)
+        | Condition::AttackedWithThisCombat(..)
         | Condition::DealtCombatDamageBy { .. }
         | Condition::BeenAttackedThisStep(_)
         | Condition::MeldPair(_)

@@ -23,6 +23,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking
@@ -81,6 +82,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking
         | Filter::Unblocked

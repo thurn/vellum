@@ -23,6 +23,7 @@ pub mod choices;
 pub mod chosen;
 pub mod coins;
 pub mod combat;
+pub mod combat_and_exile;
 pub mod combat_damage_dealt;
 pub mod combat_roles;
 mod constrained_choices;
@@ -161,6 +162,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     chosen::BY_CARD,
     coins::BY_CARD,
     combat::BY_CARD,
+    combat_and_exile::BY_CARD,
     combat_damage_dealt::BY_CARD,
     combat_roles::BY_CARD,
     continuous::BY_CARD,

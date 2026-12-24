@@ -100,13 +100,16 @@ fn a_delayed_trigger_with_a_duration_waits_for_its_event_in_the_state() {
     assert_eq!(listens_to(&dies.next(), B), Err(Unmatched::Delayed));
     // A permanent's ability is matched on its own attacks only.
     assert_eq!(listens_to(&attacks, B), Err(Unmatched::Subject));
-    // A step's beginning is matched by `fire_step`, which removes what fires.
+    // "At the beginning of each combat this turn" waits on after each step that fires it. The
+    // first such step of a turn is not told apart from the others in the store.
+    let combat = Trigger::step(TurnStep::BeginningOfCombat, Players::EachPlayer);
     assert_eq!(
-        listens_to(
-            &Trigger::step(TurnStep::Upkeep, Players::EachPlayer)
-                .until(vellum_card::Duration::UntilYourNextTurn),
-            B
-        ),
+        listens_to(&combat.until(vellum_card::Duration::EndOfTurn), B),
+        Ok(None)
+    );
+    let first = Trigger::first_step(TurnStep::Upkeep, Players::EachPlayer);
+    assert_eq!(
+        listens_to(&first.until(vellum_card::Duration::EndOfTurn), B),
         Err(Unmatched::Delayed)
     );
 }

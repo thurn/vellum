@@ -176,6 +176,13 @@ fn numbers() {
         (Memo::LastChosenBy(link), 49),
         (Memo::WasAttachedTo(link), 50),
         (Memo::CrewedBy(link), 51),
+        (
+            Memo::ModeChosenThisTurn {
+                ability: 0,
+                mode: vellum_card::ModeIx::new(0),
+            },
+            56,
+        ),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
@@ -374,6 +381,7 @@ fn turn_trackers() {
         Count::EnteredKindsAgain,
         Count::SacrificedKinds,
         Count::SpellKindsCastAgain,
+        Count::AttackerKindsThisCombat,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

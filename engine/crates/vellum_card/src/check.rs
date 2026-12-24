@@ -39,6 +39,7 @@ mod flanking;
 mod history;
 mod instruction;
 mod malformed;
+mod modes;
 mod modifications;
 mod movement;
 mod players_who;

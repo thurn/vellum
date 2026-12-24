@@ -20,6 +20,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking
         | Filter::Unblocked

@@ -57,6 +57,17 @@ pub enum Filter {
     ///
     /// [CR 108.3]: https://yawgatog.com/resources/magic-rules/#R1083
     Owned(&'static Players),
+    /// Owned by the player who controls it: "a spell they don't own" is
+    /// `Filter::Not(&Filter::OwnedByController)` of a spell a player casts, whoever controls the
+    /// ability that asks. The two differ as [CR 108.3] says: "The owner of a card in the game is
+    /// the player who started the game with it in their deck." A copy of a spell is owned by
+    /// "the player under whose control it was put on the stack" ([CR 112.2]). An object with no
+    /// owner, as in a zone players share, counts as owned, and so does a card in a zone where
+    /// it has no controller. Gonti, Night Minister.
+    ///
+    /// [CR 108.3]: https://yawgatog.com/resources/magic-rules/#R1083
+    /// [CR 112.2]: https://yawgatog.com/resources/magic-rules/#R1122
+    OwnedByController,
     Tapped,
     /// Was declared as an attacker this turn ([CR 508.4]).
     ///

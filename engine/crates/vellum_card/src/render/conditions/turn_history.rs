@@ -7,8 +7,17 @@ use super::super::words::{colors as color_names, list};
 use super::Ctx;
 
 impl Ctx {
-    /// "You've cast both a creature spell and a noncreature spell this turn."
+    /// "You've cast both a creature spell and a noncreature spell this turn", "a Pirate and a
+    /// Vehicle attacked this combat": two conditions of one kind said together.
     pub(super) fn both_cast(&mut self, conditions: &[Condition]) -> Option<String> {
+        if let &[
+            Condition::AttackedWithThisCombat(players, first),
+            Condition::AttackedWithThisCombat(others, second),
+        ] = conditions
+            && players == others
+        {
+            return Some(self.attacked_this_combat(&[*first, *second], true));
+        }
         let &[
             Condition::CastSpellThisTurn(players, first),
             Condition::CastSpellThisTurn(others, second),
@@ -88,6 +97,25 @@ impl Ctx {
             .noun(filter, Kind::Permanent)
             .indefinite(Kind::Permanent);
         format!("{who} {verb} with {creature} this turn")
+    }
+
+    /// "[A filter] and [a filter] attacked this combat"
+    /// ([`crate::Condition::AttackedWithThisCombat`]). Oracle text leaves out whose attack it
+    /// was, which the trigger has just said ("whenever you attack").
+    pub(super) fn attacked_this_combat(&mut self, filters: &[Filter], positive: bool) -> String {
+        let creatures: Vec<String> = filters
+            .iter()
+            .map(|&filter| {
+                self.noun(filter, Kind::Permanent)
+                    .indefinite(Kind::Permanent)
+            })
+            .collect();
+        let verb = if positive {
+            "attacked"
+        } else {
+            "didn't attack"
+        };
+        format!("{} {verb} this combat", list(&creatures, "and"))
     }
 
     /// "[An opponent|No opponent] was dealt combat damage by a [filter] this turn"

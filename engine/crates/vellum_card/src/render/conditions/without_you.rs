@@ -19,6 +19,7 @@ pub(super) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking

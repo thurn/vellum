@@ -224,7 +224,7 @@ impl<L: Layout> Relayout for TriggerInfo<L> {
 /// queue to the waiting queue to the stack. Copies of the ability refer to the same group.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub(crate) struct CarriedObject<L: Layout> {
-    group: L::Index,
+    pub(crate) group: L::Index,
     pub(crate) object: ObjectRef<L>,
 }
 
@@ -295,7 +295,8 @@ impl<L: Layout> State<L> {
         let Some(slot) = slots.next() else {
             return Ok(info);
         };
-        if slots.next().is_none() {
+        // One token of a stack could still leave it, so a stack is a group ([`State::carry_split`]).
+        if slots.next().is_none() && self.multiplicity(slot) == 1 {
             info.object = Some(self.object_ref(slot));
             return Ok(info);
         }
@@ -317,6 +318,24 @@ impl<L: Layout> State<L> {
             }
         }
         added.map(|()| info)
+    }
+
+    /// Has each group that holds the token stack `from` hold `to` too, tokens that have just
+    /// left that stack for one of their own.
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn carry_split(&mut self, from: L::Slot, to: L::Slot) -> Result<(), Full> {
+        let (from, to) = (self.object_ref(from), self.object_ref(to));
+        for i in 0..self.carried_objects.len() {
+            let row = self.carried_objects.as_slice()[i];
+            if row.object == from {
+                self.carried_objects.push(CarriedObject {
+                    group: row.group,
+                    object: to,
+                })?;
+            }
+        }
+        Ok(())
     }
 
     /// The objects the trigger carries that are still in the same zone and incarnation.

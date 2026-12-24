@@ -348,6 +348,10 @@ pub enum Memo<L: Layout = Small> {
     /// The player under whose control this permanent entered, and the kinds of which it was
     /// the first to enter this turn. Ends as the next turn begins.
     FirstEntry(Seat, L::Count),
+    /// [`Memo::ModeChosen`] for an ability that says "choose one that hasn't been chosen this
+    /// turn" ([`vellum_card::ModeCount::ONE_UNCHOSEN_THIS_TURN`]): it ends as the next turn
+    /// begins ([`State::forget_used_this_turn`]).
+    ModeChosenThisTurn { ability: u8, mode: ModeIx },
 }
 
 impl<L: Layout> Memo<L> {
@@ -382,6 +386,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AbilityUsedOnce(_)
             | Memo::LorePutBy(_)
             | Memo::DiscardedOn { .. }
+            | Memo::ModeChosenThisTurn { .. }
             | Memo::FirstCast(..)
             | Memo::FirstEntry(..) => Kinds::USED_THIS_TURN,
             Memo::ControlledBy(_) | Memo::Protector(_) | Memo::GiftTo(_) => Kinds::CONTROLLED_BY,
@@ -438,6 +443,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
             | Memo::ModeChosen { .. }
+            | Memo::ModeChosenThisTurn { .. }
             | Memo::ReducedWith(_)
             | Memo::Holds(_)
             | Memo::LorePutBy(_)
@@ -537,6 +543,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
             | Memo::ModeChosen { .. }
+            | Memo::ModeChosenThisTurn { .. }
             | Memo::ReducedWith(_)
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
@@ -590,6 +597,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
             | Memo::ModeChosen { .. }
+            | Memo::ModeChosenThisTurn { .. }
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
@@ -669,6 +677,7 @@ impl<L: Layout> Memo<L> {
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
             | Memo::ModeChosen { .. }
+            | Memo::ModeChosenThisTurn { .. }
             | Memo::Holds(_)
             | Memo::DiscardedOn { .. }
             | Memo::LorePutBy(_)
@@ -740,6 +749,9 @@ impl<L: Layout> Memo<L> {
             Memo::GiftTo(player) => Memo::GiftTo(player),
             Memo::AbilityUsedOnce(ability) => Memo::AbilityUsedOnce(ability),
             Memo::ModeChosen { ability, mode } => Memo::ModeChosen { ability, mode },
+            Memo::ModeChosenThisTurn { ability, mode } => {
+                Memo::ModeChosenThisTurn { ability, mode }
+            }
             Memo::ReducedWith(link) => Memo::ReducedWith(link.relayout()),
             Memo::Holds(timestamp) => Memo::Holds(timestamp),
             Memo::TributePaid => Memo::TributePaid,
@@ -771,7 +783,8 @@ impl<L: Layout> Memo<L> {
             // A source may hold several effects, one memo for each timestamp.
             (Memo::Holds(a), Memo::Holds(b)) => a == b,
             // An object may have had several modes chosen, one memo for each.
-            (Memo::ModeChosen { .. }, Memo::ModeChosen { .. }) => self == other,
+            (Memo::ModeChosen { .. }, Memo::ModeChosen { .. })
+            | (Memo::ModeChosenThisTurn { .. }, Memo::ModeChosenThisTurn { .. }) => self == other,
             // A card remembers one thing its cost's creature attacked, a player or a
             // planeswalker.
             (

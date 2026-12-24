@@ -319,6 +319,7 @@ impl<L: Layout> State<L> {
                         | Memo::LorePutBy(_)
                         | Memo::FirstCast(..)
                         | Memo::FirstEntry(..)
+                        | Memo::ModeChosenThisTurn { .. }
                 )
             });
             self.settle_ended(done);

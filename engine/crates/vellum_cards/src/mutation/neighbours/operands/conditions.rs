@@ -192,14 +192,14 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
-        Condition::AttackedWith(who, filter) => history_parts(
-            who,
-            filter,
-            Condition::AttackedWith,
-            Scope::Battlefield,
-            rebuild,
-            valid,
-        ),
+        Condition::AttackedWith(who, filter) | Condition::AttackedWithThisCombat(who, filter) => {
+            let build = if matches!(condition, Condition::AttackedWith(..)) {
+                Condition::AttackedWith
+            } else {
+                Condition::AttackedWithThisCombat
+            };
+            history_parts(who, filter, build, Scope::Battlefield, rebuild, valid)
+        }
         Condition::DealtCombatDamageBy { players, sources } => history_parts(
             players,
             sources,

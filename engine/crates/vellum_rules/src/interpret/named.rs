@@ -193,6 +193,7 @@ impl<L: Layout> Scene<'_, L> {
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Tapped
             | Filter::EnteredThisTurn
             | Filter::DealtDamageThisTurn

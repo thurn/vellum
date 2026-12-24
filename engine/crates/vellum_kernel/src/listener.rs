@@ -158,7 +158,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
             About::Either,
             trigger.batched || matches!(trigger.subject, Subject::Carried(_)),
         ),
-        ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers) => (About::Filtered, false),
+        // The cards put into exile together, whoever owns them.
+        ClassifiedTrigger::Attack(AttackTrigger::AbilityTriggers)
+        | ClassifiedTrigger::PutIntoExile { .. } => (About::Filtered, false),
         ClassifiedTrigger::Attack(AttackTrigger::Attacks)
         | ClassifiedTrigger::Block
         | ClassifiedTrigger::CountersRemoved(_)
@@ -371,7 +373,9 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
 fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unmatched> {
     let once = trigger.until.is_none();
     match kind {
-        EventKind::Step if once && !matches!(trigger.event, TriggerEvent::FirstStep(_)) => Ok(None),
+        // The next such step, or with a stated duration each one until then: "at the beginning of
+        // each combat this turn".
+        EventKind::Step if !matches!(trigger.event, TriggerEvent::FirstStep(_)) => Ok(None),
         EventKind::Dies | EventKind::Leaves if matches!(trigger.subject, Subject::Carried(_)) => {
             Ok(None)
         }
@@ -435,6 +439,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::BecomesMonstrous
         | EventKind::PutIntoGraveyard
         | EventKind::LeavesGraveyard
+        | EventKind::PutIntoExile
         | EventKind::Blocked
         | EventKind::CountersRemoved
         | EventKind::DealtDamage
@@ -689,6 +694,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::CombatDamageBatch
             | EventKind::PutIntoGraveyard
             | EventKind::LeavesGraveyard
+            | EventKind::PutIntoExile
             | EventKind::Transformed
             | EventKind::RingTempted
             | EventKind::DesignationTaken

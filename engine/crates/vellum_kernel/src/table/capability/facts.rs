@@ -373,7 +373,7 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 
 /// What the cards of `defs` ask about what happened earlier in the turn: the filters of the
 /// spells cast ([`Condition::CastSpellThisTurn`], [`Condition::FirstCastThisTurn`]), of the
-/// attackers declared ([`Condition::AttackedWith`]), of the sources that dealt a player combat
+/// attackers declared ([`Condition::AttackedWith`], [`Condition::AttackedWithThisCombat`]), of the sources that dealt a player combat
 /// damage ([`Condition::DealtCombatDamageBy`]), of the permanents that entered
 /// ([`Condition::EnteredThisTurnUnder`]) and of those sacrificed
 /// ([`Condition::SacrificedThisTurn`]), each once, in the order the cards name them.
@@ -389,7 +389,10 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> HistoryFilters {
             Node::Condition(&Condition::CastSpellThisTurn(_, filter)) => {
                 add(&mut found.cast, filter);
             }
-            Node::Condition(&Condition::AttackedWith(_, filter)) => {
+            Node::Condition(
+                &(Condition::AttackedWith(_, filter)
+                | Condition::AttackedWithThisCombat(_, filter)),
+            ) => {
                 add(&mut found.attack, filter);
             }
             Node::Condition(&Condition::DealtCombatDamageBy { sources, .. }) => {
@@ -517,6 +520,8 @@ fn tally_reader<'a>(
             if another {
                 read_this_turn(reads, Count::EnteredKindsAgain);
             }
+        } else if let Node::Condition(Condition::AttackedWithThisCombat(..)) = node {
+            read_this_turn(reads, Count::AttackerKindsThisCombat);
         } else if let Node::Condition(Condition::SacrificedThisTurn(..)) = node {
             read_this_turn(reads, Count::SacrificedKinds);
         } else if let Node::Condition(&Condition::FirstCastThisTurn { besides_this, .. }) = node {

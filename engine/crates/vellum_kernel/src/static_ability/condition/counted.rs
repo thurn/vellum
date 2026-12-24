@@ -31,6 +31,9 @@ pub(super) enum Counted {
     Hand,
     GraveyardCards(Filter),
     GraveyardTypes(GraveyardScope),
+    /// The number of cards in exile, whoever owns them: "unless there are seven or more cards in
+    /// exile".
+    ExiledCards,
     /// The number of card types among the cards exiled with the source (see
     /// [CR 607.2a](https://yawgatog.com/resources/magic-rules/#R6072a)): "The second ability
     /// refers only to cards in the exile zone that were put there as a result of an
@@ -71,6 +74,10 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
             players: Players::You,
             filter,
         }) if reads_printed(*filter) => Some(Counted::GraveyardCards(*filter)),
+        Amount::Count(Objects::All {
+            zone: Zone::Exile,
+            filter: Filter::Any,
+        }) => Some(Counted::ExiledCards),
         Amount::Life(Players::You) => Some(Counted::Life),
         Amount::Fewest(Players::EachOpponent, Amount::Life(Players::You)) => {
             Some(Counted::LowestOpposingLife)

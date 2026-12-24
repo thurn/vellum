@@ -270,6 +270,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         // A spell's targets are compared with the maker and read for its controller.
         Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::SubtypeWord(_)
         | Filter::ColorWords(_)
         | Filter::Targets { .. } => true,

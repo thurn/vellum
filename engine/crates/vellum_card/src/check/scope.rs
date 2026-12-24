@@ -9,84 +9,6 @@ use super::{
 use crate::{Comparison, Players, StatValue};
 
 impl Scope<'_> {
-    /// The checks of a modal ability: its count of modes ([`mode_count_fits`]), its extra
-    /// picks' condition and each mode's instructions.
-    const fn modal(self, modal: &crate::Modal) -> Checked {
-        if !mode_count_fits(modal) {
-            return Err(Malformed::ModeRange);
-        }
-        let mut checked = match modal.extra {
-            Some(extra) => Scope {
-                for_a_player: false,
-                for_an_object: false,
-                ..self
-            }
-            .condition(&extra.condition),
-            None => Ok(()),
-        };
-        let mut i = 0;
-        while i < modal.modes.len() {
-            // The shared instruction is read with the mode's own targets.
-            if let Some(shared) = modal.shared {
-                checked = both(
-                    checked,
-                    Scope {
-                        ability: &modal.modes[i].sharing(shared),
-                        ..self
-                    }
-                    .ability(),
-                );
-            }
-            checked = both(
-                checked,
-                Scope {
-                    ability: &modal.modes[i].ability(),
-                    ..self
-                }
-                .ability(),
-            );
-            i += 1;
-        }
-        checked
-    }
-
-    /// The checks of what a modal triggered ability says besides its modes: its intervening
-    /// "if", the instructions it follows whichever mode was chosen, and the amount that says
-    /// how many modes. A modal spell or activated ability has none of these.
-    const fn around_modes(self) -> Checked {
-        if !matches!(self.ability.kind(), crate::AbilityKind::Triggered) {
-            return Ok(());
-        }
-        let outer = Scope {
-            for_a_player: false,
-            for_an_object: false,
-            ..self
-        };
-        let condition = match self.ability.condition() {
-            Some(condition) => outer.condition(condition),
-            None => Ok(()),
-        };
-        let up_to = match self.ability.modes() {
-            Some(crate::Modal {
-                choose:
-                    crate::ModeCount {
-                        up_to: Some(amount),
-                        ..
-                    },
-                ..
-            }) => outer.amount(amount),
-            _ => Ok(()),
-        };
-        let body = match self.ability.body() {
-            Behavior::Data(effect) => match self.effect(effect) {
-                Ok(_) => Ok(()),
-                Err(malformed) => Err(malformed),
-            },
-            Behavior::Custom(_) => Ok(()),
-        };
-        both(both(condition, up_to), body)
-    }
-
     pub(super) const fn ability(self) -> Checked {
         if let Err(error) = both(
             both(
@@ -479,7 +401,12 @@ impl Scope<'_> {
                 None => Err(Malformed::TriggeredOn),
             },
             Objects::Carried | Objects::CarriedYouControl => match self.ability.trigger() {
-                Some(trigger) if trigger.delayed => Ok(()),
+                Some(trigger)
+                    if trigger.delayed
+                        || matches!(trigger.event, crate::TriggerEvent::PlayerAttacks(_)) =>
+                {
+                    Ok(())
+                }
                 _ => Err(Malformed::Carried),
             },
             Objects::Target(target) => match self.target(*target) {
@@ -522,6 +449,7 @@ impl Scope<'_> {
         Ok(())
     }
 
+    #[allow(clippy::too_many_lines, reason = "one arm per condition")]
     pub(super) const fn condition(self, condition: &Condition) -> Checked {
         match condition {
             Condition::AbilityNotUsedThisTurn
@@ -570,6 +498,7 @@ impl Scope<'_> {
             | Condition::CastSpellOfColor(players, _)
             | Condition::CastSpellThisTurn(players, _)
             | Condition::AttackedWith(players, _)
+            | Condition::AttackedWithThisCombat(players, _)
             | Condition::DealtCombatDamageBy { players, .. } => self.players(players),
             Condition::EnteredThisTurnUnder {
                 players, filter, ..
@@ -669,6 +598,7 @@ impl Scope<'_> {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
+            | Filter::OwnedByController
             | Filter::Attacking
             | Filter::Unblocked
             | Filter::Blocking
@@ -726,49 +656,6 @@ const fn mills(cost: &Cost) -> bool {
         i += 1;
     }
     false
-}
-
-/// Whether `modal` chooses a number of modes its wording says and a casting can hold
-/// ([`Malformed::ModeRange`]). Spree's count is every mode, and it says its own word.
-const fn mode_count_fits(modal: &crate::Modal) -> bool {
-    let count = modal.choose;
-    let modes = modal.modes.len();
-    let mut i = 0;
-    while i < modes {
-        // A budget needs a weight on every mode that it can pay for; a count of modes takes none.
-        let pawprints = modal.modes[i].pawprints;
-        if pawprints > count.budget || (pawprints == 0 && count.budget != 0) {
-            return false;
-        }
-        i += 1;
-    }
-    if modal.spree {
-        return count.min == 1 && count.max as usize == modes && count.budget == 0;
-    }
-    if count.budget != 0 {
-        return count.min == 0
-            && count.max == count.budget
-            && count.budget <= crate::ModePicks::MAX_PICKS
-            && modal.repeat
-            && !modal.tiered
-            && modal.extra.is_none()
-            && count.up_to.is_none()
-            && !count.unchosen;
-    }
-    if count.up_to.is_some() {
-        return count.min == 0
-            && count.max as usize == modes
-            && count.max <= crate::ModePicks::MAX_PICKS
-            && !(modal.repeat || modal.tiered || count.unchosen);
-    }
-    if count.min == 0 || count.min > count.max || count.max > crate::ModePicks::MAX_PICKS {
-        return false;
-    }
-    if !count.is_range() {
-        return modal.repeat || count.max as usize <= modes;
-    }
-    // "Choose one or both —" and "Choose one or more —" are the ranges whose wording renders.
-    count.min == 1 && count.max as usize == modes && !modal.repeat && !modal.tiered
 }
 
 impl Scope<'_> {

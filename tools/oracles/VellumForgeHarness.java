@@ -368,6 +368,8 @@ public final class VellumForgeHarness {
         int advanceTurn;
         PhaseType advancePhase;
         int advanceStackLimit;
+        // The turn was past the phase as the advance began, so it waits for an additional one.
+        boolean advanceAgain;
         // The player Vellum asked at that priority, at whose priority Forge stops too, or -1.
         int advanceDecider = -1;
         // Why Forge may be unable to pay for the spell or ability being played, or null.
@@ -993,6 +995,11 @@ public final class VellumForgeHarness {
                         || game.getStack().size() > advanceStackLimit) {
                     return null;
                 }
+                // A pass in an earlier step is not one that a later advance waits for: with an
+                // additional combat phase, the turn comes to the same step again.
+                if (phases.getTurn() != passTurn || phases.getPhase() != passPhase) {
+                    passPhase = null;
+                }
                 mode = Mode.PLAY;
                 stopped = true;
             }
@@ -1133,6 +1140,8 @@ public final class VellumForgeHarness {
                         return priority(player);
                     }
                     mode = Mode.ADVANCE;
+                    PhaseHandler began = game.getPhaseHandler();
+                    advanceAgain = began.getTurn() == advanceTurn && began.getPhase().isAfter(advancePhase);
                     advanceDecider = step.has("decider") ? step.get("decider").getAsInt() : -1;
                     return at(step) && (active || seat(player) == advanceDecider) ? priority(player) : null;
                 }
@@ -1234,6 +1243,12 @@ public final class VellumForgeHarness {
         boolean reached() {
             PhaseHandler phases = game.getPhaseHandler();
             int turn = phases.getTurn();
+            if (advanceAgain && turn == advanceTurn) {
+                if (phases.getPhase().isAfter(advancePhase)) {
+                    return false;
+                }
+                advanceAgain = false;
+            }
             if (turn > advanceTurn || (turn == advanceTurn && phases.getPhase().isAfter(advancePhase))) {
                 throw new StepFailed("passed turn " + advanceTurn + " " + advancePhase + " without priority there");
             }

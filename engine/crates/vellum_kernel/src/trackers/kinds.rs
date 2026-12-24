@@ -265,6 +265,10 @@ kinds! {
         /// kept where a card asks `vellum_card`'s `Condition::FirstCastThisTurn` with
         /// `besides_this`.
         SpellKindsCastAgain = "kinds of spell cast twice this turn, one bit each" => None,
+        /// [`Count::AttackerKinds`] of the current combat phase alone, for `vellum_card`'s
+        /// `Condition::AttackedWithThisCombat`: the end of combat clears it
+        /// ([`State::forget_combat_attackers`]).
+        AttackerKindsThisCombat = "kinds of attacker declared this combat, one bit each" => None,
     }
 }
 

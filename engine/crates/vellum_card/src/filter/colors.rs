@@ -29,6 +29,7 @@ impl Filter {
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Tapped
             | Filter::Attacking
             | Filter::Unblocked

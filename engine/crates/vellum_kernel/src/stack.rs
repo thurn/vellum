@@ -575,21 +575,31 @@ impl<L: Layout> State<L> {
         &mut self,
         mut due: impl FnMut(&DelayedTrigger<L>) -> bool,
     ) -> Result<(), Full> {
-        self.fire_delayed_with(|d| due(d).then_some(d.info))
+        self.fire_delayed_with(|d| due(d).then_some(d.info), |_| false)
     }
 
     /// [`State::fire_delayed`], where `due` also says what each due trigger triggered on: what
-    /// it carried, or a new incarnation of it.
+    /// it carried, or a new incarnation of it. One that `keeps` accepts has a stated duration and
+    /// waits on after it fires, for the next time its event happens (see [CR 603.7b]): "A delayed
+    /// triggered ability will trigger only once—the next time its trigger event occurs—unless it
+    /// has a stated duration".
+    ///
+    /// [CR 603.7b]: https://yawgatog.com/resources/magic-rules/#R6037b
     #[inline]
     pub fn fire_delayed_with(
         &mut self,
         mut due: impl FnMut(&DelayedTrigger<L>) -> Option<TriggerInfo<L>>,
+        keeps: impl Fn(&DelayedTrigger<L>) -> bool,
     ) -> Result<(), Full> {
         let mut i = 0;
         while i < self.delayed.len() {
             let d = self.delayed.as_slice()[i];
             if let Some(info) = due(&d) {
-                self.delayed.remove(i);
+                if keeps(&d) {
+                    i += 1;
+                } else {
+                    self.delayed.remove(i);
+                }
                 self.triggers.push(PendingTrigger {
                     of: d.of,
                     info,

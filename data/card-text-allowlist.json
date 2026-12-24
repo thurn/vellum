@@ -1231,5 +1231,17 @@
     "extra": [
       "+x/+0"
     ]
+  },
+  "Gonti, Night Minister": {
+    "reason": "wording",
+    "note": "The player dealt damage is one of your opponents either way, \"that player\" is that opponent, and \"its controller\" is the player the card calls \"they\". The spell cast is the exiled card, which the card says with \"this way\".",
+    "missing": [
+      "1",
+      "every-opponent",
+      "spell"
+    ],
+    "extra": [
+      "player"
+    ]
   }
 }

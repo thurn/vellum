@@ -470,6 +470,7 @@ pub(crate) const fn is_typecycling_type(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn

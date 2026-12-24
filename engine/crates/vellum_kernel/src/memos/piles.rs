@@ -87,6 +87,7 @@ impl<L: Layout> State<L> {
                 | Memo::CastRank(..)
                 | Memo::FirstCast(..)
                 | Memo::FirstEntry(..)
+                | Memo::ModeChosenThisTurn { .. }
                 | Memo::ReducedWith(_) => None,
             })
             .unwrap_or_else(|| super::Link::to(self.object_ref(slot)));

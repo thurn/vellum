@@ -37,6 +37,7 @@ mod history;
 mod kinds;
 mod places;
 mod tally;
+mod this_combat;
 
 pub use kinds::{Count, GameFlag, Tracker, TurnFlag};
 pub(crate) use places::HistoryFilters;

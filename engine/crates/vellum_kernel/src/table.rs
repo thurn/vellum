@@ -431,7 +431,7 @@ impl GameTable {
         capabilities |= capability::before_state_actions(capabilities, listens_anywhere);
         capabilities |= capability::life_gain_rules(capabilities, &rule_changes, replaces_any);
         capabilities |= capability::target_prices(&rule_changes);
-        if listens_anywhere.intersects(Listens::LEAVING | EventKind::LeavesGraveyard) {
+        if listens_anywhere.intersects(Listens::LOOKING_BACK) {
             capabilities |= Capability::LooksBackOnLeaving.bit();
         }
         let designated = face_facts::designated_by_face(&defs, capabilities);

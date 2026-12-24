@@ -45,6 +45,7 @@ impl Scope<'_> {
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Tapped
             | Filter::Attacking
             | Filter::Unblocked
@@ -161,6 +162,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking
         | Filter::Unblocked

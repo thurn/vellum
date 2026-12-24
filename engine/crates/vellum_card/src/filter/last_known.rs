@@ -60,6 +60,7 @@ impl Filter {
             | Filter::Named(_)
             | Filter::OneOf(_)
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Renowned
             | Filter::RingBearer(_)
             | Filter::Saddled

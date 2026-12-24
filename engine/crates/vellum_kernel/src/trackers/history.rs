@@ -78,6 +78,8 @@ impl<L: Layout> State<L> {
         }
         let kinds = self.kinds_accepting(t, filters, player, slot)?;
         self.note_kinds(t, Count::AttackerKinds, None, player, kinds, false)?;
+        let this_combat = Count::AttackerKindsThisCombat;
+        self.note_kinds(t, this_combat, None, player, kinds, false)?;
         Ok(())
     }
 
@@ -341,7 +343,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Whether `player`'s `count`, a set of one bit for each of `filters`, has `filter`'s.
-    fn noted_kind(
+    pub(super) fn noted_kind(
         &self,
         t: &GameTable,
         count: Count,

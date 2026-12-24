@@ -102,6 +102,7 @@ fn matches_spell<L: Layout>(
         Filter::Keywords(_)
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Tapped
         | Filter::EnteredThisTurn
         | Filter::DealtDamageThisTurn

@@ -22,72 +22,6 @@ impl Filter {
         matches!(self, Filter::RingBearer(_))
     }
 
-    /// Whether this compares with the power of the object it is printed on
-    /// ([`StatValue::SourcePower`]), itself or through a filter it is made of.
-    pub const fn reads_source_power(&self) -> bool {
-        match self {
-            Filter::Stat { value, .. } => matches!(value, StatValue::SourcePower),
-            Filter::Not(filter) => filter.reads_source_power(),
-            Filter::All(filters) | Filter::AnyOf(filters) => {
-                let mut i = 0;
-                while i < filters.len() {
-                    if filters[i].reads_source_power() {
-                        return true;
-                    }
-                    i += 1;
-                }
-                false
-            }
-            Filter::Any
-            | Filter::Types(_)
-            | Filter::Supertypes(_)
-            | Filter::SubtypeWord(_)
-            | Filter::ColorWords(_)
-            | Filter::Colorless
-            | Filter::SharesColorWithThis
-            | Filter::Colored
-            | Filter::Whose(_)
-            | Filter::Owned(_)
-            | Filter::Tapped
-            | Filter::Attacking
-            | Filter::Unblocked
-            | Filter::Blocking
-            | Filter::Blocked
-            | Filter::EnteredThisTurn
-            | Filter::DealtDamageThisTurn
-            | Filter::HasDealtDamage
-            | Filter::AttackedThisTurn
-            | Filter::WithCounter(_)
-            | Filter::Token
-            | Filter::Commander
-            | Filter::Named(_)
-            | Filter::SameNameAs(_)
-            | Filter::AttachedTo(_)
-            | Filter::OneOf(_)
-            | Filter::Chosen(_)
-            | Filter::ManaCostIs(_)
-            | Filter::ManaCostHasX
-            | Filter::Keywords(_)
-            | Filter::HasWarp
-            | Filter::Warped
-            | Filter::Renowned
-            | Filter::GreatestOfController(_)
-            | Filter::Unpaired
-            | Filter::RingBearer(_)
-            | Filter::FaceDown
-            | Filter::Saddled
-            | Filter::HasFlashback
-            | Filter::CrewedByThisThisTurn
-            | Filter::Modified
-            | Filter::Equipped
-            | Filter::Enchanted { .. }
-            | Filter::Multicolored
-            | Filter::SharesCreatureTypeWithThis
-            | Filter::Targets { .. }
-            | Filter::InZone(_) => false,
-        }
-    }
-
     /// Whether this reads whether an object is tapped ([`Filter::Tapped`]) or its power or
     /// toughness, itself or through a filter it is made of: what tapping permanents for mana
     /// can change about which objects pass, directly or through a continuous effect.
@@ -119,6 +53,7 @@ impl Filter {
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Attacking
             | Filter::Unblocked
             | Filter::Blocking
@@ -184,6 +119,7 @@ impl Filter {
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Tapped
             | Filter::Attacking
             | Filter::Unblocked
@@ -238,6 +174,7 @@ impl Filter {
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Attacking
             | Filter::Unblocked
             | Filter::Blocking
@@ -313,6 +250,7 @@ impl Filter {
             | Filter::Colored
             | Filter::Whose(_)
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Tapped
             | Filter::Attacking
             | Filter::Unblocked
@@ -362,6 +300,7 @@ impl Filter {
             | Filter::Colorless
             | Filter::SharesColorWithThis
             | Filter::Colored
+            | Filter::OwnedByController
             | Filter::Attacking
             | Filter::Unblocked
             | Filter::Blocking
@@ -465,6 +404,7 @@ impl Filter {
             }
             Filter::Whose(_)
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
@@ -531,6 +471,7 @@ impl Filter {
             }
             Filter::Whose(_)
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
@@ -600,6 +541,7 @@ impl Filter {
             }
             Filter::Whose(_)
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)
@@ -669,6 +611,7 @@ impl Filter {
             }
             Filter::Whose(_)
             | Filter::Owned(_)
+            | Filter::OwnedByController
             | Filter::Any
             | Filter::Types(_)
             | Filter::Supertypes(_)

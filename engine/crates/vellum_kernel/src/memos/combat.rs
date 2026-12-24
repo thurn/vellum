@@ -158,6 +158,7 @@ impl<L: Layout> State<L> {
                 | Memo::CastRank(..)
                 | Memo::FirstCast(..)
                 | Memo::FirstEntry(..)
+                | Memo::ModeChosenThisTurn { .. }
                 | Memo::ReducedWith(_) => None,
             })
     }

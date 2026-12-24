@@ -1,6 +1,8 @@
 //! The event nearest to the one a trigger listens for.
 
-use vellum_card::{Condition, Dealing, DealtTo, Players, Subject, Trigger, TriggerEvent, TurnStep};
+use vellum_card::{
+    Condition, Dealing, DealtTo, Players, Subject, Trigger, TriggerEvent, TurnStep, ZoneSet,
+};
 
 use super::leak;
 
@@ -116,6 +118,14 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         }
         Event::PutIntoGraveyard { from: None } => Event::PutIntoGraveyard {
             from: Some(vellum_card::Zone::Library),
+        },
+        // From one of the two zones, or from the other of a card that names one.
+        Event::PutIntoExile { from } => Event::PutIntoExile {
+            from: if from == ZoneSet::GRAVEYARD {
+                ZoneSet::BATTLEFIELD
+            } else {
+                ZoneSet::GRAVEYARD
+            },
         },
         // One kind of counter, or any.
         Event::CountersPut(Some(_)) => Event::CountersPut(None),

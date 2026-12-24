@@ -28,6 +28,7 @@ impl Filter {
             | Filter::HasDealtDamage
             | Filter::AttackedThisTurn
             | Filter::WithCounter(_)
+            | Filter::OwnedByController
             | Filter::Tapped
             | Filter::Token
             | Filter::Commander
@@ -274,6 +275,7 @@ impl Condition {
             | Condition::CastSpellOfColor(players, _) => players.walk(visit),
             Condition::CastSpellThisTurn(players, filter)
             | Condition::AttackedWith(players, filter)
+            | Condition::AttackedWithThisCombat(players, filter)
             | Condition::DealtCombatDamageBy {
                 players,
                 sources: filter,

@@ -270,7 +270,14 @@ impl<L: Layout> State<L> {
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     fn individual_token_references(&self) -> impl Iterator<Item = ObjectRef<L>> {
-        let carried = self.carried_objects.iter().map(|row| row.object);
+        // A delayed ability follows each token by itself. The attackers that another triggered
+        // ability carries may be a stack, whose group a split adds the new stack to
+        // ([`State::carry_split`]).
+        let carried = self
+            .carried_objects
+            .iter()
+            .filter(|row| self.delayed.iter().any(|d| d.info.subject == row.group))
+            .map(|row| row.object);
         let delayed = self
             .delayed
             .iter()

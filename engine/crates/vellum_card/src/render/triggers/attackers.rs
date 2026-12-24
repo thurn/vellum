@@ -25,6 +25,9 @@ impl Ctx {
         } else {
             attack
         };
+        if declared.is_at_you() {
+            return self.attack_you_text(trigger, declared, &who);
+        }
         let (filter, other) = match trigger.subject {
             Subject::A(crate::Filter::Any) if declared == Declared::ANY => {
                 return format!("whenever {attack}");
@@ -50,6 +53,28 @@ impl Ctx {
             return format!("whenever {how_many} {other}{attackers} attack");
         }
         format!("whenever {attack} with {how_many} {other}{attackers}")
+    }
+
+    /// "Whenever one or more creatures attack you" ([`Declared::at_you`]), of any player's
+    /// creatures, or "whenever an opponent attacks you with one or more creatures".
+    fn attack_you_text(&mut self, trigger: &Trigger, declared: Declared, who: &str) -> String {
+        let (filter, other) = match trigger.subject {
+            Subject::A(filter) if filter != crate::Filter::Any => (filter, ""),
+            Subject::Another(filter) => (filter, "other "),
+            Subject::A(_)
+            | Subject::This
+            | Subject::AttachedTo
+            | Subject::Carried(_)
+            | Subject::AttackingYouOrYourPlaneswalkers
+            | Subject::ThisOr(_) => (crate::Filter::Types(crate::Types::CREATURE), ""),
+        };
+        let attackers = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        let how_many = declared_count(declared);
+        if trigger.whose == Players::EachPlayer {
+            format!("whenever {how_many} {other}{attackers} attack you")
+        } else {
+            format!("whenever {who} attacks you with {how_many} {other}{attackers}")
+        }
     }
 
     /// The verb of [`crate::TriggerEvent::AttacksWith`] after its subject: "attacks alone", or

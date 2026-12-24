@@ -224,6 +224,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Colored
         | Filter::Whose(_)
         | Filter::Owned(_)
+        | Filter::OwnedByController
         | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking

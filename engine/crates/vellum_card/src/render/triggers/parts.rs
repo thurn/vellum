@@ -167,6 +167,10 @@ impl Ctx {
     /// "At the beginning of your upkeep", "at the beginning of combat on your turn", "at the end
     /// of combat on your turn": a trigger on a step.
     pub(super) fn step_text(&mut self, trigger: &Trigger, step: TurnStep) -> String {
+        // "At the beginning of each combat this turn", of a delayed ability that lasts the turn.
+        if trigger.until == Some(Duration::EndOfTurn) && trigger.whose == Players::EachPlayer {
+            return format!("at the beginning of each {} this turn", step_name(step));
+        }
         let yours = trigger.whose == Players::You
             && !trigger.delayed
             && !trigger.next_turn
@@ -204,6 +208,26 @@ impl Ctx {
             .noun(*what, Kind::Permanent)
             .indefinite(Kind::Permanent);
         format!("blocks {creature}")
+    }
+
+    /// "Whenever one or more cards are put into exile from graveyards and/or the battlefield"
+    /// ([`TriggerEvent::PutIntoExile`]).
+    pub(super) fn exile_trigger_text(&mut self, trigger: &Trigger, from: ZoneSet) -> String {
+        let cards = self
+            .batched_subject(trigger, Kind::Card(None))
+            .unwrap_or_else(|| "a card".to_owned());
+        let zones: Vec<String> = [
+            (Zone::Graveyard, "graveyards"),
+            (Zone::Battlefield, "the battlefield"),
+        ]
+        .into_iter()
+        .filter(|&(zone, _)| from.contains(zone))
+        .map(|(_, name)| name.to_owned())
+        .collect();
+        format!(
+            "whenever {cards} are put into exile from {}",
+            zones.join(" and/or ")
+        )
     }
 
     /// A card arriving in or leaving a graveyard: "when this card is put into your graveyard
