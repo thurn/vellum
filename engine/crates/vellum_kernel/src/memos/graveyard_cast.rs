@@ -315,6 +315,29 @@ impl<L: Layout> State<L> {
             .has(Kinds::USED_THIS_TURN, slot, Memo::LorePutBy(by))
     }
 
+    /// Has the permanent in `slot` remember that it became the target of a spell or ability `by`
+    /// controls this turn ([`Memo::TargetedBy`]). A card in another zone remembers nothing.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room.
+    #[cold]
+    #[inline(never)]
+    pub fn note_targeted(&mut self, slot: L::Slot, by: Seat) -> Result<(), Full> {
+        if self.permanent_at(slot).is_none() || self.targeted_by(slot, by) {
+            return Ok(());
+        }
+        self.remember(slot, Memo::TargetedBy(by))
+    }
+
+    /// Whether the permanent in `slot` became the target of a spell or ability `by` controlled
+    /// this turn ([`Memo::TargetedBy`]).
+    #[inline]
+    pub fn targeted_by(&self, slot: L::Slot, by: Seat) -> bool {
+        self.memos
+            .has(Kinds::USED_THIS_TURN, slot, Memo::TargetedBy(by))
+    }
+
     /// Clears each object’s turn history as the next turn begins.
     pub(crate) fn forget_used_this_turn(&mut self) {
         if self.memos.kinds.0 & Kinds::USED_THIS_TURN != 0 {
@@ -327,6 +350,7 @@ impl<L: Layout> State<L> {
                         | Memo::AbilityUsedThisTurn(_)
                         | Memo::DiscardedOn { .. }
                         | Memo::LorePutBy(_)
+                        | Memo::TargetedBy(_)
                         | Memo::FirstCast(..)
                         | Memo::FirstEntry(..)
                         | Memo::ModeChosenThisTurn { .. }

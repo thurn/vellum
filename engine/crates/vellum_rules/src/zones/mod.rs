@@ -418,7 +418,8 @@ pub(crate) fn look_at_instruction<L: Layout>(
 }
 
 /// [`Effect::ReturnToHand`](vellum_card::Effect::ReturnToHand): "Return [objects] to their
-/// owners' hands." The outcome is the cards that are there.
+/// owners' hands." The outcome is the cards that are there, and that it was done though a
+/// replacement effect put every one of them elsewhere ([`put_instruction`]).
 pub(crate) fn return_to_hand_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     objects: Objects,
@@ -511,5 +512,10 @@ pub(crate) fn put_instruction<L: Layout>(
     let (reason, entry) = (Reason::Effect, Entry::default());
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
     event::move_batch_to_by(s, t, sink, taker, rest, to, place, reason, entry)?;
-    Ok(run.now_in(found, to))
+    // See CR 118.12: "If you do" asks whether the player started to do it, "regardless of what
+    // events actually occurred", as for a commander that went to the command zone instead.
+    Ok(Outcome {
+        did: true,
+        ..run.now_in(found, to)
+    })
 }

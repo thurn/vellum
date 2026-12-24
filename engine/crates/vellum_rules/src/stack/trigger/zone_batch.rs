@@ -161,9 +161,9 @@ pub(super) fn queue_batched_zone_trigger<L: Layout>(
     // "This ability triggers only once each turn", and "Do this only once each turn", as for
     // every other trigger.
     if t.can(Capability::AbilityUsedThisTurn)
-        && ((a.is_once_each_turn() && !super::fires::first_this_turn(s, &of)?)
+        && ((a.is_once_each_turn() && !super::limits::first_this_turn(s, &of)?)
             || (a.limit() == crate::card::Limit::DoOnceEachTurn
-                && !super::fires::action_not_taken(s, &of)))
+                && !super::limits::action_not_taken(s, &of)))
     {
         return Ok(false);
     }

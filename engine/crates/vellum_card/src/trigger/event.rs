@@ -12,6 +12,14 @@ impl TriggerEvent {
         )
     }
 
+    /// Whether the event is becoming the target of "a spell or ability", whichever it is.
+    pub const fn targets_with_either(self) -> bool {
+        matches!(
+            self,
+            Self::BecomesTarget | Self::BecomesTargetOfSpellOrAbility
+        )
+    }
+
     /// Whether the effect may refer to the player named by this event as "that player".
     pub const fn names_a_player(self) -> bool {
         self.is_cast()

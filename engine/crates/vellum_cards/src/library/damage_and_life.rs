@@ -1,6 +1,7 @@
 //! Damage dealt to a permanent instead of a player ([CR 614.9]), the total damage a source deals
 //! at one time, the greatest power among a player's creatures as one of them dies, exchanged
-//! life totals ([CR 701.12c]) and the cards two players each reveal.
+//! life totals ([CR 701.12c]), damage from a source that has left and the cards two players each
+//! reveal.
 //!
 //! [CR 614.9]: https://yawgatog.com/resources/magic-rules/#R6149
 //! [CR 701.12c]: https://yawgatog.com/resources/magic-rules/#R70112c
@@ -21,6 +22,8 @@ const SPINNERET: &str = names::SPINNERET_AND_SPIDERLING;
 const KRAVEN: &str = names::KRAVEN_THE_HUNTER;
 const NEGATIVE: &str = names::MISTER_NEGATIVE;
 const LUCK: &str = names::PARKER_LUCK;
+const FLAMECALLER: &str = names::VALLEY_FLAMECALLER;
+const PYROMANCER: &str = names::VIASHINO_PYROMANCER;
 const BOLT: &str = names::LIGHTNING_BOLT;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const ELVES: &str = names::LLANOWAR_ELVES;
@@ -418,6 +421,33 @@ const REVEALED: &[Scenario] = &[
         ]),
 ];
 
+/// "If a Lizard ... you control would deal damage" asks who controlled a source that has left, as
+/// it last existed ([CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's
+/// last known information." P0 controlled P1's Viashino Pyromancer when Lightning Bolt destroyed
+/// it, so its enters ability deals 3 damage.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+const DEPARTED_SOURCE: &[Scenario] =
+    &[
+        Scenario::new("Valley Flamecaller adds to the damage of a stolen Lizard that has died")
+            .interaction(&[PYROMANCER, names::REANIMATE, BOLT])
+            .battlefield(P0, &[FLAMECALLER, SWAMP])
+            .hand(P0, &[names::REANIMATE])
+            .battlefield(P1, &[MOUNTAIN])
+            .hand(P1, &[BOLT])
+            .graveyard(P1, &[PYROMANCER])
+            .actions(&[
+                ME.casts(names::REANIMATE),
+                Resolve,
+                ME.targets_player(THEM),
+                THEM.casts(BOLT),
+                THEM.targets(PYROMANCER),
+                Resolve,
+                THEM.has(Zone::Graveyard, PYROMANCER, 1),
+                THEM.life(17),
+            ]),
+    ];
+
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (ADAMANTOISE, DAMAGE_STAYS),
     (ADAMANTOISE, REDIRECTED_FROM_PERMANENTS),
@@ -427,4 +457,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (KRAVEN, GREATEST_DIES),
     (NEGATIVE, EXCHANGED),
     (LUCK, REVEALED),
+    (FLAMECALLER, DEPARTED_SOURCE),
 ];

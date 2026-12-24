@@ -188,6 +188,7 @@ fn numbers() {
         (Memo::Doors(vellum_card::FaceIx::LOCKED), 57),
         (Memo::HeldAsCast(1), 58),
         (Memo::BuriedWith(link), 59),
+        (Memo::TargetedBy(Seat::P0), 60),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");

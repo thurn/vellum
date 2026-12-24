@@ -38,9 +38,12 @@ mod discards;
 mod either;
 mod optional;
 use discards::discards_of;
-pub(crate) use either::lose_life_unless_each;
+mod together;
+pub(crate) use either::{give_up, lose_life_unless_each};
 pub use optional::forage_objects;
 pub(crate) use optional::{may_pay_any_counters, may_pay_instruction};
+use together::unless_sacrifices;
+pub(crate) use together::{Given, choose_consequence};
 
 /// Whether `player` has left the game, so that a cost they would pay is not paid (see
 /// [CR 800.4f]): "If an object requires a player who has left the game to pay a cost or choose
@@ -210,12 +213,8 @@ fn pay_owing<L: Layout>(
 
 /// `player` discards one of `cards`, cards in their hand, or does not, as an effect offers
 /// ([CR 118.12](https://yawgatog.com/resources/magic-rules/#R11812)): "The action [do
-/// something] is a cost, paid when the spell or ability resolves." They are asked `prompt`,
-/// a yes or no about the cards, and on a yes choose which
-/// (see [CR 701.9b](https://yawgatog.com/resources/magic-rules/#R7019b)). With no such card they
-/// cannot pay and are not asked
-/// ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183)). Returns whether they
-/// discarded.
+/// something] is a cost, paid when the spell or ability resolves." Returns whether they
+/// discarded ([`may_choose_discard`] says how they are asked).
 pub fn may_discard<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -223,11 +222,29 @@ pub fn may_discard<L: Layout>(
     cards: Bitboard<L::Slot>,
     prompt: Prompt,
 ) -> Result<bool, Stop> {
-    if cards.is_empty() || !choices::yes_no(game, resolution, player, prompt, cards)? {
+    let Some(card) = may_choose_discard(game, resolution, player, cards, prompt)? else {
         return Ok(false);
-    }
-    discard::discard_one_of(game, resolution, player, cards)?;
+    };
+    discard::discard_chosen(game, resolution, player, card)?;
     Ok(true)
+}
+
+/// The one of `cards`, cards in their hand, that `player` chooses to discard, or none, before
+/// it is discarded. They are asked `prompt`, a yes or no about the cards, and on a yes choose
+/// which (see [CR 701.9b](https://yawgatog.com/resources/magic-rules/#R7019b)). With no such
+/// card they cannot pay and are not asked
+/// ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183)).
+fn may_choose_discard<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    prompt: Prompt,
+) -> Result<Option<L::Slot>, Stop> {
+    if cards.is_empty() || !choices::yes_no(game, resolution, player, prompt, cards)? {
+        return Ok(None);
+    }
+    discard::choose_one_of(game, resolution, player, cards).map(Some)
 }
 
 /// Whether to pay so that an [`Effect::Unless`] does not happen.
@@ -297,7 +314,14 @@ pub(crate) fn unless_instruction<L: Layout>(
                     },
                 ),
             ],
-        ) if cost.mana.is_zero() => unless_discards(run, effect, player, *filter)?,
+        ) if cost.mana.is_zero() => {
+            let card = choose_unless_discards(run, effect, player, *filter, Bitboard::EMPTY)?;
+            if let Some(card) = card {
+                let (game, resolution) = run.resolving();
+                discard::discard_chosen(game, resolution, player, card)?;
+            }
+            card.is_some()
+        }
         // "Ward—Discard a card at random."
         (Some(seat), [CostPart::DiscardAtRandom(n)]) if cost.mana.is_zero() => {
             unless_discards_at_random(run, seat, player, *n)?
@@ -438,25 +462,27 @@ fn unless_life_about<L: Layout>(
     )
 }
 
-/// The discard of an [`Effect::Unless`]: whether `player` discarded a card `filter` accepts
-/// so that `effect` does not happen.
+/// The discard of an [`Effect::Unless`]: the card `filter` accepts that `player` chooses to
+/// discard so that `effect` does not happen, before it is discarded, or none. The cards `chosen`
+/// already are to be discarded for something else.
 ///
 /// Where the effect is itself a discard by that player, "discard two cards unless you
 /// discard a basic land card", the question is the discard's own, asked as one card
 /// instead of that many ([`Part::Instead`]); and with one card in hand both ways discard
 /// it, so nothing is asked and the effect's discard takes it. Any other effect asks whether to
 /// discard at all ([`Part::Whether`]), as "Ward—Discard a card." does.
-fn unless_discards<L: Layout>(
+fn choose_unless_discards<L: Layout>(
     run: &mut Run<'_, '_, L>,
     effect: &'static Effect,
     player: Seat,
     filter: crate::filter::Filter,
-) -> Result<bool, Stop> {
+    chosen: Bitboard<L::Slot>,
+) -> Result<Option<L::Slot>, Stop> {
     let instead_of = discards_of(run, effect, player)?;
     let (game, resolution) = run.resolving();
-    let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand));
+    let hand = game.state.zone(ZoneKey::Of(player, Zone::Hand)) & !chosen;
     if instead_of.is_some_and(|cards| cards > 0) && hand.count() == 1 {
-        return Ok(false);
+        return Ok(None);
     }
     let words = resolution.words(game);
     let cards = filter.select(game.state, game.table, hand, player, &words);
@@ -466,7 +492,7 @@ fn unless_discards<L: Layout>(
         None => discard.most(1).part(Part::Whether),
     };
     resolution.described_by(filter, |resolution| {
-        may_discard(game, resolution, player, cards, prompt)
+        may_choose_discard(game, resolution, player, cards, prompt)
     })
 }
 
@@ -492,116 +518,6 @@ fn unless_discards_at_random<L: Layout>(
     }
     discard::at_random_instruction(run, players, Amount::Fixed(n))?;
     Ok(true)
-}
-
-/// Returns the filter and count when `cost` is a pure sacrifice cost of one or more
-/// permanents on the battlefield, as [`Effect::Unless`] accepts in [`unless_sacrifices`].
-pub(crate) fn unless_sacrifice_cost(cost: Cost) -> Option<(crate::filter::Filter, u8)> {
-    if !cost.mana.is_zero() {
-        return None;
-    }
-    match cost.parts() {
-        [
-            CostPart::Chosen(
-                CostAction::Sacrifice,
-                Chosen {
-                    zone: Zone::Battlefield,
-                    filter,
-                    other: false,
-                    measure: Measure::Count(n),
-                },
-            ),
-        ] if *n > 0 => Some((*filter, *n)),
-        _ => None,
-    }
-}
-
-/// Offers a sacrifice only if the player can pay ([CR 118.3]): "A player can't pay
-/// a cost without having the necessary resources to pay it fully." Returns the chosen
-/// permanents without sacrificing them yet, so callers that ask multiple players in turn
-/// order (see [CR 101.4]) can collect every choice against the same battlefield before
-/// sacrificing them simultaneously. The question is the sacrifice's own, a yes or no
-/// ([`Part::Whether`]) about the permanents a yes picks among, as Arena asks "Sacrifice
-/// two permanents?" over Decline and a count of those picked.
-///
-/// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
-/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
-#[cold]
-#[inline(never)]
-pub(crate) fn choose_unless_sacrifices<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: Seat,
-    filter: crate::filter::Filter,
-    n: u8,
-    excluded: Bitboard<L::Slot>,
-) -> Result<Option<Bitboard<L::Slot>>, Stop> {
-    if has_left(run.state(), player) {
-        return Ok(None);
-    }
-    let (game, resolution) = run.resolving();
-    let controlled = game
-        .state
-        .in_zone(Zone::Battlefield)
-        .filter(|slot| game.state.controller(slot) == player)
-        & !excluded;
-    let words = resolution.words(game);
-    let controlled =
-        crate::continuous::rule_change::sacrificable(game.state, game.table, controlled);
-    let candidates = filter.select(game.state, game.table, controlled, player, &words);
-    if n > 1 {
-        return choose_unless_sacrifices_several(game, resolution, player, candidates, n);
-    }
-    let prompt = Prompt::new(Purpose::Sacrifice).most(1);
-    let Some(slot) = choices::may_pick(game, resolution, player, candidates, prompt)? else {
-        return Ok(None);
-    };
-    let slot = if candidates.count() == 1 {
-        crate::zones::tokens::stack::split_one(game.state, game.sink, slot)?
-    } else {
-        slot
-    };
-    Ok(Some(Bitboard::single(slot)))
-}
-
-/// Offers and immediately performs the sacrifice of an [`Effect::Unless`] for one player.
-#[cold]
-#[inline(never)]
-fn unless_sacrifices<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: Seat,
-    filter: crate::filter::Filter,
-    n: u8,
-) -> Result<bool, Stop> {
-    let Some(chosen) = choose_unless_sacrifices(run, player, filter, n, Bitboard::EMPTY)? else {
-        return Ok(false);
-    };
-    let permanents = run.state().permanents_in(chosen);
-    crate::actions::sacrifice::sacrifice_all(run.game(), permanents)?;
-    Ok(true)
-}
-
-/// Chooses `n` of `candidates`, more than one, to sacrifice all at once as one cost
-/// (see CR 701.21a): asked only when `player` has that many (CR 118.3), as a yes or no about
-/// the candidates, then a pick of each.
-#[cold]
-#[inline(never)]
-fn choose_unless_sacrifices_several<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
-    player: Seat,
-    candidates: Bitboard<L::Slot>,
-    n: u8,
-) -> Result<Option<Bitboard<L::Slot>>, Stop> {
-    let prompt = Prompt::new(Purpose::Sacrifice).most(n.into());
-    let whether = prompt.part(Part::Whether);
-    if candidates.count() < u32::from(n)
-        || !choices::yes_no(game, resolution, player, whether, candidates)?
-    {
-        return Ok(None);
-    }
-    let n = u32::from(n);
-    let chosen = choices::pick_up_to(game, resolution, player, candidates, n, n, prompt)?;
-    Ok(Some(chosen))
 }
 
 /// `player` pays `mana` and `life` life together, or does not, as an [`Effect::Unless`] offers

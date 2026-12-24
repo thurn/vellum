@@ -459,6 +459,13 @@ fn replacement_capabilities(replacement: &Replacement) -> Capabilities {
     ) {
         found |= Capability::ManaSpentOnAnySpell.bit() | Capability::EntersReadingManaSpent.bit();
     }
+    // "If a red source you control would deal damage" asks what a source that has left was and who
+    // controlled it, so that source keeps its last-known information (see CR 608.2h).
+    if matches!(replacement.replaces, Replaced::Damage(matching)
+        if matching.source != vellum_card::Filter::Any)
+    {
+        found |= Capability::ReadsSourceStats.bit();
+    }
     // Making it day as a permanent enters starts day and night, which then change as each
     // turn begins by the spells its previous active player cast (see CR 502.2); the
     // designation is kept among the player marks.

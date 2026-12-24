@@ -584,7 +584,8 @@ pub struct ObjectRecord {
     /// In the viewer's own hand: the viewer picked it in a hidden pick of the resolution that
     /// is paused, which moves the picked cards once every player has picked ([CR 101.4a]).
     /// The card remains in the hand; never set for an opponent's card, so the other seat cannot
-    /// identify which opposing card was chosen early.
+    /// identify which opposing card was chosen early. On the battlefield: any player picked the
+    /// permanent so, to sacrifice it, which every player sees.
     ///
     /// [CR 101.4a]: https://yawgatog.com/resources/magic-rules/#R1014a
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]

@@ -145,6 +145,7 @@ impl<L: Layout> State<L> {
                 | Memo::Drawn
                 | Memo::DiscardedOn { .. }
                 | Memo::LorePutBy(_)
+                | Memo::TargetedBy(_)
                 | Memo::PairedWith(_)
                 | Memo::PairedUnder(_)
                 | Memo::RingBearer(_)

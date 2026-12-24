@@ -72,7 +72,10 @@ fn choose_either<L: Layout>(
 /// Discards the cards among `chosen`, then sacrifices the permanents among them. The rules do
 /// both at once, so a replacement effect of a permanent sacrificed here still applies to the
 /// cards discarded with it.
-fn give_up<L: Layout>(run: &mut Run<'_, '_, L>, chosen: Bitboard<L::Slot>) -> Result<(), Stop> {
+pub(crate) fn give_up<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    chosen: Bitboard<L::Slot>,
+) -> Result<(), Stop> {
     let battlefield = run.state().in_zone(Zone::Battlefield);
     let mut hands = Bitboard::EMPTY;
     for player in run.in_turn_order(Players::EachPlayer) {

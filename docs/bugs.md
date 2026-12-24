@@ -33,6 +33,57 @@ was not found and fixed in the same session. Newest first.
   701.17b says they can't choose that. `interpret/may.rs` in `vellum_rules`
   listed `Effect::Mill` among the effects it asks about without a test. Guard:
   `MAY_MILL` in `engine/crates/vellum_cards/src/library/library_acts.rs`.
+- **In a game with several opponents, a gift always went to the next player.**
+  Casting Into the Flood Maw or Scrapshooter with the gift promised never asked
+  which opponent gets it, though the cost is "you may choose an opponent" (CR
+  702.174a). `recipient` in `vellum_rules/src/casting/gift.rs` took the next
+  opponent in turn order. The caster now chooses in a casting step of its own,
+  `CastStep::Gift`, before modes and targets. Guard: `GIFT_CHOICE` and
+  `GIFT_PERMANENT_CHOICE` in
+  `vellum_cards/src/library/multiplayer/choosing_together.rs`. The `two-player`
+  check can't find this: the code did not name the other player of two, it
+  picked one of several without asking.
+
+- **Valiant counted the wrong targets after its creature changed controller.**
+  Seedglaive Mentor triggered for a player whose Traitorous Instinct had already
+  targeted it that turn, and did not trigger for a player who got it back after
+  another player had targeted it. The first time was recorded on the object and
+  the ability, as "Activate only once each turn" is, so it said nothing of whose
+  spell it was. Its ruling asks whether the creature has "been the target of a
+  spell or ability you control this turn". A permanent now remembers each player
+  whose spell or ability targeted it (`Memo::TargetedBy`), whoever controlled it
+  then. Guard: the last two scenarios of `VALIANT` in
+  `vellum_cards/src/library/first_time.rs`.
+
+- **"Return a creature to its owner's hand. If you do" was false for a commander
+  put into the command zone.** Temur Sabertooth did not gain indestructible, and
+  Mistbreath Elder did not grow. `put_instruction` in
+  `vellum_rules/src/zones/mod.rs` said an instruction was done only if a card
+  reached the zone it names, but CR 118.12 asks whether the player started to do
+  it, "regardless of what events actually occurred". It now says so of any
+  object it had to move. Guard: `SABERTOOTH_COMMANDER` in
+  `vellum_cards/src/library/multiplayer/choosing_together.rs`.
+
+- **Bandit's Talent had one opponent discard before the next one chose.** "Each
+  opponent discards two cards unless they discard a nonland card" asked and
+  discarded for one player at a time, but all of them choose in turn order and
+  then "the actions happen simultaneously" (CR 101.4). Only a sacrifice
+  collected every choice first. `Run::for_each_player_unless` in
+  `vellum_rules/src/interpret/run.rs` now does it for both costs, and for the
+  cards that a player who declines discards. Guard: `BANDITS_TALENT_CHOICES` in
+  `vellum_cards/src/library/multiplayer/choosing_together.rs`. An "unless" cost
+  of another kind is still paid by one player at a time, and nothing checks
+  that.
+
+- **Valley Flamecaller asked for the owner of a Lizard that had left, not its
+  last controller.** Damage from a creature that its opponent owned, destroyed
+  while its enters ability was on the stack, was not increased. The filter reads
+  a source that has left from its last-known information (CR 608.2h), but no row
+  of it was kept, because no fact of the game said that a card asks. A
+  replacement of damage from only some sources now sets
+  `Capability::ReadsSourceStats` in
+  `vellum_kernel/src/table/capability/face.rs`. Guard: `DEPARTED_SOURCE` in
+  `vellum_cards/src/library/damage_and_life.rs`.
 
 - **A creature that deals damage to each other creature damaged only one.**
   Nibelheim Aflame's "It deals damage equal to its power to each other creature"

@@ -40,8 +40,9 @@ fn card_flags(object: &SceneObject, shown: &ObjectView) -> u32 {
         state |= StateBits::FACE_DOWN;
     }
     state |= u32::from(shown.phased_out) * PHASED_OUT;
-    state |= u32::from(shown.hidden_pick && shown.owner == vellum_protocol::protocol::Side::YOU)
-        * PICKED;
+    let seen =
+        shown.owner == vellum_protocol::protocol::Side::YOU || shown.zone == ZoneName::Battlefield;
+    state |= u32::from(shown.hidden_pick && seen) * PICKED;
     state |= u32::from(object.overlapped) * OVERLAPPED;
     state
 }

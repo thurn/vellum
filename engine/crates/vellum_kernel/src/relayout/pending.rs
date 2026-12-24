@@ -183,6 +183,7 @@ impl<L: Layout> Relayout for Pending<L> {
                     CastStep::Splice => CastStep::Splice,
                     CastStep::Reduced => CastStep::Reduced,
                     CastStep::CostChoice => CastStep::CostChoice,
+                    CastStep::Gift => CastStep::Gift,
                     CastStep::Manual { remaining } => CastStep::Manual {
                         remaining: payment_cost::<L, M>(remaining),
                     },

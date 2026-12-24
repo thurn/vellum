@@ -11,8 +11,8 @@ use crate::filter::Filter;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct DamageMatch {
     /// The source that would deal the damage: "a source you control" (Fiery Emancipation), "a
-    /// red source you control" (Torbran). A source that has left its zone is read where it is
-    /// now.
+    /// red source you control" (Torbran). A source that has left the battlefield while
+    /// its ability waited or was on the stack is read as it last existed there (see CR 608.2h).
     pub source: Filter,
     /// Who would be dealt it, `None` being any player or permanent. Torbran's is
     /// [`Recipients::Both`] of [`crate::Players::EachOpponent`] and the permanents an opponent
