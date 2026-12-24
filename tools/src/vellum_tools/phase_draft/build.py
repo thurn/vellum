@@ -293,6 +293,8 @@ class Build:
     # cost or a "return this card from your graveyard to your hand" bounce), and whether
     # its cost acts on itself in a non-graveyard zone.
     in_graveyard: bool = False
+    # Set while a trigger of a card in a graveyard is read: its zone is already said.
+    graveyard_trigger: bool = False
     non_graveyard_cost: bool = False
     # What the effect being read acts on, so that an amount it reads can find its target.
     subject: Target | None = None
@@ -330,6 +332,8 @@ class Build:
 
     def graveyard_zone(self, builder: str, kind: object, trigger: str) -> str:
         """Attach `.in_graveyard()` to a confirmed graveyard ability, or reject conflicts."""
+        if self.graveyard_trigger:
+            return builder
         if (
             "return this card from your graveyard to your hand"
             in self.description.lower()

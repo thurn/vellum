@@ -122,6 +122,8 @@ CardFieldReader = Callable[[object, Build], list[tuple[str, Ability]]]
 # A face's whole `triggers` list: the indexes consumed and their abilities, or None.
 # The ability's build and how many permanents are sacrificed: who sacrifices them.
 SacrificerReader = Callable[[Build, int], str]
+# A trigger's reader and the reader around it that reads what it refuses.
+TriggerWrapper = Callable[[TriggerReader], TriggerReader]
 TriggerList = Callable[[list[Node], Build], tuple[set[int], list[Ability]] | None]
 
 
@@ -281,6 +283,7 @@ TRIGGERS = TriggerRegistry()
 TRIGGER_FIELDS: Registry[TriggerFieldReader] = Registry(
     "trigger", "trigger_field", bridge_only=True
 )
+TRIGGER_WRAPPERS: Ordered[TriggerWrapper] = Ordered("trigger_wrapper", bridge_only=True)
 # `OncePerTurn` is keyed by its wording: `OncePerTurn:only-once`,
 # `OncePerTurn:first-time` or `OncePerTurn:do-once` (see `triggers.constraint_key`).
 CONSTRAINTS: Registry[Modifier] = Registry("constraint", bridge_only=True)
