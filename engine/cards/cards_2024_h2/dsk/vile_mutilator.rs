@@ -7,6 +7,7 @@
 //! When this creature enters, each opponent sacrifices a nontoken enchantment of their choice, then
 //! sacrifices a nontoken creature of their choice.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
