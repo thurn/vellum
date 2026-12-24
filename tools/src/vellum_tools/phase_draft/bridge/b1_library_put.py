@@ -27,7 +27,7 @@ from ..amounts import amount
 from ..build import Build
 from ..node import Node, Unsupported, fixed, node_kind, tag
 from ..registry import EFFECTS, FOLDS, PROPERTIES
-from ..targets import filter_of, target
+from ..targets import card_filter_of, target
 
 SUPERTYPES: dict[str, str] = {
     "Basic": "Supertypes::BASIC",
@@ -90,7 +90,7 @@ def card_filter(value: object, build: Build) -> str:
             f"filter.type: unsupported value {kind!r}", node_kind("filter", kind)
         )
     node.take("type")
-    result = filter_of(node, build)
+    result = card_filter_of(node, build)
     node.finish()
     return result
 
@@ -179,7 +179,7 @@ def dig(code: Node, build: Build) -> str:
         return f"dig(you(), {look}, {taken}, {order})"
     if taken:
         return (
-            f"Effect::Dig {{ player: you(), look: {look_amount}, take: {taken}, "
+            f"Effect::Dig {{ player: you(), library: None, look: {look_amount}, take: {taken}, "
             f"top: 0, top_optional: false, rest: LibraryRest::Bottom({order}) }}"
         )
     choose = (
@@ -188,7 +188,7 @@ def dig(code: Node, build: Build) -> str:
     )
     if look is None:
         return (
-            f"Effect::Dig {{ player: you(), look: {look_amount}, "
+            f"Effect::Dig {{ player: you(), library: None, look: {look_amount}, "
             f"take: Taken::Choose({choose}), top: 0, top_optional: false, rest: {rest} }}"
         )
     return f"dig_choose(you(), {look}, {choose}, {rest})"

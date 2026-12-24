@@ -93,9 +93,7 @@ Fold = Callable[[list[Node], Build], str | None]
 ModificationFold = Callable[[list[str], str], list[str]]
 # The first links of a chain as one effect, and the chain left after them: the body, its
 # duration, the raw chain after it, and whether the body is a later link.
-PrefixFold = Callable[
-    [Node, object, object, Build, bool], tuple[str, object] | None
-]
+PrefixFold = Callable[[Node, object, object, Build, bool], tuple[str, object] | None]
 # A raw duration tag.
 DurationReader = Callable[[object, Build], str]
 # A trigger node; one trigger can become several abilities in one paragraph.

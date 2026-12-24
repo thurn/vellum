@@ -1,0 +1,636 @@
+{
+ "Sage Aven": {
+  "kind": "Spell",
+  "effect": {
+   "type": "Dig",
+   "player": {
+    "type": "Controller"
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 4
+   },
+   "destination": "Library",
+   "keep_count": null,
+   "up_to": false,
+   "filter": {
+    "type": "Any"
+   },
+   "rest_destination": "Library",
+   "reveal": false,
+   "enter_tapped": false,
+   "enters_attacking": false
+  },
+  "cost": null,
+  "sub_ability": null,
+  "duration": null,
+  "description": "When ~ enters, look at the top four cards of your library, then put them back in any order.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Eclipsed Flamekin": {
+  "kind": "Spell",
+  "effect": {
+   "type": "Dig",
+   "player": {
+    "type": "Controller"
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 4
+   },
+   "destination": "Hand",
+   "keep_count": 1,
+   "up_to": true,
+   "filter": {
+    "type": "Or",
+    "filters": [
+     {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Elemental"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     },
+     {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Island"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     },
+     {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Mountain"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     }
+    ]
+   },
+   "rest_destination": "Library",
+   "rest_order": "random",
+   "reveal": true,
+   "enter_tapped": false,
+   "enters_attacking": false
+  },
+  "cost": null,
+  "sub_ability": null,
+  "duration": null,
+  "description": "When ~ enters, look at the top four cards of your library. You may reveal an Elemental, Island, or Mountain card from among them and put it into your hand. Put the rest on the bottom of your library in a random order.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Risen Reef": {
+  "kind": "Spell",
+  "effect": {
+   "type": "Dig",
+   "player": {
+    "type": "Controller"
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "destination": null,
+   "keep_count": 0,
+   "up_to": false,
+   "filter": {
+    "type": "Any"
+   },
+   "rest_destination": null,
+   "reveal": false,
+   "enter_tapped": false,
+   "enters_attacking": false
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "ChangeZone",
+    "origin": null,
+    "destination": "Battlefield",
+    "target": {
+     "type": "ParentTarget"
+    },
+    "owner_library": false,
+    "enter_transformed": false,
+    "enter_tapped": true,
+    "enters_attacking": false
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": null,
+     "destination": "Hand",
+     "target": {
+      "type": "ParentTarget"
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": {
+     "type": "Not",
+     "condition": {
+      "type": "EffectOutcome",
+      "signal": "OptionalEffectPerformed"
+     }
+    },
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "sub_link": "SequentialSibling"
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": {
+    "type": "RevealedHasCardType",
+    "card_types": [
+     "Land"
+    ]
+   },
+   "optional_targeting": false,
+   "optional": true,
+   "forward_result": true,
+   "sub_link": "SequentialSibling"
+  },
+  "duration": null,
+  "description": "Whenever ~ or another Elemental you control enters, look at the top card of your library. If it's a land card, you may put it onto the battlefield tapped. If you don't put the card onto the battlefield, put it into your hand.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Midnight Tilling": {
+  "kind": "Spell",
+  "effect": {
+   "type": "Mill",
+   "count": {
+    "type": "Fixed",
+    "value": 4
+   },
+   "target": {
+    "type": "Controller"
+   },
+   "destination": "Graveyard"
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "ChangeZone",
+    "origin": null,
+    "destination": "Hand",
+    "target": {
+     "type": "TrackedSetFiltered",
+     "id": 0,
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Permanent"
+      ],
+      "controller": null,
+      "properties": []
+     }
+    },
+    "owner_library": false,
+    "enter_transformed": false,
+    "enter_tapped": false,
+    "enters_attacking": false,
+    "up_to": true
+   },
+   "cost": null,
+   "sub_ability": null,
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": null,
+   "optional_targeting": false,
+   "optional": false,
+   "forward_result": false
+  },
+  "duration": null,
+  "description": "Mill four cards, then you may return a permanent card from among them to your hand.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Omen": {
+  "kind": "Spell",
+  "effect": {
+   "type": "Dig",
+   "player": {
+    "type": "Controller"
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "destination": "Library",
+   "keep_count": null,
+   "up_to": false,
+   "filter": {
+    "type": "Any"
+   },
+   "rest_destination": "Library",
+   "reveal": false,
+   "enter_tapped": false,
+   "enters_attacking": false
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "Shuffle",
+    "target": {
+     "type": "Controller"
+    }
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "Draw",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Controller"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "sub_link": "SequentialSibling"
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": null,
+   "optional_targeting": false,
+   "optional": true,
+   "printed_clause": {
+    "face_name": "Omen",
+    "producer": {
+     "Spell": 0
+    },
+    "depth": 1,
+    "fragment": "You may shuffle."
+   },
+   "forward_result": false,
+   "sub_link": "SequentialSibling"
+  },
+  "duration": null,
+  "description": "Look at the top three cards of your library, then put them back in any order. You may shuffle.\nDraw a card.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Dryad Greenseeker": {
+  "kind": "Activated",
+  "effect": {
+   "type": "Dig",
+   "player": {
+    "type": "Controller"
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "destination": null,
+   "keep_count": 0,
+   "up_to": false,
+   "filter": {
+    "type": "Any"
+   },
+   "rest_destination": null,
+   "reveal": false,
+   "enter_tapped": false,
+   "enters_attacking": false
+  },
+  "cost": {
+   "type": "Tap"
+  },
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "RevealTop",
+    "player": {
+     "type": "Controller"
+    },
+    "count": 1
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": null,
+     "destination": "Hand",
+     "target": {
+      "type": "ParentTarget"
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": {
+    "type": "RevealedHasCardType",
+    "card_types": [
+     "Land"
+    ]
+   },
+   "optional_targeting": false,
+   "optional": true,
+   "forward_result": false,
+   "sub_link": "SequentialSibling"
+  },
+  "duration": null,
+  "description": "{T}: Look at the top card of your library. If it's a land card, you may reveal it and put it into your hand.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Draugr Thought-Thief": {
+  "kind": "Spell",
+  "effect": {
+   "type": "Dig",
+   "player": {
+    "type": "Player"
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "destination": null,
+   "keep_count": 0,
+   "up_to": false,
+   "filter": {
+    "type": "Any"
+   },
+   "rest_destination": null,
+   "reveal": false,
+   "enter_tapped": false,
+   "enters_attacking": false
+  },
+  "declares_chosen_group": 2147483648,
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "ChangeZone",
+    "origin": null,
+    "destination": "Graveyard",
+    "target": {
+     "type": "ParentTarget"
+    },
+    "owner_library": false,
+    "enter_transformed": false,
+    "enter_tapped": false,
+    "enters_attacking": false
+   },
+   "cost": null,
+   "sub_ability": null,
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": null,
+   "optional_targeting": false,
+   "optional": true,
+   "forward_result": false,
+   "sub_link": "SequentialSibling"
+  },
+  "duration": null,
+  "description": "When ~ enters, look at the top card of target player's library. You may put that card into their graveyard.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Wandering Graybeard": {
+  "kind": "Spell",
+  "effect": {
+   "type": "Dig",
+   "player": {
+    "type": "Controller"
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "destination": null,
+   "keep_count": 0,
+   "up_to": false,
+   "filter": {
+    "type": "Any"
+   },
+   "rest_destination": null,
+   "reveal": false,
+   "enter_tapped": false,
+   "enters_attacking": false
+  },
+  "cost": null,
+  "sub_ability": {
+   "kind": "Spell",
+   "effect": {
+    "type": "RevealTop",
+    "player": {
+     "type": "Controller"
+    },
+    "count": 1
+   },
+   "cost": null,
+   "sub_ability": {
+    "kind": "Spell",
+    "effect": {
+     "type": "GainLife",
+     "amount": {
+      "type": "Fixed",
+      "value": 4
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": null,
+    "target_prompt": null,
+    "condition": {
+     "type": "EffectOutcome",
+     "signal": "OptionalEffectPerformed"
+    },
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "sub_link": "SequentialSibling"
+   },
+   "duration": null,
+   "description": null,
+   "target_prompt": null,
+   "condition": {
+    "type": "ObjectsShareQuality",
+    "subject": {
+     "type": "LastRevealed"
+    },
+    "reference": {
+     "type": "SelfRef"
+    },
+    "quality": "CreatureType"
+   },
+   "optional_targeting": false,
+   "optional": true,
+   "forward_result": false,
+   "sub_link": "SequentialSibling"
+  },
+  "duration": null,
+  "description": "At the beginning of your upkeep, you may look at the top card of your library. If it shares a creature type with ~, you may reveal it. If you do, you gain 4 life.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": true,
+  "forward_result": false
+ },
+ "Elemental Augury": {
+  "kind": "Activated",
+  "effect": {
+   "type": "Dig",
+   "player": {
+    "type": "Player"
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "destination": "Library",
+   "keep_count": null,
+   "up_to": false,
+   "filter": {
+    "type": "Any"
+   },
+   "rest_destination": "Library",
+   "reveal": false,
+   "enter_tapped": false,
+   "enters_attacking": false
+  },
+  "declares_chosen_group": 2147483648,
+  "cost": {
+   "type": "Mana",
+   "cost": {
+    "type": "Cost",
+    "shards": [],
+    "generic": 3
+   }
+  },
+  "sub_ability": null,
+  "duration": null,
+  "description": "{3}: Look at the top three cards of target player's library, then put them back in any order.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ },
+ "Muxus, Goblin Grandee": {
+  "kind": "Spell",
+  "effect": {
+   "type": "Dig",
+   "player": {
+    "type": "Controller"
+   },
+   "count": {
+    "type": "Fixed",
+    "value": 6
+   },
+   "destination": "Battlefield",
+   "keep_count": 4294967295,
+   "up_to": false,
+   "filter": {
+    "type": "Typed",
+    "type_filters": [
+     "Creature",
+     {
+      "Subtype": "Goblin"
+     }
+    ],
+    "controller": null,
+    "properties": [
+     {
+      "type": "Cmc",
+      "comparator": "LE",
+      "value": {
+       "type": "Fixed",
+       "value": 5
+      }
+     }
+    ]
+   },
+   "rest_destination": "Library",
+   "rest_order": "random",
+   "reveal": true,
+   "enter_tapped": false,
+   "enters_attacking": false
+  },
+  "cost": null,
+  "sub_ability": null,
+  "duration": null,
+  "description": "When ~ enters, reveal the top six cards of your library. Put all Goblin creature cards with mana value 5 or less from among them onto the battlefield and the rest on the bottom of your library in a random order.",
+  "target_prompt": null,
+  "condition": null,
+  "optional_targeting": false,
+  "optional": false,
+  "forward_result": false
+ }
+}
