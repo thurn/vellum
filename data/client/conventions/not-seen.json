@@ -1,5 +1,13 @@
 {
   "entries": {
+    "Taking back a pawprint pick": {
+      "recording": "pawprints-picked",
+      "at": "end",
+      "do": [
+        "press button \"{P} — Create a 1/1 white Rabbit creature token.\""
+      ],
+      "shows": "The pile holds one copy of the picked mode, which a press takes back."
+    },
     "Choosing a counter to remove": {
       "recording": "heartless-act/removes-a-stun-counter-and-a-11-counter-ask-4",
       "at": "end",

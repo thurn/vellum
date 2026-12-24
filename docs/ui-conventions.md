@@ -1231,6 +1231,27 @@ restore the old behavior.
   last, even when the opponent mills (6aai5sMxV1o 4:28.07, EyXrltZ1IBE 3:03.13,
   tovCPHl-gOM 14:55.15, tovCPHl-gOM 26:20.0, bJQDi6NIrZA 19:02.10, G-0349Izc0U
   10:23.60).
+- **Modes that cost pawprints.** A spell that says "Choose up to five {P} worth
+  of modes" opens the modal chooser as "Choose Modes" over "You may choose the
+  same option more than once." Each mode's pawprints stand above its card. A
+  press on a mode adds a copy of it to a pile at the lower left, in printed
+  order, and a mode that costs more pawprints than are left, or has no legal
+  target, is dimmed. A button shows five pawprints and no word, as many of them
+  bright as are spent. It is an ordinary button until one is spent, then the
+  highlighted one, and a press on it at any time goes on with the modes picked.
+  Cancel takes the cast back. The spell on the stack shows the line of each
+  chosen mode, once for each time it was chosen, to both players. The opponent
+  never sees the chooser. Season of the Burrow shows three cards under one, two
+  and three pawprints, with a button of five dark pawprints beside Cancel. After
+  the mode of three is picked, the button turns orange with three bright
+  pawprints, a gold-edged copy lies at the lower left and the mode of three is
+  dimmed. Two picks of the mode of one follow, lie to the left of that copy and
+  dim every mode, and the button's press opens the target prompt. Season of Loss
+  is cast with one mode five times, and its card on the stack repeats that line
+  five times. The opponent's Season of the Bold appears on the stack with the
+  modes chosen for it and no chooser (sPb-ekv9d1c 1:12:42.0, sPb-ekv9d1c
+  1:12:43.0, sPb-ekv9d1c 1:12:44.0, yL8aHeztXdY 47:21.5, yL8aHeztXdY 47:23.5,
+  sPb-ekv9d1c 32:59.0).
 - **Naming a card for a spell cost increase.** As the permanent enters, the
   player naming a card uses the same searchable card-name catalog as Pithing
   Needle. On the battlefield the permanent uses the usual chosen-value display.
@@ -2760,6 +2781,12 @@ recordings do not show them.
   exile face up with its time counters on the card's counter badge, as any
   counters on an exiled card are shown. Suspend is seen only when a cascade
   casts it, so no recording shows the counters ticking down.
+- **Taking back a pawprint pick.** In the chooser of modes that cost pawprints,
+  a press on a copy in the pile takes that pick back, and a number key adds the
+  mode in that place. The recordings show picks being added and never one taken
+  back. On an upright phone and in a narrower desktop window the pile lies
+  between the modes and the buttons, and on a phone held sideways under the
+  buttons. Each copy always shows an edge wide enough to press.
 - **Taking back one mode.** The recordings only show cancelling the whole cast.
   Cancel discards the picks and returns the spell to hand.
 - **Targets that share a creature type.** Each target picked takes the outline

@@ -1,5 +1,10 @@
 {
   "entries": {
+    "Modes that cost pawprints": {
+      "recording": "pawprints-picked",
+      "at": "end",
+      "shows": "text \"{P}{P}{P}\""
+    },
     "Choosing a range of modes": {
       "recording": "farewell/can-exile-creatures-only-0",
       "at": "prompt:1",
