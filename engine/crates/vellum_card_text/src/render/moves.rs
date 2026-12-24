@@ -464,12 +464,6 @@ impl Ctx {
         vec![self.acts(("put", "puts"), objects, &format!(" into {to}"))]
     }
 
-    /// "Search your library for a basic land card, reveal it, put it into your hand, then
-    /// shuffle" ([CR 701.23](https://yawgatog.com/resources/magic-rules/#R70123)).
-    #[allow(
-        clippy::too_many_lines,
-        reason = "one arm for each place a found card goes"
-    )]
     /// "An instant card or a card with flash": one card of a type or of a keyword is two
     /// phrases, each with its article.
     fn card_or_card_with(&mut self, filter: Filter, count: Amount) -> Option<String> {
@@ -488,6 +482,12 @@ impl Ctx {
         Some(list(&each, "or"))
     }
 
+    /// "Search your library for a basic land card, reveal it, put it into your hand, then
+    /// shuffle" ([CR 701.23](https://yawgatog.com/resources/magic-rules/#R70123)).
+    #[allow(
+        clippy::too_many_lines,
+        reason = "one arm for each place a found card goes"
+    )]
     pub(super) fn search(
         &mut self,
         player: Players,
