@@ -49,6 +49,14 @@ impl Scope<'_> {
             Players::ThatPlayer if self.for_a_player => Ok(()),
             Players::ThatPlayer => match self.ability.trigger() {
                 Some(trigger) if trigger.event.names_a_player() => Ok(()),
+                // "Attacks an opponent" records that opponent as the player attacked (see CR
+                // 508.3a).
+                Some(trigger)
+                    if matches!(trigger.event, crate::TriggerEvent::Attacks)
+                        && matches!(trigger.whose, Players::EachOpponent) =>
+                {
+                    Ok(())
+                }
                 // A reflexive ability keeps the player of the ability that made it: "that
                 // player controls" after "when you do", and "that source's controller" in
                 // "when damage is prevented this way".

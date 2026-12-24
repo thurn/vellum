@@ -19,6 +19,7 @@ use crate::trigger::{Dealing, DealtTo, TriggerEvent};
 
 mod choose;
 mod may;
+mod payments;
 mod repeat;
 mod unless;
 mod values;
@@ -545,27 +546,9 @@ impl Ctx {
                     _ => c.quantity(count, &format!("{} counters", kind.name())),
                 }),
             ],
-            Effect::MayPayAnyCounters { player, kind } => {
-                self.may = true;
-                let (paid, counted) = if kind == CounterKind::Energy {
-                    (
-                        "any amount of {E}".to_owned(),
-                        "the amount of {E}".to_owned(),
-                    )
-                } else {
-                    let name = kind.name();
-                    (
-                        format!("any number of {name} counters"),
-                        format!("the number of {name} counters"),
-                    )
-                };
-                self.paid_this_way = Some(format!("{counted} paid this way"));
-                vec![self.clause(player, ("pay", "pays"), |_| paid)]
-            }
-            Effect::MayPay { player, cost } => {
-                self.paid_x |= cost.mana.x > 0;
-                self.may_pay(player, cost)
-            }
+            Effect::MayPayAnyCounters { player, kind } => self.pay_any_counters(player, kind),
+            Effect::MayPayAnyLife { player } => self.pay_any_life(player),
+            Effect::MayPay { player, cost } => self.offered_payment(player, cost),
             Effect::RemoveCounters {
                 objects,
                 kind: Some(kind),

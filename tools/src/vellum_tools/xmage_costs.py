@@ -174,7 +174,9 @@ def puts_hand_card_by_choice(cards: Cards, source: str | None) -> bool:
     # XMage has one class for a card, named by its front face.
     whole = [c for c in cards.shapes if source in {f["name"] for f in cards.faces[c]}]
     card = whole[0] if whole else source
-    return xmage_classes.uses(card, "PutCardFromHandOntoBattlefieldEffect")
+    return xmage_classes.uses(
+        card, "PutCardFromHandOntoBattlefieldEffect"
+    ) or xmage_classes.uses(card, "target.choose(outcome, controller.getId()")
 
 
 def puts_hand_card_without_asking(exporter: Exporter, source: str | None) -> bool:

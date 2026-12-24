@@ -42,7 +42,7 @@ mod unless_amounts;
 pub(crate) use either::{each_may_pay, give_up, lose_life_unless_each};
 pub use optional::forage_objects;
 pub(crate) use optional::{may_collect_evidence_x, may_exile_and_collect_evidence};
-pub(crate) use optional::{may_pay_any_counters, may_pay_instruction};
+pub(crate) use optional::{may_pay_any_counters, may_pay_any_life, may_pay_instruction};
 use together::unless_sacrifices;
 pub(crate) use together::{Given, choose_consequence};
 use unless_amounts::{unless_counters, unless_generic, unless_life_for};

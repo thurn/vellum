@@ -65,6 +65,12 @@ pub(super) fn attack_trigger<L: Layout>(
             if trigger.whose == Players::MostLife && !attacks_most_life(s, slot) {
                 return Ok(None);
             }
+            // See CR 508.3a: "'Whenever [a creature] attacks [a player, planeswalker, or battle],
+            // . . .' triggers if that creature is declared as an attacker attacking that player
+            // or permanent." "Attacks an opponent" is a player alone, not a planeswalker.
+            if trigger.whose == Players::EachOpponent && !attacks_an_opponent(s, slot, you) {
+                return Ok(None);
+            }
             // The player the creature attacks, or the controller of the planeswalker it attacks,
             // is recorded now for `vellum_card::Players::DefendingPlayer`: see CR 508.5, by which
             // that player stays "the player that creature was attacking before it was removed
@@ -317,6 +323,14 @@ fn attacks_most_life<L: Layout>(s: &State<L>, attacker: L::Slot) -> bool {
     s.players()
         .in_seat_order()
         .all(|p| s.player(p).life().to_i64() <= target_life)
+}
+
+/// Whether the creature in `attacker` attacks a player who is an opponent of `you`.
+fn attacks_an_opponent<L: Layout>(s: &State<L>, attacker: L::Slot, you: Seat) -> bool {
+    matches!(
+        s.object(attacker).attack_target(),
+        Some(AttackTarget::Player(target)) if is_an_opponent(target, you)
+    )
 }
 
 /// How many distinct opponents `you` attacked with a creature in `attackers` (CR 702.121a).

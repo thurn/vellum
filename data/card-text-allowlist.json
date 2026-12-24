@@ -1591,5 +1591,15 @@
       "toughness",
       "type"
     ]
+  },
+  "Nesting Grounds": {
+    "reason": "wording",
+    "note": "\"A second target permanent\" is a target permanent other than the first one, which the renderer says as \"another target permanent\".",
+    "missing": [
+      "second"
+    ],
+    "extra": [
+      "another"
+    ]
   }
 }

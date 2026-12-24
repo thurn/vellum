@@ -179,6 +179,12 @@ prompt-pay-any-counters =
     .unnamed = Choose amount to pay.
     .confirm = Pay { $count }
 
+# Composed: the recordings show no payment of any amount of life, so it is worded and drawn as
+# the payment of any amount of {E} above.
+prompt-pay-any-life =
+    .title = Choose amount of life to pay.
+    .confirm = Pay { $count }
+
 # Composed: the recordings show no choice of how many counters to put, as Esper Terra's "Put up
 # to three lore counters on it" asks. Its words are the card's own, and its button says the
 # number, as Arena's "Submit 0" does (IHPV6yRaFlk 35:30.0). `$counter` is the counter's name

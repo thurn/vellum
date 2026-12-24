@@ -76,6 +76,8 @@ from .xmage_take import (
     look_take,
     keep_by_power,
     take,
+    hidden_picks_as_one_choice,
+    looks_else,
     taking_card,
 )
 from .xmage_trace import (
@@ -155,7 +157,11 @@ def queue_answer(
         # XMage's RemoveCounterCost and RemoveCounterTargetEffect ask the kind of counter
         # once, with how many of it, where Vellum asks a kind for each counter.
         raise Unsupported("a choice of the kind of counter to remove")
-    if action.get("purpose", p.purpose) in ("pay-any-counters", "put-counters"):
+    if action.get("purpose", p.purpose) in (
+        "pay-any-counters",
+        "pay-any-life",
+        "put-counters",
+    ):
         # XMage asks how many counters to pay or put with `getAmount`, which its test player answers
         # from an "X=" choice, and asks nothing when the player has none.
         n = cast(int, pick["n"])
@@ -422,6 +428,14 @@ def queue_answer(
         return
     may_choose = optional_pick(exporter, resolving)
     if (
+        kind == "ChooseObject"
+        and card is not None
+        and p.purpose == "arrange"
+        and looks_else(exporter.cards, resolving)
+    ):
+        # The pick made when the first took nothing, which XMage asks as a target.
+        exporter.emit(f"addTarget({who}, {java_string(p.object_name(card))});")
+    elif (
         kind == "ChooseObject"
         and card is not None
         and p.purpose == "arrange"
@@ -708,21 +722,6 @@ def cast_card_choice(exporter: Exporter, who: str, p: Position, card: str) -> st
     and the pick of the card is Vellum's answer. With one, XMage asks nothing, so the pick is
     optional."""
     return f"setOptionalChoice({who}, {exporter.at(p)}, {java_string(card)});"
-
-
-def hidden_picks_as_one_choice(exporter: Exporter, card: str | None) -> bool:
-    """Whether resolving `card` has a player pick cards of their hand one after another
-    ("put up to two creature cards from your hand onto the battlefield" is one hidden pick
-    of up to two cards, or a pick, its put, and the same again), which XMage asks as one
-    choice of up to that many cards with no yes or no first."""
-    picks = [
-        i
-        for i in (exporter.cards.instructions(card) if card else [])
-        if i["kind"] == "Choose" and i.get("hidden")
-    ]
-    return len(picks) > 1 or any(
-        isinstance(i.get("count"), int) and i["count"] > 1 for i in picks
-    )
 
 
 def unasked(exporter: Exporter, p: Position) -> None:

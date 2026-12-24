@@ -120,6 +120,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }
+        | Effect::MayPayAnyLife { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. }
         | Effect::RemoveCounters { .. }
@@ -368,6 +369,10 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             ),
             _,
         ) if *top == 0 => Ok(()),
+        // "If you don't" follows a choice that may take nothing, and both look at all the cards.
+        (Taken::ChooseElse(first, otherwise), _) if *top > 0 || !first.up_to || otherwise.up_to => {
+            Err(Malformed::Dig)
+        }
         (Taken::ChooseThen(..), _) => Err(Malformed::NotYet(
             "a look with two picks whose first names a kind of card, or that puts cards on top",
         )),

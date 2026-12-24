@@ -2846,5 +2846,35 @@
     "card": "Tyvar, the Pummeler",
     "scenario": "generated 17: activate ability 0 and on to the next upkeep on the battlefield with a 2/1 of mana value 1",
     "gap": "The script names the ability by the short name Tyvar, and Forge words it with the full name Tyvar, the Pummeler, so the script finds no ability to activate."
+  },
+  {
+    "oracle": "forge",
+    "card": "Necrodominance",
+    "scenario": "Necrodominance draws as many cards as the life paid",
+    "gap": "Forge's script pays this as a PayLife<X> cost whose X its AI cost decision picks without asking the harness, so the script cannot give the amount Vellum chose. XMage plays it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Necrodominance",
+    "scenario": "Necrodominance draws nothing when no life is paid",
+    "gap": "Forge's script pays this as a PayLife<X> cost whose X its AI cost decision picks without asking the harness, so the script cannot give the amount Vellum chose. XMage plays it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Necrodominance",
+    "scenario": "generated 89: wait for a step twice on the battlefield",
+    "gap": "Forge's script pays this as a PayLife<X> cost whose X its AI cost decision picks without asking the harness, so the script cannot give the amount Vellum chose. XMage plays it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Planar Genesis",
+    "scenario": "Planar Genesis puts a land onto the battlefield tapped and no card in hand",
+    "gap": "Forge's script takes one mandatory card from among the four and then offers a land for the battlefield, where Vellum asks an optional land pick and, only if none is taken, a card for the hand. The harness cannot turn one into the other. XMage plays it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Planar Genesis",
+    "scenario": "generated 22: take the last of 4 cards looked at from hand",
+    "gap": "Forge's script takes one mandatory card from among the four and then offers a land for the battlefield, where Vellum asks an optional land pick and, only if none is taken, a card for the hand. The harness cannot turn one into the other. XMage plays it."
   }
 ]

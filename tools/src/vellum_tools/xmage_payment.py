@@ -5,6 +5,7 @@ from __future__ import annotations
 import re
 from typing import TYPE_CHECKING, cast
 
+from .payment_mana import made_by
 from .card_facts import (
     FACE_DOWN,
     FACE_DOWN_WARD,
@@ -12,7 +13,6 @@ from .card_facts import (
     Cards,
     Json,
     Unsupported,
-    made_by,
 )
 from . import xmage_guards
 from .casting_facts import REPEATED_KEYWORDS

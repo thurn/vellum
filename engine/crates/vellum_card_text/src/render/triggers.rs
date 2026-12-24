@@ -588,6 +588,9 @@ impl Ctx {
             {
                 "attacks you or a planeswalker you control".to_owned()
             }
+            TriggerEvent::Attacks if trigger.whose == Players::EachOpponent => {
+                "attacks an opponent".to_owned()
+            }
             TriggerEvent::Attacks if trigger.whose != Players::EachPlayer => {
                 format!("attacks {}", self.player(trigger.whose))
             }

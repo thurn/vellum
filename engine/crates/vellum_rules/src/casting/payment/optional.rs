@@ -1,8 +1,8 @@
 //! Costs an effect offers as it resolves, which a player may pay or decline (see CR 118.12):
 //! "[A player] may [do something]. If [that player] [does, doesn't, or can't], [effect]."
 //!
-//! Each cost an [`vellum_card::Effect::MayPay`] or an [`vellum_card::Effect::MayPayAnyCounters`]
-//! offers, by its shape.
+//! Each cost an [`vellum_card::Effect::MayPay`], an [`vellum_card::Effect::MayPayAnyCounters`]
+//! or an [`vellum_card::Effect::MayPayAnyLife`] offers, by its shape.
 //!
 //! CR 118.12 belongs to the parent module.
 //!
@@ -14,13 +14,16 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 use super::{UNLESS_LIFE, has_left, may_pay, may_pay_life, may_pay_mana_and_life};
 use crate::bitboard::Bitboard;
 use crate::card::{Players, Prompt, Purpose, Stop};
+use crate::continuous::rule_change::life_can_change;
 use crate::decision::Opt;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
+use crate::game::life;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
 use crate::mana;
+use crate::replacement::event::Event;
 
 mod evidence;
 pub(super) use evidence::may_collect_evidence;
@@ -419,6 +422,54 @@ pub(super) fn may_pay_counters<L: Layout>(
         did: true,
         ..Outcome::of(Bitboard::EMPTY, u32::from(count))?
     })
+}
+
+/// A player may pay any amount of life, from none to their life total (see [CR 119.4]): "the
+/// player may do so only if their life total is greater than or equal to the amount of the
+/// payment". A player whose life total can't change may pay only 0 (see CR 119.8), and is not
+/// asked, as one with no life to pay is not. The outcome's count is the life paid, which the
+/// next instruction reads as [`vellum_card::Amount::ThatMany`], and it records a payment of
+/// more than 0 as done.
+///
+/// [CR 119.4]: https://yawgatog.com/resources/magic-rules/#R1194
+#[cold]
+#[inline(never)]
+pub(crate) fn may_pay_any_life<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    who: Players,
+) -> Result<Outcome<L>, Stop> {
+    let Some(player) = run.one(who) else {
+        return Ok(Outcome::NOTHING);
+    };
+    let (game, resolution) = run.resolving();
+    let life = game.state.player(player).life().to_i64();
+    if has_left(game.state, player) || life <= 0 || !life_can_change(game.state, game.table, player)
+    {
+        return Ok(Outcome::NOTHING);
+    }
+    let max = life.unsigned_abs();
+    let paid = if let Ok(most) = u8::try_from(max)
+        && most <= 128
+    {
+        let prompt = Prompt::pay_any_life(u16::from(most));
+        let numbers = (0..=most).map(L::Count::from);
+        choices::number(game, resolution, player, numbers, prompt)?
+    } else {
+        let most = L::Count::try_from_u64(max).ok_or(Full::here())?;
+        resolution.answer_range(game, player, Prompt::pay_any_life(0), most)?
+    };
+    if paid > L::Count::ZERO {
+        let amount = i64::try_from(paid.to_u64())
+            .ok()
+            .and_then(L::Life::try_from_i64)
+            .ok_or(Full::here())?;
+        life::lose(game, player, amount)?;
+        game.sink.note(Event::ResolutionPayment {
+            player,
+            item: resolution.entry.clone(),
+        });
+    }
+    Ok(Outcome::of_count(Bitboard::EMPTY, paid))
 }
 
 /// A player may pay any number of their own counters of `kind`, from none to all they have

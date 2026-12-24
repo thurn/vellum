@@ -6,7 +6,9 @@ use super::filters::Kind;
 use super::references::mentions_owner;
 use super::words::{number, ordinal, plural, with_article, zone_name};
 use super::{Ctx, EachObject};
-use crate::effect::{Amount, Effect, ExileMatch, LibraryPosition, Objects, Players, PutOnto};
+use crate::effect::{
+    Amount, Attacking, Effect, ExileMatch, LibraryPosition, Objects, Players, PutOnto,
+};
 use crate::filter::Filter;
 use crate::ids::Zone;
 
@@ -482,11 +484,17 @@ impl Ctx {
         self.may = !several;
         // "If that card is an enchantment card, it enters tapped and attacking."
         let conditional = match (attacking, attacking_if) {
-            (None, None) => None,
+            (None | Some(Attacking::ThatPlayer), None) => None,
             (Some(_), Some(&filter)) if tapped => Some(filter),
             _ => return None,
         };
-        let tapped = if tapped && conditional.is_none() {
+        let tapped = if attacking == Some(Attacking::ThatPlayer) && attacking_if.is_none() {
+            // "Onto the battlefield tapped and attacking that opponent" (Kaalia of the Vast).
+            if !tapped {
+                return None;
+            }
+            " tapped and attacking that opponent"
+        } else if tapped && conditional.is_none() {
             " tapped"
         } else {
             ""

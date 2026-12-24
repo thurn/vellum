@@ -82,6 +82,7 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                     instruction,
                     Effect::AddPlayerCounters { .. }
                         | Effect::Proliferate
+                        | Effect::MayPayAnyLife { .. }
                         | Effect::MayPayAnyCounters { .. }
                 ) || matches!(instruction, Effect::MayPay { cost, .. } | Effect::Unless { cost, .. }
                     if cost.parts().iter().any(super::facts::is_counter_payment))

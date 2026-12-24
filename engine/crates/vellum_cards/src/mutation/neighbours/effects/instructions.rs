@@ -541,7 +541,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             for (name, to) in objects_in(to, &|to| Effect::MoveCounter { kind, from, to }) {
                 add(Kind::EffectObjects, format!("to {name}"), Effect::MoveCounter { kind, from, to });
             }
-            for (name, kind) in counters(kind) {
+            for (name, kind) in kind.into_iter().flat_map(counters) {
+                let kind = Some(kind);
                 add(Kind::PlacedCounter, name, Effect::MoveCounter { kind, from, to });
             }
         }
@@ -763,6 +764,8 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             add(Kind::Keyword, "no effect".to_owned(), Effect::NOTHING);
         }
         Effect::ChooseValue { .. }
+        // Who pays life is the one field, and it is the ability's controller.
+        | Effect::MayPayAnyLife { .. }
         | Effect::MarkAbilityUsed
         | Effect::ChangeMana { .. }
         | Effect::GetEmblem { .. }

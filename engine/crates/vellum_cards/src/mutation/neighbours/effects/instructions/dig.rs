@@ -72,6 +72,7 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
                 );
             }
         }
+        Taken::ChooseElse(first, otherwise) => first_of_two(first, otherwise, &with_take, add),
         Taken::MayTakeRevealed(filter) => {
             let build = |filter| with_take(Taken::MayTakeRevealed(filter));
             for (name, changed) in filters_matching(filter, Scope::Card, &|f| accepted(build(f))) {
@@ -150,6 +151,22 @@ fn revealed(
         "looked at, not revealed".to_owned(),
         looked,
     );
+}
+
+/// Changes which cards the optional pick of a [`Taken::ChooseElse`] takes.
+fn first_of_two(
+    first: &'static Choose,
+    otherwise: &'static Choose,
+    with_take: &impl Fn(Taken) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let build = |filter| {
+        let first = leak(Choose { filter, ..*first });
+        with_take(Taken::ChooseElse(first, otherwise))
+    };
+    for (name, changed) in filters_matching(first.filter, Scope::Card, &|f| accepted(build(f))) {
+        add(Kind::SearchFilter, name, build(changed));
+    }
 }
 
 /// Changes who chooses between the two piles ([`Taken::FaceDownPile`]).

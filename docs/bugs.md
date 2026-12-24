@@ -106,6 +106,13 @@ was not found and fixed in the same session. Newest first.
   Clever Impersonator. The two stale reads have none yet: they show only in fuzz
   seeds, and two hand-written positions passed without the fix. The layer
   results' debug assertion stops their class in fuzzed games.
+- A card with "whenever this attacks an opponent" could not be put in a game:
+  building the card table refused its trigger. The listener classifier in
+  `vellum_kernel/src/listener.rs` admits a player relation on an attack trigger
+  only by name, and the new use of "each opponent" was not named. The card's
+  generated runs in `just set check` stopped it before it landed. Guard: those
+  runs and `ATTACKS_AN_OPPONENT_SCENARIOS` in
+  `vellum_cards/src/library/instructions.rs`.
 
 - A look at the top cards of a library for a card "of the chosen type" never
   found one: Icon of Ancestry with Bear chosen offered nothing with Grizzly

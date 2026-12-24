@@ -150,6 +150,7 @@ impl Effect {
             | Effect::ManifestDread(_)
             | Effect::May { .. }
             | Effect::MayCast { .. }
+            | Effect::MayPayAnyLife { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::MayPay { .. }
             | Effect::Meld(_)

@@ -24,6 +24,7 @@ mod craft;
 mod cycling;
 mod permanent_costs;
 mod reconfigure;
+mod reinforce;
 pub(crate) use permanent_costs::ECHO_TRIGGER;
 mod soulbond;
 mod special_actions;

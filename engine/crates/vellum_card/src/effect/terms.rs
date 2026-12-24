@@ -529,6 +529,11 @@ pub enum Taken {
     ChooseRevealed(&'static Choose),
     /// [`Taken::Choose`] of the first, "then" of the second from among the cards left.
     ChooseThen(&'static Choose, &'static Choose),
+    /// [`Taken::Choose`] of the first; "if you don't", of the second, from among the same
+    /// cards ([CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The
+    /// controller of the spell or ability follows its instructions in the order written."
+    /// Planar Genesis.
+    ChooseElse(&'static Choose, &'static Choose),
     /// Put `base` cards into hand, or `instead` if the condition holds before taking any.
     PutIf {
         base: u8,

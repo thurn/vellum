@@ -24,6 +24,7 @@ pub(in crate::prompts) fn inline_confirm(prompt: &PromptView) -> Option<&PromptB
             | Purpose::Multikicker
             | Purpose::Squad
             | Purpose::PayAnyCounters
+            | Purpose::PayAnyLife
             | Purpose::PutCounters
     ) || !matches!(prompt.body, ShapeBody::Number { .. })
     {
@@ -76,7 +77,7 @@ pub(in crate::prompts) fn stepper(prompt: &PromptView, input: &HudIn) -> Option<
         .map_or(0, |(first, last)| last.saturating_sub(*first));
     let large_steps = match prompt.purpose {
         Purpose::X | Purpose::Replicate | Purpose::Multikicker | Purpose::Squad => true,
-        Purpose::PayAnyCounters => range_max.is_some(),
+        Purpose::PayAnyCounters | Purpose::PayAnyLife => range_max.is_some(),
         _ => span >= 10,
     };
     let offset = |n: Option<u64>| {

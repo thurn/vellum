@@ -217,6 +217,10 @@ impl Number {
                     i64::try_from(value.n)
                         .map_or_else(|_| Arg::from(value.n.to_string()), Arg::from),
                 ),
+                Purpose::PayAnyLife => Msg::prompt_pay_any_life_confirm(
+                    i64::try_from(value.n)
+                        .map_or_else(|_| Arg::from(value.n.to_string()), Arg::from),
+                ),
                 Purpose::PutCounters => Msg::prompt_put_counters_confirm(count),
                 _ => self.confirm.clone(),
             },
@@ -227,6 +231,7 @@ impl Number {
                 | Purpose::Multikicker
                 | Purpose::Squad
                 | Purpose::PayAnyCounters
+                | Purpose::PayAnyLife
                 | Purpose::PutCounters => Msg::default(),
                 _ => Msg::prompt_x_value(count),
             },

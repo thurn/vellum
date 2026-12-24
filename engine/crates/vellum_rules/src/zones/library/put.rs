@@ -256,6 +256,27 @@ pub(super) fn choose_each<L: Layout>(
     Ok(taken)
 }
 
+/// [`vellum_card::Taken::ChooseElse`]: `player` chooses among the cards `looked` at as `first`
+/// says, and only if that took none, as `otherwise` says
+/// (see [CR 608.2c](https://yawgatog.com/resources/magic-rules/#R6082c)): "The controller of
+/// the spell or ability follows its instructions in the order written."
+#[cold]
+#[inline(never)]
+pub(super) fn choose_else<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    player: Seat,
+    looked: Bitboard<L::Slot>,
+    rest_place: prompt::Place,
+    (first, otherwise): (Choose, Choose),
+    may_enter: bool,
+) -> Result<Bitboard<L::Slot>, Stop> {
+    let taken = choose_from_look(run, player, looked, 0, rest_place, first, may_enter)?;
+    if !taken.is_empty() {
+        return Ok(taken);
+    }
+    choose_from_look(run, player, looked, 0, rest_place, otherwise, may_enter)
+}
+
 /// [`PutTo::BattlefieldOrHand`]: `player` may put the card onto the battlefield, if `may`
 /// accepts it. A card they don't, and one that can't enter, goes to its owner's hand (see
 /// CR 609.3): "If an effect attempts to do something impossible, it does only as much as

@@ -414,13 +414,20 @@ impl<L: Layout> Run<'_, '_, L> {
                 count,
             } => counters::add_player_instruction(self, player, kind, count)?,
             Effect::Proliferate => proliferate::instruction(self)?,
-            Effect::MayPayAnyCounters { .. } | Effect::MayPay { .. } | Effect::MayCast { .. }
+            Effect::MayPayAnyCounters { .. }
+            | Effect::MayPayAnyLife { .. }
+            | Effect::MayPay { .. }
+            | Effect::MayCast { .. }
                 if self.optional_action_taken_already() =>
             {
                 Outcome::default()
             }
             Effect::MayPayAnyCounters { player, kind } => {
                 let outcome = payment::may_pay_any_counters(self, player, kind)?;
+                self.optional_taken(outcome)?
+            }
+            Effect::MayPayAnyLife { player } => {
+                let outcome = payment::may_pay_any_life(self, player)?;
                 self.optional_taken(outcome)?
             }
             Effect::MayPay { player, cost } => {

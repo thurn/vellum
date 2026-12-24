@@ -15,6 +15,7 @@ from typing import cast
 from .additional_costs import taps_as_cost
 from . import card_store, oracle_names
 from .casting_facts import without_graveyard_way
+from .payment_mana import made_by
 from .forge_payment import (
     add_mode_mana,
     add_position_details,
@@ -58,7 +59,6 @@ from .card_facts import (
     Unsupported,
     SYMBOLS,
     DESIGNATIONS,
-    made_by,
     named_cards,
     UNLOCKED_DOORS,
 )

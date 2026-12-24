@@ -121,7 +121,24 @@ pub const fn double_each_kind_of_counter(objects: Objects) -> Effect {
 /// Cytoplast Manipulator) moves a +1/+1 counter onto an entering creature, and Nesting
 /// Grounds and Daghatar the Adamant move counters between permanents.
 pub const fn move_counter(kind: CounterKind, from: Objects, to: Objects) -> Effect {
-    Effect::MoveCounter { kind, from, to }
+    Effect::MoveCounter {
+        kind: Some(kind),
+        from,
+        to,
+    }
+}
+
+/// [`Effect::MoveCounter`] of any kind: "move a counter from [from] onto [to]". The controller
+/// of the spell or ability chooses the kind as it resolves
+/// ([CR 608.2d](https://yawgatog.com/resources/magic-rules/#R6082d)): "If an effect of a spell
+/// or ability offers any choices other than choices already made ..., the player announces these
+/// while applying the effect." Nesting Grounds.
+pub const fn move_any_counter(from: Objects, to: Objects) -> Effect {
+    Effect::MoveCounter {
+        kind: None,
+        from,
+        to,
+    }
 }
 
 /// [`Effect::PutCountersOf`]: "put [from]'s counters on [to]", every counter of every kind that
@@ -244,8 +261,22 @@ pub const fn may_pay_any_counters(player: Players, kind: CounterKind) -> Effect 
     Effect::MayPayAnyCounters { player, kind }
 }
 
-/// [`Effect::MayPay`]: "[player] may pay [cost]". Follow it with [`super::if_then`] on
-/// [`super::if_you_do`] for "if you do", or [`super::reflexive`] on it for "when you do".
+/// [`Effect::MayPayAnyLife`]: "[player] may pay any amount of life", from 0 to their life
+/// total ([CR 119.4](https://yawgatog.com/resources/magic-rules/#R1194)): "the player may do so
+/// only if their life total is greater than or equal to the amount of the payment". The next
+/// instruction reads the amount paid as [`Amount::ThatMany`], and paying more than 0 sets
+/// [`crate::Condition::Did`]. Necrodominance.
+pub const fn may_pay_any_life(player: Players) -> Effect {
+    Effect::MayPayAnyLife { player }
+}
+
+/// [`Effect::MayPay`]: "[player] may pay [cost]" as it resolves (see CR 118.12, CR 118.3 and
+/// CR 608.2g): mana, life (Arrogant Poet), mana and life, a player's counters (Guide of
+/// Souls), cards exiled from their graveyard, or permanents tapped (Rent Is Due) or
+/// sacrificed, all or none. Only a player able to pay is asked. A payment sets
+/// [`crate::Condition::Did`], so follow it with [`super::if_then`] on [`super::if_you_do`] for
+/// "if you do", or [`super::reflexive`] on it for "when you do". An {X} is chosen as it is
+/// paid (see CR 107.3f), then read as [`Amount::ThatMany`].
 pub const fn may_pay(player: Players, cost: crate::ManaCost) -> Effect {
     Effect::MayPay {
         player,
