@@ -426,6 +426,14 @@ class Listed(Protocol):
 FaceFinisher = Callable[[Json, list[Ability], Build], list[Ability]]
 FACE_FINISHERS: Ordered[FaceFinisher] = Ordered("card_type", bridge_only=True)
 
+
+def finished_face(face: Json, abilities: list[Ability], build: Build) -> list[Ability]:
+    """The abilities a face lists after every `FACE_FINISHERS` reader."""
+    for finish in FACE_FINISHERS:
+        abilities = finish(face, abilities, build)
+    return abilities
+
+
 ALL: dict[str, Listed] = {
     "TARGETS": TARGETS,
     "PROPERTIES": PROPERTIES,
