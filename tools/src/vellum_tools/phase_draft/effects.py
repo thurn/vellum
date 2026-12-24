@@ -58,7 +58,6 @@ def effect(
         raise Unsupported(
             f"ability.distribute: unsupported on {kind}", f"distribute:{kind}"
         )
-    reader = EFFECTS.reader(kind)
     # Counts the reader never sees: its target is read as one, then counted.
     several = None
     if up_to is not None and distribute is None and up_to.stated:
@@ -69,8 +68,10 @@ def effect(
     before = len(build.targets)
     build.scope = Scope(duration, up_to, keyword, all_players, several is not None)
     build.consumer = kind
+    chosen: Reader | None = None
     for choose in EFFECT_CHOICES:
-        reader = choose(kind, code, build) or reader
+        chosen = choose(kind, code, build) or chosen
+    reader = chosen or EFFECTS.reader(kind)
     target_tag = tag(code.fields.get("target")) or ""
     destination = code.fields.get("destination")
     if all_players:

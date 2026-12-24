@@ -142,6 +142,7 @@ def ability(
         node.take("condition"), otherwise, child, parent, build
     )
     link = Link(value, kind, parent, trigger, effect_type, child)
+    build.may_by_other = build.searched = False
     wrappers = read_fields(node, build, link)
     sorcery_speed = node.take("sorcery_speed", False)
     restricted = wrappers.uncovered(node.take("activation_restrictions"))
@@ -302,6 +303,8 @@ def ability(
             takes_up_to(build.targets[targets_before:])
         if parent and targets_before and len(build.targets) > targets_before:
             expression = later_target(value, expression, targets_before, build)
+        child, may_by_other = build.chain_after, build.may_by_other
+        searched = build.searched
         expression = wrappers.around(expression)
         test = conditions.test
         if conditions.late is not None:
@@ -314,9 +317,19 @@ def ability(
                     )
                 builder, test = f"{builder}.only_if(&{test})", ""
         span = 0
-        if optional:
+        if optional and may_by_other:
+            # The wrapper already says who may; a link after it must follow from it.
+            if not searched and child is not None:
+                if tag(cast(Json, child).get("condition")) not in SUB_CONDITIONS:
+                    raise Unsupported(
+                        "ability.optional: the chain after an optional effect",
+                        "ability.optional@chain",
+                    )
+        elif optional:
             says_you_may(build)
-        if optional and not build.chose_itself and child is not None:
+        # Whether the "may" left to add is the controller's own.
+        yours = optional and not build.chose_itself and not may_by_other
+        if yours and child is not None:
             if tag(cast(Json, child).get("condition")) not in SUB_CONDITIONS:
                 if test:
                     raise Unsupported(
@@ -331,7 +344,7 @@ def ability(
         if covered is not None:
             parts = joined(expression, effect_type, covered, build)
             expression = sequence(parts)
-        if optional and not build.chose_itself:
+        if yours:
             expression = f"may(you(), &{expression})"
         paid = PAID_TEST.fullmatch(test)
         if paid and otherwise is None and build.of_spell:

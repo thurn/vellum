@@ -202,6 +202,11 @@ class Build:
     at_resolution: bool = False
     random_choice: bool = False
     chain_after: object = None
+    # How often the link's instruction is done, whether another player is the one who may
+    # take it, and whether a reader has taken that player's whole search.
+    repeat_for: object = None
+    may_by_other: bool = False
+    searched: bool = False
     # The face's "Cast this spell only …" line and its Condition expression.
     cast_condition: tuple[str, str] | None = None
     # `CastingOption` expressions for the face's `.casting(&[..])`.
@@ -350,6 +355,8 @@ class Build:
         self.non_graveyard_cost = False
         self.subject = None
         self.at_resolution = self.random_choice = False
+        self.repeat_for = None
+        self.may_by_other = self.searched = False
 
     def graveyard_zone(self, builder: str, kind: object, trigger: str) -> str:
         """Attach `.in_graveyard()` to a confirmed graveyard ability, or reject conflicts."""
