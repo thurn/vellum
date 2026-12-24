@@ -60,6 +60,18 @@ def test_a_sentence_with_more_than_tap_all_is_refused() -> None:
     assert rejected("Angel's Trumpet", "triggers") == "effect:TapAll.scope"
 
 
+def test_yours_for_another_players_lands_is_refused() -> None:
+    assert rejected("Mana Web", "triggers") == "effect:TapAll.target.controller"
+
+
+def test_a_group_the_next_sentence_names_is_refused() -> None:
+    assert rejected("Sleep") == "effect:TapAll.target"
+
+
+def test_a_pump_that_drops_a_keyword_is_refused() -> None:
+    assert rejected("Tromp the Domains") == "effect:PumpAll.keyword"
+
+
 def test_return_all() -> None:
     assert one("Displacement Wave") == (
         f"return_to_hand(permanents(Filter::All(&[{NONLAND}, "

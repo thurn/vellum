@@ -1022,5 +1022,204 @@
         "batched": false
       }
     ]
+  },
+  "Mana Web": {
+    "name": "Mana Web",
+    "oracle_text": "Whenever a land an opponent controls is tapped for mana, tap all lands that player controls that could produce any type of mana that land could produce.",
+    "abilities": [],
+    "triggers": [
+      {
+        "mode": "TapsForMana",
+        "execute": {
+          "kind": "Spell",
+          "effect": {
+            "type": "SetTapState",
+            "target": {
+              "type": "Typed",
+              "type_filters": [
+                "Land"
+              ],
+              "controller": "You",
+              "properties": []
+            },
+            "scope": {
+              "type": "All"
+            },
+            "state": {
+              "type": "Tap"
+            }
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": null,
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false
+        },
+        "valid_card": {
+          "type": "Typed",
+          "type_filters": [
+            "Land"
+          ],
+          "controller": "Opponent",
+          "properties": []
+        },
+        "origin": null,
+        "destination": null,
+        "trigger_zones": [
+          "Battlefield"
+        ],
+        "phase": null,
+        "optional": false,
+        "damage_kind": "Any",
+        "secondary": false,
+        "valid_target": null,
+        "valid_source": null,
+        "description": "Whenever a land an opponent controls is tapped for mana, tap all lands that player controls that could produce any type of mana that land could produce.",
+        "constraint": null,
+        "condition": null,
+        "batched": false
+      }
+    ]
+  },
+  "Sleep": {
+    "name": "Sleep",
+    "oracle_text": "Tap all creatures target player controls. Those creatures don't untap during that player's next untap step.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "SetTapState",
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": "TargetPlayer",
+            "properties": []
+          },
+          "scope": {
+            "type": "All"
+          },
+          "state": {
+            "type": "Tap"
+          }
+        },
+        "cost": null,
+        "sub_ability": {
+          "kind": "Spell",
+          "effect": {
+            "type": "GenericEffect",
+            "static_abilities": [
+              {
+                "mode": "CantUntap",
+                "affected": {
+                  "type": "ParentTarget"
+                },
+                "modifications": [
+                  {
+                    "type": "AddStaticMode",
+                    "mode": "CantUntap"
+                  }
+                ],
+                "condition": null,
+                "affected_zone": null,
+                "effect_zone": null,
+                "active_zones": [],
+                "characteristic_defining": false,
+                "description": "don't untap during that player's next untap step"
+              }
+            ],
+            "duration": {
+              "UntilNextStepOf": {
+                "step": "Untap",
+                "player": {
+                  "type": "Controller"
+                }
+              }
+            },
+            "target": null
+          },
+          "cost": null,
+          "sub_ability": null,
+          "duration": {
+            "UntilNextStepOf": {
+              "step": "Untap",
+              "player": {
+                "type": "Controller"
+              }
+            }
+          },
+          "description": null,
+          "target_prompt": null,
+          "condition": null,
+          "optional_targeting": false,
+          "optional": false,
+          "forward_result": false,
+          "sub_link": "SequentialSibling"
+        },
+        "duration": null,
+        "description": "Tap all creatures target player controls. Those creatures don't untap during that player's next untap step.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
+  },
+  "Tromp the Domains": {
+    "name": "Tromp the Domains",
+    "oracle_text": "Domain — Until end of turn, creatures you control gain trample and get +1/+1 for each basic land type among lands you control.",
+    "abilities": [
+      {
+        "kind": "Spell",
+        "effect": {
+          "type": "PumpAll",
+          "power": {
+            "type": "Quantity",
+            "value": {
+              "type": "Ref",
+              "qty": {
+                "type": "BasicLandTypeCount",
+                "controller": "You"
+              }
+            }
+          },
+          "toughness": {
+            "type": "Quantity",
+            "value": {
+              "type": "Ref",
+              "qty": {
+                "type": "BasicLandTypeCount",
+                "controller": "You"
+              }
+            }
+          },
+          "target": {
+            "type": "Typed",
+            "type_filters": [
+              "Creature"
+            ],
+            "controller": "You",
+            "properties": []
+          }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": "Domain — Until end of turn, creatures you control gain trample and get +1/+1 for each basic land type among lands you control.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
   }
 }

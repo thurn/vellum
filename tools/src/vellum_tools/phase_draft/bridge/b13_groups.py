@@ -87,6 +87,14 @@ def merged_owner_shuffle(body: Node, child: object) -> object:
     return after
 
 
+# Words that refer back to the group, or to a choice made before it. A later link reads "those
+# creatures" as a target, and Phase drops "of that color" from the filter.
+REFERS_BACK: re.Pattern[str] = re.compile(r"\b(?:those|them|of that)\b", re.IGNORECASE)
+# A keyword the group gains, which Phase drops from a pump by an amount. Gaining life is not one.
+GAINS: re.Pattern[str] = re.compile(r"\bgains? (?!(?:\d+|X) life\b)", re.IGNORECASE)
+YOU_CONTROL: re.Pattern[str] = re.compile(r"\byou control\b", re.IGNORECASE)
+
+
 def reject(kind: str, field: str, detail: str) -> Unsupported:
     label = f"effect:{kind}.{field}"
     return Unsupported(f"{label}: {detail}", label)
@@ -105,6 +113,11 @@ def one_filter(value: object, build: Build, kind: str) -> tuple[str, bool]:
     # Phase drops an exception after "other", so the Oracle text is checked for it.
     if other and re.search(r"\bexcept\b", build.description):
         raise reject(kind, "target.properties", "Another with an exception")
+    # Phase writes "that player controls" as yours.
+    if node.fields.get("controller") == "You" and not YOU_CONTROL.search(
+        build.description
+    ):
+        raise reject(kind, "target.controller", "the sentence does not say you control")
     filter_ = filter_of(node, build)
     node.finish()
     return filter_, other
@@ -122,6 +135,8 @@ def controlled(value: Json, build: Build, kind: str) -> str:
 
 def group(value: object, build: Build, kind: str) -> str:
     """The `Objects` of every permanent the `target` of an effect on a group matches."""
+    if REFERS_BACK.search(build.description):
+        raise reject(kind, "target", "a sentence that refers back")
     if tag(value) != "Or":
         if str(cast(Json, value).get("controller")) in TARGETED:
             return controlled(cast(Json, value), build, kind)
@@ -204,6 +219,8 @@ def pump_group(older: Reader) -> Reader:
         key = duration_key(scope.duration)
         if key not in DURATIONS:
             raise unsupported("PumpAll")
+        if GAINS.search(build.description):
+            raise reject("PumpAll", "keyword", "the sentence grants one")
         objects = group(code.take("target"), build, "PumpAll")
         # The amounts may not read the group as "its".
         build.subject = None
