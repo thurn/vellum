@@ -303,7 +303,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     // An emerge or harmonize cost is paid with some permanent's reduction (see CR 702.119a
     // and see CR 702.180a).
     if t.can(Capability::UsesPermanentToCast)
-        && let Some(reduced) = super::reduced::reduced(t, face, costs)
+        && let Some(reduced) = super::reduced::reduced(face, costs)
     {
         let x = u64::from(least.unwrap_or(0));
         let at = (slot, face_index, face, costs);

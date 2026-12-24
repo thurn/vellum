@@ -65,23 +65,39 @@ pub(super) type Reduced = (ReducingKeyword, &'static Chosen);
 /// The reduced cost among `costs`: its keyword, and the part that sacrifices or taps with one
 /// object its filter accepts, a creature or, for "emerge from [quality]", one of that quality.
 /// None without emerge or harmonize, which a face prints or an effect gives.
-pub(super) fn reduced(t: &GameTable, face: &Face, costs: Castings) -> Option<Reduced> {
+#[inline]
+pub(super) fn reduced(face: &Face, costs: Castings) -> Option<Reduced> {
     if costs.is_empty() {
         return None;
     }
-    costs.paid(face, t.keyed_grants()).find_map(|option| {
-        let CastingOption::Reduced { keyword, parts, .. } = option else {
-            return None;
-        };
-        parts.iter().find_map(|part| {
-            if let CostPart::Chosen(action, chosen) = part
-                && *action == keyword.action()
-            {
-                Some((keyword, chosen))
-            } else {
-                None
-            }
-        })
+    if costs.has_granted_harmonize() {
+        return given_harmonize(face);
+    }
+    costs.listed(face).find_map(of_option)
+}
+
+/// The reduced cost of a cast for the harmonize an effect gave the card, its cost the card's mana
+/// cost. Out of line: only a game with such an effect comes here.
+#[cold]
+#[inline(never)]
+fn given_harmonize(face: &Face) -> Option<Reduced> {
+    of_option(CastingOption::harmonize(face.cost))
+}
+
+/// The keyword of `option`, if it is a reduced cost, and the part that chooses its object.
+#[inline]
+fn of_option(option: CastingOption) -> Option<Reduced> {
+    let CastingOption::Reduced { keyword, parts, .. } = option else {
+        return None;
+    };
+    parts.iter().find_map(|part| {
+        if let CostPart::Chosen(action, chosen) = part
+            && *action == keyword.action()
+        {
+            Some((keyword, chosen))
+        } else {
+            None
+        }
     })
 }
 
@@ -91,7 +107,7 @@ fn of_entry<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Option<Reduced> 
     match entry.item {
         StackItem::Spell {
             card, face, costs, ..
-        } => reduced(t, t.def(card).face(face), costs),
+        } => reduced(t.def(card).face(face), costs),
         StackItem::Activated { .. } | StackItem::Triggered { .. } => None,
     }
 }
