@@ -1280,5 +1280,32 @@
       "toughness",
       "type"
     ]
+  },
+  "Collision Course": {
+    "reason": "wording",
+    "note": "Creatures and Vehicles you control are the permanents you control that are creatures and/or Vehicles, and the filter counts one that is both only once.",
+    "missing": [
+      "permanent"
+    ],
+    "extra": []
+  },
+  "Push the Limit": {
+    "reason": "wording",
+    "note": "\"Become artifact creatures\" adds the two types to what the Vehicle already is, which is what \"in addition to their other types\" says.",
+    "missing": [],
+    "extra": [
+      "addition",
+      "other",
+      "type"
+    ]
+  },
+  "Quag Feast": {
+    "reason": "wording",
+    "note": "The target is the chosen permanent: both mill two cards first and then destroy it only if its mana value is at most the number of cards in your graveyard.",
+    "missing": [
+      "chosen",
+      "permanent"
+    ],
+    "extra": []
   }
 }
