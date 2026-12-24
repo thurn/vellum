@@ -189,7 +189,7 @@ def covered_after(chain: list[Node], at: int, text: str) -> int:
     """How many links after the alternative at `at` belong to it. Raises where the
     wording, or the shape of the links around the pair, does not say."""
     base, alternative = chain[at - 1], chain[at]
-    others = chain[:at - 1] + chain[at + 1 :]
+    others = chain[: at - 1] + chain[at + 1 :]
     kind = tag(alternative.fields.get("effect"))
     if (
         any(link.fields.get("condition") is not None for link in others)
