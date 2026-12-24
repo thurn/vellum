@@ -11,7 +11,11 @@
 
 use crate::prelude::*;
 
-const COUNTERED: Objects = permanents(Filter::All(&[creature(), yours(), Filter::WithCounter(None)]));
+const COUNTERED: Objects = permanents(Filter::All(&[
+    creature(),
+    yours(),
+    Filter::WithCounter(None),
+]));
 
 pub static CARD: CardDef = Printed::SynchronizedCharge
     .abilities(&[Ability::spell()

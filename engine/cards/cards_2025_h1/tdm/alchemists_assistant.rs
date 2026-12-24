@@ -12,15 +12,13 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AlchemistsAssistant
     .keywords(Keywords::LIFELINK)
-    .abilities(&[
-        Ability::activated(Cost::of(
-            mana("{1}{B}"),
-            &[CostPart::This(CostAction::Exile)],
-        ))
-        .as_a_sorcery()
-        .in_graveyard()
-        .target(&TargetSpec::creature())
-        .effect(&add_counters(target(), CounterKind::Lifelink, 1)),
-    ])
+    .abilities(&[Ability::activated(Cost::of(
+        mana("{1}{B}"),
+        &[CostPart::This(CostAction::Exile)],
+    ))
+    .as_a_sorcery()
+    .in_graveyard()
+    .target(&TargetSpec::creature())
+    .effect(&add_counters(target(), CounterKind::Lifelink, 1))])
     .flavor_words(&[FlavorWord::new(0, "Renew")])
     .card();

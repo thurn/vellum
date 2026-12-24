@@ -12,18 +12,16 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::SaguPummeler
     .keywords(Keywords::REACH)
-    .abilities(&[
-        Ability::activated(Cost::of(
-            mana("{4}{G}"),
-            &[CostPart::This(CostAction::Exile)],
-        ))
-        .as_a_sorcery()
-        .in_graveyard()
-        .target(&TargetSpec::creature())
-        .effect(&sequence(&[
-            add_counters(target(), CounterKind::PlusOne, 2),
-            add_counters(target(), CounterKind::Reach, 1),
-        ])),
-    ])
+    .abilities(&[Ability::activated(Cost::of(
+        mana("{4}{G}"),
+        &[CostPart::This(CostAction::Exile)],
+    ))
+    .as_a_sorcery()
+    .in_graveyard()
+    .target(&TargetSpec::creature())
+    .effect(&sequence(&[
+        add_counters(target(), CounterKind::PlusOne, 2),
+        add_counters(target(), CounterKind::Reach, 1),
+    ]))])
     .flavor_words(&[FlavorWord::new(0, "Renew")])
     .card();

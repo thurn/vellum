@@ -15,7 +15,10 @@ const OPPOSING: TargetSpec = TargetSpec::one(
     TargetKind::Permanent,
     Filter::All(&[creature(), Filter::Whose(&Players::EachOpponent)]),
 );
-const STUN: Effect = sequence(&[Effect::Tap(target()), add_counters(target(), CounterKind::Stun, 1)]);
+const STUN: Effect = sequence(&[
+    Effect::Tap(target()),
+    add_counters(target(), CounterKind::Stun, 1),
+]);
 
 pub static CARD: CardDef = Printed::ConstrictorSage
     .abilities(&[

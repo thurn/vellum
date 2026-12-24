@@ -15,14 +15,11 @@ static ZOMBIE_DRUID: CardDef = Token::ZombieDruidToken.card();
 pub static CARD: CardDef = Printed::AdornedCrocodile
     .abilities(&[
         Ability::triggered(&Trigger::DIES).effect(&create_tokens(you(), &ZOMBIE_DRUID, 1)),
-        Ability::activated(Cost::of(
-            mana("{B}"),
-            &[CostPart::This(CostAction::Exile)],
-        ))
-        .as_a_sorcery()
-        .in_graveyard()
-        .target(&TargetSpec::creature())
-        .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
+        Ability::activated(Cost::of(mana("{B}"), &[CostPart::This(CostAction::Exile)]))
+            .as_a_sorcery()
+            .in_graveyard()
+            .target(&TargetSpec::creature())
+            .effect(&add_counters(target(), CounterKind::PlusOne, 1)),
     ])
     .flavor_words(&[FlavorWord::new(1, "Renew")])
     .card()
