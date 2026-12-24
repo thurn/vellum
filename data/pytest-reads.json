@@ -616,6 +616,11 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-conds.json"
     ],
+    "tools/tests/test_phase_bridge_b13_delayed.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-delayed.json"
+    ],
     "tools/tests/test_phase_bridge_b13_duals.py": [
       "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
