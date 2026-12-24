@@ -246,7 +246,7 @@ impl Copy for DepartedSpell<Small> {}
 
 /// The capabilities under which a departing object's last known information may be needed
 /// ([`State::record_departing_sources`]).
-const DEPARTING_SOURCES: [Capability; 6] = [
+const DEPARTING_SOURCES: [Capability; 7] = [
     Capability::ReadsFormerAttachments,
     Capability::ReadsPaid,
     Capability::Lifelink,
