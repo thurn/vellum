@@ -33,6 +33,7 @@ was not found and fixed in the same session. Newest first.
   701.17b says they can't choose that. `interpret/may.rs` in `vellum_rules`
   listed `Effect::Mill` among the effects it asks about without a test. Guard:
   `MAY_MILL` in `engine/crates/vellum_cards/src/library/library_acts.rs`.
+
 - **In a game with several opponents, a gift always went to the next player.**
   Casting Into the Flood Maw or Scrapshooter with the gift promised never asked
   which opponent gets it, though the cost is "you may choose an opponent" (CR
