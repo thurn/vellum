@@ -17,10 +17,12 @@ impl Ctx {
         if signs != PtSigns::Plus || toughness != Amount::Fixed(0) {
             return None;
         }
-        let (n, objects) = match power {
-            Amount::Count(objects) => (1, objects),
-            Amount::Times(n, &Amount::Count(objects)) => (n, objects),
-            _ => return None,
+        let (n, objects) = if let Amount::Count(objects) = power {
+            (1, objects)
+        } else if let Amount::Times(n, &Amount::Count(objects)) = power {
+            (n, objects)
+        } else {
+            return None;
         };
         Some(format!(
             "+{n}/+0 for each {}",

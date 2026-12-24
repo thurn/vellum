@@ -9,9 +9,10 @@ fn loops_over_players(ability: &crate::Ability) -> bool {
     let crate::Behavior::Data(effect) = ability.body() else {
         return false;
     };
-    let steps = match effect {
-        Effect::Sequence(steps) => steps,
-        _ => std::slice::from_ref(effect),
+    let steps = if let Effect::Sequence(steps) = effect {
+        steps
+    } else {
+        std::slice::from_ref(effect)
     };
     steps
         .iter()

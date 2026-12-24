@@ -57,12 +57,9 @@ impl Ctx {
         ))
     }
 
-    /// "If that artifact is an Equipment", "if it's a land card": a permanent target said
-    /// before is "that [kind]", and a card is "it".
-    pub(super) fn is_condition(&mut self, objects: Objects, filter: Filter) -> String {
-        if filter == Filter::DealtDamageThisTurn {
-            return format!("{} was dealt damage this turn", self.objects(objects));
-        }
+    /// What was true of a permanent that has since left the battlefield, under the trigger of
+    /// its leaving: "it had counters on it", "it was attacking".
+    fn said_of_what_left(&self, objects: Objects, filter: Filter) -> Option<String> {
         // "Whenever another creature you control dies, if it had counters on it": what the object
         // that left was.
         if let (Objects::TriggeredOn, Filter::WithCounter(kind)) = (objects, filter)
@@ -75,7 +72,7 @@ impl Ctx {
                 || "counters".to_owned(),
                 |kind| with_article(&format!("{} counter", kind.name())),
             );
-            return format!("it had {counters} on it");
+            return Some(format!("it had {counters} on it"));
         }
         // "Draw a card if it was attacking": what the creature that left was.
         if filter == Filter::Attacking
@@ -89,7 +86,19 @@ impl Ctx {
                 Some(TriggerEvent::Dies | TriggerEvent::Leaves)
             )
         {
-            return "it was attacking".to_owned();
+            return Some("it was attacking".to_owned());
+        }
+        None
+    }
+
+    /// "If that artifact is an Equipment", "if it's a land card": a permanent target said
+    /// before is "that [kind]", and a card is "it".
+    pub(super) fn is_condition(&mut self, objects: Objects, filter: Filter) -> String {
+        if filter == Filter::DealtDamageThisTurn {
+            return format!("{} was dealt damage this turn", self.objects(objects));
+        }
+        if let Some(said) = self.said_of_what_left(objects, filter) {
+            return said;
         }
         // "As long as this creature has a counter on it".
         if let Filter::WithCounter(kind) = filter
