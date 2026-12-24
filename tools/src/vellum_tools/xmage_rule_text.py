@@ -77,7 +77,9 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
             return " ".join([f"{text}{rest}:", *first]).split(". ")[0]
         words = {word_prefix(p, oracle) for p in found if oracle in p}
         word = words.pop() if len(words) == 1 else None
-        return text if word in (None, GRANTING_WORD) else f"<i>{word}</i> &mdash; {text}"
+        return (
+            text if word in (None, GRANTING_WORD) else f"<i>{word}</i> &mdash; {text}"
+        )
     # A full cost ends at its colon, where another permanent's ability of the same cost
     # would match too, as a land's "{T}: Add" does an ability "{T}: Draw", or Teferi's
     # "+1:" does Jace's. XMage's rule text goes on as the ability's Oracle text does:

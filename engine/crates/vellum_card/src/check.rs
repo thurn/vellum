@@ -37,6 +37,7 @@ mod instruction;
 mod malformed;
 mod modifications;
 mod movement;
+mod players_who;
 mod replacement;
 mod rooms;
 mod siege;

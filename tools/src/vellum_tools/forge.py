@@ -12,7 +12,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
 
-from . import card_store, cards
+from . import card_store, cards, oracle_names
 from .forge_payment import (
     add_mode_mana,
     add_position_details,
@@ -332,10 +332,10 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
         if assertion["assert"] in ("CastAvailable", "ActivationAvailable"):
             assertion["card"] = cards.printed_name(cast(str, assertion["card"]))
         if assertion["assert"] == "StackObject" and not assertion["spell"]:
-            # The triggered ability of a player's speed has no source (CR 702.179d). Vellum names
-            # it for the designation, and Forge for the effect card it makes for it.
-            if assertion["name"] == "Speed":
-                assertion["name"] = "Start Your Engines!"
+            # The triggered ability of a player's speed has no source (CR 702.179d), so each
+            # engine names it after what it keeps the speed in.
+            name = cast(str, assertion["name"])
+            assertion["name"] = oracle_names.renamed("forge").get(name, name)
         if assertion["assert"] == "ManaValue":
             ref = cast(JsonObject, assertion["object"])
             if ref["zone"] != "Battlefield":
