@@ -7,6 +7,7 @@ use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
 use crate::{names, props};
 
+mod granted_restricted;
 mod monocolored;
 mod outlets;
 mod unspent;
@@ -785,4 +786,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::MANA_REFLECTION, MANA_REFLECTION),
     (names::REFLECTING_POOL, REFLECTING_POOL),
     (names::GEMHIDE_SLIVER, GRANTED_MANA),
+    (
+        granted_restricted::MMMENON,
+        granted_restricted::FROM_OUTSIDE_THE_HAND,
+    ),
 ];

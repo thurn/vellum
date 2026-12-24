@@ -330,8 +330,8 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
 impl Scope<'_> {
     /// A cost paid as an effect resolves ([`crate::Effect::Unless`]): mana alone, an amount of life
     /// alone, generic mana for an amount alone, a discard from hand, a sacrifice from the
-    /// battlefield, or waterbending ([`Cost::waterbends`]). A discard or sacrifice takes one
-    /// item accepted by its filter. Mana with {X} is the X announced for the spell or ability,
+    /// battlefield, tapping an untapped permanent, or waterbending ([`Cost::waterbends`]). A
+    /// discard, sacrifice or tap takes one item accepted by its filter. Mana with {X} is the X announced for the spell or ability,
     /// so it is legal only where that has {X} in its own cost ([`Malformed::UnlessX`]).
     pub(super) const fn resolution_cost(self, cost: &Cost) -> Checked {
         match cost.parts() {
@@ -353,7 +353,8 @@ impl Scope<'_> {
             ] if no_mana(cost)
                 && matches!(
                     (action, zone),
-                    (CostAction::Discard, Zone::Hand) | (CostAction::Sacrifice, Zone::Battlefield)
+                    (CostAction::Discard, Zone::Hand)
+                        | (CostAction::Sacrifice | CostAction::Tap, Zone::Battlefield)
                 ) =>
             {
                 self.filter(filter)

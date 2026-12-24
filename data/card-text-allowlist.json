@@ -1303,5 +1303,27 @@
     "extra": [
       "card"
     ]
+  },
+  "Orbital Plunge": {
+    "reason": "wording",
+    "note": "\"If it is dealt excess damage this way\" is Oracle's \"if excess damage was dealt this way\": the spell deals damage to its one target alone.",
+    "missing": [
+      "was"
+    ],
+    "extra": []
+  },
+  "Tezzeret, Cruel Captain": {
+    "reason": "wording",
+    "note": "\"If that artifact or creature is a creature artifact\" is Oracle's \"if it's an artifact creature\", and \"becomes an artifact creature with base power and toughness 0/0\" that is also a Robot is its \"becomes a 0/0 Robot artifact creature\", which keeps its other types (CR 205.1b).",
+    "missing": [],
+    "extra": [
+      "addition",
+      "base",
+      "card",
+      "other",
+      "power",
+      "toughness",
+      "type"
+    ]
   }
 }

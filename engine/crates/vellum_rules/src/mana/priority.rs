@@ -636,7 +636,8 @@ fn is_alternative_source<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> bool {
-    source(s, t, player, slot, s.derived(slot)).is_some_and(|(.., consumed)| !consumed)
+    source(s, t, player, slot, s.derived(slot))
+        .is_some_and(|(.., consumed)| !consumed || remembered::is_granted_restricted(s, t, slot))
         && alternative_ability(s, t, slot).is_some()
 }
 
@@ -652,29 +653,28 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
     let mana_changes = t.can(Capability::ManaChanges) && s.has_mana_changes();
     let priced = t.can(Capability::PricedMana);
     let rich = priced || t.can(Capability::ManaChanges);
+    let granted_restricted = |slot| remembered::is_granted_restricted(s, t, slot);
     let funds = std::cell::OnceCell::new();
     // Tapping ahead is optional, so a full list keeps the options it already holds.
     let _full = Candidates::<L>::extend_options(out, sources, |out, slot| {
         let d = s.derived(slot);
         // Its restricted mana too: the mana remembers what it may be spent on.
-        let more = if remembers && s.definition(slot).facts(t).has_restricted_mana() {
-            remembered::restricted_of_slot(s, t, player, slot, d, &remembered::Paying::NOTHING)
-                .map_or(0, |r| r.kinds)
-        } else {
-            0
-        };
+        let restricted = || remembered::restricted_kinds(s, t, player, slot, d);
+        let more = if remembers { restricted() } else { 0 };
         let individual = AT_PRIORITY && rich && needs_ability_options(s, t, slot);
         let plain = source(s, t, player, slot, d);
+        // A Treasure also granted restricted mana is sacrificed by an option of its own, below.
+        let named = plain.filter(|&(.., consumed)| !consumed || !granted_restricted(slot));
         let kinds = if individual {
             (if can_tap(s, player, slot, d) {
                 s.intrinsic_mana(t, slot)
             } else {
                 0
-            }) | plain
+            }) | named
                 .filter(|&(.., consumed)| consumed)
                 .map_or(0, |(kinds, ..)| kinds)
         } else {
-            plain.map_or_else(
+            named.map_or_else(
                 || {
                     if mana_changes {
                         super::changes::standalone_kinds(s, t, player, slot, d)

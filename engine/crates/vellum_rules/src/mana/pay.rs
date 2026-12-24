@@ -648,7 +648,9 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     // mana option if there is no tap ability that makes the chosen color.
     let printed = if alternatives {
         find(true, can_tap).or_else(|| {
-            if !consume && intrinsic() {
+            if !consume
+                && (intrinsic() || remembered::taps_beside_sacrifice(s, t, slot, color, paying))
+            {
                 None
             } else {
                 find(false, can_tap)

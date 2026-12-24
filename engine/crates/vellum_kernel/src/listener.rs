@@ -713,8 +713,9 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
 /// Whether the engine reads `ability` when another object grants it to a permanent
 /// (see [CR 613.1f]): "Layer 6: Ability-adding effects, keyword counters, ability-removing
 /// effects, and effects that say an object can't have an ability are applied." An activated
-/// ability, a plain mana ability (`table::is_simple`) or one with a mana price
-/// (`table::is_granted_with_mana_price`) is offered from the abilities the permanent has ([`crate::State::abilities`]), a static ability's continuous effect is
+/// ability, a plain mana ability (`table::is_simple`), one with a mana price
+/// (`table::is_granted_with_mana_price`) or one whose mana is restricted
+/// (`table::is_restricted_grant`) is offered from the abilities the permanent has ([`crate::State::abilities`]), a static ability's continuous effect is
 /// applied by the layers, and a triggered ability of [`granted_kind`] is matched from the rows
 /// of the table of grants each permanent has. Every other kind is found only through what the
 /// card table records of each face's own abilities, so a granted one would silently do
@@ -750,7 +751,9 @@ pub fn read_when_granted(ability: &Ability) -> bool {
         // battlefield with this Aura".
         AbilityKind::Spell => !ability.targets().is_empty(),
         AbilityKind::Mana => {
-            crate::table::is_simple(ability) || crate::table::is_granted_with_mana_price(ability)
+            crate::table::is_simple(ability)
+                || crate::table::is_granted_with_mana_price(ability)
+                || crate::table::is_restricted_grant(ability)
         }
         AbilityKind::Triggered => granted_kind(ability).is_some(),
         // Riot, and any other "you may have this enter with an additional counter", is found

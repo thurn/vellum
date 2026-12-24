@@ -595,6 +595,11 @@ impl Ctx {
             &format!("{} counters", kind.name()),
         );
         let permanents = self.noun(chosen.filter, Kind::Permanent);
+        // "Remove a +1/+1 counter from a creature you control".
+        if n == 1 {
+            let permanent = permanents.indefinite(Kind::Permanent);
+            return Some(format!("{counters} from {permanent}"));
+        }
         let permanents = permanents.plural(Kind::Permanent);
         Some(format!("{counters} from among {permanents}"))
     }

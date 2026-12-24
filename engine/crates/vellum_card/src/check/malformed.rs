@@ -195,7 +195,7 @@ pub enum Malformed {
     ExilePlayer,
     /// [`Effect::Unless`] or [`Effect::CumulativeUpkeep`] with a cost the engine cannot take
     /// as an effect resolves. It can take mana alone, life alone, generic mana for an amount, the discard of one card
-    /// from a hand, the sacrifice of one permanent, or waterbending ([`crate::Cost::waterbends`]).
+    /// from a hand, the sacrifice or tapping of one permanent, or waterbending ([`crate::Cost::waterbends`]).
     Cost,
     /// [`Effect::Unless`] of mana with {X} on a spell or ability with no {X} in its own cost,
     /// so that nobody announces a value for it.
@@ -512,7 +512,7 @@ impl Malformed {
                 "`Effect::CounterInto` takes only `Zone::Exile` or `Zone::Library`: escalate any other zone in `data/card-escalations.json`"
             }
             Malformed::Cost => {
-                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, (for `Effect::Unless`) `CostPart::GenericFor(amount)` alone, the discard of one card from hand, the sacrifice of one permanent, or (for `Effect::Unless`) `CostPart::waterbend(n)` beside n generic mana: escalate any other cost in `data/card-escalations.json`"
+                "an `Effect::Unless` or cumulative upkeep cost must be mana alone, life alone, (for `Effect::Unless`) `CostPart::GenericFor(amount)` alone, the discard of one card from hand, the sacrifice of one permanent, or (for `Effect::Unless`) the tapping of one permanent or `CostPart::waterbend(n)` beside n generic mana: escalate any other cost in `data/card-escalations.json`"
             }
             Malformed::UnlessX => {
                 "an `Effect::Unless` cost with {X} needs {X} in the mana cost of its spell or the activation cost of its ability, which announces the value"

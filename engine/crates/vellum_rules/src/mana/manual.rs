@@ -739,8 +739,11 @@ fn activated_kind<L: Layout, N: vellum_kernel::UnsignedNumber, S: SymbolCount>(
 }
 
 /// Whether the class with the same member as the restricted class `c` makes `kind`: then that
-/// class's option names the permanent tapped for it.
+/// class's option names the permanent tapped for it. One that sacrifices the permanent instead
+/// has an option that names its ability.
 fn classes_make<L: Layout>(sources: &Sources<L>, c: &Class<L>, kind: usize) -> bool {
-    c.twin()
-        .is_some_and(|twin| sources.classes()[usize::from(twin)].kinds & (1 << kind) != 0)
+    c.twin().is_some_and(|twin| {
+        let twin = &sources.classes()[usize::from(twin)];
+        !twin.is_consumed() && twin.kinds & (1 << kind) != 0
+    })
 }

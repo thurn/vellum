@@ -90,7 +90,7 @@ pub(crate) fn may_pay_instruction<L: Layout>(
 /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
 #[cold]
 #[inline(never)]
-fn may_tap<L: Layout>(
+pub(super) fn may_tap<L: Layout>(
     run: &mut Run<'_, '_, L>,
     player: crate::ids::Seat,
     chosen: &Chosen,

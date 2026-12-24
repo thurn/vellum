@@ -11,6 +11,7 @@ use crate::table::{
     is_simple,
 };
 
+use super::super::remembered::{is_granted_restricted, may_have_restricted};
 use super::super::{changes, rich};
 use super::{Paying, allowed, can_tap};
 
@@ -71,7 +72,7 @@ impl<'a, L: Layout> SourceScan<'a, L> {
             return Production::Sequence;
         }
         let restricted = self.reads_restrictions
-            && s.definition(slot).facts(t).has_restricted_mana()
+            && may_have_restricted(s, t, slot)
             && can_tap(s, player, slot, d)
             && !(self.rich_mana && rich::has_extra_mana(s, t, slot));
         Production::Classes {
@@ -362,7 +363,8 @@ fn read_source<L: Layout>(
     );
     // A merged permanent's other cards may have other abilities: it is a class of its own.
     let face_other = facts.other().unwrap_or_else(|| has_other_ability(face));
-    let other = face_other || merged(s, t, slot);
+    // So is one granted restricted mana, whose two ways to be tapped are twin classes.
+    let other = face_other || merged(s, t, slot) || is_granted_restricted(s, t, slot);
     Some((kinds, amount, conditional || other, false))
 }
 
@@ -462,7 +464,7 @@ pub(in crate::mana) fn may_have_rich_mana<L: Layout>(
 ) -> bool {
     let facts = s.definition(slot).facts(t);
     facts.mana != ManaFace::Not
-        || facts.has_restricted_mana()
+        || may_have_restricted(s, t, slot)
         || t.can(Capability::GrantsMana)
         || !s.makes_card_mana(t, slot)
 }

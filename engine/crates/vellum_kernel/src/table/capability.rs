@@ -242,7 +242,8 @@ vellum_card::bit_kinds! {
         /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
         /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
         CombatRequirements = 46,
-        /// A card grants another permanent a plain mana ability ([`crate::table::is_simple`]), or
+        /// A card grants another permanent a plain mana ability ([`crate::table::is_simple`]) or
+        /// one whose mana is restricted ([`crate::table::is_restricted_grant`]), or
         /// lends it the activated abilities of other cards ([`vellum_card::Modification::Lend`]),
         /// which may be mana abilities, so the layers note when any such row of the table of
         /// grants is in effect for [`crate::State::makes_card_mana`].
@@ -684,6 +685,11 @@ vellum_card::bit_kinds! {
         /// An effect gives a card in a graveyard harmonize
         /// ([`vellum_card::GraveyardKeyword::Harmonize`]).
         GivesHarmonize = 170,
+        /// A card grants a mana ability whose mana is restricted
+        /// ([`crate::table::is_restricted_grant`]), as Mm'menon, the Right Hand does, so a
+        /// payment that its restriction accepts looks for one among each permanent's granted
+        /// abilities too.
+        GrantsRestrictedMana = 171,
     }
     numbers below Capabilities::BITS;
 }

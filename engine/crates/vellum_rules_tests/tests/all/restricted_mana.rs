@@ -13,8 +13,8 @@ use vellum_card::{
 use super::cast::{Game, cast};
 use super::outlet_payment::PRICED_CREATURE;
 use crate::facade::card::{
-    Ability, CardDef, Colors, Cost, Face, FaceIx, Keywords, LayerSpec, ManaColor, ManaSet,
-    Modification, Objects, Types,
+    Ability, CardDef, Colors, Cost, CostPart, Face, FaceIx, Keywords, LayerSpec, ManaColor,
+    ManaSet, Modification, Objects, Types,
 };
 use crate::facade::decision::DecisionKind;
 use crate::facade::filter::{Evaluate, Filter};
@@ -23,7 +23,7 @@ use crate::facade::ids::{Slot, SlotId};
 use crate::facade::layout::{Large, Layout};
 use crate::facade::mana::{self, Paying};
 use crate::facade::state::Zone;
-use crate::facade::{Bitboard, CardTable, Decklist, Opt, Profile};
+use crate::facade::{Bitboard, CardTable, Decklist, Opt, Payment, Profile};
 
 const COLORLESS: u8 = 1 << 5;
 
@@ -413,4 +413,241 @@ fn a_fifth_restricted_source_is_full_in_small_and_pays_in_large() {
         mana::payable(&large, &g.t, g.me, generic(11), none, paying),
         Ok(false)
     );
+}
+
+/// "{T}: Add {C}."
+static ROCK: CardDef = vellum_card::card(
+    "Test Rock",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }
+    .abilities(&[Ability::tap_for_mana(ManaSet {
+        colors: COLORLESS,
+        amount: 1,
+    })])],
+);
+
+/// An enchantment that grants every artifact "{T}: Add {C}{C}. Spend this mana only to cast
+/// colorless Eldrazi spells or activate abilities of colorless Eldrazi."
+static HERALD: CardDef = vellum_card::card(
+    "Test Herald",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::All {
+                zone: CardZone::Battlefield,
+                filter: Filter::Types(Types::ARTIFACT),
+            },
+            condition: None,
+            modifications: &[Modification::grant(0)],
+        })])
+        .grants(&[Ability::tap_for_mana(ManaSet {
+            colors: COLORLESS,
+            amount: 2,
+        })
+        .spent_only(&ELDRAZI_ONLY)])],
+);
+
+static GRANTED: CardTable = CardTable::new(&[&ROCK, &HERALD, &SPAWNER, &CONSTRUCT]);
+static GRANTED_PRICED: CardTable =
+    CardTable::new(&[&ROCK, &HERALD, &SPAWNER, &CONSTRUCT, &PRICED_CREATURE]);
+
+const GRANTED_DECK: &Decklist = &[
+    (6, "Test Rock"),
+    (4, "Test Herald"),
+    (4, "Test Devoid Eldrazi"),
+    (4, "Test Construct"),
+];
+
+/// A restricted mana ability that a continuous effect grants pays only what its restriction
+/// accepts, and shares one tap with the permanent's own mana ability. Two sources with both stay
+/// apart, two such grants to one source are still one tap, and the mana is gone with the grant.
+/// The sequence search of a game with a priced mana ability agrees.
+#[test]
+fn granted_restricted_mana_pays_what_its_restriction_accepts() {
+    let priced = [GRANTED_DECK, &[(1, PRICED_CREATURE.name)]].concat();
+    for (cards, deck) in [(&GRANTED, GRANTED_DECK), (&GRANTED_PRICED, &priced[..])] {
+        let mut g = Game::with(cards, deck, Profile::EXACT);
+        let first = g.give(g.me, ROCK.name, Zone::Battlefield);
+        let second = g.give(g.me, ROCK.name, Zone::Battlefield);
+        let eldrazi = g.give(g.me, SPAWNER.name, Zone::Hand);
+        let construct = g.give(g.me, CONSTRUCT.name, Zone::Hand);
+        assert_eq!(pays_casting(&mut g, generic(3), eldrazi), Ok(false));
+
+        g.give(g.me, HERALD.name, Zone::Battlefield);
+        assert_eq!(pays_casting(&mut g, generic(4), eldrazi), Ok(true));
+        assert_eq!(pays_casting(&mut g, generic(5), eldrazi), Ok(false));
+        assert_eq!(pays_casting(&mut g, generic(2), construct), Ok(true));
+        assert_eq!(pays_casting(&mut g, generic(3), construct), Ok(false));
+
+        g.give(g.me, HERALD.name, Zone::Battlefield);
+        assert_eq!(pays_casting(&mut g, generic(4), eldrazi), Ok(true));
+        assert_eq!(pays_casting(&mut g, generic(5), eldrazi), Ok(false));
+
+        g.pick(cast(construct));
+        finish_payment(&mut g);
+        assert_eq!(g.s.object(construct).zone(), Zone::Stack);
+        assert!(g.s.object(first).is_tapped() && g.s.object(second).is_tapped());
+        assert!(g.s.player(g.me).remembered_mana().is_empty());
+    }
+}
+
+/// A permanent with no mana ability of its own taps for the restricted mana it is granted, and
+/// what the payment leaves keeps the restriction.
+#[test]
+fn a_permanent_with_no_mana_ability_taps_for_granted_restricted_mana() {
+    let mut g = Game::with(&GRANTED, GRANTED_DECK, Profile::EXACT);
+    let source = g.give(g.me, CONSTRUCT.name, Zone::Battlefield);
+    let eldrazi = g.give(g.me, SPAWNER.name, Zone::Hand);
+    let construct = g.give(g.me, CONSTRUCT.name, Zone::Hand);
+    assert_eq!(pays_casting(&mut g, generic(1), eldrazi), Ok(false));
+    g.give(g.me, HERALD.name, Zone::Battlefield);
+    assert_eq!(pays_casting(&mut g, generic(2), eldrazi), Ok(true));
+    assert_eq!(pays_casting(&mut g, generic(1), construct), Ok(false));
+    assert!(!g.offers_cast(construct));
+    g.pick(cast(eldrazi));
+    finish_payment(&mut g);
+    assert_eq!(g.s.object(eldrazi).zone(), Zone::Stack);
+    assert!(g.s.object(source).is_tapped());
+    assert!(g.s.player(g.me).remembered_mana().is_empty());
+}
+
+/// "{T}, Sacrifice this artifact: Add one mana of any color."
+static PETAL: CardDef = vellum_card::card(
+    "Test Petal",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }
+    .abilities(&[Ability::mana(
+        Cost::of_parts(&[CostPart::TAP, CostPart::SACRIFICE]),
+        ManaSet::any_color(1),
+    )])],
+);
+
+/// An enchantment that grants every artifact "{T}: Add {U}. Spend this mana only to cast
+/// colorless Eldrazi spells or activate abilities of colorless Eldrazi."
+static BLUE_HERALD: CardDef = vellum_card::card(
+    "Test Blue Herald",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::All {
+                zone: CardZone::Battlefield,
+                filter: Filter::Types(Types::ARTIFACT),
+            },
+            condition: None,
+            modifications: &[Modification::grant(0)],
+        })])
+        .grants(&[Ability::tap_for_mana(ManaSet::one(ManaColor::Blue)).spent_only(&ELDRAZI_ONLY)])],
+);
+
+/// A colorless Eldrazi costing {U}{R}.
+static DEVOID_PAIR: CardDef = vellum_card::card(
+    "Test Two-Color Eldrazi",
+    &[Face {
+        types: Types::CREATURE,
+        subtypes: vellum_card::SubtypeWords::new(vellum_card::Subtypes::of(&[Subtype::Eldrazi])),
+        keywords: Keywords::DEVOID,
+        colors: Colors::BLUE.union(Colors::RED),
+        cost: vellum_card::mana("{U}{R}"),
+        power: Some(2),
+        toughness: Some(2),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+static PETALS: CardTable = CardTable::new(&[&PETAL, &BLUE_HERALD, &DEVOID_PAIR]);
+
+/// Two Petals, each of which may also tap for restricted blue mana, and a {U}{R} Eldrazi in hand.
+fn petals(profile: Profile) -> (Game, [Slot; 2], Slot) {
+    let deck = [
+        (6, PETAL.name),
+        (2, BLUE_HERALD.name),
+        (4, DEVOID_PAIR.name),
+    ];
+    let mut g = Game::with(&PETALS, &deck, profile);
+    g.give(g.me, BLUE_HERALD.name, Zone::Battlefield);
+    let petals = [PETAL.name; 2].map(|name| g.give(g.me, name, Zone::Battlefield));
+    let eldrazi = g.give(g.me, DEVOID_PAIR.name, Zone::Hand);
+    (g, petals, eldrazi)
+}
+
+/// How many of `petals` are on the battlefield, tapped, and in the graveyard.
+fn spent(g: &Game, petals: [Slot; 2]) -> (usize, usize) {
+    let is = |test: &dyn Fn(Slot) -> bool| petals.into_iter().filter(|&p| test(p)).count();
+    (
+        is(&|p| g.s.object(p).zone() == Zone::Battlefield && g.s.object(p).is_tapped()),
+        is(&|p| g.s.object(p).zone() == Zone::Graveyard),
+    )
+}
+
+/// Each Petal makes one mana, by its own ability that sacrifices it or by the restricted one it
+/// is granted: a payment that needs one of each uses two Petals, never one twice.
+#[test]
+fn a_petal_is_tapped_for_granted_mana_or_sacrificed_and_never_both() {
+    let (mut g, both, eldrazi) = petals(Profile::EXACT);
+    assert_eq!(pays_casting(&mut g, generic(2), eldrazi), Ok(true));
+    assert_eq!(pays_casting(&mut g, generic(3), eldrazi), Ok(false));
+    g.pick(cast(eldrazi));
+    finish_payment(&mut g);
+    assert_eq!(g.s.object(eldrazi).zone(), Zone::Stack);
+    assert_eq!(spent(&g, both), (1, 1));
+}
+
+/// The player who pays by hand may name either ability of a Petal, for blue mana too.
+#[test]
+fn a_manual_payment_offers_both_abilities_of_a_petal() {
+    let (mut g, [first, second], eldrazi) = petals(Profile {
+        payment: Payment::Manual,
+        ..Profile::EXACT
+    });
+    let tap = |slot| Opt::Mana {
+        slot,
+        color: ManaColor::Blue,
+    };
+    g.pick(cast(eldrazi));
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::ManaPayment);
+    for petal in [first, second] {
+        assert!(super::cast::index_of(&d, tap(petal)).is_some());
+        assert!(super::cast::index_of(&d, activate(petal, 0)).is_some());
+    }
+    // The second Petal is then the one way to pay {R}, so nothing more is asked.
+    g.pick(tap(first));
+    assert_eq!(g.current().kind, DecisionKind::Priority);
+    assert_eq!(g.s.object(eldrazi).zone(), Zone::Stack);
+    assert_eq!(spent(&g, [first, second]), (1, 1));
+}
+
+/// At priority, a Petal's {U} is its granted ability's, which keeps the Petal, and sacrificing it
+/// is an option of its own.
+#[test]
+fn a_petal_taps_for_granted_mana_at_priority() {
+    let (mut g, both, _) = petals(Profile {
+        payment: Payment::Manual,
+        ..Profile::EXACT
+    });
+    g.s.set_profile(Profile {
+        full_control: crate::facade::PlayerSet::only(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
+        ..g.s.profile()
+    });
+    let d = g.current();
+    let offered = |opt| super::cast::index_of(&d, opt).is_some();
+    let named = |color| Opt::Mana {
+        slot: both[0],
+        color,
+    };
+    assert!(offered(activate(both[0], 0)));
+    assert!(!offered(named(ManaColor::Red)));
+    g.pick(named(ManaColor::Blue));
+    assert_eq!(spent(&g, both), (1, 0));
+    assert_eq!(g.s.player(g.me).remembered_mana().len(), 1);
 }

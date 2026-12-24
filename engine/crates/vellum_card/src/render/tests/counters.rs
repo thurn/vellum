@@ -48,6 +48,37 @@ fn counters_are_removed_from_among_permanents() {
 }
 
 #[test]
+fn one_counter_is_removed_from_a_permanent() {
+    static PARTS: &[CostPart] = &[CostPart::remove_counter_from(
+        CounterKind::PlusOne,
+        Filter::Types(Types::CREATURE),
+    )];
+    static DRAW: crate::Effect = crate::effect::build::draw(you(), 1);
+    assert_eq!(
+        render_ability(&Ability::activated(Cost::of(ManaCost::NONE, PARTS)).effect(&DRAW)),
+        "Remove a +1/+1 counter from a creature you control: Draw a card."
+    );
+}
+
+#[test]
+fn an_amount_lowers_toughness_alone() {
+    static ARTIFACTS: crate::Amount =
+        crate::Amount::Count(&permanents(Filter::Types(Types::ARTIFACT)));
+    static SHRINK: crate::Effect = modify(
+        this(),
+        &[Modification::minus_pt_by(
+            &crate::Amount::Fixed(0),
+            &ARTIFACTS,
+        )],
+        Duration::EndOfTurn,
+    );
+    assert_eq!(
+        render_ability(&Ability::activated(Cost::TAP).effect(&SHRINK)),
+        "{T}: This permanent gets -0/-X until end of turn, where X is the number of artifacts."
+    );
+}
+
+#[test]
 fn prevented_damage_puts_counters() {
     static PREVENTS: Replacement = Replacement::prevents_damage_for_counters(CounterKind::PlusOne);
     assert_eq!(
