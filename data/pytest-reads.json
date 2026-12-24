@@ -943,6 +943,7 @@
       "tools/tests/fixtures/phase-bridge-b7-amounts-refs.json"
     ],
     "tools/tests/test_phase_bridge_b7_conditions_objects.py": [
+      "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b7-conditions-objects.json"
     ],
     "tools/tests/test_phase_bridge_b7_conditions_state.py": [
