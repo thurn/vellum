@@ -233,39 +233,7 @@ impl FaceList {
         // A spell that resolves in the same update as its cast may show its modes or declared
         // X only in the script, before its card reaches the graveyard.
         added |= self.sync_script_spells(view);
-        if let Status::Deciding { decision } = &view.status
-            && let ShapeBody::Mode {
-                about,
-                selection: Some(selection),
-                ..
-            } = &decision.prompt.body
-            && let Some(slot) = about.first()
-            && let Some(object) = view.objects.iter().find(|o| o.slot == *slot)
-            && let Some(base) = self.find_printed_object(object)
-        {
-            for option in &selection.options {
-                if let Some((triggered, rules)) =
-                    answer_plate(view, &decision.prompt, option, words)
-                {
-                    added |= self.add_custom_plate(
-                        base,
-                        triggered,
-                        false,
-                        &rules,
-                        (None, ANSWER_RULES_SIZE),
-                    );
-                    continue;
-                }
-                // A mode's label is its printed text, which the session sends as a literal. Any
-                // other message, such as one of learn's actions, is words alone.
-                let Some(label) = option.label.as_literal() else {
-                    continue;
-                };
-                let type_line = object.type_line.as_deref();
-                added |=
-                    self.add_text_face(base, Changed::mode(type_line, label, option.card_title()));
-            }
-        }
+        added |= self.sync_options(view, words);
         if let Status::Deciding { decision } = &view.status {
             for candidate in &decision.candidates {
                 match candidate.option {
@@ -326,6 +294,46 @@ impl FaceList {
                 rules,
                 (title.as_deref(), STACK_RULES_SIZE),
             );
+        }
+        added
+    }
+
+    /// Registers the face of each option of an open chooser ([`Self::mode_face`]). Returns whether
+    /// any was added.
+    fn sync_options(&mut self, view: &PlayerView, words: &Words) -> bool {
+        let mut added = false;
+        if let Status::Deciding { decision } = &view.status
+            && let ShapeBody::Mode {
+                about,
+                selection: Some(selection),
+                ..
+            } = &decision.prompt.body
+            && let Some(slot) = about.first()
+            && let Some(object) = view.objects.iter().find(|o| o.slot == *slot)
+            && let Some(base) = self.find_printed_object(object)
+        {
+            for option in &selection.options {
+                if let Some((triggered, rules)) =
+                    answer_plate(view, &decision.prompt, option, words)
+                {
+                    added |= self.add_custom_plate(
+                        base,
+                        triggered,
+                        false,
+                        &rules,
+                        (None, ANSWER_RULES_SIZE),
+                    );
+                    continue;
+                }
+                // A mode's label is its printed text, which the session sends as a literal. Any
+                // other message, such as one of learn's actions, is words alone.
+                let Some(label) = option.label.as_literal() else {
+                    continue;
+                };
+                let type_line = object.type_line.as_deref();
+                added |=
+                    self.add_text_face(base, Changed::mode(type_line, label, option.card_title()));
+            }
         }
         added
     }

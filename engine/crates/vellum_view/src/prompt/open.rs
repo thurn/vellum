@@ -151,7 +151,6 @@ pub fn prompt_view<L: Layout>(
     if d.prompt.purpose == Purpose::Modes {
         show_modes(&mut view, t, obs, d, &holes);
     }
-    show_counters_or_tokens(&mut view, t, obs, d);
     if matches!(
         d.prompt.purpose,
         Purpose::DivideDamage | Purpose::DistributeCounters
@@ -168,7 +167,8 @@ pub fn prompt_view<L: Layout>(
     view
 }
 
-/// Say what limits the picks, or what happens to the permanent on a decline.
+/// Say what limits the picks, what happens to the permanent on a decline, or what each answer
+/// does.
 fn word_selection<L: Layout>(
     view: &mut PromptView,
     t: &GameTable,
@@ -177,6 +177,7 @@ fn word_selection<L: Layout>(
     holes: &Holes<'_>,
 ) {
     match d.prompt.purpose {
+        Purpose::Fabricate | Purpose::Endure => show_counters_or_tokens(view, t, obs, d),
         Purpose::May
             if d.prompt.places[1] == Place::Graveyard
                 && let (Some(slot), Some(source)) = (d.about.sole(), holes.source)
