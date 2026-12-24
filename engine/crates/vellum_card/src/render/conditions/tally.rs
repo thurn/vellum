@@ -142,6 +142,7 @@ impl Ctx {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::DefendingPlayer
@@ -151,23 +152,14 @@ impl Ctx {
         };
         match happened(comparison, n) {
             Some(true) => Some(happened_phrase(&who, you, tally, span)),
-            Some(false) => match players {
-                Players::You => Some(format!("you didn't {} {when}", base_verb(tally)?)),
-                Players::EachPlayer => Some(happened_phrase("no player", false, tally, span)),
-                Players::EachOpponent => Some(happened_phrase("no opponent", false, tally, span)),
-                Players::Target(_)
-                | Players::ControllerOf(_)
-                | Players::OwnerOf(_)
-                | Players::ThatPlayer
-                | Players::SubgameNonwinners
-                | Players::Unable
-                | Players::EachOther(_)
-                | Players::Enchanted
-                | Players::DefendingPlayer
-                | Players::GiftRecipient
-                | Players::Chosen
-                | Players::MostLife => Some(format!("{who} didn't {} {when}", base_verb(tally)?)),
-            },
+            Some(false) if players == Players::EachPlayer => {
+                Some(happened_phrase("no player", false, tally, span))
+            }
+            Some(false) if players == Players::EachOpponent => {
+                Some(happened_phrase("no opponent", false, tally, span))
+            }
+            // "You didn't", "that player didn't".
+            Some(false) => Some(format!("{who} didn't {} {when}", base_verb(tally)?)),
             None => self.tally_counted(&who, you, tally, span, comparison, n),
         }
     }
@@ -309,6 +301,7 @@ impl Ctx {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::DefendingPlayer

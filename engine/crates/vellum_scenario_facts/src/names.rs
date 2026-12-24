@@ -33,6 +33,7 @@ pub(crate) fn players_name(players: &Players, shape: &Shape) -> String {
         Players::MostLife => "MostLife".to_owned(),
         Players::SubgameNonwinners => "SubgameNonwinners".to_owned(),
         Players::Unable => "Unable".to_owned(),
+        Players::Unpaid => "Unpaid".to_owned(),
         Players::EachOther(players) => format!("EachOther {}", players_name(players, shape)),
         Players::You | Players::EachOpponent | Players::EachPlayer => variant(players),
     }

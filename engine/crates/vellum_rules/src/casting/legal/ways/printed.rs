@@ -45,8 +45,9 @@ pub(super) fn printed_graveyard_ways<L: Layout>(
 
 /// Whether a way to cast the card in `slot` from a graveyard for one of its printed casting
 /// options is open to `player`: one whose keyword has no condition, or has one that holds, such
-/// as mayhem's "as long as you discarded this card this turn" (see CR 702.187b). Out of line:
-/// only a game with [`Capability::Mayhem`] has a graveyard option with a condition.
+/// as mayhem's "as long as you discarded this card this turn" (see CR 702.187b), and a permission
+/// whose condition holds. Out of line: only a game with [`Capability::Mayhem`] or
+/// [`Capability::ConditionalGraveyardCasts`] has a graveyard option with a condition.
 #[cold]
 #[inline(never)]
 #[allow(
@@ -68,6 +69,8 @@ fn option_meets_condition<L: Layout>(
                     cost.from_graveyard()
                         && if let CastingOption::Keyed { keyword, .. } = cost {
                             keyword.condition().is_none_or(holds)
+                        } else if let CastingOption::FromGraveyard { only_if, .. } = cost {
+                            only_if.is_none_or(holds)
                         } else {
                             true
                         }
@@ -139,7 +142,7 @@ pub(super) fn printed_graveyard_sources<L: Layout>(
     t: &GameTable,
     player: Seat,
 ) -> Bitboard<L::Slot> {
-    let conditional = t.can(Capability::Mayhem);
+    let conditional = t.can_either(Capability::Mayhem, Capability::ConditionalGraveyardCasts);
     s.zone(ZoneKey::Of(player, Zone::Graveyard)).filter(|slot| {
         let (cost, self_cast) = printed_graveyard_ways(s, t, slot);
         cost && (!conditional || option_meets_condition(s, t, player, slot))

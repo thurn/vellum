@@ -22,6 +22,7 @@ pub static CARD: CardDef = Printed::HundredBattleVeteran
         modifications: &[Modification::ModifyPt(2, 4)],
     })])
     .casting(&[CastingOption::FromGraveyard {
+        only_if: None,
         parts: &[],
         enters_with: Some(CounterKind::Finality),
     }])

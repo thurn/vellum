@@ -446,6 +446,7 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         vellum_card::Duration::EndOfTurn => Duration::EndOfTurn,
         vellum_card::Duration::UntilYourNextTurn => Duration::until_your_next_turn(you),
         vellum_card::Duration::UntilYourNextEndStep => Duration::until_your_next_end_step(you),
+        vellum_card::Duration::UntilNextEndStep => Duration::UntilNextEndStep,
         // See CR 514.2: it waits for `you`'s next turn, which makes it "until end of turn".
         vellum_card::Duration::EndOfYourNextTurn => Duration::end_of_your_next_turn(you),
         vellum_card::Duration::Indefinite => Duration::Indefinite,
@@ -636,11 +637,14 @@ pub fn change_rule_about<L: Layout>(
 /// the original object’s characteristics ... Other effects (including type-changing and
 /// text-changing effects), status, counters, and stickers are not copied." A copy of an X/X
 /// token takes the token's X, which sizes it ([`sized_x`](crate::zones::tokens::sized_x)).
-/// What it copies is the first permanent `of` names; with none left, nothing happens. The
+/// What it copies is the first permanent `of` names, or a target an instruction before moved, as
+/// it last was on the battlefield (see [CR 608.2h]), as "Exile target creature. Shards you control
+/// become copies of it" does; with neither, nothing happens. The
 /// exception at `except` of the resolving ability's face goes after the values it copies
 /// (see [CR 707.9b]), so a copy of the copy has it too. The outcome is the permanents that became
 /// copies.
 ///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
 /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 /// [CR 707.9b]: https://yawgatog.com/resources/magic-rules/#R7079b
 pub(crate) fn become_copy_instruction<L: Layout>(
@@ -651,8 +655,20 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     duration: vellum_card::Duration,
 ) -> Result<Outcome<L>, Full> {
     let mut originals = run.permanents(of);
-    let Some(original) = run.state().next_permanent(&mut originals) else {
-        return Ok(Outcome::NOTHING);
+    // An X/X token's size is one of its copiable values, so a copy of it has its X.
+    let (mut values, x) = if let Some(original) = run.state().next_permanent(&mut originals) {
+        (
+            run.state().copiable(original.slot()),
+            run.state().x_of(original.slot()),
+        )
+    } else {
+        let scene = run.scene();
+        let Some(moved) =
+            (scene.moved(of)).find_map(|known| known.copiable.map(|values| (values, known.x)))
+        else {
+            return Ok(Outcome::NOTHING);
+        };
+        moved
     };
     let attachment = bound::attachment(run, duration);
     let duration = lasting(duration, run.resolution().entry.controller());
@@ -667,9 +683,6 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     } else {
         None
     };
-    let mut values = run.state().copiable(original.slot());
-    // An X/X token's size is one of its copiable values, so a copy of it has its X.
-    let x = run.state().x_of(original.slot());
     let x = crate::zones::tokens::sized_x(run.game().table, values, x);
     let entry = &run.resolution().entry;
     let source = entry.card();

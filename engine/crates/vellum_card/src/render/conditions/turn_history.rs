@@ -178,6 +178,29 @@ impl Ctx {
         format!("{has} sacrificed {what} this turn")
     }
 
+    /// "A non-Zombie creature died this turn" ([`crate::Condition::CreatureDiedThisTurn`]).
+    pub(super) fn creature_died(&mut self, filter: Filter, positive: bool) -> String {
+        let noun = self.noun(filter, Kind::Permanent);
+        let what = if positive {
+            noun.indefinite(Kind::Permanent)
+        } else {
+            format!("no {}", noun.singular(Kind::Permanent))
+        };
+        format!("{what} died this turn")
+    }
+
+    /// "Two cards that share a card type were milled this way"
+    /// ([`crate::Condition::ShareCardType`]).
+    pub(super) fn share_card_type(&mut self, objects: Objects, positive: bool) -> String {
+        let two = if positive { "two" } else { "no two" };
+        match self.done_this_way {
+            Some(done) if objects == Objects::Those => {
+                format!("{two} cards that share a card type were {done} this way")
+            }
+            _ => format!("{two} of {} share a card type", self.objects(objects)),
+        }
+    }
+
     /// "It's the first instant spell, the first sorcery spell, or the first Otter spell other
     /// than [this] you've cast this turn" ([`crate::Condition::FirstCastThisTurn`]).
     pub(super) fn first_cast(
@@ -235,6 +258,7 @@ impl Ctx {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::DefendingPlayer

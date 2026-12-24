@@ -335,6 +335,11 @@ pub enum Players {
     ///
     /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
     Unable,
+    /// "Each opponent who didn't sacrifice a permanent or discard a card this way": the players
+    /// among those the last [`crate::Effect::EachMayPay`] of the resolution offered its cost who
+    /// did not pay it, because they declined or could not. Nobody before one. Osseous
+    /// Sticktwister.
+    Unpaid,
     /// "Each player other than [players]", "each other player": everyone in the game (CR
     /// 102.1) but them.
     EachOther(&'static Players),
@@ -487,6 +492,7 @@ impl Players {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::DefendingPlayer
             | Players::GiftRecipient => true,
             Players::ControllerOf(objects) | Players::OwnerOf(objects) => {
@@ -510,6 +516,7 @@ impl Players {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

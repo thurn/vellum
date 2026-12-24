@@ -66,6 +66,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
             Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

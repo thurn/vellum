@@ -123,6 +123,9 @@ pub(crate) struct Registers<L: Layout> {
     /// The players the last instruction to sacrifice permanents of their choice found nothing for
     /// ([`Players::Unable`]).
     pub(crate) unable: PlayerSet,
+    /// The players the last [`vellum_card::Effect::EachMayPay`] asked who did not pay
+    /// ([`Players::Unpaid`]).
+    pub(crate) unpaid: PlayerSet,
     /// The cards the destroy instructions of this resolution have put into a graveyard
     /// ([`Objects::DestroyedBySpell`]), kept in a game with a card that reads them.
     pub(crate) destroyed: Bitboard<L::Slot>,
@@ -148,6 +151,7 @@ impl<L: Layout> Default for Registers<L> {
             revealed: None,
             sacrificed: Sacrificed::default(),
             unable: PlayerSet::NOBODY,
+            unpaid: PlayerSet::NOBODY,
             destroyed: Bitboard::EMPTY,
             picked: Vec::new(),
         }

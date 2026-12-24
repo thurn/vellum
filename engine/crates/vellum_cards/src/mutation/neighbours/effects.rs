@@ -117,6 +117,21 @@ pub(super) fn effect_neighbours(
                 }),
             );
         }
+        Effect::EachMayPay {
+            players,
+            cost,
+            then_unpaid,
+        } => {
+            child(
+                then_unpaid,
+                format!("{at}, for those who did not pay"),
+                Rc::new(move |then_unpaid| Effect::EachMayPay {
+                    players,
+                    cost,
+                    then_unpaid,
+                }),
+            );
+        }
         Effect::ForEachPlayer {
             players,
             starting_with_you,
@@ -336,6 +351,10 @@ fn children(effect: &'static Effect) -> Vec<&'static Effect> {
         } => std::iter::once(then).chain(otherwise).collect(),
         Effect::May { effect, .. }
         | Effect::Unless { effect, .. }
+        | Effect::EachMayPay {
+            then_unpaid: effect,
+            ..
+        }
         | Effect::ForEachPlayer { effect, .. }
         | Effect::ForEachObject { effect, .. }
         | Effect::ForEachColor(effect)

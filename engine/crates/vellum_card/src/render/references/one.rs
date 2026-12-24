@@ -28,6 +28,7 @@ impl Ctx {
             | Players::MostLife
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::EachOther(_)) => format!("{noun} {} controls", self.player(other)),
         }
     }

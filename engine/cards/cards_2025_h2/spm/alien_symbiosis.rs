@@ -13,6 +13,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AlienSymbiosis
     .casting(&[CastingOption::FromGraveyard {
+        only_if: None,
         parts: &[CostPart::discard(Filter::Any)],
         enters_with: None,
     }])

@@ -75,6 +75,7 @@ impl Defenders {
             | Players::OwnerOf(_)
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::GiftRecipient

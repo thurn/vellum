@@ -61,6 +61,11 @@ impl Ctx {
                 player,
                 cost,
             } => self.unless_clauses(effect, player, cost),
+            Effect::EachMayPay {
+                players,
+                cost,
+                then_unpaid,
+            } => self.each_may_pay(players, cost, then_unpaid),
             Effect::ForEachPlayer { .. } => self.each_player(effect),
             Effect::ForEachObject { objects, effect } => self.for_each_object(objects, effect),
             Effect::ForEachColor(body) => self.for_each_color(body),

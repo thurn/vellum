@@ -40,6 +40,10 @@ use super::legal::special::{face_down_casts, transformed_casts};
 use super::legal::{Situation, cast_options, split_second};
 use super::steps;
 
+mod any_number;
+
+use any_number::offer_any_number;
+
 /// Offers `player` one cast from `cards` during the resolution, with the option to decline.
 /// Returns the slot of the spell cast, if any.
 ///
@@ -74,6 +78,15 @@ pub fn offer<L: Layout>(
         CastFace::Up,
         None,
     )
+    .map(|taken| taken.map(|taken| taken.slot))
+}
+
+/// What a player did with an offer to cast one of several cards ([`offer_spell`]).
+struct OfferTaken<L: Layout> {
+    /// The card they chose.
+    card: L::Slot,
+    /// The spell cast: that card, or the copy of it. For a land played, the land.
+    slot: L::Slot,
 }
 
 #[allow(clippy::too_many_arguments, clippy::too_many_lines)]
@@ -91,7 +104,7 @@ fn offer_spell<L: Layout>(
     copy: bool,
     face: CastFace,
     instead: Option<CastSubstitute>,
-) -> Result<Option<L::Slot>, Stop> {
+) -> Result<Option<OfferTaken<L>>, Stop> {
     if cards.is_empty() {
         return Ok(None);
     }
@@ -160,10 +173,10 @@ fn offer_spell<L: Layout>(
     // "Play it" plays a land card (see CR 701.18b).
     if let Some(Opt::PlayLand(slot)) = question.candidates.option(choice) {
         super::land::play_during_resolution(game, resolution, player, slot)?;
-        return Ok(Some(slot));
+        return Ok(Some(OfferTaken { card: slot, slot }));
     }
     let Some(Opt::Cast {
-        slot,
+        slot: card,
         face: cast_face,
         costs,
     }) = question.candidates.option(choice)
@@ -175,9 +188,9 @@ fn offer_spell<L: Layout>(
     // is made once it is chosen.
     let slot = if copy {
         game.state
-            .make_card_copy(game.table, game.sink, slot, player)?
+            .make_card_copy(game.table, game.sink, card, player)?
     } else {
-        slot
+        card
     };
     let option = Opt::Cast {
         slot,
@@ -190,7 +203,7 @@ fn offer_spell<L: Layout>(
         // has gone: the spell remembers it, and passes it on as it resolves.
         game.state.remember(slot, Memo::TurnsUpWhenUsed)?;
     }
-    Ok(Some(slot))
+    Ok(Some(OfferTaken { card, slot }))
 }
 
 /// The one alternative cost the resolving `ability` lets its card be cast for, if it is
@@ -647,31 +660,6 @@ impl<L: Layout> Offered<L> {
     }
 }
 
-/// "You may cast any number of spells from among them": offers `player` one of `cards` after
-/// another, until they decline or none left can be cast. Each spell is put on the stack and paid
-/// for before the next is offered (see CR 608.2g), so one card may be cast because of another. A
-/// card whose cast is over is offered no more, wherever it is. The slots of the spells cast.
-#[cold]
-#[inline(never)]
-fn offer_any_number<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
-    mut cards: Bitboard<L::Slot>,
-    player: Seat,
-    terms: CastTerms,
-    below: Option<i64>,
-    face: CastFace,
-) -> Result<Bitboard<L::Slot>, Stop> {
-    let mut cast = Bitboard::EMPTY;
-    while let Some(slot) = offer_spell(
-        game, resolution, cards, player, terms, below, false, face, None,
-    )? {
-        cast.insert(slot);
-        cards.remove(slot);
-    }
-    Ok(cast)
-}
-
 /// [`Effect::MayCast`](vellum_card::Effect::MayCast) offers one cast. Its outcome is the
 /// spell the player cast, if any: with `copy`, the copy of the card chosen. With `any_number` it
 /// offers one after another ([`offer_any_number`]), and the outcome is every spell cast.
@@ -700,14 +688,14 @@ pub(crate) fn may_cast_instruction<L: Layout>(
         cards = within_spent(game.state, game.table, cards, resolution.entry.spent_on_x());
     }
     if any_number {
-        let cast = offer_any_number(game, resolution, cards, player, terms, below, face)?;
+        let cast = offer_any_number(game, resolution, cards, player, terms, below, copy, face)?;
         return Ok(Outcome::acted_on(run.state(), cast));
     }
     let cast = offer_spell(
         game, resolution, cards, player, terms, below, copy, face, instead,
     )?;
-    Ok(cast.map_or(Outcome::NOTHING, |slot| {
-        Outcome::acted_on(run.state(), Bitboard::single(slot))
+    Ok(cast.map_or(Outcome::NOTHING, |spell| {
+        Outcome::acted_on(run.state(), Bitboard::single(spell.slot))
     }))
 }
 
@@ -740,6 +728,7 @@ pub(crate) fn permit_instruction<L: Layout>(
         vellum_card::Duration::UntilYourNextEndStep => {
             Duration::until_your_next_end_step(run.you())
         }
+        vellum_card::Duration::UntilNextEndStep => Duration::UntilNextEndStep,
         vellum_card::Duration::EndOfYourNextTurn => Duration::end_of_your_next_turn(run.you()),
         vellum_card::Duration::Indefinite => Duration::Indefinite,
         vellum_card::Duration::UntilAnotherExiledWithThis => Duration::UntilAnotherExiled,

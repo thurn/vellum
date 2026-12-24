@@ -48,6 +48,13 @@ pub enum Duration {
     /// one). Inti, Seneschal of the Sun; Dragonhawk, Fate's Tempest; Ob Nixilis, Captive
     /// Kingpin; Questing Druid; Unlucky Witness.
     UntilYourNextEndStep,
+    /// "Until the next end step": it ends as the next end step of any player begins, before what
+    /// triggers at the beginning of that step ([CR 500.6]). If created during an end step or
+    /// the cleanup step, it lasts until the end step of the next turn that has one. Niko, Light
+    /// of Hope.
+    ///
+    /// [CR 500.6]: https://yawgatog.com/resources/magic-rules/#R5006
+    UntilNextEndStep,
     /// "Until the end of your next turn": it ends in the cleanup step of the next turn of the
     /// ability's controller, as "until end of turn" effects end then ([CR 514.2]): "all damage
     /// marked on permanents (including phased-out permanents) is removed and all 'until end of

@@ -625,6 +625,19 @@ fn walk(effect: &Effect, shape: &Shape, out: &mut Vec<Instruction>) {
             });
             walk(effect, shape, out);
         }
+        // Each player's offer, then what happens to those who did not take it.
+        Effect::EachMayPay {
+            players,
+            cost,
+            then_unpaid,
+        } => {
+            out.push(Instruction {
+                cost: cost_facts(&cost),
+                player: Some(players_name(&players, shape)),
+                ..instruction("EachMayPay", shape)
+            });
+            walk(then_unpaid, shape, out);
+        }
         _ => out.push(leaf(effect, shape)),
     }
 }

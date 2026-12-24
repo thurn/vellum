@@ -107,6 +107,12 @@ pub struct Tallies {
     /// The filters of the permanents the cards of the game ask whether a player sacrificed
     /// this turn ([`Tallies::sacrifice_filters`]).
     sacrifice_filters: Vec<&'static Filter>,
+    /// The filters of the creatures the cards of the game ask whether one died this turn
+    /// ([`Tallies::death_filters`]).
+    death_filters: Vec<&'static Filter>,
+    /// Whether some card asks what left the battlefield or went to a graveyard this turn
+    /// ([`Tallies::notes_departures`]).
+    departures: bool,
     /// Whether some card asks whether another permanent entered ([`Tallies::ranks_entries`]).
     ranks_entries: bool,
     /// Whether some card asks whether a spell was the first of a kind
@@ -134,6 +140,8 @@ pub(crate) struct HistoryFilters {
     pub(crate) entry: Vec<&'static Filter>,
     /// The kinds of permanent sacrificed.
     pub(crate) sacrifice: Vec<&'static Filter>,
+    /// The kinds of creature that died.
+    pub(crate) death: Vec<&'static Filter>,
     /// Whether some card asks whether another permanent entered.
     pub(crate) ranks_entries: bool,
     /// Whether some card asks whether a spell was the first of a kind.
@@ -170,6 +178,8 @@ impl Tallies {
         damager_filters: Vec::new(),
         entry_filters: Vec::new(),
         sacrifice_filters: Vec::new(),
+        death_filters: Vec::new(),
+        departures: false,
         ranks_entries: false,
         first_casts: false,
         ranks_casts: false,
@@ -200,6 +210,7 @@ impl Tallies {
         tallies.damager_filters = history.damager;
         tallies.entry_filters = history.entry;
         tallies.sacrifice_filters = history.sacrifice;
+        tallies.death_filters = history.death;
         tallies.ranks_entries = history.ranks_entries;
         tallies.first_casts = history.first_casts;
         tallies.ranks_casts = history.ranks_casts;
@@ -279,6 +290,15 @@ impl Tallies {
         .iter()
         .any(|&count| self.place(count, Span::ThisTurn).is_some())
             || !self.entered_matching.is_empty();
+        let counted = [
+            Count::CreaturesDied,
+            Count::Descended,
+            Count::CreaturesExiled,
+            Count::PermanentsSacrificed,
+        ];
+        self.departures = !self.sacrifice_filters.is_empty()
+            || !self.death_filters.is_empty()
+            || (counted.iter()).any(|&count| self.place(count, Span::ThisTurn).is_some());
         self.last_turn.clear();
         for count in Count::ALL {
             if let (Some(this), Some(last)) = (
@@ -390,6 +410,21 @@ impl Tallies {
     #[inline]
     pub fn sacrifice_filters(&self) -> &[&'static Filter] {
         &self.sacrifice_filters
+    }
+
+    /// Whether a card of the game reads the creatures that died or were exiled, the permanents
+    /// sacrificed or the times a player descended this turn, so that a move notes them.
+    #[inline]
+    pub const fn notes_departures(&self) -> bool {
+        self.departures
+    }
+
+    /// The filters of the creatures the cards of the game ask whether one died this turn
+    /// (`vellum_card`'s `Condition::CreatureDiedThisTurn`), each once. A filter's position is
+    /// its bit in [`Count::DiedKinds`].
+    #[inline]
+    pub fn death_filters(&self) -> &[&'static Filter] {
+        &self.death_filters
     }
 
     /// Whether a card of the game asks whether another permanent entered, so that each

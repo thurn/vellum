@@ -270,7 +270,13 @@ impl Effect {
             Effect::LoseLifeUnlessEach { players, times, .. } => {
                 Operands::of_players(players).amount(times)
             }
-            Effect::Unless { player, cost, .. } | Effect::MayPay { player, cost } => {
+            Effect::Unless { player, cost, .. }
+            | Effect::MayPay { player, cost }
+            | Effect::EachMayPay {
+                players: player,
+                cost,
+                ..
+            } => {
                 let operands = Operands::of_players(player).filter(chosen_for(cost));
                 match cost.parts() {
                     [CostPart::GenericFor(amount)] => operands.amount(amount),

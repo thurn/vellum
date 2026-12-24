@@ -595,7 +595,10 @@ impl<L: Layout> State<L> {
                             .iter()
                             .any(|id| {
                                 matches!(table.rule(id).what, Governed::Player(bits)
-                                if bits.contains(PlayerRules::CANT_LOSE_GAME))
+                                if bits.intersects(
+                                    PlayerRules::CANT_LOSE_GAME
+                                        .union(PlayerRules::DONT_LOSE_AT_ZERO_LIFE)
+                                ))
                             }));
                 check(
                     life_ok && !(losses.empty_library && player.drew_from_empty),

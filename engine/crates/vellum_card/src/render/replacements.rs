@@ -506,6 +506,7 @@ impl Ctx {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::EachOther(_)) => format!("{}'s", self.player(players)),
         };
         let many = match count {

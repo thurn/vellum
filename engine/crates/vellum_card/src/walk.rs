@@ -59,6 +59,10 @@ impl CardDef {
                 if let crate::CastingOption::Alternative {
                     condition: Some(condition),
                     ..
+                }
+                | crate::CastingOption::FromGraveyard {
+                    only_if: Some(condition),
+                    ..
                 } = option
                 {
                     condition.walk(visit);

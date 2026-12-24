@@ -266,6 +266,7 @@ impl Ctx {
                         | Players::ThatPlayer
                         | Players::SubgameNonwinners
                         | Players::Unable
+                        | Players::Unpaid
                         | Players::EachOther(_)
                         | Players::Enchanted
                         | Players::DefendingPlayer
@@ -321,6 +322,9 @@ impl Ctx {
                     HandSize::Plus(n) => {
                         let verb = if n < 0 { "reduced" } else { "increased" };
                         format!("{verb} by {}", number(n.unsigned_abs()))
+                    }
+                    HandSize::SevenMinus(&amount) => {
+                        format!("equal to seven minus {}", self.amount(amount))
                     }
                 };
                 return format!("{whose} maximum hand size is {change}");

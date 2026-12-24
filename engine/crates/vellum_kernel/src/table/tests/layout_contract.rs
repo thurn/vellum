@@ -393,6 +393,7 @@ fn turn_trackers() {
         Count::AttackerKindsThisCombat,
         Count::SpellsCastFromHand,
         Count::FaceDownPlays,
+        Count::DiedKinds,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");
@@ -425,6 +426,7 @@ fn durations() {
         (Duration::UntilAnotherExiled, 8),
         (Duration::WhileCounter, 9),
         (Duration::WhileHolderAttached, 10),
+        (Duration::UntilNextEndStep, 11),
     ];
     for (duration, number) in durations {
         assert_eq!(variant(&duration), number, "{duration:?}");

@@ -2,6 +2,7 @@
 //! effect, and those every continuous effect checks.
 
 use super::{Checked, LayerSpec, Malformed, Scope, both};
+use crate::HandSize;
 use crate::Keywords;
 use crate::continuous::{
     BlockedBy, Governed, MODIFY_PARTS, ManaChange, Modification, RuleChange, SpellCost, When,
@@ -73,6 +74,25 @@ impl Scope<'_> {
         Ok(())
     }
 
+    /// A maximum hand size is changed as usual, never forbidden. "Seven minus [amount]"
+    /// ([`HandSize::SevenMinus`]) is read each time the size is asked for, so it needs the
+    /// permanent of a static ability to count for, and an amount that no resolution holds.
+    const fn hand_size(self, size: HandSize, when: When) -> Checked {
+        if !matches!(when, When::AsUsual) {
+            return Err(Malformed::Rules);
+        }
+        let HandSize::SevenMinus(amount) = size else {
+            return Ok(());
+        };
+        if !matches!(self.ability.kind(), crate::AbilityKind::Static) || amount.needs_a_resolution()
+        {
+            return Err(Malformed::NotYet(
+                "a hand size counted outside a static ability",
+            ));
+        }
+        self.amount(amount)
+    }
+
     pub(super) const fn rule(self, rule: &RuleChange) -> Checked {
         if !super::valid_rule(Some(rule)) {
             return Err(Malformed::Rules);
@@ -84,9 +104,8 @@ impl Scope<'_> {
         {
             return Err(Malformed::Rules);
         }
-        if matches!(rule.what, Governed::MaximumHandSize(_)) && !matches!(rule.when, When::AsUsual)
-        {
-            return Err(Malformed::Rules);
+        if let Governed::MaximumHandSize(size) = rule.what {
+            return self.hand_size(size, rule.when);
         }
         // "Can't untap more than no lands" is that they don't untap
         // ([`Governed::UntapInUntapStep`]), and the untap step asks for at least one.

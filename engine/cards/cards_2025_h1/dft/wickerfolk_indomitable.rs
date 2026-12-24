@@ -11,6 +11,7 @@ use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::WickerfolkIndomitable
     .casting(&[CastingOption::FromGraveyard {
+        only_if: None,
         parts: &[
             CostPart::Life(2),
             CostPart::sacrifice(Filter::AnyOf(&[

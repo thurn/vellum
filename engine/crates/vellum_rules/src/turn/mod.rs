@@ -186,6 +186,10 @@ pub fn begin_step<L: Layout>(
         if !s.delayed().is_empty() {
             crate::stack::delayed_triggers::expire(s, t, ended);
         }
+        // One "until the next end step" ends as any player's does.
+        if t.can(Capability::UntilNextEndStep) {
+            s.expire(Duration::UntilNextEndStep);
+        }
         layers::refresh(s, t, sink)?;
     }
     let began = s.begin_step(step);

@@ -44,6 +44,7 @@ impl Ctx {
             | Players::ThatPlayer
             | Players::SubgameNonwinners
             | Players::Unable
+            | Players::Unpaid
             | Players::EachOther(_) => format!("{who} casts"),
         };
         let mut noun = if spells == Filter::Chosen(crate::ChosenKind::CardName) {

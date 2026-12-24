@@ -603,6 +603,10 @@ fn casting_capabilities(face: &Face) -> Capabilities {
         if let CastingOption::Alternative {
             condition: Some(condition),
             ..
+        }
+        | CastingOption::FromGraveyard {
+            only_if: Some(condition),
+            ..
         } = option
         {
             found |= facts_read_by_condition(condition);
@@ -638,8 +642,16 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
                 | CastingOption::Aftermath => Capability::GraveyardCasts.bit(),
-                CastingOption::FromGraveyard { enters_with, .. } => {
+                CastingOption::FromGraveyard {
+                    enters_with,
+                    only_if,
+                    ..
+                } => {
                     Capability::GraveyardCasts.bit()
+                        | Capabilities::when(
+                            only_if.is_some(),
+                            Capability::ConditionalGraveyardCasts,
+                        )
                         | enters_with.map_or(Capabilities::NONE, counter_capabilities)
                 }
                 CastingOption::Keyed { keyword, .. } => keyed_capabilities(*keyword),

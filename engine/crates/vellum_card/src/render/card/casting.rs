@@ -161,9 +161,11 @@ pub(super) fn casting_line(
         CastingOption::Disturb(cost) => (false, format!("Disturb {}", mana_text(cost))),
         CastingOption::Retrace => (false, "Retrace".to_owned()),
         // An ability no keyword names, in its Oracle words, the last line of the text.
-        CastingOption::FromGraveyard { parts, enters_with } => {
-            (false, from_graveyard_line(ctx, parts, enters_with))
-        }
+        CastingOption::FromGraveyard {
+            only_if,
+            parts,
+            enters_with,
+        } => (false, from_graveyard_line(ctx, only_if, parts, enters_with)),
         CastingOption::Bargain => (true, "Bargain".to_owned()),
         CastingOption::Casualty(n) => (true, format!("Casualty {n}")),
         // Conspire's line is the last of the text, and says its copy too ([`crate::cost::COPY_ON_CAST`]).
@@ -344,6 +346,7 @@ fn graveyard_line(ctx: &mut Ctx, option: CastingOption) -> String {
 /// addition to paying its other costs." ([`CastingOption::FromGraveyard`]).
 fn from_graveyard_line(
     ctx: &mut Ctx,
+    only_if: Option<&'static crate::Condition>,
     parts: &'static [CostPart],
     enters_with: Option<CounterKind>,
 ) -> String {
@@ -351,6 +354,9 @@ fn from_graveyard_line(
     if !parts.is_empty() {
         let costs = list(&ctx.cost_gerunds(Cost::of_parts(parts)), "and");
         line = format!("{line} by {costs} in addition to paying its other costs");
+    }
+    if let Some(condition) = only_if {
+        line = format!("{line} if {}", ctx.condition(*condition));
     }
     line.push('.');
     if let Some(kind) = enters_with {

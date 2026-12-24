@@ -79,6 +79,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 }
             }
         }
+        each @ Effect::EachMayPay { .. } => flow::each_may_pay(each, &mut add),
         Effect::Repeat { player, body, stop } => flow::repeat(player, body, stop, &mut add),
         Effect::RollDie(vellum_card::Roll {
             player,

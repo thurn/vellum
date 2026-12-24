@@ -90,6 +90,8 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
+        | Condition::CreatureDiedThisTurn(_)
+        | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::Token(_) => false,
@@ -157,6 +159,8 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
+        | Condition::CreatureDiedThisTurn(_)
+        | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::Token(_) => false,
@@ -221,6 +225,8 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::DealtCombatDamageBy { .. }
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
+        | Condition::CreatureDiedThisTurn(_)
+        | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_) => false,
     }
@@ -340,6 +346,7 @@ const fn tally_players(players: Players) -> Option<Players> {
         | Players::MostLife
         | Players::SubgameNonwinners
         | Players::Unable
+        | Players::Unpaid
         | Players::EachOther(_) => None,
     }
 }
@@ -409,6 +416,8 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
+        | Condition::CreatureDiedThisTurn(_)
+        | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::Token(_) => false,
@@ -644,6 +653,8 @@ pub fn holds<L: Layout>(
         | Condition::MeldPair(_)
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
+        | Condition::CreatureDiedThisTurn(_)
+        | Condition::ShareCardType(_)
         | Condition::FirstCastThisTurn { .. }
         | Condition::AsCast(_)
         | Condition::Token(_) => {

@@ -120,20 +120,23 @@ pub fn cant_gain_life<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> b
 /// [CR 514.1]: https://yawgatog.com/resources/magic-rules/#R5141
 #[inline]
 pub fn maximum_hand<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u32 {
-    if player_rule(s, t, player, PlayerRules::NO_MAXIMUM_HAND_SIZE) {
-        u32::MAX
-    } else {
-        let changes = t.rules_of(RuleKind::MaximumHandSize);
-        if changes.is_empty() {
-            return t.format().maximum_hand();
+    let unlimited = player_rule(s, t, player, PlayerRules::NO_MAXIMUM_HAND_SIZE);
+    let changes = t.rules_of(RuleKind::MaximumHandSize);
+    if changes.is_empty() {
+        if unlimited {
+            return u32::MAX;
         }
-        adjusted_hand(s, t, player, changes)
+        return t.format().maximum_hand();
     }
+    adjusted_hand(s, t, player, changes, unlimited)
 }
 
 /// See [CR 613.11]: "For example, effects may modify a player's maximum hand size ...
 /// All other such effects are applied in timestamp order." The index has one bit per
-/// rule, so count each permanent that makes the rule, including copies, separately.
+/// rule, so count each permanent that makes the rule, including copies, separately. "You have no
+/// maximum hand size" (`unlimited` where the player has such a change) takes its place in that
+/// order: a later effect that sets a size sets one, and a later increase or reduction of no
+/// maximum changes nothing.
 /// Keep negative intermediate values (see [CR 107.1b]): "If a calculation or comparison
 /// needs to use a negative value, it does so."
 ///
@@ -141,11 +144,20 @@ pub fn maximum_hand<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> u32
 /// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
 #[cold]
 #[inline(never)]
-fn adjusted_hand<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, changes: Rules) -> u32 {
-    let active = s.rules_for(player).common(changes);
+fn adjusted_hand<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    changes: Rules,
+    unlimited: bool,
+) -> u32 {
+    let mut active = s.rules_for(player).common(changes);
     let normal = t.format().maximum_hand();
     if active.is_empty() {
-        return normal;
+        return if unlimited { u32::MAX } else { normal };
+    }
+    if unlimited {
+        active = active.union(s.rules_for(player).common(t.rules_of(RuleKind::Player)));
     }
     let mut ordered = Vec::new();
     for (slot, derived) in s.permanents_with_derived() {
@@ -154,7 +166,12 @@ fn adjusted_hand<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, changes: 
                 && (!s.any_abilities_lost() || maker_of(s, t, slot, id).is_some())
                 && own_condition_holds(s, t, slot, id)
             {
-                ordered.push((s.object(slot).timestamp(), id, s.multiplicity(slot)));
+                ordered.push((
+                    s.object(slot).timestamp(),
+                    id,
+                    s.multiplicity(slot),
+                    Some((slot, derived.controller)),
+                ));
             }
         }
     }
@@ -163,21 +180,40 @@ fn adjusted_hand<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, changes: 
             && who == player
             && active.contains(id)
         {
-            ordered.push((effect.timestamp, id, 1));
+            ordered.push((effect.timestamp, id, 1, None));
         }
     }
-    ordered.sort_by_key(|&(timestamp, _, _)| timestamp);
-    let mut size = i128::from(normal);
-    for (_, id, copies) in ordered {
+    ordered.sort_by_key(|&(timestamp, ..)| timestamp);
+    // None while there is no maximum.
+    let mut size = Some(i128::from(normal));
+    for (_, id, copies, source) in ordered {
         let Governed::MaximumHandSize(change) = t.rule(id).what else {
-            unreachable!("a numerical hand size rule");
+            // "You have no maximum hand size", or another change to the player.
+            if matches!(t.rule(id).what, Governed::Player(changes)
+                if changes.contains(PlayerRules::NO_MAXIMUM_HAND_SIZE))
+            {
+                size = None;
+            }
+            continue;
         };
         match change {
-            HandSize::Set(n) => size = i128::from(n),
-            HandSize::Plus(n) => size += i128::from(n) * i128::from(copies),
+            HandSize::Set(n) => size = Some(i128::from(n)),
+            HandSize::Plus(n) => {
+                size = size.map(|size| size + i128::from(n) * i128::from(copies));
+            }
+            // The definition check gives it only to a static ability, which has a source. More
+            // than fit in a number leave no hand at all.
+            HandSize::SevenMinus(amount) => {
+                let less = source.map_or(0, |(slot, you)| {
+                    crate::interpret::amount_for(s, t, slot, you, *amount).unwrap_or(u32::MAX)
+                });
+                size = Some((7 - i128::from(less)).max(0));
+            }
         }
     }
-    u32::try_from(size.max(0)).unwrap_or(u32::MAX)
+    size.map_or(u32::MAX, |size| {
+        u32::try_from(size.max(0)).unwrap_or(u32::MAX)
+    })
 }
 
 /// Whether a rule change in force for `player` lets them activate exhaust abilities as though

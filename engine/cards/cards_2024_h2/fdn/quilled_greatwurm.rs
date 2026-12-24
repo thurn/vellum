@@ -20,6 +20,7 @@ static HITS: Trigger = Trigger::deals_in_all(
 pub static CARD: CardDef = Printed::QuilledGreatwurm
     .keywords(Keywords::TRAMPLE)
     .casting(&[CastingOption::FromGraveyard {
+        only_if: None,
         parts: &[CostPart::remove_any_counters_among(6, creature())],
         enters_with: None,
     }])

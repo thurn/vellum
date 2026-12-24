@@ -98,6 +98,7 @@ pub(in crate::derive) fn rule_openings(def: &'static CardDef) -> Vec<Opening> {
                         let target = match hand_size {
                             HandSize::Plus(n) => (7 + i32::from(n)).max(0),
                             HandSize::Set(n) => i32::from(n),
+                            HandSize::SevenMinus(_) => 3,
                         };
                         out.extend(hand_size_openings(def, place, target));
                     }

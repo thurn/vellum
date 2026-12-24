@@ -35,6 +35,13 @@ pub enum Effect {
         player: Players,
         cost: Cost,
     },
+    /// "Each [player] may [pay `cost`]. Then [effect]", for who did not ([`Players::Unpaid`]):
+    /// each decides in turn order, then all pay at once (`build::each_may_pay`).
+    EachMayPay {
+        players: Players,
+        cost: Cost,
+        then_unpaid: &'static Effect,
+    },
     /// Cumulative upkeep's effect, with its ability's cost ([`crate::Ability::cumulative_upkeep`]).
     CumulativeUpkeep,
     /// "Each [player] [effect]", where the effect differs by player: within it,
@@ -121,9 +128,8 @@ pub enum Effect {
     /// nowhere else ([`crate::Malformed::Countered`]).
     CounterInto { spells: Objects, zone: Zone },
     /// "Copy [spells][ [count] times][, except ...]".
-    /// Its rules and rulings are on the docs of `build::copy_spell_except`. `controller` is
-    /// who puts the copies on the stack and controls them: [`Players::You`] but for
-    /// demonstrate's chosen opponent ([`crate::Ability::DEMONSTRATE`], `build::copy_spell_for`).
+    /// Its rules and rulings are on the docs of `build::copy_spell_except`. `controller` puts the
+    /// copies on the stack: you, or demonstrate's opponent (`build::copy_spell_for`).
     CopySpell {
         spells: Objects,
         count: Amount,
@@ -678,11 +684,8 @@ pub enum Effect {
     /// player's current phase (see [CR 500.9](https://yawgatog.com/resources/magic-rules/#R5009)).
     AdditionalStep(crate::TurnStep),
     /// Adds these phases, in order, immediately after the current phase if it matches `after`
-    /// (see CR 500.8). A spell may do this during another player's turn.
-    ///
-    /// `only` is a restriction on attacking that lasts for the first of the added phases, a
-    /// combat phase, and for no other: "Only land creatures can attack during that combat
-    /// phase." is that the creatures that aren't lands can't. Bumi, Unleashed.
+    /// (see CR 500.8), also in another player's turn. `only` restricts attacking in the first of
+    /// them, a combat phase: "Only land creatures can attack during that combat phase."
     AdditionalPhases {
         after: TurnPhase,
         phases: &'static [TurnPhase],
@@ -693,12 +696,10 @@ pub enum Effect {
     /// waiting for the next end step waits for the next one that begins. Triggers from ending the
     /// turn go on the stack in cleanup, where priority is followed by another cleanup step.
     EndTurn,
-    /// Restarts the game and keeps the linked cards that pass the filter in exile.
-    /// After mulligans the ability's controller puts those cards onto the battlefield
-    /// under their control (see CR 728.4 and CR 728.5).
+    /// Restarts the game and keeps the linked cards that pass the filter in exile, which the
+    /// controller puts onto the battlefield after mulligans (see CR 728.4 and CR 728.5).
     RestartGame { filter: Filter },
-    /// The controller may reveal a card they own from outside the game that matches
-    /// `filter` and put it into their hand (see CR 400.11b).
+    /// "Reveal a [filter] card you own from outside the game" into your hand (see CR 400.11b).
     Wish { filter: Filter },
     /// Makes the selected permanents prepared or unprepared (see CR 723.3a–b).
     SetPrepared { objects: Objects, prepared: bool },
@@ -707,7 +708,7 @@ pub enum Effect {
     /// move it from its owner's hand to that player's graveyard."
     DiscardCards(Objects),
     /// "[Player] may discard up to [count] cards", of that player's choice (see CR 701.9b).
-    /// `Amount::Fixed(u8::MAX)` is "any number of cards".
+    /// `Amount::Fixed(u8::MAX)` is "any number".
     DiscardUpTo { player: Players, count: Amount },
     /// "[Player] gets [count] [kind] counters", including "you get {E}".
     AddPlayerCounters {
@@ -774,8 +775,7 @@ pub enum Effect {
     Unattach(Objects),
     /// "It becomes night", "it becomes day" (see CR 732.2). The Celestus and Brimstone Vandal.
     ItBecomes(super::TimeOfDay),
-    /// "[Player's] speed increases by [n]" or, with a negative `by`, "reduce [player's] speed
-    /// by [n]" (see CR 702.179). Walking Sarcophagus and Spikeshell Harrier.
+    /// "[Player's] speed increases by [n]", or with a negative `by` is reduced (see CR 702.179).
     ChangeSpeed { player: Players, by: i8 },
     /// "The Ring tempts [players]" (see CR 701.54a): Enraged Huorn and Call of the Ring.
     RingTempts(Players),

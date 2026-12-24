@@ -108,3 +108,11 @@ fn cleanup_counts_each_copy_and_never_discards_below_zero() {
 fn no_maximum_overrides_reductions() {
     cleanup(&[&UNLIMITED, &REDUCTION], 9, 9);
 }
+
+#[test]
+fn the_latest_of_no_maximum_and_a_set_size_applies() {
+    let g = game(&[&UNLIMITED, &SET]);
+    assert_eq!(maximum_hand(&g.s, &g.t, g.me), 5);
+    let g = game(&[&SET, &UNLIMITED]);
+    assert_eq!(maximum_hand(&g.s, &g.t, g.me), u32::MAX);
+}

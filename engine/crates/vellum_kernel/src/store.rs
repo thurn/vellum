@@ -86,6 +86,8 @@ pub enum Duration {
     /// It ends as the attachment becomes unattached or attached to something else
     /// ([`State::end_while_attached`]), leaves the battlefield or phases out.
     WhileHolderAttached,
+    /// "Until the next end step", of any player: it ends as the next end step begins.
+    UntilNextEndStep,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -144,7 +146,8 @@ impl Duration {
             | Duration::WhileAttached
             | Duration::EndOfCombat
             | Duration::UntilAnotherExiled
-            | Duration::WhileCounter => false,
+            | Duration::WhileCounter
+            | Duration::UntilNextEndStep => false,
         }
     }
 
@@ -171,6 +174,7 @@ impl Duration {
             Duration::UntilAnotherExiled => 8,
             Duration::WhileCounter => 9,
             Duration::WhileHolderAttached => 10,
+            Duration::UntilNextEndStep => 11,
         }
     }
 
@@ -203,6 +207,7 @@ impl Duration {
             Duration::UntilAnotherExiled => "until its source exiles another card".to_owned(),
             Duration::WhileCounter => "while it has a counter of the source's kind".to_owned(),
             Duration::WhileHolderAttached => "while its holder stays attached to it".to_owned(),
+            Duration::UntilNextEndStep => "until the next end step".to_owned(),
         }
     }
 }

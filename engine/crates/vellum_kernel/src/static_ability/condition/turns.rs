@@ -28,6 +28,7 @@ pub(super) const fn turn_of(players: Players) -> Option<Players> {
         | Players::MostLife
         | Players::SubgameNonwinners
         | Players::Unable
+        | Players::Unpaid
         | Players::EachOther(_) => None,
     }
 }

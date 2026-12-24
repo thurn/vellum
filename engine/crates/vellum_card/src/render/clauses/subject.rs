@@ -77,6 +77,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Subgame
         | Effect::CumulativeUpkeep
         | Effect::LoseLifeUnlessEach { .. }
+        | Effect::EachMayPay { .. }
         | Effect::OnStack(_)
         | Effect::EndTurn
         | Effect::AdditionalStep(_)

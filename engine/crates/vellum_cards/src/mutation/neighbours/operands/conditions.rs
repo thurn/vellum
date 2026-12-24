@@ -115,6 +115,9 @@ fn parts_with(
         }
         Condition::Renowned(which) => object_condition(which, Condition::Renowned, rebuild, valid),
         Condition::Paired(which) => object_condition(which, Condition::Paired, rebuild, valid),
+        Condition::ShareCardType(which) => {
+            object_condition(which, Condition::ShareCardType, rebuild, valid)
+        }
         Condition::HasChosenName(which) => {
             object_condition(which, Condition::HasChosenName, rebuild, valid)
         }
@@ -254,6 +257,17 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
+        Condition::CreatureDiedThisTurn(filter) => history_parts(
+            vellum_card::Players::EachPlayer,
+            filter,
+            |_, filter| Condition::CreatureDiedThisTurn(filter),
+            Scope::Battlefield,
+            rebuild,
+            valid,
+        )
+        .into_iter()
+        .filter(|&(_, other)| other != condition)
+        .collect(),
         Condition::EnteredThisTurnUnder {
             players: who,
             filter,
