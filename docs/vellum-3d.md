@@ -1587,8 +1587,8 @@ first release on a new C interface major or when distributing a new system
 launcher.
 
 On every desktop platform, `installer` also copies the new installer to an
-address that never changes: `download/VellumSetup.exe`, `download/Vellum.dmg`
-or `download/vellum.deb` on `https://releases.playvellum.com`. The download page
+address that never changes: `download/VellumSetup.exe`, `download/Vellum.dmg` or
+`download/vellum.deb` on `https://releases.playvellum.com`. The download page
 links to these. The file of each version stays under `installers/`, where the
 releases page links to it.
 
