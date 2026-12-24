@@ -83,16 +83,21 @@ impl Ctx {
         if !self.lasts_turn {
             return None;
         }
-        let (other, filter) = match objects {
-            Objects::Other(&Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            }) => ("other ", filter),
-            Objects::All {
-                zone: Zone::Battlefield,
-                filter,
-            } if says_not(filter) => ("", filter),
-            _ => return None,
+        let (other, filter) = if let Objects::Other(&Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        }) = objects
+        {
+            ("other ", filter)
+        } else if let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = objects
+            && says_not(filter)
+        {
+            ("", filter)
+        } else {
+            return None;
         };
         if mentions_owner(filter) || filter.reads_amount().is_some() {
             return None;
@@ -576,9 +581,11 @@ pub(super) fn either_search(
 
 /// Whether `filter` leaves out a type or a subtype: "nonartifact", "non-Zombie".
 fn says_not(filter: Filter) -> bool {
-    match filter {
-        Filter::All(parts) => parts.iter().any(|&part| says_not(part)),
-        Filter::Not(inner) => matches!(*inner, Filter::Types(_) | Filter::SubtypeWord(_)),
-        _ => false,
+    if let Filter::All(parts) = filter {
+        parts.iter().any(|&part| says_not(part))
+    } else if let Filter::Not(inner) = filter {
+        matches!(*inner, Filter::Types(_) | Filter::SubtypeWord(_))
+    } else {
+        false
     }
 }
