@@ -49,6 +49,7 @@ use crate::profiles::TableBands;
 pub use clearance::row_area;
 use kit_base::data::profiles::Play;
 pub use kit_base::data::profiles::TableStyle;
+use kit_base::data::profiles::anchored::SpeedTile;
 use kit_base::geometry::Rect;
 pub use kit_space::camera::{Camera, CameraData};
 pub use look::{AttackChoice, Dress, Look};
@@ -317,6 +318,11 @@ pub struct Layout {
     /// where the phase icon stands at the left end of the middle band
     /// (`banded::Banded::phase_room`).
     pub(crate) phase_room: f32,
+    /// Where a player's speed stands, on a layout that puts it at the table's left edge.
+    pub(crate) speed: Option<SpeedTile>,
+    /// Whether some player has a speed, so that the rows beside each player's tile keep clear of
+    /// it. They all do from the first speed on, and none does in a game without one.
+    pub(crate) shows_speed: bool,
     /// Revealed cards' centre in normalized device coordinates and height as a fraction of
     /// the window's height.
     pub(crate) revealed: Option<(Vec2, f32)>,

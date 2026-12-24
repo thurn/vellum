@@ -187,12 +187,14 @@ const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork
     out
 }
 
-/// The widgets' own icons, in ID order: the corner badges a spell's costs give it and then the
-/// symbols that stand in a line of text come last.
-const OWN: [Artwork; WIDGETS.len() + super::corner::ALL.len() + SYMBOLS.len()] = join(
+/// The widgets' own icons, in ID order: the corner badges a spell's costs give it, the symbols
+/// that stand in a line of text and the chevrons of a player's speed come last.
+const OWN: [Artwork; WIDGETS.len() + super::corner::ALL.len() + LAST.len()] = join(
     &join::<{ WIDGETS.len() + super::corner::ALL.len() }>(&WIDGETS, &super::corner::ALL),
-    &SYMBOLS,
+    &LAST,
 );
+
+const LAST: [Artwork; SYMBOLS.len() + super::speed::ALL.len()] = join(&SYMBOLS, &super::speed::ALL);
 
 const SYMBOLS: [Artwork; 1] = [button(PAWPRINT, &[filled(PAWPRINT_PATH)])];
 

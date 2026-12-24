@@ -18,8 +18,10 @@ mod desktop;
 mod grid;
 pub mod landscape;
 mod phone;
+mod speed;
 pub use kit_base::geometry::Band;
 pub use phone::TableBands;
+pub(crate) use speed::tile as speed_tile;
 
 /// The layout selected for a window. A feature uses its slots and size class to fit its content.
 #[derive(Clone, Copy, Debug)]
@@ -540,6 +542,19 @@ impl<'a> Profile<'a> {
     #[must_use]
     pub fn designation(self, side: Side) -> Option<Rect> {
         Some(self.player_slot(PlayerSlot::Designation, side)?.rect)
+    }
+
+    /// Where `side`'s speed stands at the left edge of their part of the table, with its
+    /// chevrons, in logical points. `None` for a profile with no room there, the phone's, whose
+    /// row of badges holds it.
+    #[must_use]
+    pub fn speed(self, side: Side) -> Option<Rect> {
+        let anchored = self.data.table.anchored.as_ref()?;
+        let (life, left) = self.seat(side).map_or_else(
+            || (anchored.players[profiled(side)].life, None),
+            |seat| (seat.life, Some(seat.edges.0)),
+        );
+        Some(speed::tile(anchored.speed, self.window, life, left))
     }
 
     /// Resolves a group of slots against the same fitted table.

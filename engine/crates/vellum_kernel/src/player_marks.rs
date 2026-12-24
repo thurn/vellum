@@ -347,13 +347,16 @@ impl<L: Layout> State<L> {
     /// Sets `player`'s speed, from 0 to 4 (see CR 702.179). Nothing is written in a game whose
     /// table lacks [`Capability::Speed`], so every player there keeps none. A max speed
     /// ability and a static ability that reads a speed depend on it, so the layers read again.
+    /// Returns the event of the change, for the sink, or `None` where the speed stays as it was.
     #[cold]
     #[inline(never)]
-    pub fn set_speed(&mut self, t: &GameTable, player: Seat, speed: u8) {
-        if t.can(Capability::Speed) && self.player_marks.speed(player) != speed {
-            self.player_marks.set_speed(player, speed);
-            self.flags.derived_dirty = true;
+    pub fn set_speed(&mut self, t: &GameTable, player: Seat, speed: u8) -> Option<Event<L>> {
+        if !t.can(Capability::Speed) || self.player_marks.speed(player) == speed {
+            return None;
         }
+        self.player_marks.set_speed(player, speed);
+        self.flags.derived_dirty = true;
+        Some(Event::SpeedChanged { player, speed })
     }
 
     /// Where `player` is in a dungeon.

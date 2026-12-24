@@ -450,6 +450,7 @@ impl Display for Fact {
                     .iter()
                     .try_for_each(|designation| write!(f, " {}", wire(designation)))
             }
+            Fact::Speed { player, speed } => write!(f, "{} speed {speed}", wire(player)),
         }
     }
 }

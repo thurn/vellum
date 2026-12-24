@@ -1,6 +1,6 @@
 //! `Places`: where things stand as a script's steps so far have them, for a verb.
 
-use vellum_protocol::protocol::{ObjectId, Why, ZoneName};
+use vellum_protocol::protocol::{ObjectId, Side, Why, ZoneName};
 use vellum_protocol::script::{Act, Subject};
 
 use super::{Motion, hidden};
@@ -106,6 +106,12 @@ impl Places<'_> {
     #[must_use]
     pub fn handled(&self) -> &[ObjectId] {
         self.motion.look.lifting()
+    }
+
+    /// Where the ability that raises `side`'s speed starts from (`Table::speed_pose`).
+    #[must_use]
+    pub fn speed(&self, side: Side) -> Option<Pose> {
+        self.table.speed_pose(side)
     }
 
     #[must_use]

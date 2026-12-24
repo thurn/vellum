@@ -104,6 +104,7 @@ impl Client {
             placement_scene: placement_scene.as_ref(),
             ..self.screen_in()
         };
+        let speed_spots = game_hud::hud::badges::spots(&input.hud());
         let mut full = game_hud::prompts::faces(&input.hud());
         full.extend(game_hud::hud::furniture_faces(&input.hud()));
         // On the desktop the hand and the stack show cards' full frames, as the web interface
@@ -161,6 +162,7 @@ impl Client {
             .map(PlacementScene::into_clearances)
             .unwrap_or_default();
         self.mount_screen(shown, exchange);
+        self.show.set_speed_spots(speed_spots);
         self.features.opening.coin_element = (opening || self.bug_open())
             .then(|| {
                 self.layer

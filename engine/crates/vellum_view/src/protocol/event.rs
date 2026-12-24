@@ -531,6 +531,10 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             player: side(player),
             designation: super::build::players::viewed(designation),
         },
+        Event::SpeedChanged { player, speed } => GameEvent::SpeedChanged {
+            player: side(player),
+            speed,
+        },
         Event::CombatDamageBatch { .. } => {
             unreachable!("a batch of combat damage is matched by triggers and kept from the sink")
         }

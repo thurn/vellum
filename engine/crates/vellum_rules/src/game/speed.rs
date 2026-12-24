@@ -19,6 +19,7 @@ use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
+use crate::replacement::event::Event;
 use crate::replacement::event::Sink;
 use crate::stack::trigger;
 use crate::state::{AbilityRef, PendingTrigger, State, TriggerInfo, TriggeredAbility, TurnFlag};
@@ -61,7 +62,9 @@ pub(crate) fn starts<L: Layout>(
         return Ok(false);
     }
     for player in starting.in_seat_order() {
-        s.set_speed(t, player, 1);
+        if let Some(event) = s.set_speed(t, player, 1) {
+            sink.note(event);
+        }
     }
     // The other state-based actions read the layers, which may read a speed.
     layers::refresh(s, t, sink)?;
@@ -130,21 +133,24 @@ pub(crate) fn lost_life<L: Layout>(
 
 /// Raises `player`'s speed by `by`, to at most 4. A player with no speed has 0 for this, so
 /// their speed becomes `by` ([CR 702.179c]): "If a player has no speed and they are instructed
-/// to increase their speed by a certain value, their speed becomes that value."
+/// to increase their speed by a certain value, their speed becomes that value." Returns the
+/// event of the change, if there is one.
 ///
 /// [CR 702.179c]: https://yawgatog.com/resources/magic-rules/#R702179c
-pub(crate) fn increase<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat, by: u8) {
+fn increase<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat, by: u8) -> Option<Event<L>> {
     let speed = s.speed(player).saturating_add(by).min(MAX);
-    s.set_speed(t, player, speed);
+    s.set_speed(t, player, speed)
 }
 
 /// Reduces `player`'s speed by `by`, never below 1, and gives no speed to a player with none,
-/// as Spikeshell Harrier's "This effect can't reduce their speed below 1." says.
-fn reduce<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat, by: u8) {
+/// as Spikeshell Harrier's "This effect can't reduce their speed below 1." says. Returns the
+/// event of the change, if there is one.
+fn reduce<L: Layout>(s: &mut State<L>, t: &GameTable, player: Seat, by: u8) -> Option<Event<L>> {
     let speed = s.speed(player);
-    if speed > 0 {
-        s.set_speed(t, player, speed.saturating_sub(by).max(1));
+    if speed == 0 {
+        return None;
     }
+    s.set_speed(t, player, speed.saturating_sub(by).max(1))
 }
 
 /// [`Effect::ChangeSpeed`](vellum_card::Effect::ChangeSpeed): "your speed increases by 1"
@@ -157,10 +163,13 @@ pub(crate) fn instruction<L: Layout>(
 ) -> Outcome<L> {
     for player in run.in_turn_order(players) {
         let game = run.game();
-        if by < 0 {
-            reduce(game.state, game.table, player, by.unsigned_abs());
+        let change = if by < 0 {
+            reduce(game.state, game.table, player, by.unsigned_abs())
         } else {
-            increase(game.state, game.table, player, by.unsigned_abs());
+            increase(game.state, game.table, player, by.unsigned_abs())
+        };
+        if let Some(event) = change {
+            game.sink.note(event);
         }
     }
     Outcome::NOTHING

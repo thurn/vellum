@@ -1,6 +1,7 @@
 {
   "names": {
     "engine/crates/vellum_card/src/designations.rs": 2,
+    "engine/crates/vellum_view/src/protocol/stack.rs": 1,
     "tools/src/vellum_tools/card.py": 2,
     "tools/src/vellum_tools/card_check.py": 1,
     "tools/src/vellum_tools/card_new.py": 1,

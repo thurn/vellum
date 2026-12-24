@@ -252,6 +252,7 @@ impl<'a> Compiling<'a> {
                 &mut out.designation_changes,
                 |c| c.at,
             );
+            take(&mut written.speed_changes, &mut out.speed_changes, |c| c.at);
             take(&mut written.turns, &mut out.turns, Turn::order);
             take(
                 &mut written.pile_counts,

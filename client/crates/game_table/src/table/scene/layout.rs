@@ -56,6 +56,7 @@ impl Table {
             cover: crate::table::PromptCover::default(),
             hand_away: false,
             seats: 2,
+            speed_spots: crate::table::PerSide::default(),
             focus: Focus::default(),
         }
     }
@@ -74,13 +75,17 @@ impl Table {
 
     /// Takes the number of players `view` seats and follows the game from `before` to `view`
     /// with the pager's focus (`Focus::follow`). Returns whether the layout must be fitted
-    /// again (`resize`) for a new number of seats or a new focus.
+    /// again (`resize`) for a new number of seats, a new focus or a game's first speed.
     pub fn follow(&mut self, before: Option<&PlayerView>, view: &PlayerView) -> bool {
         let seats = view.players.sides().count();
         let reseated = seats != self.seats;
         self.seats = seats;
+        // The rows make room for the players' speeds once, as the first of them has one.
+        let speeds = view.players.sides().any(|(_, player)| player.speed > 0);
+        let raced = speeds != self.layout.shows_speed && self.layout.speed.is_some();
+        self.layout.shows_speed = speeds;
         let moved = seats > 2 && self.focus.follow(before, view);
-        reseated || (moved && self.layout.pager.is_some())
+        reseated || raced || (moved && self.layout.pager.is_some())
     }
 
     /// Focuses the pager on `side` by hand, in turn `turn`. Returns whether the layout must be
@@ -115,11 +120,12 @@ impl Table {
         let window = self.data.profiles.resolve_window(window);
         let profile = Profile::for_window(&self.data.profiles, window)
             .with_region_fit(self.layout.region_fit);
-        let shape = self.layout.shape;
+        let (shape, shows_speed) = (self.layout.shape, self.layout.shows_speed);
         self.screen_projection = profile.screen_projection();
         self.bands = profile.bands();
         self.layout = profile.seated_layout(self.seats, self.focus.side);
         self.layout.shape = shape;
+        self.layout.shows_speed = shows_speed;
         if self.hand_away {
             // The stage fills the height of the window, so two normalized device units span
             // its full height in stage points.

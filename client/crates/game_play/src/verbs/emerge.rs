@@ -3,7 +3,8 @@
 //! middle by `verbs.emerge.start_offset` of its width and height (`data/client/verbs.json`,
 //! from the web interface's `emerging` in `ui/src/stage/desktop.ts`), and travels to its place
 //! on the stack over the step along the step's curve, growing as it goes. The source does not
-//! move. An ability whose source is not on the table fades in at its place.
+//! move. The ability that raises a player's speed starts on their speed instead, and any other
+//! ability whose source is not on the table fades in at its place.
 
 use glam::Vec3;
 use vellum_protocol::protocol::StackItem;
@@ -28,6 +29,17 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
         } => step
             .places
             .pose(Subject::Object { slot: *slot }, step.own.from),
+        // The ability that raises a player's speed has no source (CR 702.179d): Arena's leaves
+        // the player's speed tile (`4KQXE9AfCUs` 24:38.0).
+        Act::Emerge {
+            item:
+                StackItem::Ability {
+                    speed: Some(_),
+                    controller,
+                    ..
+                },
+            ..
+        } => step.places.speed(*controller),
         _ => None,
     };
     let from = match source.filter(|source| source.opacity > 0.0) {

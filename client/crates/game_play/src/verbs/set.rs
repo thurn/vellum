@@ -7,7 +7,8 @@
 //! its new place as the step begins. A `Fact::Turn` moves the step row's glow to the step of
 //! the turn that begins, as the step begins (`StepOut::step_begins`), and a
 //! `Fact::Designations` moves a designation's badge, such as the monarch's, to its new holder
-//! as the step begins (`StepOut::designations`).
+//! as the step begins (`StepOut::designations`). A `Fact::Speed` changes the number of a player's
+//! speed as the step begins (`StepOut::speed`).
 
 use vellum_protocol::script::{Act, Fact, Turn};
 
@@ -38,6 +39,9 @@ pub fn play(step: &StepIn<'_>, out: &mut StepOut<'_>) {
                     designations,
                 },
         } => out.designations(*player, designations),
+        &Act::Set {
+            fact: Fact::Speed { player, speed },
+        } => out.speed(player, speed),
         _ => {}
     }
     out.instant();

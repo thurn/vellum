@@ -255,7 +255,8 @@ impl Client {
     }
 }
 
-/// Draws the life orbs' turn and decision glows and the AI thinking indicator.
+/// Draws the life orbs' turn and decision glows, the AI thinking indicator and the pulse in the
+/// chevrons of the players' speeds.
 fn draw_orb_effects(
     show: &Show,
     features: &features::Features,
@@ -279,6 +280,9 @@ fn draw_orb_effects(
     features
         .banner_state()
         .draw_thinking(table, &plane, now, builder);
+    if orbs {
+        game_hud::hud::badges::write_pulse(table, &plane, features.shown_speeds, now, builder);
+    }
 }
 
 /// How dark each seat's orb has gone for losing the game.

@@ -257,7 +257,8 @@ fn pair(act: &Act, found: &Found<'_>) -> [Option<Cue>; 2] {
             | Fact::Door { .. }
             | Fact::Item { .. }
             | Fact::SeenCards { .. }
-            | Fact::Designations { .. } => [None, None],
+            | Fact::Designations { .. }
+            | Fact::Speed { .. } => [None, None],
         },
         Act::Announce { notice } => at(
             Edge::Start,

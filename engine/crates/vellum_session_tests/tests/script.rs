@@ -72,6 +72,7 @@ fn trigger(source: Option<u16>, name: &str, targets: Vec<TargetRef>) -> StackIte
         chapters: None,
         crew: None,
         station: false,
+        speed: None,
         related_object: None,
         cycling: false,
         firebending: false,

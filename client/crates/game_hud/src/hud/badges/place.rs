@@ -162,28 +162,3 @@ fn edge_column(input: &HudIn<'_>, area: Rect, along: usize) -> Option<Rect> {
         ..area
     })
 }
-
-/// Where the max-speed plate, two slots wide, stands when its slot is `area`.
-pub(super) fn two_slots(input: &HudIn<'_>, mut area: Rect, side: Side, along: usize) -> Rect {
-    let compact = input.profile.data().hud.floating_prompt.is_some();
-    if compact && side == Side::YOU && input.prompt.is_some() && along == 0 {
-        // While a prompt is up, the viewer's first badge stands on the left of the life total
-        // (see `badge_area`). The two-slot plate extends right from its slot, so it would reach
-        // over the life total and the prompt dock's buttons: it takes the slot beside its own,
-        // so that it ends where a one-slot badge would.
-        area.x -= area.width + space::S;
-    } else if area.x + area.width / 2.0 >= input.window.size.width / 2.0 {
-        // A row that runs leftwards from the right edge gives it the slot beside this one, so
-        // that it never reaches the corner's menu button.
-        area.x -= area.width + space::S;
-        if compact {
-            // On a phone the life total stands to its left: stay clear of its number, which is
-            // narrower than the portrait, so that the plate also clears the menu button.
-            let life = super::super::players::face_centre(side, input.profile);
-            area.x = area
-                .x
-                .max(life.x + size::ICON_BUTTON / 2.0 / 2.0 + space::S);
-        }
-    }
-    area
-}

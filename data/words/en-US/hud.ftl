@@ -80,10 +80,6 @@ hud-badge-ring-level = The Ring { $level }
 hud-badge-day = Day
 # Composed: as `hud-badge-day`, while it is night.
 hud-badge-night = Night
-# Composed: a player's speed plate, 1 to 4.
-hud-badge-speed = Speed { $speed }
-# Composed: as `hud-badge-speed`, at 4, the greatest speed.
-hud-badge-max-speed = Max speed
 
 # Composed: Arena has no game of several human players. Under the orb of a player whose app has
 # lost its link to the host's game, which waits at that player's decisions until it is back.

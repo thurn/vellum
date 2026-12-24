@@ -393,10 +393,14 @@ impl Client {
             game_hud::hud::badges::held(sides, |side| self.show.designations_at(table_now, side));
         let badges_changed = self.features.shown_badges != badges;
         self.features.shown_badges = badges;
+        let speeds =
+            game_hud::hud::badges::speeds(sides, |side| self.show.speed_at(table_now, side));
+        let speeds_changed = self.features.shown_speeds != speeds;
+        self.features.shown_speeds = speeds;
         let focus = self.show.table().layout().pager.map(|pager| pager.focus);
         let focus_changed = self.features.shown_focus != focus;
         self.features.shown_focus = focus;
-        if badges_changed || focus_changed {
+        if badges_changed || speeds_changed || focus_changed {
             self.show_screen();
         }
         let views_shown = self.show.views_shown();

@@ -42,6 +42,7 @@ impl Client {
             played,
             turn: self.features.steps().turn,
             badges: self.features.shown_badges,
+            speeds: self.features.shown_speeds,
             pager: self.show.table().layout().pager.as_ref(),
             prompt: None,
             proposing: proposing.as_ref(),
@@ -103,6 +104,7 @@ impl Client {
             played: self.show.shown().map(|update| &update.view),
             turn: self.features.steps().turn,
             badges: self.features.shown_badges,
+            speeds: self.features.shown_speeds,
             pager: self.show.table().layout().pager.as_ref(),
             // When the opponent won, the first spin holds back the result and any new decision.
             prompt: self

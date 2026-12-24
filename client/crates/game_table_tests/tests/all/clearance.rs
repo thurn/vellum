@@ -179,3 +179,61 @@ fn back_rows_end_left_of_the_dock() {
         );
     }
 }
+
+/// Arena stands each player's speed at the left edge of the table, beside their rows (`LlEZQipqraI`
+/// 33:27). From a game's first speed on, no permanent of a full row lies under either player's
+/// tile, and a game without speed keeps the rows it had.
+#[test]
+fn rows_clear_the_speeds_at_the_tables_edge() {
+    use game_table::table::Table;
+    use kit_scene::hit::{corner_bounds, intersection};
+    use vellum_protocol::protocol::{CardType, ZoneName};
+    use vellum_protocol::testing::ViewBuilder;
+
+    let mut moved = false;
+    for (width, height) in [
+        (1024.0, 640.0),
+        (1280.0, 800.0),
+        (1600.0, 900.0),
+        (2560.0, 1080.0),
+    ] {
+        let window = Window {
+            size: Size { width, height },
+            ..Window::default()
+        };
+        let mut builder = ViewBuilder::new();
+        for side in [Side::YOU, Side::OPPONENT] {
+            for at in 0..12 {
+                for kind in [CardType::Land, CardType::Creature] {
+                    let name = format!("{kind:?} {at}");
+                    builder.card(ZoneName::Battlefield, side, &name).types = vec![kind];
+                }
+            }
+        }
+        let mut view = builder.build();
+        let mut table = Table::new(crate::test_data::data(), window);
+        let before = table.placement(&view, &[]);
+        assert!(!table.follow(None, &view), "nobody has a speed");
+        view.players.at_mut(Side::YOU).speed = 1;
+        assert!(table.follow(None, &view), "the first speed");
+        table.resize(window, None);
+        let after = table.placement(&view, &[]);
+        view.players.at_mut(Side::OPPONENT).speed = 1;
+        assert!(!table.follow(None, &view), "the rows made room already");
+        for object in &view.objects {
+            let rest = after.get(object.slot).expect("on the battlefield");
+            let bounds = corner_bounds(table.camera().card_corners(rest.pose.transform()));
+            let tile = table.profile().speed(object.controller).expect("a tile");
+            assert!(
+                intersection(bounds, tile).is_none(),
+                "{width}x{height}: {:?} at {bounds:?} lies under {tile:?}",
+                object.name
+            );
+            moved |= before.get(object.slot).map(|rest| rest.pose) != Some(rest.pose);
+        }
+        assert!(
+            moved,
+            "{width}x{height}: a full row reached the tile's place"
+        );
+    }
+}

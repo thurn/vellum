@@ -1,4 +1,4 @@
-//! Turn and designation changes compiled from scripts.
+//! Turn, designation and speed changes compiled from scripts.
 
 use vellum_protocol::protocol::{PlayerDesignation, Side};
 use vellum_protocol::script::Turn;
@@ -18,6 +18,17 @@ pub struct TurnChange {
 pub struct DesignationChange {
     pub player: Side,
     pub designations: Vec<PlayerDesignation>,
+    pub at: u64,
+    /// The number of the step that wrote it.
+    pub step: usize,
+}
+
+/// `player`'s speed from `at` on, on the script's clock, as a script's `set` step says
+/// (`Fact::Speed`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SpeedChange {
+    pub player: Side,
+    pub speed: u8,
     pub at: u64,
     /// The number of the step that wrote it.
     pub step: usize,

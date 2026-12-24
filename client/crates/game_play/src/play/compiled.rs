@@ -6,7 +6,7 @@ use vellum_protocol::script::{SeenCards, Subject};
 use super::record::{Plant, Planted, SegmentRecord, StepRecord};
 use super::relay;
 use super::step::add;
-use super::{DesignationChange, TurnChange};
+use super::{DesignationChange, SpeedChange, TurnChange};
 use crate::beat::Laid;
 use crate::hud::counts::CountChange;
 use crate::light::{MarkSpan, Span, SpanChange, StreakRun};
@@ -66,6 +66,8 @@ pub(super) struct Compiled {
     pub(super) turn_changes: Vec<TurnChange>,
     /// The designations its `set` steps give players, ordered by when each begins on its clock.
     pub(super) designation_changes: Vec<DesignationChange>,
+    /// The speeds its `set` steps give players, ordered likewise.
+    pub(super) speed_changes: Vec<SpeedChange>,
     /// The sounds its steps ask for, ordered by when each begins on its clock.
     pub(super) sounds: Vec<SoundRun>,
     /// When cards show the record the script leads to, where a step says, ordered by time.

@@ -83,14 +83,20 @@ pub fn write(
         if prompt && arrow.arrow == Arrow::Source {
             continue;
         }
-        let (Some(from), Some(to)) = (
-            scene.line_target(arrow.from, builder),
-            scene.line_target(arrow.to, builder),
-        ) else {
+        // The line from the ability that raises a player's speed ends at their speed.
+        let speed = match (arrow.arrow, arrow.to) {
+            (Arrow::Source, Subject::Player { player }) => Some(player),
+            _ => None,
+        };
+        let end = match speed {
+            Some(player) => scene.speed_target(player, builder),
+            None => scene.line_target(arrow.to, builder),
+        };
+        let (Some(from), Some(to)) = (scene.line_target(arrow.from, builder), end) else {
             continue;
         };
         let ends = [(arrow.from, from), (arrow.to, to)].map(|(subject, target)| End {
-            round: matches!(subject, Subject::Player { .. }),
+            round: matches!(subject, Subject::Player { .. }) && speed.is_none(),
             toward: scene.toward(subject),
             middle: target.bounds.centre,
             half: target.bounds.half,

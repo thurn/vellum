@@ -417,6 +417,29 @@ impl Scene<'_> {
         })
     }
 
+    /// Where the HUD draws `side`'s speed, which the line from the ability that raises it ends
+    /// at.
+    pub(crate) fn speed_target(
+        &self,
+        side: Side,
+        builder: &mut FrameBuilder<'_>,
+    ) -> Option<LightTarget> {
+        let table = self.table();
+        let (spot, pose) = (table.speed_spot(side)?, table.speed_pose(side)?);
+        let id = HudAnchor::Speed(side).id();
+        if builder.endpoint(Endpoint::Node(id)).is_none() {
+            builder.anchor_node(id, spot);
+        }
+        Some(LightTarget {
+            id,
+            bounds: builder.endpoint(Endpoint::Node(id))?,
+            reach: Reach::plain(pose, table.camera().data.card.half() * pose.scale),
+            element: None,
+            band: PaintBand::Table,
+            moving: false,
+        })
+    }
+
     /// Whether the track is moving a target that has no draw records.
     fn track_moving(&self, subject: Subject) -> bool {
         let Some(playing) = self

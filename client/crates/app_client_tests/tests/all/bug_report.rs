@@ -186,6 +186,7 @@ fn exile_prompt() -> Page {
             chapters: None,
             crew: None,
             station: false,
+            speed: None,
             related_object: None,
             cycling: false,
             firebending: false,

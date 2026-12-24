@@ -23,6 +23,7 @@ use super::tray_layout::Held;
 use super::{Camera, Layout, Place, PlayerAnchor, ScreenProjection, TableShape};
 use crate::faces::{CARD_BACK, Faces};
 use kit_base::data::Data;
+use kit_base::geometry::Rect;
 use kit_base::pose::{Interval, Pose};
 use kit_frame::frame::{Band, Draw, FrameBuilder, StateBits};
 use kit_space::motion::Track;
@@ -168,6 +169,8 @@ pub struct Table {
     seats: usize,
     /// The opponent the phone pager shows (`table::focus`).
     focus: crate::table::Focus,
+    /// Where the HUD draws each player's speed, in logical points (`Table::speed_spot`).
+    speed_spots: crate::table::PerSide<Option<Rect>>,
 }
 
 /// How many objects a table has placed since its count was last taken, for `Work::placed`.
@@ -230,6 +233,32 @@ impl Table {
             self.layout.hand().depth,
             Quat::IDENTITY,
             area.height / camera.window.size.height,
+        ))
+    }
+
+    /// Takes where the HUD draws each player's speed, in logical points, whenever it builds the
+    /// screen: the tile at the table's edge, or on the phone their badge.
+    pub fn set_speed_spots(&mut self, spots: crate::table::PerSide<Option<Rect>>) {
+        self.speed_spots = spots;
+    }
+
+    /// Where the HUD draws `side`'s speed, while they have one.
+    #[must_use]
+    pub fn speed_spot(&self, side: Side) -> Option<Rect> {
+        self.speed_spots.get(side).copied().flatten()
+    }
+
+    /// Where the ability that raises `side`'s speed starts from: a card as high as their tile.
+    #[must_use]
+    pub fn speed_pose(&self, side: Side) -> Option<Pose> {
+        let spot = self.speed_spot(side)?;
+        let window = self.camera.window.size;
+        let centre = spot.centre();
+        Some(self.camera.screen_pose(
+            window.ndc(centre.x, centre.y),
+            self.layout.hand().depth,
+            Quat::IDENTITY,
+            spot.height / window.height,
         ))
     }
 

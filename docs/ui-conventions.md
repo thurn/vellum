@@ -1467,6 +1467,28 @@ restore the old behavior.
   title "Saddle {count}", with Auto Pay and Submit. Activating Caustic Bronco's
   Saddle 3 titles the creature pick "Saddle 3" (3sEoP_s4DQE 54:04.0, 3sEoP_s4DQE
   54:08.0).
+- **Speed.** A player with a speed has a tile at the left edge of the table, on
+  the side of their lands that faces the middle: a plate with the number on a
+  black disc, and right of it four chevrons that point away from the player. As
+  many are filled as the speed, counted from the tip: blue, green, yellow and
+  red. The others are outlines, and a glow runs through the filled ones toward
+  the tip. A player with no speed has no tile, and the tile comes with nothing
+  on the stack. The rise of a speed is an ability card on the stack titled
+  "Start Your Engines!" with the new number on its picture. It leaves the tile
+  and a line joins the two. As it resolves the number changes and the next
+  chevron fills with a flash. When a speed falls the chevron empties with no
+  flash. The rows of cards beside the tiles keep clear of them. A painted
+  landscape rectangle about 6% of the window's width stands with its middle at
+  about 5% of the width, and at 26% of the height for the opponent and 59% for
+  the player, with the speed on a black disc. Four chevrons in a column on its
+  right point up for the player and down for the opponent, filled from the tip
+  in blue, green, yellow and red, the rest in outline; the filled ones pulse one
+  after the other. When an opponent has lost life a small card leaves the tile
+  and lands on the stack as "Start Your Engines!", with the new number on the
+  disc and a thin line hanging from it to the tile. The number on the tile
+  changes and the chevrons brighten as the ability resolves (4KQXE9AfCUs
+  24:36.0, 4KQXE9AfCUs 24:38.0, 4KQXE9AfCUs 24:38.5, 4KQXE9AfCUs 24:40.5,
+  4KQXE9AfCUs 1:04:52.0, 4KQXE9AfCUs 1:07:15.0, LlEZQipqraI 33:27.0).
 - **Station and the station threshold.** A station ability goes on the stack at
   once, dimmed until its cost is paid, under "Tap a creature to add charge
   counters equal to its power." Every other untapped creature the player
@@ -2878,8 +2900,12 @@ recordings do not show them.
   Boseiju's ability is captioned "Channel". Choosing one pays its cost, exiles
   the card at once and leaves priority with its player. No recording shows a
   special action taken from the hand.
-- **Speed.** Speed is a numbered plate beside the player's other designations;
-  it pulses when it rises.
+- **Speed on a phone, and its tip.** The phone has no room at the table's left
+  edge for a player's speed. It is a plate in the row of the player's badges,
+  with the number and the four chevrons in small beside it, and on the badge of
+  an opponent whose board is not shown it is a small number in the last filled
+  chevron's color. The pointer or a finger resting on a speed names it, as on
+  every other badge.
 - **Split second.** The opponent is not stopped for priority while a
   split-second spell is on the stack; nothing new is drawn.
 - **Strive.** A strive spell’s payment prompt shows the total cost including

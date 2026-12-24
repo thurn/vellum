@@ -493,6 +493,7 @@ impl<'a> Builder<'a> {
                 player,
                 designation,
             } => self.take_designation(player, designation, cause),
+            &GameEvent::SpeedChanged { player, speed } => self.change_speed(player, speed, cause),
             // An ability's departure says it finished ([`Move::Departure`]); the rest is chrome.
             GameEvent::LookedAt { .. }
             | GameEvent::AbilityFinished

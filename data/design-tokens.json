@@ -577,6 +577,13 @@
         "line_height": 1,
         "note": "A permanent's badge numbers (`BadgeTuning::numeral_points`): the card font's bold. The size is the tuning's, which is data."
       },
+      "SPEED": {
+        "font": "CrimsonPro",
+        "weight": 700,
+        "size": 32,
+        "line_height": 1,
+        "note": "The number of a player's speed on its disc at the table's left edge."
+      },
       "BADGE_LABEL": {
         "font": "OpenSans",
         "weight": 700,
@@ -788,6 +795,30 @@
       "PROTECTION_TIP_WIDTH": {
         "value": 240,
         "note": "Maximum width of the rule text beside a protected player's life total."
+      },
+      "SPEED_PLATE_WIDTH": {
+        "value": 84,
+        "note": "The plate with the number of a player's speed at the table's left edge."
+      },
+      "SPEED_PLATE_HEIGHT": {
+        "value": 60,
+        "note": "That plate's height, and its chevrons'."
+      },
+      "SPEED_DISC": {
+        "value": 44,
+        "note": "The black disc in the middle of that plate, which holds the number."
+      },
+      "SPEED_CHEVRONS_WIDTH": {
+        "value": 34,
+        "note": "The column of four chevrons right of that plate."
+      },
+      "SPEED_CHEVRON_STEP": {
+        "value": 13,
+        "note": "How far apart those chevrons stand, tip to tip."
+      },
+      "SMALL_SPEED_CHEVRON_STEP": {
+        "value": 7,
+        "note": "How far apart the chevrons stand beside the number in the phone's row of badges."
       },
       "TIP_RADIUS": {
         "value": 5,
@@ -1455,6 +1486,30 @@
       "QUESTION_TITLE": {
         "value": "#f4f2fa",
         "note": "The question above the action dock."
+      },
+      "SPEED_DISC": {
+        "value": "#0a0908",
+        "note": "The disc that holds the number of a player's speed."
+      },
+      "SPEED_1": {
+        "value": "#4a8cf0",
+        "note": "The first of a speed's four chevrons, at the tip."
+      },
+      "SPEED_2": {
+        "value": "#3fbf62",
+        "note": "The second chevron from the tip."
+      },
+      "SPEED_3": {
+        "value": "#f2c738",
+        "note": "The third chevron from the tip."
+      },
+      "SPEED_4": {
+        "value": "#e2473a",
+        "note": "The last chevron, filled at max speed."
+      },
+      "SPEED_EMPTY": {
+        "value": "rgb(200 200 210 / 45%)",
+        "note": "The outline of a chevron above the player's speed."
       },
       "REFUSAL": {
         "value": "rgb(23 29 40 / 88%)",

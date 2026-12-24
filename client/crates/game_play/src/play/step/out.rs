@@ -7,7 +7,7 @@ use vellum_protocol::script::{Act, Fact, Subject, Turn as TurnStep, Verb};
 use crate::hud::counts::{Count, CountChange};
 use crate::light::{SpanChange, StreakRun};
 use crate::notice::NoticeRun;
-use crate::play::{DesignationChange, TurnChange};
+use crate::play::{DesignationChange, SpeedChange, TurnChange};
 use crate::verbs::vanish::lifts;
 use crate::verbs::{self, Interval};
 use game_table::table::{PileCount, Place, RecordAt, Turn, ZoneChange};
@@ -27,6 +27,7 @@ pub(crate) struct Written {
     pub counts: Vec<CountChange>,
     pub turn_changes: Vec<TurnChange>,
     pub designation_changes: Vec<DesignationChange>,
+    pub speed_changes: Vec<SpeedChange>,
     pub turns: Vec<Turn>,
     pub pile_counts: Vec<PileCount>,
     pub zones: Vec<ZoneChange>,
@@ -145,6 +146,16 @@ impl StepOut<'_> {
         self.written.designation_changes.push(DesignationChange {
             player,
             designations: designations.to_vec(),
+            at: self.own.from,
+            step: self.number,
+        });
+    }
+
+    /// `player`'s speed is `speed` from the start of this step on, which their tile then shows.
+    pub fn speed(&mut self, player: Side, speed: u8) {
+        self.written.speed_changes.push(SpeedChange {
+            player,
+            speed,
             at: self.own.from,
             step: self.number,
         });

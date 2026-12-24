@@ -46,6 +46,7 @@ impl FaceList {
                         rules_size: STACK_RULES_SIZE,
                         rules: paragraph.to_owned(),
                         title: None,
+                        numeral: None,
                     };
                     self.push_plate(face.clone(), plate, nth);
                     let Some(next) = nth.checked_add(1) else {
@@ -124,6 +125,7 @@ impl FaceList {
                     rules_size: STACK_RULES_SIZE,
                     rules,
                     title: None,
+                    numeral: None,
                 };
                 self.push_plate(face, plate, bar.nth);
                 self.class_sections.push((source, bar.nth));
@@ -222,7 +224,7 @@ impl FaceList {
     /// `printing` is the printing its source object shows (`PlayerView::ability_printing`):
     /// its plate face, when its words are a paragraph of its source's printed text (it has no
     /// `text` of its own) and the source has a plate for it, and otherwise the face of its
-    /// source. A delayed trigger that a loyalty ability's paragraph creates has no `text` and
+    /// source. `numeral` is the number on the picture of speed's ability. A delayed trigger that a loyalty ability's paragraph creates has no `text` and
     /// no plate. The table draws the ability with this face and the client asks for the same
     /// face at full size (`read_whole`), so the two cannot disagree. Allocates nothing.
     #[must_use]
@@ -232,12 +234,12 @@ impl FaceList {
         printing: Option<PrintingIx>,
         triggered: bool,
         nth: u8,
-        text: Option<&str>,
+        (text, numeral): (Option<&str>, Option<u8>),
     ) -> Option<FaceId> {
         let source = self.ability_source(name, printing)?;
         if let Some(rules) = text {
             return self
-                .find_custom_plate(source, triggered, rules)
+                .find_custom_plate(source, triggered, rules, numeral)
                 .or(Some(source));
         }
         self.plates
@@ -292,6 +294,7 @@ impl FaceList {
                 rules_size: STACK_RULES_SIZE,
                 rules: String::new(),
                 title: None,
+                numeral: None,
             }),
             ..face
         });

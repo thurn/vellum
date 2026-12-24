@@ -3284,6 +3284,44 @@
     },
     {
       "kind": "settled",
+      "name": "Speed",
+      "rule": "A player with a speed has a tile at the left edge of the table, on the side of their lands that faces the middle: a plate with the number on a black disc, and right of it four chevrons that point away from the player. As many are filled as the speed, counted from the tip: blue, green, yellow and red. The others are outlines, and a glow runs through the filled ones toward the tip. A player with no speed has no tile, and the tile comes with nothing on the stack. The rise of a speed is an ability card on the stack titled \"Start Your Engines!\" with the new number on its picture. It leaves the tile and a line joins the two. As it resolves the number changes and the next chevron fills with a flash. When a speed falls the chevron empties with no flash. The rows of cards beside the tiles keep clear of them.",
+      "arena": {
+        "does": "A painted landscape rectangle about 6% of the window's width stands with its middle at about 5% of the width, and at 26% of the height for the opponent and 59% for the player, with the speed on a black disc. Four chevrons in a column on its right point up for the player and down for the opponent, filled from the tip in blue, green, yellow and red, the rest in outline; the filled ones pulse one after the other. When an opponent has lost life a small card leaves the tile and lands on the stack as \"Start Your Engines!\", with the new number on the disc and a thin line hanging from it to the tile. The number on the tile changes and the chevrons brighten as the ability resolves.",
+        "evidence": [
+          {
+            "recording": "4KQXE9AfCUs",
+            "time": "24:36.0"
+          },
+          {
+            "recording": "4KQXE9AfCUs",
+            "time": "24:38.0"
+          },
+          {
+            "recording": "4KQXE9AfCUs",
+            "time": "24:38.5"
+          },
+          {
+            "recording": "4KQXE9AfCUs",
+            "time": "24:40.5"
+          },
+          {
+            "recording": "4KQXE9AfCUs",
+            "time": "1:04:52.0"
+          },
+          {
+            "recording": "4KQXE9AfCUs",
+            "time": "1:07:15.0"
+          },
+          {
+            "recording": "LlEZQipqraI",
+            "time": "33:27.0"
+          }
+        ]
+      }
+    },
+    {
+      "kind": "settled",
       "name": "Station and the station threshold",
       "rule": "A station ability goes on the stack at once, dimmed until its cost is paid, under \"Tap a creature to add charge counters equal to its power.\" Every other untapped creature the player controls has the usual outline, summoning-sick ones and those with power 0 included, and one click taps it and pays, with no Submit. Cancel takes the activation back. As the ability leaves the permanent, cyan light flares round it and three sheets of a blueprint open over it and fade. From then until the ability leaves the stack the permanent stands in a blue hexagon of light, which sends out a thin ring every two seconds. As the ability resolves the card and the hexagon flash cyan, short streaks fall into its upper right corner and the count changes, in about 0.7 s. Both players see all of it. The permanent's charge counters, 0 included, are on a small square plate at the lower left of the card, before its other labels: dark until its first station symbol is reached and brown from then on. Hovering the card lists its station symbols, those reached at full strength and the others dimmed. A Spacecraft that becomes a creature joins the creatures' row with its power and toughness, and a Planet stays among the lands. Not seen in Arena, and built from what it shows: an ability that is countered leaves no flash and its hexagon fades, several abilities of one permanent share one hexagon, and a permanent that falls below its threshold goes back to its row with no light. The Baseline tier and reduced motion show a still blue outline in place of the hexagon and no sheets or streaks.",
       "arena": {
@@ -5301,8 +5339,8 @@
     },
     {
       "kind": "not-seen",
-      "name": "Speed",
-      "rule": "Speed is a numbered plate beside the player's other designations; it pulses when it rises."
+      "name": "Speed on a phone, and its tip",
+      "rule": "The phone has no room at the table's left edge for a player's speed. It is a plate in the row of the player's badges, with the number and the four chevrons in small beside it, and on the badge of an opponent whose board is not shown it is a small number in the last filled chevron's color. The pointer or a finger resting on a speed names it, as on every other badge."
     },
     {
       "kind": "not-seen",

@@ -75,6 +75,8 @@ pub(super) fn reference(profile: &ProfileData, data: &Anchored) -> Layout {
         dock_room: size::BUTTON_WIDTH + DOCK_RIGHT,
         pile_room: 0.0,
         phase_room: 0.0,
+        speed: Some(data.speed),
+        shows_speed: false,
     }
 }
 

@@ -475,6 +475,7 @@ impl<L: Layout> Event<L> {
             | Event::TopOrBottom { .. }
             | Event::ValueChosen { .. }
             | Event::PermanentAffected { .. }
+            | Event::SpeedChanged { .. }
             | Event::Attached { .. }
             | Event::LibraryShuffled { .. }
             | Event::LibraryCardPlacedOnTop { .. }
@@ -542,6 +543,7 @@ impl<L: Layout> Event<L> {
             | Event::TopOrBottom { .. }
             | Event::ValueChosen { .. }
             | Event::PermanentAffected { .. }
+            | Event::SpeedChanged { .. }
             | Event::Attached { .. }
             | Event::LibraryShuffled { .. }
             | Event::Reveal { .. }
