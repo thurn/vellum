@@ -36,6 +36,7 @@ pub static CARD: CardDef = Printed::VaanStreetThief
                 terms: &CastTerms::PLAIN,
                 free_below: None,
                 copy: false,
+                any_number: false,
                 face: CastFace::Up,
                 within_x: false,
             },
