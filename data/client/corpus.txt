@@ -3314,6 +3314,7 @@ fertile-imagination/generated-9-cast-from-hand
 fertile-imagination/naming-creature-makes-two-saprolings-per-creature-card
 fertile-imagination/naming-creature-makes-two-saprolings-per-creature-card-0
 fertile-imagination/naming-creature-makes-two-saprolings-per-creature-card-ask-1
+fever-charm/cannot-be-cast-with-no-creature-for-any-mode
 field-of-the-dead/generated-1-play-from-hand
 field-of-the-dead/generated-4-play-a-land-on-the-battlefield
 field-of-the-dead/generated-5-play-from-hand-with-filter-partners
