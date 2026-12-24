@@ -6,6 +6,10 @@ agents get that wrong both ways.
 
 Refused, and the check passes at the tip (the verdict says so):
 - The failure is yours, even if it looks unrelated. Fix it and land again.
+- Do not rebase first. ignite land replays your commits onto the tip itself,
+  and a rebase makes the tree build again everything that landed since. Rebase
+  only when the verdict reports a conflict, or when the failure needs code
+  that is on the tip and not in your tree.
 - Editing a manifest, an input list or an allowlist is a fix only when your
   change really adds that read. Never edit one just to make a check pass.
 

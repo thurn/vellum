@@ -65,8 +65,9 @@ fn refused_next(gated: &GateRun) -> String {
          lines of its output; see `ignite guide blocked`"
             .to_owned()
     } else {
-        "the failure is yours, even if it looks unrelated: fix it in your tree and land again; \
-         nothing landed and the tree stays rebased; see `ignite guide blocked`"
+        "the failure is yours, even if it looks unrelated: fix it in your tree, commit \
+         and land again without a rebase, because the landing replays your commits onto the tip \
+         itself and a rebase makes the tree build again; nothing landed; see `ignite guide blocked`"
             .to_owned()
     }
 }

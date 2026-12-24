@@ -910,8 +910,17 @@ How the executable is installed and kept current:
   conflicting files. Neither changes any working tree, index or ref, so a ticket
   tree keeps the build `ignite check` made. Both need git 2.40
   (`merge-tree --merge-base`) and fail naming the version found on an older one.
-  `Git::merge_base`, `committed_at` (the committer date) and `tree_id` (the tree
-  ID of every file on disk, committed or not) go with them.
+  `git merge-tree` runs the merge drivers that `.gitattributes` names, so a file
+  that a driver can merge is no conflict in a landing. That matters because a
+  worker resolves a conflict by rebasing its tree, which then builds everything
+  below the moved base again. This repository's drivers are listed in
+  `tools/src/vellum_tools/merge_drivers.py`. The one for the Rust files under
+  `engine/crates/` keeps both of two additions at one place. In four landings
+  read on December 24, 2026, 23 of the 31 moves of the base followed a conflict,
+  and more than half of those conflicts were such additions. The replay's
+  recheck judges a file merged this way as it judges any file that both sides
+  changed. `Git::merge_base`, `committed_at` (the committer date) and `tree_id`
+  (the tree ID of every file on disk, committed or not) go with them.
 - A landing that changed Ignite's own source moves the release ref to the landed
   commit once `repository.release_family` (the `ignite` family) has passed on
   it, or the express commands have (see [Express landings](#express-landings)).

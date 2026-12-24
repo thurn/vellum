@@ -105,6 +105,47 @@ fn separately_passing_edits_that_fail_after_replay_leave_staging_alone() {
     assert!(world.hub.hub.regressions().is_empty());
 }
 
+/// Two changes that add to one place of `a.txt` used to conflict. The worker then rebased the
+/// ticket tree, which built everything again at the new base. When a merge driver merges the file,
+/// the landing gates in the tree where it stands and only rechecks the replayed commit.
+#[test]
+fn additions_that_a_merge_driver_merges_leave_the_ticket_tree_its_base_and_its_builds() {
+    let ticket = std::path::Path::new("/ignite-test-trees/tree-01");
+    for merges in [false, true] {
+        let world = overlapping_replay("unit:a");
+        if !merges {
+            let mut repo = world.git.repo.lock().unwrap();
+            repo.conflicts
+                .insert(ticket.to_owned(), vec!["a.txt".to_owned()]);
+        }
+        let (base, head) = (base_of(&world), checked_out(&world));
+        let tip = world.git.tip_now();
+        assert_ne!(base, tip);
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        if !merges {
+            assert_eq!(reply.exit, Exit::Conflict, "{}", reply.text);
+            assert!(reply.text.contains("git rebase"), "{}", reply.text);
+            assert!(world.git.pushes().is_empty());
+            continue;
+        }
+        assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+        // One gate, in the ticket tree, whose commit and base never changed.
+        let judged = world.gate.judged.lock().unwrap();
+        assert_eq!(judged.len(), 1);
+        assert_eq!(judged[0].0, ticket);
+        assert_eq!(checked_out(&world), head);
+        // The check of the merged file ran on the replayed commit, in another tree.
+        let runs = world.gate.checks_runs.lock().unwrap();
+        assert_eq!(runs.len(), 1);
+        assert_ne!(runs[0].0, ticket);
+        assert_eq!(runs[0].1, ["unit:a"]);
+        let pushes = world.git.pushes();
+        assert_eq!(world.git.parent_of(&pushes[0].1), Some(tip));
+    }
+}
+
 #[test]
 fn attribution_and_tip_checks_leave_a_tree_for_the_exact_replay_recheck() {
     let world = overlapping_replay("unit:a");
