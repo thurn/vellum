@@ -92,13 +92,14 @@ impl<L: Layout> Run<'_, '_, L> {
                 } else if let Effect::AddManaOfOneColor {
                     player: recipient,
                     amount,
+                    terms,
                 } = *effect
                     && let Some(chooser) = self.one(player)
                     && self.in_turn_order(recipient).eq([chooser])
                 {
                     crate::coverage::hit(effect);
                     let outcome =
-                        mana::add_of_one_color_instruction(self, recipient, amount, true)?;
+                        mana::add_of_one_color_instruction(self, recipient, amount, terms, true)?;
                     self.optional_taken(outcome)?
                 } else {
                     may::instruction(self, player, effect)?;
@@ -429,9 +430,11 @@ impl<L: Layout> Run<'_, '_, L> {
                 kind,
                 amount,
             } => mana::add_of_kind_instruction(self, player, kind, amount)?,
-            Effect::AddManaOfOneColor { player, amount } => {
-                mana::add_of_one_color_instruction(self, player, amount, false)?
-            }
+            Effect::AddManaOfOneColor {
+                player,
+                amount,
+                terms,
+            } => mana::add_of_one_color_instruction(self, player, amount, terms, false)?,
             Effect::AddManaUntilEndOfCombat {
                 player,
                 color,

@@ -835,7 +835,7 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         /** A choice XMage settled silently can still precede the scripted X in the queue. */
         @Override
         public int announceX(int min, int max, String message, Game game, Ability source, boolean isManaPay) {
-            return withOptional(answer -> answer.startsWith("X="),
+            return withOptional(answer -> answer.startsWith("X=") && min < max,
                     () -> super.announceX(min, max, message, game, source, isManaPay));
         }
 

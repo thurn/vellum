@@ -16,6 +16,17 @@ was not found and fixed in the same session. Newest first.
   `a_petal_is_tapped_for_granted_mana_or_sacrificed_and_never_both` in
   `vellum_rules_tests/tests/all/restricted_mana.rs`. No type yet stops two
   classes from sharing some of their permanents without a link.
+- **A search bounded by an amount compared with the ability's X instead.**
+  "Search your library for a creature card with mana value less than or equal to
+  the sacrificed creature's mana value" would have found only cards with mana
+  value 0. `Effect::Search` passed the filter the X announced for the ability,
+  which has none, though a definition may name an amount there. No implemented
+  card said this yet. The search now evaluates the amount its filter reads
+  (`compared_with` in `vellum_rules/src/actions/search.rs`), and what the cost
+  took is kept for it, since `Operands::names_paid` now looks in filters too.
+  Guard: `a_search_reads_an_amount_as_its_bound` in
+  `vellum_rules_tests/tests/all/taken_costs.rs`. No type yet tells a filter
+  whose reader must evaluate an amount from one that reads X.
 
 - **A join timed out when either app was also searching for open games.**
   Hosting, joining and each search bound their own iroh endpoint with the same

@@ -1,0 +1,82 @@
+"""XMage's X for an activation cost paid with chosen objects. Its `VariableCostImpl` announces X
+before the objects are chosen, and asks nothing where only one X can be."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, cast
+
+from .card_facts import Json
+from .xmage_optional import optional_answer
+
+if TYPE_CHECKING:
+    from .xmage import Exporter
+    from .xmage_trace import Position
+
+
+def pays_with(exporter: Exporter, card: str | None, action: str, measure: str) -> bool:
+    """Whether an activated ability of `card` has a cost part that does `action` to as many
+    objects as `measure` says."""
+    return card is not None and any(
+        part["action"] == action and part.get(measure)
+        for ability in exporter.cards.abilities(card)
+        for part in cast(
+            list[Json], cast(Json, ability.get("cost") or {}).get("parts", [])
+        )
+    )
+
+
+def picks_card(exporter: Exporter, at: int) -> bool:
+    """Whether the action at `at` picks a permanent to sacrifice."""
+    action = exporter.actions[at]
+    return (
+        action["action"] == "Answer"
+        and exporter.trace[at].purpose == "sacrifice"
+        and cast(Json, action["pick"]).get("card") is not None
+    )
+
+
+def picked_from(exporter: Exporter, step: int) -> int:
+    """How many picks of a permanent to sacrifice follow the current action, or with a `step` of
+    -1 come right before it."""
+    picks = 0
+    at = exporter.index + step
+    while 0 <= at < len(exporter.actions):
+        if picks_card(exporter, at):
+            picks += 1
+        elif exporter.actions[at]["action"] != "Assert":
+            break
+        at += step
+    return picks
+
+
+def answered(
+    exporter: Exporter,
+    who: str,
+    action: Json,
+    p: Position,
+    source: str | None,
+    purpose: object,
+) -> bool:
+    """Queues the X of a cost of any number of objects before the first of them, and says
+    whether that is the whole answer. Vellum asks for "sacrifice one or more artifacts" one pick
+    at a time and then for an end, where XMage takes X and that many picks. The X of "exile X
+    artifact cards from your graveyard" is Vellum's own question, which it settles unasked where
+    X can only be 0, as XMage does where the graveyard has no such card."""
+    pick = cast(Json, action["pick"])
+    if (
+        action["kind"] == "X"
+        and "purpose" in action
+        and pays_with(exporter, source, "Exile", "exactly_x")
+    ):
+        exporter.emit(optional_answer(exporter, who, p, f"X={pick['n']}"))
+        return True
+    if purpose != "sacrifice" or not pays_with(
+        exporter, source, "Sacrifice", "at_least"
+    ):
+        return False
+    if pick.get("card") is None:
+        return True
+    if "purpose" in action or not picked_from(exporter, -1):
+        following = 0 if "purpose" in action else picked_from(exporter, 1)
+        exporter.emit(optional_answer(exporter, who, p, f"X={1 + following}"))
+    return False

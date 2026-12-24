@@ -721,14 +721,10 @@ pub enum Effect {
     /// [`Condition::Did`].
     MayPayAnyCounters { player: Players, kind: CounterKind },
     /// "[Player] may pay [cost]" as it resolves (see CR 118.12, CR 118.3 and CR 608.2g): mana,
-    /// life ("you may pay 2 life", Arrogant Poet), mana and life together, or counters a player
-    /// has ("you may pay {E}{E}{E}", Guide of Souls). It may also tap permanents ("you may tap two
-    /// untapped creatures and/or Treasures you control", Rent Is Due). Only a player able to pay
-    /// is asked. A payment sets [`Condition::Did`] for a following "if you do" or "when you do".
-    /// The player chooses an {X} in the cost as they pay (see CR 107.3f), and the next instruction
-    /// reads it as [`Amount::ThatMany`]. It may also sacrifice permanents, all of them or none
-    /// ([CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183)): "A player can't pay a
-    /// cost without having the necessary resources to pay it fully."
+    /// life (Arrogant Poet), mana and life, a player's counters (Guide of Souls), or permanents
+    /// tapped (Rent Is Due) or sacrificed, all or none. Only a player able to pay is asked. A
+    /// payment sets [`Condition::Did`] for a following "if you do" or "when you do". An {X} is
+    /// chosen as it is paid (see CR 107.3f), and read next as [`Amount::ThatMany`].
     MayPay { player: Players, cost: Cost },
     /// "[Player] discards [count] cards at random" (see CR 701.9b).
     DiscardAtRandom { player: Players, count: Amount },
@@ -744,8 +740,12 @@ pub enum Effect {
     },
     /// Records this ability's use for the turn if the preceding instruction did anything.
     MarkAbilityUsed,
-    /// Adds [amount] mana of one color the player chooses on resolution (CR 608.2d).
-    AddManaOfOneColor { player: Players, amount: Amount },
+    /// Adds [amount] mana of one color chosen on resolution (CR 608.2d), on [`OneColorTerms`].
+    AddManaOfOneColor {
+        player: Players,
+        amount: Amount,
+        terms: super::OneColorTerms,
+    },
     /// Choose any number with total power at most the limit, then sacrifice the rest.
     KeepByPowerSacrificeRest {
         players: Players,

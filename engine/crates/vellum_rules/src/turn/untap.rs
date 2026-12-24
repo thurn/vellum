@@ -146,9 +146,8 @@ fn untap_restricted<L: Layout>(
     let mut skipped = kept;
     if t.can(Capability::SkipsUntap) {
         skipped |= skip_marked_untaps(s);
-    }
-    // An exerted creature skips the untap step of the player who exerted it (see CR 701.43a).
-    if t.can(Capability::AttackChoices) {
+        // An exerted permanent skips the untap step of the player who exerted it
+        // (see CR 701.43a).
         skipped |= combat::attack_choices::skip_exerted_untaps(s);
     }
     let stays_tapped = !t.rules_of(RuleKind::StaysTapped).is_empty();

@@ -79,7 +79,10 @@ impl Scope<'_> {
         }
         if let Err(malformed) = super::both(
             super::counters::placed_by(self.face, effect),
-            super::prevention::rider(self.face, effect),
+            both(
+                super::prevention::rider(self.face, effect),
+                super::costs::restricted_mana(effect),
+            ),
         ) {
             return Err(malformed);
         }
@@ -667,6 +670,8 @@ impl Scope<'_> {
                 both(self.players(player), self.filter(filter)),
                 each.amount(count),
             )
+        } else if matches!(effect, Effect::Search { .. } | Effect::SearchZones { .. }) {
+            self.searches(effect.operands())
         } else {
             self.operands(effect.operands())
         };
@@ -711,7 +716,7 @@ impl Scope<'_> {
         }
     }
 
-    const fn operands(self, operands: Operands) -> Checked {
+    pub(super) const fn operands(self, operands: Operands) -> Checked {
         let players = match operands.players {
             Some(players) => self.players(players),
             None => Ok(()),

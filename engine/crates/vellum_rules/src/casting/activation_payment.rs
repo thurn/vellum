@@ -285,7 +285,8 @@ impl<L: Layout> ActivationPayment<L> {
     fn taps_keep_other_costs(&self) -> bool {
         self.removal.is_none_or(|(part, _)| {
             let chosen = part.chosen();
-            matches!(chosen.measure, Measure::Count(_)) && !chosen.filter.reads_tapped_or_size()
+            matches!(chosen.measure, Measure::Count(_) | Measure::AtLeast(_))
+                && !chosen.filter.reads_tapped_or_size()
         })
     }
 

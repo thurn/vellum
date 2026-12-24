@@ -1660,6 +1660,11 @@ public final class VellumForgeHarness {
             }
             if (hasSacrifice) {
                 ArrayDeque<JsonObject> picks = costPicks(step, "sacrifice-cost");
+                // "Sacrifice one or more artifacts" costs X artifacts in Forge, whose AI would
+                // choose X. The picks say how many.
+                if (payment.getCostParts().stream().anyMatch(part -> part instanceof CostSacrifice sac && "X".equals(sac.getAmount()))) {
+                    ability.setXManaCostPaid(picks.size());
+                }
                 payment.getCostParts().replaceAll(part -> part instanceof CostSacrifice sac && !sac.payCostFromSource()
                         ? new ScriptedSacrifice(sac, picks) : part);
                 sacrificePayment = picks;

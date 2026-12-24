@@ -6,6 +6,7 @@ use crate::cost::{Cost, CostAction, CostPart};
 use crate::counter::CounterKind;
 use crate::effect::Objects;
 use crate::filter::Filter;
+use crate::mana::ManaRestriction;
 use crate::trigger::Subject;
 
 use super::{Node, Visit};
@@ -236,13 +237,7 @@ impl Ability {
             filter.walk(visit);
         }
         if let Some(restriction) = self.spend() {
-            restriction.cast.walk(visit);
-            if let Some(abilities) = restriction.also.ability_sources() {
-                abilities.walk(visit);
-            }
-            if let Some(rider) = restriction.rider {
-                rider.players.walk(visit);
-            }
+            restriction.walk(visit);
         }
         if let Behavior::Data(effect) = self.body() {
             effect.walk(visit);
@@ -263,6 +258,19 @@ impl Ability {
                 }
                 mode.effect.walk(visit);
             }
+        }
+    }
+}
+
+impl ManaRestriction {
+    /// The filters and players the restriction names.
+    pub(super) fn walk(&self, visit: Visit) {
+        self.cast.walk(visit);
+        if let Some(abilities) = self.also.ability_sources() {
+            abilities.walk(visit);
+        }
+        if let Some(rider) = self.rider {
+            rider.players.walk(visit);
         }
     }
 }

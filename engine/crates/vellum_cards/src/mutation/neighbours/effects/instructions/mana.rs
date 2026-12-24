@@ -2,8 +2,8 @@
 
 use vellum_card::words::Words;
 use vellum_card::{
-    Ability, AlsoPays, Amount, BasicLandTypes, Behavior, Colors, Effect, Face, ManaColor,
-    ManaRestriction, ManaSet, RuleChange, Term, ZoneSet,
+    Ability, AlsoPays, Amount, BasicLandTypes, Behavior, ColorChooser, Colors, Effect, Face,
+    ManaColor, ManaRestriction, ManaSet, OneColorTerms, Players, RuleChange, Term, ZoneSet,
 };
 use vellum_kernel::table::is_simple;
 
@@ -43,12 +43,11 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             },
             add,
         ),
-        Effect::AddManaOfOneColor { player, amount } => player_count(
+        Effect::AddManaOfOneColor {
             player,
             amount,
-            |player, amount| Effect::AddManaOfOneColor { player, amount },
-            add,
-        ),
+            terms,
+        } => one_color(player, amount, terms, add),
         Effect::AddManaInAnyCombination {
             player,
             amount,
@@ -75,6 +74,56 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             }
         }
         _ => unreachable!("only instructions that add an amount of mana"),
+    }
+}
+
+/// Neighbours of mana of one color: who adds it and how much, who chooses the color where that
+/// is not the one player who adds it, and what it may be spent on.
+fn one_color(
+    player: Players,
+    amount: Amount,
+    terms: OneColorTerms,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let build = |player, amount, terms| Effect::AddManaOfOneColor {
+        player,
+        amount,
+        terms,
+    };
+    player_count(
+        player,
+        amount,
+        |player, amount| build(player, amount, terms),
+        add,
+    );
+    if player != Players::You {
+        let (name, chooser) = match terms.chooser {
+            ColorChooser::Recipient => ("you choose the color", ColorChooser::You),
+            ColorChooser::You => ("the recipient chooses the color", ColorChooser::Recipient),
+        };
+        let changed = build(player, amount, OneColorTerms { chooser, ..terms });
+        add(Kind::ManaProduct, name.to_owned(), changed);
+    }
+    if let Some(restriction) = terms.spent_only {
+        let with = |spent_only| {
+            build(
+                player,
+                amount,
+                OneColorTerms {
+                    spent_only,
+                    ..terms
+                },
+            )
+        };
+        let accepts = |next| super::super::accepted(with(Some(next)));
+        for (name, next) in restrictions(restriction, &accepts) {
+            add(Kind::ManaProduct, name, with(Some(next)));
+        }
+        add(
+            Kind::ManaProduct,
+            "spent on anything".to_owned(),
+            with(None),
+        );
     }
 }
 
@@ -171,91 +220,83 @@ fn spend_and_control(ability: &Ability, valid: &Placed, out: &mut Neighbours<Abi
         }
     }
     if let Some(restriction) = ability.spend() {
-        let cast_found = targets::filters_matching(restriction.cast, Scope::Stack, &|cast| {
-            let next = ManaRestriction {
-                cast,
-                ..*restriction
-            };
-            valid(ability.spent_only(leak(next))).is_ok()
-        });
-        for (name, cast) in cast_found {
-            let next = ManaRestriction {
-                cast,
-                ..*restriction
-            };
-            out.push((format!("spend cast {name}"), ability.spent_only(leak(next))));
+        let accepts = |next| valid(ability.spent_only(next)).is_ok();
+        for (name, next) in restrictions(restriction, &accepts) {
+            out.push((name, ability.spent_only(next)));
         }
-        if restriction.from != ZoneSet::ALL {
-            for (name, from) in [("any zone", ZoneSet::ALL), ("hand", ZoneSet::HAND)] {
-                let next = ManaRestriction {
-                    from,
-                    ..*restriction
-                };
-                let changed = ability.spent_only(leak(next));
-                if from != restriction.from && valid(changed).is_ok() {
-                    out.push((format!("spend on spells from {name}"), changed));
-                }
-            }
-        }
-        if restriction.also == AlsoPays::EquipAbilities {
-            let next = ManaRestriction {
-                also: AlsoPays::Nothing,
+    }
+}
+
+/// Neighbours of what some mana may be spent on: its cast filter, the zones a spell is cast from,
+/// any filter on the sources of abilities it pays for, and any rider's players.
+fn restrictions(
+    restriction: &'static ManaRestriction,
+    accepts: &dyn Fn(&'static ManaRestriction) -> bool,
+) -> Neighbours<&'static ManaRestriction> {
+    let mut out = Vec::new();
+    let with_cast = |cast| {
+        leak(ManaRestriction {
+            cast,
+            ..*restriction
+        })
+    };
+    let cast_found = targets::filters_matching(restriction.cast, Scope::Stack, &|cast| {
+        accepts(with_cast(cast))
+    });
+    for (name, cast) in cast_found {
+        out.push((format!("spend cast {name}"), with_cast(cast)));
+    }
+    if restriction.from != ZoneSet::ALL {
+        for (name, from) in [("any zone", ZoneSet::ALL), ("hand", ZoneSet::HAND)] {
+            let next = leak(ManaRestriction {
+                from,
                 ..*restriction
-            };
-            out.push((
-                "not for equip abilities".to_owned(),
-                ability.spent_only(leak(next)),
-            ));
-        }
-        if let Some(filter) = restriction.also.ability_sources() {
-            let any_zone = matches!(restriction.also, AlsoPays::AbilitiesOfSources(_));
-            let also = |f| {
-                if any_zone {
-                    AlsoPays::AbilitiesOfSources(leak(f))
-                } else {
-                    AlsoPays::AbilitiesOf(leak(f))
-                }
-            };
-            let also_found = targets::filters_matching(*filter, Scope::Battlefield, &|f| {
-                let next = ManaRestriction {
-                    also: also(f),
-                    ..*restriction
-                };
-                valid(ability.spent_only(leak(next))).is_ok()
             });
-            for (name, f) in also_found {
-                let next = ManaRestriction {
-                    also: also(f),
-                    ..*restriction
-                };
-                out.push((
-                    format!("spend abilities {name}"),
-                    ability.spent_only(leak(next)),
-                ));
-            }
-        }
-        if let Some(rider) = restriction.rider {
-            let players_found = operands::chooser_matching(rider.players, &|players| {
-                let next_rider = leak(RuleChange { players, ..*rider });
-                let next = ManaRestriction {
-                    rider: Some(next_rider),
-                    ..*restriction
-                };
-                valid(ability.spent_only(leak(next))).is_ok()
-            });
-            for (name, players) in players_found {
-                let next_rider = leak(RuleChange { players, ..*rider });
-                let next = ManaRestriction {
-                    rider: Some(next_rider),
-                    ..*restriction
-                };
-                out.push((
-                    format!("spend rider {name}"),
-                    ability.spent_only(leak(next)),
-                ));
+            if from != restriction.from && accepts(next) {
+                out.push((format!("spend on spells from {name}"), next));
             }
         }
     }
+    if restriction.also == AlsoPays::EquipAbilities {
+        let next = leak(ManaRestriction {
+            also: AlsoPays::Nothing,
+            ..*restriction
+        });
+        out.push(("not for equip abilities".to_owned(), next));
+    }
+    if let Some(filter) = restriction.also.ability_sources() {
+        let any_zone = matches!(restriction.also, AlsoPays::AbilitiesOfSources(_));
+        let with_sources = |f| {
+            let also = if any_zone {
+                AlsoPays::AbilitiesOfSources(leak(f))
+            } else {
+                AlsoPays::AbilitiesOf(leak(f))
+            };
+            leak(ManaRestriction {
+                also,
+                ..*restriction
+            })
+        };
+        let also_found =
+            targets::filters_matching(*filter, Scope::Battlefield, &|f| accepts(with_sources(f)));
+        for (name, f) in also_found {
+            out.push((format!("spend abilities {name}"), with_sources(f)));
+        }
+    }
+    if let Some(rider) = restriction.rider {
+        let with_rider = |players| {
+            leak(ManaRestriction {
+                rider: Some(leak(RuleChange { players, ..*rider })),
+                ..*restriction
+            })
+        };
+        let players_found =
+            operands::chooser_matching(rider.players, &|players| accepts(with_rider(players)));
+        for (name, players) in players_found {
+            out.push((format!("spend rider {name}"), with_rider(players)));
+        }
+    }
+    out
 }
 
 /// Neighbours of each term's amount in an [`Ability::mana_of`] product.

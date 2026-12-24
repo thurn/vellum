@@ -193,6 +193,7 @@ pub(super) fn paid_object(action: CostAction) -> &'static str {
         CostAction::Exile => "the exiled card",
         CostAction::Reveal => "the revealed card",
         CostAction::Choose => "the chosen creature or card",
+        CostAction::Exert => "the exerted permanent",
         CostAction::RemoveCounter(_) | CostAction::RemoveCounters(..) => "it",
         // CR 701.68c: "This phrase refers to the object that the player who was instructed to
         // blight chose to put -1/-1 counters on when blighting."
@@ -234,8 +235,15 @@ impl super::Ctx {
                     None
                 }
             };
+            // A spell's own additional cost: "As an additional cost to cast this spell,
+            // sacrifice a creature."
+            let additional = (self.face)
+                .filter(|_| ability.kind() == crate::AbilityKind::Spell)
+                .into_iter()
+                .flat_map(|face| face.additional_cost);
             // Only the card type of the keyword's object is said, not that it was tapped.
             (ability.cost().parts().iter().find_map(taken))
+                .or_else(|| additional.into_iter().find_map(taken))
                 .or_else(|| keyed.filter_map(taken).find_map(card_type))
         });
         // A creature type sacrificed as a cost was "the sacrificed creature".
@@ -247,7 +255,8 @@ impl super::Ctx {
             }
             (Some(verb), Some(filter))
                 if filter != crate::filter::Filter::Any
-                    && !matches!(filter, crate::filter::Filter::AnyOf(_)) =>
+                    && !matches!(filter, Filter::AnyOf(_))
+                    && !matches!(filter, Filter::Types(types) if types.0.count_ones() > 1) =>
             {
                 let kind = super::filters::Kind::Permanent;
                 format!("{verb} {}", self.noun(filter, kind).singular(kind))

@@ -3,15 +3,41 @@
 use vellum_card::{Filter, Quality};
 use vellum_engine::{
     Layout, Number as _, Seat, SlotId as _,
-    card::{CostAction, Purpose},
+    card::{CostAction, Measure, Purpose},
     filter::Evaluate as _,
 };
 
 use super::card;
 use crate::prompt::held::Table;
-use crate::protocol::ObjectId;
 use crate::protocol::decide::pending_target_spec;
+use crate::protocol::{Candidate, DecisionView, ObjectId};
 use crate::script::Subject;
+
+/// The least the prompt takes where its cost says so, and whether its picks may end: "sacrifice
+/// one or more artifacts" asks for its least first and offers its end after.
+pub(super) fn ends<L: Layout>(
+    table: &Table<'_, L>,
+    purpose: Purpose,
+    decision: &DecisionView,
+) -> (Option<u16>, bool) {
+    let ended = (decision.candidates.iter()).any(|c| c.option == Candidate::Done);
+    let at_least = sacrifices_at_least(table, purpose).filter(|_| !ended);
+    (at_least, ended || at_least.is_some())
+}
+
+/// The least that "sacrifice one or more artifacts" takes, where the prompt pays such a part of
+/// a cost ([`Measure::AtLeast`]).
+fn sacrifices_at_least<L: Layout>(table: &Table<'_, L>, purpose: Purpose) -> Option<u16> {
+    if purpose != Purpose::Sacrifice {
+        return None;
+    }
+    let (_, chosen, _) = vellum_engine::chosen_cost_being_paid(table.shown, table.t)?;
+    if let Measure::AtLeast(n) = chosen.measure {
+        Some(n.into())
+    } else {
+        None
+    }
+}
 
 #[derive(Clone, Debug)]
 pub(super) enum Limit {

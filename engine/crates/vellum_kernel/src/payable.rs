@@ -35,8 +35,9 @@ pub enum Unpayable {
     /// An effect or an intervening "if" names what a cost took
     /// ([`vellum_card::Objects::Paid`]) where the engine does not keep it: the engine keeps
     /// the one object of an activated ability's cost whose only chosen part takes exactly
-    /// one object, with the action the effect names ([`keeps_paid_object`]), and nothing a
-    /// spell's, a mana ability's or a triggered ability's cost took.
+    /// one object, with the action the effect names, or how many a part that takes any number
+    /// took ([`keeps_paid_object`]). It keeps the one object a spell's additional cost chose
+    /// or sacrificed, and nothing a mana ability's or a triggered ability's cost took.
     Named,
     /// A face with improvise and another keyword that pays for mana with objects. The
     /// casting steps only combine delve and convoke when sharing out the total cost.
@@ -119,10 +120,30 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
         ) => true,
         // An activation's {Q} (see CR 107.6), its mill (see CR 701.17b), "Pay X life" and
         // "Discard your hand": a spell's cost has none of them.
-        CostPart::This(CostAction::Untap)
+        // "Exert Basri" can always be paid (see CR 701.43b).
+        CostPart::This(CostAction::Untap | CostAction::Exert)
         | CostPart::Mill(_)
         | CostPart::LifeX
-        | CostPart::DiscardHand => context == CostContext::Activation,
+        | CostPart::DiscardHand
+        // "Exile X artifact cards from your graveyard", with the X announced for the ability
+        // (see CR 107.3a).
+        | CostPart::Chosen(
+            CostAction::Exile,
+            Chosen {
+                zone: Zone::Graveyard,
+                measure: Measure::ExactlyX,
+                ..
+            },
+        )
+        // "Sacrifice one or more artifacts", as many as the player likes.
+        | CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::AtLeast(1..),
+                ..
+            },
+        ) => context == CostContext::Activation,
         CostPart::This(
             CostAction::Tap
             | CostAction::Sacrifice
@@ -211,14 +232,18 @@ fn one_of_supported(costs: &[vellum_card::Cost], context: CostContext) -> bool {
                 && match cost.parts() {
                     [] => true,
                     // A counter of any kind asks which as it is paid, which an alternative's
-                    // payment never does. No X is announced for an alternative.
+                    // payment never does. An untap step skips exerted permanents only in a game
+                    // where a cost's own part exerts. No X is announced for an
+                    // alternative.
                     [
                         CostPart::OneOf(_)
                         | CostPart::Choose(_)
                         | CostPart::LifeX
                         | CostPart::DiscardHand
                         | CostPart::This(
-                            CostAction::RemoveCounter(None) | CostAction::RemoveCounters(None, _),
+                            CostAction::RemoveCounter(None)
+                            | CostAction::RemoveCounters(None, _)
+                            | CostAction::Exert,
                         ),
                     ] => false,
                     [CostPart::Chosen(_, chosen)]
@@ -239,6 +264,26 @@ fn one_choice(parts: &[CostPart]) -> Result<(), Unpayable> {
         .filter(|part| matches!(part, CostPart::OneOf(_)))
         .nth(1)
     {
+        Some(part) => Err(Unpayable::Part(*part)),
+        None => Ok(()),
+    }
+}
+
+/// Whether nothing else in `cost` takes objects beside its part paid with exactly X of them
+/// ([`Measure::ExactlyX`]). X is bounded by the objects that could pay that part, so no other
+/// part may take some of them, or as many of others.
+fn one_exactly_x(cost: &vellum_card::Cost) -> Result<(), Unpayable> {
+    let Some((_, exactly)) = cost.exactly_x() else {
+        return Ok(());
+    };
+    let takes = |part: &&CostPart| {
+        if let CostPart::Chosen(_, chosen) = part {
+            chosen.measure == Measure::ExactlyX || chosen.zone == exactly.zone
+        } else {
+            matches!(part, CostPart::Materials(_))
+        }
+    };
+    match cost.parts().iter().filter(takes).nth(1) {
         Some(part) => Err(Unpayable::Part(*part)),
         None => Ok(()),
     }
@@ -340,6 +385,7 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
     {
         return Err(Unpayable::Part(*conflict));
     }
+    one_exactly_x(cost)?;
     // At most one part is paid rather than generic mana: the casting steps keep one count.
     let substitutes = |part: &&CostPart| matches!(part, CostPart::Chosen(_, chosen) if matches!(chosen.measure, Measure::ForGeneric(_) | Measure::ForGenericX));
     if let Some(part) = a.cost().parts().iter().filter(substitutes).nth(1) {
@@ -365,6 +411,10 @@ pub fn ability(a: &Ability) -> Result<(), Unpayable> {
 /// part, which takes exactly one object (station's "Tap another untapped creature you
 /// control", "Sacrifice a creature") by tapping or sacrificing it, and every reference to what the cost took names that
 /// part's action. The casting steps record that object on the ability's stack entry.
+///
+/// Of a part that sacrifices any number of permanents from one up ([`Measure::AtLeast`]) it
+/// keeps only how many, as the entry's X, so every reference is the count of them
+/// ([`vellum_card::Amount::Count`]) and the cost has no {X} of its own.
 pub fn keeps_paid_object(a: &Ability) -> bool {
     if a.is_enlist() {
         return true;
@@ -376,10 +426,10 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         CostPart::Chosen(
             action,
             Chosen {
-                measure: Measure::Count(1),
+                measure: measure @ (Measure::Count(1) | Measure::AtLeast(_)),
                 ..
             },
-        ) => Some(Some(action)),
+        ) => Some(Some((action, matches!(measure, Measure::AtLeast(_))))),
         CostPart::Chosen(..) | CostPart::Materials(_) | CostPart::Choose(_) => Some(None),
         CostPart::This(_)
         | CostPart::Loyalty(_)
@@ -395,15 +445,23 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::ExileGranter
         | CostPart::Behold(_) => None,
     });
-    let (Some(Some(action)), None) = (chosen.next(), chosen.next()) else {
+    let (Some(Some((action, many))), None) = (chosen.next(), chosen.next()) else {
         return false;
     };
+    if many {
+        return !a.cost().announces_x() && names_only_how_many(a, action);
+    }
     // Only a sacrificed permanent keeps its last-known information for the effect, and a
     // tapped one stays where it was: a discarded or exiled card is a new object the effect
     // could not find (see CR 400.7).
     if !matches!(action, CostAction::Sacrifice | CostAction::Tap) {
         return false;
     }
+    names_only(a, action) && counts_paid(a) == 0
+}
+
+/// Whether every reference of `a` to what a cost took names what `action` was done to.
+fn names_only(a: &Ability, action: CostAction) -> bool {
     let mut named = true;
     a.walk(&mut |node| {
         if let vellum_card::Node::Objects(vellum_card::Objects::Paid(paid)) = node {
@@ -413,29 +471,55 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
     named
 }
 
+/// How many times `a` reads how many objects a cost took.
+fn counts_paid(a: &Ability) -> usize {
+    let mut counts = 0;
+    a.walk(&mut |node| {
+        if let vellum_card::Node::Amount(vellum_card::Amount::Count(vellum_card::Objects::Paid(
+            _,
+        ))) = node
+        {
+            counts += 1;
+        }
+    });
+    counts
+}
+
+/// Whether every reference of `a` to what a cost took is to how many `action` was done to.
+fn names_only_how_many(a: &Ability, action: CostAction) -> bool {
+    let mut references = 0;
+    a.walk(&mut |node| {
+        if let vellum_card::Node::Objects(vellum_card::Objects::Paid(_)) = node {
+            references += 1;
+        }
+    });
+    names_only(a, action) && references == counts_paid(a)
+}
+
 /// Whether every reference of the spell ability `a` of `face` to what a cost took names what the
-/// spell's additional cost chose ([`CostPart::Choose`]), its one part paid with an object. The
-/// casting steps record that object on the spell's stack entry (see CR 608.2k).
-fn chooses_what_it_names(face: &vellum_card::Face, a: &Ability) -> bool {
+/// spell's additional cost chose ([`CostPart::Choose`]) or sacrificed ("sacrifice an artifact or
+/// creature"), its one part paid with an object. The casting steps record that object on the
+/// spell's stack entry (see CR 608.2k).
+fn keeps_what_it_names(face: &vellum_card::Face, a: &Ability) -> bool {
     let mut with_objects = face
         .additional_cost
         .iter()
         .filter(|part| matches!(part, CostPart::Chosen(..) | CostPart::Choose(_)));
-    if a.kind() != AbilityKind::Spell
-        || !matches!(
-            (with_objects.next(), with_objects.next()),
-            (Some(CostPart::Choose(_)), None)
-        )
-    {
-        return false;
-    }
-    let mut named = true;
-    a.walk(&mut |node| {
-        if let vellum_card::Node::Objects(vellum_card::Objects::Paid(paid)) = node {
-            named &= *paid == CostAction::Choose;
-        }
-    });
-    named
+    let action = match (with_objects.next(), with_objects.next()) {
+        (Some(CostPart::Choose(_)), None) => CostAction::Choose,
+        (
+            Some(CostPart::Chosen(
+                CostAction::Sacrifice,
+                Chosen {
+                    measure: Measure::Count(1),
+                    ..
+                },
+            )),
+            None,
+        ) => CostAction::Sacrifice,
+        _ => return false,
+    };
+    a.kind() == AbilityKind::Spell && names_only(a, action) && counts_paid(a) == 0
 }
 
 /// Whether the casting steps can pay for `face` with objects as its keywords say. Delve
@@ -493,7 +577,7 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unpayable> {
         substitutes(face)?;
         for a in face.abilities.iter().chain(face.grants) {
             match ability(a) {
-                Err(Unpayable::Named) if chooses_what_it_names(face, a) => {}
+                Err(Unpayable::Named) if keeps_what_it_names(face, a) => {}
                 paid => paid?,
             }
             if let Some(modal) = a.modes() {

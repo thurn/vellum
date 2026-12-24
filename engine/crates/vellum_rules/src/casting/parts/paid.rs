@@ -4,7 +4,7 @@
 //! Implements: none. Pays the parts the parent module declares, for effects that read them.
 
 use crate::bitboard::Bitboard;
-use crate::card::{CostAction, Purpose};
+use crate::card::{AbilityKind, CostAction, CostPart, Purpose};
 use crate::fixed::Full;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
@@ -30,17 +30,29 @@ pub(super) fn keyword_purpose<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -
 /// which the card table allows only of an ability whose cost has one chosen part, of one object
 /// (`vellum_kernel`'s `payable::keeps_paid_object`). Every spell keeps the permanent it
 /// returned to its owner's hand, since the permanent it becomes may enter as a copy of a card
-/// that reads it. It keeps what its cost chose too ([`CostAction::Choose`]).
+/// that reads it. It keeps what its cost chose too ([`CostAction::Choose`]), and the permanent
+/// its own additional cost `part` sacrificed where its effect reads it, as Hellish Sideswipe's
+/// "If the sacrificed permanent was a Vehicle" does. The part of a keyword, such as bargain's
+/// sacrifice, is none that an effect names.
 #[inline]
+#[allow(clippy::disallowed_methods, reason = "reads the face being cast")]
 pub(in crate::casting) fn keeps_paid<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
     action: CostAction,
+    part: Option<&'static CostPart>,
 ) -> bool {
     t.can(Capability::ReadsPaid)
         && match entry.item {
-            StackItem::Spell { .. } => {
+            StackItem::Spell { card, face, .. } => {
                 matches!(action, CostAction::ReturnToHand | CostAction::Choose)
+                    || action == CostAction::Sacrifice && {
+                        let face = t.def(card).face(face);
+                        (face.additional_cost.iter())
+                            .any(|own| part.is_some_and(|part| std::ptr::eq(own, part)))
+                            && (face.abilities.iter())
+                                .any(|a| a.kind() == AbilityKind::Spell && a.names_paid())
+                    }
             }
             StackItem::Activated { .. } => entry
                 .ability_in(t)

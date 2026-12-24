@@ -46,15 +46,11 @@ pub(super) fn ask<L: Layout>(s: &mut State<L>, t: &GameTable) -> bool {
 pub(crate) fn candidates<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> {
     let active = s.turn().active();
     let locks = t.rules_of(RuleKind::StaysTapped);
-    let skips = if t.can(Capability::SkipsUntap) {
-        s.marked(ObjectMarks::SKIPS_NEXT_UNTAP)
+    let (skips, exerted) = if t.can(Capability::SkipsUntap) {
+        let skips = s.marked(ObjectMarks::SKIPS_NEXT_UNTAP);
+        (skips, s.marked(ObjectMarks::EXERTED))
     } else {
-        Bitboard::EMPTY
-    };
-    let exerted = if t.can(Capability::AttackChoices) {
-        s.marked(ObjectMarks::EXERTED)
-    } else {
-        Bitboard::EMPTY
+        (Bitboard::EMPTY, Bitboard::EMPTY)
     };
     let mut offered = Bitboard::EMPTY;
     for &slot in s.battlefield() {

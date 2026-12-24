@@ -359,7 +359,7 @@ impl Objects {
         } else {
             offered(decision)
         };
-        let ends = (decision.candidates.iter()).any(|c| c.option == Candidate::Done);
+        let (at_least, ends) = limits::ends(table, purpose, decision);
         let objects = &table.view.objects;
         let zone = |&slot: &ObjectId| object(objects, slot).map(|o| o.zone);
         // A cost that chooses a creature or a warped card in exile is picked where both lie: a
@@ -408,7 +408,11 @@ impl Objects {
             types_need: None,
             evidence: None,
             together: None,
-            least: if ends || whether { 0 } else { most },
+            least: match at_least {
+                Some(least) => least.min(most),
+                None if ends || whether => 0,
+                None => most,
+            },
             most,
             picked,
             opens: if whether {
@@ -493,8 +497,11 @@ impl Objects {
         match self.opens {
             Opens::Whether => true,
             Opens::Count => self.ends || self.least == 0,
+            // A cost of one or more ends only once it has its least.
             Opens::Picks | Opens::Instead(_) => {
-                self.ends || self.may_target || self.purpose == Purpose::Retarget
+                (self.ends && (self.purpose != Purpose::Sacrifice || self.least == 0))
+                    || self.may_target
+                    || self.purpose == Purpose::Retarget
             }
         }
     }

@@ -16,7 +16,11 @@
 //! [`enlist_answer`]), when at least one eligible creature exists. Tapping one enqueues the
 //! reflexive trigger carrying the tapped creature so its power is read on resolution.
 //!
-//! Every function here is reached only in a game with [`Capability::AttackChoices`] and is
+//! A permanent can be exerted as a cost of its own ability too, as Basri, Tomorrow's Champion's
+//! "{W}, {T}, Exert Basri" does ([`mark_exerted`]), which asks nothing as it attacks.
+//!
+//! The questions here are reached only in a game with [`Capability::AttackChoices`], and the
+//! skipped untap in one with [`Capability::SkipsUntap`], which either way to exert sets. All are
 //! out of line.
 //!
 //! Implements: CR 701.43, CR 702.154
@@ -148,21 +152,34 @@ fn answer_in_group<L: Layout>(
     super::finish::pay_then_announce(s, t, sink)
 }
 
-/// Exerts the attacker in `attacker` ([CR 701.43a]): "To exert a permanent, you choose to have
-/// it not untap during your next untap step." The mark names the player who exerts it, its
-/// controller. Exerting it again before that step replaces the mark ([CR 701.43b]): "If you
-/// exert a permanent more than once before your next untap step, each effect causing it not to
-/// untap expires during the same untap step." Its linked "when you do" ability triggers and
-/// waits, with the other triggered abilities, until a player would receive priority, so it
-/// resolves before blockers are declared (see CR 603.12). One with no legal target is then
-/// removed (see CR 603.3d).
+/// Marks the permanent in `slot` as exerted by `player` ([CR 701.43a]): "To exert a permanent,
+/// you choose to have it not untap during your next untap step." It may be untapped
+/// ([CR 701.43b]): "A permanent can be exerted even if it’s not tapped or has already been
+/// exerted in a turn. If you exert a permanent more than once before your next untap step, each
+/// effect causing it not to untap expires during the same untap step." So exerting it again
+/// replaces the mark.
 ///
 /// [CR 701.43a]: https://yawgatog.com/resources/magic-rules/#R70143a
 /// [CR 701.43b]: https://yawgatog.com/resources/magic-rules/#R70143b
+#[cold]
+#[inline(never)]
+pub(crate) fn mark_exerted<L: Layout>(
+    s: &mut State<L>,
+    slot: L::Slot,
+    player: Seat,
+) -> Result<(), Full> {
+    s.unmark(slot, ObjectMarks::EXERT);
+    s.mark(slot, ObjectMarks::exerted_by(player))
+}
+
+/// Exerts the attacker in `attacker` (see CR 701.43d) for the player who controls it
+/// ([`mark_exerted`]). Its linked "when you do" ability triggers and
+/// waits, with the other triggered abilities, until a player would receive priority, so it
+/// resolves before blockers are declared (see CR 603.12). One with no legal target is then
+/// removed (see CR 603.3d).
 fn exert<L: Layout>(s: &mut State<L>, t: &GameTable, attacker: L::Slot) -> Result<(), Full> {
     let player = s.controller(attacker);
-    s.unmark(attacker, ObjectMarks::EXERT);
-    s.mark(attacker, ObjectMarks::exerted_by(player))?;
+    mark_exerted(s, attacker, player)?;
     let Some((at, ability, linked)) = exert_ability(s, t, attacker) else {
         return Ok(());
     };
@@ -423,7 +440,7 @@ fn next_enlist<L: Layout>(
 /// controls it, and returns those the active player controls that are tapped, which stay
 /// tapped. A creature exerted by a player who controlled it only until end of turn untaps in
 /// its owner's untap step as usual, and one that is already untapped just loses its mark.
-/// Called only in a game with [`Capability::AttackChoices`].
+/// Called only in a game with [`Capability::SkipsUntap`].
 ///
 /// [CR 701.43a]: https://yawgatog.com/resources/magic-rules/#R70143a
 #[cold]

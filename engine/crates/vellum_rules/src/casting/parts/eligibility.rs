@@ -195,15 +195,20 @@ pub(crate) fn purpose(action: CostAction, chosen: &Chosen) -> Purpose {
         }
         (CostAction::Tap, Measure::ForGeneric(_) | Measure::ForGenericX) => Purpose::Waterbend,
         (CostAction::Exile, Measure::ForGeneric(_)) => Purpose::Delve,
-        (CostAction::Exile, Measure::Count(_) | Measure::CardTypes(_)) if chosen.other => {
+        (CostAction::Exile, Measure::Count(_) | Measure::ExactlyX | Measure::CardTypes(_))
+            if chosen.other =>
+        {
             Purpose::ExileOtherCost
         }
         (
             CostAction::Exile,
-            Measure::Count(_) | Measure::CardTypes(_) | Measure::TotalManaValue(_),
+            Measure::Count(_)
+            | Measure::ExactlyX
+            | Measure::CardTypes(_)
+            | Measure::TotalManaValue(_),
         ) => Purpose::ExileCost,
         (CostAction::ReturnToHand, Measure::Count(_)) => Purpose::ReturnToHandCost,
-        (CostAction::Sacrifice, Measure::Count(_)) => Purpose::Sacrifice,
+        (CostAction::Sacrifice, Measure::Count(_) | Measure::AtLeast(_)) => Purpose::Sacrifice,
         (CostAction::Tap, Measure::ExactlyX) => Purpose::TapX,
         (CostAction::RemoveCounter(Some(_)), Measure::Count(_)) => Purpose::RemoveCountersAmong,
         (CostAction::PutCounters(CounterKind::MinusOne, _), Measure::Count(_)) => Purpose::Blight,

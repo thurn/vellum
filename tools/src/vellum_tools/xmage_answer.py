@@ -19,6 +19,7 @@ from .trigger_facts import (
 )
 from . import (
     xmage_behold,
+    xmage_chosen_x,
     xmage_classes,
     xmage_commander,
     xmage_counters,
@@ -353,6 +354,8 @@ def queue_answer(
         return
     resolving = source or ""
     purpose = action.get("purpose", p.purpose)
+    if xmage_chosen_x.answered(exporter, who, action, p, source, purpose):
+        return
     if xmage_evidence.answered(exporter, who, action, p, card, source, purpose):
         return
     # Only a clash's top-or-bottom choice goes through XMage's `ClashEffect`. Another card's,

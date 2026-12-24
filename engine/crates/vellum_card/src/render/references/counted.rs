@@ -71,6 +71,14 @@ impl Ctx {
                 let card = Kind::Card(None);
                 format!("{} exiled with it", self.noun(filter, card).singular(card))
             }
+            // "For each artifact sacrificed this way": what the ability's own cost took.
+            Objects::Paid(crate::CostAction::Sacrifice)
+                if let Some(chosen) = self.ability.and_then(|a| a.cost().chosen_sacrifice()) =>
+            {
+                let kind = Kind::Permanent;
+                let noun = self.noun(chosen.filter, kind).singular(kind);
+                format!("{noun} sacrificed this way")
+            }
             other @ (Objects::This
             | Objects::Target(_)
             | Objects::AttachedTo

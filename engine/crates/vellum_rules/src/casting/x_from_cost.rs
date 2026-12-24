@@ -184,7 +184,8 @@ pub(super) fn pay<L: Layout>(
     let player = entry.controller();
     let objects = Bitboard::single(paid.slot);
     let action = CostAction::Sacrifice;
-    if parts::keeps_paid(t, entry, action) {
+    // Which part it is matters only for a spell.
+    if parts::keeps_paid(t, entry, action, None) {
         parts::record_paid(s, t, sink, action, objects)?;
     }
     parts::pay_with_all(s, t, sink, action, chosen, player, objects)

@@ -10,7 +10,7 @@ use vellum_card::{
     FACE_DOWN, Face, Keywords, Modification, Replaced, Replacement, Rewrite, Subtype, Words, Zone,
 };
 
-use super::body::body_capabilities;
+use super::body::{body_capabilities, restriction_capabilities};
 use super::facts::{facts_read_by, facts_read_by_condition, is_counter_payment};
 use super::{Capabilities, Capability, granted_trigger};
 use crate::rule_changes::RuleKind;
@@ -206,6 +206,11 @@ impl Capability {
             if a.is_exert() {
                 found |= Capability::AttackChoices.bit() | Capability::SkipsUntap.bit();
             }
+            // "Exert Basri" as a cost: the permanent skips its exerter's next untap too, with
+            // no choice as it attacks.
+            if a.cost().does(CostAction::Exert) {
+                found |= Capability::SkipsUntap.bit();
+            }
             // Enlist is chosen as its creature is declared as an attacker (see CR 702.154a).
             if a.is_enlist() {
                 found |= Capability::AttackChoices.bit();
@@ -270,11 +275,7 @@ impl Capability {
                 found |= keyword_grants(spec.modifications);
             }
             if let Some(restriction) = a.spend() {
-                found |= Capability::RemembersMana.bit();
-                // The payment for a spell on the stack asks where the spell was cast from.
-                if restriction.from != vellum_card::ZoneSet::ALL {
-                    found |= Capability::RemembersCastZone.bit();
-                }
+                found |= restriction_capabilities(restriction);
             }
             if a.companion_condition().is_some() {
                 found |= Capability::Companion.bit();

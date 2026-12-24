@@ -140,6 +140,8 @@ impl CostPart {
     pub const EXILE: CostPart = CostPart::This(CostAction::Exile);
     /// "Discard this card".
     pub const DISCARD: CostPart = CostPart::This(CostAction::Discard);
+    /// "Exert [this permanent]" (CR 701.43a), as a cost of its own activated ability.
+    pub const EXERT: CostPart = CostPart::This(CostAction::Exert);
 
     /// "Remove a [kind] counter from this permanent".
     pub const fn remove(kind: CounterKind) -> CostPart {
@@ -374,6 +376,20 @@ impl CostPart {
         )
     }
 
+    /// "Exile X [filter] cards from your graveyard", X announced as the ability is activated
+    /// ([`Measure::ExactlyX`]).
+    pub const fn exile_x_from_graveyard(filter: Filter) -> CostPart {
+        CostPart::Chosen(
+            CostAction::Exile,
+            Chosen {
+                zone: Zone::Graveyard,
+                filter,
+                other: false,
+                measure: Measure::ExactlyX,
+            },
+        )
+    }
+
     /// "Exile N other [filter] cards from your [zone]".
     pub const fn exile_other(count: u8, zone: Zone, filter: Filter) -> CostPart {
         CostPart::Chosen(
@@ -456,6 +472,22 @@ impl CostPart {
                 filter,
                 other: false,
                 measure: Measure::Count(n),
+            },
+        )
+    }
+
+    /// "Sacrifice N or more [filter]s", as many as the player likes, sacrificed together:
+    /// Radiant Lotus's "Sacrifice one or more artifacts". The effect counts them as
+    /// [`crate::Amount::Count`] of [`Objects::Paid`].
+    pub const fn sacrifice_at_least(filter: Filter, n: u8) -> CostPart {
+        assert!(n > 0, "a cost of any number takes at least one");
+        CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                filter,
+                other: false,
+                measure: Measure::AtLeast(n),
             },
         )
     }

@@ -4,7 +4,8 @@
 //! spell or ability that mana is spent on, or create a delayed triggered ability (see rule
 //! 603.7a) that triggers when that mana is spent. This doesn't affect the mana's type."
 //!
-//! A card says the restriction as data (`vellum_card`'s [`ManaRestriction`]), and a game numbers
+//! A card says the restriction as data (`vellum_card`'s [`ManaRestriction`]), on a mana ability
+//! or on an instruction of a spell or another ability that adds mana, and a game numbers
 //! those its cards name ([`RestrictionId`]) as its table is built, as it numbers rule changes. A
 //! pool entry ([`RememberedMana`]) keeps the restriction's number, the mana's kind and what the
 //! restriction reads of the mana's source, captured as the mana is made: the source may be gone
@@ -16,7 +17,7 @@
 //!
 //! Implements: none. Stores mana with the restrictions and source data the rules use.
 
-use vellum_card::{Ability, AlsoPays, CardDef, ManaColor, ManaRestriction};
+use vellum_card::{AlsoPays, CardDef, ManaColor, ManaRestriction};
 
 use crate::chosen::ANOTHER;
 use crate::event::Event;
@@ -118,15 +119,18 @@ impl<L: Layout> RememberedMana<L> {
 /// restriction is the one written at its address, as a rule change is.
 pub(crate) fn number(defs: &[&'static CardDef]) -> Vec<&'static ManaRestriction> {
     let mut list: Vec<&'static ManaRestriction> = Vec::new();
-    let named = defs
-        .iter()
-        .flat_map(|def| def.faces)
-        .flat_map(|face| face.abilities.iter().chain(face.grants))
-        .filter_map(Ability::spend);
-    for restriction in named {
+    let mut name = |restriction: &'static ManaRestriction| {
         if !list.iter().any(|&r| std::ptr::eq(r, restriction)) {
             list.push(restriction);
         }
+    };
+    let abilities = defs
+        .iter()
+        .flat_map(|def| def.faces)
+        .flat_map(|face| face.abilities.iter().chain(face.grants));
+    for ability in abilities {
+        ability.spend().into_iter().for_each(&mut name);
+        ability.restricted_mana(&mut name);
     }
     // Those that may also pay for the abilities of some sources first, so that a payment
     // for an ability can say which accept its source in a bit each of a word (`vellum_rules`'

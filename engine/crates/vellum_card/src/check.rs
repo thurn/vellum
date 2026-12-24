@@ -26,6 +26,7 @@ mod anchors;
 mod casting;
 mod costs;
 mod scope;
+mod search;
 use costs::{cast_terms, face_generic_x, generic_x, no_mana, valid_rule};
 mod counters;
 mod craft;

@@ -599,9 +599,11 @@ impl Ctx {
                 );
                 clauses
             }
-            Effect::AddManaOfOneColor { player, amount } => {
-                self.add_mana_with_color_choice(player, amount, "of any one color")
-            }
+            Effect::AddManaOfOneColor {
+                player,
+                amount,
+                terms,
+            } => self.add_mana_of_one_color(player, amount, terms),
             Effect::AddManaInAnyCombination {
                 player,
                 amount,
