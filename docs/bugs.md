@@ -95,6 +95,7 @@ was not found and fixed in the same session. Newest first.
   `Capability::ReadsSourceStats` in
   `vellum_kernel/src/table/capability/face.rs`. Guard: `DEPARTED_SOURCE` in
   `vellum_cards/src/library/damage_and_life.rs`.
+
 - **"Unless they sacrifice a nonland permanent or discard a card" offered a
   permanent that can't be sacrificed.** The pick listed every nonland permanent
   the player controls, so one that an effect says can't be sacrificed (CR 101.2)
