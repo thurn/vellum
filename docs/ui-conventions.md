@@ -3170,23 +3170,23 @@ recordings do not show them.
   {card} on the bottom of {whose} library{from}?", "Move {card}{from}?". In
   these, {card} is "that card", or "the top card of your library" for a card in
   a library, {whose} is "your", or "its owner's" for another player's card, and
-  {from} then says the same, or "from exile" or "from the stack". A cost of no
-  mana: "Pay {0}." A companion: "Put {name} into your hand". Optional energy:
-  "Pay {cost}." with "Pay {cost}" and "Decline". Mana and life paid together so
-  that an effect does not happen, as a ward of both asks: "Pay {cost} and
-  {count} life?" answered Auto Pay or Decline. Life paid so that an effect does
-  not happen, as cumulative upkeep asks: the land's question with Decline for
-  its no, "Pay {count} life?" answered "Pay {count} Life". Where the no puts the
-  card the question is about on an end of its library, as Sylvan Library's does,
-  the no says so as the land's "Enters Tapped" does: "Put on Top", "Put on
-  Bottom". The opening choices: "Play or draw?", answered Play or Draw, and
-  "Keep or mulligan?" over Arena's own buttons. Catalogs: "Choose Creature
-  Type", "Choose Word to Replace", "Choose New Word". A defeated Siege's offer
-  to cast its back face: "Cast it transformed without paying its mana cost?".
-  Convoke: "Tap creatures to Convoke". Improvise: "Tap artifacts to Improvise".
-  An artifact sacrificed for its mana while improvising: "Sacrifice: Add
-  {mana}.". An exile cost counted by card types: "Choose Cards" over "Card types
-  {have}/{need}". A sacrifice whose filter has no name: "Sacrifice a
+  {from} then says the same, or names exile or the stack with no owner. A cost
+  of no mana: "Pay {0}." A companion: "Put {name} into your hand". Optional
+  energy: "Pay {cost}." with "Pay {cost}" and "Decline". Mana and life paid
+  together so that an effect does not happen, as a ward of both asks: "Pay
+  {cost} and {count} life?" answered Auto Pay or Decline. Life paid so that an
+  effect does not happen, as cumulative upkeep asks: the land's question with
+  Decline for its no, "Pay {count} life?" answered "Pay {count} Life". Where the
+  no puts the card the question is about on an end of its library, as Sylvan
+  Library's does, the no says so as the land's "Enters Tapped" does: "Put on
+  Top", "Put on Bottom". The opening choices: "Play or draw?", answered Play or
+  Draw, and "Keep or mulligan?" over Arena's own buttons. Catalogs: "Choose
+  Creature Type", "Choose Word to Replace", "Choose New Word". A defeated
+  Siege's offer to cast its back face: "Cast it transformed without paying its
+  mana cost?". Convoke: "Tap creatures to Convoke". Improvise: "Tap artifacts to
+  Improvise". An artifact sacrificed for its mana while improvising: "Sacrifice:
+  Add {mana}.". An exile cost counted by card types: "Choose Cards" over "Card
+  types {have}/{need}". A sacrifice whose filter has no name: "Sacrifice a
   permanent.", "Sacrifice {most} permanents.", and, where it may be declined,
   "Sacrifice a permanent?" Exploit's pick of at most one creature: "Sacrifice a
   creature?", and devour's picks: "Sacrifice any number of creatures",
