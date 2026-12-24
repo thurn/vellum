@@ -13,7 +13,8 @@ was not found and fixed in the same session. Newest first.
   reads it through the resolution. `dig` now takes the resolution (`Run`) and
   matches the cards with `Scene::passing`, so a chosen value, a shared name and
   a comparison with an amount work in a dig too. Guard: the type system (`dig`
-  and the looks it calls take a `Run`) and `a_dig_takes_a_card_of_the_chosen_type`.
+  and the looks it calls take a `Run`) and
+  `a_dig_takes_a_card_of_the_chosen_type`.
 
 - **A discard of two cards put the first onto the battlefield before the second
   was chosen.** When an opponent's Mind Rot had a player discard two copies of
