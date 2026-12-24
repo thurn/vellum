@@ -544,6 +544,61 @@ def test_a_card_the_forge_build_lacks_makes_the_scenario_unsupported(
     )
 
 
+@pytest.mark.parametrize(
+    ("card", "state", "opening_stack", "zone"),
+    [
+        # CR 704.5m: the Aura goes to the graveyard, and its trigger returns it.
+        ("Aspect of Mongoose", "Aspect of Mongoose", 1, "Hand"),
+        # A disturbed Aura is exiled instead of going to the graveyard.
+        ("Binding Geist", "Binding Geist|Transformed", 0, "Exile"),
+    ],
+)
+def test_an_unattached_aura_in_a_setup_leaves_as_its_abilities_say(
+    card: str,
+    state: str,
+    opening_stack: int,
+    zone: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("VELLUM_CACHE", str(MACHINE_CACHE))
+    try:
+        jar, java = oracles.forge_jar(), oracles.java_home()
+    except oracles.StepFailed as error:
+        pytest.skip(str(error))
+        return
+    scenarios = tmp_path / "scenarios.json"
+    count: Json = {
+        "assert": "Count",
+        "player": 0,
+        "zone": zone,
+        "card": card,
+        "count": 1,
+    }
+    scenario: Json = {
+        "card": card,
+        "name": "unattached",
+        "seed": 0,
+        "state": "turn=3\nactiveplayer=p0\nactivephase=MAIN1\np0life=20\n"
+        f"p0battlefield={state}\np1life=20",
+        "opening_stack": opening_stack,
+        "steps": [{"op": "resolve"}] * opening_stack
+        + [{"op": "assert", "assertion": count}],
+    }
+    scenarios.write_text(json.dumps([scenario]))
+    [result] = oracle_runner.run_forge_harness(
+        java,
+        jar,
+        tmp_path / "harness",
+        oracles.checkout(oracles.FORGE) / "forge-gui",
+        scenarios,
+        tmp_path / "results.json",
+        tmp_path / "harness.log",
+        tmp_path / "harness.jsa",
+    )
+    assert result["status"] == "pass", result
+
+
 def test_coin_flips_come_from_the_trace() -> None:
     crypt = exported()["Mana Crypt"]
     assert crypt["flips"] == [{"player": 0, "won": False}]
