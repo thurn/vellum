@@ -685,7 +685,6 @@ impl Effect {
 }
 
 impl Effect {
-
     /// The condition of the first permission to cast in this effect that has one
     /// ([`crate::CastTerms::only_if`]).
     pub(crate) fn permit_condition(&self) -> Option<&'static Condition> {

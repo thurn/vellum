@@ -6,7 +6,9 @@
 //! Implements: CR 609.7a, CR 615.3
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{AbilityIx, Filter, Objects, PreventSide, Prevention, Prompt, Recipients, Words, Zone};
+use vellum_card::{
+    AbilityIx, Filter, Objects, PreventSide, Prevention, Prompt, Recipients, Words, Zone,
+};
 
 use crate::bitboard::Bitboard;
 use crate::card::Stop;
