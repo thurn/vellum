@@ -452,7 +452,7 @@ def or_target(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
             "ability.multi_target@target",
         )
     kinds: set[str] = set()
-    options: list[str] = []
+    options: list[list[str]] = []
     members = items(node.take("filters"))
     special = player_or_planeswalker(members) or spell_or_permanent(members)
     if special:
