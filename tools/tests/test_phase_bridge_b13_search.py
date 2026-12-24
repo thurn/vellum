@@ -39,9 +39,8 @@ def rejected(card: str) -> str:
 
 
 def test_an_older_wording_for_a_tapped_land() -> None:
-    mountain = (
-        "Filter::All(&[Filter::Types(Types::LAND), Filter::Subtype(Subtype::Mountain)])"
-    )
+    # "A Mountain card" is any card with the subtype, so the land type Phase adds goes.
+    mountain = "Filter::Subtype(Subtype::Mountain)"
     assert effects("Alpine Guide") == (
         f"may(you(), &search(you(), {mountain}, Found::OntoBattlefieldTapped))",
     )
