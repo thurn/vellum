@@ -232,9 +232,7 @@ def constraints(value: object, build: Build, link: Link) -> Wrapper | None:
         raise refused("ability.target_constraints", "expected one, on the first link")
     method, kind = constraint_of(cast(list[object], value)[0], build)
 
-    def limit(
-        expression: str, required: str = kind, suffix: str = method
-    ) -> str:
+    def limit(expression: str, required: str = kind, suffix: str = method) -> str:
         if len(build.targets) != 1 or required not in build.targets[0]:
             raise refused("ability.target_constraints@target", "not on one such target")
         # A single target has no total or second owner to limit.
