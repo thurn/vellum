@@ -659,6 +659,7 @@
     ],
     "tools/tests/test_phase_bridge_b13_origin.py": [
       "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b13-origin.json"
     ],
     "tools/tests/test_phase_bridge_b13_paired.py": [
@@ -776,6 +777,7 @@
     ],
     "tools/tests/test_phase_bridge_b13_zoneall.py": [
       "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b13-zoneall.json"
     ],
     "tools/tests/test_phase_bridge_b1_any_counter.py": [
