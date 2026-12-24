@@ -25,6 +25,7 @@ from .draft_borrow import portable_ability as portable_ability
 from .draft_borrow import rendered_candidates as rendered_candidates
 from .draft_reading import Candidate as Candidate
 from .phase_draft import shapes
+from .phase_draft.bridge import b13_keywords
 from .phase_draft.build import token_face
 from .draft_reading import Clause as Clause
 from .draft_reading import Reading as Reading
@@ -397,17 +398,9 @@ def compose(
             (Clause(f"Layout {record.get('layout')}", "requires a manual definition"),),
         )
     part = compose_face(record, 0, entry, fallback, source_note, audit)
-    above = preamble(part.build)
-    code = part.expression
-    # A bestow card also holds its face's bestowed form, so the face is named first.
-    if any(o.startswith("CastingOption::Bestow(") for o in part.build.casting) and code:
-        above += f"const FACE: Face = {code};\n"
-        code = (
-            f"card(Card::{set_groups.camel(faces[0].name)}, &[FACE, FACE.bestowed()])"
-        )
-    elif code:
-        code += ".card()"
-    code += creating(part.build) if code else ""
+    name = set_groups.camel(faces[0].name)
+    above, code = b13_keywords.card_of(part.expression, name, part.build)
+    above, code = preamble(part.build) + above, code and code + creating(part.build)
     return Draft(
         code,
         part.unresolved,

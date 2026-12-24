@@ -91,6 +91,20 @@ def evoke_sacrifice(value: object) -> list[Drop]:
     return [drop]
 
 
+def card_of(face: str, name: str, build: Build) -> tuple[str, str]:
+    """The card of one face: what goes above `pub static CARD` and its expression, both
+    empty without a face. A bestow card also holds the face's bestowed form, so the face
+    is named first."""
+    if not face:
+        return "", ""
+    if not any(o.startswith("CastingOption::Bestow(") for o in build.casting):
+        return "", f"{face}.card()"
+    return (
+        f"const FACE: Face = {face};\n",
+        f"card(Card::{name}, &[FACE, FACE.bestowed()])",
+    )
+
+
 def unbuilt(name: str) -> KeywordReader:
     def read(value: object, build: Build) -> None:
         build.description = next(
