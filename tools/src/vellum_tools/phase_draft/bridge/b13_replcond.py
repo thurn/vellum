@@ -25,7 +25,7 @@ from .b7_triggers_counters import counter_names
 PRINTED: dict[str, str] = {"P1P1": "+1/+1", "M1M1": "-1/-1"}
 DIGITS = {"0": "Zero", "1": "One", "2": "Two"}
 SIGNS = {"+": "Plus", "-": "Minus"}
-PT = re.compile(r"([+-])([012])/([+-])([012])")
+PT: re.Pattern[str] = re.compile(r"([+-])([012])/([+-])([012])")
 TAP_SELF: Json = {"type": "Tap", "target": {"type": "SelfRef"}}
 QUIET = ("cost", "sub_ability", "duration", "description", "target_prompt", "condition")
 FLAGS = ("sorcery_speed", "optional_targeting", "optional", "forward_result")
