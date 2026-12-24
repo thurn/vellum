@@ -699,6 +699,10 @@ vellum_card::bit_kinds! {
         /// cost may then have a price, so no face is a plain source whatever the game does
         /// ([`super::FaceFacts::mana`]), and the mana solver reads each permanent's prices.
         ActivationTax = 173,
+        /// An activated or triggered ability names what its source is attached to
+        /// ([`vellum_card::Ability::names_attached`]), so that permanent keeps its last-known
+        /// information if it leaves while the ability waits ([`crate::State::departed_host`]).
+        ReadsDepartedHost = 176,
     }
     numbers below Capabilities::BITS;
 }
@@ -743,19 +747,6 @@ pub(super) fn target_prices(changes: &RuleChanges) -> Capabilities {
         )
     });
     Capabilities::when(priced, Capability::PricesByTargets)
-}
-
-impl super::GameTable {
-    /// Whether a card of the game has any of these capabilities, in one AND.
-    #[inline]
-    pub fn can_any<const N: usize>(&self, capabilities: [Capability; N]) -> bool {
-        let mask = capabilities
-            .into_iter()
-            .fold(Capabilities::NONE, |mask, capability| {
-                mask | capability.bit()
-            });
-        self.capabilities.intersects(mask)
-    }
 }
 
 /// Whether the `i`th grant of `face` is a triggered ability a continuous effect grants and

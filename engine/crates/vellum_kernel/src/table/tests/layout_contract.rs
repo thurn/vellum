@@ -132,6 +132,7 @@ fn numbers() {
         (Capability::ReadsFormerAttachments, 161),
         (Capability::SeveralRestrictedAbilities, 162),
         (Capability::EntersReadingManaSpent, 163),
+        (Capability::ReadsDepartedHost, 176),
     ];
     for (capability, bit) in capabilities {
         assert_eq!(capability as u32, bit, "{capability:?}");

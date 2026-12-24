@@ -315,8 +315,10 @@ pub enum Memo<L: Layout = Small> {
     LastChosenBy(Link<L>),
     /// This permanent was attached to the object the link names as that object left the
     /// battlefield (see [CR 400.7] and see [CR 608.2h]), for
-    /// [`vellum_card::Objects::WasAttachedToThis`]. Written only in a game with a card that
-    /// reads it ([`crate::Capability::ReadsFormerAttachments`]), and removed at cleanup.
+    /// [`vellum_card::Objects::WasAttachedToThis`], and for an ability of this permanent that
+    /// names what it is attached to ([`State::departed_host`]). Written only in a game with a
+    /// card that reads it ([`crate::Capability::ReadsFormerAttachments`],
+    /// [`crate::Capability::ReadsDepartedHost`]), and removed at cleanup.
     ///
     /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h

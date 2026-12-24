@@ -12,6 +12,7 @@ use vellum_kernel::stacks::TriggerBatch as _;
 
 use super::subject::MatchSubject;
 use super::{ability, enqueue, of_permanent, other_zones};
+use crate::bitboard::Bitboard;
 use crate::card::{Ability, Trigger, TriggerEvent, Words};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue as _};
@@ -47,6 +48,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsSaddled,
         Capability::ReadsSourceStats,
         Capability::SharingTargets,
+        Capability::ReadsDepartedHost,
     ]) {
         if t.can(Capability::LooksBackOnLeaving) {
             match_leaving_triggers(s, t, leaving.clone())?;
@@ -71,6 +73,9 @@ pub(crate) fn match_look_back<L: Layout>(
         }
         if t.can(Capability::ReadsSourceStats) {
             keep_source_stats(s, leaving.clone().map(to))?;
+        }
+        if t.can(Capability::ReadsDepartedHost) {
+            keep_hosts(s, t, leaving.clone().map(to))?;
         }
         if t.can(Capability::SharingTargets) {
             keep_sharing_targets(s, t, leaving.clone().map(to))?;
@@ -346,6 +351,60 @@ fn keep_source_stats<L: Layout>(
                 .any(|pending| pending.of.source == source)
         {
             s.record_last_known(permanent)?;
+        }
+    }
+    Ok(())
+}
+
+/// Keeps the last-known information of each departing permanent that the source of an ability
+/// waiting or on the stack is attached to, or was as that source left, when the ability names
+/// it (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last
+/// known information." An Aura's "enchanted creature deals damage equal to its power" still
+/// finds the creature destroyed in response. A source that is still on the battlefield
+/// remembers which permanent it was ([`State::remember_host`]), since the move detaches it.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+fn keep_hosts<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    leaving: impl Iterator<Item = (L::Slot, Zone)>,
+) -> Result<(), Full> {
+    for (slot, _) in leaving {
+        let Some(permanent) = s.permanent_at(slot) else {
+            continue;
+        };
+        let host: ObjectRef<L> = permanent.into();
+        let on_host = |source: &ObjectRef<L>| {
+            if s.is_current(*source) {
+                s.object(source.slot).attached_to() == Some(slot)
+            } else {
+                (s.last_known(*source)).is_some_and(|row| row.attached_to() == Some(host))
+            }
+        };
+        let mut named = false;
+        let mut attached = Bitboard::<L::Slot>::EMPTY;
+        let waiting = (s.triggers().iter())
+            .filter_map(|pending| Some((pending.of.source?, Some(ability(t, &pending.of)))));
+        let stacked =
+            (s.stack().iter()).filter_map(|entry| Some((entry.source()?, entry.ability_in(t))));
+        for (source, ability) in waiting.chain(stacked) {
+            if on_host(&source) && ability.is_some_and(Ability::names_attached) {
+                named = true;
+                if s.is_current(source) {
+                    attached.insert(source.slot);
+                }
+            }
+        }
+        if named {
+            s.record_last_known(permanent)?;
+            for i in 0..s.battlefield().len() {
+                let source = s.battlefield()[i];
+                if attached.contains(source) {
+                    s.remember_host(source, host)?;
+                }
+            }
         }
     }
     Ok(())

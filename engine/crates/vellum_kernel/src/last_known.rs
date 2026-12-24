@@ -29,7 +29,6 @@ use crate::counters::KnownCounters;
 use crate::fixed::Full;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Number, Queue, Small};
-use crate::memos::{Link, Memo};
 use crate::object::{Derived, ObjectRef};
 use crate::query::Copiable;
 use crate::reference::{Permanent, Spell};
@@ -266,6 +265,28 @@ impl<L: Layout> State<L> {
         self.last_known.iter().find(|row| row.object() == object)
     }
 
+    /// The kept row of what `source` was attached to, if that has left the battlefield (see
+    /// [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
+    /// information." A source still on the battlefield and attached to nothing now remembers the
+    /// last host that left it ([`State::remember_host`]), and a source that has left names its
+    /// host in its own row. In a game with [`Capability::ReadsDepartedHost`] the host has a row
+    /// whenever an ability of `source` that names it was waiting or on the stack as it left.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    pub fn departed_host(&self, source: ObjectRef<L>) -> Option<&LastKnown<L>> {
+        if !self.is_current(source) {
+            let host = self.last_known(source)?.attached_to()?;
+            return self.last_known(host).filter(|_| !self.is_current(host));
+        }
+        if self.object(source.slot).attached_to.is_some() {
+            return None;
+        }
+        let link = self.former_host(source.slot)?;
+        (self.last_known.iter()).find(|row| link.is(row.object()) && !self.is_current(row.object()))
+    }
+
     /// The rows of last-known information, in the order they were written.
     #[inline]
     pub fn last_known_rows(&self) -> &[LastKnown<L>] {
@@ -341,7 +362,7 @@ impl<L: Layout> State<L> {
     }
 
     /// Has each permanent attached to the permanent in `slot`, about to leave, remember it
-    /// ([`Memo::WasAttachedTo`]), for the abilities that ask what was attached to it (see
+    /// ([`State::remember_host`]), for the abilities that ask what was attached to it (see
     /// [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)).
     #[cold]
     #[inline(never)]
@@ -349,11 +370,11 @@ impl<L: Layout> State<L> {
         if self.permanent_at(slot).is_none() {
             return Ok(());
         }
-        let host = Link::to(self.object_ref(slot));
+        let host = self.object_ref(slot);
         for i in 0..self.battlefield.len() {
             let other = self.battlefield.as_slice()[i];
             if self.object(other).attached_to() == Some(slot) {
-                self.remember(other, Memo::WasAttachedTo(host))?;
+                self.remember_host(other, host)?;
             }
         }
         Ok(())
@@ -466,8 +487,17 @@ impl<L: Layout> State<L> {
             granted: Default::default(),
             ..derived
         };
+        // An Aura put into a graveyard because its creature left is attached to nothing by then,
+        // and its row names that creature.
+        let host = match o.attached_to {
+            Some(host) => Some(self.object_ref(host)),
+            None if self.former_host(slot).is_some() => {
+                self.departed_host(object).map(LastKnown::object)
+            }
+            None => None,
+        };
         let row = LastKnown {
-            references: KnownReferences::new(object, o.attached_to.map(|to| self.object_ref(to))),
+            references: KnownReferences::new(object, host),
             derived,
             counters: KnownCounters::capture(self.counters(slot))?,
             flags: KnownFlags::when(o.is_token(), KnownFlags::TOKEN).union(self.known_marks(slot)),
@@ -612,7 +642,8 @@ impl<L: Layout> State<L> {
         }
     }
 
-    /// Forgets the rows that no waiting trigger, stack entry or delayed trigger names, and
+    /// Forgets the rows that no waiting trigger, stack entry or delayed trigger names (a waiting
+    /// trigger or stack entry names what its source was attached to, too), and
     /// the kept spells no waiting trigger or stack entry names: the rules call it
     /// as a player would receive priority, when no resolution is under way. The objects
     /// carried by a delayed ability are kept until that same point.
@@ -654,17 +685,28 @@ impl<L: Layout> State<L> {
     #[cold]
     #[inline(never)]
     fn forget_unnamed_rows(&mut self) {
+        // Without a permanent that remembers a host, or a row that names one, no source's host
+        // needs looking for.
+        let hosts = self.remembers_hosts()
+            || (self.last_known.iter()).any(|row| row.attached_to().is_some());
         let named = |r: ObjectRef<L>| {
             let names = |source, object| source == Some(r) || object == Some(r);
+            let was_host = |source: Option<ObjectRef<L>>| {
+                source
+                    .filter(|_| hosts)
+                    .and_then(|source| self.departed_host(source))
+                    .is_some_and(|host| host.object() == r)
+            };
             self.triggers
                 .iter()
-                .any(|tr| names(tr.of.source, tr.info.object))
+                .any(|tr| names(tr.of.source, tr.info.object) || was_host(tr.of.source))
                 || self
                     .delayed
                     .iter()
                     .any(|tr| names(tr.of.source, tr.info.object))
                 || self.stack.iter().any(|entry| {
                     entry.source() == Some(r)
+                        || was_host(entry.source())
                         || entry.info().is_some_and(|i| i.object == Some(r))
                         || entry.paid() == Some(r)
                         || entry

@@ -140,6 +140,9 @@ pub(crate) fn deal_from<L: Layout>(
         return Ok(Outcome::NOTHING);
     };
     let mut sources = run.permanents(from);
+    if sources.is_empty() && run.scene().departed(from).is_some() {
+        return deal_from_to_any(run, from, Recipients::Permanents(to), amount);
+    }
     let mut hits = L::Queue::<_, 8>::default();
     while let Some(source) = run.state().next_permanent(&mut sources) {
         let n = if amount == vellum_card::Amount::Power(from) {
@@ -243,8 +246,12 @@ fn deal_from_to_any<L: Layout>(
         gain.gain(run.game(), &mut excess)?;
     }
     run.dealt_to_player(to_players);
-    Ok(Outcome {
-        did: to_players,
-        ..Outcome::of_count(damaged, total)
-    })
+    let dealt = Outcome::of_count(damaged, total);
+    // "If a player is dealt damage this way" asks about the players, when there are any.
+    let did = if players.is_some() {
+        to_players
+    } else {
+        dealt.did
+    };
+    Ok(Outcome { did, ..dealt })
 }

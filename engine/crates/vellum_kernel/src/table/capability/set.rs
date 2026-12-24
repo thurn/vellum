@@ -105,6 +105,19 @@ impl Capability {
     }
 }
 
+impl crate::table::GameTable {
+    /// Whether a card of the game has any of these capabilities, in one AND.
+    #[inline]
+    pub fn can_any<const N: usize>(&self, capabilities: [Capability; N]) -> bool {
+        let mask = capabilities
+            .into_iter()
+            .fold(Capabilities::NONE, |mask, capability| {
+                mask | capability.bit()
+            });
+        self.capabilities.intersects(mask)
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::{Capabilities, Capability};

@@ -554,10 +554,14 @@ the object that left): its layer result, counters, token flag, copiable values
 and what it was attached to. An effect reads any characteristic of an object
 that has left through `State::last_known`. The engine forgets the rows that no
 waiting trigger, stack entry or delayed trigger names each time a player would
-receive priority. A spell countered or otherwise taken off the stack while an
-ability of its own that copies it waits (CR 113.7a) is kept in a second table of
-two rows (`last_known::DepartedSpell`), only in a game whose cards ask. The
-interpreter keeps its own record of the targets an effect moves
+receive priority. A permanent that leaves while an ability of something attached
+to it is waiting or on the stack, and that ability names what its source is
+attached to, gets a row too, and the attached permanent remembers it
+(`Memo::WasAttachedTo`), since the move detaches it. `State::departed_host`
+finds that row for the ability. A spell countered or otherwise taken off the
+stack while an ability of its own that copies it waits (CR 113.7a) is kept in a
+second table of two rows (`last_known::DepartedSpell`), only in a game whose
+cards ask. The interpreter keeps its own record of the targets an effect moves
 (`interpret::scene::Known`, CR 608.2h), which also holds every kind of counter
 and the mana value. Token slots are not recycled until the state-based pass that
 removed them has finished enqueuing triggers.
