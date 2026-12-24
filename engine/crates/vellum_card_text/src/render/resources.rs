@@ -267,6 +267,7 @@ impl Ctx {
             }
             other @ (Amount::X
             | Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)
@@ -333,6 +334,7 @@ impl Ctx {
             Amount::Fixed(n) => format!("{} mana {colors}", number(n)),
             Amount::X => format!("X mana {colors}"),
             other @ (Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)
@@ -448,6 +450,7 @@ impl Ctx {
                         other @ (Amount::Fixed(_)
                         | Amount::X
                         | Amount::ThatMany
+                        | Amount::CountersPaid
                         | Amount::Carried
                         | Amount::ThoseOf(_)
                         | Amount::Count(_)
@@ -687,6 +690,7 @@ impl Ctx {
                 Amount::Fixed(n) => number(n),
                 other @ (Amount::X
                 | Amount::ThatMany
+                | Amount::CountersPaid
                 | Amount::Carried
                 | Amount::ThoseOf(_)
                 | Amount::Count(_)
@@ -777,6 +781,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             Amount::Fixed(_) => {}
             Amount::X
             | Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)

@@ -624,6 +624,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         }
         Amount::TimesResolvedThisTurn
         | Amount::ThatMany
+        | Amount::CountersPaid
         | Amount::TimesKicked
         | Amount::CrewersThisTurn
         | Amount::PlayersAttacked => {

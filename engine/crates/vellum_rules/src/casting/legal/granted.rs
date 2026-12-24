@@ -8,7 +8,8 @@
 //!
 //! Implements: none. Offers the casts whose rules `casting::keyed` and `casting::reduced` hold.
 
-use crate::card::{Castings, Face, FaceIx, Governed, GrantedKeyword};
+use crate::bitboard::Bitboard;
+use crate::card::{Castings, Face, FaceIx, Governed, GrantedKeyword, Types};
 use crate::continuous::rule_change;
 use crate::decision::{OPTIONS, Opt, Refusal};
 use crate::fixed::Full;
@@ -22,8 +23,8 @@ use super::super::costs::{From, option_sets};
 use super::super::steps::top;
 use super::refusal::checked;
 use super::ways::free_by_rule;
-use super::{Situation, Ways, keep_furthest, refused_on_face};
-use vellum_card::KeyedGrant;
+use super::{Situation, Ways, cast_condition_holds, copies, keep_furthest, refused_on_face};
+use vellum_card::{KeyedGrant, When};
 use vellum_kernel::memos::AbilityKey;
 
 /// The costs of mana, with a keyword or without, that the rule changes in force give `face` as the
@@ -78,6 +79,107 @@ fn accepts(t: &GameTable, id: RuleId, face: &Face) -> bool {
         unreachable!("a rule of kind KeyedCost")
     };
     rule_change::accepts(spells, face, 0)
+}
+
+/// Whether a rule change that gives `face` of the card in `slot` the cost `costs` pays also lets it
+/// be cast for that cost as though it had flash, as Primal Prayers' "If you cast a spell this way,
+/// you may cast it as though it had flash." does. The flash is of that cost alone (see CR 601.3b).
+#[cold]
+#[inline(never)]
+pub(super) fn cost_as_instant<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> bool {
+    let grant = costs
+        .granted_keyed()
+        .and_then(|number| t.keyed_grants().get(number));
+    grant.is_some() && gives_instant(s, t, player, slot, face, |given| given == grant)
+}
+
+/// Whether a rule change in force lets `player` cast `face` of the card in `slot` as though it had
+/// flash for a cost it gives, one that `wanted` accepts.
+fn gives_instant<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    wanted: impl Fn(Option<KeyedGrant>) -> bool,
+) -> bool {
+    if face.types.intersects(Types::LAND) {
+        return false;
+    }
+    let in_force = s.rules_for(player).common(t.rules_of(RuleKind::KeyedCost));
+    in_force.iter().any(|id| {
+        let rule = t.rule(id);
+        rule.when == When::AsInstant
+            && wanted(rule.what.keyed_grant())
+            && matches!(rule.what, Governed::AlternativeCost { from, .. }
+                if from.is_none_or(|from| from == s.object(slot).zone()))
+            && accepts(t, id, face)
+    })
+}
+
+/// Whether some cost a rule change gives lets `player` cast `face` of the card in `slot` as though
+/// it had flash ([`cost_as_instant`]).
+#[inline]
+pub(super) fn some_cost_as_instant<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+) -> bool {
+    t.can(Capability::KeyedCostRule) && gives_instant(s, t, player, slot, face, |_| true)
+}
+
+/// The cards of `cards` with a face that a cost a rule change gives lets `player` cast now although
+/// its own timing does not. In most decisions no such rule change is in force, so they are found
+/// before any card is read.
+#[cold]
+#[inline(never)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads each face the card may be cast as"
+)]
+pub(super) fn at_instant_speed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+) -> Bitboard<L::Slot> {
+    let in_force = s.rules_for(player).common(t.rules_of(RuleKind::KeyedCost));
+    if !in_force.iter().any(|id| t.rule(id).when == When::AsInstant) {
+        return Bitboard::EMPTY;
+    }
+    cards.filter(|slot| {
+        copies::castable_def(s, t, slot, From::Priority).is_some_and(|def| {
+            def.face_ixs().any(|f| {
+                let face = def.face(f);
+                face.playable()
+                    && gives_instant(s, t, player, slot, face, |_| true)
+                    && cast_condition_holds(s, t, player, slot, face)
+            })
+        })
+    })
+}
+
+/// Whether the timing of the cast of `face` with `costs` needs no more checking, because the cost
+/// it pays lets it be cast as though it had flash and nothing limits it to sorcery speed.
+fn timing_given<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+) -> bool {
+    cost_as_instant(s, t, player, slot, face, costs)
+        && !rule_change::cast_only_as_sorcery(s, t, player, face)
 }
 
 /// The first permanent of `player` that makes the rule change `id`, one offered once each turn,
@@ -311,7 +413,7 @@ fn offer<L: Layout, const TARGETS: bool>(
                 costs,
                 from,
                 increase,
-                false,
+                timing_given(s, t, now.player, slot, face, costs),
                 || {},
             );
             if refused.is_none() {
@@ -385,7 +487,7 @@ pub(super) fn castable<L: Layout, const TARGETS: bool>(
                 costs,
                 from,
                 increase,
-                false,
+                timing_given(s, t, now.player, slot, face, costs),
                 || {
                     *prohibited = true;
                 },

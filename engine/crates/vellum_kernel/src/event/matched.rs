@@ -189,6 +189,13 @@ pub enum MatchedEvent<L: Layout> {
         amount: L::Count,
         combat: bool,
     },
+    /// `player` got `amount` counters of `kind` ([`Event::PlayerCounters`]): from
+    /// [`Event::matched_secondary`] only.
+    CountersGotten {
+        player: Seat,
+        kind: CounterKind,
+        amount: L::Count,
+    },
     /// `count` counters of `kind` were put on `object` by the player `by`, or its controller
     /// with `None` ([`Event::CountersAdded`]): from
     /// [`Event::matched_secondary`] only.
@@ -316,6 +323,7 @@ impl<L: Layout> MatchedEvent<L> {
             Self::LifeLost { .. } => EventKind::LifeLost,
             Self::PlayerLost { .. } => EventKind::PlayerLost,
             Self::CountersPut { .. } => EventKind::CountersPut,
+            Self::CountersGotten { .. } => EventKind::PlayerCounters,
             Self::Cycled { .. } => EventKind::Cycled,
             Self::Crime { .. } => EventKind::Crime,
             Self::RingTempted { .. } => EventKind::RingTempted,
@@ -527,7 +535,7 @@ impl<L: Layout> Event<L> {
 
     /// Classifies the events [`Self::matched`] returns `None` for that a trigger may still
     /// listen to ([`super::Listens::SECONDARY`]): a permanent tapping or untapping, a player gaining
-    /// life and counters put on an object. Out of line, as the trigger matcher asks it only in
+    /// life, counters put on an object and a player getting counters. Out of line, as the trigger matcher asks it only in
     /// a game whose cards listen to one of those kinds.
     #[cold]
     pub fn matched_secondary(&self) -> Option<MatchedEvent<L>> {
@@ -541,6 +549,17 @@ impl<L: Layout> Event<L> {
                 first: false,
             },
             Event::LifeLoss { player, amount } => MatchedEvent::LifeLost { player, amount },
+            // A payment adds nothing, and so is no event of getting counters.
+            Event::PlayerCounters {
+                player,
+                kind,
+                added,
+                ..
+            } if !added.is_zero() => MatchedEvent::CountersGotten {
+                player,
+                kind,
+                amount: added,
+            },
             Event::CountersAdded {
                 object,
                 kind,

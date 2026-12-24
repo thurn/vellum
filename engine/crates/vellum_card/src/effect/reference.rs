@@ -74,6 +74,23 @@ pub enum Objects {
     ///
     /// [CR 701.6a]: https://yawgatog.com/resources/magic-rules/#R7016a
     CounteredSources,
+    /// "Creatures tapped this way": what the instructions to tap of this resolution tapped,
+    /// however many instructions have followed them. A permanent that was tapped already is
+    /// none of them ([CR 701.26a]): "Only untapped permanents can be tapped." Only those still
+    /// the objects that were tapped are named (see CR 400.7). Suppression Ray chooses among
+    /// them after a payment.
+    ///
+    /// [CR 701.26a]: https://yawgatog.com/resources/magic-rules/#R70126a
+    Tapped,
+    /// "Those cards" of an instruction to mill, however many instructions have followed it:
+    /// what the last [`crate::Effect::Mill`] of this resolution milled, of all its players
+    /// together, while each is still in the graveyard or in exile ([CR 701.17c]): "An effect
+    /// that refers to a milled card can find that card in the zone it moved to from the
+    /// library, as long as that zone is a public zone." Ripples of Undeath's "put a card from
+    /// among those cards into your hand", after a payment.
+    ///
+    /// [CR 701.17c]: https://yawgatog.com/resources/magic-rules/#R70117c
+    Milled,
     /// "That card", "it": the one object an [`crate::Effect::ForEachObject`] is being done for,
     /// as [`Players::ThatPlayer`] is the player of an [`crate::Effect::ForEachPlayer`]. Nothing
     /// outside one.
@@ -295,6 +312,8 @@ impl Objects {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::Tapped
+            | Objects::Milled
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
             | Objects::ThisIn(_)
@@ -495,6 +514,8 @@ impl Objects {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::Tapped
+            | Objects::Milled
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)

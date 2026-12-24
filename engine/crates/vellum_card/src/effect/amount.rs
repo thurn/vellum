@@ -49,6 +49,14 @@ pub enum Amount {
     /// [module](crate::effect) says which instruction that is): the cards it drew or
     /// discarded, the life gained or lost, the counters put or removed, the objects it moved.
     ThatMany,
+    /// "The amount of {E} paid this way": how many counters the last
+    /// [`crate::Effect::MayPayAnyCounters`] of the resolution had paid, however many
+    /// instructions have followed it, and 0 where nothing was paid or nobody was asked
+    /// ([CR 107.14]): "To pay {E}, a player removes one energy counter from themselves." Wheel
+    /// of Potential draws that many and Suppression Ray chooses up to that many.
+    ///
+    /// [CR 107.14]: https://yawgatog.com/resources/magic-rules/#R10714
+    CountersPaid,
     /// "That much", or "that spell's mana value" of a spell long gone, in a delayed triggered
     /// ability: the number it carries from the effect that made it ([`crate::Effect::Delay`]),
     /// settled as that effect was applied (CR 608.2h). A damage trigger can also carry the
@@ -465,6 +473,7 @@ impl Amount {
             | Amount::CrewersThisTurn => false,
             Amount::X
             | Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::TimesResolvedThisTurn
@@ -535,6 +544,7 @@ impl Amount {
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::Carried
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

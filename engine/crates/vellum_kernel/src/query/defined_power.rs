@@ -325,6 +325,7 @@ impl<L: Layout> State<L> {
                 colors,
             } => you.map_or(0, |you| self.devotion_of(t, you, colors)),
             Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Power(_)

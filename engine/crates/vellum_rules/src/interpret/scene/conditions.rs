@@ -87,7 +87,13 @@ impl<L: Layout> Scene<'_, L> {
             }
             // "If you cast it from your hand": a spell remembers the zone, and so does the
             // permanent it becomes, in a game with a card that asks (`vellum_kernel`'s
-            // `Capability::RemembersCastZone`).
+            // `Capability::RemembersCastZone`). A source that has left is asked of its row, as
+            // `Cast` is.
+            Condition::CastFrom(Objects::This, zone) if self.source().is_none() => {
+                (self.subject.of.source)
+                    .and_then(|source| self.s.last_known(source))
+                    .is_some_and(|row| row.was_cast_from(zone))
+            }
             Condition::CastFrom(names, zone) => {
                 let objects = self.objects(names);
                 // "You cast it from your hand" is false of a spell taken from the player who

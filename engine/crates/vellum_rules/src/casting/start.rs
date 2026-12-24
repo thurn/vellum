@@ -120,10 +120,10 @@ fn offer_spell<L: Layout>(
         Some(CastSubstitute::DiscardACard) => Some(Only::Discard),
         None => only_cost(game.table, resolution.ability).map(Only::Option),
     };
-    // A substitute for the mana cost is an alternative cost (see CR 118.9a), so the cast pays
-    // no mana cost and X is 0 (see CR 107.3b).
+    // A substitute for the mana cost, such as counters for its mana value, is an alternative cost
+    // (see CR 118.9a), so the cast pays no mana cost and X is 0 (see CR 107.3b).
     let terms = CastTerms {
-        free: terms.free || instead.is_some(),
+        free: terms.free || instead.is_some() || terms.counters_for_mana_value.is_some(),
         ..terms
     };
     let mut options = match face {
@@ -146,6 +146,10 @@ fn offer_spell<L: Layout>(
     };
     if let Some(kind) = terms.spell {
         kind::retain_kind(game.state, game.table, &mut options, *kind);
+    }
+    if let Some(kind) = terms.counters_for_mana_value {
+        let (s, t) = (&*game.state, game.table);
+        options.retain(|&option| super::counters_for_mana::affordable(s, t, player, option, kind));
     }
     if let Some(below) = below {
         // See CR 702.85a: "if the resulting spell’s mana value is less than this spell’s mana
@@ -614,7 +618,8 @@ fn begin_stated<L: Layout>(
 
 /// The terms a spell cast while an effect resolves is cast on, and the card of that effect.
 /// The definition check holds them to those an offer can say: without paying the mana cost,
-/// mana of any type, and exile or the bottom of a library instead of a graveyard.
+/// paying counters for its mana value, mana of any type, and exile or the bottom of a library instead
+/// of a graveyard.
 #[derive(Clone, Copy)]
 pub(crate) struct Offered<L: Layout> {
     pub(super) terms: CastTerms,

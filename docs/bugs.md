@@ -19,6 +19,7 @@ was not found and fixed in the same session. Newest first.
   `engine/crates/vellum_rules_tests/tests/all/turn_plan.rs`, and
   `a_game_whose_layers_change_as_combat_ends_reads_no_stale_rules` in
   `engine/crates/vellum_search/tests/all/batch.rs`.
+
 - **A creature kept or lacked an ability after it was tapped or untapped beside
   The Seriema.** At seven charge counters, The Seriema has "Other tapped
   legendary creatures you control have indestructible", which its station
@@ -34,6 +35,7 @@ was not found and fixed in the same session. Newest first.
   with a fresh recompute, two such games of The Seriema are played in
   `engine/crates/vellum_search/tests/all/batch.rs`, and `Inputs::of_effect` is
   the one list of inputs for printed abilities, granted ones and emblems.
+
 - **A cast copy of a card was treated as not cast.** A prototyped Arcane Proxy
   copies a Thunder Salvo in its graveyard and casts the copy (CR 707.12), and
   the Salvo dealt one damage too much because it counted itself among the other
@@ -42,6 +44,7 @@ was not found and fixed in the same session. Newest first.
   becomes cast (`casting/steps.rs`). No type separates the two kinds of copy, so
   the guard is the pair of scenarios in Thunder Salvo's card file, one for a
   cast copy and one for an uncast copy.
+
 - **A game that outgrew the small state forgot the use of a lent ability.**
   Agatha's Soul Cauldron lent a creature the exhaust ability of an exiled
   Stampeding Scurryfoot, and the creature used it. Once the game had more
@@ -58,6 +61,7 @@ was not found and fixed in the same session. Newest first.
   `a_lent_abilitys_use_is_remembered_from_small_to_large_and_back` test in
   `engine/crates/vellum_kernel/src/memos/tests.rs`; and the comparison of both
   layouts that random games run.
+
 - **A card with two faces was offered as the wrong kind of spell.** Kellan, the
   Kid's "you may cast a permanent spell" offered Stomp, an instant, from
   Bonecrusher Giant, and Omnispell Adept's "cast an instant or sorcery spell"
@@ -302,6 +306,7 @@ was not found and fixed in the same session. Newest first.
   (`casting::targets::costs`). Guard: `target_life.rs` in
   `engine/crates/vellum_rules_tests/tests/all/`. No type can say that a later
   question will have an answer.
+
 - A stack of identical tokens that blocked triggered "whenever this creature is
   dealt damage" for the tokens that survived undamaged, with the damage dealt to
   all of them as the amount. Combat damage splits the damaged tokens from their
@@ -309,6 +314,28 @@ was not found and fixed in the same session. Newest first.
   stack they came from. The totals now name the damaged tokens, and each is
   offered its own share (`each_token` in `stack/trigger/damage.rs`). Guard: the
   test `each_token_of_a_stack_counts_only_the_damage_dealt_to_it`.
+
+- An enters trigger that says "if you cast it from your hand" did nothing once
+  its creature had left: Amped Raptor killed in response gave its energy and
+  exiled no card. "If you cast it" already read the row kept as the permanent
+  left, but "from your hand" asked only the permanent. `LastKnown` now keeps the
+  zone the spell was cast from, and `Condition::CastFrom` reads it. Guard: the
+  scenario "Amped Raptor killed in response still exiles a card and offers its
+  cast" in `engine/crates/vellum_cards/src/library/casting/for_counters.rs`.
+
+- "Each player may [several instructions]" had the first player do everything
+  before the next was asked, so a later player saw the cards an earlier one had
+  exiled (see CR 101.4). `for_each_player` over such a `may` now asks every
+  player first (`for_each_player_may`). Guard:
+  `every_player_answers_before_any_of_them_acts` in
+  `engine/crates/vellum_rules_tests/tests/all/kept_objects.rs`.
+
+- "Choose up to that many creatures" counted a stack of identical tokens as one
+  creature, so a player who could choose three was offered one. Only a game in
+  `Large` stacks tokens. `any_number` in
+  `engine/crates/vellum_rules/src/actions/choose_cards.rs` now counts the
+  tokens. Guard: `up_to_three_are_chosen_from_one_stack_of_tokens` in
+  `engine/crates/vellum_rules_tests/tests/all/stacks.rs`.
 
 - A target "attached to that creature" stayed legal when the creature target had
   become illegal: Fiery Annihilation at a creature that gained protection from

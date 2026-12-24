@@ -1,15 +1,17 @@
-//! What a permanent was doing, and what was on it, as it left the battlefield, in one byte.
+//! What a permanent was doing, what was on it, and where it was cast from, as it left the
+//! battlefield, in one byte.
 //!
 //! Implements: none. Stores snapshots requested by the rules.
 
 use super::LastKnown;
 use crate::layout::{Layout, Queue as _};
 use crate::object::ObjectRef;
-use crate::state::State;
+use crate::state::{State, Zone};
 
 /// Whether the permanent of a [`LastKnown`] row was attacking, had attacked or was modified, in
 /// the byte a `bool` of whether it was attacking took: a row that says only that hashes as it
-/// did with the `bool`.
+/// did with the `bool`. The high four bits hold the zone it was cast from, as one more than
+/// [`Zone::index`], or 0 for a permanent that remembers none.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
 pub struct Standing(u8);
 
@@ -38,6 +40,20 @@ impl Standing {
     pub const fn union(self, other: Standing) -> Standing {
         Standing(self.0 | other.0)
     }
+
+    /// The first of the bits that hold the zone it was cast from.
+    const ZONE_SHIFT: u32 = 4;
+
+    /// The same, for a permanent whose spell was cast from `zone` ([`State::cast_from`]).
+    #[inline]
+    #[must_use]
+    pub const fn cast_from(self, zone: Option<Zone>) -> Standing {
+        let low = self.0 & ((1 << Standing::ZONE_SHIFT) - 1);
+        match zone {
+            Some(zone) => Standing(low | (zone as u8 + 1) << Standing::ZONE_SHIFT),
+            None => Standing(low),
+        }
+    }
 }
 
 impl<L: Layout> LastKnown<L> {
@@ -54,6 +70,13 @@ impl<L: Layout> LastKnown<L> {
         self.standing.0 & Standing::ATTACKED_THIS_COMBAT.0 != 0
     }
 
+    /// Whether it was cast from `zone`. False of one that does not remember its zone, and of one
+    /// cast from the hand of a player who then lost control of the spell.
+    #[inline]
+    pub fn was_cast_from(&self, zone: Zone) -> bool {
+        self.standing.0 >> Standing::ZONE_SHIFT == zone as u8 + 1
+    }
+
     /// Whether it was modified as it left. Kept only of what a cost sacrificed, in a game
     /// with a card that asks ([`crate::table::Capability::ReadsModified`]).
     #[inline]
@@ -63,6 +86,14 @@ impl<L: Layout> LastKnown<L> {
 }
 
 impl<L: Layout> State<L> {
+    /// The zone the row of the permanent in `slot` says it was cast from. None for one cast from
+    /// the hand of a player who then lost control of the spell: "if you cast it from your hand" is
+    /// false of it, and the row has no other place to say so.
+    pub(super) fn known_cast_from(&self, slot: L::Slot) -> Option<Zone> {
+        (self.cast_from(slot))
+            .filter(|&zone| zone != Zone::Hand || self.spell_taken_from(slot).is_none())
+    }
+
     /// Says in the row of `object`, a permanent still on the battlefield, whether it is
     /// modified. Nothing without a row.
     pub fn note_modified(&mut self, object: ObjectRef<L>, modified: bool) {

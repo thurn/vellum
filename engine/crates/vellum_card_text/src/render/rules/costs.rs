@@ -3,6 +3,7 @@
 use super::super::Ctx;
 use super::super::filters::Kind;
 use super::super::words::number;
+use crate::CostPart;
 use crate::continuous::{Governed, RuleChange, SpellCost, When};
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
@@ -213,6 +214,7 @@ impl Ctx {
             spells,
             from,
             cost,
+            parts,
             nth,
             own_turn,
             once_each_turn,
@@ -249,6 +251,18 @@ impl Ctx {
                 format!(" from {whose} {zone}")
             }
         };
+        if let &[CostPart::PayCounters(kind, count)] = parts {
+            let price = super::super::counter_payment(kind, count);
+            let flash = if rule.when == When::AsInstant {
+                ". If you cast a spell this way, you may cast it as though it had flash"
+            } else {
+                ""
+            };
+            return format!(
+                "{who} may cast {noun}{place} by paying {price} rather than paying their mana \
+                 costs{flash}"
+            );
+        }
         if let Some(cost) = cost {
             let caster = if players == Players::You {
                 "you"
@@ -437,6 +451,7 @@ impl Ctx {
             other @ (Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Times(..)

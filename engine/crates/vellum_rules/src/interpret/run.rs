@@ -17,6 +17,7 @@ use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
+use crate::interpret::may;
 use crate::interpret::scene::{Known, Outcome, Registers, Sacrificed, Scene};
 use crate::layout::{Layout, Queue, Table, TargetRow};
 use crate::resolution::Resolution;
@@ -436,6 +437,14 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         {
             return self.for_each_player_unless(players, consequence, payer, given);
         }
+        if let Effect::May {
+            player: Players::ThatPlayer,
+            effect: offered,
+        } = *effect
+            && may::asks_plainly(offered)
+        {
+            return self.for_each_player_may(players, starting_with_you, offered);
+        }
         let together = self.game.sink.records() && at_once(effect);
         if together {
             self.game.sink.together();
@@ -524,21 +533,58 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         Ok(())
     }
 
+    /// "Each player may [effect]", where the effect is several instructions: every player says in
+    /// turn order whether they will, against the same game, and then it is done for those who said
+    /// so (see [CR 101.4]): "First, the active player ... makes any choices required, then the next
+    /// player in turn order ... makes any choices required, followed by the remaining nonactive
+    /// players in turn order. Then the actions happen simultaneously." So nobody who has yet to
+    /// answer sees the cards that an earlier player exiled.
+    ///
+    /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
+    #[cold]
+    #[inline(never)]
+    fn for_each_player_may(
+        &mut self,
+        players: Players,
+        starting_with_you: bool,
+        effect: &'static Effect,
+    ) -> Flow {
+        let first = self.first_of(starting_with_you);
+        let who = self.scene().players(players);
+        let mut agreed = crate::PlayerSet::NOBODY;
+        for player in self.state().players_in_turn_order_from(first, who) {
+            if may::agrees(self, player)? {
+                agreed.insert(player);
+            }
+        }
+        self.each_of(first, agreed, effect)
+    }
+
+    /// The player who begins the turns of an [`Effect::ForEachPlayer`].
+    fn first_of(&self, starting_with_you: bool) -> Seat {
+        if starting_with_you {
+            self.you()
+        } else {
+            self.state().turn().active()
+        }
+    }
+
     fn each_player_in_turn(
         &mut self,
         players: Players,
         starting_with_you: bool,
         effect: &'static Effect,
     ) -> Flow {
+        let who = self.scene().players(players);
+        self.each_of(self.first_of(starting_with_you), who, effect)
+    }
+
+    /// Carries out `effect` for each player of `who` in turn order from `first`.
+    #[inline]
+    fn each_of(&mut self, first: Seat, who: crate::PlayerSet, effect: &'static Effect) -> Flow {
         let (before, outer) = (self.registers.outcome, self.registers.that_player);
         let mut together = Outcome::NOTHING;
         let mut controlled = self.registers.controlled.clone();
-        let first = if starting_with_you {
-            self.you()
-        } else {
-            self.state().turn().active()
-        };
-        let who = self.scene().players(players);
         for player in self.state().players_in_turn_order_from(first, who) {
             self.registers.that_player = Some(player);
             self.registers.outcome = before;
@@ -678,6 +724,29 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
     /// rest of the effect ([`Players::Unable`]).
     pub(crate) fn keep_unable(&mut self, unable: PlayerSet) {
         self.registers.unable = unable;
+    }
+
+    /// Adds `tapped`, which an instruction to tap has just tapped, to what the effect has
+    /// tapped ([`Objects::Tapped`]).
+    pub(crate) fn keep_tapped(&mut self, tapped: L::Slot) {
+        let tapped = self.game.state.object_ref(tapped);
+        self.registers.tapped.push(tapped);
+    }
+
+    /// Keeps `milled`, where they are now, as what the last instruction to mill milled
+    /// ([`Objects::Milled`]).
+    pub(crate) fn keep_milled(&mut self, milled: Bitboard<L::Slot>) {
+        let s = &*self.game.state;
+        self.registers.milled = milled.fold(Vec::new(), |mut kept, slot| {
+            kept.push(s.object_ref(slot));
+            kept
+        });
+    }
+
+    /// Keeps how many counters a payment of any number of them paid, for the rest of the effect
+    /// ([`vellum_card::Amount::CountersPaid`]).
+    pub(crate) fn keep_counters_paid(&mut self, paid: L::Count) {
+        self.registers.counters_paid = paid;
     }
 
     /// Keeps the cards among `destroyed` that reached a graveyard for the rest of the effect

@@ -66,6 +66,10 @@ pub enum CastingName {
     /// Paying life equal to the spell's mana value rather than its mana cost, as a permission
     /// to cast it from the top of a library says (Gwenom, Remorseless).
     ForLife,
+    /// Paying the player's counters rather than the mana cost: as many as the spell's mana value, as
+    /// an offer to cast it says (Amped Raptor), or those a rule change names (Primal Prayers).
+    /// [`CastingCost::mana`] holds them as the card writes them, "{E}{E}".
+    ForCounters,
 }
 
 impl From<CastingOption> for CastingName {

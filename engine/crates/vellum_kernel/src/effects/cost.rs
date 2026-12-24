@@ -2,6 +2,8 @@
 //!
 //! Implements: none. Stores the cost changes that casting reads (see CR 601.2f).
 
+use vellum_card::CounterKind;
+
 use super::{Affects, Kinds, Payload};
 use crate::layout::Layout;
 use crate::object::ObjectRef;
@@ -31,6 +33,10 @@ pub enum CostChange {
     /// among the cards a permanent exiled says (`vellum_card`'s
     /// [`Governed::CastFromLibraryTop`](vellum_card::Governed) and `CastExiledWithThis`).
     LifeForMana,
+    /// This many counters of this kind are paid by its caster rather than its mana cost, an
+    /// alternative cost (see CR 118.9): as many as its mana value where the offer to cast it says
+    /// so (`vellum_card`'s [`CastTerms::counters_for_mana_value`](vellum_card::CastTerms)).
+    PaysCounters { kind: CounterKind, count: u8 },
     /// It was cast from a graveyard as this rule change allows (`vellum_card`'s
     /// [`Governed::CastFromGraveyard`](vellum_card::Governed)), which may ask for life beside its
     /// other costs (see CR 118.8) and may have the permanent it becomes enter with a counter.
@@ -116,6 +122,22 @@ impl<L: Layout> State<L> {
             .find_map(|e| {
                 if let Payload::Cost(CostChange::FromGraveyard(rule)) = e.payload {
                     Some(rule)
+                } else {
+                    None
+                }
+            })
+    }
+
+    /// The counters that the caster of the spell `object` pays rather than its mana cost, if they
+    /// do ([`CostChange::PaysCounters`]). With no cost change live on any object, one AND.
+    #[inline]
+    pub fn counters_for_cost(&self, object: ObjectRef<L>) -> Option<(CounterKind, u8)> {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::COST).iter())
+            .filter(|e| e.affected == affected)
+            .find_map(|e| {
+                if let Payload::Cost(CostChange::PaysCounters { kind, count }) = e.payload {
+                    Some((kind, count))
                 } else {
                     None
                 }

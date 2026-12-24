@@ -35,6 +35,8 @@ pub enum GrantedKeyword {
 pub struct KeyedGrant {
     pub keyword: GrantedKeyword,
     pub cost: ManaCost,
+    /// What is paid beside the mana of a cost that no keyword names: counters of the caster.
+    pub parts: &'static [CostPart],
 }
 
 impl KeyedGrant {
@@ -44,7 +46,7 @@ impl KeyedGrant {
             GrantedKeyword::Keyed(keyword) => CastingOption::keyed(keyword, self.cost),
             GrantedKeyword::Warp => CastingOption::warp(self.cost),
             GrantedKeyword::Cost | GrantedKeyword::CostFrom(_) => {
-                CastingOption::alternative(self.cost, &[])
+                CastingOption::alternative(self.cost, self.parts)
             }
             GrantedKeyword::Evidence(n) => {
                 CastingOption::alternative(self.cost, Cost::collect_evidence(n).parts())
@@ -307,6 +309,7 @@ mod tests {
         KeyedGrant {
             keyword: GrantedKeyword::Keyed(CostKeyword::WebSlinging),
             cost: mana(cost),
+            parts: &[],
         }
     }
 
@@ -351,6 +354,7 @@ mod tests {
         let warp = |cost| KeyedGrant {
             keyword: GrantedKeyword::Warp,
             cost: mana(cost),
+            parts: &[],
         };
         let mut grants = KeyedGrants::NONE;
         assert!(grants.add(warp("{2}{R}")));
@@ -372,6 +376,7 @@ mod tests {
         let evidence = |n| KeyedGrant {
             keyword: GrantedKeyword::Evidence(n),
             cost: ManaCost::NONE,
+            parts: &[],
         };
         let mut grants = KeyedGrants::NONE;
         assert!(grants.add(evidence(10)) && grants.add(evidence(10)));
@@ -390,6 +395,7 @@ mod tests {
         let cost = |keyword| KeyedGrant {
             keyword,
             cost: mana("{W}{U}{B}{R}{G}"),
+            parts: &[],
         };
         let anywhere = cost(GrantedKeyword::Cost);
         let from_exile = cost(GrantedKeyword::CostFrom(crate::Zone::Exile));

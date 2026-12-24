@@ -102,6 +102,7 @@ fn both_seats_see_both_players_energy_and_its_count_step() {
         player: Seat::P0,
         kind: CounterKind::Energy,
         count: 2,
+        added: 2,
     };
     for viewer in [Seat::P0, Seat::P1] {
         let view = |state, events| {

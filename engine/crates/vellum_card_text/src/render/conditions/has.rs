@@ -47,6 +47,7 @@ impl Ctx {
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)

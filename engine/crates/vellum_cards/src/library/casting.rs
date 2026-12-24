@@ -12,6 +12,7 @@ use crate::{names, props};
 
 mod cast_limit;
 mod colorless_as_color;
+mod for_counters;
 mod granted;
 mod harmonize;
 mod next_turn;
@@ -25,6 +26,8 @@ mod storm;
 
 pub use cast_limit::CAST_MANA_VALUE_LIMIT;
 pub(crate) use colorless_as_color::BY_CARD as COLORLESS_AS_COLOR;
+pub(crate) use for_counters::BY_CARD as FOR_COUNTERS;
+pub use for_counters::{FOR_ENERGY, FOR_MANA_VALUE};
 pub use harmonize::HARMONIZE;
 pub use next_turn::NEXT_TURN;
 pub(crate) use permissions::BY_CARD as PERMISSIONS;

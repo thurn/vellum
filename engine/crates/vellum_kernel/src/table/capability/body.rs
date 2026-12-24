@@ -204,7 +204,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             walked.set(walked.get() | Capability::DayNight.bit() | Capability::PlayerMarks.bit());
         }
         if let Effect::MayCast { terms, .. } = instruction {
-            walked.set(walked.get() | Capabilities::when(terms.any_mana, Capability::AnyTypeMana));
+            walked.set(walked.get() | offered(terms));
         }
         // Harmonize is cast from a graveyard, and taps a creature its caster chooses with the
         // cost, which a printed one's capabilities say (`capability::face`).
@@ -391,4 +391,14 @@ pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
         ),
         Capability::AnyTypeMana,
     )
+}
+
+/// What a cast offered on `terms` while an effect resolves needs: mana of any type, or counters
+/// of its caster.
+fn offered(terms: &vellum_card::CastTerms) -> Capabilities {
+    Capabilities::when(terms.any_mana, Capability::AnyTypeMana)
+        | Capabilities::when(
+            terms.counters_for_mana_value.is_some(),
+            Capability::PlayerCounters,
+        )
 }

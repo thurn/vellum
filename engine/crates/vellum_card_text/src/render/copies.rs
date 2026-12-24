@@ -223,6 +223,7 @@ impl Ctx {
                     .to_owned()
             }
             other @ (Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)

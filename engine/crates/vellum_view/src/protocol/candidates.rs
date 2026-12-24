@@ -1,5 +1,6 @@
 //! Building each candidate answer of a decision, with its label.
 
+use vellum_card::CounterKind;
 use vellum_engine::card::{
     AbilityKind, CastingIx, Castings, ChosenKind, CostAction, FaceAbility, FaceIx, ManaColor,
     ManaCost, ObjectAbility, Types,
@@ -12,7 +13,9 @@ use vellum_engine::{
 use vellum_messages::{Arg, Msg};
 
 use super::ObjectId;
-use super::costs::{casting_options, cost_text, for_life, granted_flashback, option_cost};
+use super::costs::{
+    casting_options, cost_text, for_counters, for_life, granted_flashback, option_cost,
+};
 use super::{
     Candidate, CandidateView, CastingCost, CastingName, HandKeyword, Side, ability_order,
     face_name, name, side,
@@ -242,7 +245,7 @@ pub(super) fn candidate<L: Layout>(
             Msg::prompt_candidate_lethal(named(slot)),
             Candidate::Lethal { slot: id(slot) },
         ),
-        Opt::Cast { slot, face, costs } => cast_candidate(t, obs, slot, face, costs),
+        Opt::Cast { slot, face, costs } => cast_candidate(t, obs, slot, face, costs, None),
         Opt::Activate { slot, ability } => (
             activate_label(t, obs, slot, ability, named(slot)),
             activate(slot, ability),
@@ -601,13 +604,31 @@ fn land_face_name<L: Layout>(
     Some(def.face_name(face))
 }
 
-/// A candidate that casts face `face` of the card in `slot` paying the options in `costs`.
+/// The candidate `o` of an offer to cast a card for as many counters of `kind` as its mana value, as
+/// Amped Raptor makes: [`candidate`], with those counters in the label and costs of a cast.
+pub(super) fn offered_for_counters<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    o: Opt<L>,
+    kind: CounterKind,
+) -> CandidateView {
+    let mut view = candidate(t, obs, o);
+    if let Opt::Cast { slot, face, costs } = o {
+        (view.label, view.option) = cast_candidate(t, obs, slot, face, costs, Some(kind));
+    }
+    view
+}
+
+/// A candidate that casts face `face` of the card in `slot` paying the options in `costs`. With
+/// `offered`, the resolving effect that offers it asks for as many counters of that kind as the
+/// face's mana value, with X as 0 (CR 107.3b).
 fn cast_candidate<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     slot: L::Slot,
     face: FaceIx,
     costs: Castings,
+    offered: Option<CounterKind>,
 ) -> (Msg, Candidate) {
     let spell = card_arg(face_name(
         t,
@@ -641,9 +662,14 @@ fn cast_candidate<L: Layout>(
         let options = options.inspect(|&option| {
             casting_costs.push(option_cost(option, face));
         });
+        let counters = offered.map(|kind| (kind, face.cost.mana_value()));
         if flashback {
             options.for_each(drop);
             Some(Msg::prompt_candidate_with_flashback())
+        } else if let Some((kind, count)) = counters {
+            let (cost, words) = for_counters(kind, count, casting_options(options));
+            casting_costs.push(cost);
+            Some(words)
         } else if costs.is_free()
             && let Some(life) =
                 vellum_engine::life_cost_for_mana(obs.shown(), t, obs.viewer(), slot, cast_face)

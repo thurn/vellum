@@ -144,6 +144,7 @@ pub(super) const fn substitute_conflicts(effect: &Effect) -> bool {
     };
     terms.free
         || terms.spell.is_some()
+        || terms.counters_for_mana_value.is_some()
         || free_below.is_some()
         || *within_x
         || *any_number

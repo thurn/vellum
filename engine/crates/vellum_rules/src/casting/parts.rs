@@ -440,6 +440,9 @@ pub(super) fn pay<L: Layout>(
         reveal_choice(s, t, sink)?;
     }
     super::phyrexian::pay_life(s, t, sink, &c, from)?;
+    if from == 0 && c.free() && t.can(Capability::PlayerCounters) {
+        super::counters_for_mana::pay(s, sink);
+    }
     let mut index = from;
     while let Some(part) = part_paid(t, top(s), &c, index) {
         // An alternative of mana alone was paid with the mana.

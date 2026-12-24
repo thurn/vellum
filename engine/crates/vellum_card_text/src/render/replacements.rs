@@ -324,6 +324,17 @@ impl Ctx {
                 }
                 return clauses;
             }
+            // "As long as a permanent left the battlefield under your control this turn, if a source
+            // you control would deal noncombat damage": revolt's condition stands before the "if".
+            if matches!(replaces, Replaced::Damage(_))
+                && ability.designation() == crate::ability::Designation::Revolt
+            {
+                let condition = self.condition(condition);
+                if let Some(first) = clauses.first_mut() {
+                    *first = format!("as long as {condition}, {first}");
+                }
+                return clauses;
+            }
             if let Some(first) = clauses.first_mut()
                 && let Some(clause) = self.worded_after(replaces, rewrite, condition, first)
             {

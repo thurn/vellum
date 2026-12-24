@@ -183,6 +183,15 @@ pub struct CastTerms {
     /// `free`, and of generic mana alone, the one kind of cost a casting permission keeps (the
     /// definition check refuses both).
     pub instead: Option<ManaCost>,
+    /// "By paying an amount of {E} equal to its mana value rather than paying its mana cost", as
+    /// Amped Raptor says of the card it exiled: that many counters of this kind, an alternative
+    /// cost ([CR 118.9]): "An alternative cost is a cost listed in a spell's text, or applied to it
+    /// from another effect, that its controller may pay rather than paying the spell's mana cost."
+    /// The mana value is that of the face cast, with X as 0 (see CR 107.3b). Said only of a cast
+    /// offered as an effect resolves ([`Effect::MayCast`]), and never with `free`.
+    ///
+    /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
+    pub counters_for_mana_value: Option<CounterKind>,
     /// "By waterbending {X} rather than paying its mana cost, where X is its mana value", as
     /// Hama, the Bloodbender says of the card exiled: an alternative cost of generic mana, as
     /// `instead` is, equal to the card's mana value as the permission starts, each of which may be
@@ -278,6 +287,7 @@ impl CastTerms {
         played: false,
         later_turns: false,
         free: false,
+        counters_for_mana_value: None,
         instead: None,
         waterbends_mana_value: false,
         during_your_turn: false,
@@ -420,6 +430,16 @@ impl CastTerms {
     #[must_use]
     pub const fn free(self) -> CastTerms {
         CastTerms { free: true, ..self }
+    }
+
+    /// These terms, with "by paying an amount of [`kind` counters] equal to its mana value rather
+    /// than paying its mana cost".
+    #[must_use]
+    pub const fn paying_counters_for_mana_value(self, kind: CounterKind) -> CastTerms {
+        CastTerms {
+            counters_for_mana_value: Some(kind),
+            ..self
+        }
     }
 
     /// These terms, with "cast a [kind] spell" ([`CastTerms::spell`]).

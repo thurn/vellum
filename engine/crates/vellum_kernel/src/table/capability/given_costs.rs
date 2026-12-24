@@ -47,6 +47,7 @@ pub(super) fn facts(rule: &RuleChange) -> Capabilities {
 fn mana_instead(rule: &RuleChange) -> Capabilities {
     let Governed::AlternativeCost {
         cost: Some(cost),
+        parts,
         once_each_turn,
         ..
     } = rule.what
@@ -56,4 +57,8 @@ fn mana_instead(rule: &RuleChange) -> Capabilities {
     Capability::KeyedCostRule.bit()
         | Capabilities::when(cost.phyrexian() > 0, Capability::Phyrexian)
         | Capabilities::when(once_each_turn, Capability::AbilityUsedThisTurn)
+        | Capabilities::when(
+            parts.iter().any(super::facts::is_counter_payment),
+            Capability::PlayerCounters,
+        )
 }

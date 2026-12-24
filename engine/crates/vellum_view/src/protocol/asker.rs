@@ -1,6 +1,9 @@
 //! What the ability that asks a question does, and what it names.
 
-use vellum_engine::card::Purpose;
+use std::cell::Cell;
+
+use vellum_card::CounterKind;
+use vellum_engine::card::{Behavior, Effect, Purpose};
 use vellum_engine::state::StackEntry;
 use vellum_engine::{
     Decision, DecisionKind, GameTable, Layout, Observation, Opt, Zone, stations_with_toughness,
@@ -46,6 +49,25 @@ pub(super) fn decision_does<L: Layout>(
             .unwrap_or_else(|| asker_does(t, resolving)),
         _ => asker_does(t, resolving),
     }
+}
+
+/// The kind of counters that the resolving ability offers its cast for, as many as the spell's mana
+/// value ([`vellum_card::CastTerms::counters_for_mana_value`]), if it makes such an offer.
+pub(super) fn cast_offered_for<L: Layout>(
+    t: &GameTable,
+    resolving: Option<&StackEntry<L>>,
+) -> Option<CounterKind> {
+    let Behavior::Data(effect) = resolving?.ability_in(t)?.body() else {
+        return None;
+    };
+    let kind = Cell::new(None);
+    effect.any(&|instruction| {
+        if let Effect::MayCast { terms, .. } = instruction {
+            kind.set(terms.counters_for_mana_value);
+        }
+        kind.get().is_some()
+    });
+    kind.get()
 }
 
 /// What the resolving ability that asks does, for the prompts Arena words after it.

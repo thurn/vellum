@@ -3,7 +3,7 @@
 //! ("{W}, {T}, Remove a story counter"). Each is a message from
 //! `data/words/en-US/prompts-candidates.ftl`; mana symbols and loyalty costs are passed as text.
 
-use vellum_card::FlashbackCost;
+use vellum_card::{CounterKind, FlashbackCost};
 use vellum_engine::card::{
     CastingOption, Castings, Colors, Cost, CostAction, CostKeyword, CostPart, Face, ManaCost,
     Measure, ReducingKeyword, RewritingKeyword,
@@ -215,6 +215,15 @@ pub(super) fn casting_options(options: impl Iterator<Item = CastingOption>) -> O
 /// The casting `option` of `face` with its mana, the gift it promises, or with its whole cost
 /// where a flashback, kicker, warp or bestow cost has parts that are not mana.
 pub(super) fn option_cost(option: CastingOption, face: &Face) -> CastingCost {
+    // Counters alone, as "by paying {E} rather than paying their mana costs" asks.
+    if let CastingOption::Alternative {
+        cost: ManaCost::NONE,
+        parts: &[CostPart::PayCounters(kind, count)],
+        ..
+    } = option
+    {
+        return for_counters(kind, count, None).0;
+    }
     let mana = match option {
         CastingOption::Flashback { cost, parts }
         | CastingOption::Kicker { cost, parts, .. }
@@ -250,6 +259,31 @@ pub(super) fn for_life(life: u8, others: Option<Msg>) -> (CastingCost, Msg) {
     let words = match others {
         Some(others) => Msg::prompt_candidate_joined(others, paid),
         None => paid,
+    };
+    (cost, words)
+}
+
+/// Text the card renderer wrote for a payment: card text, which is data.
+fn rules_text(text: String) -> Msg {
+    Msg::literal(text)
+}
+
+/// A cast for `count` counters of `kind` rather than the mana cost (CR 118.9), with the words of the
+/// `others` chosen for it, as [`for_life`] gives them.
+pub(super) fn for_counters(
+    kind: CounterKind,
+    count: u8,
+    others: Option<Msg>,
+) -> (CastingCost, Msg) {
+    let mana = crate::prompt::wording::counters_asked(kind, count);
+    let paid = Msg::prompt_candidate_for(rules_text(mana.clone()));
+    let words = match others {
+        Some(others) => Msg::prompt_candidate_joined(others, paid),
+        None => paid,
+    };
+    let cost = CastingCost {
+        kind: CastingName::ForCounters,
+        mana,
     };
     (cost, words)
 }
@@ -328,11 +362,10 @@ pub(super) fn cost_text(cost: &Cost, exiles_permanent: bool) -> Msg {
     }
     for part in cost.parts() {
         match *part {
-            // The card renderer's rules text for the payment: card text, which is data.
             CostPart::PayCounters(..) | CostPart::PayCountersX(_)
                 if let Some(paid) = vellum_card_text::own_counters_paid(part) =>
             {
-                parts.push(Msg::literal(paid));
+                parts.push(rules_text(paid));
             }
             CostPart::This(CostAction::Tap) => parts.push(Msg::literal("{T}")),
             CostPart::This(CostAction::Sacrifice) => {

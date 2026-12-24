@@ -165,6 +165,14 @@ fn other_terms(terms: CastTerms) -> Vec<(&'static str, CastTerms)> {
         out.push(("for nothing instead", cost.free()));
         out.push(("for its mana cost", cost));
     }
+    if terms.counters_for_mana_value.is_some() {
+        let cost = CastTerms {
+            counters_for_mana_value: None,
+            ..terms
+        };
+        out.push(("for no counters", cost.free()));
+        out.push(("for its mana cost rather than counters", cost));
+    }
     if terms.any_mana {
         let any_mana = false;
         out.push(("paying its own colors", CastTerms { any_mana, ..terms }));
@@ -284,6 +292,7 @@ pub(super) fn may_cast(effect: &Effect, add: &mut impl FnMut(Kind, String, Effec
     );
     let paid = CastTerms {
         free: !terms.free,
+        counters_for_mana_value: None,
         ..terms
     };
     add(

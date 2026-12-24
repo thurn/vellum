@@ -91,7 +91,9 @@ fn any_number<L: Layout>(
     (limit, prompt): (PickLimit, Prompt),
 ) -> Result<Outcome<L>, Stop> {
     let (game, resolution) = run.resolving();
-    let most = count.min(candidates.count());
+    // Identical tokens may share a place, and each pick takes one of them.
+    let held = u32::try_from(game.state.count_objects(candidates)).unwrap_or(u32::MAX);
+    let most = count.min(held);
     let shown = u16::try_from(most).unwrap_or(u16::MAX);
     let prompt = prompt.most(shown);
     let mut picked = Vec::new();
@@ -113,6 +115,7 @@ fn any_number<L: Layout>(
         if let PickLimit::UpToTotal(stat, _) = limit {
             spent = spent.saturating_add(game.state.filter_stat(game.table, slot, stat));
         }
+        // A pick from a stack of tokens is a token split from it, and the stack is still there.
         left.remove(slot);
         picked.push(slot);
     }

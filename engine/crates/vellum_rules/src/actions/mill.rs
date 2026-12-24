@@ -12,6 +12,7 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::Reason;
 use crate::state::{Zone, ZoneKey};
+use crate::table::Capability;
 use crate::{zones, zones::library};
 
 /// `player` mills `n` cards
@@ -48,6 +49,9 @@ pub(crate) fn instruction<L: Layout>(
         let game = run.game();
         let top = mill(game, player, count)?;
         milled |= top & !game.state.zone(ZoneKey::Of(player, Zone::Library));
+    }
+    if run.game().table.can(Capability::ReadsKeptObjects) {
+        run.keep_milled(milled);
     }
     Ok(Outcome::acted_on(run.state(), milled))
 }

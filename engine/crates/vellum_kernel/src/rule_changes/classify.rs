@@ -72,12 +72,9 @@ impl RuleKind {
                 Governed::SpellCosts { spells, .. } | Governed::AlternativeCost { spells, .. },
                 When::AsUsual,
             )
-            | (
-                Governed::AlternativeCost {
-                    spells, cost: None, ..
-                },
-                When::AsInstant,
-            ) => of_cost(rule.what, spells).and_then(for_players),
+            | (Governed::AlternativeCost { spells, .. }, When::AsInstant) => {
+                of_cost(rule.what, spells).and_then(for_players)
+            }
             (
                 Governed::KeyedCost { spells, .. }
                 | Governed::GrantWarp { cards: spells, .. }

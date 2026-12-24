@@ -112,6 +112,8 @@ impl Objects {
             | Objects::Sacrificed
             | Objects::DestroyedBySpell
             | Objects::CounteredSources
+            | Objects::Tapped
+            | Objects::Milled
             | Objects::Paid(_)
             | Objects::TriggeredOn
             | Objects::TriggeredOnIn(_)
@@ -189,6 +191,7 @@ impl Amount {
             Amount::Fixed(_)
             | Amount::X
             | Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::Carried
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore

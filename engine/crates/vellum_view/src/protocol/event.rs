@@ -494,6 +494,7 @@ fn game_event<L: Layout>(t: &GameTable, obs: Observation<'_, L>, e: &Event<L>) -
             player,
             kind,
             count,
+            ..
         } => GameEvent::PlayerCounters {
             player: side(player),
             name: kind.name().to_owned(),

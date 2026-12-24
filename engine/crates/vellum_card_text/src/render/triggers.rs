@@ -380,6 +380,14 @@ impl Ctx {
             TriggerEvent::GainsLife => format!("whenever {} life", player_verb("gain")),
             TriggerEvent::LosesLife => format!("whenever {} life", player_verb("lose")),
             TriggerEvent::PlayerLoses => format!("when {} the game", player_verb("lose")),
+            TriggerEvent::GetsCounters(kind) => {
+                let counters = if kind == crate::CounterKind::Energy {
+                    "{E}".to_owned()
+                } else {
+                    format!("{} counters", kind.name())
+                };
+                format!("whenever {} one or more {counters}", player_verb("get"))
+            }
             // "When Dark Depths has no ice counters on it": the object is the subject.
             TriggerEvent::State(&Condition::Compare(
                 Amount::Counters(Objects::This, kind),
@@ -530,6 +538,7 @@ impl Ctx {
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
             | TriggerEvent::PlayerLoses
+            | TriggerEvent::GetsCounters(_)
             | TriggerEvent::Miracle
             | TriggerEvent::Room(_)
             | TriggerEvent::LastCounterRemoved(_)
@@ -713,6 +722,7 @@ impl Ctx {
             | TriggerEvent::GainsLife
             | TriggerEvent::LosesLife
             | TriggerEvent::PlayerLoses
+            | TriggerEvent::GetsCounters(_)
             | TriggerEvent::CombatDamageBatch
             | TriggerEvent::PutIntoGraveyard { .. }
             | TriggerEvent::LeavesGraveyard

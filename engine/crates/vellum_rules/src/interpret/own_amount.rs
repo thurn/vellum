@@ -26,6 +26,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         }
         Amount::X
         | Amount::ThatMany
+        | Amount::CountersPaid
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::Count(_)

@@ -216,6 +216,7 @@ pub(super) fn defined<L: Layout>(
             usize::try_from(s.tally_for(t, by.you, players, tally, span)).unwrap_or(0)
         }
         Amount::ThatMany
+        | Amount::CountersPaid
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::Power(_)

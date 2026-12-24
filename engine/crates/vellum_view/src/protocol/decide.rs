@@ -31,6 +31,7 @@ fn decision_candidates<L: Layout>(
     t: &GameTable,
     obs: Observation<'_, L>,
     d: &Decision<L>,
+    resolving: Option<&StackEntry<L>>,
 ) -> Vec<CandidateView> {
     match &d.candidates {
         Candidates::Objects(_) => (d.object_candidates())
@@ -47,11 +48,18 @@ fn decision_candidates<L: Layout>(
             })
             .collect(),
         Candidates::Options(_) | Candidates::Catalog(_) | Candidates::NumberRange(_) => {
+            // An offer to cast a card for counters says how many each cast takes.
+            let counters = (d.kind == DecisionKind::CastOffer)
+                .then(|| super::asker::cast_offered_for(t, resolving))
+                .flatten();
             let mut candidates: Vec<_> = d
                 .candidates
                 .options()
                 .map(|o| {
-                    let mut view = candidate(t, obs, o);
+                    let mut view = match counters {
+                        Some(kind) => super::candidates::offered_for_counters(t, obs, o, kind),
+                        None => candidate(t, obs, o),
+                    };
                     if asks_additional_cost(obs, d)
                         && let Opt::Number(index) = o
                         && let Some(label) = additional_cost_label(t, obs, index.to_u8_saturating())
@@ -83,7 +91,7 @@ pub(super) fn decision_view<L: Layout>(
     resolving: Option<&StackEntry<L>>,
     stops: StopsSetting,
 ) -> DecisionView {
-    let mut candidates = decision_candidates(t, obs, d);
+    let mut candidates = decision_candidates(t, obs, d, resolving);
     let item = resolving.map(|e| stack_item(t, obs, e));
     // What asks, by name: the ability resolving, or the spell.
     let asker = match (&item, resolving) {

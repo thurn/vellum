@@ -200,10 +200,12 @@ impl<L: Layout> Relayout for Event<L> {
                 player,
                 kind,
                 count,
+                added,
             } => Event::PlayerCounters {
                 player,
                 kind,
                 count: number(count),
+                added: number(added),
             },
             &Event::CountersRemoved {
                 object,

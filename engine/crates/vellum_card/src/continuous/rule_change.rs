@@ -226,12 +226,13 @@ pub enum Governed {
     /// [`When::AsInstant`] allows the cast as though the spell had flash when this
     /// alternative cost is used, as with Aluren.
     ///
+    /// With `parts`, the caster also pays counters, as "by paying {E} rather than paying their mana
+    /// costs" says (Primal Prayers), and `cost` is `Some`.
+    ///
     /// With `nth`, it is offered only for the nth of those spells each player casts in a turn,
-    /// counted as [`Governed::SpellCosts`] counts them: every such spell the player has cast this
-    /// turn, whatever was paid for it and whether or not the permanent that says this was there.
-    /// With `own_turn`, it is offered to each player only during that player's own turn. "The
-    /// first spell each player casts during each of their turns may be cast without paying its
-    /// mana cost." (Weftwalking) is both.
+    /// counted as [`Governed::SpellCosts`] counts them. With `own_turn`, it is offered to each
+    /// player only during that player's own turn. "The first spell each player casts during each
+    /// of their turns may be cast without paying its mana cost." (Weftwalking) is both.
     ///
     /// With `once_each_turn`, the permanent that says it offers it for one spell each turn, which
     /// its controller chooses by casting a spell for it, as "Once each turn, you may pay {0}
@@ -239,16 +240,17 @@ pub enum Governed {
     /// permanent remembers the use as it does that of an ability's
     /// [`crate::Limit::OnceEachTurn`], so a second such permanent offers it once more.
     ///
-    /// A `cost` of mana has no {X}, is made with [`When::AsUsual`], and has neither `nth` nor
-    /// `own_turn`, and only such a cost has `once_each_turn`. A game's cards may name one such
-    /// cost of spells cast from any zone, and one of spells cast from a named zone
-    /// ([`crate::KeyedGrants::MOST`]).
+    /// A `cost` of mana has no {X}, is made with [`When::AsUsual`] unless it has `parts`,
+    /// and has neither `nth` nor `own_turn`, and only such a cost has `once_each_turn`. A game's
+    /// cards may name one such cost of spells cast from any zone, and one of spells cast from a
+    /// named zone ([`crate::KeyedGrants::MOST`]).
     ///
     /// [CR 118.9]: https://yawgatog.com/resources/magic-rules/#R1189
     AlternativeCost {
         spells: Filter,
         from: Option<crate::ids::Zone>,
         cost: Option<ManaCost>,
+        parts: &'static [CostPart],
         nth: Option<u8>,
         own_turn: bool,
         once_each_turn: bool,

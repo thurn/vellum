@@ -7,8 +7,8 @@ use vellum_card::effect::build::{
 };
 use vellum_card::{
     Ability, Amount, CardDef, Colors, Cost, CostAction, CostPart, Duration, Effect, Face, Filter,
-    LayerSpec, ManaCost, Measure, Modification, Objects, Players, SourceBound, Supertypes,
-    TargetSpec, Types, Zone as CardZone,
+    LayerSpec, ManaCost, Measure, Modification, Objects, PickLimit, Players, Prompt, Purpose,
+    SourceBound, Supertypes, TargetSpec, Types, Zone as CardZone,
 };
 use vellum_kernel::format::Format;
 use vellum_kernel::ids::{LargeCardIx, LargeSlot};
@@ -294,6 +294,31 @@ static SILENCER: CardDef = CardDef {
     tokens: &[],
 };
 
+/// "Choose up to three creatures. Tap those creatures."
+static PICKER: CardDef = CardDef {
+    name: "Test Picker",
+    shape: Shape::Single,
+    faces: &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::activated(Cost::NONE).effect(&sequence(&[
+            Effect::ChooseCards {
+                player: Players::You,
+                among: Objects::All {
+                    zone: CardZone::Battlefield,
+                    filter: Filter::Types(Types::CREATURE),
+                },
+                count: Amount::Fixed(3),
+                limit: PickLimit::UpTo,
+                prompt: Prompt::new(Purpose::Choose),
+            },
+            Effect::Tap(Objects::Those),
+        ]))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
 static STACK_CARDS: CardTable = CardTable::new(&[
     &LAND,
     &WHITE_TOKEN_SOURCE,
@@ -305,6 +330,7 @@ static STACK_CARDS: CardTable = CardTable::new(&[
     &TWO_TARGET_SPELL,
     &CREATURE_COUNTER,
     &ESCORT,
+    &PICKER,
 ]);
 
 const STACK_DECK: &Decklist = &[
@@ -314,6 +340,7 @@ const STACK_DECK: &Decklist = &[
     (4, "Test Two Target Spell"),
     (4, "Test Creature Counter"),
     (4, "Test Escort"),
+    (4, "Test Picker"),
 ];
 
 static SILENCE_CARDS: CardTable = CardTable::new(&[&LAND, &PINGING_TOKEN, &SILENCER]);
@@ -603,4 +630,44 @@ fn a_countered_ability_of_a_stack_strips_one_token() {
     // The Silencer has nothing to target now, and the stripped token has no ability.
     assert_eq!(able, [stack], "only the other two tokens can activate");
     assert_eq!(s.multiplicity(stack), 2);
+}
+
+/// "Up to three creatures" are three of the tokens that share one place, not that one place.
+#[test]
+fn up_to_three_are_chosen_from_one_stack_of_tokens() {
+    let (t, mut s) = large_game();
+    let me = refresh_and_decide(&t, &mut s).player;
+    put_token_stack_on_battlefield(&t, &mut s, me, &PICKER, 1);
+    put_token_stack_on_battlefield(&t, &mut s, me, &WHITE_TOKEN_SOURCE, 5);
+    let d = refresh_and_decide(&t, &mut s);
+    let activate = options(&d)
+        .position(|opt| matches!(opt, Opt::Activate { .. }))
+        .expect("the artifact's ability");
+    let mut x = Scratch::new();
+    apply(&mut s, &t, &mut x, &mut Replay, Choice(activate as u16));
+    let mut picks = 0;
+    loop {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("unexpected game over");
+        };
+        if d.kind == DecisionKind::Priority && s.stack().is_empty() {
+            break;
+        }
+        let choosing = d.kind == DecisionKind::ChooseUpTo;
+        picks += u32::from(choosing);
+        let answer = options(&d)
+            .position(|opt| {
+                if choosing {
+                    matches!(opt, Opt::Object(_))
+                } else {
+                    matches!(opt, Opt::Pass)
+                }
+            })
+            .expect("a creature to pick, or a pass");
+        apply(&mut s, &t, &mut x, &mut Replay, Choice(answer as u16));
+    }
+    let tapped = s
+        .in_zone(Zone::Battlefield)
+        .filter(|slot| s.object(slot).is_tapped());
+    assert_eq!((picks, s.count_objects(tapped)), (3, 3));
 }

@@ -454,6 +454,7 @@ impl Ctx {
             Amount::Fixed(_)
                 | Amount::X
                 | Amount::ThatMany
+                | Amount::CountersPaid
                 | Amount::Carried
                 | Amount::Divided { .. }
         );

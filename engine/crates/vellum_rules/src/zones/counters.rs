@@ -734,11 +734,20 @@ pub(crate) fn give_player_counters<L: Layout>(
     game.state.add_player_counters(player, kind, count)?;
     if !count.is_zero() {
         let total = game.state.player_counters_of(player, kind);
-        game.sink.note(replacement::event::Event::PlayerCounters {
+        let got = replacement::event::Event::PlayerCounters {
             player,
             kind,
             count: total,
-        });
+            added: count,
+        };
+        // "Whenever you get one or more {E}" triggers once for all of these (see CR 603.2c).
+        // Only a game with such an ability matches the event.
+        let heard = game.table.listens_anywhere();
+        if heard.hears(replacement::event::EventKind::PlayerCounters) {
+            game.settle(got)?;
+        } else {
+            game.sink.note(got);
+        }
     }
     Ok(count)
 }

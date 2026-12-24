@@ -137,6 +137,9 @@ pub(crate) fn begin_cast<L: Layout>(
     if from == Zone::Library && resolving.is_none() && permission.is_none() && !for_life {
         super::legal::use_library_permission(s, t, player, slot, face)?;
     }
+    // So is what the resolving effect's offer has its caster pay in counters.
+    let for_counters =
+        super::counters_for_mana::chosen(s, t, slot, face, resolving.map(|offered| offered.terms));
     let from_graveyard_permission = from == Zone::Graveyard
         && resolving.is_none()
         && permission.is_none()
@@ -192,15 +195,20 @@ pub(crate) fn begin_cast<L: Layout>(
     if for_life {
         super::life_for_mana::begin(s, spell)?;
     }
+    if let Some(counters) = for_counters {
+        super::counters_for_mana::begin(s, spell, counters)?;
+    }
     if printed_flashback {
         flashback::begin_printed(s, spell, top(s).card())?;
     } else if own_cost {
         super::stack::begin_graveyard_cast(s, t, spell, top(s).card(), face, costs)?;
     }
     // A permission's "without paying its mana cost" is an alternative cost (see CR 118.9), and
-    // so is the one a rule change gives ([`Castings::FREE`]).
-    let free = resolving.is_some_and(|offered| offered.terms.free)
-        || permission.is_some_and(|p| p.terms.waives_mana_cost())
+    // so is the one a rule change gives ([`Castings::FREE`]) and paying counters for the
+    // spell's mana value.
+    let free = resolving.is_some_and(|offered| {
+        offered.terms.free || offered.terms.counters_for_mana_value.is_some()
+    }) || permission.is_some_and(|p| p.terms.waives_mana_cost())
         || costs.is_free();
     let kind = CastKind::Spell(SpellCast::new(free, resolving.is_some()));
     let mut c = Casting {

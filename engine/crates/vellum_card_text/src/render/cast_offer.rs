@@ -32,6 +32,13 @@ impl Ctx {
             if terms.free {
                 cast.push_str(" without paying its mana cost");
             }
+            if let Some(kind) = terms.counters_for_mana_value {
+                let symbol = super::counter_payment(kind, 1);
+                cast = format!(
+                    "{cast} by paying an amount of {symbol} equal to its mana value rather than \
+                     paying its mana cost"
+                );
+            }
             if terms.any_mana {
                 cast.push_str(", and mana of any type can be spent to cast that spell");
             }

@@ -134,6 +134,7 @@ impl Ctx {
             Amount::Fixed(n) => format!("{} cards", number(n)),
             Amount::X => "X cards".to_owned(),
             other @ (Amount::ThatMany
+            | Amount::CountersPaid
             | Amount::Carried
             | Amount::ThoseOf(_)
             | Amount::Count(_)

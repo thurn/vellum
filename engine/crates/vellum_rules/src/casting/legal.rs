@@ -497,6 +497,13 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
     // Sneak lifts its spell's timing in its caster's declare blockers step (see CR 702.190a).
     let sneak = !SEARCH && from == From::Priority && window::open(s, t, player);
     let late = window::cards(sneak, s, t, cards & !timely, from);
+    // So does a rule that gives them a cost with flash.
+    let given = !SEARCH && from == From::Priority && t.can(Capability::KeyedCostRule);
+    let late = if given {
+        late | granted::at_instant_speed(s, t, player, cards & !timely)
+    } else {
+        late
+    };
     let cards = if !SEARCH && free_rule && from == From::Priority {
         timely | ways::free_at_instant_speed(s, t, player, cards & !timely)
     } else {
@@ -513,8 +520,9 @@ pub(super) fn cast_options<L: Layout, const TARGETS: bool, const SEARCH: bool>(
         let ways = shared_ways.unwrap_or_else(|| Ways::of(s, t, player, slot, from));
         // The ordinary filter checked timing for single-face cards without special casts.
         // A card admitted only by free flash still needs a timing check for a plain cast.
-        let timing_checked =
-            !special && def.faces.len() == 1 && (!(free_rule || sneak) || timely.contains(slot));
+        let timing_checked = !special
+            && def.faces.len() == 1
+            && (!(free_rule || sneak || given) || timely.contains(slot));
         let from = ways.from(from);
         let in_own_hand =
             || s.object(slot).zone() == Zone::Hand && s.object(slot).owner() == Some(player);

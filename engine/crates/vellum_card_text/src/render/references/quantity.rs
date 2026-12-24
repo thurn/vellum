@@ -92,6 +92,7 @@ impl Ctx {
             | Amount::TimesReplicated
             | Amount::ColorsSpent
             | Amount::ManaSpentFrom { .. }
+            | Amount::CountersPaid
             | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)) => format!("{unit} equal to {}", self.amount(other)),
         }

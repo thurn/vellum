@@ -9,8 +9,9 @@ use vellum_kernel::Number as _;
 
 use crate::actions::sacrifice;
 use crate::bitboard::Bitboard;
-use crate::card::{Flow, Prompt, Purpose};
+use crate::card::{Flow, Prompt, Purpose, Stop};
 use crate::filter::Filter;
+use crate::ids::Seat;
 use crate::interpret::{Run, choices::yes_no};
 use crate::layout::Layout;
 
@@ -24,6 +25,26 @@ const MAY_EXILE: Prompt = Prompt::new(Purpose::Move).places(Place::Exile, Place:
 /// The yes or no of an [`Effect::May`] whose effect is a search: "you may search your
 /// library".
 const MAY_SEARCH: Prompt = Prompt::new(Purpose::MaySearch);
+
+/// Whether the question of an [`Effect::May`] over `effect` says nothing of what the effect does: it
+/// is several instructions, and not one of the runs that [`instruction`] asks about by their first.
+pub(super) const fn asks_plainly(effect: &Effect) -> bool {
+    matches!(effect, Effect::Sequence([first, ..]) if !matches!(
+        first,
+        Effect::Search { .. } | Effect::Mill { .. } | Effect::Modify { .. }
+    ))
+}
+
+/// Asks `player` the plain question ([`asks_plainly`]), before anything is done.
+pub(super) fn agrees<L: Layout>(run: &mut Run<'_, '_, L>, player: Seat) -> Result<bool, Stop> {
+    let (game, resolution) = run.resolving();
+    let agreed = yes_no(game, resolution, player, MAY, Bitboard::EMPTY)?;
+    if agreed {
+        // "Do this only once each turn": the yes is the action taken (see CR 603.2h).
+        run.took_optional_action()?;
+    }
+    Ok(agreed)
+}
 
 /// [`Effect::May`] asks the named player whether to apply the effect (see [CR 608.2d]):
 /// "the player announces these while applying the effect." An exile question names the

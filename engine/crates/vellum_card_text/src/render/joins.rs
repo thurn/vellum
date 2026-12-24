@@ -478,6 +478,8 @@ pub(super) fn joined_by_then(before: &Effect, after: &Effect) -> bool {
                         | Objects::Sacrificed
                         | Objects::DestroyedBySpell
                         | Objects::CounteredSources
+                        | Objects::Tapped
+                        | Objects::Milled
                         | Objects::TriggeredOn
                         | Objects::TriggeredOnIn(_)
                         | Objects::ThisIn(_)

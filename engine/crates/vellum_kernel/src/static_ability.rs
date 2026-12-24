@@ -186,6 +186,8 @@ fn found_by_the_layers(affected: Objects, settled: Settled) -> bool {
         | Objects::Sacrificed
         | Objects::DestroyedBySpell
         | Objects::CounteredSources
+        | Objects::Tapped
+        | Objects::Milled
         | Objects::TriggeredOn
         | Objects::TriggeredOnIn(_)
         | Objects::ThisIn(_)
@@ -478,6 +480,7 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         }
         Amount::X
         | Amount::ThatMany
+        | Amount::CountersPaid
         | Amount::Carried
         | Amount::ThoseOf(_)
         | Amount::Count(_)
