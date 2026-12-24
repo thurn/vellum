@@ -306,9 +306,9 @@ fn leaves_during_the_mulligans(kept: usize, leaves: impl Fn(Seat) -> Seat) {
             panic!("the game ended");
         };
         if asked == kept && left.is_none() {
-            let leaver = leaves(d.player);
-            concede(&mut s, &t, &mut x, leaver);
-            left = Some(leaver);
+            let departing = leaves(d.player);
+            concede(&mut s, &t, &mut x, departing);
+            left = Some(departing);
             continue;
         }
         assert_ne!(
