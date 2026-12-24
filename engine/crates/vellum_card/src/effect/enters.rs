@@ -1,7 +1,7 @@
 //! [`Effect::may_enter_permanent`]: whether carrying out an effect may put a permanent onto
 //! the battlefield.
 
-use super::{Effect, Found};
+use super::Effect;
 use crate::characteristics::Supertypes;
 use crate::filter::Filter;
 
@@ -111,16 +111,7 @@ impl Effect {
             // A search puts what it finds onto the battlefield only when it says so, and a
             // basic land never chooses as it enters.
             Effect::Search { filter, found, .. } | Effect::SearchZones { filter, found, .. } => {
-                matches!(
-                    found,
-                    Found::OntoBattlefield
-                        | Found::ThatCardOntoBattlefield
-                        | Found::OntoBattlefieldTapped
-                            | Found::TappedWithCounters { .. }
-                        | Found::OntoBattlefieldTappedWithoutShuffle
-                        | Found::DifferentNamesOpponentSplit { .. }
-                        | Found::DifferentNamesOntoBattlefieldTapped
-                )
+                found.may_enter_battlefield()
                     && !requires_basic(filter)
             }
             Effect::Sequence(_)

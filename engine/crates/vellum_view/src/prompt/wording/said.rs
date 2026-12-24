@@ -352,7 +352,13 @@ impl Holes<'_> {
                     }
                     _ => Msg::default(),
                 },
-                ..Said::picks(Msg::prompt_choose_title(one))
+                // "Any number of" has no most to say: each pick of the run asks for more
+                // than a card can print.
+                ..Said::picks(if most > i64::from(u8::MAX) {
+                    Msg::prompt_choose_any_number()
+                } else {
+                    Msg::prompt_choose_title(one)
+                })
             },
             Purpose::EnterAsCopy if matches!(zone, Some(Zone::Graveyard)) => Said::picks(named(
                 what,

@@ -57,6 +57,7 @@ pub mod exhaust;
 pub mod exiled_and_returned;
 pub mod exiled_by_type;
 pub mod expend;
+mod extended_instructions;
 pub mod first_of_turn;
 pub mod first_time;
 pub mod forage;
@@ -202,6 +203,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     emblems::BY_CARD,
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,
+    extended_instructions::BY_CARD,
     exiled_by_type::BY_CARD,
     expend::BY_CARD,
     first_of_turn::BY_CARD,

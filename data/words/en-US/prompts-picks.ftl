@@ -245,6 +245,9 @@ prompt-choose =
             [2] Choose Two
            *[other] Choose { $most }
         }
+    # Composed: a pick with no most, as "put any number of permanent cards from your hand
+    # onto the battlefield" asks, in the case of "Choose One".
+    .any-number = Choose Any Number
 
 # Arena: RwKoGGUmw2k 32:13.5, bJQDi6NIrZA 31:03.5, 42:14.5, 61:07.5.
 # The ability names the eligible exiled cards below Choose One.

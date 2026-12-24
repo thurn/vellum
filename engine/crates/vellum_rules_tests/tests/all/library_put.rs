@@ -60,6 +60,7 @@ static DEVICE: CardDef = CardDef {
                 &Revealed {
                     found: PutTo::Hand { reveal: false },
                     rest: LibraryRest::Graveyard,
+                    matches: 1,
                 },
             )),
         ],

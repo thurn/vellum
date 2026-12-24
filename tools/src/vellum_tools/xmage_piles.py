@@ -73,11 +73,11 @@ def answered(
 def one_per_opponent(
     exporter: Exporter, who: str, source: str | None, n: int, action: Json
 ) -> bool:
-    """Whether a target count is that of "for each opponent" targets. XMage's targets, one for
-    each opponent, stop by themselves once each has one, and ask nothing where no opponent has
-    a candidate. Only a choice of none is told to it."""
+    """Whether a target count is that of "for each opponent" or "for each player" targets.
+    XMage's targets, one for each of them, stop by themselves once each has one, and ask
+    nothing where none of them has a candidate. Only a choice of none is told to it."""
     text = exporter.faces.oracle.get(source or "", "").lower()
-    if "for each opponent," not in text:
+    if "for each opponent," not in text and "for each player," not in text:
         return False
     if n == 0 and "purpose" not in action:
         exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")

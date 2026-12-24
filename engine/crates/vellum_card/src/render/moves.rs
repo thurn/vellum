@@ -494,10 +494,40 @@ impl Ctx {
                     let counters = counted(count, &format!("{name} counter"), &format!("{name} counters"));
                     format!("{put} {it} onto the battlefield tapped with {counters} on {it}")
                 }
+                Found::Sorted {
+                    mana_value_at_most,
+                    then,
+                    otherwise,
+                } => {
+                    let reveal = verb("reveal", "reveals");
+                    let after = if optional {
+                        format!("If you search your library this way, {shuffle}")
+                    } else {
+                        format!("Then {shuffle}")
+                    };
+                    let sorted = c.sorted(player, (put, it), mana_value_at_most, (then, otherwise));
+                    return format!("{library} library for {cards} and {reveal} {it}. {sorted}. {after}");
+                }
                 Found::OneOfEach(_) => unreachable!("worded above"),
             };
             format!("{library} library for {cards}, {found}, then {shuffle}")
         })]
+    }
+
+    /// "Put it onto the battlefield if its mana value is 2 or less. Otherwise, put it into
+    /// your hand", of a card found and sorted ([`Found::Sorted`]).
+    fn sorted(
+        &mut self,
+        player: Players,
+        (put, it): (&str, &str),
+        most: i8,
+        (then, otherwise): (PutTo, PutTo),
+    ) -> String {
+        let first = self.put_to(player, then);
+        let second = self.put_to(player, otherwise);
+        format!(
+            "{put} {it} {first} if its mana value is {most} or less. Otherwise, {put} {it} {second}"
+        )
     }
 
     /// A search for one card of each of `kinds`: "your library for a black card, a green
@@ -522,6 +552,7 @@ impl Ctx {
             | Found::RevealOnTopAfterShuffle
             | Found::Exile
             | Found::Split { .. }
+            | Found::Sorted { .. }
             | Found::ExileFaceDown
             | Found::TappedWithCounters { .. } => return None,
         };
@@ -577,6 +608,7 @@ impl Ctx {
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::OneOfEach(_)
+                | Found::Sorted { .. }
                 | Found::TappedWithCounters { .. } => unreachable!("library search only"),
                 Found::Exile => format!("{} {it}", c.verb("exile", "exiles")),
                 Found::ExileFaceDown => format!("{} {it} face down", c.verb("exile", "exiles")),

@@ -317,6 +317,9 @@ pub enum Condition {
     ///
     /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
     WasControlledBy(Objects, &'static Players),
+    /// "If a creature you controlled was destroyed this way": [`Condition::WasControlledBy`]
+    /// of at least one of the objects, not of each (CR 608.2h, as there). Demonic Junker.
+    AnyWasControlledBy(Objects, &'static Players),
     /// "If tribute wasn't paid" ([CR 702.104b]): "This condition is true if the opponent chosen
     /// as a result of the tribute ability didn't have the creature enter the battlefield with
     /// +1/+1 counters as specified by the creature's tribute ability." Of the ability's source:
@@ -443,7 +446,8 @@ impl Condition {
             | Condition::Monstrous(objects)
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
-            | Condition::WasControlledBy(objects, _) => objects.needs_a_resolution(),
+            | Condition::WasControlledBy(objects, _)
+            | Condition::AnyWasControlledBy(objects, _) => objects.needs_a_resolution(),
             Condition::Not(condition) => condition.needs_a_resolution(),
             Condition::All(conditions) | Condition::Any(conditions) => {
                 let mut i = 0;
@@ -514,6 +518,7 @@ impl Condition {
             | Condition::Renowned(objects)
             | Condition::Paired(objects)
             | Condition::WasControlledBy(objects, _)
+            | Condition::AnyWasControlledBy(objects, _)
             | Condition::HasChosenName(objects) => objects.names_paid(),
             Condition::Not(condition) | Condition::AsCast(condition) => condition.names_paid(),
             Condition::All(conditions) | Condition::Any(conditions) => {
@@ -576,6 +581,7 @@ impl Condition {
                 | Condition::Renowned(_)
                 | Condition::Paired(_)
                 | Condition::WasControlledBy(..)
+                | Condition::AnyWasControlledBy(..)
                 | Condition::HasChosenName(_)
                 | Condition::WonFlip
                 | Condition::WonClash

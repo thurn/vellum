@@ -257,6 +257,9 @@ struct Ctx {
     /// The kind of permanent the instruction before destroyed every one of, for the life
     /// gained for them ([`Amount::ThatMany`]): "1 life for each creature destroyed this way".
     destroyed_this_way: Option<String>,
+    /// The kind of target the instruction before destroyed, with its article, for "if a
+    /// creature you controlled was destroyed this way".
+    destroyed_target: Option<String>,
     /// Whether an "if [it] is dealt excess damage this way" came before, so that the amount of
     /// that damage ([`Amount::ExcessDamage`]) is "that much" in what follows.
     excess_named: bool,
@@ -440,6 +443,7 @@ impl Ctx {
             carried_x: false,
             lost_this_way: false,
             destroyed_this_way: None,
+            destroyed_target: None,
             excess_named: false,
             that_player: None,
             put_for_colors: None,
@@ -492,6 +496,7 @@ impl Ctx {
         self.paid_x = false;
         self.lost_this_way = false;
         self.destroyed_this_way = None;
+        self.destroyed_target = None;
         self.excess_named = false;
         self.put_for_colors = None;
         self.exiled_this_way = None;

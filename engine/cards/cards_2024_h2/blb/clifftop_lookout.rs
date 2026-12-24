@@ -19,6 +19,7 @@ pub static CARD: CardDef = Printed::ClifftopLookout
         &Revealed {
             found: PutTo::Battlefield { tapped: true },
             rest: LibraryRest::Bottom(LibraryOrder::Random),
+            matches: 1,
         },
     ))])
     .card();

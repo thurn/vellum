@@ -57,7 +57,7 @@ def test_destroying_all_but_the_chosen_type() -> None:
 def test_revealing_until_the_chosen_name() -> None:
     assert (
         draft("Demonic Consultation", "abilities")
-        == "Ability::spell().effect(&sequence(&[choose_value(you(), ChosenKind::CardName), exile(top_of_library(&you(), 6)), reveal_until_then(you(), Filter::Chosen(ChosenKind::CardName), &Revealed { found: PutTo::Hand { reveal: false }, rest: LibraryRest::Exile })]))"
+        == "Ability::spell().effect(&sequence(&[choose_value(you(), ChosenKind::CardName), exile(top_of_library(&you(), 6)), reveal_until_then(you(), Filter::Chosen(ChosenKind::CardName), &Revealed { found: PutTo::Hand { reveal: false }, rest: LibraryRest::Exile, matches: 1 })]))"
     )
 
 

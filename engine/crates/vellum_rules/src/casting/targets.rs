@@ -373,7 +373,7 @@ fn domain_of_kind<L: Layout>(
     if spec.whose_carried {
         within = controlled_by_carried(s, within, itself.carried);
     }
-    if spec.per_opponent {
+    if spec.per == vellum_card::PerPlayer::Opponent {
         within = restricted::opponents(s, within, you);
     }
     if spec.other_than_that

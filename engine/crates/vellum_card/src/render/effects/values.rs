@@ -4,6 +4,7 @@
 
 use super::Ctx;
 use crate::ChosenKind;
+use crate::PerPlayer;
 use crate::effect::{Objects, Players};
 use crate::filter::Filter;
 
@@ -34,11 +35,21 @@ impl Ctx {
         self.clause(player, ("choose", "chooses"), |_| what)
     }
 
+    /// "For each opponent, " or "for each player, ", which leads the sentence of an
+    /// instruction on one target for each of them; nothing for any other objects.
+    pub(in crate::render) fn per_lead(&self, objects: Objects) -> &'static str {
+        let Objects::Target(spec) = objects else {
+            return "";
+        };
+        match self.targets.get(spec.index()).map(|t| t.per) {
+            Some(PerPlayer::Opponent) => "for each opponent, ",
+            Some(PerPlayer::All) => "for each player, ",
+            Some(PerPlayer::No) | None => "",
+        }
+    }
+
     pub(super) fn tap(&mut self, objects: Objects) -> String {
-        // "For each opponent, tap up to one target ..." leads its sentence.
-        let each = matches!(objects, Objects::Target(spec)
-            if self.targets.get(spec.index()).is_some_and(|t| t.per_opponent));
-        let lead = if each { "for each opponent, " } else { "" };
+        let lead = self.per_lead(objects);
         format!("{lead}tap {}", self.objects(objects))
     }
 }

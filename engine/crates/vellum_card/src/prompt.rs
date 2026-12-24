@@ -330,6 +330,13 @@ impl Prompt {
         self
     }
 
+    /// This prompt taking as many as the player likes, none included: "put any number of
+    /// permanent cards from your hand onto the battlefield".
+    #[must_use]
+    pub const fn any_number(self) -> Prompt {
+        self.most(u16::MAX)
+    }
+
     /// This prompt taking at most `most` more ([`Prompt::most`]).
     #[must_use]
     pub const fn most(mut self, most: u16) -> Prompt {

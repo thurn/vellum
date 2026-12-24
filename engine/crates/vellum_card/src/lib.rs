@@ -110,7 +110,7 @@ pub use shortcut::{
     Finish, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption, ShortcutOutcome,
     ShortcutPick, ShortcutStep,
 };
-pub use target::{Abilities, Takes, TargetKind, TargetSpec, TargetTone};
+pub use target::{Abilities, PerPlayer, Takes, TargetKind, TargetSpec, TargetTone};
 pub use trigger::{
     Act, Acts, CastNumber, Cause, DamageTaker, Dealing, DealtTo, Declared, Room, Subject, Trigger,
     TriggerEvent,
@@ -162,14 +162,14 @@ pub mod prelude {
         FlavorWord, Found, Governed, GrantIx, HandSize, KeywordEffect, Keywords, Kinds, LayerSpec,
         Lends, Lent, LentFrom, LibraryOrder, LibraryPosition, LibraryRest, ManaChange, ManaColor,
         ManaCost, ManaRestriction, ManaSet, Measure, Modal, Mode, ModeCount, Modification, Named,
-        Objects, OpeningHand, OptionKind, Place, PlayerDesignation, PlayerRules, Players,
-        PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo, Quality,
-        Recipients, Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST, SUSPEND_UPKEEP,
-        ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption, ShortcutOutcome,
-        ShortcutPick, ShortcutStep, SizedTokens, SourceClass, Span, SpellCost, StackEffect, Stat,
-        StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped, TargetChange,
-        TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger, TriggerCause,
-        TriggerEvent, TriggerSources, TurnPhase, TurnPoint, TurnStep, Types, When, Zone, ZoneSet,
-        card, card_with_shape, mana,
+        Objects, OpeningHand, OptionKind, PerPlayer, Place, PlayerDesignation, PlayerRules,
+        Players, PreventSide, Prevention, Prompt, Protection, PtSigns, Purpose, PutOnto, PutTo,
+        Quality, Recipients, Replacement, Revealed, Rewrite, Room, RuleChange, SUSPEND_CAST,
+        SUSPEND_UPKEEP, ShortcutAlternative, ShortcutAnswer, ShortcutDef, ShortcutOption,
+        ShortcutOutcome, ShortcutPick, ShortcutStep, SizedTokens, SourceClass, Span, SpellCost,
+        StackEffect, Stat, StatValue, Stop, Subtype, Subtypes, Supertypes, Taken, Tally, Tapped,
+        TargetChange, TargetKind, TargetSpec, Term, TextWord, TextWords, TimeOfDay, Trigger,
+        TriggerCause, TriggerEvent, TriggerSources, TurnPhase, TurnPoint, TurnStep, Types, When,
+        Zone, ZoneSet, card, card_with_shape, mana,
     };
 }

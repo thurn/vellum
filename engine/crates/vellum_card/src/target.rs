@@ -145,6 +145,18 @@ pub enum TargetTone {
     Harmful,
 }
 
+/// Whose permanents a spec takes one target each of, as each target is chosen
+/// ([CR 601.2c](https://yawgatog.com/resources/magic-rules/#R6012c)).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum PerPlayer {
+    /// No such restriction.
+    No,
+    /// "For each opponent".
+    Opponent,
+    /// "For each player".
+    All,
+}
+
 /// One instance of the word "target" in a spell or ability: what it may choose and how many
 /// ([CR 115.1](https://yawgatog.com/resources/magic-rules/#R1151)).
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -225,9 +237,10 @@ pub struct TargetSpec {
     /// "From a single graveyard": each target after the first has the owner of the first
     /// ([`TargetSpec::same_owner`]).
     pub same_owner: bool,
-    /// "For each opponent, up to one target ... that opponent controls": one target at most
-    /// for each opponent ([`TargetSpec::for_each_opponent`]).
-    pub per_opponent: bool,
+    /// "For each opponent/player, up to one target ... that player controls": one target at
+    /// most for each of them ([`TargetSpec::for_each_opponent`],
+    /// [`TargetSpec::for_each_player`]).
+    pub per: PerPlayer,
     /// "Cards from their graveyard": only cards owned by the player who is the target of the
     /// spec at this index ([`TargetSpec::owned_by_target`]).
     pub owned_by_target: Option<u8>,
@@ -257,7 +270,7 @@ impl TargetSpec {
             if_paid: None,
             unless_paid: None,
             same_owner: false,
-            per_opponent: false,
+            per: PerPlayer::No,
             owned_by_target: None,
         }
     }
@@ -306,11 +319,22 @@ impl TargetSpec {
     /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
     #[must_use]
     pub const fn for_each_opponent(self) -> TargetSpec {
+        self.for_each(PerPlayer::Opponent)
+    }
+
+    /// The same spec for "for each player, ... up to one target ... that player controls",
+    /// as Demonic Junker's: one target at most for each player, the chooser among them.
+    #[must_use]
+    pub const fn for_each_player(self) -> TargetSpec {
+        self.for_each(PerPlayer::All)
+    }
+
+    const fn for_each(self, per: PerPlayer) -> TargetSpec {
         TargetSpec {
             count: u8::MAX,
             optional: true,
             minimum: 0,
-            per_opponent: true,
+            per,
             ..self
         }
     }

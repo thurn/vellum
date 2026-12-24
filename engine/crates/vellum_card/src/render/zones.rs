@@ -208,20 +208,25 @@ impl Ctx {
 
     /// "Target player reveals cards from the top of their library until they reveal a land
     /// card". What it revealed is "those cards" next.
-    pub(super) fn reveal_until(&mut self, player: Players, filter: Filter) -> String {
+    pub(super) fn reveal_until(&mut self, player: Players, filter: Filter, matches: u8) -> String {
         self.discarded = None;
         self.those_named = None;
         let clause = self.clause(player, ("reveal", "reveals"), |c| {
             let library = c.possessive(player);
             let kind = Kind::Card(None);
-            let matched = with_article(&c.noun(filter, kind).singular(kind));
+            let noun = c.noun(filter, kind);
+            let until = if matches > 1 {
+                format!("{} {}", number(matches), noun.plural(kind))
+            } else {
+                with_article(&noun.singular(kind))
+            };
             // "Until you reveal", "until they reveal": the pronoun takes the plain verb.
             let who = if player == Players::You {
                 "you"
             } else {
                 "they"
             };
-            format!("cards from the top of {library} library until {who} reveal {matched}")
+            format!("cards from the top of {library} library until {who} reveal {until}")
         });
         self.plural = true;
         clause
@@ -261,7 +266,7 @@ impl Ctx {
         else {
             return None;
         };
-        let reveal = self.reveal_until(player, filter);
+        let reveal = self.reveal_until(player, filter, 1);
         self.continued = true;
         let put = self.clause(player, ("put", "puts"), |c| {
             format!("those cards into {} graveyard", c.possessive(player))
@@ -316,7 +321,7 @@ impl Ctx {
                 " from your graveyard on top of your library",
             )];
         }
-        let plural = self.is_plural(objects);
+        let plural = self.per_lead(objects).is_empty() && self.is_plural(objects);
         // "Put target instant or sorcery card from your graveyard on top of your library": a
         // card in a graveyard is in its owner's (CR 404.1), so its owner is "you".
         // "For each of those cards [in your hand], ... put the card on top of your library."
@@ -448,6 +453,9 @@ impl Ctx {
             let noun = match u8::try_from(prompt.most) {
                 Ok(most) if several => {
                     format!("up to {} {}", number(most), noun.plural(Kind::Card(None)))
+                }
+                _ if prompt.most == u16::MAX => {
+                    format!("any number of {}", noun.plural(Kind::Card(None)))
                 }
                 _ => noun.indefinite(Kind::Card(None)),
             };

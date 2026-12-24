@@ -35,6 +35,28 @@ impl Ctx {
             format!("{who} didn't control {what}")
         }
     }
+
+    /// "A creature you controlled was destroyed this way", of what a destruction of targets
+    /// before it destroyed, or "you controlled any of them" of anything else.
+    pub(super) fn any_was_controlled(
+        &mut self,
+        objects: Objects,
+        players: &crate::Players,
+        did: bool,
+    ) -> String {
+        let who = self.player(*players);
+        let text = match (&self.destroyed_target, objects) {
+            (Some(noun), Objects::Those) => {
+                format!("{noun} {who} controlled was destroyed this way")
+            }
+            _ => format!("{who} controlled any of {}", self.objects(objects)),
+        };
+        if did {
+            text
+        } else {
+            format!("it's not true that {text}")
+        }
+    }
 }
 
 /// "You're the monarch", "you aren't the monarch", "an opponent has the initiative": `who`

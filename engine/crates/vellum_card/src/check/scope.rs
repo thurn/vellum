@@ -536,7 +536,9 @@ impl Scope<'_> {
             }
             Condition::PutCounterThisTurn(who, what, kind) => self.put_counter(who, what, *kind),
             // A moved object is read where it went (CR 701.17c) or as it last was (CR 608.2h).
-            Condition::HasChosenName(o) | Condition::WasControlledBy(o, _) => self.objects(o),
+            Condition::HasChosenName(o)
+            | Condition::WasControlledBy(o, _)
+            | Condition::AnyWasControlledBy(o, _) => self.objects(o),
             Condition::MeldPair(partner) => self.filter(partner),
             Condition::Not(condition) => self.condition(condition),
             Condition::All(conditions) | Condition::Any(conditions) => self.conditions(conditions),

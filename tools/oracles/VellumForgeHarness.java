@@ -2192,6 +2192,11 @@ public final class VellumForgeHarness {
                     candidates.remove(target);
                     part.getTargets().add(target);
                     chosen.add(target);
+                    // "For each player, ... up to one target ... that player controls".
+                    if (part.hasParam("TargetsForEachPlayer") && target instanceof Card taken) {
+                        candidates.removeIf(other -> other instanceof Card card
+                                && card.getController() == taken.getController());
+                    }
                 }
                 if (!shares.isEmpty()) {
                     for (int i = 0; i < chosen.size(); i++) {

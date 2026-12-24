@@ -80,7 +80,7 @@ def test_hermit_druid_puts_the_rest_into_the_graveyard_from_its_text(
     assert draft(phase["hermit_druid"]) == (
         'Ability::activated(Cost::of(mana("{G}"), &[CostPart::TAP]))'
         f".effect(&reveal_until_then(you(), {BASIC_LAND}, &Revealed {{ "
-        "found: PutTo::Hand { reveal: false }, rest: LibraryRest::Graveyard }))"
+        "found: PutTo::Hand { reveal: false }, rest: LibraryRest::Graveyard, matches: 1 }))"
     )
 
 

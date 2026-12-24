@@ -23,11 +23,12 @@ use crate::mana;
 use crate::replacement::event::Sink;
 use crate::state::{CastKind, CastStep, Casting, State, Target};
 use crate::table::GameTable;
+use vellum_card::PerPlayer;
 
-/// Records on `target`, the permanent at `slot`, the opponent it is chosen for, where its
-/// spec is "for each opponent, ... that opponent controls" (see CR 601.2c). With one opponent
+/// Records on `target`, the permanent at `slot`, the player it is chosen for, where its
+/// spec is "for each opponent/player, ... that player controls" (see CR 601.2c). With one opponent
 /// there is nothing to tell apart.
-fn for_each_opponent<L: Layout>(
+fn chosen_for_player<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     c: &Casting<L>,
@@ -35,9 +36,12 @@ fn for_each_opponent<L: Layout>(
     slot: L::Slot,
 ) -> Target<L> {
     let entry = top(s);
-    if s.opponents_of(entry.controller()).count() > 1
-        && target_spec(s, t, entry, c.spec).is_some_and(|spec| spec.per_opponent)
-    {
+    let told_apart = |per| match per {
+        PerPlayer::No => false,
+        PerPlayer::Opponent => s.opponents_of(entry.controller()).count() > 1,
+        PerPlayer::All => true,
+    };
+    if target_spec(s, t, entry, c.spec).is_some_and(|spec| told_apart(spec.per)) {
         target.for_opponent(s.controller(slot))
     } else {
         target
@@ -216,7 +220,7 @@ pub(crate) fn perform<L: Layout>(
                 (Some(Opt::Object(slot)), _) | (_, Some(slot)) => {
                     let slot = crate::zones::tokens::stack::split_one(s, sink, slot)?;
                     let slot = crate::objects::copy::peel_spell_copy(s, t, sink, slot)?;
-                    for_each_opponent(s, t, &c, Target::object(c.spec, s.object_ref(slot)), slot)
+                    chosen_for_player(s, t, &c, Target::object(c.spec, s.object_ref(slot)), slot)
                 }
                 _ => unreachable!("a target"),
             };

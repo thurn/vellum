@@ -1,5 +1,6 @@
 //! Tracks references that an earlier instruction in the resolution could have moved.
 
+use crate::PerPlayer;
 use crate::continuous::Duration;
 use crate::effect::{
     Amount, Choose, Effect, Found, LibraryOrder, LibraryRest, Objects, PutTo, Revealed, Taken,
@@ -415,10 +416,16 @@ pub(super) const fn unsayable_search(effect: &Effect) -> bool {
             found:
                 Found::RevealOneOfEachToHand
                 | Found::OneOfEach(_)
+                | Found::Sorted { .. }
                 | Found::TappedWithCounters { .. }
                 | Found::DifferentNamesOpponentSplit { .. }
                 | Found::DifferentNamesOntoBattlefieldTapped
                 | Found::OntoBattlefieldTappedWithoutShuffle,
+            ..
+        }
+        // A reveal until no card is accepted would reveal the whole library for nothing.
+        | Effect::RevealUntil {
+            then: Some(Revealed { matches: 0, .. }),
             ..
         } => true,
         _ => false,
@@ -431,7 +438,13 @@ pub(super) const fn misplaced_battlefield_or_hand(effect: &Effect) -> bool {
     matches!(
         effect,
         Effect::Search {
-            found: Found::Split {
+            found: Found::Sorted {
+                then: PutTo::BattlefieldOrHand { .. },
+                ..
+            } | Found::Sorted {
+                otherwise: PutTo::BattlefieldOrHand { .. },
+                ..
+            } | Found::Split {
                 first: PutTo::BattlefieldOrHand { .. },
                 ..
             } | Found::Split {
@@ -527,7 +540,7 @@ pub(super) const fn misrestricted(targets: &[TargetSpec], i: usize) -> bool {
         None => i,
     };
     (spec.same_owner && !(cards && spec.required() == 0))
-        || (spec.per_opponent && !matches!(spec.kind, TargetKind::Permanent))
+        || (!matches!(spec.per, PerPlayer::No) && !matches!(spec.kind, TargetKind::Permanent))
         || (spec.owned_by_target.is_some()
             && !(cards
                 && owner < i

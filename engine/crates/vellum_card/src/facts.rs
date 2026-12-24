@@ -12,7 +12,7 @@ use std::cell::Cell;
 
 use crate::continuous::Modification;
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Condition, Effect, Found, Objects, Players, Recipients};
+use crate::effect::{Amount, Condition, Effect, Objects, Players, Recipients};
 use crate::ids::Zone;
 use crate::index::SpecIx;
 use crate::walk::Node;
@@ -502,26 +502,11 @@ impl Effect {
                     | Effect::Keyword(crate::KeywordEffect::Investigate { .. })
                     | Effect::CreateSizedTokens(_)
                     | Effect::Amass { .. }
-                    | Effect::Search {
-                        found: Found::OntoBattlefield
-                            | Found::ThatCardOntoBattlefield
-                            | Found::OntoBattlefieldTapped
-                            | Found::TappedWithCounters { .. }
-                            | Found::OntoBattlefieldTappedWithoutShuffle
-                            | Found::DifferentNamesOpponentSplit { .. }
-                            | Found::DifferentNamesOntoBattlefieldTapped,
-                        ..
-                    }
-                    | Effect::SearchZones {
-                        found: Found::OntoBattlefield
-                            | Found::ThatCardOntoBattlefield
-                            | Found::OntoBattlefieldTapped
-                            | Found::TappedWithCounters { .. }
-                            | Found::OntoBattlefieldTappedWithoutShuffle
-                            | Found::DifferentNamesOpponentSplit { .. }
-                            | Found::DifferentNamesOntoBattlefieldTapped,
-                        ..
-                    }
+            )
+            || matches!(
+                self,
+                Effect::Search { found, .. } | Effect::SearchZones { found, .. }
+                    if found.may_enter_battlefield()
             )
         {
             changed |= Quantities::OWN_PERMANENTS;
