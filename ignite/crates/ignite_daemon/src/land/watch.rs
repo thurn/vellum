@@ -89,7 +89,8 @@ impl Settled {
 /// Runs `gate` while watching `staging` for a tip that holds every change of `head`, the
 /// landing's commit in the repository at `repo`, or that `head` conflicts with; `tip` is the tip
 /// the landing already rebased onto. `frozen` is asked about once a minute whether an emergency
-/// refuses the landing. `Err` when the watcher found such a tip or emergency and ended the gate.
+/// refuses the landing. `Err` when the watcher found such a tip or emergency and ended the gate,
+/// with what the gate returned, which says what it finished before that.
 /// Work that no activity runs, which cannot be stopped, runs `gate` unwatched.
 pub(super) fn unless_settled<T>(
     ctx: &Context,
@@ -98,7 +99,7 @@ pub(super) fn unless_settled<T>(
     tip: &Commit,
     frozen: Frozen<'_>,
     gate: impl FnOnce() -> T,
-) -> Result<T, Settled> {
+) -> Result<T, (Settled, T)> {
     let Some(activity) = steps::current() else {
         return Ok(gate());
     };
@@ -129,7 +130,7 @@ pub(super) fn unless_settled<T>(
         .unwrap_or_else(std::sync::PoisonError::into_inner);
     // Someone else's stop that arrived meanwhile stays, and the landing answers as stopped.
     match found {
-        Some(settled) if activity.withdraw_own_stop() => Err(settled),
+        Some(settled) if activity.withdraw_own_stop() => Err((settled, result)),
         _ => Ok(result),
     }
 }

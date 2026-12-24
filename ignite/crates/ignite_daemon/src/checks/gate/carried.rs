@@ -1,8 +1,13 @@
 //! What an earlier gate of the same landing, which passed, lets a later pass skip.
 
+use std::collections::{BTreeSet, HashSet};
+
+use ignite_core::ids::CheckName;
 use ignite_core::manifest::Family;
+use ignite_core::protocol::Outcome;
 
 use super::super::{Checks, OpenTree};
+use super::Item;
 use crate::server::Context;
 
 /// What an earlier gate of the same landing, which passed, lets a later pass skip.
@@ -76,6 +81,48 @@ impl Carried {
     }
 }
 
+/// Every check a gate planned: those of `families`, and those its pre-pass ran already.
+pub(super) fn planned(
+    families: &[(String, Vec<Item>)],
+    fast_done: &BTreeSet<CheckName>,
+) -> Vec<CheckName> {
+    let items = families.iter().flat_map(|(_, items)| items);
+    items
+        .map(|(keyed, _)| keyed.listed.check.clone())
+        .chain(fast_done.iter().cloned())
+        .collect()
+}
+
+/// The families of `planned` whose every check passed in `outcomes` (see
+/// [`super::GateRun::finished`]). A family that holds a check with no outcome was cut short.
+pub(super) fn finished(
+    planned: &[CheckName],
+    outcomes: &[(CheckName, Outcome)],
+) -> BTreeSet<String> {
+    let passed: HashSet<&CheckName> = outcomes
+        .iter()
+        .filter(|(_, outcome)| matches!(outcome, Outcome::Pass | Outcome::Flaky))
+        .map(|(check, _)| check)
+        .collect();
+    let short: HashSet<&str> = planned
+        .iter()
+        .filter(|check| !passed.contains(check))
+        .map(CheckName::family)
+        .chain(
+            outcomes
+                .iter()
+                .filter(|(check, _)| !passed.contains(check))
+                .map(|(check, _)| check.family()),
+        )
+        .collect();
+    planned
+        .iter()
+        .map(CheckName::family)
+        .filter(|family| !short.contains(family))
+        .map(str::to_owned)
+        .collect()
+}
+
 impl Checks {
     /// Splits the families the change can affect into those to judge again and the names of
     /// those `carried` carries over: a family the earlier gate judged, whose inputs the files
@@ -125,5 +172,26 @@ impl Checks {
             })
             .collect();
         (again, untouched)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn a_family_is_finished_only_when_every_check_planned_for_it_passed() {
+        let check = |name: &str| CheckName::new(name).unwrap();
+        let planned = ["a:1", "a:2", "b:1", "b:2", "c:1", "d:1"].map(check);
+        // `b:2` never ran, because the gate stopped when `c:1` failed.
+        let outcomes = [
+            (check("a:1"), Outcome::Pass),
+            (check("a:2"), Outcome::Flaky),
+            (check("b:1"), Outcome::Pass),
+            (check("c:1"), Outcome::Fail),
+            (check("d:1"), Outcome::Incomplete),
+        ];
+        let finished = finished(&planned, &outcomes);
+        assert_eq!(finished.into_iter().collect::<Vec<_>>(), ["a"]);
     }
 }

@@ -3535,5 +3535,10 @@
     "label": "The cloud worker guide tells a worker to commit every edit and new file before a turn ends. The stop hook of Claude's cloud containers wakes a session that ends its turn with uncommitted or untracked files, and workers end a turn each time they wait for a check. In the week to December 23 it did so 1,117 times in 280 of 476 sessions, and the replies cost about $97 of $1,690, of which about $16 went to replies that only said the worker would not push.",
     "metric": "bead.dollars",
     "expect": "down"
+  },
+  {
+    "label": "A ticket's next landing starts from what its last gate on that machine finished, also when that gate left a check to the replay, failed, or was ended by a conflict. Only a gate that passed whole was kept. On December 23 landings built `engine-bins`, `client-tests` and `client-headless` for 1,469 minutes, 952 of them for a ticket that had already built the same product. `ET3JN.1.34` ran its whole gate twice on one commit, with 12 minutes of builds the second time, because the first gate had left one test to the replay.",
+    "metric": "ignite.gate-seconds",
+    "expect": "down"
   }
 ]

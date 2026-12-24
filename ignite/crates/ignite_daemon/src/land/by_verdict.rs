@@ -271,7 +271,7 @@ impl Landing {
         let mut last_passed: Option<Passed> = None;
         let mut oldest_base = None;
         let mut excused = Excused::new();
-        let mut left_to_replay = Vec::new();
+        let left_to_replay;
         let mut gate_cause = String::new();
         let judged = loop {
             timeline.next_pass(ctx, &gate_cause);
@@ -286,13 +286,10 @@ impl Landing {
             let found = if whole {
                 None
             } else {
-                self.gate
-                    .verdict(ctx, &key)
-                    .filter(|v| crate::verdicts::fresh(ctx, v))
-                    .map(|v| (v, None))
-                    .or_else(|| self.rebased_verdict(ctx, &ticket, &held.path, &at, &changed))
+                self.found_verdict(ctx, &ticket, &held.path, &key, &at, &changed)
             };
-            if let Some((verdict, on)) = found {
+            if let Some(rebased::Found { verdict, on, left }) = found {
+                left_to_replay = left;
                 break Judged::Reused {
                     age_s: ctx.clock.now().seconds_since(verdict.passed_at).max(0.0),
                     on,
@@ -311,13 +308,15 @@ impl Landing {
                 tree: held.tree.clone(),
                 path: held.path.clone(),
             };
-            let reworked = (!whole && last_passed.is_none())
+            // A pass that ended with a rebase left a note too, so it is found here.
+            let reworked = (!whole)
                 .then(|| self.reworked(ctx, &ticket, &held.path, &at, &changed))
                 .flatten();
             oldest_base = reworked.as_ref().map(|r| r.since.clone()).or(oldest_base);
-            let carried = match (&last_passed, &reworked) {
-                (Some(earlier), _) => earlier.carried(ctx, &at.head, &changed, None).map_err(io)?,
-                (None, reworked) => reworked.as_ref().map(|r| r.carried.clone()),
+            let carried = match (&reworked, &last_passed) {
+                (Some(reworked), _) => Some(reworked.carried.clone()),
+                (None, Some(last)) => last.carried(ctx, &at.head, &changed, None).map_err(io)?,
+                (None, None) => None,
             };
             // Another tree's build may leave less to compile at the rebased commit, or hold a
             // product the gate needs that this tree never built (see `trees/seed_gate.rs`).
@@ -333,13 +332,24 @@ impl Landing {
                 rebased: &at,
                 options: &options,
                 carried: carried.as_ref(),
-                earlier: last_passed
+                earlier: reworked
                     .as_ref()
-                    .or(reworked.as_ref().map(|r| &r.passed)),
+                    .map(|r| &r.passed)
+                    .or(last_passed.as_ref()),
                 onto_tip: at.onto == tip,
                 replays: true,
                 own: off.open(),
                 turns: None,
+            };
+            // What a gate finished before it failed or was ended is kept for the next one.
+            let note = |ended: &Result<GateRun, MovedTip>, excused: &Excused| {
+                let gated = match ended {
+                    Ok(gated) => gated,
+                    Err(moved) => &*moved.partial,
+                };
+                let left = older_base::left_to_replay(excused, Some(&ticket), off.open());
+                let since = oldest_base.clone();
+                self.note_unstored(ctx, &ticket, &key, &at.head, (gated, false), left, since);
             };
             // Another landing may put a copy of the change, or a change it conflicts with, on
             // staging while the gate runs: the gate then ends early, as the push loop would find
@@ -356,8 +366,14 @@ impl Landing {
                     &|| self.frozen_mid_gate(ctx, held, &session, &ticket, &|| false),
                     || self.gate_pass(ctx, &pass, &mut excused),
                 )
-                .map_err(|settled| settled.reply(ctx))?,
+                .map_err(|(settled, ended)| {
+                    note(&ended, &excused);
+                    settled.reply(ctx)
+                })?,
             };
+            if !matches!(&result, Ok(gated) if gated.run.passed()) {
+                note(&result, &excused);
+            }
             built = at.head.clone();
             if steps::stop_requested() {
                 return Err(stopped());
@@ -448,9 +464,13 @@ impl Landing {
                     Err(error) => format!("not stored: {error}"),
                 }
             } else {
-                // A landing that reused this verdict would not know to run them on its replay.
+                // A verdict at the hub could not tell every daemon to run them on its replay.
+                let left = left_to_replay.clone();
+                let ran = (&gated, true);
+                self.note_unstored(ctx, &ticket, &key, &at.head, ran, left, oldest_base);
                 format!(
-                    "not stored: {} of its checks fail at the base too and run on the replay",
+                    "kept for this ticket on this machine: {} of its checks fail at the base too \
+                     and run on the replay",
                     left_to_replay.len()
                 )
             };

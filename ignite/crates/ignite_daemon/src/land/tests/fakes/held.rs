@@ -1,6 +1,6 @@
 //! Targeted held-check verification for [`CacheGate`] in landing tests.
 
-use std::collections::HashSet;
+use std::collections::{BTreeSet, HashSet};
 use std::path::PathBuf;
 
 use ignite_core::ids::CheckName;
@@ -11,6 +11,17 @@ use super::{CacheGate, key};
 use crate::checks::{Carried, CheckRun, RunOptions};
 use crate::land::env::GateTree;
 use crate::server::Context;
+
+/// The families of `judged` that listed and whose every check passed, as the real gate names
+/// them in `GateRun::finished`.
+pub(super) fn finished(judged: &[String], run: &CheckRun) -> BTreeSet<String> {
+    let short = |family: &str| {
+        run.incomplete_families.iter().any(|(f, _)| f == family)
+            || (run.outcomes.iter())
+                .any(|(check, outcome)| check.family() == family && *outcome != Outcome::Pass)
+    };
+    judged.iter().filter(|f| !short(f)).cloned().collect()
+}
 
 impl CacheGate {
     /// Records incomplete family listings and authoritative listings for `judged` in `run`.

@@ -455,7 +455,7 @@ impl Landing {
                         },
                         || self.gate_pass(ctx, &pass, &mut excused),
                     )
-                    .map_err(|settled| settled.reply(ctx))?;
+                    .map_err(|(settled, _)| settled.reply(ctx))?;
                     if steps::stop_requested() {
                         return Err(stopped());
                     }

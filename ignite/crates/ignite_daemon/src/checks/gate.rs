@@ -68,6 +68,9 @@ pub struct GateRun {
     /// landed since touch none of the inputs of, so they were not judged again (see
     /// [`Carried`]).
     pub carried: Vec<String>,
+    /// The families the gate judged to the end: every check it planned for them passed. A gate
+    /// that failed or was cut short names here what a later gate need not judge again.
+    pub finished: BTreeSet<String>,
     /// Checks the gate left out because they already fail at the tip, each with its regression
     /// ticket: those the hub has an open regression ticket for, and those the landing found
     /// failing at the tip it was rebased onto (see [`Excused`]).
@@ -348,6 +351,7 @@ impl Checks {
         let mut gate_plan = self.remember_choice(ctx, changes.paths, view.plan(&ctx.config.gate));
         gate_plan.known_failing.extend(fails_at_base);
         let families = Self::order_planned(prepared, hits, &view, &gate_plan, &fast_done);
+        let planned = carried::planned(&families, &fast_done);
         run.stage(ctx, "planning", planning);
         let running = Stopwatch::start(ctx);
         if let Some(prices) = &priced {
@@ -373,12 +377,12 @@ impl Checks {
         economic_shadow::log(ctx, &run, &view, &gate_plan);
         self.remember_rate(ctx, &gate_plan, &run, pre_running_s + running.seconds(ctx));
         GateRun {
+            finished: carried::finished(&planned, &run.outcomes),
             run,
             displaced_catches: gate_plan
                 .pricing
                 .as_ref()
-                .map(|p| p.displaced_catches.clone())
-                .unwrap_or_default(),
+                .map_or_else(Vec::new, |p| p.displaced_catches.clone()),
             deferred_builds: priced
                 .iter()
                 .flat_map(|p| p.optional_builds.iter().cloned())

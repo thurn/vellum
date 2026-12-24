@@ -1,7 +1,9 @@
 //! A verdict reused after `ignite sync` rebased the branch without changing the change: the
 //! gate does not run again, and the replay past the verdict's own base runs the build families.
 
+use std::path::PathBuf;
 use std::sync::atomic::Ordering;
+use std::time::Duration;
 
 use ignite_core::ids::TreeId;
 use ignite_core::protocol::client::{Exit, Reply};
@@ -9,7 +11,9 @@ use ignite_core::traits::Clock;
 
 use super::{World, base_of, in_verdict_mode, world, world_with_checks};
 use crate::land::SyncVerb;
+use crate::land::tests::watch::in_activity;
 use crate::server::Verb;
+use crate::steps;
 
 /// A ticket that changed `a.txt`, with the build family `unit` and `recheck_builds` on, whose
 /// first landing ran the gate, stored its verdict and was then refused at the push.
@@ -126,7 +130,7 @@ fn resolved_after_a_gate(landed: &[(&str, &str)], resolved: &[(&str, &str)]) -> 
 }
 
 /// The families each gate judged, in order.
-fn judged(world: &World) -> Vec<Vec<String>> {
+pub(super) fn judged(world: &World) -> Vec<Vec<String>> {
     let judged = world.gate.judged.lock().unwrap();
     judged
         .iter()
@@ -205,4 +209,88 @@ fn a_family_is_not_carried_past_the_age_limit_of_the_base_it_was_judged_on() {
 
     assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
     assert_eq!(judged(&world).last().unwrap(), &["unit", "engine", "docs"]);
+}
+
+/// The gate of a change to `a.txt` and `notes.md` finds `docs` broken, as `mine` breaks it, and
+/// `unit` and `engine` pass. Then `landed` lands and the worker leaves the change as `fixed`.
+fn fixed_after_a_refused_gate(landed: &[(&str, &str)], fixed: &[(&str, &str)]) -> World {
+    let mut world = in_verdict_mode(world_with_checks(vec![
+        ("unit:a", vec!["a.txt"]),
+        ("engine:both", vec!["a.txt", "b.txt"]),
+        ("docs:notes", vec!["notes.md"]),
+    ]));
+    world.ctx.config.land.recheck_builds = true;
+    world.gate.builds.lock().unwrap().push("unit");
+    let broken = ("docs:notes", "notes.md", "mine");
+    world.gate.broken_by.lock().unwrap().push(broken);
+    let mine = [("a.txt", "mine"), ("notes.md", "mine")];
+    world.hold("tree-01", "t.1", "local_a", &mine);
+    let refused = world.land_as("tree-01", "local_a");
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    world.git.land_other(landed);
+    world.hold("tree-01", "t.1", "local_a", fixed);
+    world
+}
+
+#[test]
+fn families_that_passed_in_a_refused_gate_are_not_judged_again_after_a_rebase() {
+    let world = fixed_after_a_refused_gate(
+        &[("b.txt", "theirs")],
+        &[("a.txt", "mine"), ("notes.md", "fixed")],
+    );
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert_eq!(judged(&world).last().unwrap(), &["docs"], "{}", reply.text);
+}
+
+/// The refused gate vouches for no family that reads what the worker changed since, and never
+/// for the one that failed, even when its files are as they were.
+#[test]
+fn a_refused_gate_carries_neither_its_failure_nor_a_family_the_fix_touches() {
+    let world = fixed_after_a_refused_gate(
+        &[("b.txt", "theirs")],
+        &[("a.txt", "fixed"), ("notes.md", "mine")],
+    );
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    let gates = judged(&world);
+    let whole = gates.iter().filter(|gate| gate.len() == 3).count();
+    assert_eq!(whole, 2, "{gates:?}");
+}
+
+/// A second landing meets a conflict while its gate runs and ends early. What its gate had is
+/// kept, so the third judges only the family that reads the file whose conflict was resolved.
+#[test]
+fn a_gate_that_a_conflict_ends_keeps_the_families_it_had() {
+    let world = fixed_after_a_refused_gate(
+        &[("b.txt", "theirs")],
+        &[("a.txt", "mine"), ("notes.md", "fixed")],
+    );
+    let git = world.git.clone();
+    world.queue_hook(move || {
+        git.land_other(&[("notes.md", "theirs")]);
+        let conflict = (
+            PathBuf::from("/ignite-test-trees/tree-01"),
+            vec!["notes.md".to_owned()],
+        );
+        git.repo.lock().unwrap().conflicts.extend([conflict]);
+        let activity = steps::current().expect("the landing's activity");
+        // Only a hang ends this wait without a stop.
+        activity.wait_stop_requested(Duration::from_secs(120));
+    });
+    let (_, ended) = in_activity(|| world.land_as("tree-01", "local_a"));
+    assert_eq!(ended.exit, Exit::Conflict, "{}", ended.text);
+    world.git.repo.lock().unwrap().conflicts.clear();
+    let resolved = [("a.txt", "mine"), ("notes.md", "resolved")];
+    world.hold("tree-01", "t.1", "local_a", &resolved);
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    let gates = judged(&world);
+    assert_eq!(gates[gates.len() - 2..], [["docs"], ["docs"]], "{gates:?}");
 }

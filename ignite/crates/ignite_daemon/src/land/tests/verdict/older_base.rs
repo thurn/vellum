@@ -4,8 +4,9 @@
 use ignite_core::protocol::client::Exit;
 
 use super::super::world_with_checks;
+use super::rebased::judged;
 use super::recheck::{free_landing_tree, landing_tree_busy_for};
-use super::{base_of, broken_b, in_verdict_mode};
+use super::{World, base_of, broken_b, in_verdict_mode};
 use crate::land::env::LandTrees as _;
 
 /// The check is fixed at the tip, so it passes on the replay. Nothing is filed against the old
@@ -31,9 +32,9 @@ fn a_check_fixed_since_the_base_runs_on_the_replay_and_the_gate_is_kept() {
     );
     assert!(world.hub.hub.regressions().is_empty());
     assert_eq!(world.git.pushes().len(), 1);
-    // A later landing that reused the verdict would not know to run the check on its replay.
+    // The hub gets no verdict: a daemon that reused it might not run the check on its replay.
     assert!(
-        reply.text.contains("not stored: 1 of its checks"),
+        reply.text.contains("this machine: 1 of its checks"),
         "{}",
         reply.text
     );
@@ -176,11 +177,45 @@ fn a_check_left_to_a_replay_that_never_runs_is_judged_by_the_gate_on_the_tip() {
     assert_eq!(regressions[0].check.as_str(), "unit:both");
 }
 
-/// A gate that left a check to the replay stores no verdict, because a landing that reused it
-/// would not know to run that check. When the replay then finds no landing tree, the next
-/// landing still runs none of the checks that passed: each keeps its own result.
+/// A gate left a check to the replay, which then found no landing tree. The next landing of the
+/// same change runs no gate, so it lists and builds nothing for the families that passed, and
+/// runs only that check, on its replay.
 #[test]
-fn a_gate_that_left_a_check_to_the_replay_keeps_its_results_when_no_landing_tree_is_free() {
+fn a_gate_that_left_a_check_to_the_replay_is_not_run_again_for_the_same_change() {
+    let (world, gates) = left_a_check_and_found_no_tree();
+
+    let retried = world.land_as("tree-01", "local_a");
+
+    assert_eq!(retried.exit, Exit::Success, "{}", retried.text);
+    assert_eq!(judged(&world), gates, "{}", retried.text);
+    let runs = world.gate.checks_runs.lock().unwrap();
+    assert_eq!(runs.last().unwrap().1, ["unit:both"], "{runs:?}");
+}
+
+/// The next landing still judges the check that the first gate left: when the replay shows that
+/// the change breaks it, nothing is pushed.
+#[test]
+fn a_reused_gate_does_not_hide_the_check_it_left_to_the_replay() {
+    let (world, gates) = left_a_check_and_found_no_tree();
+    let broken = ("unit:both", "a.txt", "mine");
+    world.gate.broken_by.lock().unwrap().push(broken);
+
+    let retried = world.land_as("tree-01", "local_a");
+
+    assert_eq!(retried.exit, Exit::CheckFailed, "{}", retried.text);
+    assert!(
+        retried.text.contains("unit:both: passes on staging"),
+        "{}",
+        retried.text
+    );
+    assert_eq!(judged(&world), gates);
+    assert!(world.git.pushes().is_empty());
+}
+
+/// A landing whose gate left `unit:both` to the replay and passed the rest, and whose replay
+/// was then refused because no landing tree was free. One is free again when this returns, with
+/// the families each gate judged.
+fn left_a_check_and_found_no_tree() -> (World, Vec<Vec<String>>) {
     let mut world = in_verdict_mode(world_with_checks(vec![
         ("unit:both", vec!["a.txt", "b.txt"]),
         ("other:ok", vec!["a.txt"]),
@@ -210,14 +245,7 @@ fn a_gate_that_left_a_check_to_the_replay_keeps_its_results_when_no_landing_tree
         "{}",
         refused.text
     );
-    let gates = world.gate.passes.lock().unwrap().len();
     free_landing_tree(&world);
-    let retried = world.land_as("tree-01", "local_a");
-
-    assert_eq!(retried.exit, Exit::Success, "{}", retried.text);
-    let passes = world.gate.passes.lock().unwrap()[gates..].to_vec();
-    assert!(
-        !passes.concat().contains(&"other:ok".to_owned()),
-        "{passes:?}"
-    );
+    let gates = judged(&world);
+    (world, gates)
 }

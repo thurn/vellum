@@ -500,6 +500,35 @@ fn a_confirmed_failure_stops_the_retries_of_an_unreported_check() {
     assert!(!gated.run.passed());
 }
 
+/// A refused landing keeps the families its gate finished. `unit` fails with `unit:b` never
+/// answered, and `other` passes, so only `other` counts, whether or not the gate streams.
+#[test]
+fn a_failed_gate_names_only_the_families_it_judged_to_the_end() {
+    let manifest = [
+        DEPS.to_owned(),
+        family("other", ""),
+        family("unit", "\"deps\""),
+    ]
+    .join("\n");
+    for stream in [false, true] {
+        let mut world = world(&manifest, &["src/a.py"], FakeHistory::default());
+        world.ctx.config.gate.stream_fail_fast = stream;
+        *world.launcher.listing.lock().unwrap() =
+            "{\"check\": \"other:a\"}\n{\"check\": \"unit:a\"}\n{\"check\": \"unit:b\"}\n"
+                .to_owned();
+        world
+            .launcher
+            .script("unit:a", &[Some("fail"), Some("fail")]);
+        world.launcher.script("unit:b", &[None, None, None]);
+
+        let gated = world.checks.gate(&world.ctx, &tree(), &landing());
+
+        assert!(!gated.run.passed());
+        let finished: Vec<_> = gated.finished.iter().map(String::as_str).collect();
+        assert_eq!(finished, ["other"], "stream {stream}: {gated:?}");
+    }
+}
+
 /// `ignite test` is not the gate: it gives every check it was asked for a verdict.
 #[test]
 fn outside_the_gate_an_unreported_check_is_still_tried_three_times() {

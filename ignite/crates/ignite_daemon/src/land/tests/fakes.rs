@@ -355,8 +355,7 @@ pub struct CacheGate {
     pub judged: Mutex<Vec<(PathBuf, Vec<String>)>>,
     /// Checks the gate leaves to tip verification instead of running them.
     pub left: Vec<&'static str>,
-    /// Families the gate does not list, as if listing them needed a product the tree has
-    /// never built.
+    /// Families the gate does not list, as if that needed a product the tree never built.
     pub cold: Vec<&'static str>,
     /// The families every pass reports the tree's manifests declare; empty for none read.
     pub declared: Mutex<Vec<&'static str>>,
@@ -456,6 +455,7 @@ impl LandGate for CacheGate {
                     ..CheckRun::default()
                 },
                 scoped,
+                carried,
                 ..GateRun::default()
             };
         }
@@ -507,6 +507,7 @@ impl LandGate for CacheGate {
         }
         self.passes.lock().unwrap().push(ran);
         let mut gated = GateRun {
+            finished: super::fakes::held::finished(&judged, &run),
             run,
             scoped,
             carried,
