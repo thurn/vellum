@@ -1,11 +1,11 @@
 //! The limits on tickets Ignite files on its own (`batch::automatic`): at most three tickets
-//! holding open regressions, and at most twenty other automatic root tickets an hour.
+//! holding open regressions and one more for the failures that fit none of them, and at most twenty other automatic root tickets an hour.
 
 use rusqlite::{Connection, params};
 
 use ignite_core::protocol::tickets::{BatchRequest, Operation, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
-use ignite_store::hub::batch::automatic::{OPEN_REGRESSION_TICKETS, ROOTS_PER_HOUR};
+use ignite_store::hub::batch::automatic::{OPEN_REGRESSION_TICKETS, OVERFLOW_KEY, ROOTS_PER_HOUR};
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::{StoreError, hub};
 
@@ -70,6 +70,36 @@ fn a_step_that_skips_the_regression_filer_gets_three_tickets_not_one_per_check()
         }
     }
     assert_eq!(filed.len(), OPEN_REGRESSION_TICKETS);
+}
+
+/// One ticket marked as the one beyond the limit may be filed, whoever asks, and no second.
+#[test]
+fn one_marked_regression_ticket_may_exceed_the_limit() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let mut filed = 0;
+    for n in 0..20 {
+        for marked in [false, true] {
+            let mut request = request(&format!("Regression {n}"), &["regression"]);
+            if let Operation::Create { fields, .. } = &mut request.ops[0] {
+                fields.metadata = marked.then(|| [(OVERFLOW_KEY.to_owned(), true.into())].into());
+            }
+            let reply = batch::apply_automatic(&mut conn, &request, "ignite-upkeep", "", now());
+            match applied(reply) {
+                Ok(ticket) => {
+                    conn.execute(
+                        "INSERT INTO regressions (check_name, ticket, first_bad, last_good, state,
+                           platform) VALUES (?1, ?1, 'aaaa', 'aaaa', 'open', '')",
+                        [ticket],
+                    )
+                    .unwrap();
+                    filed += 1;
+                }
+                Err(StoreError::Rejected(why)) => assert!(why.contains("limit"), "{why}"),
+                Err(error) => panic!("{error}"),
+            }
+        }
+    }
+    assert_eq!(filed, OPEN_REGRESSION_TICKETS + 1);
 }
 
 #[test]

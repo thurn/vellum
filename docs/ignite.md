@@ -5141,33 +5141,48 @@ output (last 40 lines; whole output on jarvis at ...)
   one-time code. On the culprit's machine and provider, the daemon tries to
   resume the original transcript under a new Ignite session. A worker that takes
   over elsewhere starts a new transcript.
-- Failing checks share as few tickets as they can. One bad landing often fails
-  several checks, and when each check had a ticket and a worker of its own, most
-  of those workers closed their ticket as fixed by another. A check is added to
-  an open regression ticket, as a comment with its output, when that ticket
-  holds a check with the same first bad commit. A check from another landing
-  gets a ticket of its own, whether or not a worker holds the open ones, so that
-  each landing's fix lands on its own. At most three are open (`OPEN_TICKETS` in
-  the hub's `upkeep::regressions`); past that, it joins the open ticket for the
-  same operating system, else the one with the fewest checks. On 2026-12-08 a
-  ticket that nobody held for seven hours took 51 more checks from seven
-  landings, because a ticket with no worker then took every new failure, and its
-  worker's fix for the first check could not land until the others passed.
-- The store enforces the limit of three for every automatic create, not only for
-  the regression filer (`batch::automatic` in `ignite_store`). A create labeled
-  `regression` is refused while three tickets hold open regressions. On
-  2026-12-02 an upkeep step that built its own creates filed 811 regression
-  tickets in one pass, one per switched-off check.
+- Failing checks are grouped on few tickets (`upkeep::regressions::grouping` in
+  the hub). One bad landing often fails several checks, and when each check had a
+  ticket and a worker of its own, most of those workers closed their ticket as
+  fixed by another. A check that fails goes to the first of these, and an open
+  ticket gets it as a comment with its output:
+  1. An open ticket that holds a check from the same landing, which means the
+     same first bad commit or the same culprit ticket.
+  2. A ticket of its own, while fewer than three are open (`OPEN_TICKETS`), so
+     that each landing's fix lands on its own.
+  3. An open ticket with a failing check of the same family.
+  4. An open ticket that no worker holds.
+  5. One ticket beyond the limit of three. The first check that fits nowhere else
+     files it, and all the later ones join it, even once a worker holds it.
+- So a ticket that a worker holds gets a new check only when the two plausibly
+  share a cause, or when it is the ticket beyond the limit. A first bad commit
+  that no culprit search found is no evidence for this, because it is only the
+  tip at which the check was found failing, and every other failure at that tip
+  names it too. On 2026-12-23 a ticket for Python checks that a worker had held
+  for seven hours was given 45 failures of five other families in 20 seconds,
+  and could not land until all of them passed.
+- A ticket whose `ignite land` is running takes no new check, from the hub or
+  from `ignite ticket regression move`. The hub knows of the landing from the
+  verbs in the machine's heartbeat, or from a cloud session's progress reports.
+  If the ticket beyond the limit is landing, the next check that fits nowhere
+  else files another one in its place.
+- The store enforces the limit for every automatic create, not only for the
+  regression filer (`batch::automatic` in `ignite_store`). A create labeled
+  `regression` is refused while three tickets hold open regressions, unless its
+  metadata marks it as the one beyond the limit (`ignite_regression_overflow`)
+  and no other such ticket can take the check. On 2026-12-02 an upkeep step that
+  built its own creates filed 811 regression tickets in one pass, one per
+  switched-off check.
 - Ignite files at most 20 other root tickets on its own in a rolling hour (IDs
   starting with `A`). Past that, the store refuses the create and the hub log
   names the step. Incident and justiciar tickets are exempt, and so are
-  regression tickets, which the limit of three already bounds. While the limit
+  regression tickets, which have the limit above. While the limit
   is reached, upkeep files one P0 ticket labeled `incident` and `needs:person`
   that counts the hour's tickets by who filed them (`upkeep::filing_limit`).
 - A worker who finds that a grouped check belongs to another ticket moves it
   with `ignite ticket regression move <check> <ticket>`
-  (`POST /regressions/move`). The target must be open and must not be an epic or
-  milestone, which no worker can claim while it has open children; the hub never
+  (`POST /regressions/move`). The target must be open, must not be landing, and must
+  not be an epic or milestone, which no worker can claim while it has open children; the hub never
   groups a new failure onto one either. It gets the `regression` and
   `check:<family>` labels and counts as given another check, and both tickets
   get a comment. From then on the check's failures reopen the target, the
@@ -6340,7 +6355,9 @@ owner, whoever switched it off.
   or a release train joins on upkeep's next pass, whether or not the landings
   freeze is in force. A switch-off by hand joins at once.
 - A ticket holds at most 100 checks, counting the weekly deletion batch's
-  candidates, and a second one opens for the rest. An open ticket filed by hand
+  candidates, and a second one opens for the rest. One also opens while the
+  ticket's `ignite land` is running, because a landing takes no new check. An
+  open ticket filed by hand
   whose title starts with "Triage switched-off " and that has the family's
   `check:` label is adopted instead of filing another.
 - `ignite flaky off <check> --ticket <id>` names the owner instead, such as the

@@ -234,6 +234,33 @@ fn a_hand_filed_triage_ticket_is_adopted_and_a_full_one_opens_another() {
     );
 }
 
+/// A triage ticket whose worker is landing it could not close if it were given another check.
+#[test]
+fn a_triage_ticket_that_is_landing_takes_no_check() {
+    let mut conn = hub::open_in_memory().unwrap();
+    let clock = start();
+    verified(&conn, "aaaa", &clock);
+    off(&mut conn, "pkg:one", "ignite-upkeep", &clock);
+    restore(&mut conn, clock.now()).unwrap();
+    let first = holder(&conn, "pkg:one").unwrap();
+    conn.execute(
+        "UPDATE tickets SET status = 'in_progress', assignee = 's-1', session = 's-1',
+            machine = 'm-1' WHERE id = ?1",
+        [&first],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO ticket_operations (machine, ticket, verb, started)
+         VALUES ('m-1', ?1, 'land', ?2)",
+        params![first, clock.now().to_string()],
+    )
+    .unwrap();
+    off(&mut conn, "pkg:two", "ignite-upkeep", &clock);
+    restore(&mut conn, clock.now()).unwrap();
+    assert_ne!(holder(&conn, "pkg:two").unwrap(), first);
+    assert_eq!(holder(&conn, "pkg:one").unwrap(), first);
+}
+
 /// A check left without an owner for an hour files an alert, which names it.
 #[test]
 fn a_check_unowned_for_an_hour_files_an_alert() {

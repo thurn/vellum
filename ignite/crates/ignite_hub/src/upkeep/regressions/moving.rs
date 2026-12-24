@@ -28,10 +28,12 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::json;
 
 use ignite_core::ids::{CheckName, TicketId};
-use ignite_core::protocol::tickets::{BatchRequest, Operation, Status, TicketFields, TicketType};
+use ignite_core::protocol::tickets::{
+    BatchRequest, Operation, Status, Ticket, TicketFields, TicketType,
+};
 use ignite_core::time::Timestamp;
 use ignite_store::hub::batch::{self, BatchOutcome};
-use ignite_store::hub::{cycles, tickets, tips};
+use ignite_store::hub::{cycles, ticket_operations, tickets, tips};
 use ignite_store::{Result, StoreError};
 
 use super::{ADDED_KEY, routing};
@@ -47,8 +49,8 @@ pub struct Moved {
 }
 
 /// Moves `check`'s regression onto the ticket `target` names (an ID or an alias). Refused when
-/// the check has no regression, the target does not exist, is closed or is an epic or
-/// milestone, or the target depends on the source closing first.
+/// the check has no regression, the target does not exist, is closed, is landing or is an epic
+/// or milestone, or the target depends on the source closing first.
 pub fn move_check(
     conn: &mut Connection,
     author: Author,
@@ -75,19 +77,7 @@ pub fn move_check(
     }
     let loaded = tickets::load(&tx, to.as_str())?
         .ok_or_else(|| StoreError::Rejected(format!("no ticket {to}")))?;
-    if loaded.status == Status::Closed {
-        return Err(StoreError::Rejected(format!(
-            "{to} is closed; reopen it before moving {check} onto it"
-        )));
-    }
-    // No worker can claim an epic while it has open children, so a check moved onto one had
-    // nobody to fix it: the epic sat unclaimed and the hub reported its regression as stalled.
-    if matches!(loaded.ticket_type, TicketType::Epic | TicketType::Milestone) {
-        return Err(StoreError::Rejected(format!(
-            "{to} is an epic, which no worker can claim; move {check} onto one of its \
-             children instead"
-        )));
-    }
+    accepts(&tx, &loaded, check, now)?;
     // A newly filed follow-up can inherit an edge to the ticket its filer holds.
     // Moving the check would leave its new owner unable to start the repair.
     if cycles::waits_for(&tx, to.as_str(), from.as_str())? {
@@ -155,6 +145,34 @@ pub fn move_check(
     }
     tx.commit()?;
     Ok(Moved { from, to })
+}
+
+/// Refuses a move onto `target` when nobody could fix `check` there: the ticket is closed, is an
+/// epic or milestone, or is landing.
+fn accepts(conn: &Connection, target: &Ticket, check: &CheckName, now: Timestamp) -> Result<()> {
+    let to = &target.id;
+    if target.status == Status::Closed {
+        return Err(StoreError::Rejected(format!(
+            "{to} is closed; reopen it before moving {check} onto it"
+        )));
+    }
+    // No worker can claim an epic while it has open children, so a check moved onto one had
+    // nobody to fix it: the epic sat unclaimed and the hub reported its regression as stalled.
+    if matches!(target.ticket_type, TicketType::Epic | TicketType::Milestone) {
+        return Err(StoreError::Rejected(format!(
+            "{to} is an epic, which no worker can claim; move {check} onto one of its \
+             children instead"
+        )));
+    }
+    // The landing's gate has already chosen the checks it runs, and the ticket could not close
+    // while the moved check still failed.
+    if ticket_operations::landing(conn, to.as_str(), now)? {
+        return Err(StoreError::Rejected(format!(
+            "{to} is landing and takes no new check; move {check} onto another ticket, or try \
+             again when the landing ends"
+        )));
+    }
+    Ok(())
 }
 
 /// Keep the original ticket's OS as proof for a legacy row. A move to an open

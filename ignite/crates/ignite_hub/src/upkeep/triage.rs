@@ -32,7 +32,7 @@ use ignite_core::protocol::tickets::{
 };
 use ignite_core::time::Timestamp;
 use ignite_store::hub::batch::{self, BatchOutcome};
-use ignite_store::hub::{check_state, tickets, tips};
+use ignite_store::hub::{check_state, ticket_operations, tickets, tips};
 use ignite_store::{Result, StoreError};
 
 use crate::routes::dispatch::{SAVED_BRANCH, family_platforms};
@@ -142,7 +142,8 @@ pub(crate) fn propose_retirements(
 }
 
 /// An open triage ticket of `family` with room for more checks, how much room, and its ID again
-/// when this opened it.
+/// when this opened it. A ticket whose landing is under way takes none: its gate has already
+/// chosen the checks it runs, and the ticket could not close with another one still off.
 fn with_room(
     tx: &mut Transaction<'_>,
     family: &str,
@@ -151,7 +152,7 @@ fn with_room(
 ) -> Result<(String, usize, Option<String>)> {
     for ticket in open_tickets(tx, family)? {
         let held = held(tx, &ticket)?;
-        if held < LIMIT {
+        if held < LIMIT && !ticket_operations::landing(tx, &ticket, now)? {
             return Ok((ticket, LIMIT - held, None));
         }
     }

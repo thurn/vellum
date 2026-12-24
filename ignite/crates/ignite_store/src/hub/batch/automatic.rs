@@ -11,6 +11,9 @@
 //! - A create labeled `regression` is refused while [`OPEN_REGRESSION_TICKETS`] tickets hold an
 //!   open regression. The count is the one the hub's regression filer uses to decide between a
 //!   new ticket and adding the check to an open one, so that filer never reaches this refusal.
+//!   One more ticket, marked with [`OVERFLOW_KEY`], may be open beyond the limit. It takes the
+//!   failures that share no cause with a ticket a worker already holds. A second is refused
+//!   until the first is closed or its landing is under way, since a landing takes no new check.
 //! - Any other new root ticket (ID letter `A`) is refused once [`ROOTS_PER_HOUR`] were created in
 //!   the past hour. Incident and justiciar tickets have letters of their own and are exempt, so
 //!   upkeep can still file the incident that reports the limit. Regression tickets are exempt
@@ -20,15 +23,21 @@
 //! next one, and its filing-limit step reports a reached limit as an incident.
 
 use rusqlite::{Connection, params};
+use serde_json::Value;
 
 use ignite_core::protocol::tickets::TicketFields;
 use ignite_core::time::Timestamp;
 
 use crate::Result;
+use crate::hub::ticket_operations;
 
 /// How many tickets may hold an open regression at once. Further failing checks are added to
 /// those tickets.
 pub const OPEN_REGRESSION_TICKETS: usize = 3;
+
+/// The metadata key, set to `true`, of the one regression ticket that may be open beyond
+/// [`OPEN_REGRESSION_TICKETS`].
+pub const OVERFLOW_KEY: &str = "ignite_regression_overflow";
 
 /// How many root tickets with the letter `A` Ignite may create in one rolling hour. The busiest
 /// hour from 2026-11-17 to 2026-12-01 had 23, in a burst of related tickets. Most busy hours had
@@ -52,6 +61,18 @@ pub(super) fn refusal(
         .labels
         .as_ref()
         .is_some_and(|labels| labels.iter().any(|label| label == REGRESSION_LABEL));
+    let overflow = fields
+        .metadata
+        .as_ref()
+        .is_some_and(|metadata| metadata.get(OVERFLOW_KEY) == Some(&Value::Bool(true)));
+    if regression && overflow {
+        return Ok(overflow_ticket(conn, now)?.map(|ticket| {
+            format!(
+                "Ignite may not file another regression ticket beyond the limit of \
+                 {OPEN_REGRESSION_TICKETS}: {ticket} is already open. Add the check to it."
+            )
+        }));
+    }
     if regression {
         let open = open_regression_tickets(conn)?;
         return Ok((open >= OPEN_REGRESSION_TICKETS).then(|| {
@@ -74,15 +95,39 @@ pub(super) fn refusal(
     }))
 }
 
-/// How many tickets that are not closed hold a regression row.
+/// How many tickets that are not closed hold a regression row, without the one marked with
+/// [`OVERFLOW_KEY`].
 pub fn open_regression_tickets(conn: &Connection) -> Result<usize> {
     let count: i64 = conn.query_row(
         "SELECT COUNT(DISTINCT r.ticket) FROM regressions r JOIN tickets t ON t.id = r.ticket
-         WHERE t.status != 'closed'",
+         WHERE t.status != 'closed'
+           AND json_extract(t.metadata, '$.ignite_regression_overflow') IS NOT 1",
         [],
         |row| row.get(0),
     )?;
     Ok(usize::try_from(count).unwrap_or(usize::MAX))
+}
+
+/// The open regression ticket beyond the limit that can still take a failing check, if there is
+/// one. A ticket whose landing is under way takes none, and neither does an epic, which no
+/// worker can claim.
+pub fn overflow_ticket(conn: &Connection, now: Timestamp) -> Result<Option<String>> {
+    let mut select = conn.prepare_cached(
+        "SELECT t.id FROM tickets t
+         WHERE t.status != 'closed' AND t.type NOT IN ('epic', 'milestone')
+           AND json_extract(t.metadata, '$.ignite_regression_overflow') = 1
+           AND EXISTS (SELECT 1 FROM regressions WHERE ticket = t.id)
+         ORDER BY t.id",
+    )?;
+    let ids = select
+        .query_map([], |row| row.get(0))?
+        .collect::<rusqlite::Result<Vec<String>>>()?;
+    for id in ids {
+        if !ticket_operations::landing(conn, &id, now)? {
+            return Ok(Some(id));
+        }
+    }
+    Ok(None)
 }
 
 /// A root ticket Ignite filed on its own in the past [`WINDOW_SECONDS`].

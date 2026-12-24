@@ -3,16 +3,8 @@
 //! - A check with no regression gets a new ticket, linked to the culprit's ticket or, when the
 //!   culprit search ended with a range, to every ticket in the range. Dispatch prefers the
 //!   culprit's machine when it meets the current checks' requirements (see [`routing`]).
-//! - Failures are grouped: a newly failing check is added to an open regression ticket
-//!   ([`Outcome::Added`]) when one holds a check with the same first bad commit. One bad landing
-//!   often fails several checks, and when each had a ticket and a worker of its own, most of
-//!   those workers closed theirs as fixed by another.
-//! - A check from another landing gets a ticket of its own, even while an open ticket has no
-//!   worker yet, so that each landing's fix lands on its own. Once a ticket held 52 checks from
-//!   eight landings because nobody had taken it, and its worker's fix for the first could not
-//!   land until every other check on it passed too. Only when [`OPEN_TICKETS`] are open is it
-//!   added to the open ticket that needs the same operating system, else the one with the
-//!   fewest checks.
+//! - Failures are grouped on few tickets: a newly failing check gets a ticket of its own or is
+//!   added to an open one ([`Outcome::Added`]). See [`grouping`] for the choice.
 //! - A worker can move one grouped check onto another ticket with
 //!   `ignite ticket regression move` ([`moving`]), so that its later failures reopen that
 //!   ticket and not this one.
@@ -42,10 +34,12 @@ use ignite_core::protocol::tickets::{
     Operation, Status, Ticket, TicketFields, TicketType, regression_culprit,
 };
 use ignite_core::time::Timestamp;
+use ignite_store::hub::batch::automatic::OVERFLOW_KEY;
 use ignite_store::hub::batch::{self, BatchOutcome};
-use ignite_store::hub::{edges, fleet, tickets, tips};
+use ignite_store::hub::{edges, fleet, ticket_operations, tickets, tips};
 use ignite_store::{Result, StoreError};
 
+use self::grouping::Choice;
 use super::culprit_affinity;
 use super::filing::{self, Author};
 use crate::routes::dispatch::set_columns;
@@ -55,6 +49,9 @@ mod failure_location;
 mod fixed;
 #[cfg(test)]
 mod fixed_tests;
+mod grouping;
+#[cfg(test)]
+mod grouping_tests;
 pub(crate) mod landing;
 mod moving;
 pub(crate) mod native;
@@ -88,8 +85,9 @@ pub(crate) fn settle_after_change(conn: &mut Connection, now: Timestamp) {
 /// The lines of a regression's output kept in its ticket.
 pub const OUTPUT_LINES: usize = 40;
 
-/// How many regression tickets may be open at once; further failing checks are added to them.
-/// The store refuses an automatic regression create past this limit, whoever asks for it.
+/// How many regression tickets may be open at once, besides the one for failures that fit none
+/// of them (see [`grouping`]). The store refuses an automatic regression create past this
+/// limit, whoever asks for it.
 pub const OPEN_TICKETS: usize = ignite_store::hub::batch::automatic::OPEN_REGRESSION_TICKETS;
 
 /// The ticket metadata key that holds when a check was last added to an open regression
@@ -155,8 +153,16 @@ fn file_report(
             let Some(loaded) = tickets::load(&tx, ticket)? else {
                 return Ok((ticket.clone(), Outcome::Unchanged));
             };
-            if loaded.status != Status::Closed {
-                if state == tips::RETIRED || state == tips::FIXED {
+            let settled = state == tips::RETIRED || state == tips::FIXED;
+            if loaded.status != Status::Closed
+                && settled
+                && ticket_operations::landing(&tx, ticket, now)?
+            {
+                // The check stopped being part of the work that is landing, so its new failure
+                // goes to another ticket.
+                None
+            } else if loaded.status != Status::Closed {
+                if settled {
                     tips::regression(&tx, report, ticket)?;
                     let ops = added(&tx, &loaded, author, report, now)?;
                     let write_at = loaded.claimed_at.map_or(now, |claimed| now.max(claimed));
@@ -170,17 +176,20 @@ fn file_report(
                 let outcome = update_open(&mut tx, &loaded, author, report, now)?;
                 tx.commit()?;
                 return Ok((ticket.clone(), outcome));
+            } else {
+                let tip = report.detected_at.as_ref().unwrap_or(&report.first_bad);
+                if tip_predates_fix(&loaded, tip, streaks::tip_seen(&tx, tip)?) {
+                    return Ok((ticket.clone(), Outcome::Unchanged));
+                }
+                Some(loaded)
             }
-            let tip = report.detected_at.as_ref().unwrap_or(&report.first_bad);
-            if tip_predates_fix(&loaded, tip, streaks::tip_seen(&tx, tip)?) {
-                return Ok((ticket.clone(), Outcome::Unchanged));
-            }
-            Some(loaded)
         }
     };
-    let open = open_tickets(&tx)?;
     let repair_os = routing::repair_os(&tx, report)?;
-    let target = pick(&tx, &open, report, repair_os)?;
+    let (target, overflow) = match grouping::choose(&tx, report, repair_os, now)? {
+        Choice::Join(ticket) => (Some(*ticket), false),
+        Choice::Own { overflow } => (None, overflow),
+    };
     let mut write_at = now;
     let (ops, outcome) = match (&target, closed) {
         (Some(target), _) => {
@@ -189,9 +198,14 @@ fn file_report(
         }
         (None, None) => {
             let pin = affinity(&tx, report, None, repair_os)?;
-            (vec![create(report, pin, repair_os)], Outcome::Created)
+            let left = existing.as_ref().map(|(ticket, _)| ticket.as_str());
+            let op = create(report, pin, repair_os, overflow, left);
+            (vec![op], Outcome::Created)
         }
-        (None, Some(ticket)) => (reopen(&tx, &ticket, author, report)?, Outcome::Reopened),
+        (None, Some(ticket)) => (
+            reopen(&tx, &ticket, author, report, overflow)?,
+            Outcome::Reopened,
+        ),
     };
     let created = apply(&mut tx, author, check, ops, write_at)?;
     let ticket = target
@@ -203,7 +217,7 @@ fn file_report(
             ["session", "tree", "machine", "claimed_at"].map(|column| (column, Value::Null));
         set_columns(&tx, &ticket, author.actor, &cleared, now)?;
     }
-    if outcome == Outcome::Added && existing.is_some() {
+    if outcome != Outcome::Reopened && existing.is_some() {
         tx.execute(
             "UPDATE regressions SET ticket = ?2 WHERE check_name = ?1",
             params![check, ticket],
@@ -295,6 +309,7 @@ fn reopen(
     ticket_data: &Ticket,
     author: Author,
     report: &RegressionReport,
+    overflow: bool,
 ) -> Result<Vec<Operation>> {
     let ticket = ticket_data.id.to_string();
     // Upkeep closes a regression whose check passed on a later tip (`clearing`); the
@@ -332,7 +347,7 @@ fn reopen(
     }
     let reset = cleared || routing::stale_culprit(conn, ticket_data, report)?;
     let attr_ops = attribution(conn, ticket_data, author, report, needed_os, reset)?;
-    let (add_labels, remove_labels, unset_meta) = if attr_ops.is_empty()
+    let (add_labels, remove_labels, mut unset_meta) = if attr_ops.is_empty()
         && let Some(pin) = culprit_affinity::affinity(ticket_data)
         && !culprit_affinity::fits_os(conn, &pin, needed_os)?
     {
@@ -340,6 +355,11 @@ fn reopen(
     } else {
         (Vec::new(), Vec::new(), Vec::new())
     };
+    if overflow {
+        set_meta.insert(OVERFLOW_KEY.to_owned(), json!(true));
+    } else if ticket_data.metadata.contains_key(OVERFLOW_KEY) {
+        unset_meta.push(OVERFLOW_KEY.to_owned());
+    }
     let details = details(report);
     let title = ticket_data
         .title
@@ -528,58 +548,6 @@ pub(crate) fn repaired_after(
     Ok((super::parse_time(&landed_at)? > failed_seen).then_some(ticket))
 }
 
-/// Each open regression ticket, with the first bad commits of its checks.
-fn open_tickets(conn: &Connection) -> Result<BTreeMap<String, Vec<String>>> {
-    let mut select = conn.prepare(
-        "SELECT r.ticket, r.first_bad FROM regressions r JOIN tickets t ON t.id = r.ticket
-         WHERE t.status != 'closed'",
-    )?;
-    let mut open: BTreeMap<String, Vec<String>> = BTreeMap::new();
-    for row in select.query_map([], |row| Ok((row.get(0)?, row.get(1)?)))? {
-        let (ticket, first_bad): (String, String) = row?;
-        open.entry(ticket).or_default().push(first_bad);
-    }
-    Ok(open)
-}
-
-/// The open ticket a newly failing check is added to, or `None` for a ticket of its own. In
-/// order: one whose checks share its first bad commit, then, when [`OPEN_TICKETS`] are open, one
-/// that needs the same operating system, else the one with the fewest checks. Whether a worker
-/// holds a ticket does not matter: a ticket that nobody held used to take every new failure, and
-/// its fix then waited on unrelated checks.
-fn pick(
-    conn: &Connection,
-    open: &BTreeMap<String, Vec<String>>,
-    report: &RegressionReport,
-    repair_os: Option<Os>,
-) -> Result<Option<Ticket>> {
-    // Shares the first bad commit, same system, fewest checks; the first ticket wins a tie.
-    type Rank = (bool, bool, std::cmp::Reverse<usize>);
-    let mut best: Option<(Rank, Ticket)> = None;
-    for (ticket, commits) in open {
-        let Some(loaded) = tickets::load(conn, ticket)? else {
-            continue;
-        };
-        // An epic can hold a check that was moved onto it before moves refused epics. No
-        // worker can claim it, so a check added to it would wait with nobody to fix it.
-        if matches!(loaded.ticket_type, TicketType::Epic | TicketType::Milestone) {
-            continue;
-        }
-        let rank = (
-            commits.iter().any(|c| c == report.first_bad.as_str()),
-            loaded.needs_os == repair_os,
-            std::cmp::Reverse(commits.len()),
-        );
-        if best.as_ref().is_none_or(|(top, _)| rank > *top) {
-            best = Some((rank, loaded));
-        }
-    }
-    let full = open.len() >= OPEN_TICKETS;
-    Ok(best
-        .filter(|((shared, _, _), _)| *shared || full)
-        .map(|(_, ticket)| ticket))
-}
-
 /// The writes that add a check to the open regression ticket `ticket`. Whoever reports it is
 /// recorded among the ticket's filers, so that `super::clearing` does not read the comment as a
 /// person's and stop closing the ticket.
@@ -620,9 +588,9 @@ fn added(
         fleet::release_reservation(conn, target)?;
     }
     let text = format!(
-        "Another check fails: {check}. Failing checks are grouped on as few regression tickets \
-         as can be (at most {OPEN_TICKETS}), so it is added to this one. This ticket is done \
-         when every check on it passes.\n\n{details}",
+        "Another check fails: {check}. Ignite groups failing checks on few regression tickets, \
+         so it is added to this one. This ticket is done when every check on it passes.\n\n\
+         {details}",
         check = report.check,
         details = details(report),
     );
@@ -660,10 +628,16 @@ fn filers(ticket: &Ticket, author: Author) -> Vec<String> {
 /// The new regression ticket. It has no `machine:` label, neither for the machine that
 /// reported it nor for the culprit's: it holds `master` back, so dispatch sends it to the
 /// fastest machine that can take it, preferring the culprit's when nearly as fast.
+///
+/// `overflow` marks the one ticket beyond the limit. `left` is the ticket the check was on
+/// before, when that ticket is landing. It is part of the request key, because the key of the
+/// check and commit alone could return that same ticket.
 fn create(
     report: &RegressionReport,
     pin: Option<CulpritAffinity>,
     repair_os: Option<Os>,
+    overflow: bool,
+    left: Option<&str>,
 ) -> Operation {
     let mut linked: Vec<String> = report.caused_by.iter().map(ToString::to_string).collect();
     for suspect in &report.suspects {
@@ -690,6 +664,13 @@ fn create(
     if report.caused_by.is_some() {
         metadata.insert(CULPRIT_CHECK_KEY.to_owned(), json!(report.check));
     }
+    if overflow {
+        metadata.insert(OVERFLOW_KEY.to_owned(), json!(true));
+    }
+    let mut request_key = format!("regression:{}:{}", report.check, report.first_bad);
+    if let Some(left) = left {
+        let _ = write!(request_key, ":after:{left}");
+    }
     if let Some(pin) = pin {
         metadata.insert(CULPRIT_AFFINITY_KEY.to_owned(), json!(pin));
     }
@@ -710,7 +691,7 @@ fn create(
         },
         parent: None,
         deps,
-        request_key: Some(format!("regression:{}:{}", report.check, report.first_bad)),
+        request_key: Some(request_key),
     }
 }
 

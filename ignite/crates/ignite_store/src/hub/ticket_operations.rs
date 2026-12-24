@@ -4,10 +4,15 @@
 
 use rusqlite::{Connection, OptionalExtension, params};
 
+use ignite_core::protocol::cloud::PROGRESS_INTERVAL_S;
 use ignite_core::protocol::machine_state::TicketOperation;
 use ignite_core::time::Timestamp;
 
 use crate::Result;
+
+/// How long after its last progress report a cloud session's `land` still counts as running.
+/// The session reports every [`PROGRESS_INTERVAL_S`], so this allows for two lost reports.
+const CLOUD_LANDING_S: f64 = 3.0 * PROGRESS_INTERVAL_S;
 
 /// Replaces the operations recorded for `machine` with the ones its heartbeat reports.
 pub fn replace(conn: &Connection, machine: &str, operations: &[TicketOperation]) -> Result<()> {
@@ -48,4 +53,23 @@ pub fn running(
             |row| row.get(0),
         )
         .optional()?)
+}
+
+/// Whether the worker holding `ticket` has an `ignite land` running for it: its machine's last
+/// heartbeat listed one, or its cloud session reported one within [`CLOUD_LANDING_S`]. A
+/// machine that has stopped sending heartbeats is taken at its word here, because the landing
+/// can still be running. Upkeep releases the claim if the machine stays silent, and a ticket
+/// that nobody holds has no landing.
+pub fn landing(conn: &Connection, ticket: &str, now: Timestamp) -> Result<bool> {
+    Ok(conn.query_row(
+        "SELECT EXISTS (
+             SELECT 1 FROM tickets t WHERE t.id = ?1 AND t.status = 'in_progress' AND (
+                 EXISTS (SELECT 1 FROM ticket_operations o
+                         WHERE o.ticket = t.id AND o.machine = t.machine AND o.verb = 'land')
+                 OR EXISTS (SELECT 1 FROM cloud_tokens c
+                            WHERE c.ticket = t.id AND c.scope = 'work' AND c.revoked_at IS NULL
+                              AND c.progress_verb = 'land' AND c.progress_at > ?2)))",
+        params![ticket, now.plus_seconds(-CLOUD_LANDING_S).to_string()],
+        |row| row.get(0),
+    )?)
 }

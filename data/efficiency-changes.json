@@ -3630,5 +3630,10 @@
     "label": "The `set-epic` skill has a UI sweep search the open tickets of every epic before it files a fault, and file it with `--independent`. In Avatar: The Last Airbender, four of the 16 faults that sweeps filed already had an open ticket, three of them in another epic or sweep that fixed it first: 7 agent hours and 94 CPU minutes landed nothing. Six of the 23 faults that Avatar's and Edge of Eternities' sweeps filed waited for the sweep to land, 6 hours in all.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "Ignite adds a failing check to a regression ticket that a worker holds only when it shares the ticket's check family or suspected commit, and never while the ticket is landing. Other failures share one ticket beyond the limit of three. On 2026-12-23 tip verification gave TST9V, held for 7 hours, 45 more failing checks of five unrelated families, and its worker still held it 9.4 hours after the claim.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
