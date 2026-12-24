@@ -48,7 +48,7 @@ const SECTION_ICONS: [(&str, IconId); 6] = [
     ("Keyboard", icons::KEYBOARD),
 ];
 
-const MARK_ICONS: [(&str, IconId); 15] = [
+const MARK_ICONS: [(&str, IconId); 19] = [
     ("Lock", icons::LOCK),
     ("Book", icons::BOOK),
     ("Airbend", icons::AIRBEND),
@@ -64,6 +64,10 @@ const MARK_ICONS: [(&str, IconId); 15] = [
     ("Omen", icons::OMEN),
     ("Exhaust", icons::EXHAUST),
     ("D20", icons::D20),
+    ("Speed", icons::SPEED_UP),
+    ("Speed dn.", icons::SPEED_DOWN),
+    ("No speed", icons::SPEED_UP_OUTLINED),
+    ("No sp. dn.", icons::SPEED_DOWN_OUTLINED),
 ];
 
 /// The names of the ability tiles' icons, in the order of `AbilityIcon::ALL`.

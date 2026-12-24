@@ -152,6 +152,7 @@ fn a_token_a_planeswalker_and_an_ability_plate_draw() {
         rules_size: 74,
         rules: "+1: Draw a card.".to_owned(),
         title: None,
+        numeral: None,
     });
     for size in SIZES {
         let (width, height) = dimensions(size);
@@ -183,6 +184,7 @@ fn a_scanned_ability_choice_preserves_the_art_and_covers_the_printed_text() {
         rules_size: 74,
         rules: "{T}: Draw a card.".to_owned(),
         title: None,
+        numeral: None,
     };
     let mut face = made_up(
         "Seer",
@@ -241,6 +243,7 @@ fn a_sagas_scroll_holds_the_art_of_its_scan() {
                 rules_size: 74,
                 rules: String::new(),
                 title: None,
+                numeral: None,
             });
             let pixels = plate_over(scan, &face, size);
             let pixel = |x: f32, y: f32| {
@@ -319,6 +322,7 @@ fn each_frame_family_has_its_own_legible_plate() {
             rules_size: 74,
             rules: rules.lines().last().unwrap_or_default().to_owned(),
             title: None,
+            numeral: None,
         });
         face
     };
@@ -892,6 +896,7 @@ fn an_ability_s_own_title_is_printed_over_the_scan_s_name() {
         rules_size: 74,
         rules: "When this dies or is exiled, return it.".to_owned(),
         title: None,
+        numeral: None,
     };
     for size in SIZES {
         let (width, height) = dimensions(size);

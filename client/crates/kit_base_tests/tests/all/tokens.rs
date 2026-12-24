@@ -135,6 +135,10 @@ fn colourblind_palette_swaps_only_the_target_colours() {
 const WARM_MARKS: &[(&str, &str)] = &[
     ("gold", "the outline of a picked card, as Arena draws it"),
     ("THINKING", "the thinking indicator's spinner"),
+    (
+        "SPEED_3",
+        "the third chevron of a player's speed, yellow as in Arena",
+    ),
 ];
 
 /// Every colour written in `text`: a `#` hex colour or an `rgb()` or `rgba()` call, as

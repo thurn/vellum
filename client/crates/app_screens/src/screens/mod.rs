@@ -81,6 +81,8 @@ pub struct ScreenIn<'a> {
     /// The badged designations each player holds as the table shows them now
     /// (`game_hud::hud::badges::held`).
     pub badges: game_table::table::PerSide<u8>,
+    /// Each player's speed as the table shows it (`game_hud::hud::badges::speeds`).
+    pub speeds: game_table::table::PerSide<u8>,
     /// The phone pager of a game of more than two players, if the table shows one.
     pub pager: Option<&'a game_table::table::Pager>,
     /// The open prompt, if any.
@@ -145,6 +147,7 @@ impl<'a> ScreenIn<'a> {
             played: self.played,
             turn: self.turn,
             badges: self.badges,
+            speeds: self.speeds,
             pager: self.pager,
             prompt: self.prompt,
             proposing: self.proposing,

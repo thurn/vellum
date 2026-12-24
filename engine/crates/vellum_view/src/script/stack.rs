@@ -129,10 +129,34 @@ impl Builder<'_> {
         announced.or(shown).cloned().unwrap_or(item)
     }
 
+    /// Has the ability `id`, `item`, say the speed it raises its controller's to in this script,
+    /// if it resolves in it. The item is read from the state the view shows, in which the speed
+    /// has risen already, so it would say the speed after that one.
+    fn raised_to(&self, id: u32, item: &mut StackItem) {
+        let StackItem::Ability {
+            speed: Some(raised),
+            ..
+        } = item
+        else {
+            return;
+        };
+        let changed =
+            (self.events.iter().zip(&self.causes)).find_map(|(event, cause)| match event {
+                GameEvent::SpeedChanged { speed, .. }
+                    if cause.entry() == Some(Subject::Ability { id }) =>
+                {
+                    Some(*speed)
+                }
+                _ => None,
+            });
+        *raised = changed.unwrap_or(*raised);
+    }
+
     /// Puts the ability `id` on the stack, in a beat of its own.
     pub(super) fn lift(&mut self, id: u32, item: StackItem, cause: Option<Subject>) {
         self.held.retain(|held| held.id != id);
-        let item = self.announced(id, item);
+        let mut item = self.announced(id, item);
+        self.raised_to(id, &mut item);
         self.open = false;
         self.emit(Act::Emerge { id, item, at: None }, cause);
         self.open = false;

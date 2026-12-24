@@ -36,4 +36,11 @@ impl Builder<'_> {
             self.emit(Act::Set { fact }, cause);
         }
     }
+
+    /// `player`'s speed becomes `speed`: their number changes as the step begins, while the
+    /// ability that raises it resolves, as Arena changes it (`4KQXE9AfCUs` 24:40.5).
+    pub(super) fn change_speed(&mut self, player: Side, speed: u8, cause: Option<Subject>) {
+        let fact = Fact::Speed { player, speed };
+        self.emit(Act::Set { fact }, cause);
+    }
 }

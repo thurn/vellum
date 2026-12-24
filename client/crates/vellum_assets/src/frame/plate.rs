@@ -65,6 +65,9 @@ pub(super) fn draw_plate(
         width: 0.9 * card.width,
         height: (1.0 - 0.56 - if curved { 0.02 } else { 0.045 }) * card.height,
     };
+    if let Some(numeral) = plate.numeral {
+        draw_numeral(canvas, text, g.art, area.y, numeral);
+    }
     let radius = 0.35 * em;
     let solid = |rgb: Rgb| Shader::SolidColor(color(rgb, 1.0));
     let band = area.inset(0.08 * em, 0.08 * em, 0.08 * em, 0.08 * em);
@@ -131,6 +134,44 @@ pub(super) fn draw_plate(
     let set = text.set_block_to_fit(&plate.rules, style, (room.width, room.height), plate.choice);
     let top = room.y + ((room.height - set.height) / 2.0).max(0.0);
     canvas.text(&set, (room.x, top));
+}
+
+/// `numeral` on a dark disc in the middle of what shows of the picture `art` over the plate, whose
+/// top edge is at `plate`, as Arena draws the new speed on speed's ability (`4KQXE9AfCUs`
+/// 24:38.5).
+fn draw_numeral(canvas: &mut Canvas, text: &mut Typesetter, art: Box2, plate: f32, numeral: u8) {
+    let height = plate.min(art.bottom()) - art.y;
+    let across = 0.82 * height;
+    let disc = Box2 {
+        x: art.x + (art.width - across) / 2.0,
+        y: art.y + (height - across) / 2.0,
+        width: across,
+        height: across,
+    };
+    let rim = 0.05 * across;
+    let solid = |rgb: Rgb| Shader::SolidColor(color(rgb, 1.0));
+    canvas.fill_box(disc, across / 2.0, solid([0xb8, 0x9a, 0x5c]));
+    let face = disc.inset(rim, rim, rim, rim);
+    canvas.fill_box(face, face.width / 2.0, solid([0x0a, 0x09, 0x08]));
+    let set = text.set(
+        &numeral.to_string(),
+        TextStyle {
+            font: Font::CrimsonPro,
+            weight: 700.0,
+            size: 0.8 * across,
+            line_height: 1.0,
+            color: [0xf4, 0xef, 0xe4],
+        },
+        None,
+        false,
+    );
+    canvas.text(
+        &set,
+        (
+            disc.x + (across - set.width) / 2.0,
+            disc.y + (across - set.height) / 2.0,
+        ),
+    );
 }
 
 /// Draws the uppercase label on its gold-edged tab and returns the bottom edge.

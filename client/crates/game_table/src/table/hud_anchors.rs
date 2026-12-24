@@ -14,12 +14,17 @@ const HUD_ANCHOR_IDS: u32 = 1 << 23;
 /// the life orbs' targets and faces take.
 const FURTHER_SIDES: usize = 64;
 
+/// The offset of the first id of the players' speeds, past every other node's.
+const SPEEDS: usize = 128;
+
 /// A table container or layout box with no draw records of its own.
 #[derive(Clone, Copy)]
 pub enum HudAnchor {
     Life(Side),
     Pool(Side),
     BackStrip(Side),
+    /// The tile or badge with a player's speed, which the client registers as a line ends there.
+    Speed(Side),
     Middle,
     CombatBanner,
 }
@@ -39,6 +44,7 @@ impl HudAnchor {
             Self::Life(side) => per_side(0, side),
             Self::Pool(side) => per_side(1, side),
             Self::BackStrip(side) => per_side(2, side),
+            Self::Speed(side) => SPEEDS + side.index(),
             Self::Middle => 6,
             Self::CombatBanner => 7,
         };

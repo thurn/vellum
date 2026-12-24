@@ -27,10 +27,34 @@ pub struct Anchored {
     /// between neighbours, as Arena's table does.
     #[serde(deserialize_with = "positive_fraction")]
     pub least_row_scale: f32,
+    /// Where a player's speed stands at the left edge of their part of the table.
+    pub speed: SpeedTile,
     /// How a table of three to six players divides the table into regions; none for a profile
     /// that seats only two.
     #[serde(default)]
     pub grid: Option<Grid>,
+}
+
+/// Where a player's speed stands: a plate with the number, and its chevrons right of it.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct SpeedTile {
+    /// How far the plate's middle is from the left edge of the player's region, as a fraction of
+    /// the window's width.
+    #[serde(deserialize_with = "positive_fraction")]
+    pub middle: f32,
+    /// How far down the window the plate's bottom edge is, as a fraction of its height, for a
+    /// player in the table's bottom row, as the viewer is. Their lands begin just under it.
+    #[serde(deserialize_with = "positive_fraction")]
+    pub near_foot: f32,
+    /// How far down the window the plate's middle is, as a fraction of its height, for the
+    /// opponent of a game of two, and
+    #[serde(deserialize_with = "positive_fraction")]
+    pub far: f32,
+    /// for a player in the top row of a larger game, whose lands reach from the edge of their
+    /// region to their step stops: it stands beside their creatures instead.
+    #[serde(deserialize_with = "positive_fraction")]
+    pub far_grid: f32,
 }
 
 /// The table of three to six players: each player's region is a rectangle of the camera's

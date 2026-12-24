@@ -177,6 +177,23 @@
       "until": "first priority decision for seat 0"
     },
     {
+      "name": "speed-rising",
+      "board": "speed-rising",
+      "stops": {"fullControl": true},
+      "until": "first priority decision for seat 0",
+      "where": ["1 stack items", "not spell on the stack"]
+    },
+    {
+      "name": "speed-max",
+      "board": "speed-max",
+      "until": "first priority decision for seat 0"
+    },
+    {
+      "name": "speed-three-players",
+      "board": "speed-three-players",
+      "until": "first priority decision for seat 0"
+    },
+    {
       "name": "keep-by-type",
       "board": "keep-by-type",
       "until": "first chooseObject decision for seat 0"

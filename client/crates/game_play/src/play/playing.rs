@@ -147,6 +147,17 @@ impl Playing {
             .map(|change| change.designations.as_slice())
     }
 
+    /// `player`'s speed at `now`, in real time, as the last of this script's `set` steps for it
+    /// that has begun by then says, if one has (`SpeedChange`).
+    fn speed_at(&self, now: u64, player: Side) -> Option<u8> {
+        let now = self.presentation_time(now);
+        (self.compiled.speed_changes.iter())
+            .take_while(|change| self.real(change.at) <= now)
+            .filter(|change| change.player == player)
+            .last()
+            .map(|change| change.speed)
+    }
+
     /// The time on the script's own clock at `now`.
     pub(super) fn clock(&self, now: u64) -> u64 {
         self.presentation_time(now)
@@ -245,6 +256,24 @@ impl Show {
             self.shown()
                 .map(|shown| shown.view.players.at(player).designations.as_slice())
         })
+    }
+
+    /// Takes where the HUD draws each player's speed (`Table::set_speed_spots`).
+    pub fn set_speed_spots(
+        &mut self,
+        spots: game_table::table::PerSide<Option<kit_base::geometry::Rect>>,
+    ) {
+        self.table.set_speed_spots(spots);
+    }
+
+    /// `player`'s speed as the table shows it at `now`, 0 for none, as [`Self::designations_at`]
+    /// gives their designations: it changes as the ability that raises it resolves.
+    #[must_use]
+    pub fn speed_at(&self, now: u64, player: Side) -> u8 {
+        let playing = self.playing.as_ref();
+        (playing.and_then(|playing| playing.speed_at(now, player)))
+            .or_else(|| Some(self.shown()?.view.players.at(player).speed))
+            .unwrap_or(0)
     }
 
     /// Every turn and step the table may show from now on, in order, with repeats: each the

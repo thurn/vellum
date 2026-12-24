@@ -148,6 +148,11 @@ pub enum GameEvent {
         player: Side,
         designation: super::PlayerDesignation,
     },
+    /// The player's speed is now `speed`, from 1 to 4.
+    SpeedChanged {
+        player: Side,
+        speed: u8,
+    },
     /// The new count of this kind of counter on the player.
     PlayerCounters {
         player: Side,

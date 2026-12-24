@@ -245,6 +245,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         || (source, ability_name(t, obs, e), None, text),
         |(land, name, words)| (Some(land), name, Some("Earthbend".to_owned()), Some(words)),
     );
+    let (speed, (title, text)) = speed_plate(t, obs, e, (title, text));
     StackItem::Ability {
         source,
         ability: index,
@@ -264,6 +265,7 @@ pub(super) fn stack_item_cast<L: Layout>(
         cycling: ability.is_cycling(),
         firebending: ability.is_firebending(),
         station: ability.is_station(),
+        speed,
         nth,
         text: replicate.or_else(|| plate_text(t, obs, e, face)).or(text),
         title,
@@ -272,6 +274,28 @@ pub(super) fn stack_item_cast<L: Layout>(
         x: e.x.to_u64(),
         count: e.batch.count(),
     }
+}
+
+/// The title and words of speed's inherent ability on the stack. No card prints it, so they are
+/// those of Arena's card for it (`4KQXE9AfCUs` 24:38.5).
+const SPEED_TITLE: &str = "Start Your Engines!";
+const SPEED_TEXT: &str = "Whenever one or more opponents lose life during your turn, if your speed is less than 4, \
+                          increase your speed by 1. This ability triggers only once each turn.";
+
+/// The speed that `e` raises its controller's to and the title and text of its plate, if it is
+/// speed's inherent ability (`GameTable::speed_card`), and else no speed and `plate`.
+fn speed_plate<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    e: &StackEntry<L>,
+    plate: (Option<String>, Option<String>),
+) -> (Option<u8>, (Option<String>, Option<String>)) {
+    if t.speed_card::<L>() != Some(e.card()) {
+        return (None, plate);
+    }
+    let speed = obs.shown().speed(e.controller()).saturating_add(1).min(4);
+    let said = (Some(SPEED_TITLE.to_owned()), Some(SPEED_TEXT.to_owned()));
+    (Some(speed), said)
 }
 
 /// The number of the chapter that `ability` of `face` triggered for, and the final chapter number

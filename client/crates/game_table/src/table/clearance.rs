@@ -45,7 +45,8 @@ pub fn row_area((layout, camera): (&Layout, &Camera), side: Side, row: RowName) 
         }
     }
     let (area, y) = cleared.expect("the loop runs at least once");
-    (right_of_shared_piles((layout, camera), (area, y)), y)
+    let area = right_of_shared_piles((layout, camera), (area, y));
+    (right_of_speed((layout, camera), side, (area, y)), y)
 }
 
 /// `area`, a row at height `y` on the table, cut to the battlefield the camera was fitted in
@@ -99,7 +100,7 @@ fn inside_battlefield(
 /// column where the row's band of the screen meets the column's. The shared library, graveyard
 /// and exile stand in one column at the table's left edge, so on a shared-deck table the rows
 /// beside it give up that part of the table. A row clear of the column's height, and every row
-/// of a table with per-player piles, keeps its area. The row keeps room for one tapped card.
+/// of a table with per-player piles, keeps its area.
 fn right_of_shared_piles(
     (layout, camera): (&Layout, &Camera),
     (area, y): (RowArea, f32),
@@ -107,8 +108,40 @@ fn right_of_shared_piles(
     if !layout.shape.is_shared() {
         return area;
     }
+    right_of(
+        (layout, camera),
+        (area, y),
+        layout.shared_piles_bounds(camera),
+    )
+}
+
+/// `area`, a row of `side`'s at height `y` on the table, started a `layout.gap` right of the
+/// tile with their speed where the row's band of the screen meets the tile's. Every tile's place
+/// is kept clear once any player has a speed, so that the rows move once in a game, and a game
+/// without speed keeps its rows' areas.
+fn right_of_speed(
+    (layout, camera): (&Layout, &Camera),
+    side: Side,
+    (area, y): (RowArea, f32),
+) -> RowArea {
+    let Some(data) = layout.speed.filter(|_| layout.shows_speed) else {
+        return area;
+    };
+    let region = layout.region(side);
+    let left = (layout.regions.len() > 2).then(|| region.screen_edges(camera).0);
+    let tile = crate::profiles::speed_tile(data, camera.window, region.anchor.life, left);
+    right_of((layout, camera), (area, y), tile)
+}
+
+/// `area`, a row at height `y` on the table, started a `layout.gap` right of `column`, a box of
+/// the screen, where the row's band of the screen meets the box's. The row keeps room for one
+/// tapped card.
+fn right_of(
+    (layout, camera): (&Layout, &Camera),
+    (area, y): (RowArea, f32),
+    column: Rect,
+) -> RowArea {
     let card = camera.data.card;
-    let column = layout.shared_piles_bounds(camera);
     let (right, top, bottom) = (column.right(), column.y, column.bottom());
     // The band a tapped card of the row lies across or an untapped one stands across, the
     // taller of the two.

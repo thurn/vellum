@@ -16,7 +16,7 @@ use vellum_protocol::protocol::{
 };
 use vellum_protocol::script::{Act, Fact};
 
-use super::{ANSWER_RULES_SIZE, FaceList, Faces, ListedFace, Plate, STACK_RULES_SIZE};
+use super::{ANSWER_RULES_SIZE, FaceList, Faces, ListedFace, STACK_RULES_SIZE};
 use crate::words::Words;
 
 /// The announced value of X for the spell in `slot` on `view`'s stack (including a resolving
@@ -103,15 +103,6 @@ pub(super) struct ChangedFace {
     cost: Option<String>,
     mode: Option<ModeDisplay>,
     declared_x: Option<u64>,
-    face: FaceId,
-}
-
-#[derive(Clone, Debug, PartialEq, Eq)]
-pub(super) struct CustomPlate {
-    source: FaceId,
-    triggered: bool,
-    choice: bool,
-    rules: String,
     face: FaceId,
 }
 
@@ -266,7 +257,7 @@ impl FaceList {
                                 false,
                                 true,
                                 rules,
-                                (None, STACK_RULES_SIZE),
+                                (None, STACK_RULES_SIZE, None),
                             );
                         }
                     }
@@ -289,11 +280,15 @@ impl FaceList {
                 triggered,
                 text: Some(rules),
                 title,
+                speed,
                 ..
             } = item
             else {
                 continue;
             };
+            if speed.is_some() {
+                added |= self.add_inherent(name);
+            }
             let Some(source) = self.ability_source(name, view.ability_printing(item)) else {
                 continue;
             };
@@ -302,7 +297,7 @@ impl FaceList {
                 *triggered,
                 false,
                 rules,
-                (title.as_deref(), STACK_RULES_SIZE),
+                (title.as_deref(), STACK_RULES_SIZE, *speed),
             );
         }
         added
@@ -331,7 +326,7 @@ impl FaceList {
                         triggered,
                         false,
                         &rules,
-                        (None, ANSWER_RULES_SIZE),
+                        (None, ANSWER_RULES_SIZE, None),
                     );
                     continue;
                 }
@@ -495,7 +490,7 @@ impl FaceList {
     ) -> Option<FaceId> {
         let base = self.find_printed_object(object)?;
         if let Some((triggered, rules)) = answer_plate(view, prompt, option, words) {
-            return self.custom_plate(base, triggered, false, &rules);
+            return self.custom_plate(base, (triggered, false), &rules, None);
         }
         let rules = option.label.as_literal()?;
         self.text_face(
@@ -557,7 +552,7 @@ impl FaceList {
     #[must_use]
     pub fn activation_choice_face(&self, object: &ObjectView, rules: &str) -> Option<FaceId> {
         let source = self.activation_choice_source(object)?;
-        self.custom_plate(source, false, true, rules)
+        self.custom_plate(source, (false, true), rules, None)
     }
 
     fn activation_choice_source(&self, object: &ObjectView) -> Option<FaceId> {
@@ -645,90 +640,7 @@ impl FaceList {
         true
     }
 
-    /// Zero-allocation lookup of a previously registered custom-text ability plate.
-    pub(super) fn find_custom_plate(
-        &self,
-        source: FaceId,
-        triggered: bool,
-        rules: &str,
-    ) -> Option<FaceId> {
-        self.custom_plate(source, triggered, false, rules)
-    }
-
-    fn custom_plate(
-        &self,
-        source: FaceId,
-        triggered: bool,
-        choice: bool,
-        rules: &str,
-    ) -> Option<FaceId> {
-        self.custom_plates
-            .iter()
-            .find(|entry| {
-                entry.source == source
-                    && entry.triggered == triggered
-                    && entry.choice == choice
-                    && entry.rules == rules
-            })
-            .map(|entry| entry.face)
-    }
-
-    /// Lists a plate that says `rules` over the picture of `source`. An ability's words decide its
-    /// `title`, so the words alone find the plate again.
-    fn add_custom_plate(
-        &mut self,
-        source: FaceId,
-        triggered: bool,
-        choice: bool,
-        rules: &str,
-        (title, rules_size): (Option<&str>, u8),
-    ) -> bool {
-        if self
-            .custom_plate(source, triggered, choice, rules)
-            .is_some()
-        {
-            return false;
-        }
-        let Some(id) = self.next_id() else {
-            return false;
-        };
-        let Some(printed) = self.faces.get(usize::from(source.0)).cloned() else {
-            return false;
-        };
-        self.faces.push(ListedFace {
-            image: printed.image,
-            names: Vec::new(),
-            colors: printed.colors,
-            printed: None,
-            text: printed.text,
-            plate: Some(Plate {
-                source,
-                triggered,
-                choice,
-                scroll: false,
-                rules_size,
-                rules: rules.to_owned(),
-                title: title.map(str::to_owned),
-            }),
-            printed_cost: None,
-            printed_type_line: None,
-            title: None,
-            mode: None,
-            declared_x: None,
-            adventure: None,
-            half: false,
-        });
-        self.custom_plates.push(CustomPlate {
-            source,
-            triggered,
-            choice,
-            rules: rules.to_owned(),
-            face: id,
-        });
-        true
-    }
-
-    fn next_id(&self) -> Option<FaceId> {
+    pub(super) fn next_id(&self) -> Option<FaceId> {
         u16::try_from(self.faces.len()).ok().map(FaceId)
     }
 

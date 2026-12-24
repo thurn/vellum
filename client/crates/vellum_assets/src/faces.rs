@@ -302,6 +302,8 @@ pub struct Plate {
     pub rules: String,
     /// The title drawn over the scan's printed name, where the ability has one of its own.
     pub title: Option<String>,
+    /// The number drawn on a disc over the picture, for an ability that raises one.
+    pub numeral: Option<u8>,
 }
 
 impl Plate {
@@ -370,6 +372,9 @@ fn key_suffix(
         let _ = write!(suffix, "-plate-{kind}{family}-{:08x}", fnv(&plate.rules));
         if let Some(title) = &plate.title {
             let _ = write!(suffix, "-title-{:08x}", fnv(title));
+        }
+        if let Some(numeral) = plate.numeral {
+            let _ = write!(suffix, "-numeral{numeral}");
         }
         if plate.choice {
             suffix.push_str("-choice-cutout");

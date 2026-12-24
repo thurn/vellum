@@ -7301,6 +7301,9 @@ sparring-regimen/the-counter-and-untap-go-to-the-one-target
 sparring-regimen/the-counter-and-untap-go-to-the-one-target-0
 spatial-contortion/gives-3-3-until-end-of-turn
 spatial-contortion/gives-3-3-until-end-of-turn-0
+speed-max
+speed-rising
+speed-three-players
 speedway-fanatic/another-creature-crewing-doesnt-trigger-speedway-fanatic
 speedway-fanatic/crews-smugglers-copter-which-attacks-the-turn-it-entered
 speedway-fanatic/smugglers-copter-gains-haste-after-speedway-fanatic-dies

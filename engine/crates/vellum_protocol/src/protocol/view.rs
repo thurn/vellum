@@ -748,6 +748,12 @@ pub enum StackItem {
         /// [CR 702.184a]: https://yawgatog.com/resources/magic-rules/#R702184a
         #[serde(default, skip_serializing_if = "std::ops::Not::not")]
         station: bool,
+        /// The speed this ability raises its controller's to, where it is the inherent ability
+        /// of a player with speed, which has no source ([CR 702.179d]).
+        ///
+        /// [CR 702.179d]: https://yawgatog.com/resources/magic-rules/#R702179d
+        #[serde(default, skip_serializing_if = "Option::is_none")]
+        speed: Option<u8>,
         /// How many paragraphs of its face's text say abilities of its kind (triggered, or
         /// activated) before the one that says it, so the UI finds its paragraph.
         nth: u8,

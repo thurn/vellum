@@ -337,6 +337,9 @@ pub enum Fact {
         player: Side,
         designations: Vec<PlayerDesignation>,
     },
+    /// `player`'s speed is now `speed`, from 1 to 4, as the ability that changes it resolves or
+    /// as a permanent with start your engines! enters.
+    Speed { player: Side, speed: u8 },
 }
 
 /// A viewer-only browser that holds playback until acknowledged.

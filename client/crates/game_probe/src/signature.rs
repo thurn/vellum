@@ -521,6 +521,8 @@ fn player_shape(player: &PlayerState, damage: Option<i64>, words: &mut Words) ->
         player.emblems.len(),
         player_counter_shape(&player.named_counters),
         player.designations,
+        // The tile at the table's edge, which the rows of cards keep clear of.
+        player.speed,
         player
             .companion
             .as_ref()
@@ -544,6 +546,7 @@ fn stack_item(item: &StackItem) -> Value {
             targets,
             x,
             chapter,
+            speed,
             ..
         } => json!([
             "ability",
@@ -552,7 +555,8 @@ fn stack_item(item: &StackItem) -> Value {
             source.is_some(),
             targets.len(),
             *x > 0,
-            chapter
+            chapter,
+            speed
         ]),
     }
 }

@@ -143,6 +143,7 @@ fn aimed(table: &Table, casting: Option<ObjectId>) -> Vec<Open> {
                 targets,
                 controller,
                 related_object,
+                speed,
                 ..
             } => {
                 // Always shown while the ability is on the stack, thin and faint (UI
@@ -150,6 +151,13 @@ fn aimed(table: &Table, casting: Option<ObjectId>) -> Vec<Open> {
                 // `IEXcjBn3BXk 20:39.3`).
                 if let Some(source) = source.filter(|&slot| permanent(slot).is_some()) {
                     want(Arrow::Source, from, Subject::Object { slot: source });
+                }
+                // The ability that raises a player's speed has no source (CR 702.179d), and
+                // Arena's line from it runs to the player's speed (`4KQXE9AfCUs` 24:38.5). It
+                // is the only line of this kind to a player, so the player names the speed.
+                if speed.is_some() {
+                    let player = *controller;
+                    want(Arrow::Source, from, Subject::Player { player });
                 }
                 if Some(place) == top
                     && let Some(slot) = related_object.filter(|&slot| permanent(slot).is_some())

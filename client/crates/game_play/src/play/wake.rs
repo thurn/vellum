@@ -97,6 +97,7 @@ impl Show {
         }
         let changes = (compiled.turn_changes.iter().map(|change| change.at))
             .chain(compiled.designation_changes.iter().map(|change| change.at))
+            .chain(compiled.speed_changes.iter().map(|change| change.at))
             .chain(compiled.counts.iter().map(|change| change.at))
             .chain(compiled.pile_counts.iter().map(|change| change.at))
             .chain(compiled.zones.iter().map(|change| change.at))

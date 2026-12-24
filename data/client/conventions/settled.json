@@ -775,6 +775,11 @@
       "recording": "siege-chooser",
       "at": "end",
       "shows": "text \"Sultai\""
+    },
+    "Speed": {
+      "recording": "speed-max",
+      "at": "end",
+      "shows": "region \"Your speed\""
     }
   }
 }

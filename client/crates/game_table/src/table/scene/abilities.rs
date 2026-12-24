@@ -238,6 +238,7 @@ impl Table {
             text,
             taps_to_pay,
             title,
+            speed,
             ..
         } = item
         else {
@@ -247,9 +248,10 @@ impl Table {
         // An ability with no source object, such as the monarch's (CR 726.2), is drawn with the
         // card its name names, "The Monarch", as Arena draws it (`gIhJjyoJ0_M` 38:23). One whose
         // name names no face shows the blank layer 0.
-        let shown = faces
-            .list()
-            .ability_face(name, printing, *triggered, *nth, text.as_deref());
+        let shown =
+            faces
+                .list()
+                .ability_face(name, printing, *triggered, *nth, (text.as_deref(), *speed));
         // Until the plate face's board-size layer lands, the source's face stands in.
         let face = shown
             .and_then(|face| faces.board_layer_of(face))

@@ -103,6 +103,7 @@ pub fn match_faces_with_table(list: &FaceList, table: Option<&LanguageTable>) ->
                 rules_size: plate.rules_size,
                 rules: plate.rules.clone(),
                 title: plate.title.clone(),
+                numeral: plate.numeral,
             });
             let name = (plate.as_ref().and_then(|plate| plate.title.clone()))
                 .or_else(|| named.names.first().cloned())

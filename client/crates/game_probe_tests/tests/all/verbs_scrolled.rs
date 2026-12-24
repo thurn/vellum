@@ -83,6 +83,7 @@ fn trigger() -> StackItem {
         chapters: None,
         crew: None,
         station: false,
+        speed: None,
         related_object: None,
         cycling: false,
         firebending: false,

@@ -63,15 +63,15 @@ use game_table::table::PerSide;
 use place::badge_area;
 
 mod place;
+mod speed;
+
+pub use speed::{on_pager, speeds, spots, write_pulse};
 
 /// The designations that have a badge. Protection from everything is drawn on the life orb
 /// instead (`avatar_glow::protection`). The initiative's badge stands where the monarch's does,
 /// after it when one player holds both, and the city's blessing's after those.
 /// The name of the Ring's emblem (CR 701.54a: "The Ring tempts you").
 const RING: &str = "The Ring";
-
-/// The greatest speed (CR 702.178: "Max speed").
-const MAX_SPEED: u8 = 4;
 
 /// The commander damage from which a plate takes the warning tint (CR 903.10a loses the game
 /// at 21).
@@ -128,10 +128,9 @@ pub fn held<'a>(
 pub struct Plates {
     emblems: usize,
     dungeon: Option<(u8, usize)>,
-    /// The Ring's level, the player's speed and whether it is day or night, so that the
-    /// plates are built again when one changes.
+    /// The Ring's level and whether it is day or night, so that the plates are built again when
+    /// one changes.
     ring: u8,
-    speed: u8,
     day_night: Option<DayNight>,
     /// How many commanders have dealt the player damage and the total, so that the plates are
     /// built again when a commander deals more.
@@ -151,7 +150,6 @@ pub fn plates_held(sides: usize, played: Option<&PlayerView>) -> PerSide<Plates>
                 dungeon: (state.dungeon.as_ref())
                     .map(|dungeon| (dungeon.room, dungeon.rooms.len())),
                 ring: state.ring_level,
-                speed: state.speed,
                 day_night: view.day_night,
                 hits: (
                     state.commander_damage.len(),
@@ -265,10 +263,14 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
             badges.extend(badge(input, Shows::Dungeon(dungeon), side, along)?);
             along += 1;
         }
-        let speed = input.played.map_or(0, |view| view.players.at(side).speed);
-        if speed > 0 {
-            badges.extend(badge(input, Shows::Speed(speed), side, along)?);
-            along += if speed >= MAX_SPEED { 2 } else { 1 };
+        if speed::in_row(input, side) {
+            debug_assert_eq!(
+                along,
+                before_speed(input, side),
+                "`speed::spots` finds the plate"
+            );
+            badges.extend(badge(input, Shows::Speed(input.speeds[side]), side, along)?);
+            along += 1;
         }
         // On the phone the opponents' totals are on their pager badges (`counts::players`), and
         // a plate there would sit over the badge of another opponent.
@@ -288,6 +290,7 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
             badges.extend(badge(input, Shows::DayNight(day_night), side, along)?);
         }
     }
+    badges.extend(speed::tiles(input));
     if badges.is_empty() {
         return None;
     }
@@ -302,6 +305,17 @@ pub fn furniture(input: &HudIn<'_>) -> Option<Element> {
         .children(badges);
     stage.anchor = Some(Anchor::Point(Vec2::ZERO, Vec2::ZERO));
     Some(stage)
+}
+
+/// How many badges stand before the plate of `side`'s speed in their row.
+fn before_speed(input: &HudIn<'_>, side: Side) -> usize {
+    let held = SHOWN
+        .into_iter()
+        .filter(|&designation| holds(input.badges, side, designation));
+    let played = input.played.map_or(0, |view| {
+        emblems(view, side).len() + usize::from(view.players.at(side).dungeon.is_some())
+    });
+    held.count() + played
 }
 
 /// What a badge shows: a designation, the emblems of one name and how many there are, or a
@@ -325,7 +339,7 @@ enum Shows<'a> {
 fn with_mark(
     input: &HudIn<'_>,
     mut plate: Element,
-    shows: Shows<'_>,
+    (shows, side): (Shows<'_>, Side),
     face: Option<FaceId>,
     area: Rect,
     mark: f32,
@@ -358,14 +372,7 @@ fn with_mark(
                     })
                     .passes(true),
             ),
-        Shows::Speed(speed) if speed >= MAX_SPEED => {
-            plate.style.width = Some(2.0 * area.width + space::S);
-            plate.child(plaque(
-                &input.words.format(&Msg::hud_badge_max_speed()),
-                mark,
-            ))
-        }
-        Shows::Speed(speed) => plate.child(plaque(&speed.to_string(), mark)),
+        Shows::Speed(speed) => speed::small(input, side, speed, plate),
         Shows::DayNight(day_night) => plate.child(plaque(
             &input.words.format(&match day_night {
                 DayNight::Day => Msg::hud_badge_day(),
@@ -401,10 +408,7 @@ fn commander_name(input: &HudIn<'_>, hit: Hit<'_>, title: &str, side: Side) -> S
 
 /// The badge of what `shows`, which `side` holds, and the tip that shows its card.
 fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Option<[Element; 2]> {
-    let (mut area, snaps) = badge_area(input, side, along)?;
-    if matches!(shows, Shows::Speed(speed) if speed >= MAX_SPEED) {
-        area = place::two_slots(input, area, side, along);
-    }
+    let (area, snaps) = badge_area(input, side, along)?;
     let tuning = input.data.flat.badge;
     let commander = &input.words.format(&Msg::hud_badge_commander());
     let title = match shows {
@@ -423,21 +427,8 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
     let glides = matches!(shows, Shows::Designation(d) if exclusive(d));
     let name = if glides || matches!(shows, Shows::DayNight(_)) {
         title.to_owned()
-    } else if let Shows::Commander(hit) = shows {
-        commander_name(input, hit, title, side)
     } else {
-        // "Your can't gain life": the rule reads as a phrase, so it keeps no capital.
-        let lowered = input.words.lower(title);
-        let owned = if matches!(shows, Shows::Designation(PlayerDesignation::CantGainLife)) {
-            lowered.as_str()
-        } else {
-            title.strip_prefix("The ").unwrap_or(title)
-        };
-        if side == Side::YOU {
-            format!("Your {owned}")
-        } else {
-            format!("Opponent's {owned}")
-        }
+        owned(input, shows, title, side)
     };
     let face = input.faces.and_then(|faces| faces.find(title));
     let plate = Element::new(Role::Region)
@@ -459,7 +450,7 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
         .inset([Some(area.y), None, None, Some(area.x)])
         .passes(false);
     let mark = area.height * tuning.crown;
-    let mut plate = with_mark(input, plate, shows, face, area, mark);
+    let mut plate = with_mark(input, plate, (shows, side), face, area, mark);
     if matches!(shows, Shows::Commander(hit) if hit.amount >= WARN_DAMAGE) {
         plate.style.border = Some((color::STAT_DOWN, size::MENU_BORDER).into());
     }
@@ -473,24 +464,54 @@ fn badge(input: &HudIn<'_>, shows: Shows<'_>, side: Side, along: usize) -> Optio
             Timing::new(tuning.glide_ms, 0.0, Curve::EASE_IN_OUT),
         );
     }
+    let room = match shows {
+        Shows::Dungeon(dungeon) => dungeon.rooms.get(usize::from(dungeon.room)).cloned(),
+        Shows::Commander(..) => Some(input.words.format(&Msg::hud_badge_commander_damage())),
+        _ => None,
+    };
+    let preview = inspection(input, title, room.as_deref(), face);
+    Some([plate, over(input, &name, preview, side)])
+}
+
+/// The name of what `shows`, titled `title`, as `side`'s: "Your speed", "Opponent's speed".
+fn owned(input: &HudIn<'_>, shows: Shows<'_>, title: &str, side: Side) -> String {
+    if let Shows::Commander(hit) = shows {
+        return commander_name(input, hit, title, side);
+    }
+    // "Your can't gain life": the rule reads as a phrase, so it keeps no capital.
+    let lowered = input.words.lower(title);
+    let owned = if matches!(shows, Shows::Designation(PlayerDesignation::CantGainLife)) {
+        lowered.as_str()
+    } else {
+        title.strip_prefix("The ").unwrap_or(title)
+    };
+    match side.index() {
+        0 => format!("Your {owned}"),
+        1 => format!("Opponent's {owned}"),
+        n => format!("Opponent {n}'s {owned}"),
+    }
+}
+
+/// The tip of `side`'s badge named `name`, which says `title`.
+fn tip(input: &HudIn<'_>, name: &str, title: &str, side: Side) -> Element {
+    over(input, name, inspection(input, title, None, None), side)
+}
+
+/// `preview` as the tip of `side`'s badge named `name`.
+fn over(input: &HudIn<'_>, name: &str, preview: Element, side: Side) -> Element {
     let tip = hover_tip(
         String::new(),
-        &name,
+        name,
         input.data.flat.tooltip,
         TipPlacement {
             target: Role::Region,
             side: tip_side(side),
         },
     );
-    let room = match shows {
-        Shows::Dungeon(dungeon) => dungeon.rooms.get(usize::from(dungeon.room)).cloned(),
-        Shows::Commander(..) => Some(input.words.format(&Msg::hud_badge_commander_damage())),
-        _ => None,
-    };
-    let mut preview = inspection(input, title, room.as_deref(), face).passes(true);
+    let mut preview = preview.passes(true);
     preview.name = tip.name;
     preview.anchor = tip.anchor;
-    Some([plate, preview])
+    preview
 }
 
 /// What an emblem's plate holds: the emblem's card, as tall as the plate less its border, or

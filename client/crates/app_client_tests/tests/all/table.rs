@@ -437,14 +437,14 @@ fn abilities_on_the_stack_are_drawn_as_cards_above_the_spell_beneath_them() {
     // A spell and then two abilities, which the reset numbers 3 and 4: a view's stack names
     // no ability, so the numbers come from the script.
     let mut builder = ViewBuilder::new();
-    let angel = builder.card(ZoneName::Battlefield, Side::YOU, "Serra Angel");
-    angel.types = vec![CardType::Creature];
-    let angel = angel.slot;
+    let creature = builder.card(ZoneName::Battlefield, Side::YOU, "Serra Angel");
+    creature.types = vec![CardType::Creature];
+    let source = Some(creature.slot);
     builder.card(ZoneName::Stack, Side::YOU, "Lightning Bolt");
     let mut update = builder.update();
     let ability = |controller| StackItem::Ability {
         door: None,
-        source: Some(angel),
+        source,
         ability: 0,
         granted: false,
         name: "Serra Angel".to_owned(),
@@ -454,6 +454,7 @@ fn abilities_on_the_stack_are_drawn_as_cards_above_the_spell_beneath_them() {
         chapters: None,
         crew: None,
         station: false,
+        speed: None,
         related_object: None,
         cycling: false,
         firebending: false,
@@ -533,10 +534,7 @@ fn abilities_on_the_stack_are_drawn_as_cards_above_the_spell_beneath_them() {
             .profiles
             .for_size_class(crate::REGULAR)
             .checks,
-        size: Size {
-            width: 1440.0,
-            height: 900.0,
-        },
+        size: window(1440.0, 900.0).size,
         safe_area: Insets::default(),
         at: 0,
     };

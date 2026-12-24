@@ -2,7 +2,7 @@
 
 use serde::Deserialize;
 
-use super::tuning::{nonnegative, positive_fraction};
+use super::tuning::{nonnegative, positive, positive_fraction};
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
@@ -17,6 +17,7 @@ pub struct Flat {
     pub menu_edge: f32,
     pub tooltip: Tooltip,
     pub badge: Badge,
+    pub speed: Speed,
 }
 
 /// The badge of a player designation such as the monarch (`game_hud::hud::badges`).
@@ -35,6 +36,29 @@ pub struct Badge {
     /// The height of the crown, as a share of the badge's.
     #[serde(deserialize_with = "positive_fraction")]
     pub crown: f32,
+}
+
+/// The chevrons beside a player's speed.
+#[derive(Clone, Copy, Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Speed {
+    /// How much larger than it rests a chevron that fills arrives.
+    #[serde(deserialize_with = "positive")]
+    pub flash_scale: f32,
+    /// How long the glow behind the filled chevrons takes to run to the tip and start again.
+    #[serde(deserialize_with = "positive")]
+    pub pulse_ms: f32,
+    /// The share of that time one chevron is lit for.
+    #[serde(deserialize_with = "positive_fraction")]
+    pub pulse_lit: f32,
+    /// The glow's opacity at its brightest.
+    #[serde(deserialize_with = "positive_fraction")]
+    pub pulse_opacity: f32,
+    /// The glow's width, as a multiple of the chevrons', and its height, of their step.
+    #[serde(deserialize_with = "positive")]
+    pub pulse_width: f32,
+    #[serde(deserialize_with = "positive")]
+    pub pulse_height: f32,
 }
 
 #[derive(Clone, Copy, Debug, Deserialize, PartialEq)]

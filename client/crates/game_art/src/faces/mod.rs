@@ -6,12 +6,15 @@
 
 mod adventure;
 mod cost;
+mod custom;
 mod dynamic;
 mod faceless;
 mod held;
 mod in_view;
 pub use in_view::in_hand_fan;
 mod plates;
+mod read_whole;
+pub use read_whole::{READ_WHOLE, ReadWhole};
 mod rooms;
 
 use std::collections::BTreeMap;
@@ -19,8 +22,9 @@ use std::collections::BTreeMap;
 use self::adventure::entry_adventure;
 pub use self::adventure::{AdventureBox, AdventureFace};
 use self::cost::cost_value;
+use self::custom::CustomPlate;
+use self::dynamic::ChangedFace;
 pub use self::dynamic::stack_items;
-use self::dynamic::{ChangedFace, CustomPlate};
 pub use self::dynamic::{declared_x, stack_spell_x};
 
 use vellum_protocol::card_records::{CardEntry, CardFace, CardRecords, PrintingIx};
@@ -154,27 +158,9 @@ pub struct Plate {
     pub rules: String,
     /// The ability's own title, drawn in place of the source's name.
     pub title: Option<String>,
-}
-
-/// The most faces the stack and the hands ask for at full size (`FaceList::read_whole`). The
-/// full-size array holds 16 layers, and the rest stay free for the cards being read otherwise:
-/// the card under the pointer, the inspector and a prompt's cards.
-pub const READ_WHOLE: usize = 10;
-
-/// The faces `FaceList::read_whole` lists, in a fixed array so that listing them allocates
-/// nothing.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub struct ReadWhole {
-    faces: [FaceId; READ_WHOLE + 1],
-    len: usize,
-}
-
-impl ReadWhole {
-    /// The faces, the card back first.
-    #[must_use]
-    pub fn faces(&self) -> &[FaceId] {
-        &self.faces[..self.len]
-    }
+    /// The number drawn on a disc over the picture: the speed that speed's ability raises its
+    /// player's to.
+    pub numeral: Option<u8>,
 }
 
 /// Every face of a match, in [`FaceId`] order: the card back, then each card's faces, then
@@ -291,10 +277,12 @@ impl FaceList {
                     nth,
                     text,
                     chapters,
+                    speed,
                     ..
                 } => {
                     let printing = view.ability_printing(item);
-                    add(self.ability_face(name, printing, *triggered, *nth, text.as_deref()));
+                    let said = (text.as_deref(), *speed);
+                    add(self.ability_face(name, printing, *triggered, *nth, said));
                     if chapters.is_some() {
                         add(self.scroll(name, printing));
                     }

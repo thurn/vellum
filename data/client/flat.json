@@ -9,6 +9,14 @@
     "appear_scale": 0.6,
     "crown": 0.55
   },
+  "speed": {
+    "flash_scale": 2.2,
+    "pulse_ms": 2400,
+    "pulse_lit": 0.4,
+    "pulse_opacity": 0.55,
+    "pulse_width": 1.6,
+    "pulse_height": 2.6
+  },
   "tooltip": {
     "delay_ms": 500,
     "fade_ms": 120,

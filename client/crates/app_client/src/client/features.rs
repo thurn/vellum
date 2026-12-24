@@ -199,6 +199,8 @@ pub(super) struct Features {
     /// The badged designations each player held, as the table showed them, when the screen was
     /// last built (`game_hud::hud::badges::held`).
     pub shown_badges: PerSide<u8>,
+    /// Each player's speed, as the table showed it, when the screen was last built.
+    pub shown_speeds: PerSide<u8>,
     /// The opponent the phone pager showed when the screen was last built, so that a new focus
     /// builds it again with that opponent's badge lit.
     pub shown_focus: Option<vellum_protocol::protocol::Side>,
@@ -290,6 +292,7 @@ impl Default for Features {
             // A game starts at a table of two regions where no one holds a badge or a plate,
             // so the first frame of a game finds nothing changed.
             shown_badges: PerSide::filled(2, 0),
+            shown_speeds: PerSide::filled(2, 0),
             shown_focus: None,
             shown_plates: PerSide::filled(2, game_hud::hud::badges::Plates::default()),
             companion_inspected: None,

@@ -105,8 +105,8 @@ pub enum PagerMessage {
 /// Opponent `side`'s badge in the phone pager's strip, in place of their orb: a plate like a
 /// designation's (`hud::badges`), the size of `pager`'s badge, with the opponent's life total
 /// over its middle (the float `floats::LIFE`, anchored to the badge as to an orb), the number of
-/// cards in their hand at its lower left and the commander damage they have dealt the viewer
-/// at its lower right. A gold ring marks the active player, and the opponent whose board the
+/// cards in their hand at its lower left, their speed in the middle while they have one, and the
+/// commander damage they have dealt the viewer at its lower right. A gold ring marks the active player, and the opponent whose board the
 /// table shows has a lighter plate. A press on it shows that opponent's board. MTG Arena has no
 /// game of more than two players, so this is listed under "Not seen in Arena".
 fn badge(
@@ -139,6 +139,10 @@ fn badge(
             color::TEXT_DIM,
             "cards in hand",
         ))
+        .children(
+            crate::hud::badges::on_pager(input, side)
+                .map(|(speed, tint)| small(speed.to_string(), tint, "speed")),
+        )
         .children(
             (damage > 0).then(|| small(damage.to_string(), color::STAT_DOWN, "commander damage")),
         );

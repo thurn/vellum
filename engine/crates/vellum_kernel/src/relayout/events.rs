@@ -415,6 +415,7 @@ impl<L: Layout> Relayout for Event<L> {
                 door,
                 change,
             },
+            &Event::SpeedChanged { player, speed } => Event::SpeedChanged { player, speed },
             &Event::Mutated { object, controller } => Event::Mutated {
                 object: object.relayout(),
                 controller,

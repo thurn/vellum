@@ -256,6 +256,7 @@ mod milestone_three {
             played: None,
             turn: None,
             badges: game_table::table::PerSide::filled(2, 0),
+            speeds: game_table::table::PerSide::filled(2, 0),
             pager: None,
             prompt,
             proposing: None,

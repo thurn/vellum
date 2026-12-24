@@ -4,3 +4,4 @@ pub mod abilities;
 mod corner;
 pub mod icons;
 pub mod pad;
+mod speed;

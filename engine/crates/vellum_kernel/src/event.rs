@@ -507,6 +507,16 @@ pub enum Event<L: Layout = Small> {
         door: Door,
         change: DoorChange,
     },
+    /// `player`'s speed became `speed` (see [CR 702.179b]): "Players do not have speed until a
+    /// rule or effect sets their speed to a specific value." Kept for presentation: no trigger
+    /// reads it. Raised only in a game with `Capability::Speed`. Appended after the others, so
+    /// that adding it renumbered none of them in a hash.
+    ///
+    /// [CR 702.179b]: https://yawgatog.com/resources/magic-rules/#R702179b
+    SpeedChanged {
+        player: Seat,
+        speed: u8,
+    },
 }
 
 impl Copy for Event<Small> {}

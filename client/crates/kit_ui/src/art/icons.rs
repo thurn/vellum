@@ -189,10 +189,11 @@ const fn join<const N: usize>(first: &[Artwork], second: &[Artwork]) -> [Artwork
 }
 
 /// The widgets' own icons, in ID order: the corner badges a spell's costs give it, then the
-/// symbol that stands in a line of text and the exhaust tile's battery come last.
-const OWN: [Artwork; WIDGETS.len() + super::corner::ALL.len() + SYMBOLS.len()] = join(
+/// symbol that stands in a line of text, the exhaust tile's battery and the chevrons of a
+/// player's speed come last.
+const OWN: [Artwork; WIDGETS.len() + super::corner::ALL.len() + LAST.len()] = join(
     &join::<{ WIDGETS.len() + super::corner::ALL.len() }>(&WIDGETS, &super::corner::ALL),
-    &SYMBOLS,
+    &LAST,
 );
 
 const SYMBOLS: [Artwork; 2] = [
@@ -208,6 +209,8 @@ const SYMBOLS: [Artwork; 2] = [
         ],
     ),
 ];
+
+const LAST: [Artwork; SYMBOLS.len() + super::speed::ALL.len()] = join(&SYMBOLS, &super::speed::ALL);
 
 /// The widgets' icons before the corner badges of [`super::corner`], in ID order.
 const WIDGETS: [Artwork; 70] = [

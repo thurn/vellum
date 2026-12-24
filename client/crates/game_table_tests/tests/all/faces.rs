@@ -218,6 +218,7 @@ fn an_ability_wears_the_picture_of_the_printing_its_source_object_shows() {
         chapters: None,
         crew: None,
         station: false,
+        speed: None,
         related_object: None,
         cycling: false,
         firebending: false,

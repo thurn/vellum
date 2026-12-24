@@ -95,9 +95,21 @@ pub const OMEN: IconId = IconId(74);
 pub const PAWPRINT: IconId = IconId(75);
 /// A battery cell, the tile of a permanent's unused exhaust abilities (`table::badges`).
 pub const EXHAUST: IconId = IconId(76);
+/// The chevrons beside a player's speed (`game_hud::hud::badges`): filled, outlined and, for the
+/// phone's row of badges, small.
+pub const SPEED_UP: IconId = IconId(77);
+pub const SPEED_DOWN: IconId = IconId(78);
+pub const SPEED_UP_OUTLINED: IconId = IconId(79);
+pub const SPEED_DOWN_OUTLINED: IconId = IconId(80);
+pub const SPEED_UP_SMALL: IconId = IconId(81);
+pub const SPEED_DOWN_SMALL: IconId = IconId(82);
+/// The atlas size of a chevron, in logical points.
+pub const CHEVRON_SIDE: u16 = 34;
+/// The atlas size of a small chevron, in logical points.
+pub const SMALL_CHEVRON_SIDE: u16 = 16;
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
-const PAD_FIRST: u16 = EXHAUST.0 + 1;
+const PAD_FIRST: u16 = SPEED_DOWN_SMALL.0 + 1;
 /// The atlas size of a controller button's icon, in logical points.
 pub const PAD_SIDE: u16 = 24;
 
@@ -231,6 +243,10 @@ pub const fn atlas_size(icon: IconId) -> u16 {
         D20_SIDE
     } else if icon.0 == CARET_RIGHT.0 {
         CARET_SIDE
+    } else if icon.0 >= SPEED_UP.0 && icon.0 <= SPEED_DOWN_OUTLINED.0 {
+        CHEVRON_SIDE
+    } else if icon.0 == SPEED_UP_SMALL.0 || icon.0 == SPEED_DOWN_SMALL.0 {
+        SMALL_CHEVRON_SIDE
     } else if is_corner_mark(icon) || is_ability(icon) {
         LOCK_SIDE
     } else if icon.0 >= PHASES[0].0 && icon.0 <= PHASES[4].0 {
