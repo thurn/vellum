@@ -1087,6 +1087,30 @@ restore the old behavior.
   Covenant's damage: an arrow from the spell to each target, a count on each
   between an arrow up and an arrow down, Submit and Cancel (3sEoP_s4DQE 28:32.5,
   bJQDi6NIrZA 21:42.5, rjPyWNcNT_Y 17:40.0).
+- **Endure and fabricate.** The controller of the permanent that endures or
+  fabricates chooses in the chooser a modal ability uses. The heading is the
+  keyword with its number, as "Endure 1". Two ability faces stand side by side,
+  both with the art and name of that permanent and an outline: "Put 1 +1/+1
+  counter on Fortress Kin-Guard." at left and "Create a 1/1 white Spirit
+  creature token." at right. Fabricate 2 says "Put 2 +1/+1 counters on Visionary
+  Augmenter." and "Create 2 1/1 colorless Servo artifact creature tokens." One
+  press on a face answers. There is no Cancel, no Done and no face put forward.
+  View Battlefield puts the chooser aside and shows the permanent with the
+  outline of a chosen object. It need not be the source of the ability: with
+  Warden of the Grove another creature endures. The other player sees the
+  ability on the stack and then the counters or the tokens, never the question.
+  Two words differ from Arena's: one counter is singular under Endure, and the
+  name is that of the permanent that endures. The table dims under "Endure 1"
+  and two outlined ability faces with the source's art, "Put 1 +1/+1 counters on
+  Descendant of Storms" and "Create a 1/1 white Spirit creature token". The face
+  under the pointer grows, and one click on it closes the chooser. View
+  Battlefield lights the table again and becomes View Browser. Krumar Initiate
+  shows the same with 4. For Warden of the Grove both faces show the Warden, and
+  the first says "Put 1 +1/+1 counters on {CardName}", with its placeholder
+  unfilled, while an orange outline marks the creature that endures. Fabricate 1
+  says "Put a +1/+1 counter on Marionette Apprentice" and "Create a 1/1
+  colorless Servo artifact creature token" (nvFECVD1Sfg 21:05.5, nvFECVD1Sfg
+  24:24, 4_5h98ZoL50 25:26.5, SsXhLYvN2gk 34:18.5, HZqIS7wFshc 9:03.5).
 - **Equipment.** Equipment rises from its row when it first attaches, slides
   between hosts when it is moved, and settles upright behind the left edge of
   the creature from either seat. When the creature leaves, the Equipment slides
@@ -3128,23 +3152,21 @@ recordings do not show them.
   "Sacrifice a permanent?" Exploit's pick of at most one creature: "Sacrifice a
   creature?", and devour's picks: "Sacrifice any number of creatures",
   "Sacrifice any number of artifacts", "Sacrifice any number of permanents",
-  each ended by Submit 0. Fabricate's answers under Arena's "Fabricate {most}":
-  "+1/+1 Counter" or "Servo", and for more than one, "+1/+1 Counters" or
-  "Servos". What a declared creature is aimed at: "Choose attack target",
-  "Choose what to block". Piles of a split: "Hand", "Exile", "Battlefield". The
-  pass button's captions for where Arena shows none: "To Untap", "To Upkeep",
-  "To Main 1", "To Main 2", "To Cleanup", "Nothing to play" under a halt "To
-  Opponent's Turn" under the player's own End Turn, "To My Turn" under their own
-  End Turn before an extra turn of theirs, and "Pass" over "To Opponent's Turn"
-  before an opponent's extra turn. The own-target warning (exception 7) asks
-  Arena's question less its end, "Do you want to target {name}?", and a spell
-  picked on the stack reads "Target {name}", or the warning's question where it
-  is the player's own. A number of counters to put on a permanent, as Esper
-  Terra asks for a Saga: "Put {counter} counters on {name}.", with the energy
-  payment's Less and More, and a Submit that says the number, "Submit 2". Only
-  the opponent's manifest dread, fateseal and put-back are seen, and games begin
-  with the first player chosen (pE4XSNi-nZc 28:43.5, pE4XSNi-nZc 34:55.0,
-  pE4XSNi-nZc 27:18.0, 0VsYGs88NXA 16:58.0).
+  each ended by Submit 0. What a declared creature is aimed at: "Choose attack
+  target", "Choose what to block". Piles of a split: "Hand", "Exile",
+  "Battlefield". The pass button's captions for where Arena shows none: "To
+  Untap", "To Upkeep", "To Main 1", "To Main 2", "To Cleanup", "Nothing to play"
+  under a halt "To Opponent's Turn" under the player's own End Turn, "To My
+  Turn" under their own End Turn before an extra turn of theirs, and "Pass" over
+  "To Opponent's Turn" before an opponent's extra turn. The own-target warning
+  (exception 7) asks Arena's question less its end, "Do you want to target
+  {name}?", and a spell picked on the stack reads "Target {name}", or the
+  warning's question where it is the player's own. A number of counters to put
+  on a permanent, as Esper Terra asks for a Saga: "Put {counter} counters on
+  {name}.", with the energy payment's Less and More, and a Submit that says the
+  number, "Submit 2". Only the opponent's manifest dread, fateseal and put-back
+  are seen, and games begin with the first player chosen (pE4XSNi-nZc 28:43.5,
+  pE4XSNi-nZc 34:55.0, pE4XSNi-nZc 27:18.0, 0VsYGs88NXA 16:58.0).
 - **Words: prompts Vellum folds.** Where Arena asks before a choice, Vellum
   opens the choice (exception 3) and words it from both screens. One discard in
   place of several: "Discard {what} or {most:words} cards." A look that may take

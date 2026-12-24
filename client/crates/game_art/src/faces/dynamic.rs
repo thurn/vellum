@@ -7,9 +7,11 @@
 //! these helpers append a matching [`ListedFace`] to the list, which the host notices by its
 //! length and prepares.
 
+use std::borrow::Cow;
+
 use kit_ui::input::FaceId;
 use vellum_protocol::card_records::CardRecords;
-use vellum_protocol::prompt::{Purpose, ShapeBody};
+use vellum_protocol::prompt::{ModeOption, PromptView, Purpose, ShapeBody};
 use vellum_protocol::protocol::{
     Candidate, CandidateView, CastingName, ObjectId, ObjectView, PlayerView, StackItem, Status,
     ZoneName,
@@ -17,6 +19,7 @@ use vellum_protocol::protocol::{
 use vellum_protocol::script::{Act, Fact};
 
 use super::{FaceList, Faces, ListedFace, Plate};
+use crate::words::Words;
 
 /// The announced value of X for the spell in `slot` on `view`'s stack (including a resolving
 /// spell), or `None` if `slot` is not a spell on the stack or its controller is still choosing
@@ -191,10 +194,30 @@ pub fn stack_items(view: &PlayerView) -> impl Iterator<Item = &StackItem> {
     view.stack_with_resolving().chain(emerging)
 }
 
+/// The rules text on the face that a chooser shows for `option` of `prompt`, if the option has a
+/// face. A mode's label is its printed text, which the session sends as a literal. Fabricate's and
+/// endure's options are messages. Any other message, such as one of learn's actions, is words
+/// alone.
+#[must_use]
+pub fn mode_rules<'a>(
+    prompt: &PromptView,
+    option: &'a ModeOption,
+    words: &Words,
+) -> Option<Cow<'a, str>> {
+    match option.label.as_literal() {
+        Some(text) => Some(Cow::Borrowed(text)),
+        None if matches!(prompt.purpose, Purpose::Fabricate | Purpose::Endure) => {
+            Some(Cow::Owned(words.format(&option.label)))
+        }
+        None => None,
+    }
+}
+
 impl FaceList {
     /// Registers dynamic faces for any text-changed object or custom-text stack ability in
-    /// `view` not already in the list. Returns whether any face was added.
-    pub fn sync_view(&mut self, view: &PlayerView) -> bool {
+    /// `view` not already in the list. `words` formats the options that are messages
+    /// ([`mode_rules`]). Returns whether any face was added.
+    pub fn sync_view(&mut self, view: &PlayerView, words: &Words) -> bool {
         let mut added = self.add_class_sections(view);
         for object in &view.objects {
             let stack_x = (object.zone == ZoneName::Stack)
@@ -216,13 +239,12 @@ impl FaceList {
             && let Some(base) = self.find_printed_object(object)
         {
             for option in &selection.options {
-                // A mode's label is its printed text, which the session sends as a literal.
-                let Some(label) = option.label.as_literal() else {
+                let Some(label) = mode_rules(&decision.prompt, option, words) else {
                     continue;
                 };
                 let type_line = object.type_line.as_deref();
                 added |=
-                    self.add_text_face(base, Changed::mode(type_line, label, option.card_title()));
+                    self.add_text_face(base, Changed::mode(type_line, &label, option.card_title()));
             }
         }
         if let Status::Deciding { decision } = &view.status {
@@ -716,8 +738,8 @@ impl Faces {
     /// already uploaded. [`Self::number`] stays the same, because a new number would tell the
     /// host to make its arrays again from placeholders, and every card on the table would show
     /// its placeholder until its face was prepared again.
-    pub fn sync_view(&mut self, view: &PlayerView) {
-        if self.list.sync_view(view) {
+    pub fn sync_view(&mut self, view: &PlayerView, words: &Words) {
+        if self.list.sync_view(view, words) {
             let count = self.list.faces.len();
             self.board.resize(count, None);
             self.full.resize(count, None);

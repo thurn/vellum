@@ -4,15 +4,16 @@ use vellum_card_names::names::{
     AANGS_ICEBERG, ABHORRENT_OCULUS, ACCUMULATED_KNOWLEDGE, ACERERAK_THE_ARCHLICH,
     AJANI_NACATL_PARIAH, AUGUR_OF_AUTUMN, BRUNA_THE_FADING_LIGHT, CAVES_OF_CHAOS_ADVENTURER,
     COUNTERSPELL, CURRENCY_CONVERTER, DAMN, DARK_MATTER_MANIPULATOR, DAUTHI_VOIDWALKER,
-    DEMONIC_TUTOR, DOOMSDAY, DURESS, ELITE_SPELLBINDER, FLOODFARM_VERGE, FOREST, GET_LOST,
-    GISELA_THE_BROKEN_BLADE, ISLAND, JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, KABIRA_OUTRIDER,
-    LIFE_AND_LIMB, LLANOWAR_ELVES, MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_DRAIN, MANA_TITHE,
-    MIND_TWIST, MOTHER_OF_RUNES, MOUNTAIN, OUST, PAINTERS_SERVANT, PLAINS, PREDICT, REPRIEVE,
-    SEACHROME_COAST, SEASON_OF_LOSS, SEASON_OF_THE_BURROW, SINK_INTO_STUPOR, SNAPCASTER_MAGE,
-    SPARAS_HEADQUARTERS, STOCK_UP, STRIP_MINE, SUBTLETY, SUNSET_SABOTEUR, SWAMP,
-    SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA, TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR,
-    THIRST_FOR_DISCOVERY, THOUGHTSEIZE, THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA,
-    UNDERCITY, WINDS_OF_ABANDON, WORLDGORGER_DRAGON,
+    DEMONIC_TUTOR, DOOMSDAY, DURESS, ELITE_SPELLBINDER, FLOODFARM_VERGE, FOREST,
+    FORTRESS_KIN_GUARD, GET_LOST, GISELA_THE_BROKEN_BLADE, GRIZZLY_BEARS, ISLAND,
+    JACE_THE_MIND_SCULPTOR, JACE_VRYNS_PRODIGY, KABIRA_OUTRIDER, LIFE_AND_LIMB, LLANOWAR_ELVES,
+    MALCOLM_ALLURING_SCOUNDREL, MANA_CRYPT, MANA_DRAIN, MANA_TITHE, MIND_TWIST, MOTHER_OF_RUNES,
+    MOUNTAIN, OUST, PAINTERS_SERVANT, PLAINS, PREDICT, REPRIEVE, SEACHROME_COAST, SEASON_OF_LOSS,
+    SEASON_OF_THE_BURROW, SINK_INTO_STUPOR, SNAPCASTER_MAGE, SPARAS_HEADQUARTERS, STOCK_UP,
+    STRIP_MINE, SUBTLETY, SUNSET_SABOTEUR, SWAMP, SWIFT_RECONFIGURATION, TEFERI_HERO_OF_DOMINARIA,
+    TEFERI_TIME_RAVELER, THE_WANDERING_EMPEROR, THIRST_FOR_DISCOVERY, THOUGHTSEIZE,
+    THUNDERTRAP_TRAINER, TIME_SPIRAL, TRINKET_MAGE, TUNDRA, UNDERCITY, VISIONARY_AUGMENTER,
+    WARDEN_OF_THE_GROVE, WINDS_OF_ABANDON, WORLDGORGER_DRAGON,
 };
 use vellum_engine::state::CounterKind;
 use vellum_engine::{DecisionKind, TurnStep};
@@ -645,4 +646,39 @@ pub(super) const CHOICES: &[Scenario] = &[
         .battlefield(P1, &[PLAINS])
         .library(P1, LANDS)
         .actions(&[Action::activate(P1, AJANI_NACATL_AVENGER, 2)]),
+    // Fortress Kin-Guard enters and endures 1, so the permanent that endures is the source.
+    Scenario::new("endure-one")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[FORTRESS_KIN_GUARD])
+        .battlefield(P0, &[LLANOWAR_ELVES, PLAINS, PLAINS])
+        .library(P0, LANDS)
+        .battlefield(P1, &[SNAPCASTER_MAGE, ISLAND, PLAINS])
+        .library(P1, LANDS)
+        .actions(&[Action::cast(P0, FORTRESS_KIN_GUARD)]),
+    // Warden of the Grove has three counters, so the Bears that enter endure 3: the permanent
+    // that endures is not the source of the ability.
+    Scenario::new("endure-another")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[GRIZZLY_BEARS])
+        .permanents(
+            P0,
+            &[
+                Permanent::new(WARDEN_OF_THE_GROVE).counters(CounterKind::PlusOne, 3),
+                Permanent::new(FOREST),
+                Permanent::new(FOREST),
+            ],
+        )
+        .library(P0, LANDS)
+        .battlefield(P1, &[SNAPCASTER_MAGE, ISLAND, PLAINS])
+        .library(P1, LANDS)
+        .actions(&[Action::cast(P0, GRIZZLY_BEARS)]),
+    // Visionary Augmenter enters with fabricate 2, so both answers are plural.
+    Scenario::new("fabricate-two")
+        .at(3, P0, TurnStep::PrecombatMain)
+        .hand(P0, &[VISIONARY_AUGMENTER])
+        .battlefield(P0, &[LLANOWAR_ELVES, PLAINS, PLAINS, PLAINS, PLAINS])
+        .library(P0, LANDS)
+        .battlefield(P1, &[SNAPCASTER_MAGE, ISLAND, PLAINS])
+        .library(P1, LANDS)
+        .actions(&[Action::cast(P0, VISIONARY_AUGMENTER)]),
 ];

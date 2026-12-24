@@ -9,8 +9,8 @@ use vellum_messages::Msg;
 use vellum_protocol::prompt::{ModeOption, ModeSelection};
 
 use super::wording::{
-    Does, Holes, budget_words, cancel_word, end_words, modal_target_title, mode_subtitle,
-    pile_word, range_words, spree_words, tiered_words,
+    Does, Holes, budget_words, cancel_word, counters_or_tokens, end_words, modal_target_title,
+    mode_subtitle, pile_word, range_words, spree_words, tiered_words,
 };
 use super::{Lies, PromptView, ShapeBody, Words};
 use crate::protocol::ObjectId;
@@ -151,6 +151,7 @@ pub fn prompt_view<L: Layout>(
     if d.prompt.purpose == Purpose::Modes {
         show_modes(&mut view, t, obs, d, &holes);
     }
+    show_counters_or_tokens(&mut view, t, obs, d);
     if matches!(
         d.prompt.purpose,
         Purpose::DivideDamage | Purpose::DistributeCounters
@@ -387,8 +388,48 @@ fn show_choices<L: Layout>(
     if options.is_empty() {
         return;
     }
-    view.body = ShapeBody::Mode {
-        about: view.about.clone(),
+    view.body = choose_one_of(view.about.clone(), options);
+}
+
+/// The two answers of a fabricate or endure question, in the chooser a modal ability's modes use
+/// (`HZqIS7wFshc` 9:03.5, `nvFECVD1Sfg` 21:05.5). The rules ask a yes or no: the yes puts the
+/// counters on the permanent the question is about and the no creates the tokens.
+fn show_counters_or_tokens<L: Layout>(
+    view: &mut PromptView,
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+) {
+    let name = (d.about.min(|slot| slot)).and_then(|slot| crate::protocol::name(t, obs, slot));
+    let Some([counters, tokens]) =
+        name.and_then(|name| counters_or_tokens(d.prompt.purpose, d.prompt.most, name))
+    else {
+        return;
+    };
+    let options = (0..d.len())
+        .filter_map(|i| {
+            let index = u16::try_from(i).ok()?;
+            let label = match d.candidates.option(Choice(index))? {
+                Opt::Yes => &counters,
+                Opt::No => &tokens,
+                _ => return None,
+            };
+            Some(ModeOption {
+                label: label.clone(),
+                candidate: Some(index),
+                additional_cost: None,
+                name: None,
+                pawprints: None,
+            })
+        })
+        .collect();
+    view.body = choose_one_of(view.about.clone(), options);
+}
+
+/// The chooser in which one press on one of `options`, about the objects `about`, answers.
+fn choose_one_of(about: Vec<ObjectId>, options: Vec<ModeOption>) -> ShapeBody {
+    ShapeBody::Mode {
+        about,
         selection: Some(ModeSelection {
             remaining: 1,
             repeat: false,
@@ -401,7 +442,7 @@ fn show_choices<L: Layout>(
             budget: None,
         }),
         displays: Vec::new(),
-    };
+    }
 }
 
 /// A library pick that may take cards a filter describes into the hand names the filter under

@@ -648,8 +648,8 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
             let purpose = prompt.purpose.name();
             // The session has yet to add the revision, marks and buttons. The rules
             // supply the picks already announced for modes and damage division, and the
-            // session lists venture rooms, learn choices, alternative costs and kinds of
-            // counters to remove in the modes' chooser.
+            // session lists venture rooms, learn choices, alternative costs, kinds of
+            // counters to remove and the answers of fabricate and endure in the modes' chooser.
             assert_eq!(prompt.revision, 0, "{card}: {purpose}");
             assert!(
                 prompt.marks.is_empty() && prompt.buttons.is_empty(),
@@ -661,7 +661,9 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 | Purpose::Dungeon
                 | Purpose::Learn
                 | Purpose::CostChoice
-                | Purpose::RemoveCounterKind => Some(Shape::Mode),
+                | Purpose::RemoveCounterKind
+                | Purpose::Fabricate
+                | Purpose::Endure => Some(Shape::Mode),
                 Purpose::DivideDamage | Purpose::DistributeCounters => Some(Shape::Divide),
                 _ => None,
             };

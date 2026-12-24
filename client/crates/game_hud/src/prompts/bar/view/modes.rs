@@ -77,7 +77,11 @@ pub(super) fn view(
                             && *picked != 0
                         {
                             Some(color::GOLD)
-                        } else if prompt.is(Purpose::Modes) && open.is_some() {
+                        } else if matches!(
+                            prompt.purpose,
+                            Purpose::Modes | Purpose::Fabricate | Purpose::Endure
+                        ) && open.is_some()
+                        {
                             Some(color::CYAN)
                         } else {
                             None

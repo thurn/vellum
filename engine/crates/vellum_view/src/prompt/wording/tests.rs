@@ -105,6 +105,8 @@ fn every_purpose_and_button_has_words() {
             let shown: &[(&str, &Msg)] = match purpose.shape() {
                 _ if purpose == Purpose::Priority => &[("decline", &entry.decline)],
                 _ if purpose == Purpose::ManaColor => &[],
+                // The two answers are the chooser's options (`counters_or_tokens`).
+                _ if matches!(purpose, Purpose::Fabricate | Purpose::Endure) => &[],
                 Shape::Order | Shape::Split | Shape::Number | Shape::Catalog | Shape::Divide => {
                     &[("confirm", &entry.confirm)]
                 }

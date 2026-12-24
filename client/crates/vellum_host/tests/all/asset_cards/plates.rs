@@ -124,7 +124,7 @@ fn a_level_bars_plate_says_its_whole_level_once_a_view_names_the_bars() {
     view.card(ZoneName::Battlefield, Side::YOU, CLASS)
         .class_bars = vec![LevelBar { level: 2, nth: 0 }, LevelBar { level: 3, nth: 1 }];
     let view = view.build();
-    assert!(list.sync_view(&view));
+    assert!(list.sync_view(&view, &game_table::words::english()));
     assert_eq!(
         rules(&list, 0),
         "{3}{U}: Level 2\nWhen this Class becomes level 2, return target instant or sorcery \
@@ -136,5 +136,5 @@ fn a_level_bars_plate_says_its_whole_level_once_a_view_names_the_bars() {
          red Otter creature token with prowess."
     );
     // A second view of the same Class adds no faces.
-    assert!(!list.sync_view(&view));
+    assert!(!list.sync_view(&view, &game_table::words::english()));
 }

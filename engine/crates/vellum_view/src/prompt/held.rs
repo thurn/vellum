@@ -121,6 +121,11 @@ impl Held {
             Shape::Pick => Shaped::Pick(Pick::open(&table, purpose, decision)?),
             Shape::Order => Shaped::Order(Order::open(&table, decision)?),
             Shape::Split => Shaped::Split(Split::open(&table, decision)?),
+            // Fabricate and endure ask a yes or no whose two answers the player reads as the
+            // options of a modal ability.
+            Shape::YesNo if matches!(purpose, Purpose::Fabricate | Purpose::Endure) => {
+                Shaped::Mode(Mode::open(purpose, decision))
+            }
             Shape::YesNo => Shaped::YesNo(YesNo::open(&table, purpose, decision)?),
             Shape::Number => Shaped::Number(Number::open(purpose, decision, &record)?),
             Shape::Mode => Shaped::Mode(Mode::open(purpose, decision)),

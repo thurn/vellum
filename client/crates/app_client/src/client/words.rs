@@ -17,6 +17,10 @@ impl Client {
     /// Replaces the client's formatter so subsequent frames draw messages in its locale.
     pub fn set_words(&mut self, words: Words) {
         self.show.set_words(&words);
+        // A chooser open now has options whose faces are written in the locale before.
+        if let Some(view) = self.show.latest().map(|update| update.view.clone()) {
+            self.show.faces_mut().sync_view(&view, &words);
+        }
         self.words = words;
     }
 

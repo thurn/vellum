@@ -455,7 +455,7 @@ impl Client {
             self.features.companion_inspected = None;
         }
         self.views += 1;
-        self.show.faces_mut().sync_view(&update.view);
+        self.show.faces_mut().sync_view(&update.view, &self.words);
         (self.features.faceless).note(self.show.faces().list(), &update.view);
         // The update keeps the session it came from, which stop and concede commands name.
         self.session = Some(update.session);
