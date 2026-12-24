@@ -34,6 +34,9 @@ COUNTING: frozenset[str] = frozenset(
         "ChangeZoneAll",
     }
 )
+# Damage also reports a number, the damage dealt ("you gain life equal to the damage dealt
+# this way").
+DAMAGING: frozenset[str] = frozenset({"DealDamage", "DamageAll", "DamageEachPlayer"})
 # Effects that reveal or move cards, so a later "that card's" or "those cards'" names them.
 MOVING: frozenset[str] = frozenset(
     {
@@ -209,7 +212,7 @@ def previous_amount(node: Node, build: Build) -> str:
     Phase also gives it for the damage or life of a trigger's own event, so with no
     instruction before it the amount is the event's. `build.chain` holds only the
     instructions before this one: `effects.effect` appends one after reading it."""
-    if any(step in COUNTING for step in build.chain):
+    if any(step in COUNTING | DAMAGING for step in build.chain):
         return "Amount::ThatMany"
     if not build.chain and build.trigger_mode in AMOUNT_EVENTS:
         return "Amount::Carried"

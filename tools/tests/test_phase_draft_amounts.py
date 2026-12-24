@@ -265,6 +265,11 @@ def test_a_previous_amount_of_a_combat_damage_trigger_is_carried(name: str) -> N
 
 
 def test_a_previous_amount_with_nothing_to_report_it_is_refused() -> None:
-    raw = cast(dict[str, object], section("dreamstealer", "triggers"))
-    node = changed(raw, '"mode": "DamageDone"', '"mode": "Attacks"')
-    assert refusal(node, triggered=True) == "qty:PreviousEffectAmount"
+    effect = cast(
+        dict[str, object], json.loads(json.dumps(section("blaze", "abilities")))
+    )
+    effect["effect"] = {
+        "type": "Draw",
+        "count": {"type": "Ref", "qty": {"type": "PreviousEffectAmount"}},
+    }
+    assert refusal(effect) == "qty:PreviousEffectAmount"
