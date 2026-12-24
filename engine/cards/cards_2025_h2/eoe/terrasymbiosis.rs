@@ -5,6 +5,7 @@
 //! Whenever you put one or more +1/+1 counters on a creature you control, you may draw that many
 //! cards. Do this only once each turn.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

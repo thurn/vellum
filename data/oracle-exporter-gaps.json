@@ -2351,5 +2351,11 @@
     "card": "Kotis, the Fangkeeper",
     "scenario": "Kotis casts both cards it exiled, one after the other",
     "gap": "XMage's test player casts only the first of the cards its loop of free casts offers: with one card left it asks a yes or no, and the script still holds the name of that card for the choice XMage makes only among two or more. Forge plays the scenario, and XMage the one that casts a single card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Tezzeret, Cruel Captain",
+    "scenario": "generated 19: activate ability 3 on the battlefield with filter partners",
+    "gap": "XMage's test plays on into combat after the scenario ends, where the emblem's trigger asks for a target. The scenario has no answer for a decision after its last step. Forge plays it."
   }
 ]

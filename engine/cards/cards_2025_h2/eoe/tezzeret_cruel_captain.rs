@@ -9,6 +9,7 @@
 //! −7: You get an emblem with "At the beginning of combat on your turn, put three +1/+1 counters on
 //! target artifact you control. If it's not a creature, it becomes a 0/0 Robot artifact creature."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::Subject;

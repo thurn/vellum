@@ -9,6 +9,7 @@
 //! turn.
 //! 9+ | Flying, vigilance
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

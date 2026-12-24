@@ -6,6 +6,7 @@
 //! counter on target creature you control.
 //! {2}, Remove a +1/+1 counter from a creature you control: Tap target artifact or creature.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -379,7 +379,7 @@ def queue_answer(
         (
             # Whether to sacrifice is asked as a sacrifice; whether to pay, as a payment.
             purpose in ("unless-pays", "sacrifice")
-            and exporter.cards.unless_sacrifices(resolving)
+            and exporter.cards.unless(resolving, "Sacrifice")
         )
         or (
             purpose == "discard"
@@ -477,6 +477,13 @@ def queue_answer(
         action.get("purpose", p.purpose) == xmage_counters.PURPOSE and card is not None
     ):
         xmage_counters.picked(exporter, who, p, p.object_name(card))
+    elif purpose_of(action, p) == "tap-cost" and exporter.cards.unless(
+        resolving, "Tap"
+    ):
+        # "Unless you tap an untapped permanent": XMage asks yes or no before which one.
+        exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
+        if card is not None:
+            exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
     elif action.get("purpose", p.purpose) == "return-to-hand-cost" and card is not None:
         exporter.emit(return_cost_choice(who, p.object_name(card)))
     elif kind == "Target" and action.get("purpose") == "retarget":
@@ -593,7 +600,7 @@ def queue_answer(
     elif (
         action.get("purpose", p.purpose) == "sacrifice"
         and card is not None
-        and exporter.cards.unless_sacrifices(resolving)
+        and exporter.cards.unless(resolving, "Sacrifice")
     ):
         exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
     elif action.get("purpose", p.purpose) == KEEP_BY_TYPE and card is not None:

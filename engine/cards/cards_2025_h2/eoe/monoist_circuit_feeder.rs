@@ -6,6 +6,7 @@
 //! When this creature enters, until end of turn, target creature you control gets +X/+0 and target
 //! creature an opponent controls gets -0/-X, where X is the number of artifacts you control.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
