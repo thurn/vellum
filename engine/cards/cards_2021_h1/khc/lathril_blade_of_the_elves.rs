@@ -7,6 +7,7 @@
 //! creature tokens.
 //! {T}, Tap ten untapped Elves you control: Each opponent loses 10 life and you gain 10 life.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Lathril, Blade of the Elves
@@ -46,5 +47,21 @@ pub static CARD: CardDef = Printed::LathrilBladeOfTheElves
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const LATHRIL: &str = Card::LathrilBladeOfTheElves;
+    const ELF: &str = Card::LlanowarElves;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("Lathril is not one of the ten Elves the ability taps")
+            .battlefield(
+                P0,
+                &[LATHRIL, ELF, ELF, ELF, ELF, ELF, ELF, ELF, ELF, ELF],
+            )
+            .actions(&[ME.can_activate(LATHRIL, false)]),
+        Scenario::new("Ten other Elves pay for Lathril's ability")
+            .battlefield(
+                P0,
+                &[LATHRIL, ELF, ELF, ELF, ELF, ELF, ELF, ELF, ELF, ELF, ELF],
+            )
+            .actions(&[ME.can_activate(LATHRIL, true)]),
+    ];
 }

@@ -5,6 +5,7 @@
 //! Other Elves you control get +1/+1.
 //! {G}, {T}: Create a 1/1 green Elf Warrior creature token.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Imperious Perfect

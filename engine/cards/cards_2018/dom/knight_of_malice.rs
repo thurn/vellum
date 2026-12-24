@@ -7,6 +7,7 @@
 //! opponents control.)
 //! This creature gets +1/+0 as long as any player controls a white permanent.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

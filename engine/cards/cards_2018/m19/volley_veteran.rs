@@ -5,6 +5,7 @@
 //! When this creature enters, it deals damage to target creature an opponent controls equal to the
 //! number of Goblins you control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
