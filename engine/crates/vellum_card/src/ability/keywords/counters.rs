@@ -208,7 +208,7 @@ impl Ability {
     #[must_use]
     pub fn is_graft_move(&self) -> bool {
         self.data_effects()
-            .any(|effect| std::ptr::eq(effect, &GRAFT_MOVE))
+            .any(|effect| std::ptr::eq(effect, &raw const GRAFT_MOVE))
     }
 
     /// Sunburst ([`Rewrite::Sunburst`]): "This permanent enters with a +1/+1 counter on it
