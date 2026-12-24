@@ -6,7 +6,7 @@ use crate::cost::{Cost, CostAction, CostPart};
 use crate::counter::CounterKind;
 use crate::effect::Objects;
 use crate::filter::Filter;
-use crate::mana::ManaRestriction;
+use crate::mana::{ManaRestriction, Rider};
 use crate::trigger::Subject;
 
 use super::{Node, Visit};
@@ -285,8 +285,21 @@ impl ManaRestriction {
         if let Some(abilities) = self.also.ability_sources() {
             abilities.walk(visit);
         }
-        if let Some(rider) = self.rider {
-            rider.players.walk(visit);
+        match self.rider {
+            Some(Rider::Rule(rule)) => rule.players.walk(visit),
+            Some(Rider::Gains {
+                spells,
+                modifications,
+                ..
+            }) => {
+                spells.walk(visit);
+                for modification in modifications {
+                    modification.walk(visit);
+                }
+            }
+            // The ability is one of the face's own, which is walked with them.
+            Some(Rider::Triggers { spells, .. }) => spells.walk(visit),
+            None => {}
         }
     }
 }
@@ -393,6 +406,8 @@ impl crate::RuleChange {
                 permanents: filter, ..
             }
             | Governed::EnteringCausesNoTriggers(filter)
+            | Governed::SpendAnyTypeToCast(filter)
+            | Governed::PlayFromExile { cards: filter, .. }
             | Governed::AlternativeCost { spells: filter, .. }
             | Governed::KeyedCost { spells: filter, .. }
             | Governed::GrantWarp { cards: filter, .. }

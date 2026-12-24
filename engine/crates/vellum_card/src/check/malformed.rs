@@ -1,4 +1,5 @@
-//! [`Malformed`]: what the definition check refuses, and how its build failure says it.
+//! [`Malformed`]: what the definition check refuses. `says` has what its build failure
+//! says of each.
 
 // Named only by the rustdoc links below.
 #[cfg(doc)]
@@ -128,7 +129,7 @@ pub enum Malformed {
     /// ([`crate::Trigger::until`]), or an [`Effect::Delay`] with a duration other than
     /// "this turn" on the carried object. Or an exert
     /// ability ([`crate::Ability::exert`]) linked to one not written with
-    /// [`crate::Trigger::REFLEXIVE`].
+    /// [`crate::Trigger::REFLEXIVE`], or a [`crate::Rider::Triggers`] that names one.
     Delayed,
     /// [`Objects::Granter`] in an ability that is not activated, or beside what its cost took
     /// ([`Objects::Paid`]): the engine keeps one object as an ability is activated.
@@ -195,6 +196,10 @@ pub enum Malformed {
     /// [`Effect::AddManaInAnyCombination`](crate::Effect::AddManaInAnyCombination) of fewer
     /// than two colors: one color is [`Effect::AddManaOfKind`](crate::Effect::AddManaOfKind).
     ManaCombination,
+    /// Mana that pays for the abilities of sources of a chosen type
+    /// ([`crate::AlsoPays::AbilitiesOfSources`]) whose filter reads the choice anywhere but as a
+    /// direct part of a [`crate::Filter::All`].
+    ChosenSource,
     /// [`Objects::InZoneOf`] a zone the players share: each has a library, a hand and a graveyard
     /// of their own, and no other ([CR 400.1](https://yawgatog.com/resources/magic-rules/#R4001)).
     ZoneOf,

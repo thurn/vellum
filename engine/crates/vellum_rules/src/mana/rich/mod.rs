@@ -33,7 +33,7 @@ mod unlimited;
 mod walk;
 
 use vellum_card::mana::{HybridCounts as _, SymbolCount};
-use vellum_kernel::Number;
+use vellum_kernel::{Number, UnsignedNumber};
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -138,18 +138,22 @@ pub(super) fn spends_limited<L: Layout>(
     })
 }
 
-/// Whether `plan`'s rich sequence spends restricted mana from an activation with a rider.
-pub(super) fn rides<L: Layout>(extras: &[Extra<L>], sequence: Option<&Sequence<L::Mana>>) -> bool {
-    sequence.is_some_and(|seq| {
-        seq.steps.iter().any(|st| {
-            extras[usize::from(st.extra)].activations[st.activation].rider
-                && st
-                    .restricted_made
-                    .iter()
-                    .zip(seq.restricted_spend)
-                    .any(|(&m, s)| !m.is_zero() && s > 0)
+/// How much restricted mana from activations with a rider `plan`'s rich sequence spends.
+pub(super) fn rides<L: Layout>(extras: &[Extra<L>], sequence: Option<&Sequence<L::Mana>>) -> u64 {
+    let Some(seq) = sequence else {
+        return 0;
+    };
+    let with_rider =
+        |st: &&Step<L::Mana>| extras[usize::from(st.extra)].activations[st.activation].rider;
+    (seq.restricted_spend.iter().enumerate())
+        .map(|(kind, &spent)| {
+            let made: u64 = (seq.steps.iter())
+                .filter(with_rider)
+                .map(|st| UnsignedNumber::to_u64(st.restricted_made[kind]))
+                .sum();
+            made.min(u64::from(spent))
         })
-    })
+        .sum()
 }
 
 /// Whether the permanent in `slot` has any priced mana ability, multi-term/counted mana

@@ -64,6 +64,7 @@ fn goes_on<L: Layout>(
         | CastStep::Divide { .. }
         | CastStep::Replicate { .. }
         | CastStep::Splice
+        | CastStep::GraveyardType
         | CastStep::Reduced
         | CastStep::CostChoice
         | CastStep::Gift => Ok((c.triggered() || cast_payable(s, t))

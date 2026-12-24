@@ -187,7 +187,7 @@ pub(super) fn reference_sequences_with<L: Layout>(
     let mut spare = spare.to_vec();
     if paying.reads_restrictions(t) {
         for mana in s.player(player).remembered_mana() {
-            if paying.accepts(t, mana.restriction, mana.chosen_type) {
+            if paying.accepts(s, t, mana.restriction, mana.chosen_type) {
                 spare.push(crate::card::ManaSet::one(mana.color).colors);
             }
         }

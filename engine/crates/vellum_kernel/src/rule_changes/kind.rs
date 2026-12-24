@@ -111,6 +111,9 @@ pub enum RuleKind {
     /// The affected player may spend mana as though it were mana of any color to activate
     /// abilities of permanents accepted by the rule's filter.
     SpendAsAnyColor,
+    /// The affected player may spend mana of any type to cast the spells accepted by the rule's
+    /// filter.
+    SpendAnyTypeToCast,
     /// Each creature able to block the creature this is about must block it (see
     /// [CR 509.1c]): "The defending player checks each creature they control to see whether
     /// it's affected by any requirements (effects that say a creature must block, or that it
@@ -287,6 +290,9 @@ pub enum RuleKind {
     ///
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     CastExiledWithThis,
+    /// The controller of the permanent this is on may play the exiled cards the rule's filter
+    /// accepts, as lands or as spells. Asked of the permanents that say it.
+    PlayFromExile,
     /// The creatures a filter accepts attack each combat if able, and attack a player other
     /// than the player this applies to if able (see [CR 508.1d]): "The active player checks
     /// each creature they control to see whether it's affected by any requirements". Only a

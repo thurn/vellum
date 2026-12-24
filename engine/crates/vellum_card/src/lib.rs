@@ -99,6 +99,7 @@ pub use facts::Quantities;
 pub use filter::{Filter, Stat, StatValue};
 pub use ids::{Seat, StepSet, TurnPhase, TurnStep, Zone, ZoneSet};
 pub use index::{AbilityIx, CastingIx, ExceptIx, GrantIx, ModeIx, SpecIx};
+pub use mana::Rider;
 pub use mana::{
     AlsoPays, Hybrid, INTRINSIC_MANA, Kinds, ManaColor, ManaCost, ManaRestriction, ManaSet,
     Monocolored, Term, mana,
@@ -138,6 +139,7 @@ pub mod prelude {
         toughness_at_most,
     };
     pub use crate::filter::{with_any_counter, with_counter};
+    pub use crate::mana::Rider;
     pub use crate::phrases::{
         ATTACHED_CANT_BE_TURNED_FACE_UP, CANT_BE_SACRIFICED, KEEPS_DAMAGE, MAY_STAY_TAPPED,
         cant_gain_life,

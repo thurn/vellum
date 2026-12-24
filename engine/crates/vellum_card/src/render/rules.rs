@@ -388,6 +388,23 @@ impl Ctx {
             Governed::GrantPayment { spells, keyword } => {
                 return self.granted_payment(spells, &who, keyword);
             }
+            // "You can spend mana of any type to cast creature spells."
+            Governed::SpendAnyTypeToCast(filter) => {
+                let spells = self.noun(filter, Kind::Spell).plural(Kind::Spell);
+                return format!("{who} can spend mana of any type to cast {spells}");
+            }
+            // "You may play cards you don't own with stash counters on them from exile, and mana
+            // of any type can be spent to cast those spells."
+            Governed::PlayFromExile { cards, any_mana } => {
+                let kind = Kind::Card(None);
+                let cards = self.noun(cards, kind).plural(kind);
+                let mana = if any_mana {
+                    ", and mana of any type can be spent to cast those spells"
+                } else {
+                    ""
+                };
+                return format!("{who} may play {cards} from exile{mana}");
+            }
             Governed::SpendAsAnyColor(filter) => {
                 let permanents = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
                 return format!(
@@ -539,6 +556,8 @@ impl Ctx {
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromGraveyard { .. }
             | Governed::SpendAsAnyColor(_)
+            | Governed::SpendAnyTypeToCast(_)
+            | Governed::PlayFromExile { .. }
             | Governed::LegendRule(_)
             | Governed::RemoveDamageInCleanup(_)
             | Governed::BeSacrificed(_)

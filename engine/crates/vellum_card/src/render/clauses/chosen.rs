@@ -759,3 +759,26 @@ impl Ctx {
         format!("that {}", noun.singular(Kind::Permanent))
     }
 }
+
+/// "Exile it from their graveyard with a stash counter on it", of the card a player discarded
+/// if it is still in the graveyard, and the counter put on it.
+pub(super) fn exiled_from_graveyard_with_counter(exile: &Effect, add: &Effect) -> Option<String> {
+    let (
+        &Effect::Exile(Objects::Matching(
+            Objects::TriggeredOn,
+            Filter::InZone(crate::Zone::Graveyard),
+        )),
+        &Effect::AddCounters {
+            objects: Objects::Those,
+            kind,
+            count: Amount::Fixed(1),
+        },
+    ) = (exile, add)
+    else {
+        return None;
+    };
+    let counter = super::super::words::with_article(&format!("{} counter", kind.name()));
+    Some(format!(
+        "exile it from their graveyard with {counter} on it"
+    ))
+}

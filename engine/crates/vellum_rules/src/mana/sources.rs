@@ -8,6 +8,7 @@ mod costly;
 mod fixed;
 mod production;
 mod restricted;
+mod riders;
 mod split;
 mod supply;
 mod untap;
@@ -194,6 +195,9 @@ pub(crate) struct Sources<L: Layout = Small> {
     rider_remembered: u8,
     /// Bit `i` is set if `classes[i]` has a rider (for `i < 32`).
     rider_classes: u32,
+    /// Whether each mana with a rider does its own thing to the spell, so that plans that spend
+    /// more of it differ ([`Paying::counts_riders`]).
+    counts_riders: bool,
     /// What the rich path plans with beside the classes (`mana::rich`): empty otherwise.
     pub(super) extras: Vec<Extra<L>>,
     /// The life `extras` may take together, where the player has too little for all their
@@ -546,6 +550,7 @@ impl<L: Layout> Sources<L> {
                 out.remembered = remembered::accepted_entries(s, t, player, paying);
             }
             out.memory |= out.restricted || !out.remembered.is_empty();
+            out.counts_riders = out.memory && paying.counts_riders(t);
         }
         out.memory |= twins;
         // Classes of one rank by card, never by slot, which the game's randomness chose as it
@@ -617,50 +622,13 @@ impl<L: Layout> Sources<L> {
         self.has_several
     }
 
-    #[inline]
-    pub(super) fn has_rider(&self) -> bool {
-        self.rider_remembered != 0
-            || self.rider_classes != 0
-            || self.classes().len() > 32
-            || super::rich::has_rider(&self.extras)
-    }
-
     /// The mana that remembers in the pool that the payment accepts
     /// ([`Sources::remembered`]).
     pub(super) fn remembered(&self) -> &[(u8, u8, bool)] {
         self.remembered.as_slice()
     }
 
-    /// Whether a plan spends restricted mana whose restriction has a rider: a plan that does
-    /// has a different outcome from one that doesn't (see CR 106.6).
-    #[inline]
-    pub(super) fn rides(&self, plan: PlanRef<'_, L>) -> bool {
-        if !self.memory {
-            return false;
-        }
-        if self.rider_remembered & plan.remembered != 0 {
-            return true;
-        }
-        let mut bits = self.rider_classes;
-        while bits != 0 {
-            let i = bits.trailing_zeros() as usize;
-            if plan.taps[i] > 0 {
-                return true;
-            }
-            bits &= bits - 1;
-        }
-        if self.classes().len() > 32
-            && self.classes()[32..]
-                .iter()
-                .zip(&plan.taps.as_slice()[32..])
-                .any(|(c, &n)| c.has_rider() && n > 0)
-        {
-            return true;
-        }
-        super::rich::rides(&self.extras, plan.sequence)
-    }
-
-    /// The floating remainder, sources sacrificed, remembered mana spent, whether the spell
+    /// The floating remainder, sources sacrificed, remembered mana spent, how often the spell
     /// gets a rider, for a spell that reads them, the colors spent, and what costly sources
     /// cost ([`Sources::price`]). Plans of one outcome are one choice (§10).
     #[inline]
@@ -668,7 +636,7 @@ impl<L: Layout> Sources<L> {
     pub(super) fn outcome(
         &self,
         p: PlanRef<'_, L>,
-    ) -> ([L::Mana; KINDS], u16, u8, bool, u8, (bool, u16)) {
+    ) -> ([L::Mana; KINDS], u16, u8, u64, u8, (bool, u16)) {
         (
             p.left,
             self.sacrificed(p),

@@ -96,6 +96,38 @@ fn restricted_mana_for_spells_and_abilities_renders_as_its_oracle_text() {
     );
 }
 
+/// Carnelian Orb of Dragonkind's mana, which pays for anything and gives a Dragon creature spell
+/// haste.
+#[test]
+fn mana_that_gives_a_spell_haste_renders_as_its_oracle_text() {
+    use crate::prelude::{
+        AlsoPays, Duration, Filter, Keywords, ManaRestriction, ManaSet, Modification, Rider,
+        Subtype,
+    };
+    static DRAGON_HASTE: ManaRestriction = ManaRestriction {
+        cast: Filter::Any,
+        from: crate::ZoneSet::ALL,
+        also: AlsoPays::Everything,
+        rider: Some(Rider::Gains {
+            spells: Filter::All(&[
+                Filter::Types(crate::Types::CREATURE),
+                Filter::Subtype(Subtype::Dragon),
+            ]),
+            modifications: &[Modification::AddKeywords(Keywords::HASTE)],
+            duration: Duration::EndOfTurn,
+        }),
+    };
+    let red = ManaSet {
+        colors: 1 << 3,
+        amount: 1,
+    };
+    assert_eq!(
+        render_ability(&Ability::tap_for_mana(red).spent_only(&DRAGON_HASTE)),
+        "{T}: Add {R}. If that mana is spent on a Dragon creature spell, it gains haste until end \
+         of turn."
+    );
+}
+
 /// Ugin's Labyrinth's mana ability: two colorless mana with a card exiled with it, else one.
 #[test]
 fn a_product_that_doubles_under_a_condition_says_instead_after_the_mana() {

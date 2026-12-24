@@ -298,7 +298,7 @@ impl Capability {
             if a.is_echo() {
                 found |= Capability::Echo.bit();
             }
-            if a.graveyard_cast().is_some() {
+            if a.graveyard_cast().is_some() || a.grants_each_type_from_graveyard() {
                 found |= Capability::CastsFromGraveyard.bit();
             }
             found |= a

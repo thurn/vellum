@@ -173,6 +173,13 @@ impl Ctx {
                     with_article(&noun)
                 ),
             )
+        } else if ability.grants_each_type_from_graveyard() {
+            (
+                None,
+                "during each of your turns, you may play a land and cast a permanent spell of each \
+                 permanent type from your graveyard"
+                    .to_owned(),
+            )
         } else if let Some(quality) = ability.bands_with() {
             let noun = self.noun(*quality, Kind::Permanent).plural(Kind::Permanent);
             (None, format!("bands with other {noun}"))
@@ -244,8 +251,14 @@ impl Ctx {
             Some(Condition::Not(&Condition::TurnOf(Players::You))) if ability.layer().is_some() => {
                 vec![format!("during turns other than yours, {text}")]
             }
-            // "During your turn, this creature has first strike and deathtouch."
-            Some(Condition::TurnOf(Players::You)) if ability.layer().is_some() => {
+            // "During your turn, this creature has first strike and deathtouch." and "During your
+            // turn, you may play cards ... from exile."
+            Some(Condition::TurnOf(Players::You))
+                if ability.layer().is_some()
+                    || (ability.rule()).is_some_and(|rule| {
+                        matches!(rule.what, Governed::PlayFromExile { .. })
+                    }) =>
+            {
                 vec![format!("during your turn, {text}")]
             }
             // "During your end step, Warrior tokens you control have ..."

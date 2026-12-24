@@ -37,7 +37,7 @@ static CHOSEN_CREATURES: ManaRestriction = ManaRestriction {
     ]),
     from: vellum_card::ZoneSet::ALL,
     also: AlsoPays::Nothing,
-    rider: Some(&CANT_BE_COUNTERED),
+    rider: Some(vellum_card::Rider::Rule(&CANT_BE_COUNTERED)),
 };
 
 /// "As this land enters, choose a creature type. {T}: Add one mana of any color. Spend this mana

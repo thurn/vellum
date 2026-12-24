@@ -32,6 +32,10 @@ pub enum CostChange {
     /// [`Governed::CastFromGraveyard`](vellum_card::Governed)), which may ask for life beside its
     /// other costs (see CR 118.8) and may have the permanent it becomes enter with a counter.
     FromGraveyard(RuleId),
+    /// It was cast from a graveyard as a spell of this card type, by its place in
+    /// [`crate::chosen::CARD_TYPES`], under a permission for one of each permanent type
+    /// ([`vellum_card::Ability::PLAY_FROM_GRAVEYARD_EACH_TYPE`]).
+    GraveyardType(u8),
 }
 
 impl<L: Layout> State<L> {
@@ -91,6 +95,23 @@ impl<L: Layout> State<L> {
             .find_map(|e| {
                 if let Payload::Cost(CostChange::FromGraveyard(rule)) = e.payload {
                     Some(rule)
+                } else {
+                    None
+                }
+            })
+    }
+
+    /// The card type, by its place in [`crate::chosen::CARD_TYPES`], that the spell `object` is
+    /// cast from a graveyard as, if its caster has settled one ([`CostChange::GraveyardType`]).
+    /// With no cost change live on any object, one AND.
+    #[inline]
+    pub fn graveyard_type_of(&self, object: ObjectRef<L>) -> Option<u8> {
+        let affected = Affects::object(object);
+        (self.effects.of(Kinds::COST).iter())
+            .filter(|e| e.affected == affected)
+            .find_map(|e| {
+                if let Payload::Cost(CostChange::GraveyardType(card_type)) = e.payload {
+                    Some(card_type)
                 } else {
                     None
                 }

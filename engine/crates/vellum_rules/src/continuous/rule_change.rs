@@ -211,6 +211,8 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::TakeStep(_)
         | Governed::Player(_)
         | Governed::SpendAsAnyColor(_)
+        | Governed::SpendAnyTypeToCast(_)
+        | Governed::PlayFromExile { .. }
         | Governed::MustBlock(_)
         | Governed::MustBeBlocked(_)
         | Governed::BeBlocked(_)

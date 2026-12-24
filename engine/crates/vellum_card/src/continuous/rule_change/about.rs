@@ -83,6 +83,8 @@ impl Governed {
             | Governed::EnteringCausesNoTriggers(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::UntapAtMost { .. }
+            | Governed::PlayFromExile { .. }
+            | Governed::SpendAnyTypeToCast(_)
             | Governed::SpendAsAnyColor(_) => None,
         }
     }

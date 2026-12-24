@@ -425,13 +425,7 @@ impl Scope<'_> {
                 carrying,
                 ..
             } => {
-                let abilities = self.face.abilities;
-                let reflexive = ability.index() < abilities.len()
-                    && matches!(
-                        abilities[ability.index()].trigger(),
-                        Some(t) if t.delayed && matches!(t.event, crate::TriggerEvent::Reflexive)
-                    );
-                if !reflexive {
+                if !super::is_reflexive(self.face.abilities, *ability) {
                     Err(Malformed::Delayed)
                 } else if let Some(condition) = condition
                     && let Err(malformed) = self.condition(condition)

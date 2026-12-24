@@ -367,7 +367,10 @@ impl Ctx {
             )) => format!("when {} has no {} counters on it", self.this, kind.name()),
             TriggerEvent::State(&condition) => format!("when {}", self.condition(condition)),
             // Its condition is the instruction's that makes it trigger (`Ctx::reflexive`).
-            TriggerEvent::Reflexive => "when you do".to_owned(),
+            TriggerEvent::Reflexive => (self.triggering_mana()).map_or_else(
+                || "when you do".to_owned(),
+                |spells| self.mana_spent_on(spells),
+            ),
             TriggerEvent::Takes(designation) => {
                 let ((base, _), words) = super::conditions::taking(designation);
                 format!("whenever {} {words}", player_verb(base))

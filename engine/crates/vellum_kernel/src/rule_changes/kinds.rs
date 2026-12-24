@@ -29,6 +29,7 @@ impl RuleKind {
                 | RuleKind::CantPreventDamage
                 | RuleKind::SkipStep
                 | RuleKind::SpendAsAnyColor
+                | RuleKind::SpendAnyTypeToCast
                 | RuleKind::CombatLimit
                 | RuleKind::AttackCost
                 | RuleKind::AttacksOthers

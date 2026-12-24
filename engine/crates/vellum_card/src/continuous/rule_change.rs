@@ -291,6 +291,15 @@ pub enum Governed {
     ///
     /// [CR 107.4c]: https://yawgatog.com/resources/magic-rules/#R1074c
     SpendAsAnyColor(Filter),
+    /// "You can spend mana of any type to cast creature spells.": each symbol of what a spell the
+    /// filter accepts costs, `{C}` too, may be paid with mana of any type, from whatever zone and
+    /// for whatever cost it is cast ([CR 609.4b]): "this affects only how the player may pay a
+    /// cost. It doesn't change that cost, and it doesn't change what mana was actually spent to
+    /// pay that cost. The same is true for effects that say “mana of any type can be spent.”"
+    /// Made with [`When::AsUsual`] for "you". Vizier of the Menagerie.
+    ///
+    /// [CR 609.4b]: https://yawgatog.com/resources/magic-rules/#R6094b
+    SpendAnyTypeToCast(Filter),
     /// "All creatures able to block [objects] do so.": each creature able to block one of
     /// these attackers has, for each of them, a requirement to block it ([CR 509.1c]): "The
     /// defending player checks each creature they control to see whether it's affected by
@@ -662,6 +671,18 @@ pub enum Governed {
         lands: bool,
         pay_life: bool,
     },
+    /// "You may play cards you don't own with stash counters on them from exile": a permission to
+    /// play each exiled card that the filter accepts, whoever exiled it, for as long as this
+    /// permanent stays on the battlefield and the static ability's condition holds ([CR 601.3]):
+    /// "A player can begin to cast a spell only if a rule or effect allows that player to cast it
+    /// and no rule or effect prohibits that player from casting it." To play a card is to play it
+    /// as a land or cast it ([CR 701.18a]). The filter is read for the permanent's controller.
+    /// With `any_mana`, "mana of any type can be spent to cast those spells". Made with
+    /// [`When::AsUsual`] for "you", as Tinybones, Bauble Burglar says it during your turn.
+    ///
+    /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
+    /// [CR 701.18a]: https://yawgatog.com/resources/magic-rules/#R70118a
+    PlayFromExile { cards: Filter, any_mana: bool },
     /// Umbra armor ([CR 702.89a]): "“Umbra armor” means “If enchanted permanent would be
     /// destroyed, instead remove all damage marked on it and destroy this Aura.”" It is asked
     /// of each Aura attached to a permanent about to be destroyed, with the ability's

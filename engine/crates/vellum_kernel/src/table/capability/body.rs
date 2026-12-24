@@ -4,7 +4,7 @@
 
 use core::cell::Cell;
 
-use vellum_card::{Behavior, Effect, ManaRestriction, Objects};
+use vellum_card::{Behavior, Effect, Governed, ManaRestriction, Objects, Rider, RuleChange};
 
 use super::facts::facts_read_by_rule;
 use super::keywords::keyword_grants;
@@ -140,13 +140,18 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
 }
 
 /// What mana under `restriction` needs: the pool's entries that remember it, and where a spell
-/// was cast from if the restriction asks, which the payment for a spell on the stack reads.
+/// was cast from if the restriction asks, which the payment for a spell on the stack reads, and
+/// what the keywords it gives a spell need.
 pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabilities {
     Capability::RemembersMana.bit()
         | Capabilities::when(
             restriction.from != vellum_card::ZoneSet::ALL,
             Capability::RemembersCastZone,
         )
+        | match restriction.rider {
+            Some(Rider::Gains { modifications, .. }) => keyword_grants(modifications),
+            Some(Rider::Rule(_) | Rider::Triggers { .. }) | None => Capabilities::NONE,
+        }
 }
 
 /// Mana changes, kept mana, skipped untaps, pairing, unattachments, day and night, speed, and
@@ -334,4 +339,21 @@ fn casts_face_down(instruction: &Effect) -> bool {
             ..
         }
     ) || instruction.turns_face_down(|_| true)
+}
+
+/// What a permission to cast or play cards from exile needs, and one to spend mana of any type.
+pub(super) fn exile_facts(rule: &RuleChange) -> Capabilities {
+    Capabilities::when(
+        matches!(
+            rule.what,
+            Governed::CastExiledWithThis { .. } | Governed::PlayFromExile { .. }
+        ),
+        Capability::CastsExiled,
+    ) | Capabilities::when(
+        matches!(
+            rule.what,
+            Governed::SpendAnyTypeToCast(_) | Governed::PlayFromExile { any_mana: true, .. }
+        ),
+        Capability::AnyTypeMana,
+    )
 }
