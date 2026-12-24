@@ -351,7 +351,7 @@ def test_shroud_dispatch_stays_with_its_owner() -> None:
 @pytest.mark.parametrize(
     ("card", "index", "kind"),
     [
-        ("benevolent hydra", 1, "quantity_modification:Plus.valid_card"),
+        ("benevolent hydra", 1, "replacement.counter_match"),
         ("loading zone", 0, "quantity_modification:Double.valid_card"),
     ],
 )

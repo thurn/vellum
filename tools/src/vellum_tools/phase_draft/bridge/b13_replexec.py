@@ -105,12 +105,19 @@ def with_counters(node: Node, build: Build) -> Ability:
     code = body(node.take("execute"))
     code.expect("type", "PutCounter", required=True)
     code.expect("target", {"type": "SelfRef"}, required=True)
-    kind = counter_variant(code.take("counter_type"))
+    counter = code.take("counter_type")
+    if counter == "lore":
+        # CR 715.3a gives every Saga without read ahead the intrinsic ability "This Saga enters
+        # with a lore counter on it." The engine does this, so no ability of the card says it.
+        raise reject(
+            "replacement:saga-entry", "the rules put a Saga's lore counter on it"
+        )
+    kind = counter_variant(counter)
     n = entry_amount(code.take("count"), build)
     code.finish()
     build.description = ""
     return Ability(
-        "Ability::replacing(&Replacement::enters_with_counters(" f"{kind}, &{n}))"
+        f"Ability::replacing(&Replacement::enters_with_counters({kind}, &{n}))"
     )
 
 
@@ -290,7 +297,7 @@ def tapped_unless_paid_life(cost: object, text: str, build: Build) -> Ability:
         raise reject("replacement.mode:MayCost", "the life paid differs")
     build.description = ""
     return Ability(
-        "Ability::replacing(&Replacement::enters_tapped_unless_pay_life(" f"{n}))"
+        f"Ability::replacing(&Replacement::enters_tapped_unless_pay_life({n}))"
     )
 
 
@@ -306,6 +313,10 @@ def added_counter(node: Node, build: Build) -> Ability:
         raise reject("replacement.description", "not 'that many plus one'")
     counter = node.take("counter_match")
     if match["kind"]:
+        if counter is None:
+            raise reject(
+                "replacement.counter_match", "no kind, though the text names one"
+            )
         matched = Node(counter, "replacement.counter_match")
         matched.expect("type", "OfType", required=True)
         data = matched.take("data")
