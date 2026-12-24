@@ -2665,5 +2665,17 @@
     "card": "Officious Interrogation",
     "scenario": "generated 19: create Clue Token and activate its ability 0 from hand",
     "gap": "XMage asks for this choice as a target, and the script has no answer for it in this shape, so XMage stops at a missing target definition."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Another Round",
+    "scenario": "a borrowed creature goes home in Another Round's first pass",
+    "gap": "The player controls no creature as a pass begins. Vellum asks nothing, while XMage asks for up to any number of targets, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Another Round",
+    "scenario": "generated 1: cast from hand",
+    "gap": "The player controls no creature as a pass begins. Vellum asks nothing, while XMage asks for up to any number of targets, so the exporter has no answer to this extra choice."
   }
 ]

@@ -29,7 +29,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue};
 use crate::objects::linked;
-use crate::replacement::event::{self, Entry, Reason};
+use crate::replacement::event::{self, Entry, EntryChange, Reason};
 use crate::stack;
 use crate::state::{CounterKind, ObjectRef, Zone};
 use crate::zone::Place;
@@ -278,7 +278,7 @@ pub(crate) fn put_onto_instruction<L: Layout>(
     };
     let mut entry = Entry {
         controller,
-        changed: onto.changed,
+        changed: entry_change(run, onto.changed),
         ..entry
     };
     if let Some(host) = host {
@@ -301,6 +301,23 @@ pub(crate) fn put_onto_instruction<L: Layout>(
         }
     }
     Ok(outcome)
+}
+
+/// What `changed` makes of each permanent the resolving ability puts onto the battlefield, with
+/// the face that says it, or `None` when it changes nothing.
+fn entry_change<L: Layout>(
+    run: &Run<'_, '_, L>,
+    changed: &'static [vellum_card::Modification],
+) -> Option<EntryChange<L>> {
+    if changed.is_empty() {
+        return None;
+    }
+    let entry = &run.resolution().entry;
+    Some(EntryChange {
+        modifications: changed,
+        card: entry.card(),
+        face: entry.face(),
+    })
 }
 
 /// Puts the objects `objects` names onto the battlefield from whatever zone each is in, all at

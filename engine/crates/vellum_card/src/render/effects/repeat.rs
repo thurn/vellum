@@ -46,6 +46,22 @@ impl Ctx {
     /// this process": the body's clauses, then the one that says when it is done again.
     pub(super) fn repeat(&mut self, player: Players, body: &Effect, stop: Stop) -> Vec<String> {
         let mut clauses = self.effect(body);
+        // "Repeat this process once", or "then repeat this process X more times": the passes
+        // after the first, of the count of them all.
+        let again = match stop {
+            Stop::Times(Amount::Fixed(2)) => Some("repeat this process once".to_owned()),
+            Stop::Times(Amount::Plus(1, more)) => Some(format!(
+                "then repeat this process {} more times",
+                self.amount(**more)
+            )),
+            Stop::Times(_) | Stop::PlayerChooses | Stop::Unless(_) | Stop::UnlessThen { .. } => {
+                None
+            }
+        };
+        if let Some(again) = again {
+            clauses.push(again);
+            return clauses;
+        }
         if let Stop::Times(times) = stop {
             let times = format!("{} times", self.amount(*times));
             // What every pass acted on is what "those" means next.

@@ -43,6 +43,15 @@ was not found and fixed in the same session. Newest first.
   `a_material_that_counts_its_own_exiled_cards_has_none` in
   `engine/crates/vellum_rules_tests/tests/all/craft_materials.rs`.
 
+- A creature with "{T}: Add {G}" that was granted "{T}, Sacrifice this artifact:
+  Add one mana of any color" could make only green mana. The payment solver
+  looks for a second mana ability that sacrifices its source only in a game with
+  `Capability::SacrificeAlternative`, and the card table set that for a face
+  whose own abilities have one, not for a face that grants one. The table now
+  sets it for such a grant too. Guard: "a mana creature that is a Treasure makes
+  mana with either ability" in
+  `engine/crates/vellum_cards/src/library/exiled_and_returned.rs`.
+
 - A look at the top cards of a library for a card "of the chosen type" never
   found one: Icon of Ancestry with Bear chosen offered nothing with Grizzly
   Bears among the three cards. The dig applied its filter to the cards directly,

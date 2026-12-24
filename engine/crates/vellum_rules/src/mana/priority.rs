@@ -638,9 +638,9 @@ fn is_alternative_source<L: Layout>(
     player: Seat,
     slot: L::Slot,
 ) -> bool {
-    source(s, t, player, slot, s.derived(slot))
-        .is_some_and(|(.., consumed)| !consumed || remembered::is_granted_restricted(s, t, slot))
-        && alternative_ability(s, t, slot).is_some()
+    source(s, t, player, slot, s.derived(slot)).is_some_and(|(.., consumed)| {
+        !consumed || remembered::restricted_beside_sacrifice(s, t, slot)
+    }) && alternative_ability(s, t, slot).is_some()
 }
 
 #[allow(clippy::too_many_lines)] // One pass over the ways a source is offered.
@@ -656,7 +656,7 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
     let mana_changes = t.can(Capability::ManaChanges) && s.has_mana_changes();
     let priced = t.can(Capability::PricedMana);
     let rich = priced || t.can(Capability::ManaChanges);
-    let granted_restricted = |slot| remembered::is_granted_restricted(s, t, slot);
+    let kept_restricted = |slot| remembered::restricted_beside_sacrifice(s, t, slot);
     let funds = std::cell::OnceCell::new();
     // Tapping ahead is optional, so a full list keeps the options it already holds.
     let _full = Candidates::<L>::extend_options(out, sources, |out, slot| {
@@ -666,8 +666,8 @@ fn add_activations<L: Layout, const AT_PRIORITY: bool>(
         let more = if remembers { restricted() } else { 0 };
         let individual = AT_PRIORITY && rich && needs_ability_options(s, t, slot);
         let plain = source(s, t, player, slot, d);
-        // A Treasure also granted restricted mana is sacrificed by an option of its own, below.
-        let named = plain.filter(|&(.., consumed)| !consumed || !granted_restricted(slot));
+        // A Treasure that also taps for restricted mana is sacrificed by an option of its own, below.
+        let named = plain.filter(|&(.., consumed)| !consumed || !kept_restricted(slot));
         let kinds = if individual {
             (if can_tap(s, player, slot, d)
                 && !is_raised(s, t, player, slot, &vellum_card::INTRINSIC_MANA[0])

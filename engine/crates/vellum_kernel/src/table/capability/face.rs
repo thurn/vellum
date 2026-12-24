@@ -174,6 +174,11 @@ impl Capability {
         }) {
             found |= Capability::GrantsMana.bit();
         }
+        // The permanent may make mana for {T} alone with an ability of its own, as Llanowar Elves
+        // does when it returns as a Treasure.
+        if face.grants.iter().any(crate::table::is_consumed) {
+            found |= Capability::SacrificeAlternative.bit();
+        }
         // The permanent may have a restricted mana ability of its own, or two such grants.
         if face.grants.iter().any(crate::table::is_restricted_grant) {
             found |= Capability::GrantsRestrictedMana.bit()

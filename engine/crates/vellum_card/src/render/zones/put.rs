@@ -8,7 +8,9 @@ use super::super::Ctx;
 use super::super::arrival::arrival_counters;
 use super::super::filters::Kind;
 use super::super::moves::dig_rest_place;
-use super::super::words::{a_types, capitalized, keywords, list, number, possessive, with_article};
+use super::super::words::{
+    a_types, capitalized, keywords, list, number, possessive, types, with_article,
+};
 use super::owners;
 use crate::Types;
 use crate::continuous::Modification;
@@ -370,7 +372,24 @@ fn with_counters(onto: &PutOnto, plural: bool) -> String {
 impl Ctx {
     /// "It's a Skeleton in addition to its other types and has no abilities", what a permanent put
     /// onto the battlefield enters changed to.
-    fn changed_as_entering(&self, changed: &[Modification], plural: bool) -> Option<String> {
+    fn changed_as_entering(&mut self, changed: &[Modification], plural: bool) -> Option<String> {
+        // "It's a Treasure artifact with "...," and it loses all other card types", since a set
+        // card type replaces the old ones (see CR 205.1a).
+        if let [
+            Modification::SetTypes(set),
+            Modification::SetSubtypeWord(word),
+            Modification::Grant(ix),
+        ] = changed
+            && !plural
+        {
+            let kind = types(*set).join(" ");
+            let kind = with_article(&format!("{} {kind}", word.read(&self.words).name()));
+            // A comma stands in place of the quoted sentence's period, inside the quotation.
+            let granted = self.granted(*ix).replace(".\"", ",\"");
+            return Some(format!(
+                "it's {kind} with {granted} and it loses all other card types"
+            ));
+        }
         // Only the first part names the permanent: "it has flying and is an Angel in addition
         // to its other types".
         let mut parts: Vec<String> = Vec::new();

@@ -653,3 +653,87 @@ fn a_petal_taps_for_granted_mana_at_priority() {
     assert_eq!(spent(&g, both), (1, 0));
     assert_eq!(g.s.player(g.me).remembered_mana().len(), 1);
 }
+
+/// "{T}: Add {U}. Spend this mana only to cast colorless Eldrazi spells or activate abilities of
+/// colorless Eldrazi."
+static BLUE_ROCK: CardDef = vellum_card::card(
+    "Test Blue Rock",
+    &[Face {
+        types: Types::ARTIFACT,
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }
+    .abilities(&[Ability::tap_for_mana(ManaSet::one(ManaColor::Blue)).spent_only(&ELDRAZI_ONLY)])],
+);
+
+/// An enchantment that grants every artifact "{T}, Sacrifice this artifact: Add one mana of any
+/// color."
+static TREASURER: CardDef = vellum_card::card(
+    "Test Treasurer",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::static_ability(&LayerSpec {
+            affected: Objects::All {
+                zone: CardZone::Battlefield,
+                filter: Filter::Types(Types::ARTIFACT),
+            },
+            condition: None,
+            modifications: &[Modification::grant(0)],
+        })])
+        .grants(&[Ability::mana(
+            Cost::of_parts(&[CostPart::TAP, CostPart::SACRIFICE]),
+            ManaSet::any_color(1),
+        )])],
+);
+
+static TREASURES: CardTable = CardTable::new(&[&BLUE_ROCK, &TREASURER, &DEVOID_PAIR]);
+
+/// The Petals the other way round: the restricted ability is the artifact's own and the sacrifice
+/// is granted, as a creature with restricted mana that returns as a Treasure has them. Choosing
+/// {U} at priority taps it and keeps it, and one payment never uses it twice.
+#[test]
+fn an_artifact_granted_a_sacrifice_for_mana_still_taps_for_its_own_restricted_mana() {
+    let start = |profile| {
+        let deck = [
+            (6, BLUE_ROCK.name),
+            (2, TREASURER.name),
+            (4, DEVOID_PAIR.name),
+        ];
+        let mut g = Game::with(&TREASURES, &deck, profile);
+        g.give(g.me, TREASURER.name, Zone::Battlefield);
+        let rocks = [BLUE_ROCK.name; 2].map(|name| g.give(g.me, name, Zone::Battlefield));
+        let eldrazi = g.give(g.me, DEVOID_PAIR.name, Zone::Hand);
+        (g, rocks, eldrazi)
+    };
+    let (mut g, both, eldrazi) = start(Profile::EXACT);
+    assert_eq!(pays_casting(&mut g, generic(2), eldrazi), Ok(true));
+    assert_eq!(pays_casting(&mut g, generic(3), eldrazi), Ok(false));
+    g.pick(cast(eldrazi));
+    finish_payment(&mut g);
+    assert_eq!(spent(&g, both), (1, 1));
+
+    let (mut g, both, _) = start(Profile {
+        payment: Payment::Manual,
+        ..Profile::EXACT
+    });
+    g.s.set_profile(Profile {
+        full_control: crate::facade::PlayerSet::only(g.me),
+        taps_mana: crate::facade::PlayerSet::only(g.me),
+        ..g.s.profile()
+    });
+    let d = g.current();
+    let named = |color| Opt::Mana {
+        slot: both[0],
+        color,
+    };
+    let sacrifice = Opt::Activate {
+        slot: both[0],
+        ability: ObjectAbility::Granted(0),
+    };
+    assert!(super::cast::index_of(&d, sacrifice).is_some());
+    assert!(super::cast::index_of(&d, named(ManaColor::Red)).is_none());
+    g.pick(named(ManaColor::Blue));
+    assert_eq!(spent(&g, both), (1, 0));
+    assert_eq!(g.s.player(g.me).remembered_mana().len(), 1);
+}

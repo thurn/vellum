@@ -252,6 +252,21 @@ pub fn is_restricted_grant(a: &Ability) -> bool {
             .is_some_and(|restriction| !restriction.cast.reads_chosen())
 }
 
+/// Whether the mana solver reads `a`, a mana ability that taps and sacrifices its source
+/// ([`is_consumed`]), from the abilities a permanent has when a continuous effect grants it: "It's
+/// a Treasure artifact with "{T}, Sacrifice this artifact: Add one mana of any color."" Its mana
+/// is unrestricted, it has no condition or limit, and it does nothing more than add the mana.
+pub fn is_granted_consumed(a: &Ability) -> bool {
+    is_consumed(a)
+        && a.cost().does(CostAction::Tap)
+        && a.produces() != vellum_card::ManaSet::NONE
+        && a.spend().is_none()
+        && a.after_mana().is_empty()
+        && a.condition().is_none()
+        && a.only_if_you_control().is_none()
+        && a.limit() == vellum_card::Limit::None
+}
+
 /// Whether a mana ability's whole cost is a fixed mana price, with an optional payment of life
 /// ([`mana_life`]), as "{1}: Add one mana of any color." says. Its source need not be untapped,
 /// nor free of summoning sickness, which only {T} and {Q} ask (see [CR 302.6]): "A creature's

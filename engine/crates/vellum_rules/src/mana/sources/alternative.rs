@@ -10,7 +10,7 @@ use crate::state::State;
 use crate::table::{Capability, FaceFacts, GameTable, is_consumed};
 use vellum_kernel::abilities::Abilities;
 
-use super::super::remembered::is_granted_restricted;
+use super::super::remembered::restricted_beside_sacrifice;
 use super::{allowed, can_tap, source};
 
 /// A permanent's self-sacrificing mana ability beside its `{T}` mana ability.
@@ -89,6 +89,19 @@ fn find_alternative<L: Layout>(
         .map(|(ability, a)| (ability, a.produces(), a.cost().does(CostAction::Tap)))
 }
 
+/// Whether a continuous effect grants the permanent in `slot` a mana ability that sacrifices it, as
+/// a mana creature that returned as a Treasure has: never, after one test, in a game with no such
+/// ability beside another.
+#[inline]
+pub(in crate::mana) fn is_granted_alternative<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+) -> bool {
+    t.can(Capability::SacrificeAlternative)
+        && s.granted_abilities(t, slot).any(|(_, a)| is_consumed(a))
+}
+
 /// The abilities of the permanent in `slot` ([`State::abilities`]) that may include a mana
 /// ability that sacrifices it ([`is_consumed`]), in their order ([`abilities_if`]).
 #[inline]
@@ -134,5 +147,5 @@ pub(crate) fn is_alternative<L: Layout>(
             a == ability && printed.kind() == AbilityKind::Mana && is_consumed(printed)
         })
         && source(s, t, s.controller(slot), slot, s.derived(slot))
-            .is_some_and(|(.., consumed)| !consumed || is_granted_restricted(s, t, slot))
+            .is_some_and(|(.., consumed)| !consumed || restricted_beside_sacrifice(s, t, slot))
 }

@@ -72,6 +72,7 @@ from .xmage_take import (
     discards_as_targets,
     look_take,
     keep_by_power,
+    no_more,
     take,
     taking_card,
 )
@@ -663,10 +664,7 @@ def queue_answer(
     elif action.get("purpose", p.purpose) == "delve" and what == "Done":
         pass  # XMage's delve ends once it has as many cards as generic mana left to pay
     elif (kind == "ChooseUpTo" or bending) and what == "Done":
-        if choice_command(exporter, source, kind) == "addTarget":
-            exporter.emit(f"addTarget({who}, TestPlayer.TARGET_SKIP);")
-        else:
-            exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")
+        if no_more(exporter, who, source, kind) == "setChoice":
             exporter.lines.extend(skipped_zones(exporter, who, resolving, p))
     elif kind == "CastOffer" and what == "Pass":
         exporter.emit(f"setChoice({who}, false);")

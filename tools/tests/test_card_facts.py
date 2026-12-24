@@ -14,6 +14,7 @@ from vellum_tools.trigger_facts import (
 )
 from vellum_tools.xmage_java import trigger_order_choice
 from vellum_tools.xmage_payment import cast_answers
+from vellum_tools import xmage_classes
 from vellum_tools.xmage_take import choose_as_targets
 
 TAP: Json = {"action": "Tap", "of": "This"}
@@ -350,6 +351,20 @@ def test_choices_among_cards_go_to_the_queue_their_instruction_says() -> None:
     search = gadget(ability(0, "Spell", does("Search", player="You", count=2)))
     assert search.choices_as_targets("Gadget")
     assert not choose_as_targets(search, "Gadget")
+
+
+def test_permanents_chosen_to_exile_are_targets_where_xmages_class_asks_for_them(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    exiles = gadget(
+        ability(0, "Spell", does("ChooseCards"), does("Exile", objects="Those"))
+    )
+    monkeypatch.setattr(
+        xmage_classes, "uses", lambda _card, name: "chooseTarget" in name
+    )
+    assert choose_as_targets(exiles, "Gadget")
+    monkeypatch.setattr(xmage_classes, "uses", lambda _card, _name: False)
+    assert not choose_as_targets(exiles, "Gadget")
 
 
 def test_linked_exile_from_hand_uses_xmages_optional_or_mandatory_queue() -> None:

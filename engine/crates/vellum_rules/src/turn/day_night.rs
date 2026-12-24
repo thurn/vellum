@@ -257,9 +257,11 @@ pub(crate) fn entering<L: Layout>(
     if s.day_night() != DayNight::Night
         || entry.face != FaceIx::FRONT
         || copied
-        || entry
-            .changed
-            .contains(&vellum_card::Modification::LoseAllAbilities)
+        || entry.changed.is_some_and(|change| {
+            change
+                .modifications
+                .contains(&vellum_card::Modification::LoseAllAbilities)
+        })
     {
         return;
     }

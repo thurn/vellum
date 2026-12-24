@@ -1405,5 +1405,12 @@
     "scenario": "a stolen Nine-Lives Familiar returns to the player who controlled it",
     "cr": "CR 110.2a (https://yawgatog.com/resources/magic-rules/#R1102a): \"If an effect instructs a player to put an object onto the battlefield, that object enters the battlefield under that player's control unless the effect states otherwise.\"",
     "reason": "The card names no controller, so it returns to the player whose trigger returns it. In XMage that player does not have it after the end step's trigger, when another player owns the card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Vraska, the Silencer",
+    "scenario": "a mana creature that is a Treasure makes mana with either ability",
+    "cr": "CR 605.3a (https://yawgatog.com/resources/magic-rules/#R6053a): \"A player may activate an activated mana ability whenever they have priority, whenever they are casting a spell or activating an ability that requires a mana payment, or whenever a rule or effect asks for a mana payment, even if it's in the middle of casting or resolving a spell or activating or resolving an ability.\"",
+    "reason": "XMage counts only the green mana of the mana ability the creature card has of its own, and offers no spell that needs the red mana its granted Treasure ability could make. Its controller may activate either ability, so Lightning Bolt can be cast."
   }
 ]
