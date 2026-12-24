@@ -126,16 +126,7 @@ impl Ctx {
         match (ability.condition(), ability.limit()) {
             // "Activate only during your upkeep and only once each turn."
             (Some(_), limit) if let Some(when) = when => {
-                let once = match limit {
-                    Limit::OnceEachTurn => " and only once each turn",
-                    Limit::Once => " and only once",
-                    Limit::None
-                    | Limit::Boast
-                    | Limit::Exhaust
-                    | Limit::PowerUp
-                    | Limit::FirstTimeEachTurn
-                    | Limit::DoOnceEachTurn => "",
-                };
+                let once = super::paid::and_only_once(limit);
                 let _ = write!(text, " Activate only {when}{once}.");
             }
             (Some(&condition), Limit::OnceEachTurn) => {

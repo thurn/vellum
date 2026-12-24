@@ -38,24 +38,7 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
             add(M::ModifyPtLarge(t, p));
         }
         M::MultiplyPt { .. } => multiplied(modification, &mut add),
-        M::DefinePt { power, toughness } => {
-            if let Some(p) = power {
-                for (_, p) in operands::amounts(*p) {
-                    add(M::DefinePt {
-                        power: Some(leak(p)),
-                        toughness,
-                    });
-                }
-            }
-            if let Some(t) = toughness {
-                for (_, t) in operands::amounts(*t) {
-                    add(M::DefinePt {
-                        power,
-                        toughness: Some(leak(t)),
-                    });
-                }
-            }
-        }
+        M::DefinePt { power, toughness } => defined(power, toughness, &mut add),
         M::SetBasePt(p, t) => {
             for (_, p) in operands::amounts(*p) {
                 add(M::SetBasePt(leak(p), t));
@@ -114,6 +97,31 @@ pub(super) fn modifications_of(modification: Modification) -> Neighbours<Modific
         _ => {}
     }
     out
+}
+
+/// A [`Modification::DefinePt`] with a neighbour of its power or of its toughness.
+fn defined(
+    power: Option<&'static Amount>,
+    toughness: Option<&'static Amount>,
+    add: &mut impl FnMut(Modification),
+) {
+    use Modification as M;
+    if let Some(p) = power {
+        for (_, p) in operands::amounts(*p) {
+            add(M::DefinePt {
+                power: Some(leak(p)),
+                toughness,
+            });
+        }
+    }
+    if let Some(t) = toughness {
+        for (_, t) in operands::amounts(*t) {
+            add(M::DefinePt {
+                power,
+                toughness: Some(leak(t)),
+            });
+        }
+    }
 }
 
 /// A [`Modification::MultiplyPt`] by one more or less, or of the other of power and toughness.

@@ -1201,6 +1201,9 @@
     ],
     "tools/tests/test_xmage_counters.py": [
       "data/oracle-token-names.json"
+    ],
+    "tools/tests/test_xmage_gives_up.py": [
+      "data/oracle-token-names.json"
     ]
   }
 }

@@ -22,12 +22,15 @@
 //! [CR 603.10]: https://yawgatog.com/resources/magic-rules/#R60310
 //! [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
 
+mod gift;
+
+pub use gift::ColorsAndGift;
+
 use vellum_card::{Keywords, Zone};
 
 use crate::bitboard::Bitboard;
 use crate::counters::KnownCounters;
 use crate::fixed::Full;
-use crate::ids::Seat;
 use crate::invariants::{Violation, check};
 use crate::layout::{Layout, Number, Queue, Small};
 use crate::object::{Derived, ObjectRef};
@@ -249,34 +252,6 @@ impl<L: Layout> std::hash::Hash for DepartedSpell<L> {
 }
 
 impl Copy for DepartedSpell<Small> {}
-
-/// The colors of a spell and the opponent promised its gift, in one byte so that a row of
-/// [`DepartedSpell`] keeps its size: a color in each of bits 0 to 4, and in bits 5 to 7 one more
-/// than the opponent's seat, or 0 for none.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
-pub struct ColorsAndGift(u8);
-
-const _: () = assert!(Seat::MAX < 1 << (u8::BITS - ColorsAndGift::GIFT));
-
-impl ColorsAndGift {
-    const GIFT: u32 = 5;
-
-    fn of(colors: vellum_card::Colors, gift_to: Option<Seat>) -> ColorsAndGift {
-        debug_assert!(colors.0 < 1 << Self::GIFT, "five colors");
-        ColorsAndGift(colors.0 | gift_to.map_or(0, |seat| (seat as u8 + 1) << Self::GIFT))
-    }
-
-    /// The colors.
-    pub fn colors(self) -> vellum_card::Colors {
-        vellum_card::Colors(self.0 & ((1 << Self::GIFT) - 1))
-    }
-
-    /// The opponent promised the gift, if one was.
-    pub fn gift_to(self) -> Option<Seat> {
-        let seat = usize::from(self.0 >> Self::GIFT).checked_sub(1)?;
-        Seat::ALL.get(seat).copied()
-    }
-}
 
 /// The capabilities under which a departing object's last known information may be needed
 /// ([`State::record_departing_sources`]).

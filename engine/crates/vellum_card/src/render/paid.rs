@@ -387,3 +387,18 @@ pub fn render_beheld(quality: Filter, words: &Words) -> String {
     };
     ctx.beheld(quality)
 }
+
+/// " and only once each turn" or " and only once", after when an ability may be activated.
+pub(super) const fn and_only_once(limit: crate::ability::Limit) -> &'static str {
+    use crate::ability::Limit;
+    match limit {
+        Limit::OnceEachTurn => " and only once each turn",
+        Limit::Once => " and only once",
+        Limit::None
+        | Limit::Boast
+        | Limit::Exhaust
+        | Limit::PowerUp
+        | Limit::FirstTimeEachTurn
+        | Limit::DoOnceEachTurn => "",
+    }
+}
