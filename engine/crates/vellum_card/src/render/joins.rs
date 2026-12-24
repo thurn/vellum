@@ -527,6 +527,8 @@ pub(super) fn starts_sentence_with_then(before: &Effect, after: &Effect) -> bool
         || matches!(
             (before, after),
             (_, Effect::Amass { .. } | Effect::Shuffle { .. })
+                // "Put a blight counter on it. Then for each blight counter on it, ..."
+                | (Effect::AddCounters { .. }, Effect::LoseLifeUnlessEach { .. })
                 // "Copy that spell, except the copy isn't legendary. Then put a +1/+1 counter on
                 // this creature."
                 | (Effect::CopySpell { .. }, Effect::AddCounters { .. })

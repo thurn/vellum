@@ -488,7 +488,8 @@ prompt-return-to-hand-cost =
 # permanents?" over Decline and Submit 0, a ward sacrifice paid). `.whether-unnamed` is composed.
 # Composed from `.whether`: `.up-to-one`, exploit's pick of at most one creature, and
 # `.any-number`, devour's picks, each ended by Submit 0. `$kind` is the card type the prompt's
-# count names: 1 for creatures, 2 for artifacts, 0 for any other.
+# count names: 1 for creatures, 2 for artifacts, 3 for nonland permanents (a sacrifice for a
+# lower cost), 0 for any other.
 prompt-sacrifice =
     .title = Sacrifice { $what }.
     .unnamed =
@@ -509,6 +510,7 @@ prompt-sacrifice =
         { $kind ->
             [1] Sacrifice any number of creatures
             [2] Sacrifice any number of artifacts
+            [3] Sacrifice any number of nonland permanents
            *[other] Sacrifice any number of permanents
         }
 
@@ -519,6 +521,22 @@ prompt-any-number =
     .sacrifice = Sacrifice any number of { $what }.
     .attach = Attach any number of { $what }.
     .counter = Remove a { $kind } counter from any number of { $what }.
+
+# Arena: yL8aHeztXdY 16:34.0 to 16:40.0 (Rottenmouth Viper with one counter): the line over the
+# table and the one button that declines, `.lose`, which gives the life all the picks not made
+# cost. More than one pick is composed, as is `.no-life`, for a decline that costs no life.
+prompt-sacrifice-or-discard =
+    .title =
+        { $most ->
+            [1] Choose up to 1 nonland permanent to sacrifice or card to discard. You will lose { $count } life if nothing is selected.
+           *[other] Choose up to { $most } nonland permanents to sacrifice or cards to discard. You will lose { $count } life for each not selected.
+        }
+    .lose = Lose { $total } Life
+    .no-life =
+        { $most ->
+            [1] Choose up to 1 nonland permanent to sacrifice or card to discard.
+           *[other] Choose up to { $most } nonland permanents to sacrifice or cards to discard.
+        }
 
 # Composed: from the heading of a sorting tray, which names the action ("Surveil",
 # iRr-GeSF0lI 1:01:36.5), over the players and permanents a proliferate may choose, answered by

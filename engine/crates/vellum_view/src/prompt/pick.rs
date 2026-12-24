@@ -87,6 +87,10 @@ impl Pick {
                 PartName::Count | PartName::Pick,
             ) => Some(Pick::Objects(Box::new(Objects::targets(table, decision)))),
             (Purpose::Target | Purpose::Retarget | Purpose::ChangeTarget, _) => None,
+            // Permanents and cards in hand, each picked where it lies.
+            (Purpose::SacrificeOrDiscard, PartName::Pick) => Some(Pick::Objects(Box::new(
+                Objects::on_table(table, purpose, decision),
+            ))),
             // The same avatars as targets, but the player can change their choice before
             // Submit 1 (jD7VqaT8VC8 16:33.25, RwKoGGUmw2k 32:17.67). This is not targeting.
             (Purpose::ChoosePlayer, _) => {
@@ -369,6 +373,7 @@ impl Objects {
         let (at_least, ends) = limits::ends(table, purpose, decision);
         let objects = &table.view.objects;
         let zone = |&slot: &ObjectId| object(objects, slot).map(|o| o.zone);
+        let in_hand = purpose == Purpose::SacrificeOrDiscard;
         // A cost that chooses a creature or a warped card in exile is picked where both lie: a
         // warped card its owner may cast waits in their hand's fan.
         let fan = vellum_engine::objects_being_chosen(table.shown, table.t).is_some();
@@ -377,8 +382,10 @@ impl Objects {
                 o.zone == ZoneName::Exile && (o.castable_from_exile || o.castable_from_exile_later)
             })
         };
-        let shown = |slot| {
-            matches!(zone(slot), Some(ZoneName::Battlefield | ZoneName::Stack)) || in_fan(slot)
+        let shown = |slot| match zone(slot) {
+            Some(ZoneName::Battlefield | ZoneName::Stack) => true,
+            Some(ZoneName::Hand) => in_hand,
+            _ => in_fan(slot),
         };
         let mut eligible: Vec<Subject> = offered.iter().copied().map(card).collect();
         with_stand_ins(table, &mut eligible);
@@ -761,7 +768,11 @@ impl Objects {
         // A required sacrifice and a target with no Submit 0 of its own show a disabled one
         // until a click answers, so the target step reads as its own prompt before a cost's.
         let target = self.friendly.is_some() && (!self.declines() || self.may_target);
-        if confirms || self.purpose == Purpose::Sacrifice || target {
+        // Arena has one button for a sacrifice or a discard: the decline until something is
+        // picked, then the submit.
+        let one_button = self.purpose == Purpose::SacrificeOrDiscard && !self.submits_none();
+        let waits = one_button && self.picked.is_empty();
+        if !waits && (confirms || self.purpose == Purpose::Sacrifice || target) {
             let label = self.confirm_label(self.picked.len());
             let enabled = confirms && ready;
             // A distinct-type pick can submit at any count. Arena emphasizes Submit
@@ -771,7 +782,7 @@ impl Objects {
                     || self.picked.len() == usize::from(self.most));
             buttons.push(labelled(ButtonId::Confirm, label, enabled, primary));
         }
-        if self.declines() && !self.submits_none() {
+        if self.declines() && !self.submits_none() && (!one_button || waits) {
             let primary = confirms && !ready;
             buttons.push(labelled(
                 ButtonId::Decline,

@@ -71,6 +71,7 @@ impl From<CastingOption> for CastingName {
             CastingOption::Kicker { .. } => CastingName::Kicker,
             CastingOption::Offspring(_) => CastingName::Offspring,
             CastingOption::Replicate(_) => CastingName::Replicate,
+            // Chosen during the cast, so no offer of a cast lists it.
             CastingOption::Impending { .. } => CastingName::Impending,
             CastingOption::Rewritten { keyword, .. } => match keyword {
                 RewritingKeyword::Overload => CastingName::Overload,
@@ -112,7 +113,9 @@ impl From<CastingOption> for CastingName {
             CastingOption::Squad(_) => CastingName::Squad,
             CastingOption::Conspire => CastingName::Conspire,
             CastingOption::Evidence(_) => CastingName::Evidence,
-            CastingOption::Additional { .. } => CastingName::Additional,
+            CastingOption::Additional { .. } | CastingOption::ReducingSacrifice { .. } => {
+                CastingName::Additional
+            }
             CastingOption::Keyed { keyword, .. } => match keyword {
                 CostKeyword::Spectacle => CastingName::Spectacle,
                 CostKeyword::Surge => CastingName::Surge,

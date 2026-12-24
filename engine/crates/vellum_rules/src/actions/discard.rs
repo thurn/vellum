@@ -346,7 +346,7 @@ pub(crate) fn at_random_instruction<L: Layout>(
 
 /// Moves the chosen hand cards as one discard (CR 701.9a). The shared-zone move records each
 /// card's own discarder before it enters the shared graveyard.
-fn discard_batch<L: Layout>(
+pub(crate) fn discard_batch<L: Layout>(
     run: &mut Run<'_, '_, L>,
     cards: Bitboard<L::Slot>,
 ) -> Result<Outcome<L>, Stop> {

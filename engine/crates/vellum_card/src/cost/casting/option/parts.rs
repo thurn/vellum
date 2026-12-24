@@ -165,6 +165,7 @@ impl CastingOption {
             | CastingOption::Casualty(_)
             | CastingOption::Conspire
             | CastingOption::Evidence(_)
+            | CastingOption::ReducingSacrifice { .. }
             | CastingOption::Aftermath => ManaCost::NONE,
         }
     }
@@ -212,6 +213,7 @@ impl CastingOption {
             | CastingOption::Multikicker(_)
             | CastingOption::Squad(_)
             | CastingOption::Gift
+            | CastingOption::ReducingSacrifice { .. }
             | CastingOption::Aftermath => &[],
         }
     }

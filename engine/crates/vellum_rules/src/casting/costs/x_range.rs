@@ -53,6 +53,7 @@ fn x_range_with_costs(
                 CastingOption::Kicker { min_x, .. } => min_x,
                 CastingOption::Offspring(_)
                 | CastingOption::Replicate(_)
+                | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::Impending { .. }
                 | CastingOption::Rewritten { .. }
                 | CastingOption::Evoke { .. }

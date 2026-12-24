@@ -41,6 +41,7 @@ mod policy;
 mod proliferate;
 mod reads;
 mod ring;
+mod sacrifices;
 mod scores;
 mod softmax;
 mod targets;

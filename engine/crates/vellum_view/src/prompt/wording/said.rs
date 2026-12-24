@@ -554,6 +554,24 @@ impl Holes<'_> {
             // "Sacrifice a creature?" over Decline and Submit 0.
             // Emerge's cost names the permanent as a choice, "Select an artifact to sacrifice."
             // (`TbrYIs2juCw 54:31.5`).
+            // Any number of permanents sacrificed for a lower cost, whose count names their
+            // kind; emerge's one sacrifice has no count.
+            Purpose::Sacrifice if self.does == Does::Emerge && count != 0 => {
+                Said::picks(Msg::prompt_sacrifice_any_number(sacrificed_kind(count)))
+            }
+            // Arena: "Choose up to 1 nonland permanent to sacrifice or card to discard. You
+            // will lose 4 life if nothing is selected.", over "Lose 4 Life", which reads
+            // "Submit 1" once something is picked (`yL8aHeztXdY` 16:34).
+            Purpose::SacrificeOrDiscard if count == 0 => {
+                Said::picks(Msg::prompt_sacrifice_or_discard_no_life(most))
+            }
+            Purpose::SacrificeOrDiscard => Said {
+                decline: Msg::prompt_sacrifice_or_discard_lose(i64::from(count) * most),
+                ..Said::picks(Msg::prompt_sacrifice_or_discard_title(
+                    most,
+                    i64::from(count),
+                ))
+            },
             Purpose::Sacrifice if self.does == Does::Emerge => {
                 Said::picks(Msg::prompt_sacrifice_emerge())
             }
@@ -770,13 +788,16 @@ impl Holes<'_> {
 }
 
 /// The card type a sacrifice's prompt counts, as its message selects on it: 1 for creatures,
-/// 2 for artifacts and 0 for any other.
+/// 2 for artifacts, 3 for nonland permanents and 0 for any other.
 fn sacrificed_kind(count: u16) -> i64 {
     use vellum_engine::card::Types;
     if count == Types::CREATURE.0 {
         1
     } else if count == Types::ARTIFACT.0 {
         2
+    } else if count == u16::MAX {
+        // Nonland permanents.
+        3
     } else {
         0
     }

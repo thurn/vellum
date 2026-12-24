@@ -8,7 +8,7 @@
 //! unchanged.
 
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, Face, FaceIx, ManaCost};
+use crate::card::{Castings, Face, FaceIx, Filter, ManaCost};
 use crate::decision::Refusal;
 use crate::layout::Layout;
 use crate::state::State;
@@ -22,7 +22,7 @@ use super::super::targets::{Itself, targetable};
 use super::payment::pays_without_spending_mana;
 use super::{Funds, OBJECT_PAYMENT_KEYWORDS, Situation, convoke, delve, mana};
 
-/// Whether the caster can pay `cost` (with base `reduced_base` before spell cost changes)
+/// Whether the caster can pay `cost` (with `base` before spell cost changes and `less` off it)
 /// without spending any permanent in `kept`: via plain, restricted, or rich/priced mana
 /// (`Funds::pays_for`), object-paying keywords, or Phyrexian life.
 #[cold]
@@ -34,7 +34,7 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     now: &Situation<L, TARGETS>,
     funds: &Funds<L>,
     (slot, face_index, face, costs): (L::Slot, FaceIx, &'static Face, Castings),
-    reduced_base: ManaCost<u64>,
+    (base, less): (ManaCost<u64>, u64),
     cost: PaymentCost<L>,
     x: u64,
     kept: Bitboard<L::Slot>,
@@ -62,7 +62,7 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     }
     if t.can(Capability::Phyrexian) && cost.phyrexian() > 0 {
         return (1..=mana::life_symbols(s, t, now.player, cost.phyrexian())).any(|life| {
-            now.apply_spell_cost(s, t, slot, face, x, reduced_base.paying_life(life))
+            now.reduce_spell_cost(s, t, slot, face, x, base.paying_life(life), less)
                 .and_then(fit_cost::<L>)
                 .is_ok_and(pays_cost)
         });
@@ -70,12 +70,21 @@ fn pays_reduced<L: Layout, const TARGETS: bool>(
     false
 }
 
+/// What reduces the cost checked: the object emerge or harmonize takes, or the permanents of
+/// a filter that may be sacrificed, each taking off the generic mana given.
+#[derive(Clone, Copy)]
+pub(super) enum Reduction {
+    Object(Reduced),
+    Sacrifices(Filter, u8),
+}
+
 /// Why the card in `slot` can't be cast as `face` for its emerge or harmonize cost `chosen`,
 /// whose part takes the permanent to sacrifice or tap, with the total cost `base` before that
 /// permanent's reduction (see CR 702.119a): "its total cost is reduced by an amount of generic
 /// mana equal to the sacrificed creature's mana value." An emerge permanent's own mana counts,
 /// since it may tap for mana before it is sacrificed (see CR 601.2g), except where a mana
-/// ability would move it. A creature tapped for harmonize pays no mana.
+/// ability would move it. A creature tapped for harmonize pays no mana. A spell that may
+/// sacrifice permanents is checked the same way, however it is cast.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -87,14 +96,13 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     base: ManaCost<u64>,
     increase: u8,
     x: u64,
-    chosen: Reduced,
+    reduces: Reduction,
 ) -> Option<Refusal<L>> {
     let player = now.player;
     let paying = mana::Paying::casting(s, t, slot, face_index);
     let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
     let tries = |by, mut kept: Bitboard<L::Slot>| {
-        let reduced_base = reduced::reduce(base, by);
-        let cost = now.apply_spell_cost(s, t, slot, face, x, reduced_base);
+        let cost = now.reduce_spell_cost(s, t, slot, face, x, base, by);
         let Ok(cost) = cost.and_then(fit_cost::<L>) else {
             now.probe.mark_incomplete();
             return Some(Refusal::Mana);
@@ -116,7 +124,7 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
                 now,
                 funds,
                 (slot, face_index, face, costs),
-                reduced_base,
+                (base, by),
                 cost,
                 x,
                 kept,
@@ -146,7 +154,13 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
             }
         }
     };
-    if let Some(refusal) = reduced::refusal(s, t, player, slot, chosen, tries) {
+    let refusal = match reduces {
+        Reduction::Object(chosen) => reduced::refusal(s, t, player, slot, chosen, tries),
+        Reduction::Sacrifices(filter, less) => {
+            reduced::sacrificing_refusal(s, t, player, slot, (filter, less), tries)
+        }
+    };
+    if let Some(refusal) = refusal {
         return Some(refusal);
     }
     (TARGETS

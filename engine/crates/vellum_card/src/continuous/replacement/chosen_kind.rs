@@ -183,6 +183,7 @@ impl ChosenKind {
             | Purpose::OpeningHand
             | Purpose::Modes
             | Purpose::Sacrifice
+            | Purpose::SacrificeOrDiscard
             | Purpose::PhyrexianCost
             | Purpose::Replicate
             | Purpose::Multikicker

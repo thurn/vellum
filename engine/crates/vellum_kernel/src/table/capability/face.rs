@@ -754,7 +754,10 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                 CastingOption::Reduced { keyword, .. } if keyword.zone() == Zone::Graveyard => {
                     Capability::UsesPermanentToCast.bit() | Capability::GraveyardCasts.bit()
                 }
-                CastingOption::Reduced { .. } => Capability::UsesPermanentToCast.bit(),
+                // A spell whose cast may sacrifice permanents chooses them as it is cast.
+                CastingOption::Reduced { .. } | CastingOption::ReducingSacrifice { .. } => {
+                    Capability::UsesPermanentToCast.bit()
+                }
                 // Madness's exile trigger, blitz's end-step sacrifice and casualty's and
                 // conspire's copy are abilities the paid option supplies. The opponent promised a gift is
                 // remembered as the spell becomes cast, and by the permanent it becomes.

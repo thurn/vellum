@@ -3,7 +3,7 @@
 use super::super::clauses::{subject_of, third_person};
 use super::super::{Ctx, words};
 use crate::cost::{Cost, CostAction, CostPart};
-use crate::effect::{Effect, Players};
+use crate::effect::{Amount, Effect, Objects, Players};
 
 impl Ctx {
     /// What follows "unless" in "[effect] unless [player] pays [cost]", such as "you discard
@@ -11,7 +11,12 @@ impl Ctx {
     pub(in crate::render) fn unless(&mut self, player: Players, who: &str, cost: Cost) -> String {
         let they = player == Players::ThatPlayer && self.group.is_some();
         let who = if they { "they" } else { who };
-        let bare_verb = player == Players::You || they;
+        let bare_verb = player == Players::You || who == "they";
+        if let [CostPart::OneOf(alternatives)] = cost.parts() {
+            let yours = player == Players::You;
+            let either = self.either(alternatives, bare_verb, yours);
+            return format!("{who} {either}");
+        }
         if cost.parts().is_empty() {
             let pays = if bare_verb { "pay" } else { "pays" };
             return format!("{who} {pays} {}", words::mana_text(cost.mana));
@@ -40,6 +45,57 @@ impl Ctx {
         format!("{who} {}{choice}", words::list(&actions, "and"))
     }
 
+    /// "sacrifices a nonland permanent of their choice or discards a card": each of
+    /// `alternatives`, its verb as `who` takes it.
+    fn either(&mut self, alternatives: &[Cost], bare_verb: bool, yours: bool) -> String {
+        let each: Vec<String> = alternatives
+            .iter()
+            .map(|cost| {
+                let mut actions = self.cost_actions(*cost);
+                if !bare_verb {
+                    actions = actions.iter().map(|action| third_person(action)).collect();
+                }
+                let mut said = words::list(&actions, "and");
+                if matches!(cost.parts(), [CostPart::Chosen(CostAction::Sacrifice, _)]) {
+                    said.push_str(if yours {
+                        " of your choice"
+                    } else {
+                        " of their choice"
+                    });
+                }
+                said
+            })
+            .collect();
+        words::list(&each, "or")
+    }
+
+    /// "For each blight counter on it, each opponent loses 4 life unless that player
+    /// sacrifices a nonland permanent of their choice or discards a card."
+    pub(in crate::render) fn lose_unless_each(
+        &mut self,
+        players: Players,
+        times: Amount,
+        life: u8,
+        cost: Cost,
+    ) -> String {
+        let each = if let Amount::Counters(on, kind) = times {
+            if on == Objects::This {
+                // The instruction before put the counters on "it".
+                format!("for each {} counter on it", kind.name())
+            } else {
+                self.for_each_counter(on, kind)
+            }
+        } else {
+            format!("for each of {}", self.amount(times))
+        };
+        let who = self.player(players);
+        let actions = match cost.parts() {
+            [CostPart::OneOf(alternatives)] => self.either(alternatives, false, false),
+            _ => self.either(std::slice::from_ref(&cost), false, false),
+        };
+        format!("{each}, {who} loses {life} life unless that player {actions}")
+    }
+
     /// "Counter target spell unless its controller pays {3}".
     pub(super) fn unless_clauses(
         &mut self,
@@ -57,6 +113,15 @@ impl Ctx {
                 "its controller".to_owned()
             }
             _ => self.player(player),
+        };
+        // "Target opponent loses 3 life unless they sacrifice ... or discard a card."
+        let who = if matches!(cost.parts(), [CostPart::OneOf(_)])
+            && player != Players::You
+            && subject_of(effect) == Some(player)
+        {
+            "they".to_owned()
+        } else {
+            who
         };
         let unless = self.unless(player, &who, cost);
         match clauses.first_mut() {

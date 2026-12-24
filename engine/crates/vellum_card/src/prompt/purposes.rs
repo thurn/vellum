@@ -591,4 +591,10 @@ purposes! {
     /// ([CR 118.12a](https://yawgatog.com/resources/magic-rules/#R11812a)): ward's "Discard a
     /// card at random." Alpharael, Stonechosen asks it.
     UnlessDiscardsAtRandom = "unless-discards-at-random" => YesNo,
+    /// A permanent to sacrifice or a card to discard so that a player does not lose life
+    /// ([CR 118.12a](https://yawgatog.com/resources/magic-rules/#R11812a)): "[A player may do
+    /// something else]. If [that player doesn't], [do something]." [`Prompt::most`] is the
+    /// picks left and [`Prompt::count`] the life each pick not made costs, or 0 where
+    /// declining does something else.
+    SacrificeOrDiscard = "sacrifice-or-discard" => Pick,
 }

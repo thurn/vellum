@@ -35,7 +35,9 @@ use vellum_kernel::layout::PaymentCost;
 
 use super::waterbend;
 
+mod either;
 mod optional;
+pub(crate) use either::lose_life_unless_each;
 pub(crate) use optional::{may_pay_any_counters, may_pay_instruction};
 
 /// Whether `player` has left the game, so that a cost they would pay is not paid (see
@@ -315,6 +317,10 @@ pub(crate) fn unless_instruction<L: Layout>(
         // "Unless you tap an untapped permanent you control".
         (Some(player), [CostPart::Chosen(CostAction::Tap, chosen)]) if cost.mana.is_zero() => {
             optional::may_tap(run, player, chosen)?.did
+        }
+        // "Unless they sacrifice a nonland permanent of their choice or discard a card."
+        (Some(player), [CostPart::OneOf(alternatives)]) if cost.mana.is_zero() => {
+            either::unless_either(run, effect, player, alternatives)?
         }
         // "Unless you waterbend {2}" and "Ward—Waterbend {4}".
         (Some(player), _) if cost.waterbends().is_some() => {
@@ -724,6 +730,7 @@ fn discards_of<L: Layout>(
         | Effect::PreventDamage { .. }
         | Effect::GainLife { .. }
         | Effect::LoseLife { .. }
+        | Effect::LoseLifeUnlessEach { .. }
         | Effect::SetLife { .. }
         | Effect::CreateTokens { .. }
         | Effect::CreateSizedTokens(_)
@@ -750,7 +757,7 @@ fn discards_of<L: Layout>(
         | Effect::Proliferate
         | Effect::AddMana { .. }
         | Effect::AddManaOfKind { .. }
-        | Effect::AddManaUntilEndOfCombat { .. }
+        | Effect::AddManaKept { .. }
         | Effect::AddManaInAnyCombination { .. }
         | Effect::AddManaOfOneColor { .. }
         | Effect::AddProduct { .. }

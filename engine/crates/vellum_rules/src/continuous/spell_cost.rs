@@ -5,7 +5,7 @@
 //! [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 
 use crate::state::Target;
-use vellum_card::mana::SymbolCount;
+use vellum_card::mana::{HybridCounts as _, SymbolCount};
 use vellum_card::{Amount, Face, Filter, Governed, ManaCost, Players, SpellCost, Zone};
 use vellum_card::{Comparison, Stat, StatValue};
 use vellum_kernel::layout::UnsignedNumber as _;
@@ -84,8 +84,12 @@ pub(crate) fn reduced_spell_cost<L: Layout, S: SymbolCount>(
 ) -> Result<ManaCost<u64, S>, Full> {
     let of_kind = t.rules_of(RuleKind::SpellCost);
     let cost = if of_kind.is_empty() {
-        cost.generic = cost.generic.saturating_sub(less);
-        cost
+        if cost.hybrid.has_monocolored() {
+            crate::mana::reduced_cost(cost, cost.generic, less, 0)
+        } else {
+            cost.generic = cost.generic.saturating_sub(less);
+            cost
+        }
     } else {
         changed_cost(s, t, of_kind, player, spell, face, x, cost, less)?
     };

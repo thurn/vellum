@@ -393,6 +393,7 @@ impl Policy<'_> {
                 | CastingOption::Offspring(_)
                 | CastingOption::Additional { .. }
                 | CastingOption::Replicate(_)
+                | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::Escape { .. }
                 | CastingOption::Flashback { .. }
                 | CastingOption::Mutate { .. } => 10,

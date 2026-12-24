@@ -300,58 +300,26 @@ pub enum CastingOption {
         parts: &'static [CostPart],
         enters_with: Option<CounterKind>,
     },
+    /// "As an additional cost to cast this spell, you may sacrifice any number of [filter].
+    /// This spell costs {less} less to cast for each permanent sacrificed this way." The
+    /// permanents are chosen as the intention to pay is announced
+    /// ([CR 601.2b](https://yawgatog.com/resources/magic-rules/#R6012b)), reduce the total
+    /// cost ([CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f): "plus all
+    /// additional costs and cost increases, and minus all cost reductions") and are
+    /// sacrificed as it is paid. Like replicate it is chosen during the cast, so it makes no
+    /// separate way of casting.
+    ReducingSacrifice { filter: crate::Filter, less: u8 },
 }
 
+mod kind;
 mod parts;
 
+pub use kind::OptionKind;
+
+pub(super) use parts::DISCARD_INSTEAD_PARTS;
 pub use parts::{
     BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, ESCAPE_EXILES, RETRACE_PARTS,
 };
-
-/// Which [`CastingOption`] an option is, without its costs: one variant for each, in the same
-/// order, as a protocol message or an ability that names an option says it.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum OptionKind {
-    Kicker,
-    Offspring,
-    Impending,
-    /// Overload or cleave, by its keyword.
-    Rewritten(RewritingKeyword),
-    Evoke,
-    Alternative,
-    Escape,
-    Mutate,
-    Morph,
-    Fuse,
-    Prototype,
-    Dash,
-    Warp,
-    Miracle,
-    Flashback,
-    Replicate,
-    Madness,
-    Foretell,
-    Blitz,
-    Reduced(ReducingKeyword),
-    Bestow,
-    Disturb,
-    Retrace,
-    Bargain,
-    Casualty,
-    Buyback,
-    Entwine,
-    Multikicker,
-    Aftermath,
-    Gift,
-    Megamorph,
-    Disguise,
-    Keyed(CostKeyword),
-    Squad,
-    Conspire,
-    Evidence,
-    Additional,
-    FromGraveyard,
-}
 
 /// When the ability a paid option supplies ([`CastingOption::trigger`]) triggers.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -410,6 +378,7 @@ impl CastingOption {
             CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)
             | CastingOption::Replicate(_)
+            | CastingOption::ReducingSacrifice { .. }
             | CastingOption::Impending { .. }
             | CastingOption::Rewritten { .. }
             | CastingOption::Evoke { .. }
@@ -468,6 +437,7 @@ impl CastingOption {
             CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)
             | CastingOption::Replicate(_)
+            | CastingOption::ReducingSacrifice { .. }
             | CastingOption::Impending { .. }
             | CastingOption::Evoke { .. }
             | CastingOption::Dash(_)
@@ -553,6 +523,7 @@ impl CastingOption {
             | CastingOption::Buyback(_)
             | CastingOption::Entwine { .. }
             | CastingOption::Squad(_)
+            | CastingOption::ReducingSacrifice { .. }
             | CastingOption::Aftermath => {
                 return None;
             }
@@ -570,6 +541,7 @@ impl CastingOption {
             }
             CastingOption::Disguise(cost) => Some((cost, crate::FaceIx::DOWN_WARD)),
             CastingOption::Gift
+            | CastingOption::ReducingSacrifice { .. }
             | CastingOption::Kicker { .. }
             | CastingOption::Offspring(_)
             | CastingOption::Impending { .. }
@@ -604,50 +576,6 @@ impl CastingOption {
             | CastingOption::Evidence(_)
             | CastingOption::Additional { .. }
             | CastingOption::Aftermath => None,
-        }
-    }
-
-    /// Which option this is, without its costs.
-    pub const fn option_kind(self) -> OptionKind {
-        match self {
-            CastingOption::Kicker { .. } => OptionKind::Kicker,
-            CastingOption::Offspring(_) => OptionKind::Offspring,
-            CastingOption::Impending { .. } => OptionKind::Impending,
-            CastingOption::Rewritten { keyword, .. } => OptionKind::Rewritten(keyword),
-            CastingOption::Evoke { .. } => OptionKind::Evoke,
-            CastingOption::Alternative { .. } => OptionKind::Alternative,
-            CastingOption::Escape { .. } => OptionKind::Escape,
-            CastingOption::Mutate { .. } => OptionKind::Mutate,
-            CastingOption::Morph(_) => OptionKind::Morph,
-            CastingOption::Megamorph(_) => OptionKind::Megamorph,
-            CastingOption::Disguise(_) => OptionKind::Disguise,
-            CastingOption::Fuse => OptionKind::Fuse,
-            CastingOption::Prototype { .. } => OptionKind::Prototype,
-            CastingOption::Dash(_) => OptionKind::Dash,
-            CastingOption::Warp { .. } => OptionKind::Warp,
-            CastingOption::Miracle(_) => OptionKind::Miracle,
-            CastingOption::Flashback { .. } => OptionKind::Flashback,
-            CastingOption::Replicate(_) => OptionKind::Replicate,
-            CastingOption::Madness(_) => OptionKind::Madness,
-            CastingOption::Foretell(_) => OptionKind::Foretell,
-            CastingOption::Blitz { .. } => OptionKind::Blitz,
-            CastingOption::Reduced { keyword, .. } => OptionKind::Reduced(keyword),
-            CastingOption::Bestow(_) => OptionKind::Bestow,
-            CastingOption::Disturb(_) => OptionKind::Disturb,
-            CastingOption::Retrace => OptionKind::Retrace,
-            CastingOption::Bargain => OptionKind::Bargain,
-            CastingOption::Gift => OptionKind::Gift,
-            CastingOption::Casualty(_) => OptionKind::Casualty,
-            CastingOption::Buyback(_) => OptionKind::Buyback,
-            CastingOption::Entwine { .. } => OptionKind::Entwine,
-            CastingOption::Multikicker(_) => OptionKind::Multikicker,
-            CastingOption::Aftermath => OptionKind::Aftermath,
-            CastingOption::Keyed { keyword, .. } => OptionKind::Keyed(keyword),
-            CastingOption::Squad(_) => OptionKind::Squad,
-            CastingOption::Conspire => OptionKind::Conspire,
-            CastingOption::Evidence(_) => OptionKind::Evidence,
-            CastingOption::Additional { .. } => OptionKind::Additional,
-            CastingOption::FromGraveyard { .. } => OptionKind::FromGraveyard,
         }
     }
 

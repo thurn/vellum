@@ -54,6 +54,9 @@ pub(super) fn casting_line(
             let cost = mana_text(cost);
             (true, format!("Replicate {cost}"))
         }
+        CastingOption::ReducingSacrifice { filter, less } => {
+            (true, reducing_sacrifice_line(ctx, filter, less))
+        }
         CastingOption::Impending { cost, counters } => (
             true,
             format!("Impending {counters}\u{2014}{}", mana_text(cost)),
@@ -274,6 +277,23 @@ fn reduced_line(
         }
         _ => format!("Emerge {}", mana_text(cost)),
     }
+}
+
+/// "As an additional cost to cast this spell, you may sacrifice any number of nonland
+/// permanents. This spell costs {1} less to cast for each permanent sacrificed this way."
+/// ([CR 601.2f](https://yawgatog.com/resources/magic-rules/#R6012f)).
+fn reducing_sacrifice_line(ctx: &mut Ctx, filter: Filter, less: u8) -> String {
+    let noun = ctx.noun(filter, Kind::Permanent);
+    format!(
+        "As an additional cost to cast this spell, you may sacrifice any number of {}. This \
+         spell costs {{{less}}} less to cast for each {} sacrificed this way.",
+        noun.plural(Kind::Permanent),
+        if filter == Filter::Types(Types::CREATURE) {
+            "creature"
+        } else {
+            "permanent"
+        }
+    )
 }
 
 /// A cost for casting the card from a graveyard, with its reminder text: "Escape--{R}{R},

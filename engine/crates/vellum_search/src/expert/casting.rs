@@ -123,6 +123,7 @@ impl<L: Layout> Expert<'_, L> {
                 | CastingOption::Additional { cost: c, .. }
                 | CastingOption::Entwine { cost: c, .. } => cost += i32::from(c.mana_value()),
                 CastingOption::Replicate(_)
+                | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::Retrace
                 | CastingOption::FromGraveyard { .. }
                 | CastingOption::Bargain
