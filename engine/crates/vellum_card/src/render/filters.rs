@@ -456,9 +456,11 @@ impl Ctx {
         // "With flying or reach": any one of several keywords.
         let words: Vec<String> = filters
             .iter()
-            .filter_map(|&f| match f {
-                Filter::Keywords(set) if keywords(set).len() == 1 => Some(keywords(set).concat()),
-                _ => None,
+            .filter_map(|&f| {
+                let Filter::Keywords(set) = f else {
+                    return None;
+                };
+                (keywords(set).len() == 1).then(|| keywords(set).concat())
             })
             .collect();
         if words.len() == filters.len() {

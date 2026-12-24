@@ -401,19 +401,15 @@ impl Ctx {
                     self.objects(blockers)
                 };
                 // "Can't block [quality]" is blocking only the creatures without it.
-                match *attackers {
-                    Filter::Not(Filter::SubtypeWord(word)) => {
-                        let those = plural(word.read(&self.words).name());
-                        format!("{blockers} can't block {those}")
-                    }
-                    Filter::Not(others) => {
-                        let others = self.creatures_matching(*others);
-                        format!("{blockers} can't block {others}")
-                    }
-                    attackers => {
-                        let attackers = self.creatures_matching(attackers);
-                        format!("{blockers} can block only {attackers}")
-                    }
+                if let Filter::Not(Filter::SubtypeWord(word)) = *attackers {
+                    let those = plural(word.read(&self.words).name());
+                    format!("{blockers} can't block {those}")
+                } else if let Filter::Not(others) = *attackers {
+                    let others = self.creatures_matching(*others);
+                    format!("{blockers} can't block {others}")
+                } else {
+                    let attackers = self.creatures_matching(*attackers);
+                    format!("{blockers} can block only {attackers}")
                 }
             }
             Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),

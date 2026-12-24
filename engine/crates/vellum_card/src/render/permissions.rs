@@ -291,11 +291,6 @@ impl Ctx {
             let attackers = self.objects(objects);
             return vec![format!("{attackers} must be blocked this turn if able")];
         }
-        if duration == Duration::EndOfTurn
-            && let Some(clause) = self.rule_this_turn(rule)
-        {
-            return vec![clause];
-        }
         // "Target creature defending player controls blocks it this combat if able." of a
         // trigger in combat, and "Target creature blocks target creature this turn if able."
         // of a spell or activated ability.
@@ -338,9 +333,11 @@ impl Ctx {
             return vec![format!("{attackers} {verb} {who} this turn if able")];
         }
         if duration == Duration::EndOfTurn
-            && let Some(ban) = self.block_ban_this_turn(rule)
+            && let Some(clause) = self
+                .block_ban_this_turn(rule)
+                .or_else(|| self.rule_this_turn(rule))
         {
-            return vec![ban];
+            return vec![clause];
         }
         // "This creature can attack this turn as though it didn't have defender."
         if let (Governed::AttackDespiteDefender(objects), Duration::EndOfTurn) =
