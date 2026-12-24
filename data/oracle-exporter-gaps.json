@@ -2414,5 +2414,19 @@
     "scenario": "generated 19: pay exactly for ability 1 on the battlefield",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "XMage asks for the target players of the ability, which may be any number including none, and the exporter queues no answer. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Broodheart Engine",
+    "scenario": "generated 51: cannot activate targeted ability 1 while tapped on the battlefield",
+    "failure": "Missing TARGET def for turn 1, step UPKEEP, PlayerA",
+    "gap": "XMage asks which surveilled card to put into the graveyard in the upkeep this scenario reaches, and the exporter queues no answer. Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Oildeep Gearhulk",
+    "scenario": "generated 29: target the source with exactly the ward cost of ability 0 on the battlefield",
+    "failure": "(Choices of PlayerB) Count are not equal (found [[choice_skip]]). Make sure you use target.chooseXXX instead player.choose. Also some inner choose dialogs can be set up only in strict mode. expected:<0> but was:<1>",
+    "gap": "The exporter queues a choice for the opponent paying ward that XMage never asks for. Forge plays the scenario successfully."
   }
 ]
