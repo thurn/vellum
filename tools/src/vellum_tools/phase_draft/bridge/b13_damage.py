@@ -47,7 +47,7 @@ def normalized(description: str) -> str:
     return re.sub(r"^When ", "Whenever ", text)
 
 
-def either_recipient(target: Json) -> tuple[str, str, str]:
+def either_recipient(target: object) -> tuple[str, str, str]:
     """The `DealtTo`, the players and the words of an `Or` recipient."""
     if target == {"type": "Or", "filters": [PLAYER, PLANESWALKER]}:
         return "DealtTo::PlayerOrPlaneswalker", "", "a player or planeswalker"
