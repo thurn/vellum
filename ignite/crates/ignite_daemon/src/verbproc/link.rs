@@ -12,8 +12,8 @@ use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::host::{
     Ack, AllowStop, BorrowCores, BorrowCoresReply, Build, BuildReply, ExpressBuild, Finished,
     Hello, HelloReply, HostCall, LeaseLanding, LeaseLandingReply, Poll, ReadDispatchPressure,
-    RefuseStop, RefuseStopReply, ReleaseLanding, ReturnCores, Run, RunReply, Selected,
-    SelectedReply, StepUpdate, StopState, decode_reply, encode_request,
+    ReadReplayWaits, RefuseStop, RefuseStopReply, ReleaseLanding, ReturnCores, Run, RunReply,
+    Selected, SelectedReply, StepUpdate, StopState, decode_reply, encode_request,
 };
 use ignite_core::traits::{Error, Result};
 
@@ -90,6 +90,10 @@ impl HostClient for SocketHost {
     }
 
     fn selected(&self, call: &Selected) -> Result<SelectedReply> {
+        self.call(call)
+    }
+
+    fn replay_waits(&self, call: &ReadReplayWaits) -> Result<bool> {
         self.call(call)
     }
 }
@@ -277,6 +281,15 @@ impl Link {
             handle: self.handle().clone(),
         };
         self.host.dispatch_pressure(&call).ok().flatten()
+    }
+
+    /// Whether a replay waits for a landing tree. A host that is restarting or speaks an older
+    /// protocol counts as saying no: the sweep that asks keeps its tree and asks again.
+    pub fn replay_waits(&self) -> bool {
+        let call = ReadReplayWaits {
+            handle: self.handle().clone(),
+        };
+        self.host.replay_waits(&call).unwrap_or(false)
     }
 
     pub fn selected(&self, call: &Selected) -> Result<SelectedReply> {

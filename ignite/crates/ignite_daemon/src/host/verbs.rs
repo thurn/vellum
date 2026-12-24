@@ -6,8 +6,8 @@ use std::sync::Arc;
 use ignite_core::protocol::client::{Reply, Request};
 use ignite_core::protocol::host::{
     Ack, AllowStop, BorrowCores, Build, CALLS, ExpressBuild, Finished, Hello, HostCall,
-    LeaseLanding, Poll, ReadDispatchPressure, RefuseStop, ReleaseLanding, ReturnCores, Run,
-    Selected, StepUpdate, decode_request, encode_reply,
+    LeaseLanding, Poll, ReadDispatchPressure, ReadReplayWaits, RefuseStop, ReleaseLanding,
+    ReturnCores, Run, Selected, StepUpdate, decode_request, encode_reply,
 };
 use ignite_core::traits::Result;
 
@@ -96,6 +96,10 @@ pub(super) fn register(host: &Arc<Host>, registry: &mut Registry) {
             .headless_dispatch
             .as_ref()
             .and_then(|headless_dispatch| headless_dispatch.pressure(ctx.clock.now())))
+    });
+    add::<ReadReplayWaits>(host, registry, |host, ctx, call| {
+        host.running(ctx, &call.handle)?;
+        Ok(host.landing.replay_waits())
     });
     debug_assert!(
         CALLS.iter().all(|(verb, _)| registry.get(verb).is_some()),

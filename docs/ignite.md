@@ -1257,6 +1257,14 @@ Ignite manages two kinds of trees:
   idle work for a tree, and a rebuild count can hold one for a long build, so a
   landing or tip verification that arrives meanwhile still finds a tree. A
   machine with one landing tree runs no idle work that needs a tree.
+- A landing tree that no lease holds can still have a process working in it,
+  which keeps it from being leased. When nothing owns such a process, the next
+  lease ends it and takes the tree. A process is owned, and never ended, while a
+  step runs in the tree, while a command holds the tree's lock, or while the
+  process descends from the daemon, from a verb whose handle is running or from
+  an `ignite` process outside the tree. On December 23, 2026 two processes left
+  by a killed test kept one of a machine's two landing trees unused for three
+  hours, and nobody could see why.
 - The idle loop in the daemon decides whether idle work may run and which job is
   next; the job itself runs as the internal verb `idle-job` in a verb process
   with a handle, so a restart of the daemon does not cut it. The job's landing
@@ -3350,7 +3358,10 @@ The steps, in order:
    `staging` lease. It used to refuse the landing at once with "run ignite land
    again when a landing tree is free", and in the three days to 2026-12-11 on
    one machine 81 of the 190 `ignite land` commands that landed nothing ended
-   that way, one session's 36 in a row. A landing by verdict holds no landing
+   that way, one session's 36 in a row. The refusal names each busy tree
+   with its holder, or with the command, PID and age of the process that keeps an
+   unleased tree from being used. The gate's verdict is kept, so the next
+   `ignite land` starts at the recheck. A landing by verdict holds no landing
    tree while it rechecks, because its gate runs in the ticket tree, so two
    landings waiting here cannot block each other. Then take the hub's short
    `staging` lease, confirm the tip, write the landing record and push. If the
@@ -5436,6 +5447,14 @@ generation it has passed.
   starts the train's round at once. The next sweep at the same `master` runs
   only the checks still without a verdict. A verifier that swept a `master` to
   the end does not sweep it again until `master` moves.
+- A sweep keeps one landing tree until it ends. When the replay of a landing
+  waits for a landing tree, the sweep finishes the batches under way, starts no
+  other and ends, and the next round sweeps the same `master` again for the
+  checks still without a verdict. It always finishes at least one batch first,
+  so a stream of landings cannot stop it from progressing. On December 23, 2026
+  a round held one of a machine's two landing trees for over two hours while
+  four finished landings waited for the other. A round that verifies a train
+  keeps its tree, because the train waits for it.
 - A tip round lists before `master` moves and runs its checks with the commands
   that listing resolved, though a run after the move is recorded in the
   `tipafter` stage. A family whose `list` or `run` names `{stage}` keys its

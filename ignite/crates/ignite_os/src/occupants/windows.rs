@@ -7,7 +7,7 @@ use std::ffi::OsString;
 use std::io;
 use std::os::windows::ffi::OsStringExt;
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
+use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
 use windows_sys::Win32::Foundation::{
     CloseHandle, ERROR_INVALID_PARAMETER, FILETIME, HANDLE, INVALID_HANDLE_VALUE, WAIT_OBJECT_0,
@@ -21,7 +21,7 @@ use windows_sys::Win32::System::Threading::{
     WaitForSingleObject,
 };
 
-use super::{Occupant, Occupants};
+use super::{Occupant, Occupants, ProcessInfo};
 use crate::Native;
 use crate::proc::ENDED_EXIT_CODE;
 
@@ -54,6 +54,25 @@ impl Occupants for Native {
             .into_iter()
             .find(|entry| entry.th32ProcessID == pid)
             .map(|entry| entry.th32ParentProcessID)
+    }
+
+    fn process(&self, pid: u32) -> Option<ProcessInfo> {
+        // `started` counts from 1601, this many seconds before 1970.
+        const BEFORE_UNIX: Duration = Duration::from_secs(11_644_473_600);
+        let ticks = started(pid)?;
+        let since_1601 = Duration::from_micros(ticks / 10);
+        let now = SystemTime::now()
+            .duration_since(UNIX_EPOCH)
+            .unwrap_or_default()
+            + BEFORE_UNIX;
+        let executable = executable(pid);
+        Some(ProcessInfo {
+            command: executable
+                .as_ref()
+                .map_or_else(String::new, |path| path.display().to_string()),
+            executable,
+            age: now.saturating_sub(since_1601),
+        })
     }
 
     fn children(&self, pid: u32) -> io::Result<Vec<u32>> {
@@ -244,6 +263,9 @@ mod tests {
         );
         assert!(found[0].cwd.is_none());
         assert_eq!(Native.parent(child.id()), Some(std::process::id()));
+        let process = Native.process(child.id()).unwrap();
+        assert_eq!(process.executable, found[0].executable);
+        assert!(process.age < Duration::from_hours(1), "{:?}", process.age);
 
         let ended = Native.end(&[child.id()], Duration::from_secs(3)).unwrap();
         assert_eq!(ended, vec![child.id()]);

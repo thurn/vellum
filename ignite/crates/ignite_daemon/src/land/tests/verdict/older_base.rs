@@ -4,7 +4,9 @@
 use ignite_core::protocol::client::Exit;
 
 use super::super::world_with_checks;
+use super::recheck::{free_landing_tree, landing_tree_busy_for};
 use super::{base_of, broken_b, in_verdict_mode};
+use crate::land::env::LandTrees as _;
 
 /// The check is fixed at the tip, so it passes on the replay. Nothing is filed against the old
 /// base, and the rest of the gate is not run at another commit.
@@ -172,4 +174,50 @@ fn a_check_left_to_a_replay_that_never_runs_is_judged_by_the_gate_on_the_tip() {
     let regressions = world.hub.hub.regressions();
     assert_eq!(regressions.len(), 1, "{regressions:?}");
     assert_eq!(regressions[0].check.as_str(), "unit:both");
+}
+
+/// A gate that left a check to the replay stores no verdict, because a landing that reused it
+/// would not know to run that check. When the replay then finds no landing tree, the next
+/// landing still runs none of the checks that passed: each keeps its own result.
+#[test]
+fn a_gate_that_left_a_check_to_the_replay_keeps_its_results_when_no_landing_tree_is_free() {
+    let mut world = in_verdict_mode(world_with_checks(vec![
+        ("unit:both", vec!["a.txt", "b.txt"]),
+        ("other:ok", vec!["a.txt"]),
+    ]));
+    let broken = ("unit:both", "b.txt", "broken");
+    world.gate.broken_by.lock().unwrap().push(broken);
+    world.git.land_other(&[("b.txt", "broken")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    world.git.land_other(&[("b.txt", "fixed")]);
+    // The comparison at the base, after the first gate, finds the landing tree free. Another
+    // holder takes the tree during the second gate, before the replay asks for it.
+    landing_tree_busy_for(&mut world, None);
+    free_landing_tree(&world);
+    let trees = world.trees.clone();
+    let tip = world.git.tip_now();
+    let mut hooks = world.gate.hooks.lock().unwrap();
+    hooks.push_back(Box::new(|| {}));
+    hooks.push_back(Box::new(move || {
+        trees.lease_landing("someone-else", &tip).unwrap().unwrap();
+    }));
+    drop(hooks);
+
+    let refused = world.land_as("tree-01", "local_a");
+    assert_eq!(refused.exit, Exit::CheckFailed, "{}", refused.text);
+    assert!(
+        refused.text.contains("no landing tree is free"),
+        "{}",
+        refused.text
+    );
+    let gates = world.gate.passes.lock().unwrap().len();
+    free_landing_tree(&world);
+    let retried = world.land_as("tree-01", "local_a");
+
+    assert_eq!(retried.exit, Exit::Success, "{}", retried.text);
+    let passes = world.gate.passes.lock().unwrap()[gates..].to_vec();
+    assert!(
+        !passes.concat().contains(&"other:ok".to_owned()),
+        "{passes:?}"
+    );
 }

@@ -30,7 +30,7 @@ mod reclaim;
 pub(super) use cleanup::CLOUD_HEADROOM_BYTES;
 pub(super) use cleanup::CleanupLock;
 pub(crate) use occupancy::caller_processes;
-use occupancy::describe_occupant;
+pub(super) use occupancy::describe_occupant;
 
 pub(crate) use commands::{CommandOwner, SharedCommandLock};
 pub(crate) use freeze::{FreezeNotice, hub_freeze_notice};
@@ -216,7 +216,8 @@ impl Trees {
         Ok(self.tree_occupants(tree, path)?.is_empty())
     }
 
-    fn tree_occupants(&self, tree: &TreeId, path: &Path) -> io::Result<Vec<Occupant>> {
+    /// The processes that keep `tree` from being cleaned or reset (see [`occupancy`]).
+    pub(super) fn tree_occupants(&self, tree: &TreeId, path: &Path) -> io::Result<Vec<Occupant>> {
         if !path.exists() {
             return Ok(Vec::new());
         }

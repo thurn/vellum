@@ -103,6 +103,8 @@ pub(super) struct FakeWork {
     /// Called when a family's batches start, before the first claim, where the real work
     /// builds and lists the family.
     pub(super) before_batches: Mutex<HashMap<String, BeforeBatches>>,
+    /// What [`TipWork::replay_waits`] answers.
+    pub(super) replay_waits: std::sync::atomic::AtomicBool,
     /// Called once, when a run at the commit starts, as when a landing moves the tip while the
     /// check runs.
     pub(super) on_run: Mutex<HashMap<Commit, BeforeBatches>>,
@@ -298,6 +300,10 @@ impl FakeWork {
 }
 
 impl TipWork for FakeWork {
+    fn replay_waits(&self) -> bool {
+        self.replay_waits.load(std::sync::atomic::Ordering::SeqCst)
+    }
+
     fn candidate_history(&self, ctx: &Context, from: &Commit, to: &Commit) -> Result<Vec<Commit>> {
         if let Some(commits) = self
             .histories

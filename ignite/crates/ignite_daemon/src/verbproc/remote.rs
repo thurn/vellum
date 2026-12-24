@@ -495,6 +495,10 @@ impl<T: LandTrees> LandTrees for RemoteLandTrees<T> {
         Ok(())
     }
 
+    fn replay_waits(&self) -> bool {
+        self.remote.link.replay_waits()
+    }
+
     fn landing_holders(&self) -> Result<Vec<String>> {
         self.local.landing_holders()
     }

@@ -5,10 +5,10 @@ use std::ffi::CStr;
 use std::io;
 use std::os::raw::c_char;
 use std::path::{Path, PathBuf};
-use std::time::Duration;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use super::unix::end;
-use super::{Occupant, Occupants};
+use super::{Occupant, Occupants, ProcessInfo};
 use crate::Native;
 
 impl Occupants for Native {
@@ -39,6 +39,25 @@ impl Occupants for Native {
 
     fn parent(&self, pid: u32) -> Option<u32> {
         bsd_info(pid).map(|info| info.pbi_ppid)
+    }
+
+    fn process(&self, pid: u32) -> Option<ProcessInfo> {
+        let info = bsd_info(pid)?;
+        let started = UNIX_EPOCH + Duration::from_secs(info.pbi_start_tvsec);
+        // The kernel gives another process's arguments only as raw memory, which `ps` decodes.
+        let listed = std::process::Command::new("/bin/ps")
+            .args(["-ww", "-o", "command=", "-p", &pid.to_string()])
+            .output();
+        Some(ProcessInfo {
+            executable: executable(pid),
+            command: listed.map_or_else(
+                |_| String::new(),
+                |out| String::from_utf8_lossy(&out.stdout).trim().to_owned(),
+            ),
+            age: SystemTime::now()
+                .duration_since(started)
+                .unwrap_or_default(),
+        })
     }
 
     fn children(&self, pid: u32) -> io::Result<Vec<u32>> {

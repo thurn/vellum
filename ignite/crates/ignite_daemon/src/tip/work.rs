@@ -505,6 +505,10 @@ impl TipWork for CheckTipWork {
         }
     }
 
+    fn replay_waits(&self) -> bool {
+        self.trees.replay_waits()
+    }
+
     fn covered_by(&self) -> std::collections::BTreeMap<String, String> {
         self.checks.covered_by().clone()
     }

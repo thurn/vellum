@@ -20,6 +20,9 @@
 //!   only between batches kept a new generation waiting through its whole listing and its
 //!   longest batch; train 6's third generation waited 39 minutes for its first round. The next sweep at the same
 //!   `master` runs only what is still without a verdict.
+//! - The sweep keeps one landing tree until it ends. When a landing's replay waits for a landing
+//!   tree, the sweep starts no further batch once it has finished at least one, and ends (see
+//!   `Round::gives_tree_to_replay`). The next round sweeps the same `master` again.
 //! - A failure files a regression ticket through the hub's ordinary regression path, with the
 //!   culprit search bounded by the commits between the last `master` this platform swept to
 //!   the end and the failing one. Nothing here holds, defers or reverts a train, and the next

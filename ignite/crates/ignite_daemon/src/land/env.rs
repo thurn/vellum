@@ -158,6 +158,11 @@ pub trait LandTrees: Send + Sync {
     fn cancel_landing_wait(&self, _holder: &str) -> Result<()> {
         Ok(())
     }
+    /// Whether a live replay waits for a landing tree (see
+    /// [`LandTrees::lease_landing_for_replay`]).
+    fn replay_waits(&self) -> bool {
+        false
+    }
     /// Non-free landing trees and their current holders, for timeout diagnostics.
     fn landing_holders(&self) -> Result<Vec<String>> {
         Ok(Vec::new())
@@ -513,6 +518,10 @@ impl LandTrees for MachineTrees {
         let owner = crate::steps::current().and_then(|activity| activity.handle());
         self.trees.cancel_landing_wait(holder, owner.as_ref());
         Ok(())
+    }
+
+    fn replay_waits(&self) -> bool {
+        self.trees.replay_waits()
     }
 
     fn landing_holders(&self) -> Result<Vec<String>> {

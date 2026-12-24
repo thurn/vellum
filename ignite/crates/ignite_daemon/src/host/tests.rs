@@ -19,8 +19,8 @@ use ignite_core::protocol::Class;
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::protocol::host::{
     AllowStop, Build, BuildReply, BuildWho, Command, Finished, Hello, HostCall, LeaseLanding,
-    LeaseLandingReply, PROTOCOL_VERSION, Poll, RefuseStop, ReleaseLanding, RequestId, Run,
-    RunReply, Selected, StepUpdate, decode_reply, encode_request,
+    LeaseLandingReply, PROTOCOL_VERSION, Poll, ReadReplayWaits, RefuseStop, ReleaseLanding,
+    RequestId, Run, RunReply, Selected, StepUpdate, decode_reply, encode_request,
 };
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{BuildResult, CommandSpec, Result};
@@ -189,6 +189,11 @@ impl LandingTrees for Landing {
             branch: "landing-1".to_owned(),
             at: at.clone(),
         }))
+    }
+
+    /// Whoever asks for the one tree while it is held waits for it.
+    fn replay_waits(&self) -> bool {
+        lock(&self.held).is_some()
     }
 
     fn release(&self, owner: &Handle, _tree: &TreeId, _built: Option<&Commit>) -> Result<()> {
@@ -715,12 +720,17 @@ fn a_repeated_build_answers_once_and_leases_are_kept_by_their_owner() {
         send(&daemon.registry, &busy).unwrap(),
         LeaseLandingReply::Busy
     );
+    let waits = ReadReplayWaits {
+        handle: handle.clone(),
+    };
+    assert!(send(&daemon.registry, &waits).unwrap());
     let release = ReleaseLanding {
         handle: handle.clone(),
         tree,
         built: Some(commit),
     };
     send(&daemon.registry, &release).unwrap();
+    assert!(!send(&daemon.registry, &waits).unwrap());
     send(&daemon.registry, &release).unwrap();
 
     // A handle that is not running leases nothing and starts nothing.

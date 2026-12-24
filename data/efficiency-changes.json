@@ -3460,5 +3460,10 @@
     "label": "A landing gate no longer records a check whose family runs after `master` moves as a displaced catch, and neither a release train's round nor the gate of a train's repair runs one that an older receipt names. On December 23 `client-startup-counts` took 14 minutes of train 33's first round on jarvis and 43 minutes of its repair's landing on cygnus.",
     "metric": "ignite.local-tip-round-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing tree with a leftover process that nothing owns is cleared and leased, and a sweep of deferred checks gives its tree to a waiting replay before its next batch. On December 23 finished landings on one machine waited up to 30 minutes at a time for one of its two landing trees, were refused, and started again.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

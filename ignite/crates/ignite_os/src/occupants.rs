@@ -31,6 +31,17 @@ pub struct Occupant {
     pub cwd: Option<PathBuf>,
 }
 
+/// What a person needs to recognize a process: see [`Occupants::process`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProcessInfo {
+    pub executable: Option<PathBuf>,
+    /// The command line, or the executable's path on Windows, where another process's arguments
+    /// are readable only from inside its memory. Empty when it cannot be read.
+    pub command: String,
+    /// How long ago it started.
+    pub age: Duration,
+}
+
 pub trait Occupants {
     /// Every live process whose working directory or executable is `dir` or under it. `dir` is
     /// compared after resolving symbolic links, as the kernel reports real paths. Processes this
@@ -40,6 +51,9 @@ pub trait Occupants {
 
     /// The parent of `pid`, or `None` once it has exited.
     fn parent(&self, pid: u32) -> Option<u32>;
+
+    /// The executable, command line and age of `pid`, or `None` once it has exited.
+    fn process(&self, pid: u32) -> Option<ProcessInfo>;
 
     /// The live processes whose parent is `pid`, leaving out those waiting to be reaped. On
     /// Windows, where a process ID can be reused while a child still names its parent's old

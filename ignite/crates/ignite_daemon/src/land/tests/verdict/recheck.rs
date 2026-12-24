@@ -313,7 +313,7 @@ fn a_failed_regression_filing_on_replay_reports_the_hub_error_and_can_be_retried
 
 /// Holds the only landing tree for another holder, as another landing's gate or a tip round
 /// does, and makes the landing's pauses free it after `free_after` seconds of waiting.
-fn landing_tree_busy_for(world: &mut World, free_after: Option<f64>) {
+pub(super) fn landing_tree_busy_for(world: &mut World, free_after: Option<f64>) {
     let tip = world.git.tip_now();
     let busy = world
         .trees
@@ -339,6 +339,12 @@ fn landing_tree_busy_for(world: &mut World, free_after: Option<f64>) {
         }),
         emergency_db: None,
     });
+}
+
+/// Frees the tree that [`landing_tree_busy_for`] holds.
+pub(super) fn free_landing_tree(world: &World) {
+    let held = world.trees.held.lock().unwrap().remove(0).1;
+    world.trees.landing.lock().unwrap().push(held);
 }
 
 #[test]
@@ -389,6 +395,19 @@ fn a_landing_tree_that_never_frees_ends_the_wait_with_an_incomplete_recheck() {
     assert!(world.git.pushes().is_empty());
     // Waiter is cleared on timeout so background verification can lease a freed tree.
     assert!(world.trees.landing_waiters.lock().unwrap().is_empty());
+
+    // The next landing starts at the recheck: the gate it passed is not run again.
+    let gates = world.gate.passes.lock().unwrap().len();
+    free_landing_tree(&world);
+    queue_merged_file(&world);
+    let retried = world.land_as("tree-01", "local_a");
+    assert_eq!(retried.exit, Exit::Success, "{}", retried.text);
+    assert_eq!(world.gate.passes.lock().unwrap().len(), gates);
+    assert!(
+        retried.text.contains("passed for this tree"),
+        "{}",
+        retried.text
+    );
 }
 
 #[test]

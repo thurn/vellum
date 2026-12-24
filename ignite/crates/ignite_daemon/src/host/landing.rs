@@ -115,6 +115,10 @@ impl LandingTrees for TreesLanding {
         Ok(())
     }
 
+    fn replay_waits(&self) -> bool {
+        self.trees.replay_waits()
+    }
+
     fn clear_waiters(&self, owner: &Handle) {
         self.trees.clear_landing_waiters_for_owner(owner);
     }
