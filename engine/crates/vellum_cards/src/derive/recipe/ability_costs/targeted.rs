@@ -43,7 +43,7 @@ pub(super) fn append_targeted_and_self_cost_openings(
                 continue;
             };
             append_for_ability(
-                def, place, face.name, source, index, ability, is_early, openings,
+                def, place, source, source, index, ability, is_early, openings,
             );
         }
     }
@@ -475,7 +475,7 @@ fn sacrifices_any_land(ability: &Ability) -> bool {
     })
 }
 
-fn tap_source(out: &mut Opening, def: &CardDef) {
+pub(super) fn tap_source(out: &mut Opening, def: &CardDef) {
     let mine = &mut out.start.setup.players[P0.index()];
     let mut board = mine.permanents.to_vec();
     for perm in board.iter_mut().filter(|p| p.card == def.name) {
@@ -484,7 +484,7 @@ fn tap_source(out: &mut Opening, def: &CardDef) {
     mine.permanents = Vec::leak(board);
 }
 
-fn ability_combat_step(ability: &Ability) -> Option<TurnStep> {
+pub(super) fn ability_combat_step(ability: &Ability) -> Option<TurnStep> {
     let (mut attacking, mut blocking) = (false, false);
     for target in ability.targets() {
         target.filter.walk(&mut |node| match node {
@@ -502,7 +502,7 @@ fn ability_combat_step(ability: &Ability) -> Option<TurnStep> {
     }
 }
 
-fn ability_spell_target_filter(ability: &Ability) -> Option<Filter> {
+pub(super) fn ability_spell_target_filter(ability: &Ability) -> Option<Filter> {
     ability.targets().iter().find_map(|t| {
         matches!(t.kind, TargetKind::Spell | TargetKind::SpellOrPermanent).then_some(t.filter)
     })
@@ -521,7 +521,7 @@ fn add_mana_costs(a: ManaCost, b: ManaCost) -> ManaCost {
     }
 }
 
-fn matching_spell_for_stack(
+pub(super) fn matching_spell_for_stack(
     def: &CardDef,
     filter: Filter,
 ) -> Option<(&'static str, Vec<Permanent>)> {
@@ -560,7 +560,7 @@ fn matching_spell_for_stack(
     Some((card.name, lands))
 }
 
-fn setup_opponent_spell(
+pub(super) fn setup_opponent_spell(
     out: &mut Opening,
     def: &CardDef,
     spell: &'static str,

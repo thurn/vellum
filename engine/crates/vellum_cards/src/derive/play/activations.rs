@@ -33,7 +33,7 @@ pub(super) fn mana_taps(def: &'static CardDef, f: FaceIx) -> Vec<(String, Vec<St
     };
     let make = |(i, _): (usize, _)| {
         let index = u8::try_from(i).expect("a face has fewer than 256 abilities");
-        let action = Action::activate(P0, def.face(f).name, index);
+        let action = Action::activate(P0, def.face_name(f), index);
         (
             format!("tap ability {i} for mana"),
             vec![Stimulus::Try(action)],

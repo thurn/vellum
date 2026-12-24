@@ -31,24 +31,54 @@ pub(super) fn costs(
             ));
         }
     }
+    let priced = (!generic).then(|| priced_tap(cost, &valid)).flatten();
+    let parts = parts_where(
+        cost.parts(),
+        |parts| valid(Cost::of(cost.mana, parts)),
+        priced.is_some(),
+    );
+    if parts.is_empty() {
+        out.extend(priced.map(|cost| (Kind::CostPart, "generic 1 added".to_owned(), cost)));
+    }
     out.extend(
-        parts_where(cost.parts(), |parts| valid(Cost::of(cost.mana, parts)))
+        parts
             .into_iter()
             .map(|(name, parts)| (Kind::CostPart, name, Cost::of(cost.mana, parts))),
     );
     out
 }
 
-pub(super) fn parts(parts: &'static [CostPart]) -> Neighbours<&'static [CostPart]> {
-    parts_where(parts, |_| true)
+/// "{1}, {T}" for a mana ability whose whole cost is {T}. A static ability grants a mana ability
+/// only in a form the mana solver reads from the permanent it is granted to, and that form always
+/// has the {T}. So the {T} of "Lands you control have '{T}: Add one mana of any color'" can't be
+/// left out or replaced, and an added price is its only neighbour.
+fn priced_tap(cost: Cost, valid: impl Fn(Cost) -> bool) -> Option<Cost> {
+    if !cost.mana.is_zero() || *cost.parts() != [CostPart::TAP] {
+        return None;
+    }
+    let priced = Cost::of(ManaCost::generic(1), cost.parts());
+    valid(priced).then_some(priced)
 }
 
+pub(super) fn parts(parts: &'static [CostPart]) -> Neighbours<&'static [CostPart]> {
+    parts_where(parts, |_| true, false)
+}
+
+/// The neighbours of `parts` that `valid` accepts. `priced` says that the caller has a neighbour
+/// of the whole cost for a part with none of its own ([`priced_tap`]).
 fn parts_where(
     parts: &'static [CostPart],
     valid: impl Fn(&'static [CostPart]) -> bool,
+    priced: bool,
 ) -> Neighbours<&'static [CostPart]> {
     let mut out = Vec::new();
     for (index, &part) in parts.iter().enumerate() {
+        // Announcing the activation of a card in a hand reveals the card (CR 602.2a), so
+        // "Reveal this card from your hand" changes nothing that a player could see.
+        if part == CostPart::This(CostAction::Reveal) {
+            operands::revealed_anyway(part);
+            continue;
+        }
         let before = out.len();
         let mut remaining = parts.to_vec();
         remaining.remove(index);
@@ -70,7 +100,11 @@ fn parts_where(
                 (name, cost)
             }));
         }
-        noted("CostPart", &part, out.len() - before);
+        noted(
+            "CostPart",
+            &part,
+            (out.len() - before).max(usize::from(priced)),
+        );
     }
     out
 }

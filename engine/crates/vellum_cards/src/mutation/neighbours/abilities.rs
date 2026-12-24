@@ -4,7 +4,8 @@ use std::rc::Rc;
 
 use vellum_card::{
     Ability, AbilityKind, Behavior, CardDef, Condition, Cost, Designation, Effect, Face, Filter,
-    Governed, Malformed, ManaSet, Players, Subject, Timing, Trigger, TriggerEvent, Types, ZoneSet,
+    Governed, Malformed, ManaSet, Players, Subject, Timing, Trigger, TriggerEvent, Types, Zone,
+    ZoneSet,
 };
 use vellum_kernel::listener::{Unmatched, listens_to};
 
@@ -48,8 +49,12 @@ pub(super) fn ability_neighbours(
     // exiled card is both its source and the card it carries.
     let source = ability.is_rebound() || carries_source(ability, siblings);
     super::targets::targeting(ability.targets(), || {
+        let from_hand =
+            ability.kind() == AbilityKind::Activated && ability.zones() == ZoneSet::of(Zone::Hand);
         operands::carrying_source(source, || {
-            own_neighbours(ability, siblings, face, at, valid)
+            operands::only_from_hand(from_hand, || {
+                own_neighbours(ability, siblings, face, at, valid)
+            })
         })
     })
 }

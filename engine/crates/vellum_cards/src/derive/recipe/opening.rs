@@ -21,8 +21,9 @@ mod unblocked;
 pub(super) use mana::lands_for_mana_spent;
 
 pub(in crate::derive) use mana::{
-    late_mana_openings, make_token_beside, priced_mana_openings, product_openings,
-    spent_kind_openings, spent_mana_openings, token_activation_openings,
+    colorless_ability_spender, commander_mana, last_mana_openings, late_mana_openings,
+    make_token_beside, mana_payment, one_colored_spell, priced_mana_openings, product_openings,
+    restricted_card, spent_kind_openings, spent_mana_openings, token_activation_openings,
 };
 pub(in crate::derive) use unblocked::unblocked_return_openings;
 
@@ -199,7 +200,7 @@ pub(super) fn dealt_damage(event: Trigger, to: DamageTaker) -> Vec<Recipe> {
 
 pub(in crate::derive) fn source_name(def: &CardDef, place: Place) -> &'static str {
     match place {
-        Place::Battlefield(face) => def.face(face).name,
+        Place::Battlefield(face) => def.face_name(face),
         _ => def.name,
     }
 }

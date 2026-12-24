@@ -285,3 +285,20 @@ fn tokens_that_attack_no_one_are_told_apart() {
     );
     super::assert_no_generated_survivors(&[("Hero of Bladehold", Kind::EffectPlayers)]);
 }
+
+/// A Treasure made by an event that no recipe for tokens reaches (a creature dying, damage to a
+/// player), and mana of a color chosen as the source entered or taken from a commander.
+#[test]
+fn generated_plays_spend_created_chosen_and_commander_mana() {
+    super::assert_no_generated_survivors(&[
+        ("Vaan, Street Thief", Kind::ManaProduct),
+        ("Vaan, Street Thief", Kind::CostPart),
+        ("Hullbreacher", Kind::ManaProduct),
+        ("Hullbreacher", Kind::CostPart),
+        ("Heraldic Banner", Kind::ManaProduct),
+        ("Heraldic Banner", Kind::CostPart),
+        ("Coldsteel Heart", Kind::ManaProduct),
+        ("Arcane Signet", Kind::ManaProduct),
+        ("Arcane Signet", Kind::CostPart),
+    ]);
+}

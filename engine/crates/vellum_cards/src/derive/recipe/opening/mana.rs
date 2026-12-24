@@ -14,13 +14,17 @@ use crate::derive::play::Stimulus;
 use crate::derive::position::{Place, TURN};
 use crate::{CARDS, names, props};
 
+mod last;
 mod late;
 mod tokens;
 
+pub(in crate::derive) use last::{commander_mana, last_mana_openings};
 pub(in crate::derive) use late::late_mana_openings;
 
 use tokens::{append_extra_token_product_openings, token_opening};
-pub(in crate::derive) use tokens::{make_token_beside, token_activation_openings};
+pub(in crate::derive) use tokens::{
+    colorless_ability_spender, make_token_beside, token_activation_openings,
+};
 
 /// Only abilities available from this permanent can fund a battlefield opening.
 fn battlefield_mana(ability: &Ability) -> bool {
@@ -213,6 +217,14 @@ fn spell_for(
     spell_for_restriction(cards, def, color, generic, None)
 }
 
+/// A card of the pool, other than `def`, whose mana cost is one symbol of `color`.
+pub(in crate::derive) fn one_colored_spell(
+    def: &CardDef,
+    color: ManaColor,
+) -> Option<&'static str> {
+    spell_for(&CARDS, def, color, 0)
+}
+
 fn spell_for_restriction(
     cards: &CardTable,
     def: &CardDef,
@@ -273,7 +285,7 @@ pub(in crate::derive) fn priced_mana_openings(def: &'static CardDef) -> Vec<Open
             let index = u8::try_from(index).expect("a face has fewer than 256 abilities");
             opening.stimuli.push(Stimulus::Try(Action::activate(
                 P0,
-                def.face(face).name,
+                def.face_name(face),
                 index,
             )));
             openings.push(opening);
@@ -431,7 +443,7 @@ pub(in crate::derive) fn product_openings(
                 // Select the priced ability before the payer can use a free one.
                 let index = u8::try_from(index).expect("a face has fewer than 256 abilities");
                 out.stimuli
-                    .push(Stimulus::Try(Action::activate(P0, face.name, index)));
+                    .push(Stimulus::Try(Action::activate(P0, def.face_name(f), index)));
             }
             spend(cards, def, out, color, generic, &mut openings);
         }
@@ -546,13 +558,38 @@ fn append_extra_product_openings(
             } else {
                 let index = u8::try_from(index).expect("a face has fewer than 256 abilities");
                 out.stimuli
-                    .push(Stimulus::Try(Action::activate(P0, face.name, index)));
+                    .push(Stimulus::Try(Action::activate(P0, def.face_name(f), index)));
             }
             spend_with(cards, def, out, color, generic, restriction, openings);
         }
     }
     append_extra_token_product_openings(cards, def, openings);
     append_modal_back_land_openings(cards, def, openings);
+}
+
+/// The kind of mana whose spending shows what `ability` makes, if it is a mana ability of a
+/// permanent.
+pub(in crate::derive) fn mana_payment(ability: &Ability) -> Option<ManaColor> {
+    payment(ability, &[]).map(|(color, _)| color)
+}
+
+/// A noncreature card that costs exactly `price`, which mana with `restriction` can pay for. A
+/// restriction changed to creature spells can't.
+pub(in crate::derive) fn restricted_card(
+    cards: &CardTable,
+    def: &CardDef,
+    price: ManaCost,
+    restriction: &ManaRestriction,
+) -> Option<&'static str> {
+    (cards.cards().iter())
+        .find(|card| {
+            card.name != def.name
+                && card.faces.len() == 1
+                && card.front().cost == price
+                && !card.front().types.contains(Types::CREATURE)
+                && matches(restriction.cast, card, P0, Zone::Hand)
+        })
+        .map(|card| card.name)
 }
 
 /// When doubling mana from a source that sacrifices itself, ask for a color

@@ -423,7 +423,7 @@ fn empty_hand(
         push_permanent(&mut opening, land);
     }
     opening.stimuli.extend([
-        Stimulus::Act(ME.can_activate(face.name, false)),
+        Stimulus::Act(ME.can_activate(source_name(def, place), false)),
         Stimulus::Keep,
     ]);
     out.push(opening);
@@ -506,13 +506,15 @@ fn either_place(
             let Some(index) = index.and_then(|i| u8::try_from(i).ok()) else {
                 return;
             };
-            opening
-                .stimuli
-                .push(Stimulus::Try(Action::activate(P0, face.name, index)));
+            opening.stimuli.push(Stimulus::Try(Action::activate(
+                P0,
+                source_name(def, place),
+                index,
+            )));
         } else {
-            opening
-                .stimuli
-                .push(Stimulus::Act(ME.can_activate(face.name, false)));
+            opening.stimuli.push(Stimulus::Act(
+                ME.can_activate(source_name(def, place), false),
+            ));
         }
         opening.stimuli.push(Stimulus::Keep);
         out.push(opening);

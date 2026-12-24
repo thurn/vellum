@@ -97,7 +97,7 @@ pub(super) fn append_power_and_condition_openings(
                     clear_other_creatures(&mut short, def);
                     short.fund(def, &res);
                     short.stimuli = vec![
-                        Stimulus::Act(ME.can_activate(face.name, false)),
+                        Stimulus::Act(ME.can_activate(source, false)),
                         Stimulus::Keep,
                     ];
                     openings.push(short);
@@ -111,7 +111,7 @@ pub(super) fn append_power_and_condition_openings(
                 emit_condition_openings(
                     def,
                     place,
-                    face.name,
+                    source,
                     source,
                     index,
                     ability,
@@ -165,7 +165,7 @@ pub(super) fn append_condition_openings(
                 emit_condition_openings(
                     def,
                     place,
-                    face.name,
+                    source_name(def, place),
                     source_name(def, place),
                     index,
                     ability,
@@ -497,7 +497,7 @@ pub(super) fn append_sacrifice_cost_openings(def: &'static CardDef, openings: &m
                     admit_fodder(&mut short, def, fodder, card);
                 }
                 short.stimuli = vec![
-                    Stimulus::Act(ME.can_activate(face.name, false)),
+                    Stimulus::Act(ME.can_activate(source, false)),
                     Stimulus::Keep,
                 ];
                 openings.push(short);

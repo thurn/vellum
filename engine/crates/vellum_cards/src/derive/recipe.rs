@@ -35,6 +35,7 @@ mod stack;
 
 pub(super) use ability_costs::{
     activation_openings, last_activation_cost_openings, late_activation_cost_openings,
+    whole_cost_openings,
 };
 use attackers::attacker_target_recipes;
 pub(super) use attackers::attacker_targets;
@@ -44,8 +45,9 @@ use graveyard::{graveyard, graveyard_grants, graveyard_recipe};
 pub(super) use graveyard::{graveyard_casting_option_openings, with_trigger_graveyard_targets};
 use named_costs::named_cost_recipes;
 pub(super) use opening::{
-    Opening, cast_partner, late_mana_openings, make_token_beside, priced_mana_openings,
-    product_openings, source_name, spent_kind_openings, spent_mana_openings,
+    Opening, cast_partner, colorless_ability_spender, commander_mana, last_mana_openings,
+    late_mana_openings, make_token_beside, mana_payment, one_colored_spell, priced_mana_openings,
+    product_openings, restricted_card, source_name, spent_kind_openings, spent_mana_openings,
     token_activation_openings, unblocked_return_openings,
 };
 pub(in crate::derive) use opening::{matches, open_recipe};

@@ -38,6 +38,7 @@ mod dice;
 mod play;
 mod position;
 mod recipe;
+mod token_mana;
 mod touch;
 mod witness;
 
@@ -519,14 +520,36 @@ impl Generator<'_> {
         }
     }
 
+    /// Play the openings that show each part of a cost and what the mana of a card's tokens and
+    /// of its counted or chosen abilities pays for. As in `target_positions`, a run that the
+    /// added objects make unplayable says nothing about the card.
+    fn cost_openings(&mut self) {
+        let failures = self.generated.failures.len();
+        for opening in recipe::whole_cost_openings(self.def)
+            .into_iter()
+            .chain(recipe::last_mana_openings(self.cards, self.def))
+        {
+            self.play_recipe(&opening);
+        }
+        self.token_mana();
+        let number = self.generated.scenarios.len() + 1;
+        (self.generated.scenarios).extend(recipe::commander_mana(self.def, number));
+        self.generated.failures.truncate(failures);
+    }
+
     /// For a card that nothing above could play, such as a spell that sacrifices a creature to
     /// return another from a graveyard: play the openings from a position with both a target
     /// of each alternative and an object for each cost. Only such a card gets these, so no
     /// other card's scenario numbers move.
+    /// The openings for costs come after these.
     fn paid_target_positions(&mut self) {
-        if !self.generated.scenarios.is_empty() {
-            return;
+        if self.generated.scenarios.is_empty() {
+            self.play_paid_targets();
         }
+        self.cost_openings();
+    }
+
+    fn play_paid_targets(&mut self) {
         let def = self.def;
         for place in Place::of(def) {
             let base = start(def, place, None);

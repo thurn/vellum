@@ -1,7 +1,8 @@
 //! Neighbouring values shared by definitions and effects.
 use super::{Neighbours, here, leak, record, roles, what};
 use vellum_card::{
-    CounterKind, Effect, Filter, Objects, Players, Recipients, Replaced, SpecIx, Types, Zone,
+    CostPart, CounterKind, Effect, Filter, Objects, Players, Recipients, Replaced, SpecIx, Types,
+    Zone,
 };
 
 mod amounts;
@@ -541,6 +542,24 @@ pub(super) fn carrying_source<R>(carries: bool, f: impl FnOnce() -> R) -> R {
     out
 }
 
+thread_local! {
+    /// Whether the ability being examined can be activated only from its card's owner's hand.
+    static ONLY_FROM_HAND: std::cell::Cell<bool> = const { std::cell::Cell::new(false) };
+}
+
+/// Runs `f` with `only` saying whether the ability being examined works only in a hand.
+pub(super) fn only_from_hand<R>(only: bool, f: impl FnOnce() -> R) -> R {
+    let outer = ONLY_FROM_HAND.replace(only);
+    let out = f();
+    ONLY_FROM_HAND.set(outer);
+    out
+}
+
+/// Whether the ability being examined can be activated only from its card's owner's hand.
+pub(super) fn works_only_from_hand() -> bool {
+    ONLY_FROM_HAND.get()
+}
+
 /// Substitute another reference for a single object or a previous result.
 /// The enclosing instruction checks whether the replacement is in scope and
 /// whether an earlier step moved it (see [`objects_in`]).
@@ -691,6 +710,17 @@ pub(super) fn fixed_player(player: Players) {
         &node,
         || what("Players", &player),
         roles::Coverage::FixedPlayer,
+    );
+}
+
+/// Records the site of a cost part that reveals the card whose ability is activated, which the
+/// activation does without it.
+pub(super) fn revealed_anyway(part: CostPart) {
+    let node = super::current_node();
+    record(
+        &node,
+        || what("CostPart", &part),
+        roles::Coverage::RevealedAnyway,
     );
 }
 
