@@ -42,7 +42,7 @@ pub(super) struct Timeline {
     /// [`Mode::ByVerdict`].
     mode: Mode,
     /// What to add to how the landing judges its change when the pass running now is its turn,
-    /// or would be if a turn were long enough (see `super::turn`). Otherwise empty.
+    /// or would be if its checks fitted in one (see `super::turn`). Otherwise empty.
     turn: String,
 }
 
@@ -115,17 +115,20 @@ impl Timeline {
         ", in this landing's turn".clone_into(&mut self.turn);
     }
 
-    /// The pass running now would be the landing's turn, but the checks of one took `seconds`
-    /// the last time, and a turn lasts `longest_s` at most.
-    pub(super) fn forgoes_turn(&mut self, seconds: f64, longest_s: f64) {
+    /// The pass running now would be the landing's turn, but a turn lasts `limit_s` at most, and
+    /// the checks of one took `seconds` the last time. Without `seconds`, the landing's last turn
+    /// was cut off at that limit and its checks have not been timed since.
+    pub(super) fn forgoes_turn(&mut self, seconds: Option<f64>, limit_s: f64) {
         let last = match self.mode {
             Mode::ExactTip => "the last pass over the same families",
             Mode::ByVerdict => "the checks of the last recheck",
         };
-        self.turn = format!(
-            ", without a turn, because {last} took {seconds:.0} s and a turn lasts at most \
-             {longest_s:.0} s"
+        let why = seconds.map_or_else(
+            || "its last one was cut off".to_owned(),
+            |seconds| format!("{last} took {seconds:.0} s"),
         );
+        self.turn =
+            format!(", without a turn, because {why} and a turn lasts at most {limit_s:.0} s");
     }
 
     /// Posts the pass that just ended as a comment on the ticket, from a cloud session only: a

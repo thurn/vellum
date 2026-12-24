@@ -28,7 +28,8 @@ use crate::tip::{TipOutcome, TipVerifier, work};
 /// round, so a join that ran out of time has less to do then.
 const JOIN_TURN_S: f64 = 15.0 * 60.0;
 
-/// How long the join waits for the `staging` lease. A landing's turn lasts at most 15 minutes.
+/// How long the join waits for the `staging` lease. A landing's turn lasts at most 4 minutes, and
+/// a release train's own write at most [`JOIN_TURN_S`].
 const JOIN_WAIT_S: f64 = 20.0 * 60.0;
 
 /// The merge to push, or why `staging` cannot be joined.

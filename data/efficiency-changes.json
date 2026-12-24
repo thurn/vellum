@@ -3485,5 +3485,10 @@
     "label": "The count gate files a count-creep ticket at 0.5% over a bar even when the bar has just moved. A moved bar used to start with nothing to compare with, and on December 23 engine tickets each spent time explaining a rise of 1% that staging already had.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing's turn on the staging lease lasts at most 4 minutes instead of 8 to 15, and a landing whose recheck needs longer takes no turn: it rechecks without the lease and takes it only for its push. On December 23 three turns in a row held the lease for 777, 494 and 916 seconds and landed nothing, so nothing reached staging from 3:39 to 4:16 PM Pacific, and 16 landings were waiting at 4:06 PM.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
