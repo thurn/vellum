@@ -1,0 +1,1333 @@
+{
+ "eshki, temur's roar": {
+  "name": "Eshki, Temur's Roar",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green",
+    "Blue",
+    "Red"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Warrior"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever you cast a creature spell, put a +1/+1 counter on Eshki. If that spell's power is 4 or greater, draw a card. If that spell's power is 6 or greater, Eshki deals damage equal to Eshki's power to each opponent.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "SpellCast",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Draw",
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "DamageEachPlayer",
+        "amount": {
+         "type": "Ref",
+         "qty": {
+          "type": "Power",
+          "scope": {
+           "type": "Source"
+          }
+         }
+        },
+        "player_filter": {
+         "type": "Opponent"
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": {
+        "type": "QuantityCheck",
+        "lhs": {
+         "type": "Ref",
+         "qty": {
+          "type": "Power",
+          "scope": {
+           "type": "CostPaidObject"
+          }
+         }
+        },
+        "comparator": "GE",
+        "rhs": {
+         "type": "Fixed",
+         "value": 6
+        }
+       },
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false,
+       "sub_link": "SequentialSibling"
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "QuantityCheck",
+       "lhs": {
+        "type": "Ref",
+        "qty": {
+         "type": "Power",
+         "scope": {
+          "type": "CostPaidObject"
+         }
+        }
+       },
+       "comparator": "GE",
+       "rhs": {
+        "type": "Fixed",
+        "value": 4
+       }
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "Whenever you cast a creature spell, put a +1/+1 counter on ~. If that spell's power is 4 or greater, draw a card. If that spell's power is 6 or greater, ~ deals damage equal to ~'s power to each opponent.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": [
+   "Green",
+   "Red",
+   "Blue"
+  ],
+  "color_identity": [
+   "Green",
+   "Red",
+   "Blue"
+  ],
+  "scryfall_oracle_id": "1b162dd3-3be6-406d-bf86-f7cc9eff098d",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "ff9aa863-8773-452d-946c-ae334c632e11"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "TDC"
+  ],
+  "rarities": [
+   "mythic"
+  ]
+ },
+ "oswald fiddlebender": {
+  "name": "Oswald Fiddlebender",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Gnome",
+    "Artificer"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Magical Tinkering — {W}, {T}, Sacrifice an artifact: Search your library for an artifact card with mana value equal to 1 plus the sacrificed artifact's mana value, put it onto the battlefield, then shuffle. Activate only as a sorcery.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SearchLibrary",
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Artifact"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Cmc",
+        "comparator": "EQ",
+        "value": {
+         "type": "Offset",
+         "inner": {
+          "type": "Ref",
+          "qty": {
+           "type": "ObjectManaValue",
+           "scope": {
+            "type": "CostPaidObject"
+           }
+          }
+         },
+         "offset": 1
+        }
+       }
+      ]
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "reveal": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "White"
+        ],
+        "generic": 0
+       }
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Artifact"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": "Library",
+      "destination": "Battlefield",
+      "target": {
+       "type": "Any"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Shuffle",
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "Magical Tinkering — {W}, {T}, Sacrifice an artifact: Search your library for an artifact card with mana value equal to 1 plus the sacrificed artifact's mana value, put it onto the battlefield, then shuffle. Activate only as a sorcery.",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "dbc9ea19-cf68-41d3-88a8-b5ab8df75c5a",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "853c9db7-504e-4dfb-8067-abd2a36f6a1a",
+    "bba1650f-eddf-49a9-820e-489cb8d5b6fa"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "AFR",
+   "PAFR"
+  ],
+  "rulings": [
+   {
+    "date": "2021-07-23",
+    "text": "A token has a mana value of 0 unless it's copying something else."
+   },
+   {
+    "date": "2021-07-23",
+    "text": "An artifact's mana value is determined solely by the mana symbols printed in its upper right corner (unless that artifact is copying something else; see below). If its mana cost includes {X}, X is considered to be 0. If it has no mana symbols in its upper right corner (because it's an animated land that's also an artifact, for example), its mana value is 0. Ignore any alternative costs or additional costs (such as kicker) paid when the artifact spell was cast."
+   },
+   {
+    "date": "2021-07-23",
+    "text": "If an artifact is copying something else, its mana value is the mana value of whatever it's copying."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "spectral deluge": {
+  "name": "Spectral Deluge",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Return each creature your opponents control with toughness X or less to its owner's hand, where X is the number of Islands you control.\nForetell {1}{U}{U} (During your turn, you may pay {2} and exile this card from your hand face down. Cast it on a later turn for its foretell cost.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Foretell": {
+     "type": "Cost",
+     "shards": [
+      "Blue",
+      "Blue"
+     ],
+     "generic": 1
+    }
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "BounceAll",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "Opponent",
+      "properties": [
+       {
+        "type": "PtComparison",
+        "stat": "Toughness",
+        "scope": "Current",
+        "comparator": "LE",
+        "value": {
+         "type": "Ref",
+         "qty": {
+          "type": "ObjectCount",
+          "filter": {
+           "type": "Typed",
+           "type_filters": [
+            {
+             "Subtype": "Island"
+            }
+           ],
+           "controller": "You",
+           "properties": []
+          }
+         }
+        }
+       }
+      ]
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Return each creature your opponents control with toughness X or less to its owner's hand, where X is the number of Islands you control.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "bb9bb65e-504f-4edd-8d47-d0efa03e7d17",
+  "metadata": {
+   "source_printing_ids": [
+    "7238c46e-6338-4aca-96f2-934c44c8cc36"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "KHC"
+  ],
+  "rulings": [
+   {
+    "date": "2021-02-05",
+    "text": "Because exiling a card with foretell from your hand is a special action, you can do so any time you have priority during your turn, including in response to spells and abilities. Once you announce you’re taking the action, no other player can respond by trying to remove the card from your hand."
+   },
+   {
+    "date": "2021-02-05",
+    "text": "Casting a foretold card from exile follows the timing rules for that card. If you foretell an instant card, you can cast it as soon as the next player’s turn. In most cases, if you foretell a card that isn’t an instant (or doesn’t have flash), you’ll have to wait until your next turn to cast it."
+   },
+   {
+    "date": "2021-02-05",
+    "text": "If you’re casting a foretold card from exile for its foretell cost, you can’t choose to cast it for any other alternative costs. You can, however, pay additional costs, such as kicker costs. If the card has any mandatory additional costs, those must be paid to cast the spell."
+   },
+   {
+    "date": "2021-02-05",
+    "text": "Use the number of Islands you control as Spectral Deluge resolves to determine the value of X."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "aura gnarlid": {
+  "name": "Aura Gnarlid",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Creatures with power less than this creature's power can't block it.\nThis creature gets +1/+1 for each Aura on the battlefield.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": {
+     "CantBeBlockedBy": {
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "PtComparison",
+         "stat": "Power",
+         "scope": "Current",
+         "comparator": "LE",
+         "value": {
+          "type": "Offset",
+          "inner": {
+           "type": "Ref",
+           "qty": {
+            "type": "Power",
+            "scope": {
+             "type": "Source"
+            }
+           }
+          },
+          "offset": -1
+         }
+        }
+       ]
+      }
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Creatures with power less than ~'s power can't block it."
+   },
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [
+     {
+      "type": "AddDynamicPower",
+      "value": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Aura"
+          }
+         ],
+         "controller": null,
+         "properties": []
+        }
+       }
+      }
+     },
+     {
+      "type": "AddDynamicToughness",
+      "value": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Aura"
+          }
+         ],
+         "controller": null,
+         "properties": []
+        }
+       }
+      }
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ gets +1/+1 for each Aura on the battlefield."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "586aebf2-4653-49fa-8425-13bd1f511bf0",
+  "metadata": {
+   "source_printing_ids": [
+    "3729a071-8eb0-4142-be7e-c53139c40c46",
+    "59ae8d4f-a808-4802-a55b-04a3a911b9e0",
+    "808d06bb-1467-4c91-965e-bf8874ffa5e6",
+    "8f8dbb4f-4b01-4666-b62f-a2323dac7a19",
+    "94b7e1c9-566b-47f3-92d7-0a0f204259ab"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "C18",
+   "PC2",
+   "PCA",
+   "PLST",
+   "ROE",
+   "WOC"
+  ],
+  "rulings": [
+   {
+    "date": "2010-06-15",
+    "text": "Aura Gnarlid's second ability counts each Aura regardless of who controls it."
+   },
+   {
+    "date": "2010-06-15",
+    "text": "The power of each potential blocking creature is checked against Aura Gnarlid's power only as blockers are declared. Once a creature blocks Aura Gnarlid, increasing the Gnarlid's power or decreasing the blocking creature's power won't undo that block."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "halana, kessig ranger": {
+  "name": "Halana, Kessig Ranger",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Archer",
+    "Ranger"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Reach\nWhenever another creature you control enters, you may pay {2}. When you do, that creature deals damage equal to its power to target creature.\nPartner (You can have two commanders if both have partner.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Partner": {
+     "type": "Generic"
+    }
+   },
+   "Reach"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PayCost",
+      "cost": {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [],
+        "generic": 2
+       }
+      },
+      "payer": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "DealDamage",
+       "amount": {
+        "type": "Ref",
+        "qty": {
+         "type": "Power",
+         "scope": {
+          "type": "EventSource"
+         }
+        }
+       },
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "damage_source": "TriggeringSource"
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": {
+       "type": "WhenYouDo"
+      },
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false,
+      "sub_link": "SequentialSibling"
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ]
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever another creature you control enters, you may pay {2}. When you do, that creature deals damage equal to its power to target creature.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "f5aa7385-12ea-4ecb-86eb-e8622ebb6908",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "6bee6eb2-2708-4596-86ad-40eea88dbb6b",
+    "d7ad87f5-26da-445e-bdaa-8768d885444e"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CMR",
+   "PRM"
+  ],
+  "rulings": [
+   {
+    "date": "2020-11-10",
+    "text": "An effect that checks whether you control your commander is satisfied if you control one or both of your two commanders."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "Both commanders start in the command zone, and the remaining 98 cards (or 58 cards in a Commander Draft game) of your deck are shuffled to become your library."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "For the creature that entered the battlefield, use its power as Halana's reflexive triggered ability resolves to determine how much damage is dealt. If it's no longer on the battlefield at that time, use its power as it last existed on the battlefield."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "Halana, Kessig Ranger's triggered ability goes on the stack without a target. While that ability is resolving, you may pay {2}. If you do, a second ability triggers and you pick a target that will be dealt damage. This is different from abilities that say \"If you do . . .\" in that players may cast spells and activate abilities after mana is paid but before damage is dealt."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "If something refers to your commander while you have two commanders, it refers to one of them of your choice. If you are instructed to perform an action on your commander (e.g. put it from the command zone into your hand due to Command Beacon), you choose one of your commanders at the time the effect happens."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "If your Commander deck has two commanders, you can only include cards whose own color identities are also found in your commanders' combined color identities. If Falthis and Kediss are your commanders, your deck may contain cards with black and/or red in their color identity, but not cards with green, white, or blue."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "Once the game begins, your two commanders are tracked separately. If you cast one, you won't have to pay an additional {2} the first time you cast the other. A player loses the game after having been dealt 21 damage from any one of them, not from both of them combined."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "To have two commanders, both must have the partner ability as the game begins. Losing the ability during the game doesn't cause either to cease to be your commander."
+   },
+   {
+    "date": "2020-11-10",
+    "text": "You can choose two commanders with partner that are the same color or colors. In Commander Draft, you can even choose two of the same commander with partner if you drafted them. If you do this, make sure you keep the number of times you've cast each from the command zone clear for \"commander tax\" purposes."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "rethink": {
+  "name": "Rethink",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Counter target spell unless its controller pays {X}, where X is its mana value.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Counter",
+     "target": {
+      "type": "StackSpell"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Counter target spell unless its controller pays {X}, where X is its mana value.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "unless_pay": {
+     "cost": {
+      "type": "ManaDynamic",
+      "quantity": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectManaValue",
+        "scope": {
+         "type": "Recipient"
+        }
+       }
+      }
+     },
+     "payer": {
+      "type": "ParentTargetController"
+     }
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "ede61683-fa78-4103-8248-e0e64162ed49",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "PCY"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "The spell’s controller gets the option to pay when this spell resolves."
+   }
+  ]
+ },
+ "surrounded by orcs": {
+  "name": "Surrounded by Orcs",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Amass Orcs 3, then target player mills X cards, where X is the amassed Army's power. (To amass Orcs 3, put three +1/+1 counters on an Army you control. It's also an Orc. If you don't control an Army, create a 0/0 black Orc Army creature token first.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Amass",
+     "subtype": "Orc",
+     "count": {
+      "type": "Fixed",
+      "value": 3
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Mill",
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "Power",
+        "scope": {
+         "type": "AmassedArmy"
+        }
+       }
+      },
+      "target": {
+       "type": "Player"
+      },
+      "destination": "Graveyard"
+     },
+     "declares_chosen_group": 2147483648,
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "duration": null,
+    "description": "Amass Orcs 3, then target player mills X cards, where X is the amassed Army's power.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "65c5e120-7a3d-475f-9bb2-8ddb5062e4ba",
+  "metadata": {
+   "related_token_ids": [
+    "08fd2115-1a20-5df5-8107-d5f7c271c10c"
+   ],
+   "source_printing_ids": [
+    "1c50d4c8-2311-4394-b73f-389eb81e898b",
+    "aeacbeae-b9cd-4622-b686-cfa85e184e12"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "LTR"
+  ],
+  "rulings": [
+   {
+    "date": "2023-06-16",
+    "text": "Amass Zombies works the same way, except you create a 0/0 black Zombie Army creature token if you don't control an Army. If the Army creature you chose isn't already a Zombie, it becomes a Zombie in addition to its other types. By combining cards with amass Orcs and amass Zombies, you can end up with an Orc Zombie Army."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "Amass abilities are now written as \"amass [subtype] N.\" Previous cards with amass have received errata to say \"amass Zombies N.\""
+   },
+   {
+    "date": "2023-06-16",
+    "text": "If you don't control an Army, the Orc Army token you create enters the battlefield as a 0/0 creature before receiving counters. Any abilities that trigger when a creature with a certain power enters the battlefield, such as that of Mentor of the Meek, will see the token enter as a 0/0 creature before it gets +1/+1 counters."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "In the rare case that you control multiple Army creatures (perhaps because you played a creature with changeling) while you amass Orcs, you choose which of your Army creatures to put the +1/+1 counters on. If that creature isn't an Orc, it becomes an Orc in addition to its other types."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "Some cards refer to the \"amassed Army.\" That means the Army creature you chose to receive counters, even if no counters were placed on it for some reason."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "Some spells and abilities that amass Orcs may require targets. If each target chosen is an illegal target as that spell or ability tries to resolve, it won't resolve. You won't amass Orcs."
+   },
+   {
+    "date": "2023-06-16",
+    "text": "To amass Orcs N, if you don't control an Army creature, create a 0/0 black Orc Army creature token. Then you choose an Army creature you control and put N +1/+1 counters on it. If that Army isn't already an Orc, it becomes an Orc in addition to its other types."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "abzan beastmaster": {
+  "name": "Abzan Beastmaster",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dog",
+    "Shaman"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "At the beginning of your upkeep, draw a card if you control the creature with the greatest toughness or tied for the greatest toughness.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": {
+      "type": "QuantityCheck",
+      "lhs": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Battlefield"
+          },
+          {
+           "type": "PtComparison",
+           "stat": "Toughness",
+           "scope": "Current",
+           "comparator": "EQ",
+           "value": {
+            "type": "Ref",
+            "qty": {
+             "type": "PropertyAggregate",
+             "function": "Max",
+             "property": "Toughness",
+             "source": {
+              "type": "Objects",
+              "filter": {
+               "type": "Typed",
+               "type_filters": [
+                "Creature"
+               ],
+               "controller": null,
+               "properties": []
+              }
+             }
+            }
+           }
+          }
+         ]
+        }
+       }
+      },
+      "comparator": "GE",
+      "rhs": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, draw a card if you control the creature with the greatest toughness or tied for the greatest toughness.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "aab463bb-e790-403b-a88d-06ef81c7302b",
+  "metadata": {
+   "source_printing_ids": [
+    "219c4ab2-1f7c-469b-a72a-d435213f130c",
+    "ec2b30e2-f134-4fd0-bb3b-0e319630fd77"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "F15",
+   "FRF",
+   "PLST",
+   "PRM"
+  ],
+  "rulings": [
+   {
+    "date": "2014-11-24",
+    "text": "The ability checks the creatures on the battlefield as it resolves to determine if you will draw a card."
+   },
+   {
+    "date": "2014-11-24",
+    "text": "You'll draw a maximum of one card, even if you control multiple creatures tied for the greatest toughness."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ }
+}
