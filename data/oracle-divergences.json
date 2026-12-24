@@ -1426,5 +1426,12 @@
     "scenario": "deathtouch makes the damage another source deals with it excess",
     "cr": "CR 120.10 (https://yawgatog.com/resources/magic-rules/#R12010): \"If those sources together dealt an amount of damage to a creature greater than lethal damage, excess damage equal to the difference was dealt to that creature.\"",
     "reason": "XMage finds the excess damage of each source by itself, though both deal their damage at the same time: 1 from the source with deathtouch is lethal and no more, and 2 from the other is less than the toughness left. The two together dealt 3 where 1 is lethal. Forge agrees with Vellum."
+  },
+  {
+    "oracle": "forge",
+    "card": "Lamplight Phoenix",
+    "scenario": "Lamplight Phoenix asks nothing when the other cards can't reach 4",
+    "cr": "CR 701.59b (https://yawgatog.com/resources/magic-rules/#R70159b): \"If a player is given the choice to collect evidence but is unable to exile cards with total mana value N or greater from their graveyard (usually because there aren't enough cards to do so) they can't choose to collect evidence.\"",
+    "reason": "Forge counts the Phoenix toward its own evidence, but it is exiled by the instruction before the evidence, so the other cards can't reach 4."
   }
 ]

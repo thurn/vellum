@@ -149,6 +149,8 @@ pub(super) const fn ward_cost_ok(ability: &crate::Ability) -> bool {
                     },
                 ),
             ] => no_mana && *n > 0,
+            // "Ward—Collect evidence 4".
+            [part] if matches!(part.evidence(), Some(1..)) => no_mana,
             // "Ward—Waterbend {4}".
             _ => cost.waterbends().is_some(),
         }

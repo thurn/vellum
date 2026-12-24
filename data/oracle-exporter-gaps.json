@@ -2731,5 +2731,35 @@
     "card": "Echoes of Eternity",
     "scenario": "two of them each have the other trigger an additional time",
     "gap": "The two enchantments have the same name and the same ability, so when their triggers are put in order the script's text matches the triggers of both and the harness refuses to choose between them. The scenario has no way to name one of two permanents with the same name."
+  },
+  {
+    "oracle": "forge",
+    "card": "Bite Down on Crime",
+    "scenario": "Bite Down on Crime costs {1}{G} when evidence is collected",
+    "gap": "Forge never plays the spell when the script casts it with its optional collect evidence cost. The exporter has no answer that pays it."
+  },
+  {
+    "oracle": "forge",
+    "card": "Evidence Examiner",
+    "scenario": "Evidence Examiner investigates for evidence collected to cast a spell",
+    "gap": "Forge never plays the spell when the script casts it with its optional collect evidence cost. The exporter has no answer that pays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Incinerator of the Guilty",
+    "scenario": "generated 42: attack on the battlefield with filter partners",
+    "gap": "Vellum collects evidence 0 and exiles nothing. XMage's cost takes at least one card, and the exporter has no answer that takes none."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lamplight Phoenix",
+    "scenario": "A stolen Lamplight Phoenix returns under the control of who stole it",
+    "gap": "XMage returns the card under its owner's control, against CR 110.2a, and Forge can't play the scenario, so no divergence entry can be backed."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Evidence Examiner",
+    "scenario": "Evidence Examiner investigates for evidence collected to cast a spell",
+    "gap": "Vellum takes the one card that can pay without asking. XMage asks which card to exile for the spell's cost, and the exporter scripts only the choices Vellum asks for."
   }
 ]

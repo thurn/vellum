@@ -8,6 +8,22 @@ use crate::effect::{Amount, CastTerms, KeywordEffect, Objects, Players};
 use crate::{CardDef, Duration, Filter, Subtype, TargetKind, Types, Zone};
 
 impl Ctx {
+    fn collect_evidence_x(&mut self, player: Players) -> String {
+        // What "when you do" carries is the X.
+        self.paid_x = true;
+        let who = if player == Players::You {
+            "you".to_owned()
+        } else {
+            self.player(player)
+        };
+        format!("{who} may collect evidence X")
+    }
+
+    fn exile_and_collect_evidence(&mut self, card: Objects, n: u8) -> String {
+        let card = self.objects(card);
+        format!("you may exile {card} and collect evidence {n}")
+    }
+
     /// The clauses a keyword-defined instruction says.
     pub(super) fn keyword_effect(&mut self, effect: &KeywordEffect) -> Vec<String> {
         match *effect {
@@ -26,6 +42,10 @@ impl Ctx {
             }
             KeywordEffect::Exploit => vec!["you may sacrifice a creature".to_owned()],
             KeywordEffect::Echo => vec!["sacrifice it unless you pay its echo cost".to_owned()],
+            KeywordEffect::CollectEvidenceX(player) => vec![self.collect_evidence_x(player)],
+            KeywordEffect::ExileAndCollectEvidence { card, n } => {
+                vec![self.exile_and_collect_evidence(card, n)]
+            }
             // Soulbond's "you may pair this creature with another unpaired creature you control"
             // and "you may pair that creature with this creature".
             KeywordEffect::Pair { with } => {

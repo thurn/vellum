@@ -12,9 +12,10 @@ use crate::fixed::Full;
 use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
-use crate::replacement::event::{Reason, Sink};
+use crate::replacement::event::{EventKind, Reason, Sink};
 use crate::state::{PayingObjects, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, GameTable};
+use vellum_card::Act;
 
 use super::super::steps::top;
 use super::{Chosen, candidates, graveyard_start, itself, remember_cost_pick};
@@ -454,6 +455,9 @@ pub(crate) fn pay_with_all<L: Layout>(
     if action == CostAction::Choose {
         return Ok(());
     }
+    // Every way of collecting evidence ends here, so this is where "whenever you collect
+    // evidence" sees it (see CR 701.59a), once however many cards, an empty set included.
+    let collects = CostPart::Chosen(action, *chosen).evidence().is_some();
     if (action, chosen.zone) == (CostAction::Tap, Zone::Battlefield) {
         // Station's "Tap another untapped creature you control" (see CR 702.184a).
         let mut permanents = s.permanents_in(objects);
@@ -505,7 +509,11 @@ pub(crate) fn pay_with_all<L: Layout>(
                 objects,
                 "every exile pick is a graveyard card"
             );
-            crate::zones::exile_cards_for_cost(&mut game, player, cards)
+            crate::zones::exile_cards_for_cost(&mut game, player, cards)?;
+            if collects && t.listens_anywhere().hears(EventKind::Acted) {
+                crate::stack::trigger::player_acted(s, t, player, Act::CollectsEvidence)?;
+            }
+            Ok(())
         }
         (CostAction::Exile, Zone::Hand) => {
             let cards = game.state().cards_in(player, Hand).intersect(objects);

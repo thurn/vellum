@@ -228,6 +228,21 @@ pub enum KeywordEffect {
     ///
     /// [CR 701.4a]: https://yawgatog.com/resources/magic-rules/#R7014a
     Behold { filter: &'static Filter },
+    /// "[Player] may collect evidence X" ([CR 701.59a]): the player says whether to, then
+    /// chooses X ([CR 107.3f]), from 0 to the total mana value of their graveyard, and exiles
+    /// cards of at least that much. The count of the outcome is X, which "when you do" carries,
+    /// and it was done even for 0. Incinerator of the Guilty.
+    ///
+    /// [CR 107.3f]: https://yawgatog.com/resources/magic-rules/#R1073f
+    /// [CR 701.59a]: https://yawgatog.com/resources/magic-rules/#R70159a
+    CollectEvidenceX(Players),
+    /// "You may exile [card] and collect evidence N": the controller does both or neither,
+    /// and only while the card is still in the graveyard and the other cards of their own
+    /// graveyard reach N ([CR 701.59b]). The exiled card is what the instruction acted on,
+    /// which "if you do, return it" names. Lamplight Phoenix.
+    ///
+    /// [CR 701.59b]: https://yawgatog.com/resources/magic-rules/#R70159b
+    ExileAndCollectEvidence { card: Objects, n: u8 },
 }
 
 impl KeywordEffect {
@@ -253,7 +268,9 @@ impl KeywordEffect {
             | KeywordEffect::CreateAttached { .. }
             | KeywordEffect::Echo
             | KeywordEffect::Pair { .. }
-            | KeywordEffect::Behold { .. } => true,
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. } => true,
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
@@ -274,6 +291,7 @@ impl KeywordEffect {
         match self {
             KeywordEffect::Learn(player)
             | KeywordEffect::NextSpellCantBeCountered(player)
+            | KeywordEffect::CollectEvidenceX(player)
             | KeywordEffect::Investigate { player, .. }
             | KeywordEffect::Populate { player } => Operands {
                 players: Some(player),
@@ -302,7 +320,8 @@ impl KeywordEffect {
             | KeywordEffect::Pair { with: objects }
             | KeywordEffect::Suspect(objects)
             | KeywordEffect::GainSuspend(objects)
-            | KeywordEffect::BecomeSaddled(objects) => Operands {
+            | KeywordEffect::BecomeSaddled(objects)
+            | KeywordEffect::ExileAndCollectEvidence { card: objects, .. } => Operands {
                 objects: Some(objects),
                 ..Operands::NONE
             },
@@ -359,7 +378,9 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::Behold { .. } => false,
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. } => false,
         }
     }
 
@@ -389,7 +410,9 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::Behold { .. } => false,
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. } => false,
         }
     }
 
@@ -418,11 +441,14 @@ impl KeywordEffect {
             | KeywordEffect::Blight { player, .. }
             | KeywordEffect::Learn(player)
             | KeywordEffect::Populate { player }
+            | KeywordEffect::CollectEvidenceX(player)
             | KeywordEffect::Investigate { player, .. }
             | KeywordEffect::InvestigateTimes { player, .. }
             | KeywordEffect::Incubate { player, .. }
             | KeywordEffect::CreateAttached { player, .. } => Some(*player),
-            KeywordEffect::Clash { .. } | KeywordEffect::Behold { .. } => Some(Players::You),
+            KeywordEffect::Clash { .. }
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::ExileAndCollectEvidence { .. } => Some(Players::You),
             KeywordEffect::ExileFaceDown(_)
             | KeywordEffect::ExileFaceDownLinked(_)
             | KeywordEffect::ExileFaceDownSeenBy { .. }
@@ -470,7 +496,9 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::Behold { .. } => Ok(()),
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. } => Ok(()),
         }
     }
 
@@ -501,7 +529,9 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::Behold { .. } => None,
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. } => None,
         }
     }
 
@@ -533,7 +563,9 @@ impl KeywordEffect {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::Behold { .. } => None,
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. } => None,
         }
     }
 }

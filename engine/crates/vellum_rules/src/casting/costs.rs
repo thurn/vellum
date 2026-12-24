@@ -32,6 +32,7 @@ mod only;
 mod options;
 mod payability;
 mod picks;
+mod reductions;
 mod x_range;
 pub(super) use foretell::foretold_sets;
 pub(super) use modes::add_mode_costs;
@@ -41,6 +42,8 @@ use options::option_sets_for;
 pub(super) use options::{From, Only, option_sets, window_sets};
 pub(super) use payability::Payability;
 pub(super) use picks::{graveyard_start, remember_cost_pick};
+use reductions::optional_spell_cost;
+pub(in crate::casting) use reductions::paid_reduction;
 pub(super) use x_range::x_range_start;
 
 /// Whether the spell of `entry`, cast with no payment of its mana cost if `free`, announces
@@ -128,39 +131,16 @@ pub(super) fn spell_cost<L: Layout>(
     if t.can(Capability::SelfCostReduction) {
         cost = super::strive::add_costs(face, targets, cost);
     }
-    if u64::from(cost.phyrexian()) | c.replicates.to_u64() | c.activation_reduction.to_u64() != 0 {
-        return optional_spell_cost(s, t, player, spell, face, x, cost, c);
+    let paid = if t.can(Capability::SelfCostReduction) {
+        paid_reduction(face, costs, t.keyed_grants())
+    } else {
+        0
+    };
+    let optional = u64::from(cost.phyrexian()) | c.replicates.to_u64() | paid;
+    if optional | c.activation_reduction.to_u64() != 0 {
+        return optional_spell_cost(s, t, player, spell, face, x, cost, c, paid);
     }
     fit_cost::<L>(rule_change::spell_cost(s, t, player, spell, face, x, cost)?)
-}
-
-/// Include replicate's additional cost, and an emerge or harmonize cost's reduction by the mana
-/// value or power of the permanent chosen for it ([`super::reduced`]), before applying spell
-/// cost changes (see CR 601.2f).
-#[cold]
-#[inline(never)]
-#[allow(clippy::too_many_arguments)]
-fn optional_spell_cost<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    spell: L::Slot,
-    face: &Face,
-    x: u64,
-    cost: ManaCost<u64>,
-    c: &Casting<L>,
-) -> Result<PaymentCost<L>, Full> {
-    let cost = super::phyrexian::paying_life(cost, c);
-    let less = c.activation_reduction.to_u64();
-    if c.replicates.is_zero() {
-        let cost = rule_change::reduced_spell_cost(s, t, player, spell, face, x, cost, less)?;
-        return fit_cost::<L>(cost);
-    }
-
-    let cost = super::replicate::add_cost::<L::Mana>(face, cost, c.replicates.to_u64())?;
-    let cost = rule_change::reduced_spell_cost(s, t, player, spell, face, x, cost, less)?;
-    let generic = fit_generic::<L>(&cost)?;
-    Ok(cost.map_generic(|_| generic))
 }
 
 /// Checks the adjusted generic requirement after decreases and the minimum have applied.

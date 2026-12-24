@@ -2,7 +2,6 @@
 //! ([`Effect::ForEachColor`]): the shape each instruction needs.
 
 use super::{Checked, Malformed};
-use crate::ability::Behavior;
 use crate::definition::Face;
 use crate::effect::{Amount, Effect, Objects, Players, PreventSide, Prevention, Recipients};
 use crate::index::AbilityIx;
@@ -63,32 +62,4 @@ const fn reflexive(face: &Face, ability: AbilityIx) -> bool {
             face.abilities[ability.index()].trigger(),
             Some(t) if t.delayed && matches!(t.event, TriggerEvent::Reflexive)
         )
-}
-
-/// Whether an ability of `face` has an [`Effect::PreventDamage`] with a `then`, alone or in a
-/// sequence, whose reflexive ability knows the controller of the source of the damage.
-pub(super) const fn has_rider(face: &Face) -> bool {
-    let mut i = 0;
-    while i < face.abilities.len() {
-        if let Behavior::Data(effect) = face.abilities[i].body() {
-            if is_rider(effect) {
-                return true;
-            }
-            if let Effect::Sequence(effects) = effect {
-                let mut j = 0;
-                while j < effects.len() {
-                    if is_rider(&effects[j]) {
-                        return true;
-                    }
-                    j += 1;
-                }
-            }
-        }
-        i += 1;
-    }
-    false
-}
-
-const fn is_rider(effect: &Effect) -> bool {
-    matches!(effect, Effect::PreventDamage { then: Some(_), .. })
 }

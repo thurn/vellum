@@ -1,0 +1,68 @@
+//! The amounts an [`Effect::Unless`] reads only as it resolves: generic mana and life.
+//!
+//! CR 118.12 belongs to the parent module.
+//!
+//! Implements: none. The amounts are those of the parent module's instruction.
+
+use vellum_card::{Amount, Cost};
+use vellum_kernel::Number as _;
+
+use super::{UNLESS, may_pay, may_pay_life, unless_about, unless_life_about};
+use crate::card::{ManaCost, Stop};
+use crate::ids::Seat;
+use crate::interpret::Run;
+use crate::layout::Layout;
+use vellum_card::Effect;
+
+/// The mana of an [`Effect::Unless`] whose amount is known only as the instruction is reached:
+/// `more` generic mana beside the mana of `cost`, for "unless its controller pays {X}" and "{1}
+/// for each card in your graveyard" (see [CR 107.3a]): "While a spell is on the stack, any X in its
+/// mana cost ... equals the announced value." The question names the amount, and {0} is asked for
+/// too, since paying it takes the player's acknowledgment (see CR 118.5). Returns whether
+/// `player` paid.
+///
+/// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+#[cold]
+#[inline(never)]
+pub(super) fn unless_generic<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    player: Seat,
+    more: u64,
+    cost: Cost,
+) -> Result<bool, Stop> {
+    let generic = u64::from(cost.mana.generic).saturating_add(more);
+    // A cost keeps its generic part in a byte, so more than that is a cost nobody can pay.
+    let Ok(generic) = u8::try_from(generic) else {
+        return Ok(false);
+    };
+    let mana = ManaCost {
+        generic,
+        x: 0,
+        ..cost.mana
+    };
+    let about = unless_about(run, effect);
+    let (game, resolution) = run.resolving();
+    may_pay(game, resolution, player, mana, UNLESS, about)
+}
+
+/// The life of an [`Effect::Unless`] that is an amount, read as the ability resolves: "Ward—Pay
+/// life equal to Raubahn's power." The permanent that has left is read as it last was
+/// (see [CR 608.2h]): "if it's no longer in that zone, ... the effect uses the object's last known
+/// information." Returns whether `player` paid.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+#[cold]
+#[inline(never)]
+pub(super) fn unless_life_for<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    player: Seat,
+    amount: Amount,
+) -> Result<bool, Stop> {
+    let life = run.scene().amount(amount)?.to_i64();
+    let life = L::Life::try_from_i64(life).ok_or(crate::fixed::Full::here())?;
+    let (prompt, about) = unless_life_about(run, effect);
+    let (game, resolution) = run.resolving();
+    may_pay_life(game, resolution, player, life, prompt, about)
+}
