@@ -34,6 +34,18 @@ was not found and fixed in the same session. Newest first.
   over every `CastNumber`, so a new one must say which count it needs. Guard:
   that match in `vellum_kernel/src/table/capability/facts.rs`, and Torgal's
   scenarios in `vellum_cards/src/library/summons.rs`.
+- **Neriv did not double the damage of a creature that had left.** With Neriv,
+  Heart of the Storm on the battlefield, a Perilous Myr that entered this turn
+  and died dealt 2 damage rather than 4. The `EnteredThisTurn` tracker ends as
+  a permanent leaves, and the damage modifiers read a departed source where it
+  is now, though CR 608.2h asks for last known information. A row of last-known
+  information now keeps whether the permanent entered this turn
+  (`KnownFlags::ENTERED_THIS_TURN`), one is recorded for each such departing
+  permanent in a game that asks, and `departed` in
+  `vellum_rules/src/replacement/damage/modifiers.rs` reads the source from it.
+  Guard: `DEPARTED_SOURCE_ENTERED_THIS_TURN` in
+  `vellum_cards/src/library/replacement.rs`. No type yet stops another reader
+  from asking a departed object for a tracker.
 
 - **A permanent that enters with counters of its own lost the counters the
   effect gave it.** A planeswalker that Season of the Burrow returns "with an

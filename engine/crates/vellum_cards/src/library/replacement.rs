@@ -437,6 +437,63 @@ pub const EXILED_INSTEAD_OF_DYING: &[Scenario] =
             ]),
     ];
 
+const NERIV: &str = names::NERIV_HEART_OF_THE_STORM;
+const MYR: &str = names::PERILOUS_MYR;
+const KAVU: &str = names::FLAMETONGUE_KAVU;
+const DREADMAW: &str = names::COLOSSAL_DREADMAW;
+
+/// A source that has left the battlefield is read as it last existed there ([CR 608.2h]):
+/// "if it's no longer in that zone, or if the effect has moved it from a public zone to a
+/// hidden zone, the effect uses the object's last known information." A creature that entered
+/// this turn and has died still has Neriv double the damage it deals.
+///
+/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+pub const DEPARTED_SOURCE_ENTERED_THIS_TURN: &[Scenario] = &[
+    Scenario::new("Neriv doubles the damage of a creature that entered this turn and died")
+        .interaction(&[MYR, names::SHOCK])
+        .battlefield(
+            P0,
+            &[NERIV, names::MOUNTAIN, names::MOUNTAIN, names::MOUNTAIN],
+        )
+        .hand(P0, &[MYR, names::SHOCK])
+        .actions(&[
+            ME.casts(MYR),
+            Resolve,
+            ME.casts(names::SHOCK),
+            ME.targets(MYR),
+            Resolve,
+            ME.targets_player(THEM),
+            Resolve,
+            THEM.life(16),
+        ]),
+    // Nothing looks back at the Kavu as it dies: its ability is already on the stack.
+    Scenario::new("Neriv doubles a waiting ability's damage once its new creature has died")
+        .interaction(&[KAVU, DREADMAW, names::SHOCK])
+        .battlefield(
+            P0,
+            &[
+                NERIV,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+                names::MOUNTAIN,
+            ],
+        )
+        .battlefield(P1, &[DREADMAW])
+        .hand(P0, &[KAVU, names::SHOCK])
+        .actions(&[
+            ME.casts(KAVU),
+            Resolve,
+            ME.targets(DREADMAW),
+            ME.casts(names::SHOCK),
+            ME.targets(KAVU),
+            Resolve,
+            Resolve,
+            THEM.has(Zone::Graveyard, DREADMAW, 1),
+        ]),
+];
+
 /// This module's scenarios by the card that has the effect, which the oracles play as
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
@@ -448,4 +505,5 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::HARDENED_SCALES, PLUS_ONE_COUNTER),
     (names::FIERY_EMANCIPATION, TRIPLED_DAMAGE),
     (names::LAVA_COIL, EXILED_INSTEAD_OF_DYING),
+    (names::NERIV_HEART_OF_THE_STORM, DEPARTED_SOURCE_ENTERED_THIS_TURN),
 ];
