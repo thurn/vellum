@@ -55,15 +55,12 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         KeywordEffect::Behold { filter } => behold(*filter, add),
         KeywordEffect::Harness => add(Kind::Keyword, "no harness".to_owned(), Effect::NOTHING),
         KeywordEffect::Suspect(objects) => status(objects, KeywordEffect::Suspect, add),
-        KeywordEffect::GainSuspend(objects) => {
-            add(Kind::Keyword, "no suspend".to_owned(), Effect::NOTHING);
-            status(objects, KeywordEffect::GainSuspend, add);
-        }
-        KeywordEffect::NextSpellCantBeCountered(player) => {
-            add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);
-            other_players(player, KeywordEffect::NextSpellCantBeCountered, add);
-        }
+        KeywordEffect::GainSuspend(objects) => suspend(objects, add),
+        KeywordEffect::NextSpellCantBeCountered(player) => protection(player, add),
         KeywordEffect::Echo => add(Kind::Keyword, "no echo".to_owned(), Effect::NOTHING),
+        KeywordEffect::CollectEvidenceX(_) | KeywordEffect::ExileAndCollectEvidence { .. } => {
+            evidence(effect, add);
+        }
         KeywordEffect::ExileFaceDown(_)
         | KeywordEffect::ExileFaceDownLinked(_)
         | KeywordEffect::ExileFaceDownSeenBy { .. } => exiles_face_down(effect, add),
@@ -256,4 +253,35 @@ fn exile_face_down(
     for (name, objects) in objects_in(which, &down) {
         add(Kind::EffectObjects, name, down(objects));
     }
+}
+
+/// No offer at all, another player's offer of X, or the amount on each side of a fixed one.
+fn evidence(effect: &KeywordEffect, add: &mut impl FnMut(Kind, String, Effect)) {
+    add(Kind::Keyword, "no evidence".to_owned(), Effect::NOTHING);
+    match *effect {
+        KeywordEffect::CollectEvidenceX(player) => {
+            other_players(player, KeywordEffect::CollectEvidenceX, add);
+        }
+        KeywordEffect::ExileAndCollectEvidence { card, n } => {
+            for n in [n.wrapping_sub(1), n.saturating_add(1)] {
+                let changed = KeywordEffect::ExileAndCollectEvidence { card, n };
+                add(
+                    Kind::Amount,
+                    format!("evidence {n}"),
+                    Effect::Keyword(leak(changed)),
+                );
+            }
+        }
+        _ => unreachable!("only the offers to collect evidence come here"),
+    }
+}
+
+fn suspend(objects: Objects, add: &mut impl FnMut(Kind, String, Effect)) {
+    add(Kind::Keyword, "no suspend".to_owned(), Effect::NOTHING);
+    status(objects, KeywordEffect::GainSuspend, add);
+}
+
+fn protection(player: Players, add: &mut impl FnMut(Kind, String, Effect)) {
+    add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);
+    other_players(player, KeywordEffect::NextSpellCantBeCountered, add);
 }

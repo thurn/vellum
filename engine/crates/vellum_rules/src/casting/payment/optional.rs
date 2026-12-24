@@ -22,6 +22,9 @@ use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
 use crate::mana;
 
+mod evidence;
+pub(super) use evidence::may_collect_evidence;
+pub(crate) use evidence::{may_collect_evidence_x, may_exile_and_collect_evidence};
 mod forage;
 pub use forage::forage_objects;
 
@@ -350,72 +353,6 @@ fn may_pay_x<L: Layout>(
     Ok(Outcome {
         did: true,
         ..Outcome::of_count(none, x)
-    })
-}
-
-/// "You may collect evidence N" as the effect resolves (see CR 701.59a): the player picks
-/// cards of their graveyard one at a time, bottom up, until they reach N, or picks none to
-/// decline. The first pick offers the end, which declines, and once some card is picked the
-/// end comes back only when the cards reach N; they are exiled together then. A player
-/// whose graveyard can't reach N is not asked (see CR 701.59b). The outcome records whether
-/// evidence was collected, for a following "if you do" or "when you do", and the cards
-/// exiled.
-#[cold]
-#[inline(never)]
-fn may_collect_evidence<L: Layout>(
-    run: &mut Run<'_, '_, L>,
-    player: crate::ids::Seat,
-    n: u8,
-) -> Result<Outcome<L>, Stop> {
-    use crate::casting::parts::{Total, total_options, total_payable};
-    let (game, resolution) = run.resolving();
-    let total = Total::ManaValue(n);
-    let cards = |state: &crate::state::State<L>| {
-        state
-            .zone(crate::state::ZoneKey::Of(
-                player,
-                crate::state::Zone::Graveyard,
-            ))
-            .filter(|slot| state.card_behind(slot).is_some())
-    };
-    let able = cards(game.state);
-    if !total_payable(game.state, game.table, able, total) {
-        return Ok(Outcome::NOTHING);
-    }
-    let prompt = Prompt::new(Purpose::ExileCost).count(u16::from(n));
-    let mut picked = Bitboard::EMPTY;
-    loop {
-        let graveyard = game.state.graveyard(player);
-        let start = graveyard
-            .iter()
-            .rposition(|&slot| picked.contains(slot))
-            .map_or(0, |last| last + 1);
-        let list = total_options(
-            game.state,
-            game.table,
-            total,
-            &graveyard[start..],
-            able & !picked,
-            picked,
-            picked.is_empty(),
-        )?;
-        let Opt::Object(slot) = choices::pick_among(game, resolution, player, list, prompt)? else {
-            break;
-        };
-        picked.insert(slot);
-    }
-    if picked.is_empty() {
-        return Ok(Outcome::NOTHING);
-    }
-    let CostPart::Chosen(action, chosen) = vellum_card::Cost::collect_evidence(n).parts()[0] else {
-        unreachable!("collecting evidence exiles chosen cards");
-    };
-    crate::casting::parts::pay_with_all(
-        game.state, game.table, game.sink, action, &chosen, player, picked,
-    )?;
-    Ok(Outcome {
-        did: true,
-        ..Outcome::of(picked, picked.count())?
     })
 }
 

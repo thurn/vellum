@@ -101,7 +101,13 @@ pub(super) fn refused<L: Layout, const TARGETS: bool>(
     let player = now.player;
     let paying = mana::Paying::casting(s, t, slot, face_index);
     let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
-    let tries = |by, mut kept: Bitboard<L::Slot>| {
+    let paid = if t.can(Capability::SelfCostReduction) {
+        crate::casting::costs::paid_reduction(face, costs, t.keyed_grants())
+    } else {
+        0
+    };
+    let tries = |by: u64, mut kept: Bitboard<L::Slot>| {
+        let by = by.saturating_add(paid);
         let cost = now.reduce_spell_cost(s, t, slot, face, x, base, by);
         let Ok(cost) = cost.and_then(fit_cost::<L>) else {
             now.probe.mark_incomplete();

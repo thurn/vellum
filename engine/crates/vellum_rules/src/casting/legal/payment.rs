@@ -312,7 +312,7 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
         Some(now.funds(s, t)?)
     };
     (start..=mana::life_symbols(s, t, player, max)).find(|&life| {
-        let paid = now.apply_spell_cost(s, t, slot, face, x, base.paying_life(life));
+        let paid = now.spell_cost_with(s, t, slot, face, costs, x, base.paying_life(life));
         paid.and_then(costs::fit_cost::<L>).is_ok_and(|cost| {
             let cost = permitted_cost(s, t, player, slot, face_index, From::Priority, cost);
             if let Some(funds) = funds {

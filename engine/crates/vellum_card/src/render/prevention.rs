@@ -5,6 +5,7 @@
 use super::Ctx;
 use super::filters::Kind;
 use super::words::{list, number};
+use crate::Zone;
 use crate::ability::Ability;
 use crate::characteristics::Types;
 use crate::continuous::{DamageMatch, Duration, Replaced, Replacement, Rewrite};
@@ -87,6 +88,16 @@ impl Ctx {
         {
             // "Deals X damage to each of up to X target creatures": each takes all of it.
             format!("each of {}", self.recipients(to))
+        } else if let Recipients::Permanents(Objects::InZoneOf {
+            zone: zone @ Zone::Battlefield,
+            players: Players::ThatPlayer,
+            filter,
+        }) = to
+        {
+            // "Each creature and planeswalker that player controls".
+            let kind = Kind::of_zone(zone);
+            let each = self.noun(filter, kind).each_one(kind);
+            format!("each {each} that player controls")
         } else {
             self.recipients(to)
         };

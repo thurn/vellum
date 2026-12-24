@@ -168,7 +168,8 @@ pub(super) fn acted<L: Layout>(
         | Act::Earthbends
         | Act::Firebends
         | Act::Waterbends
-        | Act::Forages => true,
+        | Act::Forages
+        | Act::CollectsEvidence => true,
     };
     matches.then(|| {
         let info = TriggerInfo::new(object, player, L::Count::ZERO);

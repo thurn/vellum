@@ -3,7 +3,9 @@
 
 use crate::continuous::ChosenKind;
 use crate::cost::Cost;
-use crate::effect::{Amount, Condition, Effect, Objects, PickLimit, Players, Stop};
+use crate::effect::{
+    Amount, Condition, Effect, KeywordEffect, Objects, PickLimit, Players, Stop,
+};
 use crate::filter::{Filter, Stat};
 use crate::index::AbilityIx;
 use crate::mana::ManaCost;
@@ -358,6 +360,12 @@ pub const fn delay_carrying_with(ability: u8, carrying: Amount, object: Objects)
         carrying: Some(carrying),
         object: Some(object),
     }
+}
+
+/// "You may collect evidence X" ([`KeywordEffect::CollectEvidenceX`]), which the card follows
+/// with a [`reflexive_carrying`] of the X ([`Amount::ThatMany`]).
+pub const fn may_collect_evidence_x() -> Effect {
+    Effect::Keyword(&KeywordEffect::CollectEvidenceX(Players::You))
 }
 
 /// [`Effect::GrantTrigger`]: "until [duration], whenever [event], [effect]", the delayed

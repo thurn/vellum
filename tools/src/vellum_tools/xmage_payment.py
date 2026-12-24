@@ -592,8 +592,11 @@ def _added_basic_land_colors(cards: Cards) -> set[str]:
 
 
 # Additional costs whose yes-or-no question XMage skips when the cost cannot be paid: conspire
-# is not asked without two untapped creatures that share a color with the spell.
-ASKED_ONLY_IF_PAYABLE: frozenset[str] = frozenset({"Bargain", "Casualty", "Conspire"})
+# is not asked without two untapped creatures that share a color with the spell, nor evidence
+# without a graveyard that reaches it (see CR 701.59b).
+ASKED_ONLY_IF_PAYABLE: frozenset[str] = frozenset(
+    {"Bargain", "Casualty", "Conspire", "Evidence"}
+)
 
 
 def sacrifices_to_kick(option: Json) -> bool:

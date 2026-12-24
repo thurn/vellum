@@ -15,17 +15,45 @@ if TYPE_CHECKING:
 
 def collects_evidence(exporter: Exporter, card: str | None) -> bool:
     """Whether resolving `card` offers to collect evidence, which Vellum asks as one pick of
-    graveyard cards that may be none, and XMage's `DoWhenCostPaid` as a yes or no ("Collect
-    evidence 3?") and then the cards, one at a time, from the choice queue."""
-    return card is not None and any(
-        i["kind"] == "MayPay"
-        and any(
-            part.get("total_mana_value") is not None
-            for part in cast(
-                list[Json], cast(Json, i.get("cost") or {}).get("parts", [])
-            )
+    graveyard cards that may be none, and XMage as a yes or no ("Collect evidence 3?") and
+    then the cards, one at a time, from the choice queue: an optional or "unless" cost
+    (ward's), or Lamplight Phoenix's exile and collect."""
+    return card is not None and (
+        any(
+            i["kind"] == "ExileAndCollectEvidence"
+            or (i["kind"] in ("MayPay", "Unless") and is_evidence(i))
+            for i in exporter.cards.instructions(card)
         )
-        for i in exporter.cards.instructions(card)
+        or wards_with_evidence(exporter, card)
+    )
+
+
+def is_evidence(priced: Json) -> bool:
+    """Whether the cost of `priced`, an instruction or an ability, collects evidence."""
+    cost = cast(Json, priced.get("cost") or {})
+    return any(
+        part.get("total_mana_value") is not None
+        for part in cast(list[Json], cost.get("parts", []))
+    )
+
+
+def wards_with_evidence(exporter: Exporter, card: str) -> bool:
+    """Whether `card` has "Ward—Collect evidence N", whose cost is the ability's own."""
+    return any(
+        is_evidence(ability)
+        and any(
+            i["kind"] == "Ward"
+            for i in cast(list[Json], ability.get("instructions", []))
+        )
+        for ability in exporter.cards.abilities(card)
+    )
+
+
+def collects_x(exporter: Exporter, card: str | None) -> bool:
+    """Whether resolving `card` asks "you may collect evidence X": the yes or no and X come
+    before the cards, so no yes is added before the first."""
+    return card is not None and any(
+        i["kind"] == "CollectEvidenceX" for i in exporter.cards.instructions(card)
     )
 
 
@@ -76,16 +104,26 @@ def answered(
     if offered and (count := permanents_paid(exporter, source, offered)):
         tap_answer(exporter, who, p, card, count)
         return True
+    announced = collects_x(exporter, source)
     if purpose != "exile-cost" or not (
-        exporter.evidence_picks or collects_evidence(exporter, source)
+        exporter.evidence_picks or announced or collects_evidence(exporter, source)
     ):
         return False
-    answer(exporter, who, action, p, card)
+    if exporter.ward_payers and source and wards_with_evidence(exporter, source):
+        # This answer is the one the ward trigger asks its payer for.
+        exporter.ward_payers.pop()
+    answer(exporter, who, action, p, card, asks=not announced)
     return True
 
 
 def answer(
-    exporter: Exporter, who: str, action: Json, p: Position, card: str | None
+    exporter: Exporter,
+    who: str,
+    action: Json,
+    p: Position,
+    card: str | None,
+    *,
+    asks: bool,
 ) -> None:
     """Queues one of Vellum's picks: a yes before the first card, each card by name, and on
     Done a no when no card was picked. XMage's `CollectEvidenceCost` takes any number of
@@ -93,9 +131,10 @@ def answer(
     is a skip only while cards are left. Vellum exiles the picks together at the end, so
     the graveyard still holds them when it asks. Vellum leaves its last Done unasked when
     no card above the last pick is left (it takes graveyard cards bottom up), and exports
-    it at the position after the exile, where the ability may have left the stack."""
+    it at the position after the exile, where the ability may have left the stack. Without
+    `asks`, the yes was answered before, ahead of X."""
     if card is not None:
-        if not exporter.evidence_picks:
+        if asks and not exporter.evidence_picks:
             exporter.emit(f"setChoice({who}, true);")
         exporter.evidence_picks += 1
         exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")

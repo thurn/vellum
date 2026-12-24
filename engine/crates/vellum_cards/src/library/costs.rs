@@ -11,6 +11,7 @@ use crate::{names, props};
 
 mod convoke;
 mod cost_slots;
+mod evidence_kinds;
 mod evidence_strive;
 mod less_for_each;
 mod mana_spent;
@@ -19,6 +20,7 @@ mod unless_tap;
 mod waterbend;
 pub use convoke::{CONVOKE, CONVOKED, DELVE_AND_CONVOKE};
 pub use cost_slots::{EQUIP_QUALITY, KICKER_SACRIFICE, TOP_X};
+pub use evidence_kinds::{EXAMINED, INCINERATED, MONITORED, REDUCED, RISEN, WARD};
 pub use evidence_strive::{EVIDENCE, STRIVE};
 pub use mana_spent::{
     ABILITY_MANA, EXILE_GRANTER, RANDOM_DISCARD, SPENT_ON_COUNTERED, SPENT_TARGET, TAP_X,
@@ -640,6 +642,12 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::MEMORIAL_VAULT, TOP_X),
     (names::CONSIGN_TO_DUST, STRIVE),
     (names::SAMPLE_COLLECTOR, EVIDENCE),
+    (names::SURVEILLANCE_MONITOR, MONITORED),
+    (names::EVIDENCE_EXAMINER, EXAMINED),
+    (names::AXEBANE_FEROX, WARD),
+    (names::BITE_DOWN_ON_CRIME, REDUCED),
+    (names::INCINERATOR_OF_THE_GUILTY, INCINERATED),
+    (names::LAMPLIGHT_PHOENIX, RISEN),
     (names::SWAMPSNARE_TRAP, LESS_BY_ITS_OWN_TARGET),
     (names::KATARA_WATER_TRIBES_HOPE, WATERBEND_X),
     (names::HAMA_THE_BLOODBENDER, WATERBEND_INSTEAD),

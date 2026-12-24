@@ -93,6 +93,12 @@ pub(crate) fn keyword<L: Layout>(
         KeywordEffect::NextSpellCantBeCountered(players) => next_spell::instruction(run, players),
         KeywordEffect::Behold { filter } => behold::instruction(run, *filter),
         KeywordEffect::Harness => Ok(harness::instruction(run)?),
+        KeywordEffect::CollectEvidenceX(player) => {
+            crate::casting::payment::may_collect_evidence_x(run, player)
+        }
+        KeywordEffect::ExileAndCollectEvidence { card, n } => {
+            crate::casting::payment::may_exile_and_collect_evidence(run, card, n)
+        }
         KeywordEffect::Echo => {
             crate::keywords::echo::instruction(run)?;
             Ok(run.outcome())

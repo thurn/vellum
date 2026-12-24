@@ -127,6 +127,13 @@ fn player_acts(acts: Acts, third: bool) -> String {
     if acts.has(Act::Forages) {
         verbs.push(if third { "forages" } else { "forage" });
     }
+    if acts.has(Act::CollectsEvidence) {
+        verbs.push(if third {
+            "collects evidence"
+        } else {
+            "collect evidence"
+        });
+    }
     if acts.has(Act::ManifestsDread) {
         verbs.push(if third {
             "manifests dread"

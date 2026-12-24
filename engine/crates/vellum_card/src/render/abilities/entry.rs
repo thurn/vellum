@@ -80,7 +80,9 @@ impl Ctx {
             | KeywordEffect::GainSuspend(_)
             | KeywordEffect::NextSpellCantBeCountered(_)
             | KeywordEffect::BecomeSaddled(_)
-            | KeywordEffect::Behold { .. } => None,
+            | KeywordEffect::Behold { .. }
+            | KeywordEffect::CollectEvidenceX(_)
+            | KeywordEffect::ExileAndCollectEvidence { .. } => None,
         }
     }
 

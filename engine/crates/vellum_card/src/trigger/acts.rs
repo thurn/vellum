@@ -141,6 +141,13 @@ crate::bit_kinds! {
         ///
         /// [CR 701.61a]: https://yawgatog.com/resources/magic-rules/#R70161a
         Forages,
+        /// A player collects evidence ([CR 701.59a]): "To “collect evidence N” means to
+        /// exile any number of cards from your graveyard with total mana value N or greater."
+        /// Raised once each time evidence is collected, however many cards are exiled
+        /// (see CR 603.2c), whether a cost or an effect asked for it.
+        ///
+        /// [CR 701.59a]: https://yawgatog.com/resources/magic-rules/#R70159a
+        CollectsEvidence,
         /// A player gives a gift ([CR 702.174c]): "Some effects trigger whenever a player gives a
         /// gift. Such an ability triggers whenever an instant or sorcery spell that player
         /// controls whose gift cost was paid resolves. It also triggers whenever the gift
@@ -194,6 +201,7 @@ impl Act {
             | Act::ManifestsDread
             | Act::Expend
             | Act::Forages
+            | Act::CollectsEvidence
             | Act::ActivatesExhaust
             | Act::ActivatesExhaustMana
             | Act::ActivatesAbility => None,
@@ -219,6 +227,7 @@ impl Acts {
         .or(Acts::EXHAUSTS)
         .or(Acts::of(Act::GivesGift))
         .or(Acts::of(Act::Forages))
+        .or(Acts::of(Act::CollectsEvidence))
         .or(Acts::of(Act::ManifestsDread))
         .or(Acts::of(Act::ActivatesAbility))
         .or(Acts::BENDS);
@@ -292,6 +301,10 @@ impl Trigger {
 
     /// "Whenever you forage" (see CR 701.61a).
     pub const FORAGES: Trigger = Trigger::player_acts(Players::You, Acts::of(Act::Forages));
+
+    /// "Whenever you collect evidence" (see CR 701.59a).
+    pub const COLLECTS_EVIDENCE: Trigger =
+        Trigger::player_acts(Players::You, Acts::of(Act::CollectsEvidence));
 
     /// "Whenever [whose] scry": Flamespeaker Adept's and Elvish Mariner's.
     pub const fn scries(whose: Players) -> Trigger {

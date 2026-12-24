@@ -490,6 +490,10 @@ fn own_changes<L: Layout>(
         if !ability.zones().contains(Zone::Stack) {
             continue;
         }
+        // A reduction for a cost the caster chose is applied from the choice.
+        if matches!(ability.condition(), Some(vellum_card::Condition::Paid(_))) {
+            continue;
+        }
         // "If it targets a creature with flying" asks for the targets chosen so far, none
         // before the spell is cast ([`target_raise`] finds what choosing some would change).
         let applies = if spells.reads_spell_targets() {

@@ -114,7 +114,8 @@ pub(super) fn act(def: &'static CardDef, place: Place, player: Seat, act: Act) -
         | Act::ManifestsDread
         | Act::Airbends
         | Act::Earthbends
-        | Act::Forages => None,
+        | Act::Forages
+        | Act::CollectsEvidence => None,
     }
 }
 
