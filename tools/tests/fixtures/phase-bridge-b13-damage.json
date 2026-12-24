@@ -1,0 +1,1082 @@
+{
+ "sixth sense": {
+  "name": "Sixth Sense",
+  "oracle_text": "Enchant creature\nEnchanted creature has \"Whenever this creature deals combat damage to a player, you may draw a card.\"",
+  "keywords": [
+   {
+    "Enchant": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EnchantedBy"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "GrantTrigger",
+      "trigger": {
+       "mode": "DamageDone",
+       "execute": {
+        "kind": "Spell",
+        "effect": {
+         "type": "Draw",
+         "count": {
+          "type": "Fixed",
+          "value": 1
+         },
+         "target": {
+          "type": "Controller"
+         }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": true,
+        "forward_result": false
+       },
+       "valid_card": null,
+       "origin": null,
+       "destination": null,
+       "trigger_zones": [
+        "Battlefield"
+       ],
+       "phase": null,
+       "optional": true,
+       "damage_kind": "CombatOnly",
+       "secondary": false,
+       "valid_target": {
+        "type": "Player"
+       },
+       "valid_source": {
+        "type": "SelfRef"
+       },
+       "description": "Whenever ~ deals combat damage to a player, you may draw a card.",
+       "constraint": null,
+       "condition": null,
+       "batched": false
+      }
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Enchanted creature has \"Whenever ~ deals combat damage to a player, you may draw a card.\""
+   }
+  ],
+  "replacements": [],
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ]
+  },
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 0
+  },
+  "power": null,
+  "toughness": null
+ },
+ "dreadhorde butcher": {
+  "name": "Dreadhorde Butcher",
+  "oracle_text": "Haste\nWhenever this creature deals combat damage to a player or planeswalker, put a +1/+1 counter on this creature.\nWhen this creature dies, it deals damage equal to its power to any target.",
+  "keywords": [
+   "Haste"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Player"
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Planeswalker"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     ]
+    },
+    "valid_source": {
+     "type": "SelfRef"
+    },
+    "description": "Whenever ~ deals combat damage to a player or planeswalker, put a +1/+1 counter on ~.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "Power",
+        "scope": {
+         "type": "Source"
+        }
+       }
+      },
+      "target": {
+       "type": "Any"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": "Battlefield",
+    "destination": "Graveyard",
+    "trigger_zones": [
+     "Graveyard"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ dies, it deals damage equal to its power to any target.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie",
+    "Warrior"
+   ]
+  },
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Red"
+   ],
+   "generic": 0
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  }
+ },
+ "professional face-breaker": {
+  "name": "Professional Face-Breaker",
+  "oracle_text": "Menace\nWhenever one or more creatures you control deal combat damage to a player, create a Treasure token.\nSacrifice a Treasure: Exile the top card of your library. You may play that card this turn.",
+  "keywords": [
+   "Menace"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "ExileTop",
+     "player": {
+      "type": "Controller"
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "position": {
+      "type": "Top"
+     }
+    },
+    "cost": {
+     "type": "Sacrifice",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Treasure"
+       }
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "count": 1
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "GrantCastingPermission",
+      "permission": {
+       "type": "PlayFromExile",
+       "duration": "UntilEndOfTurn",
+       "granted_to": 0
+      },
+      "target": {
+       "type": "TrackedSet",
+       "id": 0
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Sacrifice a Treasure: Exile the top card of your library. You may play that card this turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "DamageDoneOnceByController",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Treasure",
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "types": [
+       "Artifact",
+       "Treasure"
+      ],
+      "colors": [],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "description": "Whenever one or more creatures you control deal combat damage to a player, create a Treasure token.",
+    "constraint": null,
+    "condition": null,
+    "batched": true
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Warrior"
+   ]
+  },
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 2
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  }
+ },
+ "breath of fury": {
+  "name": "Breath of Fury",
+  "oracle_text": "Enchant creature you control\nWhen enchanted creature deals combat damage to a player, sacrifice it and attach this Aura to a creature you control. If you do, untap all creatures you control and after this phase, there is an additional combat phase.",
+  "keywords": [
+   {
+    "Enchant": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": []
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "TriggeringSource"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Attach",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": "You",
+        "properties": []
+       },
+       "selection": {
+        "at_resolution": {}
+       }
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "SetTapState",
+        "target": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "You",
+         "properties": []
+        },
+        "scope": {
+         "type": "All"
+        },
+        "state": {
+         "type": "Untap"
+        }
+       },
+       "cost": null,
+       "sub_ability": {
+        "kind": "Spell",
+        "effect": {
+         "type": "AdditionalPhase",
+         "recipient": {
+          "type": "NoPlayer"
+         },
+         "segment": {
+          "type": "Phase",
+          "data": "Combat"
+         },
+         "after": {
+          "type": "ThisPhase",
+          "data": {
+           "named": null
+          }
+         },
+         "followed_by": [],
+         "count": {
+          "type": "Fixed",
+          "value": 1
+         },
+         "attacker_restriction": null
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": {
+        "type": "EffectOutcome",
+        "signal": "OptionalEffectPerformed"
+       },
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false,
+       "sub_link": "SequentialSibling"
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "target_choice_timing": "Resolution",
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": {
+     "type": "AttachedTo"
+    },
+    "description": "When enchanted creature deals combat damage to a player, sacrifice it and attach ~ to a creature you control. If you do, untap all creatures you control and after this phase, there is an additional combat phase.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ]
+  },
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 2
+  },
+  "power": null,
+  "toughness": null
+ },
+ "electryte": {
+  "name": "Electryte",
+  "oracle_text": "Whenever this creature deals combat damage to defending player, it deals damage equal to its power to each blocking creature.",
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DamageAll",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "Power",
+        "scope": {
+         "type": "Anaphoric"
+        }
+       }
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Blocking"
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": {
+     "type": "SelfRef"
+    },
+    "description": "Whenever ~ deals combat damage to defending player, it deals damage equal to its power to each blocking creature.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Trilobite",
+    "Beast"
+   ]
+  },
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 3
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  }
+ },
+ "beamtown beatstick": {
+  "name": "Beamtown Beatstick",
+  "oracle_text": "Equipped creature gets +1/+0 and has menace. (It can't be blocked except by two or more creatures.)\nWhenever equipped creature deals combat damage to a player or battle, create a Treasure token.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Attach",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     "selection": {
+      "at_resolution": {}
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Equip {2}",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "ability_tag": {
+     "type": "Equip"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Treasure",
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "types": [
+       "Artifact",
+       "Treasure"
+      ],
+      "colors": [],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Player"
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Battle"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     ]
+    },
+    "valid_source": {
+     "type": "AttachedTo"
+    },
+    "description": "Whenever equipped creature deals combat damage to a player or battle, create a Treasure token.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EquippedBy"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 0
+     },
+     {
+      "type": "AddKeyword",
+      "keyword": "Menace"
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Equipped creature gets +1/+0 and has menace."
+   }
+  ],
+  "replacements": [],
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Equipment"
+   ]
+  },
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 0
+  },
+  "power": null,
+  "toughness": null
+ },
+ "the thing, ben grimm": {
+  "name": "The Thing, Ben Grimm",
+  "oracle_text": "Trample\nWhenever one or more Heroes you control deal damage to a player, put two +1/+1 counters on The Thing.",
+  "keywords": [
+   "Trample"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDoneOnceByController",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": {
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Hero"
+      }
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "description": "Whenever one or more Heroes you control deal damage to a player, put two +1/+1 counters on ~.",
+    "constraint": null,
+    "condition": null,
+    "batched": true
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Hero"
+   ]
+  },
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 5
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 7
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 7
+  }
+ },
+ "mephidross vampire": {
+  "name": "Mephidross Vampire",
+  "oracle_text": "Flying\nEach creature you control is a Vampire in addition to its other creature types and has \"Whenever this creature deals damage to a creature, put a +1/+1 counter on this creature.\"",
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "modifications": [
+     {
+      "type": "AddSubtype",
+      "subtype": "Vampire"
+     },
+     {
+      "type": "GrantTrigger",
+      "trigger": {
+       "mode": "DamageDone",
+       "execute": {
+        "kind": "Spell",
+        "effect": {
+         "type": "PutCounter",
+         "counter_type": "P1P1",
+         "count": {
+          "type": "Fixed",
+          "value": 1
+         },
+         "target": {
+          "type": "SelfRef"
+         }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": null,
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+       },
+       "valid_card": null,
+       "origin": null,
+       "destination": null,
+       "trigger_zones": [
+        "Battlefield"
+       ],
+       "phase": null,
+       "optional": false,
+       "damage_kind": "Any",
+       "secondary": false,
+       "valid_target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       "valid_source": {
+        "type": "SelfRef"
+       },
+       "description": "Whenever ~ deals damage to a creature, put a +1/+1 counter on ~.",
+       "constraint": null,
+       "condition": null,
+       "batched": false
+      }
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Each creature you control is a Vampire in addition to its other creature types and has \"Whenever ~ deals damage to a creature, put a +1/+1 counter on ~.\""
+   }
+  ],
+  "replacements": [],
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Vampire"
+   ]
+  },
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 4
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  }
+ }
+}

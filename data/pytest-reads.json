@@ -712,6 +712,10 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-trigsubj.json"
       ],
+    "tools/tests/test_phase_bridge_b13_damage.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-damage.json"
+    ],
     "tools/tests/test_phase_bridge_b13_events.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-events.json"
