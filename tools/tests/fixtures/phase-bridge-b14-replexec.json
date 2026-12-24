@@ -1,0 +1,1008 @@
+{
+ "Saprazzan Skerry": {
+  "name": "Saprazzan Skerry",
+  "mana_cost": {
+   "type": "NoCost"
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Land"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "This land enters tapped with two depletion counters on it.\n{T}, Remove a depletion counter from this land: Add {U}{U}. If there are no depletion counters on this land, sacrifice it.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "Fixed",
+      "colors": [
+       "Blue",
+       "Blue"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Tap"
+      },
+      {
+       "type": "RemoveCounter",
+       "count": 1,
+       "counter_type": {
+        "type": "OfType",
+        "data": "depletion"
+       },
+       "target": null,
+       "selection": "SingleObject"
+      }
+     ]
+    },
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "SelfRef"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": {
+      "type": "QuantityCheck",
+      "lhs": {
+       "type": "Ref",
+       "qty": {
+        "type": "CountersOn",
+        "scope": {
+         "type": "Source"
+        },
+        "counter_type": "depletion"
+       }
+      },
+      "comparator": "EQ",
+      "rhs": {
+       "type": "Fixed",
+       "value": 0
+      }
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "{T}, Remove a depletion counter from ~: Add {U}{U}. If there are no depletion counters on ~, sacrifice it.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Moved",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "SelfRef"
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "PutCounter",
+       "counter_type": "depletion",
+       "count": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "target": {
+        "type": "SelfRef"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "description": "~ enters tapped with two depletion counters on it.",
+    "condition": null,
+    "destination_zone": "Battlefield"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "e4e6e796-39ce-4a63-8c61-c7c956d75d78",
+  "metadata": {
+   "source_printing_ids": [
+    "6f21feef-341c-4e1d-89c0-c3282a98bd31",
+    "eee26fe3-f0cf-48a8-ad2c-46aa4b5d0b61"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MMQ",
+   "PLST",
+   "WC00"
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "Thought Reflection": {
+  "name": "Thought Reflection",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue",
+    "Blue"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "If you would draw a card, draw two cards instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Draw",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": null,
+    "description": "If you would draw a card, draw two cards instead.",
+    "condition": null,
+    "draw_scope": "IndividualDraw"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "692a6833-3014-42f6-b1ad-333bb3292c65",
+  "metadata": {
+   "source_printing_ids": [
+    "45b3a8f4-ce60-44d2-a494-00d7267a254a",
+    "c3090b11-3df3-40bc-bd3c-27218c2e19e2",
+    "e169e197-5ef4-454d-a31f-fcadedb74cfc"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2XM",
+   "C15",
+   "SHM"
+  ],
+  "rulings": [
+   {
+    "date": "2020-08-07",
+    "text": "If a spell or ability causes you to draw multiple cards, Thought Reflection's effect doubles each card draw. For example, if you cast Harmonize (“Draw three cards”), you'll draw six cards."
+   },
+   {
+    "date": "2020-08-07",
+    "text": "If two or more replacement effects would apply to a card-drawing event, the player who's drawing the card chooses what order to apply them."
+   },
+   {
+    "date": "2020-08-07",
+    "text": "The effects of multiple Thought Reflections are cumulative. For example, if you have two Thought Reflections on the battlefield, you'll draw four times the original number of cards. If you have three, you'll draw eight times the number of cards, and so on."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Teferi's Ageless Insight": {
+  "name": "Teferi's Ageless Insight",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Draw",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": null,
+    "description": "If you would draw a card except the first one you draw in each of your draw steps, draw two cards instead.",
+    "condition": {
+     "type": "ExceptFirstDrawInDrawStep"
+    },
+    "draw_scope": "IndividualDraw"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "1c9e1f75-73f0-4846-b53f-458a0984b1bb",
+  "metadata": {
+   "source_printing_ids": [
+    "0db5492c-dc2d-4a06-ae97-f03669b88fb0",
+    "2c5a3d8f-5513-42b1-a3d7-09cf781eaf94",
+    "b1a32b7c-9f26-4504-9f8d-379164d69346",
+    "b83edc5c-ee6b-4c75-94b2-46d1f68f7304",
+    "c38d1722-96b0-4756-9da9-fe18b1c80649"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "J25",
+   "M21",
+   "MKC",
+   "PM21",
+   "SLD"
+  ],
+  "rulings": [
+   {
+    "date": "2020-06-23",
+    "text": "Because Teferi's Ageless Insight is legendary, it's unlikely that one player will control two. However, if that happens, each card that player would draw after the first will result in four cards being drawn. If they control three, they draw eight cards, and so on."
+   },
+   {
+    "date": "2020-06-23",
+    "text": "If a spell or ability causes you to put a card into your hand without specifically using the word \"draw,\" it's not a card drawn."
+   },
+   {
+    "date": "2020-06-23",
+    "text": "If two or more replacement effects would apply to a card-drawing event, the player drawing the card chooses the order in which to apply them."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Blood Scrivener": {
+  "name": "Blood Scrivener",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "If you would draw a card while you have no cards in hand, instead you draw two cards and you lose 1 life.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "Draw",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Draw",
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "target": {
+       "type": "Controller"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "LoseLife",
+       "amount": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": null,
+    "description": "If you would draw a card while you have no cards in hand, instead you draw two cards and you lose 1 life.",
+    "condition": {
+     "type": "OnlyIfQuantity",
+     "lhs": {
+      "type": "Ref",
+      "qty": {
+       "type": "HandSize",
+       "player": {
+        "type": "Controller"
+       }
+      }
+     },
+     "comparator": "EQ",
+     "rhs": {
+      "type": "Fixed",
+      "value": 0
+     }
+    },
+    "draw_scope": "IndividualDraw"
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "af66da4b-2f36-4dd2-a5c6-18e6023c5aba",
+  "metadata": {
+   "source_printing_ids": [
+    "9ea8179a-d3c9-4cdc-a5b5-68cc73279050"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DGM",
+   "PIO"
+  ],
+  "rulings": [
+   {
+    "date": "2013-04-15",
+    "text": "Any time you are instructed to draw more than one card, you draw them one at a time. For example, if you control Blood Scrivener and have no cards in hand and you’re instructed to “draw two cards,” your first card draw is replaced by drawing two cards and losing 1 life, then you’ll draw the second card from the original instruction. In total, you’ll draw three cards and lose 1 life."
+   },
+   {
+    "date": "2013-04-15",
+    "text": "Each additional Blood Scrivener you control will effectively add one card and 1 life lost. Say you control two Blood Scriveners and would draw a card while you have no cards in hand. The effect of one Blood Scrivener will replace the event “draw a card” with “draw two cards and lose 1 life.” The effect of the other Blood Scrivener will replace the drawing of the first of those two cards with “draw two cards and lose 1 life.” You’ll draw two cards and lose 1 life, then draw another card and lose another 1 life."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Muzzle": {
+  "name": "Muzzle",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Enchant creature\nPrevent all damage that would be dealt by enchanted creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Enchant": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "DamageDone",
+    "execute": null,
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": null,
+    "description": "Prevent all damage that would be dealt by enchanted creature.",
+    "condition": null,
+    "damage_source_filter": {
+     "type": "AttachedTo"
+    },
+    "shield_kind": {
+     "Prevention": {
+      "amount": "All"
+     }
+    }
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "bdf497b5-166f-46a7-8e18-ae0b8f97768c",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MMQ"
+  ]
+ },
+ "Gaseous Form": {
+  "name": "Gaseous Form",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [
+    "Aura"
+   ]
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Enchant creature\nPrevent all combat damage that would be dealt to and dealt by enchanted creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Enchant": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": []
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "DamageDone",
+    "execute": null,
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "AttachedTo"
+    },
+    "description": "Prevent all combat damage that would be dealt to and dealt by enchanted creature.",
+    "condition": null,
+    "combat_scope": "CombatOnly",
+    "shield_kind": {
+     "Prevention": {
+      "amount": "All"
+     }
+    }
+   },
+   {
+    "event": "DamageDone",
+    "execute": null,
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": null,
+    "description": "Prevent all combat damage that would be dealt to and dealt by enchanted creature.",
+    "condition": null,
+    "damage_source_filter": {
+     "type": "AttachedTo"
+    },
+    "combat_scope": "CombatOnly",
+    "shield_kind": {
+     "Prevention": {
+      "amount": "All"
+     }
+    }
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "896af9a9-12a2-4dd6-957c-e52150b5f3a2",
+  "metadata": {
+   "source_printing_ids": [
+    "2de7a1bb-8064-4165-a189-02c7a6b497c3",
+    "c5464250-a6a9-4399-a67f-2488073794e9"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "4BB",
+   "4ED",
+   "5ED",
+   "6ED",
+   "BTD",
+   "EMA",
+   "LEG",
+   "PLST",
+   "REN",
+   "TMP",
+   "TPR"
+  ],
+  "rulings": [
+   {
+    "date": "2016-06-08",
+    "text": "The enchanted creature can still attack and block."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "Tajic, Legion's Edge": {
+  "name": "Tajic, Legion's Edge",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Haste\nMentor (Whenever this creature attacks, put a +1/+1 counter on target attacking creature with lesser power.)\nPrevent all noncombat damage that would be dealt to other creatures you control.\n{R}{W}: Tajic gains first strike until end of turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Haste",
+   "Mentor"
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "GenericEffect",
+     "static_abilities": [
+      {
+       "mode": "Continuous",
+       "affected": {
+        "type": "SelfRef"
+       },
+       "modifications": [
+        {
+         "type": "AddKeyword",
+         "keyword": "FirstStrike"
+        }
+       ],
+       "condition": null,
+       "affected_zone": null,
+       "effect_zone": null,
+       "active_zones": [],
+       "characteristic_defining": false,
+       "description": "gain first strike"
+      }
+     ],
+     "duration": "UntilEndOfTurn",
+     "target": null
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Red",
+       "White"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{R}{W}: ~ gains first strike until end of turn.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "Attacks",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "P1P1",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Attacking"
+        },
+        {
+         "type": "PtComparison",
+         "stat": "Power",
+         "scope": "Current",
+         "comparator": "LT",
+         "value": {
+          "type": "Ref",
+          "qty": {
+           "type": "Power",
+           "scope": {
+            "type": "Source"
+           }
+          }
+         }
+        }
+       ]
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": "Mentor — put a +1/+1 counter on a lesser-power attacker",
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "CR 702.134a: Mentor — whenever this creature attacks, put a +1/+1 counter on target attacking creature with power less than this creature's power.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [
+   {
+    "event": "DamageDone",
+    "execute": null,
+    "mode": {
+     "type": "Mandatory"
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ]
+    },
+    "description": "Prevent all noncombat damage that would be dealt to other creatures you control.",
+    "condition": null,
+    "combat_scope": "NoncombatOnly",
+    "shield_kind": {
+     "Prevention": {
+      "amount": "All"
+     }
+    }
+   }
+  ],
+  "color_override": null,
+  "color_identity": [
+   "Red",
+   "White"
+  ],
+  "scryfall_oracle_id": "ae6f21a2-e6b6-4793-8343-e27310c0bea1",
+  "brawl_commander": true,
+  "is_commander": true,
+  "metadata": {
+   "source_printing_ids": [
+    "412aff1f-0390-407c-bcc1-ebfb95e53f02",
+    "45c4c3b3-be18-4d74-99d8-f137498673d7",
+    "5e669a01-84d3-4fcc-8396-9e987bd89b4f",
+    "dc1ab3c6-6126-4aa2-8d8a-e62d35530365"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "GRN",
+   "PGRN",
+   "RVR"
+  ],
+  "rulings": [
+   {
+    "date": "2018-10-05",
+    "text": "If Tajic and other creatures you control would be dealt lethal noncombat damage at the same time, the damage that would be dealt to your other creatures is prevented."
+   },
+   {
+    "date": "2018-10-05",
+    "text": "If the creature with mentor leaves the battlefield with mentor on the stack, use its power as that creature last existed on the battlefield to determine whether the target creature has less power."
+   },
+   {
+    "date": "2018-10-05",
+    "text": "If the target creature's power is no longer less than the attacking creature's power as the ability resolves, mentor doesn't add a +1/+1 counter. For example, if two 3/3 creatures with mentor attack and both mentor triggers target the same 2/2 creature, the first to resolve puts a +1/+1 counter on it and the second does nothing."
+   },
+   {
+    "date": "2018-10-05",
+    "text": "Mentor compares the power of the creature with mentor with that of the target creature at two different times: once as the triggered ability is put onto the stack, and once as the triggered ability resolves. If you wish to raise a creature's power so its mentor ability can target a bigger creature, the last chance you have to do so is during the beginning of combat step."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ }
+}

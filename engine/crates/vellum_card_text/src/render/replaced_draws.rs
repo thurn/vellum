@@ -41,7 +41,12 @@ impl Ctx {
         let card = match draws {
             Draws::Each => "a card".to_owned(),
             Draws::ExceptFirstInDrawStep => {
-                "a card except the first one they draw in each of their draw steps".to_owned()
+                let (they, their) = if players == Players::You {
+                    ("you", "your")
+                } else {
+                    ("they", "their")
+                };
+                format!("a card except the first one {they} draw in each of {their} draw steps")
             }
             Draws::Nth(n) => {
                 let their = if players == Players::You {
@@ -60,7 +65,12 @@ impl Ctx {
         let who = self.would_draw(players);
         let mut instead = self.body(ability.body());
         if let Some(first) = instead.first_mut() {
-            let you = if first.starts_with("you ") || first.starts_with("that player ") {
+            // "If you would draw a card, draw two cards instead": Oracle text leaves the
+            // subject out of another draw.
+            let you = if first.starts_with("you ")
+                || first.starts_with("that player ")
+                || (players == Players::You && first.starts_with("draw "))
+            {
                 ""
             } else {
                 "you "

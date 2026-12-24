@@ -61,6 +61,13 @@ fn prevention_of_the_damage_the_enchanted_creature_deals() {
             Ability::replacing(&BY).in_paragraph_before(),
         ])],
     );
-    assert!(render(&MUZZLE).starts_with("Prevent all damage that would be dealt by enchanted "));
-    assert!(render(&LIGHT).starts_with("Prevent all damage that would be dealt to and dealt by "));
+    // Neither face is an Aura here, which the renderer says in full.
+    assert_eq!(
+        render(&MUZZLE),
+        "Prevent all damage that would be dealt by the permanent it's attached to."
+    );
+    assert_eq!(
+        render(&LIGHT),
+        "Prevent all damage that would be dealt to and dealt by the permanent it's attached to."
+    );
 }
