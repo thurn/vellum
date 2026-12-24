@@ -126,7 +126,21 @@ impl Ctx {
         objects: crate::Objects,
         kind: Option<crate::CounterKind>,
     ) -> Vec<String> {
-        let target = self.each_of(objects);
+        // "Each of those creatures": the targets an instruction before named.
+        let said = if let crate::Objects::Target(n) = objects
+            && self.target_is_plural(n)
+            && self.mentioned.get(n.index()) == Some(&true)
+        {
+            self.targets.get(n.index()).copied()
+        } else {
+            None
+        };
+        let target = if let Some(spec) = said {
+            let noun = self.noun(spec.filter, Kind::Permanent);
+            format!("each of those {}", noun.plural(Kind::Permanent))
+        } else {
+            self.each_of(objects)
+        };
         let on = match kind {
             Some(kind) => format!("the number of {} counters on {target}", kind.name()),
             None => format!("the number of each kind of counter on {target}"),
@@ -182,6 +196,8 @@ impl Ctx {
         }
         let count = if let Some(limit) = limit {
             format!("up to {limit}")
+        } else if total == 3 && spec.required() == 1 && spec.count == total {
+            "one, two, or three".to_owned()
         } else if spec.required() == 0 || total > 2 {
             "any number of".to_owned()
         } else {

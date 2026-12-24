@@ -314,6 +314,27 @@ def test_two_wordings_of_one_instruction_have_the_same_words(
     assert card_text.problems({"Bear": diff}, {}, {}, ()) == []
 
 
+def test_and_or_and_attacking_with_creatures_are_phrasing() -> None:
+    for oracle, rendered in (
+        (
+            "Draw a card for each instant and/or sorcery card in your graveyard.",
+            "Draw a card for each instant or sorcery card in your graveyard.",
+        ),
+        (
+            "Whenever one or more creatures you control attack, draw a card.",
+            "Whenever you attack with one or more creatures, draw a card.",
+        ),
+    ):
+        assert (
+            card_text.problems({"Bear": compared(oracle, rendered)}, {}, {}, ()) == []
+        )
+    two = compared(
+        "Whenever you attack with two or more creatures, draw a card.",
+        "Whenever you attack with one or more creatures, draw a card.",
+    )
+    assert card_text.problems({"Bear": two}, {}, {}, ())
+
+
 def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
     cost = "This spell costs {2} less to cast if you've cast %s spell this turn."
     diff = render_diff.compare(

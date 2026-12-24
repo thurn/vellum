@@ -585,6 +585,14 @@ impl Ctx {
             self.plural = true;
             return vec![clause];
         }
+        // "Put this card from your graveyard on top of your library".
+        if objects == Objects::This && self.in_graveyard && position == LibraryPosition::Top {
+            return vec![self.acts(
+                ("put", "puts"),
+                objects,
+                " from your graveyard on top of your library",
+            )];
+        }
         let plural = self.is_plural(objects);
         // "Put target instant or sorcery card from your graveyard on top of your library": a
         // card in a graveyard is in its owner's (CR 404.1), so its owner is "you".

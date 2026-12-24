@@ -12,7 +12,6 @@ use merged::merged;
 use super::Ctx;
 use super::abilities::{mode_of_shared, part_of_keyword, permissions_using};
 use super::effects::says_nothing;
-use super::identity::ATTACHED_IDENTITY;
 use super::words::{capitalized, keywords, list, mana_set, mana_text};
 use crate::CastingIx;
 use crate::ability::{Ability, AbilityKind};
@@ -139,9 +138,9 @@ fn render_face_with(def: &CardDef, face: FaceIx, words: &Words, costs: Option<Ca
             previous = Some(ability);
             continue;
         }
-        if let Some(text) = ctx.attached_identity(&face.abilities[index..]) {
+        if let Some((text, spoken)) = ctx.attached_identity(&face.abilities[index..]) {
             lines.push(with_flavor_word(face, index, text));
-            said = ATTACHED_IDENTITY - 1;
+            said = spoken - 1;
             mana = None;
             previous = Some(ability);
             continue;

@@ -125,6 +125,13 @@ PHRASES: list[tuple[str, str]] = [
     # Every opponent is not the same as one of them ("target opponent", "an opponent"). The two
     # agree only in a game of two players, so XMage and Forge cannot tell them apart in one.
     (r"\b(?:each opponent|(?:your )?opponents)\b", EVERY_OPPONENT),
+    # "And/or" says no more than "and" or "or", which are filler.
+    (r"\band/or\b", "and"),
+    # Attacking with creatures and their attacking are one event. "Two or more" is another.
+    (
+        r"\bwhenever you attack with one or more ([^,.]+?),",
+        r"whenever one or more \1 you control attack,",
+    ),
     (r"\b(\w+) or more\b", r"at least \1"),
     (r"\b(\w+) or less\b", r"at most \1"),
     (r"\b(?:do|does|did|is|are|has|have)n't\b", "not"),
