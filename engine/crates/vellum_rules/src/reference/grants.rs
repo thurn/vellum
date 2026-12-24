@@ -98,6 +98,13 @@ fn reference_grants<L: Layout>(
             grants.push((grant, s.words_of(slot)));
         }
     }
+    // A counter whose keyword is also a triggered ability grants it (see CR 122.1b), once
+    // however many the permanent has.
+    let counters = s.counters(slot);
+    if (counters.iter()).any(|(kind, n)| kind.grants_ability() && !vellum_kernel::Number::is_zero(n)) {
+        let decayed = t.decayed_grant()?;
+        grants.push((decayed, Words::NONE));
+    }
     let mut lent: Vec<LentKey> = Vec::new();
     let late = Characteristics::PT
         .union(Characteristics::ADDS_ABILITIES)

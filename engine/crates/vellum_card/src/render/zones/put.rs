@@ -278,6 +278,12 @@ impl Ctx {
         } else {
             (("return", "returns"), "to")
         };
+        // A card in your graveyard is yours, so Oracle text leaves out under whose control it
+        // returns.
+        let yours = from_graveyard && onto.under.is_none() && what.ends_with(" in your graveyard");
+        if yours {
+            what = what.replacen(" in your graveyard", " from your graveyard", 1);
+        }
         let counters = if onto.counters.is_empty() {
             String::new()
         } else {
@@ -289,6 +295,8 @@ impl Ctx {
         // first.
         let rest = if from_graveyard && onto.attacking.is_some() && onto.under.is_some() {
             format!(" {destination} the battlefield under {control}{tapped}{counters}")
+        } else if yours {
+            format!(" {destination} the battlefield{tapped}{counters}")
         } else {
             format!(" {destination} the battlefield{tapped} under {control}{counters}")
         };

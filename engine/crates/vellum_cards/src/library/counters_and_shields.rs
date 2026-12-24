@@ -38,12 +38,20 @@ const GREEN_WHITE: &str = names::DROMOKA_THE_ETERNAL;
 pub const DECAYED: &[Scenario] = &[
     Scenario::new("Creatures with decayed counters can't block, and are sacrificed after attacking")
         .graveyard(P0, &[RAKSHASA])
-        .battlefield(P0, &[names::SWAMP; 4])
-        .battlefield(P0, &[BEAR])
-        .battlefield(P1, &[FLIER])
+        .battlefield(
+            P0,
+            &[
+                BEAR,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+                names::SWAMP,
+            ],
+        )
+        .battlefield(P1, &[FLIER, VANILLA])
         .actions(&[
             ME.activates(RAKSHASA, 2),
-            // Four lands pay for an X of 0, 1 or 2, and there are two creatures.
+            // Four lands pay for an X of 0, 1 or 2.
             ME.deciding(DecisionKind::X, 3),
             ME.x(2),
             ME.targets(BEAR),
@@ -55,9 +63,11 @@ pub const DECAYED: &[Scenario] = &[
             advance_to(1, TurnStep::BeginningOfCombat),
             ME.passes(),
             ME.attacks_with(BEAR),
-            ME.answers(DecisionKind::Attacker, Pick::Done),
             stack(1),
             Resolve,
+            // Only the creature with no counter may block.
+            THEM.deciding(DecisionKind::Blocker, 2),
+            THEM.answers(DecisionKind::Blocker, Pick::Done),
             advance_to(1, TurnStep::EndOfCombat),
             THEM.life(18),
             stack(1),
@@ -103,7 +113,7 @@ pub const TWO_KINDS_ON_ARRIVAL: &[Scenario] = &[Scenario::new(
     Resolve,
     ME.counters(BEAR, CounterKind::Hexproof, 1),
     ME.counters(BEAR, CounterKind::Indestructible, 1),
-    ME.passes(),
+    advance_to(2, TurnStep::PrecombatMain),
     // The Bolt can target the two players and not the creature.
     THEM.casts(BOLT),
     THEM.deciding(DecisionKind::Target, 2),
@@ -125,9 +135,7 @@ pub const PREVENTED_THIS_WAY: &[Scenario] = &[
         .actions(&[
             THEM.casts(BOLT),
             THEM.targets_player(ME),
-            THEM.passes(),
             ME.casts(FORWARD),
-            Resolve,
             ME.picks(BOLT),
             Resolve,
             ME.life(20),
@@ -137,18 +145,16 @@ pub const PREVENTED_THIS_WAY: &[Scenario] = &[
             ME.has_cards(Zone::Hand, 3),
         ]),
     Scenario::new("The shield prevents one source's combat damage, once")
-        .at(2, P1, TurnStep::BeginningOfCombat)
+        .at(2, P1, TurnStep::PrecombatMain)
         .hand(P0, &[FORWARD])
         .library(P0, &[names::ISLAND; 5])
         .battlefield(P0, &FORWARD_LANDS)
         .battlefield(P1, &[BEAR, FLIER])
         .actions(&[
+            advance_to(2, TurnStep::BeginningOfCombat),
             THEM.passes(),
             ME.casts(FORWARD),
-            Resolve,
             ME.picks(BEAR),
-            THEM.passes(),
-            ME.passes(),
             THEM.attacks_with(BEAR),
             THEM.answers(DecisionKind::Attacker, Pick::Done),
             advance_to(2, TurnStep::CombatDamage),
