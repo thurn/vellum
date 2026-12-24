@@ -74,6 +74,7 @@ mod opening_hand;
 mod orb;
 mod order_touch;
 mod own;
+mod pawprints;
 mod phase_drawer;
 mod pickup;
 mod piles;

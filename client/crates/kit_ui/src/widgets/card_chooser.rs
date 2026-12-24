@@ -23,6 +23,9 @@ pub struct Choice<'a> {
     pub face: Option<Shown>,
     pub enabled: bool,
     pub badge: Option<&'a str>,
+    /// The badge is only icons, such as a mode's pawprints: it has no panel behind it and stays
+    /// bright over a choice that is dimmed (sPb-ekv9d1c 1:12:44.0).
+    pub bare_badge: bool,
     /// The choice's own name, above its badge: a tier's, as "Fira" over "+ {2}".
     pub name: Option<&'a str>,
     /// The rim and halo around a face, absent when it has no highlight.
@@ -100,6 +103,7 @@ pub fn card_button<'a>(
         face,
         enabled,
         badge,
+        bare_badge,
         name,
         ring,
         mark,
@@ -139,10 +143,16 @@ pub fn card_button<'a>(
     // A badge keeps to one line, shrinking to fit over its face, so that every face in a row
     // starts at the same height whatever its badge says, such as a dungeon room's name.
     let badge = badge.map(|label| {
-        let mut badge = caption_text(label, type_style::WAY_CAPTION, share, scale, enabled)
-            .padding(space::S)
-            .background(color::PANEL)
-            .radius(type_style::WAY_CAPTION.size);
+        let lit = enabled || bare_badge;
+        let mut badge = caption_text(label, type_style::WAY_CAPTION, share, scale, lit);
+        if bare_badge {
+            badge.style.padding = [space::S, 0.0, space::S, 0.0];
+        } else {
+            badge = badge
+                .padding(space::S)
+                .background(color::PANEL)
+                .radius(type_style::WAY_CAPTION.size);
+        }
         badge.style.fit = true;
         badge
     });
@@ -483,16 +493,20 @@ impl Panel {
     ) -> Element {
         let columns = choices.len().clamp(1, 4);
         let rows = choices.len().div_ceil(columns).max(1);
-        let heading = self.heading_height(picked.is_some());
         let gap = self.gap;
-        let pick_scale = if picked.is_some() {
-            ratio::CHOOSER_PICK_SCALE
-        } else {
-            0.0
-        };
         let captions = captions(choices.iter().map(|(choice, _)| choice));
         let badge_height = self.caption_height(captions);
-        let width = self.face_width(choices.len(), picked.is_some(), geometry, captions);
+        // A pile beside the actions hangs below their line, over the shaded table, so the
+        // choices keep the size they have in a chooser of one pick.
+        let taken = picked.filter(|picks| picks.take_back.is_some());
+        let beside = taken.and_then(|picks| {
+            let width = self.face_width(choices.len(), false, geometry, captions);
+            self.pile_card_beside(picks.most, width, geometry.min_width)
+        });
+        let pile_beside = beside.is_some();
+        let under = picked.is_some() && !pile_beside;
+        let heading = self.heading_height(under);
+        let width = self.face_width(choices.len(), under, geometry, captions);
         let height = width * geometry.aspect;
         let tile = Tile {
             width,
@@ -516,9 +530,15 @@ impl Panel {
         } else {
             gap
         };
+        let wide = beside.unwrap_or_else(|| {
+            let wide = width * ratio::CHOOSER_PICK_SCALE;
+            // A card of a pile is pressed, so it is never narrower than a press needs.
+            taken.map_or(wide, |_| wide.max(geometry.min_width))
+        });
+        let tall = wide * geometry.aspect;
         let stacked = heading
             + rows as f32 * (height + badge_height + gap)
-            + picked.map_or(0.0, |_| height * pick_scale + gap)
+            + if under { tall + gap } else { 0.0 }
             + gap
             + self.button_height;
         let mut options = column().name("modes").gap(gap).align_items(Align::Center);
@@ -527,19 +547,28 @@ impl Panel {
                 |(choice, action)| grid_button(*choice, action.as_ref(), tile, badge_height),
             )));
         }
-        let wide = width * pick_scale;
-        let tall = height * pick_scale;
+        // The width the thumbnails take side by side, for where they stand beside the choices.
+        let thumbnails = picked.map_or(0, |picks| {
+            picks.counts.iter().map(|&n| usize::from(n)).sum()
+        });
         #[expect(clippy::cast_precision_loss, reason = "at most four columns")]
         let across = columns as f32 * (width + column_gap) - column_gap;
-        let pile = picked
-            .filter(|picks| picks.take_back.is_some())
-            .map(|picks| self.pile_place(picks.most, wide, (across, stacked), geometry.min_width));
-        let picks = picked.map(
+        let step = taken.map(|_| {
+            let room = if pile_beside {
+                self.room_beside_actions()
+            } else if self.sideways(stacked) {
+                self.area.width - across - gap
+            } else {
+                self.area.width
+            };
+            pile::step(thumbnails, wide, room, geometry.min_width)
+        });
+        let mut picks = picked.map(
             |Picks {
                  counts, take_back, ..
              }| {
-                if let Some((take_back, place)) = take_back.zip(pile) {
-                    return pile::pile(choices, counts, take_back, (wide, tall), place.step);
+                if let Some((take_back, step)) = take_back.zip(step) {
+                    return pile::pile(choices, counts, take_back, (wide, tall), step);
                 }
                 row()
                     .name("picked modes")
@@ -558,19 +587,14 @@ impl Panel {
                     )
             },
         );
-        // The width the thumbnails take side by side, for where they stand beside the choices.
-        let thumbnails = picked.map_or(0, |picks| {
-            picks.counts.iter().map(|&n| usize::from(n)).sum()
-        });
         #[expect(clippy::cast_precision_loss, reason = "a few thumbnails")]
-        let beside = (thumbnails > 0).then_some(match pile {
-            Some(place) => wide + (thumbnails - 1) as f32 * place.step,
-            None => thumbnails as f32 * (wide + gap) - gap,
-        });
-        let mut body = if pile.is_some_and(|place| place.beside_actions) {
-            self.pile_beside_actions(options, picks, actions, tall)
+        let row_width = (thumbnails > 0).then(|| thumbnails as f32 * (wide + gap) - gap);
+        let mut body = if pile_beside {
+            self.pile_beside_actions(options, picks, actions)
+        } else if let Some(pile) = picks.take_if(|_| taken.is_some() && self.sideways(stacked)) {
+            self.pile_under_actions(options, pile, actions)
         } else {
-            self.arrange(options, picks, actions, (stacked, beside))
+            self.arrange(options, picks, actions, (stacked, row_width))
         };
         body.layer_depth = LayerDepth::AboveCards;
         body
@@ -593,7 +617,7 @@ impl Panel {
         let gap = self.gap;
         let actions = row().gap(gap).children(actions);
         let body = column().gap(gap).align_items(Align::Center);
-        if self.landscape && stacked > self.area.height {
+        if self.sideways(stacked) {
             // The thumbnails of earlier picks stand in the same row, only as wide as they are,
             // and are left out while there are none: a row of them under the choices would
             // push the heading up over the opponent's life total.
