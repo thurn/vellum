@@ -12,7 +12,7 @@ use vellum_scenario_types::{ME, Resolve};
 use crate::names;
 
 const PORTENT: &str = names::PORTENT_OF_CALAMITY;
-const BOLT: &str = names::COUNTERSPELL;
+const COUNTERSPELL_CARD: &str = names::COUNTERSPELL;
 const BEARS: &str = names::GRIZZLY_BEARS;
 
 /// Three cards exiled are fewer than the four that allow a cast, so all of them go to the
@@ -20,18 +20,20 @@ const BEARS: &str = names::GRIZZLY_BEARS;
 pub const SCENARIOS: &[Scenario] =
     &[
         Scenario::new("Portent of Calamity for 3 exiles three card types and returns them all")
-            .interaction(&[BOLT])
             .battlefield(P0, &[names::ISLAND; 4])
             .hand(P0, &[PORTENT])
-            .library(P0, &[BOLT, BEARS, names::ISLAND, names::PLAINS])
+            .library(
+                P0,
+                &[COUNTERSPELL_CARD, BEARS, names::ISLAND, names::PLAINS],
+            )
             .actions(&[
                 ME.casts(PORTENT),
                 ME.x(3),
                 Resolve,
-                ME.chooses(DecisionKind::ChooseUpTo, BOLT),
+                ME.chooses(DecisionKind::ChooseUpTo, COUNTERSPELL_CARD),
                 ME.chooses(DecisionKind::ChooseUpTo, BEARS),
                 ME.chooses(DecisionKind::ChooseUpTo, names::ISLAND),
-                ME.has(Zone::Hand, BOLT, 1),
+                ME.has(Zone::Hand, COUNTERSPELL_CARD, 1),
                 ME.has(Zone::Hand, BEARS, 1),
                 ME.has(Zone::Hand, names::ISLAND, 1),
                 ME.has_cards(Zone::Exile, 0),

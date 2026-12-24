@@ -435,7 +435,7 @@ pub const RETURNED_AGAIN: &[Scenario] = &[
             ME.has(Zone::Graveyard, ANOTHER_ROUND, 1),
         ]),
     Scenario::new("Another Round chooses other creatures in the second pass")
-        .interaction(&[GRIZZLY_BEARS, HILL_GIANT])
+        .interaction(&[HILL_GIANT])
         .battlefield(P0, &[PLAINS, PLAINS, PLAINS, PLAINS, PLAINS])
         .permanents(
             P0,
@@ -459,7 +459,7 @@ pub const RETURNED_AGAIN: &[Scenario] = &[
     // The borrowed creature returns under its owner's control in the first pass, so the second has
     // no creature to choose and asks nothing.
     Scenario::new("a borrowed creature goes home in Another Round's first pass")
-        .interaction(&[CONTROL_MAGIC, GRIZZLY_BEARS])
+        .interaction(&[CONTROL_MAGIC])
         .battlefield(
             P0,
             &[
@@ -499,7 +499,7 @@ pub const RETURNED_AGAIN: &[Scenario] = &[
 /// "{T}, Sacrifice this artifact: Add one mana of any color," and it loses all other card types."
 pub const RETURNED_AS_A_TREASURE: &[Scenario] = &[
     Scenario::new("Vraska returns an opponent's creature as a tapped Treasure artifact")
-        .interaction(&[MURDER, GRIZZLY_BEARS])
+        .interaction(&[MURDER])
         .battlefield(P0, &[VRASKA_THE_SILENCER, SWAMP, SWAMP, SWAMP, SWAMP])
         .battlefield(P1, &[GRIZZLY_BEARS])
         .hand(P0, &[MURDER])
@@ -554,7 +554,7 @@ pub const RETURNED_AS_A_TREASURE: &[Scenario] = &[
         ]),
     // Its only untapped source of red mana is the creature that became a Treasure.
     Scenario::new("the Treasure's granted ability pays for a spell")
-        .interaction(&[MURDER, GRIZZLY_BEARS, LIGHTNING_BOLT])
+        .interaction(&[MURDER, LIGHTNING_BOLT])
         .battlefield(P0, &[SWAMP, SWAMP, SWAMP, SWAMP])
         .permanents(P0, &[Permanent::new(VRASKA_THE_SILENCER).tapped()])
         .battlefield(P1, &[GRIZZLY_BEARS])
@@ -598,7 +598,7 @@ pub const RETURNED_AS_A_TREASURE: &[Scenario] = &[
             THEM.life(17),
         ]),
     Scenario::new("a creature Vraska's controller doesn't pay for stays in the graveyard")
-        .interaction(&[MURDER, GRIZZLY_BEARS])
+        .interaction(&[MURDER])
         .battlefield(P0, &[VRASKA_THE_SILENCER, SWAMP, SWAMP, SWAMP, SWAMP])
         .battlefield(P1, &[GRIZZLY_BEARS])
         .hand(P0, &[MURDER])
@@ -611,7 +611,7 @@ pub const RETURNED_AS_A_TREASURE: &[Scenario] = &[
             THEM.has(Zone::Graveyard, GRIZZLY_BEARS, 1),
         ]),
     Scenario::new("Vraska ignores a creature of her controller's that dies")
-        .interaction(&[MURDER, GRIZZLY_BEARS])
+        .interaction(&[MURDER])
         .battlefield(
             P0,
             &[
