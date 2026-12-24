@@ -339,7 +339,7 @@ pub(in crate::derive) fn counted_permanents(
                 continue;
             }
             opening.stimuli.extend([
-                Stimulus::Act(ME.can_activate(face.name, false)),
+                Stimulus::Act(ME.can_activate(source_name(def, place), false)),
                 Stimulus::Keep,
             ]);
         } else if let Ok(index) = u8::try_from(index) {

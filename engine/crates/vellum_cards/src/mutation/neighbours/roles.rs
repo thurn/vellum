@@ -66,6 +66,8 @@ pub(super) enum Coverage {
     FixedPlayer,
     /// An object reference fixed by a rule or repeat-reveal loop with no legal neighbour.
     FixedObject,
+    /// The reveal of a card in a hand, which activating its ability does without that cost.
+    RevealedAnyway,
     /// A counter kind fixed by a keyword or rewrite variant that has no `CounterKind` field.
     FixedCounter,
 }
@@ -89,6 +91,7 @@ pub(super) fn count_survivors(sites: &mut [Site], valid: &[Mutant]) {
             | Coverage::FixedSubject
             | Coverage::FixedPlayer
             | Coverage::FixedObject
+            | Coverage::RevealedAnyway
             | Coverage::FixedCounter => continue,
         };
         site.found = Coverage::Count(count);

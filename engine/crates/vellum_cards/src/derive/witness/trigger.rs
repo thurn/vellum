@@ -93,9 +93,11 @@ pub(in crate::derive) fn trigger_openings(def: &'static CardDef) -> Vec<Opening>
             .position(Ability::is_crew)
             .and_then(|i| u8::try_from(i).ok())
         {
-            opening
-                .stimuli
-                .push(Stimulus::Try(Action::activate(P0, face.name, index)));
+            opening.stimuli.push(Stimulus::Try(Action::activate(
+                P0,
+                def.face_name(ix),
+                index,
+            )));
         }
         out.push(opening);
     }

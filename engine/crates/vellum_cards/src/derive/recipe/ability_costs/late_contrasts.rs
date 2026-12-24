@@ -60,7 +60,7 @@ pub(super) fn append_late_power_openings(def: &'static CardDef, openings: &mut V
             clear_other_creatures(&mut short, def);
             short.fund(def, &res);
             short.stimuli = vec![
-                Stimulus::Try(ME.can_activate(face.name, false)),
+                Stimulus::Try(ME.can_activate(source_name(def, place), false)),
                 Stimulus::Keep,
             ];
             openings.push(short);
@@ -105,7 +105,7 @@ pub(super) fn append_late_sacrifice_cost_openings(
             emit_sacrifice_contrasts(
                 def,
                 place,
-                face.name,
+                source,
                 source,
                 index,
                 ability,
@@ -311,7 +311,7 @@ pub(super) fn append_discard_cost_openings(def: &'static CardDef, openings: &mut
                 short.admit(def, admit_card);
             }
             short.stimuli = vec![
-                Stimulus::Try(ME.can_activate(face.name, false)),
+                Stimulus::Try(ME.can_activate(source_name(def, place), false)),
                 Stimulus::Keep,
             ];
             openings.push(short);

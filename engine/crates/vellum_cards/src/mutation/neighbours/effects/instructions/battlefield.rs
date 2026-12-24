@@ -14,44 +14,7 @@ pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String
             Effect::PutOntoBattlefield(leak(PutOnto { objects, ..*onto })),
         );
     }
-    match onto.under {
-        Some(player) => {
-            add(
-                Kind::PutController,
-                "under owners".to_owned(),
-                Effect::PutOntoBattlefield(leak(PutOnto {
-                    under: None,
-                    ..*onto
-                })),
-            );
-            for (name, changed) in single_in(player, |p| {
-                Effect::PutOntoBattlefield(leak(PutOnto {
-                    under: Some(p),
-                    ..*onto
-                }))
-            }) {
-                add(Kind::PutController, name, changed);
-            }
-        }
-        // A card chosen from your hand already enters under your control.
-        None if onto.objects == vellum_card::Objects::Those
-            && matches!(
-                super::super::before(),
-                Some(vellum_card::Objects::InZoneOf {
-                    zone: vellum_card::Zone::Hand,
-                    players: Players::You,
-                    ..
-                })
-            ) => {}
-        None => add(
-            Kind::PutController,
-            "under Players::You".to_owned(),
-            Effect::PutOntoBattlefield(leak(PutOnto {
-                under: Some(Players::You),
-                ..*onto
-            })),
-        ),
-    }
+    controllers(onto, add);
     let mut put = |kind, name: String, changed: PutOnto| {
         add(kind, name, Effect::PutOntoBattlefield(leak(changed)));
     };
@@ -107,6 +70,52 @@ pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String
             let name = format!("no {} counter", kind.name());
             put(Kind::PlacedCounter, name, with_counters(onto, fewer));
         }
+    }
+}
+
+/// Neighbours of whose control the objects enter under.
+fn controllers(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String, Effect)) {
+    match onto.under {
+        Some(player) => {
+            add(
+                Kind::PutController,
+                "under owners".to_owned(),
+                Effect::PutOntoBattlefield(leak(PutOnto {
+                    under: None,
+                    ..*onto
+                })),
+            );
+            for (name, changed) in single_in(player, |p| {
+                Effect::PutOntoBattlefield(leak(PutOnto {
+                    under: Some(p),
+                    ..*onto
+                }))
+            }) {
+                add(Kind::PutController, name, changed);
+            }
+        }
+        // A card chosen from your hand already enters under your control.
+        None if onto.objects == vellum_card::Objects::Those
+            && matches!(
+                super::super::before(),
+                Some(vellum_card::Objects::InZoneOf {
+                    zone: vellum_card::Zone::Hand,
+                    players: Players::You,
+                    ..
+                })
+            ) => {}
+        // The player who activates an ability of a card in their hand owns the card, so ninjutsu
+        // puts it onto the battlefield under its owner's control and under theirs alike.
+        None if onto.objects == vellum_card::Objects::This
+            && super::super::super::operands::works_only_from_hand() => {}
+        None => add(
+            Kind::PutController,
+            "under Players::You".to_owned(),
+            Effect::PutOntoBattlefield(leak(PutOnto {
+                under: Some(Players::You),
+                ..*onto
+            })),
+        ),
     }
 }
 

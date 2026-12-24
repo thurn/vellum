@@ -3953,9 +3953,12 @@ public final class VellumForgeHarness {
             // Which of several mandatory effects applies first, as Chains of Mephistopheles,
             // Notion Thief, or Furnace of Rath against a damage shield: Vellum asks it as a pick of
             // one card, with no way to decline. A Siege enters with two effects whose order changes
-            // nothing, so Vellum's next answer is its protector instead.
+            // nothing, so Vellum's next answer is its protector instead. A land that enters tapped
+            // and chooses a color as it enters, as Uncharted Haven, has two such effects as well,
+            // and Vellum's next answer is the color.
             if (replacing == null && possibleReplacers.size() > 1
                     && !run.isAnswerFor(run.peekPastAsserts(), player, "choose-player")
+                    && !run.isAnswerFor(run.peekPastAsserts(), player, "color")
                     && possibleReplacers.stream().noneMatch(re -> re.hasParam("Optional"))) {
                 JsonObject pick = run.take(player, Set.of("ChooseObject"), "replacement among " + possibleReplacers);
                 if (pick != null && pick.has("card")) {

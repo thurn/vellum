@@ -28,14 +28,24 @@ pub(in crate::derive) fn last_activation_cost_openings(def: &'static CardDef) ->
     openings
 }
 
-/// The opponent casts Lightning Bolt at the source with the lands for the spell and the ward
+/// The opponent casts Lightning Bolt or Naturalize at the source with the lands for the spell and the ward
 /// cost and no more, and again with one land fewer. A ward that costs one more is not paid in
 /// the first, and one that costs one less is paid in the second.
 fn append_ward_openings(def: &'static CardDef, openings: &mut Vec<Opening>) {
-    if def.name == names::LIGHTNING_BOLT {
+    let creature = def
+        .faces
+        .iter()
+        .any(|face| face.types.contains(Types::CREATURE));
+    // Lightning Bolt can't target an artifact or an enchantment that is no creature.
+    let aimed = if creature {
+        names::LIGHTNING_BOLT
+    } else {
+        names::NATURALIZE
+    };
+    if def.name == aimed {
         return;
     }
-    let Some(bolt) = CARDS.get(names::LIGHTNING_BOLT) else {
+    let Some(bolt) = CARDS.get(aimed) else {
         return;
     };
     let Some(spell) = lands_for_mana_spent(bolt.front().cost, ManaCost::NONE) else {

@@ -18,8 +18,10 @@ mod contrasts;
 mod last_contrasts;
 mod late_contrasts;
 mod targeted;
+mod whole;
 
 pub(in crate::derive) use last_contrasts::last_activation_cost_openings;
+pub(in crate::derive) use whole::whole_cost_openings;
 
 /// Mana sources that pay `price` with one colorless mana left over, where omitting any
 /// colorless source leaves the player at least one mana short (no choice of payment plan).
@@ -237,7 +239,7 @@ fn append_extra_activation_openings(def: &'static CardDef, openings: &mut Vec<Op
                 }
                 mine.permanents = Vec::leak(board);
                 tapped.stimuli = vec![
-                    Stimulus::Act(ME.can_activate(face.name, false)),
+                    Stimulus::Act(ME.can_activate(source_name(def, place), false)),
                     Stimulus::Keep,
                 ];
                 openings.push(tapped);

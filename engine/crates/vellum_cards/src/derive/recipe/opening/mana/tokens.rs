@@ -107,15 +107,9 @@ fn restricted_spell(
         })
         .count();
     let price = ManaCost::generic(u8::try_from(lands + 1).ok()?);
-    let spell = cards.cards().iter().find(|card| {
-        card.name != def.name
-            && card.faces.len() == 1
-            && card.front().cost == price
-            && !card.front().types.contains(Types::CREATURE)
-            && super::matches(restriction.cast, card, P0, Zone::Hand)
-    })?;
+    let spell = super::restricted_card(cards, def, price, restriction)?;
     out.label = format!("cast a spell with restricted mana from {}", token.name);
-    out.cast(def, P0, spell.name);
+    out.cast(def, P0, spell);
     out.stimuli.push(Stimulus::Announce);
     Some(out)
 }
@@ -123,7 +117,10 @@ fn restricted_spell(
 /// A permanent in `cards` (other than `def`) with a battlefield activated ability costing
 /// `{C}` and no tap, sacrifice or targeting requirements, so `{C}` mana from a restricted
 /// source can be spent on it repeatedly until exhausted.
-fn colorless_ability_spender(cards: &CardTable, def: &CardDef) -> Option<(&'static str, u8)> {
+pub(in crate::derive) fn colorless_ability_spender(
+    cards: &CardTable,
+    def: &CardDef,
+) -> Option<(&'static str, u8)> {
     let mut symbols = [0; 6];
     symbols[ManaColor::Colorless.index()] = 1;
     let colorless_one = ManaCost::new(0, symbols);

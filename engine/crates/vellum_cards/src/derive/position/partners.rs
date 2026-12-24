@@ -603,6 +603,36 @@ pub(in crate::derive) fn counted_permanent(source: &CardDef, filter: Filter) -> 
     pick(source, &|_| false, true, accepts).map(|(permanent, _)| permanent)
 }
 
+/// Untapped permanents of player 0's that can pay a cost whose filter is `filter`: one for each
+/// alternative of the filter that meets no other one, and that a filter with a neighbouring card
+/// type refuses, such as an artifact that is no creature for "Tap an untapped artifact you
+/// control".
+pub(in crate::derive) fn payment(source: &CardDef, filter: Filter) -> Vec<Permanent> {
+    let swapped = type_swapped(filter);
+    let mut wanted: Vec<Filter> = exclusive_subjects(filter).collect();
+    if wanted.is_empty() {
+        wanted.push(filter);
+    }
+    let mut out: Vec<Permanent> = Vec::new();
+    for wanted in wanted {
+        let accepts = |&(permanent, face): &(Permanent, &Face)| {
+            let applies = |f| {
+                matches(f, P0, &|part| {
+                    printed(part, permanent, face, Zone::Battlefield)
+                })
+            };
+            applies(wanted) == Some(true)
+                && (swapped.is_empty() || swapped.iter().any(|&f| applies(f) == Some(false)))
+        };
+        if let Some((permanent, _)) = pick(source, &|_| false, false, accepts)
+            && !out.iter().any(|p| p.card == permanent.card)
+        {
+            out.push(permanent);
+        }
+    }
+    out
+}
+
 fn permanent_card(source: &CardDef, permanent: Permanent) -> Option<&'static CardDef> {
     if permanent.token {
         source

@@ -75,7 +75,7 @@ pub(in crate::derive) fn late_mana_openings(
                         // There may be no spell costing just {C}. Show the pool directly.
                         let ix = u8::try_from(i).expect("a face has fewer than 256 abilities");
                         out.stimuli
-                            .push(Stimulus::Try(Action::activate(P0, def.face(f).name, ix)));
+                            .push(Stimulus::Try(Action::activate(P0, def.face_name(f), ix)));
                         openings.push(out);
                     } else {
                         spend(cards, def, out, color, 0, &mut openings);

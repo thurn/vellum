@@ -331,18 +331,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
     ),
     (
         "Kaito, Bane of Nightmares",
-        "ability 0, cost",
-        "drop part 0",
-        "announcing the activation from hand reveals Kaito under CR 602.2a even without the reveal cost",
-    ),
-    (
-        "Kaito, Bane of Nightmares",
-        "ability 0",
-        "under Players::You",
-        "Kaito comes from his controller's hand, so you own him and he enters under your control either way",
-    ),
-    (
-        "Kaito, Bane of Nightmares",
         "ability 1, modification",
         "1 SetSubtypeWord(SubtypeWord(Ninja))",
         "setting his type to creature already drops his Kaito subtype, so adding Ninja and replacing his subtypes with Ninja leave him a Ninja only",
@@ -372,12 +360,6 @@ pub const EQUIVALENT: &[(&str, &str, &str, &str)] = &[
         "new_targets true",
         "no creature spell in the pool has a target, so a copy of one has nothing for its \
          controller to choose new targets for",
-    ),
-    (
-        "Talon Gates of Madara",
-        "ability 3",
-        "under Players::You",
-        "only the card's owner activates the ability from their hand, and the engine does not copy activated abilities, so the card enters under its owner's control either way",
     ),
     (
         "Mister Immortal",

@@ -303,7 +303,7 @@ pub(super) fn openings(
 /// A copy goes on from the same position, as a run that answers a question otherwise does.
 #[derive(Clone)]
 pub(super) struct Walk {
-    live: Live,
+    pub(super) live: Live,
     run: Run,
     next: usize,
     last_turn: u16,
@@ -406,7 +406,7 @@ impl Walk {
         let outcome = ending.map(|outcome| Action::assert(Assertion::Outcome { outcome }));
         run.actions.extend(outcome);
         if let Place::Mana(face, _) = place {
-            run.touched = live.made_mana(def.face(face).name) || live.made_mana(def.name);
+            run.touched = live.made_mana(def.face_name(face)) || live.made_mana(def.name);
         }
         run
     }
