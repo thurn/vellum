@@ -103,7 +103,7 @@ impl Trees {
                     return Ok(None);
                 }
                 locked.build_space.reclaiming = true;
-                locked.build_space.measuring.remove(&id);
+                locked.build_space.sizes.remove(&id);
                 return Ok(Some(Reclaim {
                     row: row.clone(),
                     guard,

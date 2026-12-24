@@ -373,7 +373,7 @@ fn ceiling_cleanup_stops_after_the_first_stage_that_makes_room() {
         write_bytes(&profile.join("incremental/cache"), 100);
         write_bytes(&target.0.join("other-output"), 130);
         let build = measure_traced_build(&target, &current);
-        assert!(build.bytes.unwrap() > ceiling);
+        assert!(build.private > ceiling);
         let mut stages = Vec::new();
         let mut invalidations = 0;
         super::clean(
@@ -413,7 +413,7 @@ fn measure_traced_build(target: &Target, fingerprint: &Path) -> super::Measureme
         ),
     )
     .unwrap();
-    let build = super::Measurement::read(std::slice::from_ref(&target.0), Some(&log));
+    let build = super::Measurement::read(std::slice::from_ref(&target.0), Some(&log)).unwrap();
     fs::remove_file(log).unwrap();
     build
 }

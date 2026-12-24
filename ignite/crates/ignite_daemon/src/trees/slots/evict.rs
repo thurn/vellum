@@ -87,7 +87,7 @@ impl Trees {
                     "a seed or a supervised run of an older daemon uses it".to_owned(),
                 ));
             }
-            locked.build_space.measuring.remove(tree);
+            locked.build_space.sizes.remove(tree);
             self.directories(&locked, &row)
         };
         // Clear cached successes before deleting anything, in case this stops partway.

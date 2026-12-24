@@ -1498,7 +1498,10 @@ Rules for trees:
 - After a build command ends, the daemon measures that tree's build directories
   in bytes it can recover on APFS, so a cloned build counts only the blocks
   private to its files. If APFS size information is unavailable or the volume
-  has less than one ceiling of free space, the daemon uses logical bytes. Before
+  has less than one ceiling of free space, the daemon uses logical bytes. The
+  same walk counts both. Every build in the tree uses that measurement until
+  another build ends or a cleanup runs, so a build waits only for a measurement
+  that is still running. After a daemon restart the first build measures. Before
   its next build, a tree over its ceiling is cleaned until its outputs are below
   80% of the ceiling. Cleanup first removes the outputs of crates that no
   `Cargo.lock` in the checkout lists (left behind when a crate is renamed or
