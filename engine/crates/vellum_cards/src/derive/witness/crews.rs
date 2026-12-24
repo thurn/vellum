@@ -4,7 +4,7 @@
 //! other opening of the card, so the numbers of the scenarios before them stay the same.
 
 use vellum_card::{
-    Ability, Amount, Behavior, CardDef, CounterKind, CrewPower, Effect, Face, Governed, Types,
+    Ability, Amount, Behavior, CardDef, CounterKind, CrewPower, Face, Governed, Types,
 };
 use vellum_scenario::{Action, P0, Permanent};
 use vellum_scenario_types::ME;
@@ -118,9 +118,8 @@ fn crew(opening: &mut Opening, vehicle: &'static str, pays: bool) {
 fn creates_a_fixed_number(def: &CardDef, token: &CardDef) -> bool {
     let creates = |ability: &Ability| {
         matches!(ability.body(), Behavior::Data(effect) if effect.any(&|e| matches!(
-            e,
-            Effect::CreateTokens { token: made, count: Amount::Fixed(1..), .. }
-                if made.name == token.name
+            e.created_tokens(),
+            Some((_, made, Amount::Fixed(1..))) if made.name == token.name
         )))
     };
     (def.faces.iter()).any(|face| face.abilities.iter().any(creates))

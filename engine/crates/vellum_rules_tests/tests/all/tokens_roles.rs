@@ -1,6 +1,6 @@
 //! Role tokens, created attached to a creature, and the state-based action that keeps only a
-//! player's newest Role on a permanent; incubate and its double-faced Incubator token; and
-//! populate, which copies a creature token.
+//! player's newest Role on a permanent; incubate and its double-faced Incubator token;
+//! investigate; and populate, which copies a creature token.
 
 use vellum_card::definition::Shape;
 use vellum_card::prelude::*;
@@ -230,6 +230,43 @@ static MAKE_OTHER: CardDef = card(
 )
 .creating(&[&OTHER_TOKEN]);
 
+/// A Clue token, without the ability no test here uses.
+static CLUE: CardDef = card(
+    "Test Clue Token",
+    &[Face {
+        types: Types::ARTIFACT,
+        ..Face::EMPTY
+    }],
+);
+
+/// "Each player investigates twice."
+static INVESTIGATE: CardDef = card(
+    "Test Investigate",
+    &[sorcery(&[Ability::spell().effect(&Effect::Keyword(
+        &KeywordEffect::Investigate {
+            player: Players::EachPlayer,
+            count: 2,
+            token: &CLUE,
+        },
+    ))])],
+)
+.creating(&[&CLUE]);
+
+/// "If one or more tokens would be created under your control, that many plus one are created
+/// instead.", as Xorn says of Treasure tokens.
+static ADDER: CardDef = card(
+    "Test Adder",
+    &[Face {
+        types: Types::ENCHANTMENT,
+        abilities: &[Ability::replacing(&Replacement::tokens_created(
+            Players::You,
+            Rewrite::Plus(1),
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
 /// "Populate."
 static POPULATE: CardDef = card(
     "Test Populate",
@@ -246,6 +283,8 @@ static CARDS: CardTable = CardTable::new(&[
     &DOUBLER,
     &ANTHEM,
     &INCUBATE,
+    &INVESTIGATE,
+    &ADDER,
     &MAKE_BEAR,
     &MAKE_OTHER,
     &POPULATE,
@@ -260,6 +299,8 @@ const DECK: &Decklist = &[
     (1, "Test Doubler"),
     (1, "Test Anthem"),
     (2, "Test Incubate"),
+    (1, "Test Investigate"),
+    (1, "Test Adder"),
     (2, "Test Make Bear"),
     (1, "Test Make Other"),
     (3, "Test Populate"),
@@ -490,6 +531,21 @@ fn incubate_zero_creates_an_incubator_that_transforms_into_a_phyrexian_that_dies
     assert_eq!(g.s.counters_of(token, CounterKind::PlusOne), 0);
     transform(&mut g, token);
     assert!(named(&g, INCUBATOR.name).is_empty(), "a 0/0 Phyrexian dies");
+}
+
+#[test]
+fn investigating_twice_creates_clues_one_after_another_for_each_player() {
+    let mut g = game();
+    // Its controller creates one more token each time they create any, so twice for them.
+    g.give(g.me, ADDER.name, Zone::Battlefield);
+    cast_by(&mut g, true, INVESTIGATE.name);
+    let clues = named(&g, CLUE.name);
+    let (me, them) = (g.me, g.them);
+    let of = |player| {
+        let mine = clues.iter().filter(|&&slot| g.s.controller(slot) == player);
+        mine.count()
+    };
+    assert_eq!((of(me), of(them)), (4, 2));
 }
 
 #[test]

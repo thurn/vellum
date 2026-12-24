@@ -93,6 +93,9 @@ impl Ctx {
             KeywordEffect::Clash { opponent } => vec![self.clash(opponent)],
             KeywordEffect::Populate { player } => vec![self.populate(player)],
             KeywordEffect::Incubate { player, count, .. } => vec![self.incubate(player, count)],
+            KeywordEffect::Investigate { player, count, .. } => {
+                vec![self.investigate(player, count)]
+            }
             KeywordEffect::CreateAttached { player, token, to } => {
                 vec![self.create_attached(player, token, to)]
             }
@@ -134,6 +137,17 @@ impl Ctx {
             "{clause}. (Create an Incubator token with {counters} on it and \"{{2}}: Transform \
              this token.\" It transforms into a 0/0 Phyrexian artifact creature.)"
         )
+    }
+
+    /// "Investigate", "investigate twice", "each player investigates". The reminder text,
+    /// "(Create a Clue token. It's an artifact with "{2}, Sacrifice this token: Draw a card.")",
+    /// ends the whole ability on the cards that print it, so the clause has none.
+    fn investigate(&mut self, player: Players, count: u8) -> String {
+        self.clause(player, ("investigate", "investigates"), |_| match count {
+            1 => String::new(),
+            2 => "twice".to_owned(),
+            n => format!("{} times", super::words::number(n)),
+        })
     }
 
     /// "Create a Monster Role token attached to it. (If you control another Role on it, put

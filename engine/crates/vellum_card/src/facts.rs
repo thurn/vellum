@@ -496,6 +496,7 @@ impl Effect {
             || matches!(
                 self,
                 Effect::CreateTokens { .. }
+                    | Effect::Keyword(crate::KeywordEffect::Investigate { .. })
                     | Effect::CreateSizedTokens(_)
                     | Effect::Amass { .. }
                     | Effect::Search {

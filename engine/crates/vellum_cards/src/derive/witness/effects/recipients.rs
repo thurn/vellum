@@ -375,7 +375,7 @@ fn multiple_payments(
     out: &mut Vec<Opening>,
 ) {
     let permit = has_effect(ability, &|e| matches!(e, Effect::PermitCast { .. }));
-    if !permit && !has_effect(ability, &|e| matches!(e, Effect::CreateTokens { .. })) {
+    if !permit && !has_effect(ability, &|e| e.created_tokens().is_some()) {
         return;
     }
     let mut opening = Opening::new(def, place, "pay with several permanents");

@@ -637,6 +637,37 @@ fn an_optional_clash_keeps_the_branch_that_reads_its_result() {
 }
 
 #[test]
+fn investigate_can_be_another_players_and_happen_once_more() {
+    use vellum_card::KeywordEffect;
+    let def = card("Tamiyo, Inquisitive Student");
+    let investigates = |wanted: &dyn Fn(Players, u8) -> bool| {
+        mutants(def).iter().any(|m| {
+            m.def.front().abilities.iter().any(|a| {
+                matches!(
+                    a.body(),
+                    Behavior::Data(&Effect::Keyword(&KeywordEffect::Investigate {
+                        player,
+                        count,
+                        ..
+                    })) if wanted(player, count)
+                )
+            })
+        })
+    };
+    assert!(investigates(
+        &|player, count| player == Players::You && count == 2
+    ));
+    assert!(investigates(
+        &|player, count| player != Players::You && count == 1
+    ));
+    assert!(
+        !unmutated(def)
+            .iter()
+            .any(|line| line.ends_with("KeywordEffect::Investigate"))
+    );
+}
+
+#[test]
 fn extort_can_gain_one_more_life_than_the_opponents_lost() {
     use vellum_card::{Amount, Condition};
     let def = card("Syndic of Tithes");

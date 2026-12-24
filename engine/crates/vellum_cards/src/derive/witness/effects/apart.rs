@@ -649,7 +649,7 @@ fn sacrifice_created_token(
             place_of(a) == Place::Hand
                 && a.trigger().is_some()
                 && has_effect(a, &|e| {
-                    matches!(e, Effect::CreateTokens { player: Players::You, token: t, .. } if t.name == token)
+                    matches!(e.created_tokens(), Some((Players::You, t, _)) if t.name == token)
                 })
         })
     };
