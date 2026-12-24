@@ -383,6 +383,7 @@ class FaceDraft:
     build: Build
     # The audited abilities, by their index in this face's `.abilities(&[..])` list.
     audits: tuple[Audit, ...]
+    abilities: tuple[Ability, ...] = ()
 
 
 def compose_face(
@@ -584,6 +585,8 @@ def compose_face(
                     if ability in keyword_abilities
                 ),
             ]
+    for finish in phase_draft.registry.FACE_FINISHERS:
+        covered = finish(face, covered, build)
     try:
         code = (
             face_expression(oracle.name, covered, keywords, build)
@@ -607,14 +610,14 @@ def compose_face(
         source_note or phase.note,
         build,
         audits(covered, audited) if code else (),
+        tuple(covered),
     )
 
 
 def audits(
     covered: list[Ability], audited: list[tuple[Ability, str, str]]
 ) -> tuple[Audit, ...]:
-    """Each audited ability that the draft writes, by its index in `covered`. An ability a
-    spell's merge replaced, or that a rejected spell dropped, is no longer there."""
+    """Each audited ability still written, by its index in `covered`."""
     found: list[Audit] = []
     for ability, card_name, text in audited:
         index = next((i for i, a in enumerate(covered) if a is ability), None)
