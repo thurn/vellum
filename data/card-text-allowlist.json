@@ -1373,5 +1373,46 @@
     "extra": [
       "permanent"
     ]
+  },
+  "Daretti, Rocketeer Engineer": {
+    "reason": "wording",
+    "note": "The artifact card is targeted as the ability is put on the stack in both, so returning the target artifact card from your graveyard is returning the chosen card.",
+    "missing": [
+      "chosen"
+    ],
+    "extra": []
+  },
+  "March of the World Ooze": {
+    "reason": "wording",
+    "note": "\"Their turn\" is the turn of the opponent who cast the spell, who is \"that player\".",
+    "missing": [
+      "you"
+    ],
+    "extra": [
+      "player"
+    ]
+  },
+  "Sab-Sunen, Luxa Embodied": {
+    "reason": "wording",
+    "note": "A number is even when it equals twice its half rounded down, and odd otherwise.",
+    "missing": [
+      "even",
+      "odd"
+    ],
+    "extra": [
+      "2",
+      "2",
+      "divided",
+      "down",
+      "rounded",
+      "twice"
+    ]
+  },
+  "Thunderhead Gunner": {
+    "reason": "wording",
+    "note": "Both limits bind the same activated ability, so two sentences say what \"and\" says.",
+    "missing": [],
+    "extra": [],
+    "order": "discard, draw, activate -> discard, draw, activate, activate"
   }
 }
