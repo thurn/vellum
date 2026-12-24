@@ -63,7 +63,8 @@ def at_random(value: object, build: Build, link: Link) -> Wrapper:
 
 def choice(kind: str, code: Node, build: Build) -> Reader | None:
     """This module's reader of an effect whose objects are chosen as it resolves."""
-    marked, random = build.at_resolution, build.random_choice
+    marked = build.at_resolution
+    random: bool = build.random_choice
     build.at_resolution = build.random_choice = False
     if not marked and code.fields.get("selection") not in AT_RESOLUTION:
         if random:
