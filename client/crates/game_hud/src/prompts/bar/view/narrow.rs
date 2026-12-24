@@ -179,7 +179,23 @@ pub(super) fn narrow_amount(slots: &PromptSlots, more: &mut Element, by: f32) {
         && let Some(amount) = stepper.children.iter_mut().find(|button| button.primary)
         && let Some(width) = amount.style.width
     {
-        *amount = fit_label(slots, std::mem::replace(amount, holder()), width - by);
+        let narrowed = width - by;
+        *amount = fit_label(slots, std::mem::replace(amount, holder()), narrowed);
+        // A wrapped label breaks between words only, so its longest word sets its type size, and
+        // it takes the whole button: a long word has no room to spare for padding.
+        if !amount.style.fit
+            && let Some(label) = amount.text.as_deref()
+        {
+            amount.style.padding = [0.0; 4];
+            let size = amount.style.text.size;
+            let word = label
+                .split_whitespace()
+                .map(|word| slots.metrics.text_width(word, size))
+                .fold(0.0, f32::max);
+            if word > narrowed {
+                amount.style.text.size = (size * narrowed / word).max(slots.text_points);
+            }
+        }
     }
 }
 
