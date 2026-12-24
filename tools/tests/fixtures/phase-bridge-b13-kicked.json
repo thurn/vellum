@@ -1,0 +1,1144 @@
+{
+ "Sergeant-at-Arms": {
+  "name": "Sergeant-at-Arms",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Kicker {2}{W} (You may pay an additional {2}{W} as you cast this spell.)\nWhen this creature enters, if it was kicked, create two 1/1 white Soldier creature tokens.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Kicker": {
+     "type": "Cost",
+     "shards": [
+      "White"
+     ],
+     "generic": 2
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Soldier",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "types": [
+       "Creature",
+       "Soldier"
+      ],
+      "colors": [
+       "White"
+      ],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, if it was kicked, create two 1/1 white Soldier creature tokens.",
+    "constraint": null,
+    "condition": {
+     "type": "AdditionalCostPaid",
+     "source": "Kicker"
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "2ea95e03-b95d-4ccf-afc6-1a26ac6cf354",
+  "additional_cost": {
+   "type": "Kicker",
+   "data": {
+    "costs": [
+     {
+      "type": "Mana",
+      "cost": {
+       "type": "Cost",
+       "shards": [
+        "White"
+       ],
+       "generic": 2
+      }
+     }
+    ]
+   }
+  },
+  "metadata": {
+   "related_token_ids": [
+    "d9f8aea6-4fd0-5f6c-9ebb-7f7aa2b03eac"
+   ],
+   "source_printing_ids": [
+    "8f70b1ee-47b6-4904-850d-8ea8064bd27d"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DOM"
+  ],
+  "rulings": [
+   {
+    "date": "2024-11-08",
+    "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "Dauntless Unity": {
+  "name": "Dauntless Unity",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Kicker {1}{W} (You may pay an additional {1}{W} as you cast this spell.)\nCreatures you control get +1/+1 until end of turn. If this spell was kicked, those creatures get +2/+1 until end of turn instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Kicker": {
+     "type": "Cost",
+     "shards": [
+      "White"
+     ],
+     "generic": 1
+    }
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "PumpAll",
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Pump",
+      "power": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": {
+      "type": "AdditionalCostPaidInstead"
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": "UntilEndOfTurn",
+    "description": "Creatures you control get +1/+1 until end of turn. If this spell was kicked, those creatures get +2/+1 until end of turn instead.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "dc665ddc-4326-4860-94ba-c40ced8b0af6",
+  "additional_cost": {
+   "type": "Kicker",
+   "data": {
+    "costs": [
+     {
+      "type": "Mana",
+      "cost": {
+       "type": "Cost",
+       "shards": [
+        "White"
+       ],
+       "generic": 1
+      }
+     }
+    ]
+   }
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "b12a4d17-68e6-4133-99fd-e501e24e6c6b"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "J25",
+   "ZNR"
+  ],
+  "rulings": [
+   {
+    "date": "2024-11-08",
+    "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "Burst Lightning": {
+  "name": "Burst Lightning",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Kicker {4} (You may pay an additional {4} as you cast this spell.)\nBurst Lightning deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Kicker": {
+     "type": "Cost",
+     "shards": [],
+     "generic": 4
+    }
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Any"
+     }
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Fixed",
+       "value": 4
+      },
+      "target": {
+       "type": "ParentTarget"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": {
+      "type": "AdditionalCostPaidInstead"
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "~ deals 2 damage to any target. If this spell was kicked, it deals 4 damage instead.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "ac2086fe-98ee-4280-9c7c-c5c2d6548a8b",
+  "additional_cost": {
+   "type": "Kicker",
+   "data": {
+    "costs": [
+     {
+      "type": "Mana",
+      "cost": {
+       "type": "Cost",
+       "shards": [],
+       "generic": 4
+      }
+     }
+    ]
+   }
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "1ac285cc-6862-4cc3-86ca-5523882855f4",
+    "2dc16614-5cf8-444d-a5ae-cac25018af68",
+    "416943f1-8416-4e3b-961f-b38df3986058",
+    "aec5d380-d354-4750-931a-6c91853e2edc",
+    "f2e6428f-5c78-45f7-9bf9-eb4de63325d5"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "FDN",
+   "MM2",
+   "P10",
+   "PLST",
+   "PRM",
+   "PW26",
+   "SOA",
+   "ZEN"
+  ],
+  "rulings": [
+   {
+    "date": "2024-11-08",
+    "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+   }
+  ],
+  "rarities": [
+   "common",
+   "rare"
+  ]
+ },
+ "Tear Asunder": {
+  "name": "Tear Asunder",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Kicker {1}{B} (You may pay an additional {1}{B} as you cast this spell.)\nExile target artifact or enchantment. If this spell was kicked, exile target nonland permanent instead.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Kicker": {
+     "type": "Cost",
+     "shards": [
+      "Black"
+     ],
+     "generic": 1
+    }
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": null,
+     "destination": "Exile",
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Artifact"
+        ],
+        "controller": null,
+        "properties": []
+       },
+       {
+        "type": "Typed",
+        "type_filters": [
+         "Enchantment"
+        ],
+        "controller": null,
+        "properties": []
+       }
+      ]
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": null,
+      "destination": "Exile",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Permanent",
+        {
+         "Non": "Land"
+        }
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": {
+      "type": "AdditionalCostPaidInstead"
+     },
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Exile target artifact or enchantment. If this spell was kicked, exile target nonland permanent instead.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black",
+   "Green"
+  ],
+  "scryfall_oracle_id": "610af0f7-b5e3-43fb-9d02-7c59bd99034c",
+  "additional_cost": {
+   "type": "Kicker",
+   "data": {
+    "costs": [
+     {
+      "type": "Mana",
+      "cost": {
+       "type": "Cost",
+       "shards": [
+        "Black"
+       ],
+       "generic": 1
+      }
+     }
+    ]
+   }
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "1c81a779-6b91-4de2-9065-d6821a787e7d",
+    "629aa907-9533-4681-9bf2-9e56450a4cc2",
+    "cbd0abcc-176d-40b7-977b-c4b430a7de33",
+    "e408c673-4a1f-45db-827a-75c501e1b3d6",
+    "ebaf248b-37ff-4c28-9c47-ac7434d80e6e"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "BLC",
+   "DMU",
+   "EOC",
+   "PLST",
+   "TDC"
+  ],
+  "rulings": [
+   {
+    "date": "2022-09-09",
+    "text": "If Tear Asunder is kicked, it can target any nonland permanent, not just an artifact or enchantment."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Aberrant Manawurm": {
+  "name": "Aberrant Manawurm",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Wurm"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Trample\nWhenever you cast an instant or sorcery spell, this creature gets +X/+0 until end of turn, where X is the amount of mana spent to cast that spell.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Trample"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "SpellCast",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Pump",
+      "power": {
+       "type": "Quantity",
+       "value": {
+        "type": "ClampMin",
+        "inner": {
+         "type": "Ref",
+         "qty": {
+          "type": "ManaSpentToCast",
+          "scope": "TriggeringSpell",
+          "metric": {
+           "type": "Total"
+          }
+         }
+        },
+        "minimum": 0
+       }
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Instant"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Sorcery"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     ]
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "Whenever you cast an instant or sorcery spell, ~ gets +X/+0 until end of turn, where X is the amount of mana spent to cast that spell.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "a0657586-0404-4bb0-a92d-25f040d560c1",
+  "metadata": {
+   "source_printing_ids": [
+    "797131cf-d80d-4050-bebd-2ce1d7fae5d0"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "SOS"
+  ],
+  "rulings": [
+   {
+    "date": "2026-03-20",
+    "text": "Aberrant Manawurm's last ability resolves before the spell that caused it to trigger. It resolves even if that spell is countered or otherwise leaves the stack."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Arcane Omens": {
+  "name": "Arcane Omens",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Converge — Target player discards X cards, where X is the number of colors of mana spent to cast this spell.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Discard",
+     "count": {
+      "type": "Ref",
+      "qty": {
+       "type": "ManaSpentToCast",
+       "scope": "SelfObject",
+       "metric": {
+        "type": "DistinctColors"
+       }
+      }
+     },
+     "target": {
+      "type": "Player"
+     }
+    },
+    "declares_chosen_group": 2147483648,
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Converge — Target player discards X cards, where X is the number of colors of mana spent to cast this spell.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "863cbd12-da20-456e-8698-06fba4d9bd5c",
+  "metadata": {
+   "source_printing_ids": [
+    "d357d997-9d4e-4ade-81f2-37629853f13a"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "SOS"
+  ],
+  "rulings": [
+   {
+    "date": "2026-03-20",
+    "text": "If a spell with a converge ability is copied, no mana was spent to cast the copy, so the number of colors of mana spent to cast the spell will be zero. The number of colors spent to cast the original spell is not copied."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "If there are any alternative or additional costs to cast a spell with a converge ability, the colors of mana spent to pay those costs will count."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "If you cast a spell with converge without spending any mana to cast it (perhaps because an effect allowed you to cast it without paying its mana cost), then the number of colors spent to cast it will be zero."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "The maximum number of colors of mana you can spend to cast a spell is five. Colorless is not a color. Note that the cost of a spell with converge may limit how many colors of mana you can spend."
+   },
+   {
+    "date": "2026-03-20",
+    "text": "Unless a spell or ability allows you to, you can't choose to pay more mana for a spell with a converge ability just to spend more colors of mana. Likewise, if a spell or ability reduces the amount of mana it costs you to cast a spell with converge, you can't ignore that cost reduction in order to spend more colors of mana."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Marut": {
+  "name": "Marut",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [],
+   "generic": 8
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Construct"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 7
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 7
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Trample\nWhen this creature enters, if mana from a Treasure was spent to cast it, create a Treasure token for each mana from a Treasure spent to cast it. (It's an artifact with \"{T}, Sacrifice this token: Add one mana of any color.\")",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Trample"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Token",
+      "name": "Treasure",
+      "power": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "types": [
+       "Artifact",
+       "Treasure"
+      ],
+      "colors": [],
+      "keywords": [],
+      "tapped": false,
+      "count": {
+       "type": "Ref",
+       "qty": {
+        "type": "ManaSpentToCast",
+        "scope": "SelfObject",
+        "metric": {
+         "type": "FromSource",
+         "source_filter": {
+          "type": "Typed",
+          "type_filters": [
+           {
+            "Subtype": "Treasure"
+           }
+          ],
+          "controller": null,
+          "properties": []
+         }
+        }
+       }
+      },
+      "owner": {
+       "type": "Controller"
+      },
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, if mana from a Treasure was spent to cast it, create a Treasure token for each mana from a Treasure spent to cast it.",
+    "constraint": null,
+    "condition": {
+     "type": "QuantityComparison",
+     "lhs": {
+      "type": "Ref",
+      "qty": {
+       "type": "ManaSpentToCast",
+       "scope": "SelfObject",
+       "metric": {
+        "type": "FromSource",
+        "source_filter": {
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Treasure"
+          }
+         ],
+         "controller": null,
+         "properties": []
+        }
+       }
+      }
+     },
+     "comparator": "GT",
+     "rhs": {
+      "type": "Fixed",
+      "value": 0
+     }
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "scryfall_oracle_id": "4ba37a9e-6b80-4099-bd79-736123d0554b",
+  "metadata": {
+   "related_token_ids": [
+    "7fb44e8f-f3f6-5834-b4ef-a0249adacc31"
+   ],
+   "source_printing_ids": [
+    "a3ce857f-2870-4dc9-a763-9ce710e4b375"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CLB"
+  ],
+  "rarities": [
+   "common"
+  ]
+ }
+}

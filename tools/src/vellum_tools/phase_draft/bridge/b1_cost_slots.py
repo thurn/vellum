@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import copy
 import re
+from collections.abc import Callable
 from typing import cast
 
 from .. import compose
@@ -77,6 +78,9 @@ NON_MANA_KICKERS: dict[str, str] = {
 }
 
 INSTEAD = {"type": "AdditionalCostPaidInstead"}
+# Readers of an "instead" chain that no shape of `kicked_instead` reads, given the chain
+# and the kicked condition: the effect, or None to decline.
+OTHER_INSTEAD: list[Callable[[list[Node], str, Build], str | None]] = []
 
 # The fields of a whole Phase ability node, with the values that say nothing.
 ABILITY_DEFAULTS: Json = {
@@ -297,6 +301,10 @@ def kicked_instead(chain: list[Node], build: Build) -> str | None:
         any(link.fields.get("duration") is not None for link in chain)
         or "instead " not in description
     ):
+        for reader in OTHER_INSTEAD:
+            found = reader(chain, condition, build)
+            if found is not None:
+                return found
         raise Unsupported(
             "AdditionalCostPaidInstead: unsupported alternative",
             "condition:AdditionalCostPaidInstead",

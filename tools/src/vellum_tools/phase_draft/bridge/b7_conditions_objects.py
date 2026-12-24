@@ -7,6 +7,8 @@ from ..build import Build
 from ..node import COLORS, TYPES, Node, Unsupported, items, node_kind, number
 from ..registry import CONDITIONS, QUANTITIES, Reader
 from ..targets import filter_of
+from . import b13_kicked
+from . import b13_kicked
 from .b1_cost_slots import NON_MANA_KICKERS, kicked
 from .b5_new_costs_evidence import CAST_WITH_EVIDENCE, evidence_collected
 
@@ -186,6 +188,8 @@ def mana_spent_on_trigger(node: Node, build: Build) -> str:
 
 def additional_cost(negated: bool) -> Reader:
     def read(node: Node, build: Build) -> str:
+        if "source" in node.fields:
+            return negate(b13_kicked.kicked_by_source(node, build), negated)
         kinds = []
         for option in build.casting:
             if option.startswith("CastingOption::Kicker {"):
