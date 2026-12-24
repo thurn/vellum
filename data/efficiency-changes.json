@@ -3620,5 +3620,10 @@
     "label": "A landing's recheck that runs one named `client-interface` check lists only that card's group, instead of recording every recording and listing about 371,000 checks. On December 23 each such listing took 45 to 312 s in the rechecks of three landings, to run checks of 1 to 3 s.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The client's tests run and are listed on all of a cloud container's cores, through the change that did this for every test family. Nextest kept the thread count of its first grant and a listing that had to compile asked for one core, so in the two days to 6:30 PM Pacific on December 23 landings spent about 340 minutes in client-test, with runs of 400 to 970 seconds on 1 core and of up to 608 seconds on 2 of 4 cores. Limited to 4 cores on a Linux fleet machine, the 767 tests of app_client_tests averaged 1.0 core and 21 seconds on one thread, and 3.5 cores and 9 seconds on five.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]
