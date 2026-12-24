@@ -380,6 +380,7 @@ fn option_words(option: CastingOption) -> &'static str {
         CastingOption::Kicker { .. } => " kicked",
         CastingOption::Offspring(_) => " with offspring",
         CastingOption::Replicate(_) => " replicated",
+        CastingOption::ReducingSacrifice { .. } => " with sacrifices",
         CastingOption::Impending { .. } => " for impending",
         CastingOption::Rewritten { keyword, .. } => match keyword {
             RewritingKeyword::Overload => " overloaded",

@@ -39,7 +39,7 @@ pub(super) use modes::add_mode_costs;
 use modes::chosen_mode_cost;
 pub(super) use only::only_sets;
 use options::option_sets_for;
-pub(super) use options::{From, option_sets, window_sets};
+pub(super) use options::{From, Only, option_sets, window_sets};
 pub(super) use payability::Payability;
 pub(super) use picks::{graveyard_start, remember_cost_pick};
 pub(super) use x_range::x_range_start;
@@ -151,16 +151,15 @@ fn optional_spell_cost<L: Layout>(
     cost: ManaCost<u64>,
     c: &Casting<L>,
 ) -> Result<PaymentCost<L>, Full> {
-    let mut cost = super::phyrexian::paying_life(cost, c);
-    if !c.activation_reduction.is_zero() {
-        cost = super::reduced::reduce(cost, c.activation_reduction.to_u64());
-    }
+    let cost = super::phyrexian::paying_life(cost, c);
+    let less = c.activation_reduction.to_u64();
     if c.replicates.is_zero() {
-        return fit_cost::<L>(rule_change::spell_cost(s, t, player, spell, face, x, cost)?);
+        let cost = rule_change::reduced_spell_cost(s, t, player, spell, face, x, cost, less)?;
+        return fit_cost::<L>(cost);
     }
 
     let cost = super::replicate::add_cost::<L::Mana>(face, cost, c.replicates.to_u64())?;
-    let cost = rule_change::spell_cost(s, t, player, spell, face, x, cost)?;
+    let cost = rule_change::reduced_spell_cost(s, t, player, spell, face, x, cost, less)?;
     let generic = fit_generic::<L>(&cost)?;
     Ok(cost.map_generic(|_| generic))
 }
@@ -664,8 +663,8 @@ pub fn objects_being_chosen<L: Layout>(
     ))
 }
 
-/// Whether the caster is choosing the permanent for a spell's emerge cost, or the creature
-/// for its harmonize cost (see CR 702.180b). See CR 702.119c, "You choose which
+/// Whether the caster is choosing the permanent for the spell's emerge cost, the creature for
+/// its harmonize cost (see CR 702.180b), or a permanent to sacrifice for a lower cost. See CR 702.119c, "You choose which
 /// permanent to sacrifice as you choose to pay a spell's emerge cost (see rule 601.2b), and you
 /// sacrifice that permanent as you pay the total cost (see rule 601.2h)."
 pub fn choosing_emerge_sacrifice<L: Layout>(s: &State<L>) -> bool {

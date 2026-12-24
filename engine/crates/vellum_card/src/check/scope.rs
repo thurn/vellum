@@ -571,6 +571,11 @@ impl Scope<'_> {
             | Condition::CastSpellThisTurn(players, _)
             | Condition::AttackedWith(players, _)
             | Condition::DealtCombatDamageBy { players, .. } => self.players(players),
+            Condition::EnteredThisTurnUnder {
+                players, filter, ..
+            }
+            | Condition::SacrificedThisTurn(players, filter) => self.history(players, filter),
+            Condition::FirstCastThisTurn { filters, .. } => self.first_cast(filters),
             Condition::Paid(kind) => {
                 let casting = self.face.casting;
                 let mut i = 0;
@@ -703,6 +708,7 @@ impl Scope<'_> {
             | Filter::Named(_)
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped

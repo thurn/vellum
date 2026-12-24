@@ -188,6 +188,17 @@ impl RolloutPolicy {
                     }
                 }),
             }),
+            // Permanents sacrificed for a lower cost: none once the cost can be paid, and until
+            // then the cheapest, tokens first and then those that make no mana.
+            DecisionKind::ChooseUpTo
+                if d.prompt.purpose == Purpose::Sacrifice
+                    && vellum_engine::choosing_emerge_sacrifice(obs.shown()) =>
+            {
+                p.reducing_sacrifice(d, pick)
+            }
+            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::SacrificeOrDiscard => {
+                p.sacrifice_or_discard(d, pick)
+            }
             // A sacrifice the seat may end at once, as devour's and exploit's: only the seat's
             // creature tokens with power 1 or less, which are worth least, then the end. Its
             // scores are fixed, so a devour over many creatures is one pass a pick.

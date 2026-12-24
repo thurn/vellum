@@ -183,7 +183,10 @@ pub(crate) fn perform<L: Layout>(
             settle_optional_payment(s, t, &mut c)?;
         }
         CastStep::Reduced => {
-            super::super::reduced::choose(s, t, &mut c, option, object)?;
+            let more = super::super::reduced::choose(s, t, sink, &mut c, option, object)?;
+            if more && super::super::reduced::ask(s, t, &c) {
+                return Ok(());
+            }
             return pay_total(s, t, sink, c);
         }
         CastStep::CostChoice => return super::super::cost_choice::perform(s, t, sink, c, option),

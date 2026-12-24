@@ -302,7 +302,10 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::Devoured(_)
             | Memo::GiftTo(_)
             | Memo::AbilityUsedOnce(_)
-            | Memo::ModeChosen { .. } => true,
+            | Memo::ModeChosen { .. }
+            | Memo::CastRank(..)
+            | Memo::FirstCast(..)
+            | Memo::FirstEntry(..) => true,
         });
         self.settle_ended(done);
     }
@@ -403,6 +406,16 @@ impl<L: Layout> crate::state::State<L> {
         }
         let chosen = (self.memos).remembering(Kinds::CONVOKED, Memo::ReducedWith(Link::to(spell)));
         chosen.iter().next()
+    }
+
+    /// Every permanent chosen to be sacrificed for the cost of `spell`, the spell being cast,
+    /// where its cast may sacrifice any number of them: each has its [`Memo::ReducedWith`].
+    #[inline]
+    pub fn reductions_chosen(&self, spell: ObjectRef<L>) -> Bitboard<L::Slot> {
+        if self.memos.kinds.0 & Kinds::CONVOKED == 0 {
+            return Bitboard::EMPTY;
+        }
+        (self.memos).remembering(Kinds::CONVOKED, Memo::ReducedWith(Link::to(spell)))
     }
 
     /// Ends the [`Memo::ReducedWith`] naming `spell` once its creature is tapped for the

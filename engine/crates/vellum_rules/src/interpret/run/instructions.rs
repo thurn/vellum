@@ -348,6 +348,15 @@ impl<L: Layout> Run<'_, '_, L> {
             Effect::DealDamage { to, amount } => damage::instruction(self, to, amount)?,
             Effect::GainLife { player, amount } => life::gain_instruction(self, player, amount)?,
             Effect::LoseLife { player, amount } => life::lose_instruction(self, player, amount)?,
+            Effect::LoseLifeUnlessEach {
+                players,
+                times,
+                life,
+                cost,
+            } => {
+                payment::lose_life_unless_each(self, players, times, life, cost)?;
+                self.registers.outcome
+            }
             Effect::SetLife { player, to } => life::set_instruction(self, player, to)?,
             Effect::CreateTokens {
                 player,
@@ -435,11 +444,12 @@ impl<L: Layout> Run<'_, '_, L> {
                 amount,
                 terms,
             } => mana::add_of_one_color_instruction(self, player, amount, terms, false)?,
-            Effect::AddManaUntilEndOfCombat {
+            Effect::AddManaKept {
                 player,
                 color,
                 amount,
-            } => mana::add_until_end_of_combat_instruction(self, player, color, amount)?,
+                until,
+            } => mana::add_kept_instruction(self, player, color, amount, until)?,
             Effect::AddManaInAnyCombination {
                 player,
                 amount,
@@ -510,9 +520,11 @@ impl<L: Layout> Run<'_, '_, L> {
                 face,
                 within_x,
                 any_number,
+                instead,
             } => {
                 let outcome = start::may_cast_instruction(
                     self, player, card, *terms, free_below, copy, face, within_x, any_number,
+                    instead,
                 )?;
                 self.optional_taken(outcome)?
             }
@@ -628,6 +640,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::Fight(..)
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
+            | Effect::LoseLifeUnlessEach { .. }
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
@@ -648,7 +661,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::ChangeSpeed { .. }
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
-            | Effect::AddManaUntilEndOfCombat { .. }
+            | Effect::AddManaKept { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }

@@ -1,7 +1,7 @@
 //! What the check asks of a face's casting options and the conditions on them.
 
 use super::{Checked, Malformed, Moved, Scope, Source};
-use crate::{Ability, CastingOption, Face};
+use crate::{Ability, CastFace, CastingOption, Effect, Face};
 
 /// A face's restriction, its permission to be cast as though it had flash and its alternative
 /// costs may refer only to facts available when casting begins (see CR 601.3). The
@@ -57,6 +57,7 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         return Err(Malformed::TooManyCastingOptions);
     }
     let mut kickers = 0u8;
+    let (mut sacrifices, mut reduced) = (0u8, false);
     let mut i = 0;
     while i < face.casting.len() {
         if matches!(
@@ -65,6 +66,18 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         ) && !crate::Types::CREATURE.minus(face.types).is_empty()
         {
             return Err(Malformed::FaceDownCost);
+        }
+        // One reducing sacrifice, of at least {1} each, on a mana cost, and no emerge or
+        // harmonize, whose chosen object is remembered the same way.
+        if let CastingOption::ReducingSacrifice { less, .. } = face.casting[i] {
+            sacrifices += 1;
+            if less == 0 || !face.has_mana_cost || sacrifices > 1 {
+                return Err(Malformed::Cost);
+            }
+        }
+        reduced |= matches!(face.casting[i], CastingOption::Reduced { .. });
+        if reduced && sacrifices > 0 {
+            return Err(Malformed::Cost);
         }
         if matches!(face.casting[i], CastingOption::Kicker { .. }) {
             kickers += 1;
@@ -75,6 +88,24 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         i += 1;
     }
     Ok(())
+}
+
+/// Whether `effect` offers a cast for a substitute for its mana cost together with something the
+/// substitute rules out. The substitute is the one alternative cost of the cast (see
+/// CR 118.9a), and only a cast face up pays it.
+pub(super) const fn substitute_conflicts(effect: &Effect) -> bool {
+    let Effect::MayCast {
+        instead: Some(_),
+        terms,
+        free_below,
+        face,
+        within_x,
+        ..
+    } = effect
+    else {
+        return false;
+    };
+    terms.free || free_below.is_some() || *within_x || !matches!(face, CastFace::Up)
 }
 
 #[test]

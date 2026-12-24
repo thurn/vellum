@@ -126,6 +126,37 @@ pub(super) fn for_each_player(each: Effect, add: &mut impl FnMut(Kind, String, E
     }
 }
 
+/// An [`Effect::LoseLifeUnlessEach`]'s neighbours: other players, another number of times,
+/// and a greater loss of life for each.
+pub(super) fn lose_life_unless_each(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::LoseLifeUnlessEach {
+        players: who,
+        times,
+        life,
+        cost,
+    } = effect
+    else {
+        return;
+    };
+    let build = |players, times, life| Effect::LoseLifeUnlessEach {
+        players,
+        times,
+        life,
+        cost,
+    };
+    for (name, to) in players(who) {
+        add(Kind::EffectPlayers, name, build(to, times, life));
+    }
+    for (name, amount) in amounts(*times) {
+        add(Kind::Amount, name, build(who, leak(amount), life));
+    }
+    add(
+        Kind::Amount,
+        "life plus one".to_owned(),
+        build(who, times, life.saturating_add(1)),
+    );
+}
+
 /// An [`Effect::ForEachObject`]'s neighbours: the effect done for other objects.
 pub(super) fn for_each_object(
     which: Objects,

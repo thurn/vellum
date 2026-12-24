@@ -398,6 +398,7 @@ impl<L: Layout> Policy<'_, L> {
                 | CastingOption::Bestow(_)
                 | CastingOption::Disturb(_)
                 | CastingOption::Retrace
+                | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::Bargain
                 | CastingOption::Casualty(_) | CastingOption::Evidence(_)
                 | CastingOption::Conspire
