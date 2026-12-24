@@ -6,15 +6,15 @@
 //! during its controller's next untap step.
 //! {G}: This creature gains reach until end of turn. (It can block creatures with flying.)
 // End of the generated card header.
-// Phase draft 6653ba10d1be: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 45a38bf715a4: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::MatsuTribeBirdstalker
     .abilities(&[
         Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_CREATURE).effect(&sequence(&[
-            Effect::Tap(Objects::TriggeredOn),
-            skip_next_untap(Objects::TriggeredOn),
+            Effect::Tap(that_card()),
+            skip_next_untap(that_card()),
         ])),
         Ability::activated(Cost::mana(mana("{G}"))).effect(&modify(
             this(),
