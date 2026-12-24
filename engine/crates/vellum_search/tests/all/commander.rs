@@ -291,3 +291,64 @@ fn a_player_leaves_at_each_open_question() {
 fn players_leave_long_commander_games() {
     players_leave_at_each_question(seeds(games(8)), 20);
 }
+
+/// Plays the mulligans of a four-seat game, keeping every hand, with `leaves` naming who
+/// concedes at the question asked after `kept` answers. No later decision is theirs, nobody
+/// is asked to declare twice, and the first turn is a player's who is still in the game.
+fn leaves_during_the_mulligans(kept: usize, leaves: impl Fn(Seat) -> Seat) {
+    let t = commander_table(0);
+    let mut s = State::<Large>::deal(&t, 0, Profile::EXACT).expect("deal");
+    let mut x = Scratch::<Large>::new();
+    let mut left = None;
+    let mut declared = Vec::new();
+    for asked in 0.. {
+        let Step::Decide(d) = next(&mut s, &t, &mut x, &mut Replay) else {
+            panic!("the game ended");
+        };
+        if asked == kept && left.is_none() {
+            let leaver = leaves(d.player);
+            concede(&mut s, &t, &mut x, leaver);
+            left = Some(leaver);
+            continue;
+        }
+        assert_ne!(
+            Some(d.player),
+            left,
+            "a decision for the player who left: {d:?}"
+        );
+        if d.kind == DecisionKind::Priority {
+            assert_ne!(
+                Some(s.turn().active()),
+                left,
+                "the turn of a player who left"
+            );
+            break;
+        }
+        if d.kind == DecisionKind::KeepOrMulligan {
+            assert!(
+                !declared.contains(&d.player),
+                "asked to declare twice: {d:?}"
+            );
+            declared.push(d.player);
+        }
+        // Keep, or the first answer to anything else.
+        apply(&mut s, &t, &mut x, &mut Replay, Choice::at(0));
+    }
+}
+
+#[test]
+fn a_starting_player_who_leaves_during_the_mulligans_takes_no_turn() {
+    leaves_during_the_mulligans(0, |starting| starting);
+}
+
+#[test]
+fn a_starting_player_who_leaves_after_play_or_draw_takes_no_turn_during_the_mulligans() {
+    // The second question is the starting player's own mulligan declaration.
+    leaves_during_the_mulligans(1, |starting| starting);
+}
+
+#[test]
+fn the_last_player_to_declare_a_mulligan_can_leave() {
+    // After the play-or-draw choice and three declarations.
+    leaves_during_the_mulligans(4, |asked| asked);
+}

@@ -53,6 +53,19 @@ pub const COPIES_TRANSFORMED_PERMANENT: &[Scenario] = &[
             mana_value(THEM, 2),
             mana_value(ME, 0),
         ]),
+    // Echo is marked as the copy enters, so it is read of the copy's face.
+    Scenario::new("Clever Impersonator copies transformed Jace in a game with echo")
+        .interaction(&[JACE, names::GHITU_SLINGER])
+        .library(P0, &[names::GHITU_SLINGER])
+        .battlefield(P0, &[names::ISLAND; 4])
+        .permanents(P1, &[Permanent::new(JACE).transformed()])
+        .hand(P0, &[IMPERSONATOR])
+        .actions(&[
+            ME.casts(IMPERSONATOR),
+            Resolve,
+            ME.picks_up_to(TELEPATH),
+            ME.controls(TELEPATH, 1),
+        ]),
     Scenario::new("Humility prevents Clever Impersonator from copying a creature as it enters")
         .interaction(&[names::HUMILITY])
         .battlefield(

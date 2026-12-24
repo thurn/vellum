@@ -5,9 +5,11 @@
 use vellum_kernel::Number as _;
 use vellum_kernel::memos::Memo;
 
+use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::replacement::event::Sink;
 use crate::state::{Count, StackItem, State, TurnFlag, Zone};
 use crate::table::{Capability, GameTable};
 
@@ -24,6 +26,7 @@ use super::top;
 pub(super) fn count_spell<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
+    sink: &mut Sink<L>,
     from: Zone,
 ) -> Result<(), Full> {
     let StackItem::Spell {
@@ -78,6 +81,9 @@ pub(super) fn count_spell<L: Layout>(
     if t.tallies().asks_first_casts() && !(first.is_zero() && second.is_zero()) {
         s.remember(object.slot, Memo::CastRank(first, second))?;
     }
+    // The counts above may have left the layer results stale, which a filter reads for an
+    // effect that gives types or colors to cards off the battlefield.
+    layers::refresh(s, t, sink)?;
     s.count_cast_filters(t, controller, object.slot)?;
     if (t.tally_place(Count::SpellsCastFromHand, vellum_card::Span::ThisTurn)).is_some()
         && !from_elsewhere(s, controller, object.slot, from)

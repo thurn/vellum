@@ -83,6 +83,19 @@ was not found and fixed in the same session. Newest first.
   sets it for such a grant too. Guard: "a mana creature that is a Treasure makes
   mana with either ability" in
   `engine/crates/vellum_cards/src/library/exiled_and_returned.rs`.
+- **Seven crashes and hangs that fuzzed games reached.** A player who left
+  before the game started could still be asked to choose play or draw, and a
+  mulligan that only they still had to answer stayed open. An Aura or Equipment
+  put onto the battlefield attached from a shared graveyard named no controller.
+  A copy of a transformed card, in a game with echo, read the copied face on a
+  card with one face. Speed's ability, triggering in the middle of combat
+  damage, and the count of a cast spell's filters each read stale layer results.
+  Guards: `a_starting_player_who_leaves_during_the_mulligans_takes_no_turn` and
+  `the_last_player_to_declare_a_mulligan_can_leave` in
+  `vellum_search/tests/all/commander.rs`, and scenarios of One Last Job and
+  Clever Impersonator. The two stale reads have none yet: they show only in fuzz
+  seeds, and two hand-written positions passed without the fix. The layer
+  results' debug assertion stops their class in fuzzed games.
 
 - A look at the top cards of a library for a card "of the chosen type" never
   found one: Icon of Ancestry with Bear chosen offered nothing with Grizzly

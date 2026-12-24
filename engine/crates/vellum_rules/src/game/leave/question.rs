@@ -146,6 +146,13 @@ pub(super) fn settle<L: Layout>(
         .asked
         .is_some_and(|player| !s.players().contains(player));
     match s.pending().clone() {
+        // CR 800.4h: "If a rule requires a player who has left the game to make a choice, the
+        // next player in turn order makes that choice."
+        Pending::PlayOrDraw { chooser } if !s.players().contains(chooser) => {
+            let next = s.next_player(chooser);
+            s.ask(Pending::PlayOrDraw { chooser: next });
+            Ok(())
+        }
         // Who is asked follows from who is still in the game, or no option can have left.
         Pending::None
         | Pending::PlayOrDraw { .. }

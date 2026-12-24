@@ -66,7 +66,10 @@ pub fn concede<L: Layout>(s: &mut State<L>, t: &GameTable, x: &mut Scratch<L>, p
             crate::replacement::event::LossCause::Concede,
         );
         x.events.leave();
-        if s.outcome().is_none() && s.pending().paused().is_some() {
+        if s.outcome().is_none() && matches!(s.pending(), Pending::Mulligans) {
+            let went_on = start::departed(s, t, x, &mut crate::decision::Replay);
+            stall_if_full(went_on, s, x);
+        } else if s.outcome().is_none() && s.pending().paused().is_some() {
             let ran = answers.and_then(|answers| restart(s, t, x, answers));
             stall_if_full(ran, s, x);
         }

@@ -178,7 +178,6 @@ pub(crate) fn arrive<L: Layout>(
     if let Some(time) = entry.time_of_day {
         crate::turn::day_night::entered_making(s, t, time);
     }
-    crate::keywords::echo::entered(s, t, permanent)?;
     if entry.saga_lore > L::Count::default() {
         crate::saga::place_entry_lore(s, permanent, entry.saga_lore)?;
     }
@@ -633,6 +632,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
             if !sink.copies.is_empty() {
                 start_copy(s, t, sink, permanent)?;
             }
+            // After the copy starts: a copy has the face of what it copies, which the card
+            // that entered may not have.
+            crate::keywords::echo::entered(s, t, permanent)?;
             arrived.push_bounded(slot);
         }
         sink.push_joined(changed(slot, s.object_ref(slot), from, dest, mult), || {

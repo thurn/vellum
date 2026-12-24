@@ -174,6 +174,17 @@ pub(crate) fn put_on_bottom<L: Layout>(
     finish_if_kept(s, t, x, a)
 }
 
+/// Goes on with the mulligans once a player has left the game, as they may have been the only
+/// one left to answer (see CR 800.4a).
+pub(crate) fn departed<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    x: &mut Scratch<L>,
+    a: &mut dyn Answers<L>,
+) -> Result<(), Full> {
+    finish_if_kept(s, t, x, a)
+}
+
 /// When both players have kept their hands, starts the first turn. After a restart, the
 /// carried cards may ask replacement questions as they enter, and in a game with a card that
 /// acts from an opening hand (see CR 103.6) each player is asked about their opening hand:

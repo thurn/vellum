@@ -282,6 +282,12 @@ fn said_to_trigger_again<L: Layout>(
         },
         None => (None, false),
     };
+    // With no source, only an emblem's ability is one a rule change can name. Reading the
+    // makers would read the layer results, which are stale where a sourceless ability such as
+    // speed's triggers in the middle of dealing damage.
+    if source.is_none() && !(s.player(of.controller.seat()).emblems()).contains(&of.card) {
+        return 0;
+    }
     let mut again = 0u64;
     for (maker, id, you) in makers(s, t, RuleKind::TriggersAgain) {
         let rule = t.rule(id);

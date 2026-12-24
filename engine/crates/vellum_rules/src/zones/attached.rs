@@ -42,9 +42,19 @@ pub(super) fn entry<L: Layout>(
         zone: Zone::Battlefield,
         filter: *host,
     });
+    // A card in a shared zone has no owner to enter under: it enters under the control of the
+    // player who performs the instruction.
+    let asked = if run.state().has_owner(card) {
+        entry
+    } else {
+        Entry {
+            controller: entry.controller.or(Some(run.taker())),
+            ..entry
+        }
+    };
     let (game, resolution) = run.resolving();
     let (attaches, hosts) =
-        may_enter_attached(game.state, game.table, game.sink, card, entry, named)?;
+        may_enter_attached(game.state, game.table, game.sink, card, asked, named)?;
     if hosts.is_empty() {
         return Ok((attaches != Attaches::Aura).then_some(entry));
     }

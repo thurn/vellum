@@ -189,6 +189,28 @@ const WHILE_ATTACHED: &[Scenario] = &[
 /// [CR 303.4i]: https://yawgatog.com/resources/magic-rules/#R3034i
 /// [CR 702.151b]: https://yawgatog.com/resources/magic-rules/#R702151b
 const ENTERS_ATTACHED: &[Scenario] = &[
+    Scenario::new("an Aura from the shared graveyard enters attached")
+        .interaction(&[PACIFISM, names::MENTAL_NOTE])
+        // Mental Note mills Pacifism into the shared graveyard, where no player owns it.
+        .shared_library(&[PACIFISM, names::PLAINS, names::ISLAND])
+        .hand(P0, &[names::MENTAL_NOTE, JOB])
+        .battlefield(
+            P0,
+            &[
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::PLAINS,
+                names::ISLAND,
+                CHEAP,
+            ],
+        )
+        .actions(&[
+            ME.casts(names::MENTAL_NOTE),
+            ME.casts(JOB),
+            Resolve,
+            ME.controls(PACIFISM, 1),
+        ]),
     Scenario::new("an Equipment enters attached to the creature chosen")
         .hand(P0, &[JOB])
         .battlefield(
