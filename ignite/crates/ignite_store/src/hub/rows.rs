@@ -658,6 +658,11 @@ crate::tables! {
         began_at: String, verdict: Option<String>,
     }
 
+    /// A landing refused for a check without running it on `staging` (see `staging_comparisons`).
+    StagingRefusal = "staging_refusals" {
+        check_name: String, ticket: String, at: String,
+    }
+
     /// A check a landing found failing at a tip, which tip verification had missed.
     TipMiss = "tip_misses" {
         check_name: String,

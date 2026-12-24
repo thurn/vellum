@@ -258,6 +258,7 @@ impl LandGate for ChecksGate {
                         None => String::new(),
                     },
                     build_failed,
+                    seen_at: None,
                 }
             })
             .collect();

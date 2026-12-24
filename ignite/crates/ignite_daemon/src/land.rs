@@ -64,6 +64,7 @@ mod bundle;
 pub(crate) mod by_verdict;
 mod comparison;
 pub mod env;
+mod evidence;
 pub mod express;
 mod express_tip;
 pub mod format;

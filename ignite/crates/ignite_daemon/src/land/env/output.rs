@@ -21,6 +21,7 @@ pub(super) fn unfinished(check: &CheckName, reason: String) -> CheckVerdict {
         inputs: Vec::new(),
         output: reason,
         build_failed: false,
+        seen_at: None,
     }
 }
 

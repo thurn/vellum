@@ -634,6 +634,7 @@ impl LandGate for CacheGate {
                     inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
                     output: format!("{name} does not compile at {}", tree.path.display()),
                     build_failed: true,
+                    seen_at: None,
                 });
                 continue;
             }
@@ -661,6 +662,7 @@ impl LandGate for CacheGate {
                 inputs: paths.iter().map(|path| (*path).to_owned()).collect(),
                 output: format!("{name} at {}", tree.path.display()),
                 build_failed: false,
+                seen_at: None,
             });
         }
         self.checks_runs

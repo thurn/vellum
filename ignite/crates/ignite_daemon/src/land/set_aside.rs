@@ -30,7 +30,9 @@ use ignite_core::protocol::hub::ResultKey;
 use super::base::{
     ConfirmError, Pass, describe_unresolved, file_confirmed_failures, verify_superseded,
 };
+use super::comparison::Question;
 use super::env::CheckVerdict;
+use super::evidence::Passes;
 use super::passes::Passed;
 use super::turn::Turns;
 use super::{Landing, Stop, line, replies::stopped, stop};
@@ -182,16 +184,16 @@ impl Landing {
         let began = ctx.clock.now();
         let own = |check: &CheckName| pass.own.contains(check);
         // A landing in its turn holds the lease, so it never waits for another's comparison.
+        let question = Question {
+            onto,
+            ticket,
+            checks: &checks,
+            refuses_regression: &own,
+            waits: !turns.has_turn(),
+            passes: Passes::Ignored,
+        };
         let compared = self
-            .compare_once(
-                ctx,
-                onto,
-                ticket,
-                &checks,
-                &own,
-                !turns.has_turn(),
-                |left| self.at_base(ctx, pass, onto, left),
-            )
+            .compare_once(ctx, &question, |left| self.at_base(ctx, pass, onto, left))
             .map_err(|why| {
                 stop(
                     Exit::Conflict,

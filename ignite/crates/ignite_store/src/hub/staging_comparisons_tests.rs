@@ -135,3 +135,117 @@ fn a_look_names_the_open_regression_and_every_commit_its_ticket_landed() {
         .unwrap();
     assert_eq!(ask(&mut conn, "T1", look(), 0.0)[0].regression, None);
 }
+
+/// Stores a result of the check from `machine`, in a run of `class` at `at_commit` or for `ticket`.
+fn ran(conn: &Connection, id: i64, outcome: &str, machine: &str, class: &str, of: &str, at: f64) {
+    let at = T.parse::<Timestamp>().unwrap().plus_seconds(at).to_string();
+    let (at_commit, ticket) = if class == "land" {
+        (None, Some(of))
+    } else {
+        (Some(of), None)
+    };
+    conn.execute(
+        "INSERT INTO records (id, machine, ticket, verb, class, queued_s, wall_s, cpu_s, peak_mb,
+                              commit_sha, ignite, at)
+         VALUES (?1, ?2, ?3, ?4, ?4, 0, 0, 0, 0, ?5, 'x', ?6)",
+        params![id, machine, ticket, class, at_commit, at],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO results (check_name, hash, outcome, machine, record, at, last_lookup)
+         VALUES ('unit:a', ?1, ?2, ?3, ?1, ?4, ?4)",
+        params![id, outcome, machine, at],
+    )
+    .unwrap();
+}
+
+/// A tip round, the gate of a landed change and a comparison each show a pass on `staging`. An
+/// agent's own run, the gate of a change that has not landed and an old pass do not, and a
+/// container's pass says nothing to a fleet machine.
+#[test]
+fn a_look_lists_the_passes_on_staging_of_the_last_day() {
+    let mut conn = crate::hub::open_in_memory().unwrap();
+    let landed_at = T.parse::<Timestamp>().unwrap().plus_seconds(500.0);
+    let landed = format!(
+        r#"{{"commits":["{}","{}"],"gated_base":"{}"}}"#,
+        commit('b'),
+        commit('c'),
+        commit('a')
+    );
+    for (id, landed) in [("T8", Some(landed)), ("T9", None)] {
+        conn.execute(
+            "INSERT INTO tickets (id, title, status, created_at, created_by, updated_at, version,
+                                  landed, landed_at)
+             VALUES (?1, 'x', 'open', 'x', 't', 'x', 0, ?2, ?3)",
+            params![id, landed, landed.as_ref().map(|_| landed_at.to_string())],
+        )
+        .unwrap();
+    }
+    let digits = |d: char| commit(d).to_string();
+    ran(&conn, 1, "pass", "m-1", "tip", &digits('1'), -90_000.0);
+    ran(&conn, 2, "pass", "m-1", "tip", &digits('2'), 100.0);
+    ran(&conn, 3, "pass", "m-1", "agent", &digits('3'), 110.0);
+    ran(&conn, 4, "pass", "m-1", "land", "T8", 200.0);
+    ran(&conn, 5, "pass", "m-1", "land", "T9", 210.0);
+    ran(&conn, 6, "pass", "cloud-1", "tip", &digits('6'), 300.0);
+    ask(&mut conn, "T1", begin('7'), 400.0);
+    ask(
+        &mut conn,
+        "T1",
+        end_with('7', vec![verdict(Outcome::Pass)]),
+        401.0,
+    );
+
+    let seen = |known: &[KnownCheck]| -> Vec<Commit> {
+        known[0].passes.iter().map(|p| p.commit.clone()).collect()
+    };
+    let cloud = ask(&mut conn, "T2", look(), 600.0);
+    let all = ['7', '6', 'c', '2'].map(commit);
+    assert_eq!(seen(&cloud), all);
+    assert_eq!(cloud[0].passes[2].ran_on(), &commit('a'));
+    assert!(!cloud[0].disputed);
+    let fleet = ask_at(&mut conn, Place::Fleet, "T2", look(), 600.0);
+    assert_eq!(seen(&fleet), all[2..]);
+}
+
+/// Any failure on `staging` in the last two hours, and an open regression, dispute the passes.
+#[test]
+fn a_recent_failure_on_staging_or_an_open_regression_disputes_the_passes() {
+    let mut conn = crate::hub::open_in_memory().unwrap();
+    let disputed = |conn: &mut Connection, at| ask(conn, "T2", look(), at)[0].disputed;
+    ran(&conn, 1, "fail", "m-1", "agent", commit('1').as_str(), 0.0);
+    assert!(!disputed(&mut conn, 1.0));
+    ran(&conn, 2, "fail", "m-1", "tip", commit('1').as_str(), 0.0);
+    assert!(disputed(&mut conn, 1.0));
+    assert!(!disputed(&mut conn, DISPUTED_S + 1.0));
+
+    let at = 10_000.0;
+    ask_at(&mut conn, Place::Fleet, "T1", begin('a'), at);
+    let failed = end_with('a', vec![verdict(Outcome::Fail)]);
+    ask_at(&mut conn, Place::Fleet, "T1", failed, at);
+    assert!(disputed(&mut conn, at + 1.0));
+    assert!(!disputed(&mut conn, at + DISPUTED_S + 1.0));
+}
+
+#[test]
+fn a_refusal_holds_for_its_ticket_until_that_ticket_compares_the_check() {
+    let mut conn = crate::hub::open_in_memory().unwrap();
+    let refused = |conn: &mut Connection, ticket| ask(conn, ticket, look(), 1.0)[0].refused;
+    let refuse = ComparisonStep::Refuse {
+        checks: vec![check()],
+    };
+    assert_eq!(ask(&mut conn, "T1", refuse, 0.0).len(), 1);
+    assert!(refused(&mut conn, "T1"));
+    assert!(!refused(&mut conn, "T2"));
+    ask(&mut conn, "T1", begin('a'), 2.0);
+    ask(&mut conn, "T1", end_with('a', Vec::new()), 3.0);
+    assert!(refused(&mut conn, "T1"));
+    ask(&mut conn, "T1", begin('a'), 4.0);
+    ask(
+        &mut conn,
+        "T1",
+        end_with('a', vec![verdict(Outcome::Pass)]),
+        5.0,
+    );
+    assert!(!refused(&mut conn, "T1"));
+}

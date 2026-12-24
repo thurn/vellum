@@ -44,6 +44,8 @@ fn refused_next(gated: &GateRun) -> String {
             .to_owned()
     } else if let Some(blocker) = only_verification(gated) {
         hold_next(blocker)
+    } else if gated.not_compared {
+        super::evidence::NEXT.to_owned()
     } else if !gated.fleet_only.is_empty() && gated.passes_at_base.is_empty() {
         fleet_only_next()
     } else if !gated.unfiled_regressions.is_empty() {

@@ -16,6 +16,8 @@ use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::Reply;
 
 use super::base::file_confirmed_failures;
+use super::comparison::Question;
+use super::evidence::Passes;
 use super::express::{ExpressRun, failed_express};
 use super::verification::hold_next;
 use super::{Landing, Rebased, line, short};
@@ -70,7 +72,15 @@ impl Landing {
             short(onto)
         ));
         let holder = format!("{}:express-tip", ctx.machine);
-        let compared = self.compare_once(ctx, onto, ticket, failed, &|_| false, true, |left| {
+        let question = Question {
+            onto,
+            ticket,
+            checks: failed,
+            refuses_regression: &|_| false,
+            waits: true,
+            passes: Passes::InHistory,
+        };
+        let compared = self.compare_once(ctx, &question, |left| {
             self.checks_in_landing_tree(ctx, &holder, onto, left, options)
         });
         let compared = match compared {
@@ -97,6 +107,16 @@ impl Landing {
         let mut lines = Vec::new();
         let mut all_older = true;
         for check in failed {
+            if let Some(before) = compared.passed.iter().find(|p| p.check == *check) {
+                all_older = false;
+                let text = format!(
+                    "{check} passed on {staging} {}: this change fails it. It was not run there \
+                     again; the next landing does that if it still fails",
+                    before.place()
+                );
+                lines.push(line("tip", text));
+                continue;
+            }
             let verdict = compared.verdicts.iter().find(|v| v.check == *check);
             let at = short(onto);
             let text = match (held.get(check), verdict.map(|v| v.outcome)) {

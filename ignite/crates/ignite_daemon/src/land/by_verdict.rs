@@ -592,6 +592,7 @@ impl Landing {
                 families,
                 sides: &sides,
                 known: &[],
+                gated_on: &gated_on,
             };
             if !recheck.is_empty() {
                 let candidate = Rebased {

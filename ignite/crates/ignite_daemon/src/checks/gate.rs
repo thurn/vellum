@@ -88,6 +88,9 @@ pub struct GateRun {
     /// Failing checks that passed at the base. A mixed verdict tells the worker to fix these
     /// before retrying the regression filings.
     pub passes_at_base: Vec<CheckName>,
+    /// The checks of `passes_at_base` passed on `staging` earlier, and the landing was refused
+    /// without running them there (see `crate::land::evidence`).
+    pub not_compared: bool,
     /// Failing checks that a cloud landing found failing at the tip in its container as well,
     /// and that a fleet machine passed at that tip (`UnfiledRegression::Passed`). The failure
     /// belongs to the container, so it is not the change's, but no run in the container can

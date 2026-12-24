@@ -8,6 +8,7 @@ use super::ResultKey;
 use crate::config::Os;
 use crate::ids::{CheckName, Commit, TicketId};
 use crate::protocol::Outcome;
+use crate::time::Timestamp;
 
 /// One request of the landing of `ticket` on a machine that runs `os`. A cloud session's ticket
 /// is its token's, whatever the request says.
@@ -36,6 +37,9 @@ pub enum ComparisonStep {
         checks: Vec<CheckName>,
         verdicts: Vec<ComparedCheck>,
     },
+    /// Records that the landing is refused for `checks` because they passed on `staging` before,
+    /// without a comparison. The reply lists them. The ticket's next landing compares them.
+    Refuse { checks: Vec<CheckName> },
 }
 
 /// What a check did on a `staging` commit, without any landing's change: a pass or a confirmed
@@ -66,6 +70,38 @@ pub struct KnownCheck {
     /// The comparisons that landings on machines of the same kind and operating system made in
     /// the last day or are making now, newest first.
     pub runs: Vec<ComparisonRun>,
+    /// Where the check passed in the last day, newest first: in a tip round, a train, the gate
+    /// of a change that landed, or a landing's comparison.
+    #[serde(default)]
+    pub passes: Vec<StagingPass>,
+    /// Every commit landed by the ticket of the check's last regression, open or not.
+    #[serde(default)]
+    pub repairs: Vec<Commit>,
+    /// The check has an open regression, or was seen failing on `staging` in the last two hours,
+    /// so `passes` do not say that a change is at fault.
+    #[serde(default)]
+    pub disputed: bool,
+    /// The ticket's last landing was refused for this check without a comparison.
+    #[serde(default)]
+    pub refused: bool,
+}
+
+/// A pass of a check on `staging`. For a gate, `commit` is the one its change landed as.
+#[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StagingPass {
+    pub commit: Commit,
+    pub at: Timestamp,
+    /// The base of a gate whose change was replayed onto a newer tip when it landed. The gate saw
+    /// nothing of the commits between.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub gated_base: Option<Commit>,
+}
+
+impl StagingPass {
+    /// The newest `staging` commit whose content the run read.
+    pub fn ran_on(&self) -> &Commit {
+        self.gated_base.as_ref().unwrap_or(&self.commit)
+    }
 }
 
 /// An open regression, and what tells whether it still holds at a `staging` commit.

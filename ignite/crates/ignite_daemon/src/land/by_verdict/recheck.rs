@@ -13,8 +13,9 @@ use ignite_core::traits::Error;
 use super::super::base::NO_FREE_TREE;
 use super::super::base::{ConfirmError, file_confirmed_failures};
 use super::super::both_sides::Sides;
-use super::super::comparison::fails_by_regression;
+use super::super::comparison::{Compared, Question, fails_by_regression};
 use super::super::env::{CheckVerdict, GateTree, WaitGuard};
+use super::super::evidence::{self, Passes};
 use super::super::kept_tree::KeptTree;
 use super::super::replies::{fleet_only_next, retry_regression_filing};
 use super::super::verification::{FLEET_CHECKS, hold_next, questions};
@@ -49,6 +50,8 @@ pub(super) struct Recheck<'a> {
     /// The checks this pass already found failing on the `staging` commit under the replay, so
     /// that their result on the replay decides nothing (see [`Landing::judge_on_staging`]).
     pub known: &'a [CheckName],
+    /// The base of the gate, which did not fail these checks or found them failing there.
+    pub gated_on: &'a Commit,
 }
 
 impl Recheck<'_> {
@@ -390,40 +393,45 @@ impl Landing {
             .cloned()
             .collect();
         let mut compared_in = None;
-        let baseline = if uncompared.is_empty() {
-            Ok(Vec::new())
+        let compared = if uncompared.is_empty() {
+            Ok(Compared::default())
         } else {
             steps::step(format!("comparing with staging {}", short(&candidate.onto)));
             // A check that does not compile with the change is not excused by a regression.
-            self.compare_once(
-                ctx,
-                &candidate.onto,
+            let question = Question {
+                onto: &candidate.onto,
                 ticket,
-                &uncompared,
-                &|check| build_failed(&replay, check),
-                true,
-                |left| {
-                    let holder = format!("{holder}:replay");
-                    let (ran, seconds, tree) =
-                        self.run_at_base(ctx, &holder, &candidate.onto, left, options)?;
-                    // With checks left over, the landing may wait for the one that compares them,
-                    // which may itself wait for a tree. So this one is freed now.
-                    compared_in = (left.len() == uncompared.len()).then_some(tree);
-                    turns.note_on_staging(seconds);
-                    Ok(ran)
-                },
-            )
-            .map(|mut compared| {
-                let known = compared.known.keys().map(fails_by_regression);
-                compared.verdicts.extend(known);
-                regressions.excused.extend(compared.known);
-                compared.verdicts
+                checks: &uncompared,
+                refuses_regression: &|check| build_failed(&replay, check),
+                waits: true,
+                passes: Passes::After(recheck.gated_on),
+            };
+            self.compare_once(ctx, &question, |left| {
+                let holder = format!("{holder}:replay");
+                let (ran, seconds, tree) =
+                    self.run_at_base(ctx, &holder, &candidate.onto, left, options)?;
+                // With checks left over, the landing may wait for the one that compares them,
+                // which may itself wait for a tree. So this one is freed now.
+                compared_in = (left.len() == uncompared.len()).then_some(tree);
+                turns.note_on_staging(seconds);
+                Ok(ran)
             })
         };
-        let baseline = baseline.map(|compared| [first, compared].concat());
         if steps::stop_requested() {
             return Err(stopped());
         }
+        if let Ok(Compared { passed, .. }) = &compared
+            && !passed.is_empty()
+        {
+            self.gate.gate_history(options, &failed, &[]);
+            return Err(refused_unbuilt(candidate, passed, &replay));
+        }
+        let baseline = compared.map(|mut compared| {
+            let known = compared.known.keys().map(fails_by_regression);
+            compared.verdicts.extend(known);
+            regressions.excused.extend(compared.known);
+            [first, compared.verdicts].concat()
+        });
         let tip = ctx
             .git
             .tip(&ctx.config.repository.staging)
@@ -642,6 +650,23 @@ fn report_recheck(
         }
     };
     Err(refused(candidate, failures, &next))
+}
+
+/// The refusal of a replay for `passed`, checks that passed on `staging` after the gate's base.
+#[allow(clippy::unnecessary_box_returns)]
+fn refused_unbuilt(
+    candidate: &Rebased,
+    passed: &[evidence::PassedBefore],
+    replay: &[CheckVerdict],
+) -> Stop {
+    let failures = passed.iter().map(|p| {
+        let ran = replay.iter().find(|v| v.check == p.check);
+        let output = ran.map_or("", |v| v.output.as_str());
+        let place = p.place();
+        let message = format!("passed on staging {place}, which was not built again\n{output}");
+        (&p.check, Outcome::Fail, message)
+    });
+    refused(candidate, failures, evidence::NEXT)
 }
 
 /// What the fleet still has to answer when nothing else refuses the replay, each with the request

@@ -13,6 +13,10 @@
 //! - An open regression says that the check fails on `staging`, when the check failed at a commit
 //!   in this one's history and the regression's ticket has landed nothing since. The landing
 //!   takes the check as already failing under that ticket ([`Landing::known_failing`]).
+//! - A failure that another landing saw at an older commit answers for this one too, until
+//!   something may have fixed it ([`Landing::still_fails`]).
+//! - A check that passed on `staging` before, and that nobody has seen failing there since,
+//!   refuses the landing without a comparison, once (`super::evidence`).
 //! - Otherwise one landing compares the check at a commit, and any other that needs the same
 //!   comparison waits for its verdict ([`Landing::compare_once`]).
 //!
@@ -26,11 +30,12 @@ use ignite_core::inputs::ChangedPaths;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
     ComparedCheck, ComparisonReply, ComparisonRequest, ComparisonRun, ComparisonStep, KnownCheck,
-    KnownRegression,
+    KnownRegression, StagingPass,
 };
 
 use super::base::Pass;
 use super::env::CheckVerdict;
+use super::evidence::{PassedBefore, Passes};
 use super::{Landing, Rebased, short};
 use crate::checks::Excused;
 use crate::server::Context;
@@ -48,6 +53,23 @@ pub(super) struct Compared {
     pub known: Excused,
     /// What the others did there.
     pub verdicts: Vec<CheckVerdict>,
+    /// The checks that passed on `staging` before. When there is one, the landing is refused for
+    /// it, and every check with no verdict was not run.
+    pub passed: Vec<PassedBefore>,
+}
+
+/// What a landing asks about its failing checks.
+pub(super) struct Question<'a> {
+    /// The `staging` commit to compare them at.
+    pub onto: &'a Commit,
+    pub ticket: Option<&'a TicketId>,
+    pub checks: &'a [CheckName],
+    /// Whether a check may not be excused by an open regression.
+    pub refuses_regression: &'a dyn Fn(&CheckName) -> bool,
+    /// Whether to wait for another landing's comparison. Never while holding the `staging` lease.
+    pub waits: bool,
+    /// Which earlier passes on `staging` refuse the landing without a comparison.
+    pub passes: Passes<'a>,
 }
 
 /// The comparison of one or more checks that this landing has begun. Dropped before it ended,
@@ -132,27 +154,35 @@ impl Landing {
         let onto = &pass.rebased.onto;
         let ticket = pass.options.ticket.as_ref();
         let own = |check: &CheckName| pass.own.contains(check);
-        self.compare_once(ctx, onto, ticket, failed, &own, true, |left| {
-            self.at_base(ctx, pass, onto, left)
-        })
+        let question = Question {
+            onto,
+            ticket,
+            checks: failed,
+            refuses_regression: &own,
+            waits: true,
+            passes: Passes::InHistory,
+        };
+        self.compare_once(ctx, &question, |left| self.at_base(ctx, pass, onto, left))
     }
 
-    /// What `checks` do on the `staging` commit `onto`: from an open regression, unless
-    /// `refuses_regression` says that the check may not be excused by one; from a comparison another landing made or, with `waits`, is
-    /// making there; and otherwise from `run`, whose verdicts the hub keeps for other landings.
-    ///
-    /// Call it with `waits` only when the landing does not hold the `staging` lease.
-    #[allow(clippy::too_many_arguments)]
+    /// What the checks of `question` do on its `staging` commit: from an open regression, from a
+    /// comparison another landing made or is making, and otherwise from `run`, whose verdicts the
+    /// hub keeps for other landings. When one of them passed on `staging` before, as
+    /// `question.passes` asks, nothing runs and [`Compared::passed`] names it.
     pub(super) fn compare_once<E>(
         &self,
         ctx: &Context,
-        onto: &Commit,
-        ticket: Option<&TicketId>,
-        checks: &[CheckName],
-        refuses_regression: &dyn Fn(&CheckName) -> bool,
-        waits: bool,
+        question: &Question<'_>,
         mut run: impl FnMut(&[CheckName]) -> Result<Vec<CheckVerdict>, E>,
     ) -> Result<Compared, E> {
+        let Question {
+            onto,
+            ticket,
+            checks,
+            refuses_regression,
+            waits,
+            passes,
+        } = *question;
         let mut compared = Compared::default();
         let mut left: Vec<CheckName> = checks.to_vec();
         let started = ctx.clock.now();
@@ -165,28 +195,36 @@ impl Landing {
                 break;
             };
             let mut others = BTreeSet::new();
+            let mut unanswered = Vec::new();
             for row in known {
-                let KnownCheck {
-                    check,
-                    regression,
-                    runs,
-                } = row;
-                let open = regression
+                let check = row.check.clone();
+                let open = row
+                    .regression
+                    .clone()
                     .filter(|r| !refuses_regression(&check) && holds(ctx, r, onto, ticket));
                 if let Some(open) = open {
                     compared.known.insert(check.clone(), open.ticket);
-                } else if let Some(verdict) = runs.iter().find_map(|r| verdict_at(ctx, r, onto)) {
+                } else if let Some(verdict) = (row.runs.iter())
+                    .find_map(|r| verdict_at(ctx, r, onto))
+                    .or_else(|| self.still_fails(ctx, &row, onto))
+                {
                     compared.verdicts.push(verdict);
                 } else {
-                    let running = runs
-                        .into_iter()
+                    let running = row
+                        .runs
+                        .iter()
                         .find(|r| r.commit == *onto && r.ticket != *ticket);
                     if let Some(running) = running {
-                        others.insert((check, running.ticket));
+                        others.insert((check, running.ticket.clone()));
                     }
+                    unanswered.push(row);
                     continue;
                 }
                 left.retain(|c| *c != check);
+            }
+            compared.passed = refused_for(ctx, ticket, passes.among(ctx, onto, &unanswered));
+            if !compared.passed.is_empty() {
+                break;
             }
             let waits = waits && ctx.clock.now().seconds_since(started) < WAIT_S;
             let mut mine = left.clone();
@@ -239,6 +277,53 @@ impl Landing {
         }
         Ok(compared)
     }
+
+    /// The newest failure of the check of `row` that a landing saw on `staging` at an ancestor of
+    /// `onto`, when nothing between the two may have fixed it: no commit changed the check's own
+    /// file or belongs to the ticket of its regression, and the check passed at none.
+    ///
+    /// A verdict used to answer only where none of the check's inputs differs. Between 11:08 and
+    /// 11:35 AM Pacific on 2026-12-24, eight cloud landings built the same product at eight
+    /// commits and each saw a check of one family fail there. Every card that lands changes an
+    /// input of that family.
+    fn still_fails(&self, ctx: &Context, row: &KnownCheck, onto: &Commit) -> Option<CheckVerdict> {
+        let within = |a: &Commit, b: &Commit| ctx.git.is_ancestor(a, b).unwrap_or(false);
+        // A commit that git cannot place may be a fix.
+        let after = |fix: &Commit, seen: &Commit| {
+            ctx.git.is_ancestor(fix, onto).unwrap_or(true) && !within(fix, seen)
+        };
+        row.runs.iter().find_map(|run| {
+            let verdict = run.verdict.as_ref()?;
+            let seen = &run.commit;
+            if verdict.outcome != Outcome::Fail || !within(seen, onto) {
+                return None;
+            }
+            let passes = row.passes.iter().map(StagingPass::ran_on);
+            if row.repairs.iter().chain(passes).any(|c| after(c, seen)) {
+                return None;
+            }
+            let changed = ctx.git.changed(seen, onto).ok()?;
+            if self.gate.edits(&row.check, &ChangedPaths::new(&changed)) {
+                return None;
+            }
+            Some(CheckVerdict {
+                seen_at: Some(seen.clone()),
+                ..answered(run, verdict.clone())
+            })
+        })
+    }
+}
+
+/// `passed` once the hub has recorded that they refuse the landing of `ticket`. None of them when
+/// it has not, because the refusal could then repeat forever.
+fn refused_for(ctx: &Context, ticket: &TicketId, passed: Vec<PassedBefore>) -> Vec<PassedBefore> {
+    if passed.is_empty() {
+        return passed;
+    }
+    let step = ComparisonStep::Refuse {
+        checks: passed.iter().map(|p| p.check.clone()).collect(),
+    };
+    ask(ctx, ticket, step).map_or_else(Vec::new, |_| passed)
 }
 
 /// Leaves the checks of `known` out of the gate, each under the ticket of its open regression,
@@ -271,6 +356,7 @@ pub(super) fn fails_by_regression(check: &CheckName) -> CheckVerdict {
         inputs: Vec::new(),
         output: String::new(),
         build_failed: false,
+        seen_at: None,
     }
 }
 
@@ -306,13 +392,18 @@ fn verdict_at(ctx: &Context, run: &ComparisonRun, onto: &Commit) -> Option<Check
             return None;
         }
     }
+    Some(answered(run, verdict))
+}
+
+/// The `verdict` of `run`, which another landing made, for this one to use.
+fn answered(run: &ComparisonRun, verdict: ComparedCheck) -> CheckVerdict {
     steps::step(format!(
         "{} ran at {} for {}",
         verdict.check,
         short(&run.commit),
         run.ticket
     ));
-    Some(CheckVerdict {
+    CheckVerdict {
         check: verdict.check,
         outcome: verdict.outcome,
         failed_key: verdict.failed_key,
@@ -320,7 +411,8 @@ fn verdict_at(ctx: &Context, run: &ComparisonRun, onto: &Commit) -> Option<Check
         inputs: verdict.inputs,
         output: verdict.output,
         build_failed: false,
-    })
+        seen_at: None,
+    }
 }
 
 /// `verdict` as other landings may read it, when it is conclusive.

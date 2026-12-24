@@ -84,7 +84,9 @@ impl Landing {
             return;
         };
         let conn = db.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let written = if gated.run.passed() {
+        // A refusal without a comparison may be wrong, so the next landing must reach the
+        // comparison and not be refused here first.
+        let written = if gated.run.passed() || gated.not_compared {
             land_refusals::forget(&conn, ticket.as_str())
         } else if failure_is_yours(gated) {
             let mut checks: Vec<&str> = gated

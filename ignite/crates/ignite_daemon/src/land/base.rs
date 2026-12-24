@@ -48,6 +48,7 @@ use super::both_sides::Sides;
 use super::by_verdict::recheck::TREE_WAIT_S;
 use super::comparison::left_out_as_known;
 use super::env::{CheckVerdict, GateTree};
+use super::evidence;
 use super::older_base::note_older_base;
 use super::passes::Passed;
 use super::set_aside::SetAside;
@@ -151,8 +152,8 @@ impl Landing {
                 continue;
             }
             let compared_at = ctx.clock.now();
-            let (known, verdicts) = match self.compared_at_base(ctx, pass, &failed) {
-                Ok(compared) => (compared.known, compared.verdicts),
+            let mut compared = match self.compared_at_base(ctx, pass, &failed) {
+                Ok(compared) => compared,
                 Err(why) => {
                     self.gate.tip_unknown(&failed, pass.options);
                     gated.base = Some(format!("not compared with the tip: {why}"));
@@ -161,10 +162,16 @@ impl Landing {
             };
             // An open regression holds these, so they were not run at the base. The replay of a
             // landing on an older base asks again, by what has landed since.
+            let known = std::mem::take(&mut compared.known);
             let failed = left_out_as_known(pass, failed, known, excused);
             if failed.is_empty() {
                 continue;
             }
+            if !compared.passed.is_empty() {
+                evidence::refuse(&mut gated, &failed, &compared);
+                return Ok(gated);
+            }
+            let verdicts = compared.verdicts;
             let own = own_failing_at_base(pass, &failed, &verdicts);
             if !own.is_empty() {
                 let Some(ticket) = &pass.options.ticket else {
@@ -598,11 +605,13 @@ fn evidence(
     superseded: bool,
 ) -> Option<BaselineFailure> {
     let (key, candidate) = verdict.failed_key.as_ref().zip(candidate)?;
+    // A failure seen at an older commit has that commit's input hash, so it is reported there.
+    let seen_at = verdict.seen_at.as_ref();
     (key.check == candidate.check && key.platform == candidate.platform).then(|| BaselineFailure {
-        baseline: baseline.clone(),
+        baseline: seen_at.unwrap_or(baseline).clone(),
         key: key.clone(),
         candidate_hash: candidate.hash.clone(),
-        superseded,
+        superseded: superseded || seen_at.is_some(),
         waiting: None,
     })
 }
@@ -715,7 +724,17 @@ fn file(
     };
     let evidence = evidence(tip, verdict, candidate, false);
     if let Some(resolved) = ctx.hub.resolve_cloud_baseline(evidence.as_ref())? {
-        return Ok(resolved);
+        return match (&resolved, &verdict.seen_at) {
+            // Not a move of the tip: the fleet confirmed the older failure, and the hub files its
+            // repair within minutes.
+            (BaselineResolution::Moved { tip: now }, Some(seen)) if now == tip => {
+                Err(Error::Conflict(format!(
+                    "the fleet confirmed the failure at {}, and its repair is being filed",
+                    short(seen)
+                )))
+            }
+            _ => Ok(resolved),
+        };
     }
     let filed = if report.search.is_some() {
         ctx.hub.regression(&report)?
@@ -723,7 +742,10 @@ fn file(
         ctx.hub.landing_regression(&LandingRegression {
             report,
             inputs: verdict.inputs.clone(),
-            input_hash: verdict.failed_key.as_ref().map(|key| key.hash.clone()),
+            // The key of a failure seen at an older commit does not hold at this one.
+            input_hash: (verdict.failed_key.as_ref())
+                .filter(|_| verdict.seen_at.is_none())
+                .map(|key| key.hash.clone()),
         })?
     };
     Ok(BaselineResolution::Repair {

@@ -234,6 +234,9 @@ pub struct CheckVerdict {
     /// The check is incomplete because a product it needs failed to build: for a family
     /// declared `builds = true`, the code does not compile.
     pub build_failed: bool,
+    /// The older `staging` commit where another landing saw this failure, when it was not run at
+    /// the commit compared. `failed_key` is then the check's key at that older commit.
+    pub seen_at: Option<Commit>,
 }
 
 /// The landing gate.

@@ -3825,5 +3825,10 @@
     "label": "The client's JSON readers of protocol views and tuning files are compiled in one crate each (`game_json` and `kit_base`), not again in `game_probe`, `app_client` and `vellum_inspect`. In the 24 hours to 10:45 AM Pacific on December 24, 2026, `client-tests` and `client-headless` builds that compiled no card crate took 47.1 CPU-hours, of which those three crates took 13. After an edit to `kit_frame`, both builds took 203 CPU-seconds instead of 314. Judge it a day after landing by the CPU-hours of those builds (47.1), per ticket landed.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose failing check passed on `staging` in the last day is refused without building `staging`, and a failure one landing saw on `staging` answers later landings until something may have fixed it. Baseline: 233 minutes of `staging` builds in landings in the 6 hours to 12:20 PM Pacific on December 24, 2026, 103 minutes of the builds after them in the same trees, and 723 minutes (38.7 CPU-hours) of `staging` builds in the 24 hours to 1:15 PM. Judge it when 10 landings have begun with it, and at most 6 hours after it lands, by those minutes and by the median and ninth in ten of all landings (18 and 115 minutes).",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

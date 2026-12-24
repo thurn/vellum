@@ -6,7 +6,9 @@ use ignite_core::protocol::Outcome;
 
 use super::super::base::verify_superseded;
 use super::super::both_sides::Sides;
+use super::super::comparison::Question;
 use super::super::env::CheckVerdict;
+use super::super::evidence::Passes;
 use super::recheck::{
     Checked, Recheck, ReplayRegressions, already_fails, build_failed, does_not_compile,
     file_regressions,
@@ -81,6 +83,7 @@ impl Landing {
                 families: &[],
                 sides: &Sides::default(),
                 known: &[],
+                gated_on: recheck.gated_on,
             };
             match self.verdicts_at(ctx, holder, candidate, onto, &first, options, turns) {
                 Ok(Ok((verdicts, seconds, tree))) => {
@@ -93,7 +96,15 @@ impl Landing {
             }
         };
         let ticket = options.ticket.as_ref();
-        let compared = self.compare_once(ctx, onto, ticket, &checks, &|_| true, waits, run);
+        let question = Question {
+            onto,
+            ticket,
+            checks: &checks,
+            refuses_regression: &|_| true,
+            waits,
+            passes: Passes::Ignored,
+        };
+        let compared = self.compare_once(ctx, &question, run);
         let verdicts = match compared {
             Ok(compared) => compared.verdicts,
             Err(Ok(over)) => return Ok(Err(over)),

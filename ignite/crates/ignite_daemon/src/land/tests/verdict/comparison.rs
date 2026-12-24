@@ -3,19 +3,21 @@
 
 use std::path::Path;
 use std::sync::Arc;
+use std::sync::atomic::Ordering;
 
 use ignite_core::config::Os;
 use ignite_core::ids::Commit;
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::{
-    BaselineResolution, ComparedCheck, ComparisonRequest, ComparisonStep,
+    BaselineResolution, ComparedCheck, ComparisonRequest, ComparisonStep, StagingPass,
 };
-use ignite_core::traits::Hub;
+use ignite_core::traits::{Clock, Hub};
 
 use super::super::World;
 use super::broken_b;
 use crate::land::Landing;
+use crate::land::evidence::PassedBefore;
 
 /// [`broken_b`] with a hub that shares comparisons, and `unit:both` broken on `staging`. Returns
 /// the commit that broke it.
@@ -240,51 +242,233 @@ fn a_landing_waits_for_the_comparison_another_one_is_making() {
     assert_eq!(world.hub.hub.regressions().len(), 1);
 }
 
-/// Most of a check's inputs are directories. A verdict made before a file inside one changed says
-/// nothing about the newer commit, so the landing runs the check there itself. One landing used
-/// to report such a verdict with the old commit's input hash.
+/// Stores a verdict of `unit:both` that another landing reached at `commit`, by the inputs
+/// `inputs`.
+fn compared(world: &World, commit: &Commit, outcome: Outcome, inputs: &[&str]) {
+    let check: ignite_core::ids::CheckName = "unit:both".parse().unwrap();
+    world.git.check_out(Path::new("/other"), commit);
+    let key = super::super::fakes::key(
+        &world.ctx,
+        Path::new("/other"),
+        "unit:both",
+        &["a.txt", "b.txt"],
+    );
+    let ask = |step| ComparisonRequest {
+        ticket: "t.2".parse().unwrap(),
+        os: Os::current().unwrap(),
+        step,
+    };
+    let checks = vec![check.clone()];
+    let begin = ComparisonStep::Begin {
+        commit: commit.clone(),
+        checks: checks.clone(),
+    };
+    world.hub.comparisons(&ask(begin)).unwrap();
+    let verdict = ComparedCheck {
+        check,
+        outcome,
+        failed_key: (outcome == Outcome::Fail).then_some(key),
+        platform: None,
+        inputs: inputs.iter().map(|input| (*input).to_owned()).collect(),
+        output: "said".to_owned(),
+    };
+    let end = ComparisonStep::End {
+        commit: commit.clone(),
+        checks,
+        verdicts: vec![verdict],
+    };
+    world.hub.comparisons(&ask(end)).unwrap();
+}
+
+/// Most of a check's inputs are directories. A pass from before a file inside one changed says
+/// nothing certain about the newer commit. It refuses the first landing without a build, and the
+/// next runs the check. A pass that no input has changed since answers the second as well.
 #[test]
-fn a_verdict_from_before_a_change_inside_an_input_directory_is_not_used() {
+fn a_pass_from_before_a_change_inside_an_input_directory_is_not_a_verdict() {
     for (changed, runs_here) in [("lib/deep/b.txt", 1), ("library/b.txt", 0)] {
-        let (world, bad) = broken_on_staging();
-        let check: ignite_core::ids::CheckName = "unit:both".parse().unwrap();
-        world.git.check_out(Path::new("/other"), &bad);
-        let failed = super::super::fakes::key(
-            &world.ctx,
-            Path::new("/other"),
-            "unit:both",
-            &["a.txt", "b.txt"],
-        );
-        let ask = |step| ComparisonRequest {
-            ticket: "t.2".parse().unwrap(),
-            os: Os::current().unwrap(),
-            step,
-        };
-        let checks = vec![check.clone()];
-        let begin = ComparisonStep::Begin {
-            commit: bad.clone(),
-            checks: checks.clone(),
-        };
-        world.hub.comparisons(&ask(begin)).unwrap();
-        let verdict = ComparedCheck {
-            check,
-            outcome: Outcome::Fail,
-            failed_key: Some(failed),
-            platform: None,
-            inputs: vec!["b.txt".to_owned(), "lib".to_owned()],
-            output: "broken".to_owned(),
-        };
-        let end = ComparisonStep::End {
-            commit: bad,
-            checks,
-            verdicts: vec![verdict],
-        };
-        world.hub.comparisons(&ask(end)).unwrap();
+        let world = own_fault();
+        compared(&world, &world.git.tip_now(), Outcome::Pass, &["lib"]);
         world.git.land_other(&[(changed, "later")]);
+
+        for _ in 0..2 {
+            let reply = land(&world, "bad");
+            assert_eq!(reply.exit, Exit::CheckFailed, "{changed}: {}", reply.text);
+        }
+
+        assert_eq!(runs(&world), runs_here, "{changed}");
+    }
+}
+
+/// A failure answers for later commits although the check's inputs changed, because a check with
+/// broad inputs has a new one at nearly every commit. The report names the commit where the
+/// failure was seen, which its input hash belongs to.
+#[test]
+fn a_failure_seen_on_staging_answers_a_landing_at_a_later_commit() {
+    let (world, bad) = broken_on_staging();
+    compared(&world, &bad, Outcome::Fail, &["b.txt", "lib"]);
+    world.git.land_other(&[("lib/deep/b.txt", "later")]);
+    let answer = BaselineResolution::Verification {
+        ticket: "Tverify".parse().unwrap(),
+    };
+    *world.hub.cloud_baselines.lock().unwrap() = Some([answer].into());
+    world.hub.verifies_superseded.store(true, Ordering::SeqCst);
+
+    let reply = land(&world, "mine");
+
+    assert!(reply.text.contains("Tverify"), "{}", reply.text);
+    assert_eq!(runs(&world), 0);
+    let reports = world.hub.baseline_reports.lock().unwrap();
+    assert_eq!(reports[0].baseline, bad);
+    assert!(reports[0].superseded);
+}
+
+/// A commit that changes the check's own file, a landing of the ticket that owned the failure,
+/// and a pass there each may mean that the check works again.
+#[test]
+fn a_failure_seen_on_staging_stops_answering_once_something_may_have_fixed_it() {
+    for fix in ["own file", "owner", "pass"] {
+        let (world, bad) = broken_on_staging();
+        compared(&world, &bad, Outcome::Fail, &["b.txt", "lib"]);
+        world.git.land_other(&[("lib/deep/b.txt", "later")]);
+        let later = world.git.tip_now();
+        match fix {
+            "own file" => world.gate.edited.lock().unwrap().push("unit:both"),
+            "owner" => {
+                open_regression(&world, &bad, &[&later]);
+                let db = world.hub.comparison_db.lock().unwrap();
+                let closed = "UPDATE tickets SET status = 'closed'";
+                db.as_ref().unwrap().execute(closed, []).unwrap();
+            }
+            _ => passed_in_tip_round(&world, &later),
+        }
 
         let reply = land(&world, "mine");
 
-        assert_eq!(reply.exit, Exit::Success, "{changed}: {}", reply.text);
-        assert_eq!(runs(&world), runs_here, "{changed}");
+        // The scripted gate takes the landing's own change for one of the check's file as well.
+        if fix != "own file" {
+            assert_eq!(reply.exit, Exit::Success, "{fix}: {}", reply.text);
+        }
+        assert_eq!(runs(&world), 1, "{fix}");
+    }
+}
+
+/// A world with a hub that shares comparisons, in which the change `a.txt` = "bad" breaks
+/// `unit:both`, which passes on `staging`.
+fn own_fault() -> World {
+    let world = broken_b();
+    *world.hub.comparison_db.lock().unwrap() = Some(ignite_store::hub::open_in_memory().unwrap());
+    let broken = ("unit:both", "a.txt", "bad");
+    world.gate.broken_by.lock().unwrap().push(broken);
+    world
+}
+
+/// The hub holds a pass of `unit:both` from a tip round at `commit`, made now.
+fn passed_in_tip_round(world: &World, commit: &Commit) {
+    let db = world.hub.comparison_db.lock().unwrap();
+    let conn = db.as_ref().unwrap();
+    let now = world.clock.now().to_string();
+    conn.execute(
+        "INSERT INTO records (id, machine, verb, class, queued_s, wall_s, cpu_s, peak_mb,
+                              commit_sha, ignite, at)
+         VALUES (1, 'm-9', 'tip', 'tip', 0, 0, 0, 0, ?1, 'x', ?2)",
+        [commit.as_str(), &now],
+    )
+    .unwrap();
+    conn.execute(
+        "INSERT INTO results (check_name, hash, outcome, machine, record, at, last_lookup)
+         VALUES ('unit:both', 'h', 'pass', 'm-9', 1, ?1, ?1)",
+        [&now],
+    )
+    .unwrap();
+}
+
+/// The first landing is refused from what the hub knows, and says so. If it was blamed wrongly,
+/// landing again as it is runs the check on `staging`.
+#[test]
+fn a_check_known_to_pass_on_staging_refuses_one_landing_without_building_it() {
+    let world = own_fault();
+    let passed = world.git.tip_now();
+    passed_in_tip_round(&world, &passed);
+    world.git.land_other(&[("c.txt", "later")]);
+
+    let first = land(&world, "bad");
+
+    assert_eq!(first.exit, Exit::CheckFailed, "{}", first.text);
+    for said in [
+        "unit:both passed on staging at ",
+        "Pacific",
+        "staging was not built",
+        "that landing runs the check on staging",
+    ] {
+        assert!(first.text.contains(said), "{said}: {}", first.text);
+    }
+    assert_eq!(runs(&world), 0);
+
+    let second = world.land_as("tree-01", "local_a");
+
+    assert_eq!(second.exit, Exit::CheckFailed, "{}", second.text);
+    let said = "unit:both passes at";
+    assert!(second.text.contains(said), "{}", second.text);
+    assert_eq!(runs(&world), 1);
+    assert!(world.git.pushes().is_empty());
+}
+
+#[test]
+fn a_refusal_names_the_commit_where_the_check_passed_and_when() {
+    let before = PassedBefore {
+        check: "unit:both".parse().unwrap(),
+        pass: StagingPass {
+            commit: "0c40dae6".repeat(5).parse().unwrap(),
+            at: "2026-12-24T20:55:00.000Z".parse().unwrap(),
+            gated_base: None,
+        },
+    };
+    let place = "at 0c40dae (Thu Dec 24 12:55 PM Pacific)";
+    assert_eq!(before.place(), place);
+}
+
+/// The pass is older than the commit that broke the check, so the first landing is blamed
+/// wrongly. The second finds the failure on `staging` and lands.
+#[test]
+fn a_landing_blamed_for_a_failure_of_staging_lands_on_its_second_try() {
+    let (world, bad) = broken_on_staging();
+    let before = world.git.parent_of(&bad).unwrap();
+    passed_in_tip_round(&world, &before);
+
+    let first = land(&world, "mine");
+    let second = world.land_as("tree-01", "local_a");
+
+    assert_eq!(first.exit, Exit::CheckFailed, "{}", first.text);
+    assert_eq!(second.exit, Exit::Success, "{}", second.text);
+    assert_eq!(runs(&world), 1);
+}
+
+/// The gate passed the check on its base, so the failure on the replay came with the commits
+/// landed since. A pass from before them cannot say whether they or the change broke it.
+#[test]
+fn a_failure_on_the_replay_is_compared_unless_the_check_passed_after_the_gates_base() {
+    for newer in [false, true] {
+        let mut world = own_fault();
+        world.ctx.config.land.recheck_on_overlap = vec!["unit:both".parse().unwrap()];
+        world.gate.broken_by.lock().unwrap().clear();
+        let broken = ("unit:both", "c.txt", "bad");
+        world.gate.broken_by.lock().unwrap().push(broken);
+        let base = world.git.tip_now();
+        world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+        world.git.land_other(&[("a.txt", "theirs")]);
+        let tip = world.git.tip_now();
+        passed_in_tip_round(&world, if newer { &tip } else { &base });
+        let merged = super::super::fakes::edits(&[("a.txt", "both"), ("c.txt", "bad")]);
+        let mut repo = world.git.repo.lock().unwrap();
+        repo.replay_merges.push_back(merged);
+        drop(repo);
+
+        let reply = world.land_as("tree-01", "local_a");
+
+        assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+        // The replay is one run, and `staging` the other.
+        assert_eq!(runs(&world), if newer { 1 } else { 2 }, "{}", reply.text);
+        let said = reply.text.contains("which was not built again");
+        assert_eq!(said, newer, "{}", reply.text);
     }
 }

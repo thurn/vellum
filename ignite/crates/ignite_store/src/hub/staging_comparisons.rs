@@ -7,6 +7,11 @@
 //!
 //! A cloud container's results are not trusted by the fleet, and a check can fail only in a
 //! container, so each kind of machine sees only its own kind's rows.
+//!
+//! The `staging_refusals` table holds the landings refused without a comparison, because their
+//! failing check had passed on `staging` before. In the 6 hours to 1:13 PM Pacific on
+//! 2026-12-24, 44 of 73 long builds of `staging` in landings only confirmed such a pass. A ticket
+//! with a row there makes the comparison in its next landing, so a wrong refusal costs one retry.
 
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 
@@ -15,7 +20,7 @@ use ignite_core::ids::{CheckName, Commit, TicketId};
 use ignite_core::protocol::Outcome;
 use ignite_core::protocol::hub::{
     ComparedCheck, ComparisonReply, ComparisonRequest, ComparisonRun, ComparisonStep, KnownCheck,
-    KnownRegression, ResultKey,
+    KnownRegression, ResultKey, StagingPass,
 };
 use ignite_core::time::Timestamp;
 
@@ -30,6 +35,12 @@ const RUNNING_S: f64 = 30.0 * 60.0;
 
 /// How long a row is kept.
 const KEPT_S: f64 = 24.0 * 3_600.0;
+
+/// How long after a failure on `staging` a pass there is no evidence against a change.
+const DISPUTED_S: f64 = 2.0 * 3_600.0;
+
+/// How many passes of one check a reply holds. The landing uses those in its base's history.
+const PASSES: usize = 50;
 
 /// How many comparisons of one check a reply holds.
 const RUNS: i64 = 5;
@@ -87,7 +98,7 @@ pub fn answer(
     let known = match step {
         ComparisonStep::Look { checks } => checks
             .iter()
-            .map(|check| look(conn, place, *os, check, now))
+            .map(|check| look(conn, place, *os, ticket, check, now))
             .collect::<Result<_>>()?,
         ComparisonStep::Begin { commit, checks } => {
             let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
@@ -115,11 +126,7 @@ pub fn answer(
                     ],
                 )?;
                 if begun > 0 {
-                    granted.push(KnownCheck {
-                        check: check.clone(),
-                        regression: None,
-                        runs: Vec::new(),
-                    });
+                    granted.push(named(check));
                 }
             }
             tx.commit()?;
@@ -138,8 +145,37 @@ pub fn answer(
             tx.commit()?;
             Vec::new()
         }
+        ComparisonStep::Refuse { checks } => {
+            let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+            tx.execute(
+                "DELETE FROM staging_refusals WHERE at < ?1",
+                [now.plus_seconds(-KEPT_S).to_string()],
+            )?;
+            for check in checks {
+                tx.execute(
+                    "INSERT OR REPLACE INTO staging_refusals (check_name, ticket, at)
+                     VALUES (?1, ?2, ?3)",
+                    params![check.as_str(), ticket.as_str(), now.to_string()],
+                )?;
+            }
+            tx.commit()?;
+            checks.iter().map(named).collect()
+        }
     };
     Ok(ComparisonReply { checks: known })
+}
+
+/// A reply's row that only names `check`.
+fn named(check: &CheckName) -> KnownCheck {
+    KnownCheck {
+        check: check.clone(),
+        regression: None,
+        runs: Vec::new(),
+        passes: Vec::new(),
+        repairs: Vec::new(),
+        disputed: false,
+        refused: false,
+    }
 }
 
 /// Stores the verdict of a comparison that `ticket` still holds, or deletes the row of one that
@@ -169,10 +205,17 @@ fn end(
         ticket.as_str(),
     ];
     match text {
-        Some(text) => conn.execute(
-            &format!("UPDATE staging_comparisons SET verdict = ?6 WHERE {row}"),
-            params![key[0], key[1], key[2], key[3], key[4], text],
-        )?,
+        Some(text) => {
+            // The comparison that a refusal without one put off has now been made.
+            conn.execute(
+                "DELETE FROM staging_refusals WHERE check_name = ?1 AND ticket = ?2",
+                [check.as_str(), ticket.as_str()],
+            )?;
+            conn.execute(
+                &format!("UPDATE staging_comparisons SET verdict = ?6 WHERE {row}"),
+                params![key[0], key[1], key[2], key[3], key[4], text],
+            )?
+        }
         None => conn.execute(&format!("DELETE FROM staging_comparisons WHERE {row}"), key)?,
     };
     Ok(())
@@ -182,6 +225,7 @@ fn look(
     conn: &Connection,
     place: Place,
     os: Os,
+    ticket: &TicketId,
     check: &CheckName,
     now: Timestamp,
 ) -> Result<KnownCheck> {
@@ -222,30 +266,143 @@ fn look(
             })
         })
         .collect::<Result<_>>()?;
+    let last = last_regression(conn, check)?;
+    let open = last.as_ref().is_some_and(|last| last.open);
+    let repairs = last.as_ref().map_or_else(Vec::new, |l| l.landed.clone());
+    let refused = conn
+        .prepare_cached(
+            "SELECT 1 FROM staging_refusals WHERE check_name = ?1 AND ticket = ?2 AND at >= ?3",
+        )?
+        .exists(params![
+            check.as_str(),
+            ticket.as_str(),
+            now.plus_seconds(-KEPT_S).to_string()
+        ])?;
     Ok(KnownCheck {
         check: check.clone(),
-        regression: regression(conn, check)?,
+        // A regression whose commit is not known says nothing about `staging`.
+        regression: last.filter(|last| last.open).and_then(|last| {
+            Some(KnownRegression {
+                ticket: last.ticket,
+                fails_at: last.fails_at?,
+                repairs: last.landed,
+            })
+        }),
         runs,
+        passes: passes(conn, place, os, check, now)?,
+        repairs,
+        disputed: open || failed_lately(conn, check, now)?,
+        refused,
     })
 }
 
-/// The check's open regression, with every commit its ticket has landed. A ticket that landed
-/// more than once keeps only its last landing, so the others come from its history.
-fn regression(conn: &Connection, check: &CheckName) -> Result<Option<KnownRegression>> {
+/// Whether a landing's comparison or a tip round, on any kind of machine, saw `check` fail on
+/// `staging` in the last [`DISPUTED_S`] seconds.
+fn failed_lately(conn: &Connection, check: &CheckName, now: Timestamp) -> Result<bool> {
+    let since = now.plus_seconds(-DISPUTED_S).to_string();
+    Ok(conn
+        .prepare_cached(
+            "SELECT 1 FROM staging_comparisons
+             WHERE check_name = ?1 AND began_at >= ?2 AND verdict IS NOT NULL
+               AND json_extract(verdict, '$.outcome') = 'fail'
+             UNION ALL
+             SELECT 1 FROM results r JOIN records b ON b.id = r.record AND b.machine = r.machine
+             WHERE r.check_name = ?1 AND r.at >= ?2 AND r.outcome = 'fail' AND b.class = 'tip'",
+        )?
+        .exists([check.as_str(), &since])?)
+}
+
+/// Where `check` passed on `staging` in the last [`KEPT_S`] seconds, each commit once, newest
+/// first. A container's result says nothing to a fleet machine. A fleet machine's does count for
+/// a container: a check that fails only there costs the landing one retry.
+fn passes(
+    conn: &Connection,
+    place: Place,
+    os: Os,
+    check: &CheckName,
+    now: Timestamp,
+) -> Result<Vec<StagingPass>> {
+    let rows = conn
+        .prepare_cached(
+            "SELECT commit_sha, at, gated_base FROM (
+                 SELECT CASE b.class WHEN 'tip' THEN b.commit_sha
+                          ELSE json_extract(t.landed, '$.commits[#-1]') END AS commit_sha, r.at AS at,
+                        CASE b.class WHEN 'land' THEN json_extract(t.landed, '$.gated_base')
+                          END AS gated_base
+                 FROM results r JOIN records b ON b.id = r.record AND b.machine = r.machine
+                 LEFT JOIN tickets t ON t.id = b.ticket AND t.landed_at >= r.at
+                 WHERE r.check_name = ?1 AND r.platform IN ('', ?2) AND r.outcome = 'pass'
+                   AND r.at >= ?3 AND (?4 = 'cloud' OR r.machine NOT GLOB 'cloud-*')
+                   AND (b.class = 'tip' OR (b.class = 'land' AND b.verb = 'land'))
+                 UNION ALL
+                 SELECT commit_sha, began_at, NULL FROM staging_comparisons
+                 WHERE check_name = ?1 AND os = ?2 AND began_at >= ?3
+                   AND (?4 = 'cloud' OR place = ?4)
+                   AND json_extract(verdict, '$.outcome') = 'pass'
+             ) WHERE commit_sha IS NOT NULL ORDER BY at DESC",
+        )?
+        .query_map(
+            params![
+                check.as_str(),
+                os.as_str(),
+                now.plus_seconds(-KEPT_S).to_string(),
+                place.as_str(),
+            ],
+            |row| {
+                Ok((
+                    row.get::<_, String>(0)?,
+                    row.get::<_, String>(1)?,
+                    row.get::<_, Option<String>>(2)?,
+                ))
+            },
+        )?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    let mut passes: Vec<StagingPass> = Vec::new();
+    for (commit, at, gated_base) in rows {
+        if passes.len() == PASSES {
+            break;
+        }
+        if passes.iter().all(|pass| pass.commit.as_str() != commit) {
+            passes.push(StagingPass {
+                commit: parse("commit", &commit)?,
+                at: parse("time", &at)?,
+                gated_base: gated_base
+                    .map(|base| parse("gated base", &base))
+                    .transpose()?,
+            });
+        }
+    }
+    Ok(passes)
+}
+
+/// The check's last regression.
+struct LastRegression {
+    ticket: TicketId,
+    open: bool,
+    fails_at: Option<Commit>,
+    /// Every commit the ticket has landed. A ticket that landed more than once keeps only its
+    /// last landing, so the others come from its history.
+    landed: Vec<Commit>,
+}
+
+fn last_regression(conn: &Connection, check: &CheckName) -> Result<Option<LastRegression>> {
     let row = conn
         .prepare_cached(
-            "SELECT r.ticket, r.first_bad FROM regressions r JOIN tickets t ON t.id = r.ticket
-             WHERE r.check_name = ?1 AND t.status != 'closed' AND r.state IN (?2, ?3)",
+            "SELECT r.ticket, r.first_bad, t.status != 'closed' AND r.state IN (?2, ?3)
+             FROM regressions r JOIN tickets t ON t.id = r.ticket WHERE r.check_name = ?1",
         )?
         .query_row(params![check.as_str(), tips::OPEN, tips::REOPENED], |row| {
-            Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?))
+            Ok((
+                row.get::<_, String>(0)?,
+                row.get::<_, String>(1)?,
+                row.get::<_, bool>(2)?,
+            ))
         })
         .optional()?;
-    // A regression whose commit is not known says nothing about `staging`.
-    let Some((ticket, Ok(fails_at))) = row.map(|(id, bad)| (id, bad.parse::<Commit>())) else {
+    let Some((ticket, fails_at, open)) = row else {
         return Ok(None);
     };
-    let repairs = conn
+    let landed = conn
         .prepare_cached(
             "SELECT c.value FROM tickets t, json_each(t.landed, '$.commits') c
              WHERE t.id = ?1 AND t.landed IS NOT NULL
@@ -255,10 +412,11 @@ fn regression(conn: &Connection, check: &CheckName) -> Result<Option<KnownRegres
         )?
         .query_map([&ticket], |row| row.get::<_, String>(0))?
         .collect::<rusqlite::Result<Vec<_>>>()?;
-    Ok(Some(KnownRegression {
+    Ok(Some(LastRegression {
         ticket: parse("ticket", &ticket)?,
-        fails_at,
-        repairs: repairs
+        open,
+        fails_at: fails_at.parse().ok(),
+        landed: landed
             .iter()
             .map(|commit| parse("commit", commit))
             .collect::<Result<_>>()?,

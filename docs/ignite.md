@@ -3595,19 +3595,38 @@ One landing built it at 18 commits for one test. So a landing asks the hub first
   landing leaves the check out under that ticket, without a build. A cloud
   session could read only its own ticket's regressions before, so it never
   learned of one that the fleet had just confirmed for it.
+- **An earlier pass on `staging`.** A check that passes on `staging` and fails with
+  the change refuses the landing, and most comparisons only confirmed that. Of 73
+  builds of `staging` over 30 seconds between 7:30 AM and 1:13 PM Pacific on
+  2026-12-24, 44 ended that way and took 160 minutes. So the landing is refused
+  without a build when the check passed in the last day at the commit compared or
+  an ancestor of it, has no open regression, and nobody saw it fail on `staging`
+  in the last two hours. The pass may come from a tip round, a train, the gate of
+  a landed change or another landing's comparison. The refusal names the commit
+  and the time, and says that `staging` was not built. Checks that failed beside
+  it are not compared either. A commit landed since that pass may be at fault, so
+  the hub records the refusal in `staging_refusals`, and the ticket's next landing
+  that fails the check compares it. When the check fails on the replay, only a
+  pass that ran on a commit after the gate's base counts, because the gate did not
+  see the commits landed since.
 - **Another landing's comparison.** Otherwise one landing compares the check at
   a commit, and any other that needs the same comparison asks every 15 seconds
   for its verdict, for up to 20 minutes, without the `staging` lease. A landing
   in its turn does not wait. The hub keeps each verdict for a day in
   `staging_comparisons`, and it also answers for a commit where none of the
   check's inputs differs, which includes every file inside an input directory.
+  A failure answers for every later commit, whatever inputs changed, until a commit
+  changes the check's own file, the ticket of the check's regression lands, or the
+  check passes on `staging` after it. The landing reports such a failure at the
+  commit where it was seen.
   Cloud containers and fleet machines do not share verdicts, and neither do
-  operating systems, because a check can fail only in a container. A comparison
+  operating systems, because a check can fail only in a container. An earlier pass
+  on a fleet machine does count for a container's landing. A comparison
   that ends without a verdict, or that has run for 30 minutes, can be begun
   again by any landing.
 
 These still refuse the landing: a check that fails with the change and passes on
-`staging`, a failure that nobody has seen without the change, and a check of the
+`staging` (or passed there, as above), a failure that nobody has seen without the change, and a check of the
 landing ticket's own regressions. A regression does not excuse a check that does
 not compile on the replay. A check whose own file the change edits still runs on
 the replayed commit, and only its run on `staging` is saved. When the hub cannot
