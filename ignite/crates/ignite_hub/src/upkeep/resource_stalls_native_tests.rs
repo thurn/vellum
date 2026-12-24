@@ -72,6 +72,7 @@ fn attempt(conn: &mut Connection, now: Timestamp, incomplete: &str) {
             target: master,
             attempt: job.attempt,
             passed: 3,
+            found: 0,
             total: 10,
             failed: None,
             failures: Vec::new(),

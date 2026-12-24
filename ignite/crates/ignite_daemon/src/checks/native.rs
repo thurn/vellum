@@ -15,6 +15,8 @@ use std::sync::Arc;
 #[derive(Default)]
 struct Sweep {
     passed: u32,
+    /// Exploration checks that found a fault.
+    found: u32,
     total: u32,
     failed: Option<CheckName>,
     failures: Vec<native::Failure>,
@@ -66,6 +68,7 @@ impl Checks {
         let missing_manifest = !stopped && matches!(result, Err(Error::NotFound(_)));
         let Sweep {
             passed,
+            found,
             total,
             failed,
             failures,
@@ -87,6 +90,7 @@ impl Checks {
             target,
             attempt: job.attempt,
             passed,
+            found,
             total,
             failed,
             failures,
@@ -184,10 +188,12 @@ impl Checks {
             session: None,
         };
         // A sweep that yielded its turn, or was stopped by a landing, resumes on its pin from
-        // the checks that already passed with exactly these inputs. A failure runs again, and
-        // so does a check an audit made uncached.
+        // the checks that already passed with exactly these inputs. A regression failure runs
+        // again, and so does a check an audit made uncached. An exploration check is never
+        // played twice on the same inputs, so the fault it found is still its verdict.
+        let exploration = declaration.kind == Kind::Exploration;
         let reusable = |keyed: &Keyed, hit: &CachedResult| {
-            hit.outcome == Outcome::Pass
+            (hit.outcome == Outcome::Pass || (exploration && hit.outcome == Outcome::Fail))
                 && hit.key == keyed.key
                 && states.get(&keyed.listed.check) != Some(&CheckState::Uncached)
         };
@@ -252,19 +258,16 @@ impl Sweep {
                 });
             }
         }
-        let failed = failures
-            .first()
-            .map(|f| f.key.check.clone())
-            .or_else(|| findings.first().map(|(_, f)| f.check.clone()));
+        let failed = failures.first().map(|f| f.key.check.clone());
         let incomplete = (selected_count.is_some_and(|count| count != total)
             || (exploration
                 && (run
                     .authoritative_listings
                     .get(family)
                     .is_none_or(|names| names.len() != total)
-                    || run.passed_keys.len() != total))
-            || !run.passed()
-            || passed != total
+                    || run.passed_keys.len() + findings.len() != total))
+            || !run.answered(exploration)
+            || passed + findings.len() != total
             || total == 0)
             .then(|| {
                 unfinished(run, family).unwrap_or_else(|| {
@@ -273,6 +276,7 @@ impl Sweep {
             });
         Self {
             passed: passed as u32,
+            found: findings.len() as u32,
             total: total as u32,
             failed,
             failures,

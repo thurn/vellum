@@ -254,6 +254,7 @@ fn validated_failures(request: &Request) -> Result<BTreeSet<&CheckName>> {
         family,
         platform,
         passed,
+        found,
         total,
         failed,
         failures,
@@ -271,8 +272,8 @@ fn validated_failures(request: &Request) -> Result<BTreeSet<&CheckName>> {
         || (blocked.is_some() && (incomplete.is_none() || *missing_manifest))
         || (*blocked == Some(Blocker::NoTree) && (!stopped || *total != 0))
         || (*blocked == Some(Blocker::Build) && *stopped)
-        || passed > total
-        || failures.len() > (total - passed) as usize
+        || passed.checked_add(*found).is_none_or(|n| n > *total)
+        || failures.len() > (total - passed - found) as usize
         || failures
             .first()
             .is_some_and(|f| Some(&f.key.check) != failed.as_ref())
@@ -283,7 +284,7 @@ fn validated_failures(request: &Request) -> Result<BTreeSet<&CheckName>> {
         })
         || failed
             .as_ref()
-            .is_some_and(|name| name.family() != family || passed >= total)
+            .is_some_and(|name| name.family() != family || passed + found >= *total)
     {
         return Err(StoreError::Rejected("inconsistent native coverage".into()));
     }
@@ -303,6 +304,7 @@ fn accept(
         target,
         attempt,
         passed,
+        found,
         total,
         failed,
         failures,
@@ -330,8 +332,13 @@ fn accept(
         )?;
     }
     row.attempt = 0;
+    // An exploration check that found a fault has given its verdict, and the finding is filed on
+    // a ticket of its own. A pass was once required of every check, so one interface fault kept
+    // `client-corpus` overdue for days on cygnus in December 2026: each turn that ended after a
+    // failed check also dropped the pin, and the next turn began all 44 checks again.
+    let answered = passed.saturating_add(*found);
     let complete =
-        !stopped && *total > 0 && passed == total && failed.is_none() && incomplete.is_none();
+        !stopped && *total > 0 && answered == *total && failed.is_none() && incomplete.is_none();
     row.stalled = stalled(&row, request, complete);
     // A failed prerequisite can block the listing itself. Finding no tree says nothing
     // about whether the previous build would still fail on this pin.
@@ -344,16 +351,18 @@ fn accept(
     // nothing, and a stopped attempt may have checked fewer exact keys than an earlier one on
     // the same pin. Keep the best count observed for this assignment and its time, never the
     // sum of overlapping passes. Only a complete report below can verify the pin.
-    if *total > 0 && (failed.is_some() || *total != row.total || *passed >= row.passed) {
+    if *total > 0 && (failed.is_some() || *total != row.total || answered >= row.answered()) {
         row.measured = Some(now);
         row.passed = *passed;
+        row.found = *found;
         row.total = *total;
     }
     if complete {
         row.failure = None;
     } else if let Some(check) = failed {
         row.failure = Some(check.to_string());
-    } else if !row.failing() {
+    } else if *found > 0 || !row.failing() {
+        // Only an exploration reports `found`, and a failed check of one needs no owner here.
         // A retry that found no verdict cannot clear the last confirmed failing check, even
         // on a potential repair commit, so the failure keeps its owner until a verdict.
         row.failure = incomplete.as_deref().map(|s| s.chars().take(512).collect());
@@ -399,6 +408,7 @@ fn accept(
 fn stalled(row: &Coverage, request: &Request, complete: bool) -> bool {
     let Request::Report {
         passed,
+        found,
         total,
         failed,
         stopped,
@@ -410,7 +420,7 @@ fn stalled(row: &Coverage, request: &Request, complete: bool) -> bool {
     if *stopped && *total == 0 {
         return row.stalled;
     }
-    !(complete || failed.is_some() || *passed > row.passed)
+    !(complete || failed.is_some() || passed.saturating_add(*found) > row.answered())
 }
 
 /// Lease the next due sweep of `owned`, never the `yielding` family that is still running.
@@ -457,6 +467,7 @@ fn claim(
         if row.target.is_none() {
             row.measured = None;
             row.passed = 0;
+            row.found = 0;
             row.total = 0;
         }
         if row.rotation {

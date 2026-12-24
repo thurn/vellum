@@ -2388,6 +2388,13 @@ The fields:
   flight. A command runs at most 256 checks, or one check of an exploration,
   whose checks take minutes each: all 44 `client-corpus` checks once ran as one
   four-hour command that stored nothing when its host went offline.
+- A scheduled sweep of an exploration family needs a verdict on every check, not
+  a pass. A check that finds a fault files it in the family's findings ticket,
+  counts toward the sweep's coverage, and is not played again on the same
+  inputs, so the sweep keeps its `master` commit from turn to turn. Until
+  2026-12-24 a turn that ended after such a check dropped the commit. The 44
+  `client-corpus` checks take several turns, so one interface fault at a time
+  kept that sweep from ever finishing and it stood days overdue.
 - A check that a scheduled sweep fails goes to the open regression or release
   train repair that already owns it. Failures that no ticket owns share one
   `native-repair` ticket for each family, platform and `master`, whose gate

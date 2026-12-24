@@ -340,15 +340,18 @@ impl Idle {
                     let mut why = None;
                     if let ignite_core::tipround::native::Request::Report {
                         passed,
+                        found,
                         total,
                         failed,
                         incomplete,
                         ..
                     } = &report
                     {
-                        result.outcome = if failed.is_some() {
+                        let answered = passed.saturating_add(*found) == *total;
+                        let complete = incomplete.is_none() && *total > 0 && answered;
+                        result.outcome = if failed.is_some() || (complete && *found > 0) {
                             Some(Outcome::Fail)
-                        } else if incomplete.is_none() && *total > 0 && passed == total {
+                        } else if complete {
                             Some(Outcome::Pass)
                         } else {
                             why = Some(incomplete.clone().unwrap_or_else(|| {

@@ -222,8 +222,8 @@ fn file_native_sweeps(conn: &mut Connection, filed: &mut Vec<Filed>, now: Timest
             evidence,
             format!("Restore {family} coverage on {platform}"),
             format!(
-                "The scheduled checks of `{family}` on {platform} are {age} overdue. The assigned host is {host}. {} of {} checks passed. The last report was {}. {why}\n\n{task}{rescue}",
-                row.passed,
+                "The scheduled checks of `{family}` on {platform} are {age} overdue. The assigned host is {host}. {} of {} checks have a verdict. The last report was {}. {why}\n\n{task}{rescue}",
+                row.answered(),
                 row.total,
                 row.failure.as_deref().unwrap_or("unavailable")
             ),

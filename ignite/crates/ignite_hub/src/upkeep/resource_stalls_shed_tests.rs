@@ -313,6 +313,7 @@ fn native_sweep_alert_skips_cloud_during_quota_hold_and_auto_closes_when_recover
             target: master,
             attempt: job.attempt,
             passed: 1,
+            found: 0,
             total: 1,
             failed: None,
             incomplete: None,

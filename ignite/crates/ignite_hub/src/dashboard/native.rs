@@ -219,8 +219,12 @@ fn badge(row: &Coverage, now: Timestamp) -> String {
         .failure
         .as_ref()
         .map_or_else(String::new, |reason| format!(" · {reason}"));
+    let found = match row.found {
+        0 => String::new(),
+        n => format!(" · {n} found a fault"),
+    };
     format!(
-        "{} · {platform} · {} · {verified} · {}/{} passed{current}{}{status}",
+        "{} · {platform} · {} · {verified} · {}/{} passed{found}{current}{}{status}",
         esc(family),
         esc(host),
         row.passed,

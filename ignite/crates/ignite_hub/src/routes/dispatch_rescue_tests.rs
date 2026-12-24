@@ -255,6 +255,7 @@ fn an_overdue_linux_sweep_goes_to_the_cloud_in_the_daytime_unless_it_needs_a_hos
             target: matrix.target.clone().unwrap(),
             attempt: matrix.attempt,
             passed: 3,
+            found: 0,
             total: 3,
             failed: None,
             incomplete: None,

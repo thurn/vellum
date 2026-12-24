@@ -29,6 +29,7 @@ pub(super) fn report(job: &Coverage, passed: u32) -> Request {
         target: job.target.clone().unwrap(),
         attempt: job.attempt,
         passed,
+        found: 0,
         total: 2,
         failed: None,
         incomplete: None,
@@ -459,6 +460,54 @@ fn only_a_complete_daily_inventory_resets_the_deadline() {
     assert_eq!(row.verified, repaired.target);
     assert_eq!(row.due, now(86400.));
     assert!(row.failure.is_none());
+}
+
+/// `client-corpus` stayed days overdue on cygnus in December 2026. Its 44 checks take several
+/// turns, and each turn that ended after a check found a fault dropped the pin, so the next one
+/// began again on a newer master. A fault is a verdict, and only an unanswered check is owed.
+#[test]
+fn an_exploration_fault_keeps_the_pin_and_counts_as_a_verdict() {
+    let (mut conn, host, _) = setup();
+    let first = apply(&mut conn, &host, &claim("aaaa"), now(1.))
+        .unwrap()
+        .job
+        .unwrap();
+    let mut turn_over = report(&first, 0);
+    if let Request::Report {
+        found,
+        incomplete,
+        stopped,
+        ..
+    } = &mut turn_over
+    {
+        *found = 1;
+        *incomplete = Some("native sweep stopped".into());
+        *stopped = true;
+    }
+    apply(&mut conn, &host, &turn_over, now(2.)).unwrap();
+    let row = active(&conn).unwrap().pop().unwrap();
+    assert!(row.verified.is_none() && !row.stalled && !row.failing());
+
+    let second = apply(&mut conn, &host, &claim("bbbb"), now(400.))
+        .unwrap()
+        .job
+        .unwrap();
+    assert_eq!(second.target, first.target);
+    assert_eq!((second.passed, second.found), (0, 1));
+    let with_found = |passed, count| {
+        let mut done = report(&second, passed);
+        if let Request::Report { found, .. } = &mut done {
+            *found = count;
+        }
+        done
+    };
+    // More verdicts than checks is no inventory.
+    assert!(apply(&mut conn, &host, &with_found(2, 1), now(401.)).is_err());
+    apply(&mut conn, &host, &with_found(1, 1), now(401.)).unwrap();
+    let row = active(&conn).unwrap().pop().unwrap();
+    assert_eq!(row.verified, first.target);
+    assert!(row.failure.is_none() && row.due > now(401.));
+    assert!(repairs(&conn).unwrap().is_empty());
 }
 
 #[test]

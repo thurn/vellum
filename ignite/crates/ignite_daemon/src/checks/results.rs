@@ -5,14 +5,21 @@ use super::{CheckName, CheckRun, Class, Failure, Family, Keyed, Outcome, ResultK
 impl CheckRun {
     /// Every check passed (or was flaky), and every family and build could be used.
     pub fn passed(&self) -> bool {
+        self.answered(false)
+    }
+
+    /// [`CheckRun::passed`], where `faults` also accepts a check that failed: it has a verdict,
+    /// which is all that coverage by an exploration family asks of it.
+    pub(super) fn answered(&self, faults: bool) -> bool {
         self.build_failures.is_empty()
             && self.incomplete_families.is_empty()
             && self.skipped == 0
             && self.unlisted.is_empty()
-            && self
-                .outcomes
-                .iter()
-                .all(|(_, o)| matches!(o, Outcome::Pass | Outcome::Flaky))
+            && self.outcomes.iter().all(|(_, o)| match o {
+                Outcome::Pass | Outcome::Flaky => true,
+                Outcome::Fail => faults,
+                Outcome::Incomplete => false,
+            })
     }
 
     pub(super) fn count(&self, outcome: Outcome) -> usize {

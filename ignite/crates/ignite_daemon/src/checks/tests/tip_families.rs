@@ -546,7 +546,7 @@ fn a_busy_day_sweeps_the_four_local_inventories_without_idle_or_cloud_work() {
 }
 
 #[test]
-fn a_scheduled_exploration_requires_a_full_listing_and_reports_confirmed_failures() {
+fn a_scheduled_exploration_needs_a_verdict_on_every_check_and_files_each_fault() {
     use ignite_core::tipround::native::{Coverage, Request as Sweep, schedules};
     let w = nightly_explorations();
     let family = "client-corpus";
@@ -588,7 +588,7 @@ fn a_scheduled_exploration_requires_a_full_listing_and_reports_confirmed_failure
         .script("client-corpus:last", &[Some("fail"), Some("fail")]);
     let failed = report();
     assert!(
-        matches!(&failed, Sweep::Report { passed: 1, total: 2, failed: Some(check), failures, .. } if failures.is_empty() && *check == name("client-corpus:last")),
+        matches!(&failed, Sweep::Report { passed: 1, found: 1, total: 2, failed: None, incomplete: None, failures, .. } if failures.is_empty()),
         "{failed:?}"
     );
     let finds = w.hub.exploration_finds();
@@ -597,6 +597,14 @@ fn a_scheduled_exploration_requires_a_full_listing_and_reports_confirmed_failure
     assert_eq!(Some(&finds[0].commit), job.target.as_ref());
     assert_eq!(finds[0].replay, "runner client-corpus:last");
     assert!(finds[0].output.contains("src/a.py:3"));
+    // The next turn on the pin takes both verdicts from the cache. It files the same finding
+    // again, in case the daemon stopped before the first one reached the hub.
+    let runs = w.launcher.commands("runner").len();
+    assert_eq!(report(), failed);
+    assert_eq!(w.launcher.commands("runner").len(), runs);
+    let again = w.hub.exploration_finds();
+    assert_eq!(again.len(), 2);
+    assert_eq!(again[0].output, again[1].output);
 }
 
 #[test]

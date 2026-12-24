@@ -112,6 +112,10 @@ pub struct Coverage {
     #[serde(default, skip_serializing_if = "super::budget::is_zero")]
     pub stuck_streak: u32,
     pub passed: u32,
+    /// Exploration checks that found a fault on this assignment. Each has a verdict, and its
+    /// finding has a ticket of its own, so it counts toward coverage like a pass.
+    #[serde(default, skip_serializing_if = "super::budget::is_zero")]
+    pub found: u32,
     pub total: u32,
     pub failure: Option<String>,
     /// Why the latest attempt that was not stopped at the end of its turn did not finish: the
@@ -145,6 +149,7 @@ impl Coverage {
             stuck: false,
             stuck_streak: 0,
             passed: 0,
+            found: 0,
             total: 0,
             failure: None,
             unfinished: None,
@@ -173,6 +178,10 @@ impl Coverage {
         }
         let doublings = self.stuck_streak.saturating_sub(1).min(16);
         (RETRY_S * f64::from(1u32 << doublings)).min(STUCK_RETRY_MAX_S)
+    }
+    /// How many checks have a verdict on this assignment.
+    pub fn answered(&self) -> u32 {
+        self.passed.saturating_add(self.found)
     }
     pub fn overdue(&self, now: Timestamp) -> f64 {
         now.seconds_since(self.due).max(0.0)
@@ -316,6 +325,10 @@ pub enum Request {
         target: Commit,
         attempt: i64,
         passed: u32,
+        /// Exploration checks that found a fault. Their findings were filed before this report,
+        /// so they never appear in `failed` or `failures`.
+        #[serde(default, skip_serializing_if = "super::budget::is_zero")]
+        found: u32,
         total: u32,
         // Older hubs and cloud accounting read just the first failure.
         failed: Option<CheckName>,

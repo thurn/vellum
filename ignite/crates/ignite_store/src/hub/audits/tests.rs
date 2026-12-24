@@ -431,6 +431,7 @@ fn matrix_pass(job: &Assignment, target: Commit) -> AuditRequest {
             target,
             attempt: held.attempt,
             passed: 2,
+            found: 0,
             total: 2,
             failed: None,
             incomplete: None,

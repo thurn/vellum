@@ -134,6 +134,7 @@ fn native_and_cloud_reports_survive_a_returning_hosts_debt_and_repayment() {
         target: pin(),
         attempt: job.attempt,
         passed: 2,
+        found: 0,
         total: 2,
         failed: None,
         incomplete: None,

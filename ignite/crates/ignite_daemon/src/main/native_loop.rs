@@ -266,6 +266,7 @@ impl NativeSweep {
                 target: target.clone(),
                 attempt: job.attempt,
                 passed: 0,
+                found: 0,
                 total: 0,
                 failed: None,
                 incomplete: Some(fault.err().map_or_else(

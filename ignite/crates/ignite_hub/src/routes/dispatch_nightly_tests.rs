@@ -124,6 +124,7 @@ fn held_cloud_providers_leave_the_fleet_one_ticket_per_matrix_and_report_the_mis
             target: job.commit,
             attempt: matrix.attempt,
             passed: 2,
+            found: 0,
             total: 2,
             failed: None,
             incomplete: None,

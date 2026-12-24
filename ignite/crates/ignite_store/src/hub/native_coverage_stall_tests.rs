@@ -69,6 +69,7 @@ fn report(job: &Coverage, passed: u32, total: u32) -> Request {
         target: job.target.clone().unwrap(),
         attempt: job.attempt,
         passed,
+        found: 0,
         total,
         failed: None,
         failures: Vec::new(),

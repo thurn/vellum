@@ -619,6 +619,7 @@ pub(super) fn settle_matrix(
             target: target.clone(),
             attempt: held.attempt,
             passed: 0,
+            found: 0,
             total: 0,
             failed: None,
             incomplete: Some("nightly job interrupted before a result".into()),
