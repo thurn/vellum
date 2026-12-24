@@ -141,6 +141,9 @@ pub fn apply(conn: &mut Connection, migrations: &[Migration]) -> Result<u32> {
         }
         return Ok(current);
     }
+    // Kept up to date here, because reading it from every earlier migration's text each time was a
+    // seventh of the time a new database took.
+    let mut min_reader = min_reader_version(migrations, current);
     for migration in &migrations[current as usize..] {
         // Reserve the write lock before copying any rows during a table rebuild.
         let transaction =
@@ -149,12 +152,11 @@ pub fn apply(conn: &mut Connection, migrations: &[Migration]) -> Result<u32> {
         if let Some(code) = migration.code {
             code(&transaction)?;
         }
+        if migration.breaking() {
+            min_reader = migration.version;
+        }
         record(&transaction, "schema_version", migration.version)?;
-        record(
-            &transaction,
-            "min_reader_version",
-            min_reader_version(migrations, migration.version),
-        )?;
+        record(&transaction, "min_reader_version", min_reader)?;
         transaction.commit()?;
         current = migration.version;
     }

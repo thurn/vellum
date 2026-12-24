@@ -161,6 +161,10 @@ pub struct CheckSettings {
     pub outputs: PathBuf,
     /// The cores each check command asks the scheduler for.
     pub cores: u32,
+    /// The cores a cargo-nextest listing asks for, unless its family sets `list_cores`. One on a
+    /// fleet machine, where many listings share the cores. A container runs one session, and
+    /// there a listing that compiled 144 crates on one core took 697 to 972 seconds.
+    pub nextest_list_cores: u32,
     /// The Ignite commit that records name.
     pub ignite: String,
     /// The `ignite` executable that the compiler wrapper and test runner scripts call. Empty

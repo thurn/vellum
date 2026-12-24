@@ -300,6 +300,24 @@ fn list_and_run_commands_request_their_own_cores() {
     }
 }
 
+/// A cargo-nextest listing compiles what is out of date, unlike one that only prints names.
+#[test]
+fn a_nextest_listing_asks_for_the_machines_listing_cores() {
+    let world = world(MANIFEST, &[], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() = NEXTEST_LISTING.to_owned();
+    run(&world, &["rs:core::a"]);
+    let runs = world.launcher.runs.lock().unwrap();
+    let listed: Vec<u32> = runs
+        .iter()
+        .filter(|s| {
+            s.args
+                .starts_with(&["cargo", "nextest", "list"].map(str::to_owned))
+        })
+        .map(|s| s.cores)
+        .collect();
+    assert_eq!(listed, [world.checks.settings.nextest_list_cores]);
+}
+
 #[test]
 fn a_list_can_skip_benchmark_resources_while_the_runner_keeps_them() {
     for option in ["", "\nlist_without_resources = true"] {

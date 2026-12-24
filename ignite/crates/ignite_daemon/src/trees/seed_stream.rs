@@ -25,7 +25,7 @@ const BLOCK: usize = 512;
 
 /// How often the feeding thread looks whether the part it waits for is complete, or whether it
 /// was told to stop.
-const POLL: Duration = Duration::from_millis(100);
+const POLL: Duration = Duration::from_millis(20);
 
 /// A pack being downloaded into `zstd -d`, whose output is read from [`Stream::out`].
 pub(super) struct Stream {

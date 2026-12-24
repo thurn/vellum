@@ -227,7 +227,14 @@ fn a_test_whose_daemon_is_killed_is_run_again_by_its_own_command() {
     let text = waiting.goes_on_after(&["test", "slow:two"], |_| {
         signal("-KILL", &waiting.daemon());
     });
-    assert!(text.contains("cut off  `ignite test slow:two`"), "{text}");
+    // Both commands lost their daemon, and the one that starts the next daemon prints this.
+    let first = std::fs::read_to_string(waiting.output("first")).unwrap();
+    assert!(
+        [&text, &first]
+            .map(|t| t.contains("cut off  `ignite test slow:two`"))
+            .contains(&true),
+        "{text}\n{first}"
+    );
 }
 
 #[test]

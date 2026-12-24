@@ -494,7 +494,16 @@ fn an_unusable_answer_about_the_staging_lease_is_an_error_and_never_a_grant() {
     for _ in 0..2 {
         ask().unwrap_err();
     }
-    drop(hub);
-    ask().unwrap_err();
     assert!(cloud.lands_without_lease());
+    // A stopped hub gives no answer at all. This asks through a client of its own: `cloud` keeps
+    // its connection to the fake hub open, which would hold the request until it timed out.
+    let stopped = cloud_hub(crate::hubclient::tests::stopped_hub_port());
+    let op = LeaseOp::Acquire {
+        holder: "cloud-cse_1:T1.2".to_owned(),
+        ttl_s: 180,
+        payload: None,
+        no_queue: false,
+        lost: Some(0),
+    };
+    stopped.lease("staging", op).unwrap_err();
 }

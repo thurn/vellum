@@ -688,6 +688,15 @@ impl Scheduler {
         self.lock().ledger.limits().max_alone()
     }
 
+    /// The test threads of a command, if not its grant's size ([`Limits::test_threads`]).
+    pub(crate) fn test_threads(
+        &self,
+        class: Class,
+        reserve: Option<ignite_core::traits::Reserve>,
+    ) -> Option<u32> {
+        self.lock().ledger.limits().test_threads(class, reserve)
+    }
+
     pub(crate) fn shared_cores(&self) -> u32 {
         self.lock().ledger.limits().cores
     }

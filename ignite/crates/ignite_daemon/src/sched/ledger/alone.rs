@@ -14,10 +14,17 @@
 //!
 //! Only a command that can return a core while it runs takes part: one that shrinks or rereads
 //! its cores file.
+//!
+//! A test runner cannot: it keeps the number of threads it started with. A landing's run that was
+//! granted 1 or 2 of 4 cores therefore stayed there to its end, while the rest of the container
+//! was idle. So there a test runner starts one thread per core whatever its grant
+//! ([`Limits::test_threads`]). Its grant stays its share, and a command that starts beside it
+//! gets the other cores. The two then compete for the CPU until one of them ends.
 
 use std::collections::{BTreeMap, BTreeSet};
 
 use ignite_core::protocol::Class;
+use ignite_core::traits::Reserve;
 
 use super::{GrantRequest, Held, Ledger, Limits, share};
 
@@ -39,6 +46,25 @@ impl Limits {
         } else {
             self.max_per_command()
         }
+    }
+
+    /// The cores a listing that may compile asks for: all of them where one session has the
+    /// machine to itself, since it gives them back as a build does, and one elsewhere.
+    pub fn listing_cores(&self) -> u32 {
+        if self.one_session {
+            self.max_alone()
+        } else {
+            1
+        }
+    }
+
+    /// The test threads of a command of `class` where one session has the machine to itself: one
+    /// per core, whatever its grant. `None` leaves the grant's size, as on every fleet machine
+    /// and for work that is held to a number of cores: a reserve's, and the `tip`, `batch` and
+    /// `idle` classes.
+    pub fn test_threads(&self, class: Class, reserve: Option<Reserve>) -> Option<u32> {
+        (self.one_session && matches!(class, Class::Land | Class::Agent) && reserve.is_none())
+            .then(|| self.max_alone())
     }
 
     /// The cores `request` may grow to while nothing else wants them, if that is more than it

@@ -131,12 +131,13 @@ pub(super) fn compiles_only(args: &[String]) -> bool {
     // The subcommand is the first argument that is not a flag or a `+toolchain`. A test run
     // with `--no-run` only builds the test binaries.
     let no_run = rest.iter().any(|arg| arg == "--no-run");
-    rest.iter()
-        .find(|arg| !arg.starts_with(['-', '+']))
-        .is_some_and(|sub| {
-            COMPILES.contains(&sub.as_str())
-                || (no_run && ["test", "nextest"].contains(&sub.as_str()))
-        })
+    let mut words = rest.iter().filter(|arg| !arg.starts_with(['-', '+']));
+    words.next().is_some_and(|sub| {
+        COMPILES.contains(&sub.as_str())
+            || (no_run && ["test", "nextest"].contains(&sub.as_str()))
+            // A listing compiles the test binaries, then only asks each for its tests' names.
+            || (sub == "nextest" && words.next().is_some_and(|word| word == "list"))
+    })
 }
 
 #[cfg(test)]
@@ -165,6 +166,7 @@ mod tests {
                 "--no-run",
             ],
             &["cargo", "nextest", "run", "--no-run", "--workspace"],
+            &["cargo", "nextest", "list", "--workspace"],
         ] {
             assert!(compiles_only(&strings(args)), "{args:?}");
         }
