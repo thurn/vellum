@@ -1,0 +1,819 @@
+{
+ "Adarkar Wastes": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": {
+      "type": "Tap"
+     },
+     "description": "{T}: Add {C}.",
+     "duration": null,
+     "effect": {
+      "produced": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "Colorless"
+      },
+      "type": "Mana"
+     },
+     "forward_result": false,
+     "is_mana_ability": true,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    {
+     "condition": null,
+     "cost": {
+      "type": "Tap"
+     },
+     "description": "{T}: Add {W} or {U}. ~ deals 1 damage to you.",
+     "duration": null,
+     "effect": {
+      "produced": {
+       "color_options": [
+        "White",
+        "Blue"
+       ],
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "AnyOneColor"
+      },
+      "type": "Mana"
+     },
+     "forward_result": false,
+     "is_mana_ability": true,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "amount": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "DealDamage"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Land"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Blue",
+    "White"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "premodern": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "type": "NoCost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "08ae1037-6f70-41a9-b75e-98fa9a2152c8",
+     "1f056e21-63b3-4684-be5b-04ac220c4a52",
+     "395ed6cd-8027-4b11-a1ce-5f0bbbd2a50b",
+     "42e0aa15-639a-4e88-9bd8-ce5e7c7d7649",
+     "66782316-c1c5-47dc-a693-f4c213ee0834",
+     "6be6ebf1-4e4c-4c6f-ace1-3fed55fe5c69",
+     "7b06c8a8-6e6d-40a2-b843-e3d6aac3f399",
+     "d501527c-1bf5-4b59-9bff-e4562181a096",
+     "d8bea7e5-3993-4e7f-a9bb-79a73ea8224e",
+     "db0d0f97-a642-40fe-8674-f12b8e02a63d",
+     "e653b15a-8ed8-4f80-a8a1-a669c948d5d6",
+     "eabb8cd7-3f5c-40ea-b339-f0b6fed3489a",
+     "ed5764bd-712b-4e6b-b71e-5767d5613b1c",
+     "f31cf014-7ac9-428b-9ce9-8ba5ebfdd252"
+    ]
+   },
+   "name": "Adarkar Wastes",
+   "non_ability_text": null,
+   "oracle_text": "{T}: Add {C}.\n{T}: Add {W} or {U}. This land deals 1 damage to you.",
+   "power": null,
+   "printings": [
+    "10E",
+    "5ED",
+    "6ED",
+    "7ED",
+    "9ED",
+    "BLC",
+    "DMU",
+    "DRC",
+    "DSC",
+    "EOC",
+    "ICE",
+    "M3C",
+    "OLEP",
+    "PDMU",
+    "PLST",
+    "PRM",
+    "PTC",
+    "TDC",
+    "WC00"
+   ],
+   "rarities": [
+    "rare"
+   ],
+   "replacements": [],
+   "scryfall_oracle_id": "d5ad26cc-2bdb-46b7-b8bf-dd099d5fa09b",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": []
+  },
+  "record": {
+   "artist": "Mike Raabe",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "351",
+   "color_identity": [
+    "U",
+    "W"
+   ],
+   "faces": [
+    {
+     "colors": [],
+     "mana_cost": "",
+     "name": "Adarkar Wastes",
+     "oracle_text": "{T}: Add {C}.\n{T}: Add {W} or {U}. This land deals 1 damage to you.",
+     "side": "front",
+     "type_line": "Land"
+    }
+   ],
+   "first_released": "1995-06-03",
+   "first_set": "ice",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Adarkar Wastes",
+   "oracle_id": "d5ad26cc-2bdb-46b7-b8bf-dd099d5fa09b",
+   "rarity": "rare",
+   "scryfall_id": "09dd9023-f7ee-4e99-8821-7059deb83730",
+   "set": "ice"
+  }
+ },
+ "Ancient Ziggurat": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": {
+      "type": "Tap"
+     },
+     "description": "{T}: Add one mana of any color. Spend this mana only to cast a creature spell.",
+     "duration": null,
+     "effect": {
+      "produced": {
+       "color_options": [
+        "White",
+        "Blue",
+        "Black",
+        "Red",
+        "Green"
+       ],
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "AnyOneColor"
+      },
+      "restrictions": [
+       {
+        "SpellType": "Creature"
+       }
+      ],
+      "type": "Mana"
+     },
+     "forward_result": false,
+     "is_mana_ability": true,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Land"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "type": "NoCost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "0348247d-0a70-4961-8590-9de41386c69b",
+     "0badcc1e-1129-42b1-9ea6-224b7790cf17",
+     "136f1e4e-ca24-45cb-a39c-4dd159bb1488"
+    ]
+   },
+   "name": "Ancient Ziggurat",
+   "non_ability_text": null,
+   "oracle_text": "{T}: Add one mana of any color. Spend this mana only to cast a creature spell.",
+   "power": null,
+   "printings": [
+    "CON",
+    "ECC",
+    "F10",
+    "H09",
+    "HA3",
+    "PLST",
+    "PRM"
+   ],
+   "rarities": [
+    "uncommon"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2009-02-01",
+     "text": "Mana produced by Ancient Ziggurat can be spent on any part of a creature spell's total cost. This includes additional costs (such as kicker) and alternative costs (such as evoke or Worldheart Phoenix's alternative cost)."
+    },
+    {
+     "date": "2009-02-01",
+     "text": "Mana produced by Ancient Ziggurat can't be spent on activated abilities that put a creature card directly onto the battlefield, such as unearth or ninjutsu."
+    }
+   ],
+   "scryfall_oracle_id": "0baabe39-72ae-47bd-a095-cbf7eb8a6361",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": []
+  },
+  "record": {
+   "artist": "John Avon",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "144",
+   "color_identity": [],
+   "faces": [
+    {
+     "colors": [],
+     "mana_cost": "",
+     "name": "Ancient Ziggurat",
+     "oracle_text": "{T}: Add one mana of any color. Spend this mana only to cast a creature spell.",
+     "side": "front",
+     "type_line": "Land"
+    }
+   ],
+   "first_released": "2009-02-06",
+   "first_set": "con",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Ancient Ziggurat",
+   "oracle_id": "0baabe39-72ae-47bd-a095-cbf7eb8a6361",
+   "rarity": "uncommon",
+   "scryfall_id": "136f1e4e-ca24-45cb-a39c-4dd159bb1488",
+   "set": "ecc"
+  }
+ },
+ "Cinder Marsh": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": {
+      "type": "Tap"
+     },
+     "description": "{T}: Add {C}.",
+     "duration": null,
+     "effect": {
+      "produced": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "Colorless"
+      },
+      "type": "Mana"
+     },
+     "forward_result": false,
+     "is_mana_ability": true,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    {
+     "condition": null,
+     "cost": {
+      "type": "Tap"
+     },
+     "description": "{T}: Add {B} or {R}. ~ doesn't untap during your next untap step.",
+     "duration": null,
+     "effect": {
+      "produced": {
+       "color_options": [
+        "Black",
+        "Red"
+       ],
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "AnyOneColor"
+      },
+      "type": "Mana"
+     },
+     "forward_result": false,
+     "is_mana_ability": true,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": {
+       "UntilNextStepOf": {
+        "player": {
+         "type": "Controller"
+        },
+        "step": "Untap"
+       }
+      },
+      "effect": {
+       "duration": {
+        "UntilNextStepOf": {
+         "player": {
+          "type": "Controller"
+         },
+         "step": "Untap"
+        }
+       },
+       "static_abilities": [
+        {
+         "active_zones": [],
+         "affected": {
+          "type": "SelfRef"
+         },
+         "affected_zone": null,
+         "characteristic_defining": false,
+         "condition": null,
+         "description": "doesn't untap during your next untap step",
+         "effect_zone": null,
+         "mode": "CantUntap",
+         "modifications": [
+          {
+           "mode": "CantUntap",
+           "type": "AddStaticMode"
+          }
+         ]
+        }
+       ],
+       "target": null,
+       "type": "GenericEffect"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Land"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Black",
+    "Red"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "oathbreaker": "legal",
+    "premodern": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "type": "NoCost"
+   },
+   "name": "Cinder Marsh",
+   "non_ability_text": null,
+   "oracle_text": "{T}: Add {C}.\n{T}: Add {B} or {R}. This land doesn't untap during your next untap step.",
+   "power": null,
+   "printings": [
+    "BRB",
+    "TMP",
+    "TPR"
+   ],
+   "replacements": [],
+   "scryfall_oracle_id": "6f8cc374-e76c-4bfa-bf20-28dea0bfefbe",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": []
+  },
+  "record": {
+   "artist": "John Matson",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "236",
+   "color_identity": [
+    "B",
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [],
+     "mana_cost": "",
+     "name": "Cinder Marsh",
+     "oracle_text": "{T}: Add {C}.\n{T}: Add {B} or {R}. This land doesn't untap during your next untap step.",
+     "side": "front",
+     "type_line": "Land"
+    }
+   ],
+   "first_released": "1997-10-14",
+   "first_set": "tmp",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Cinder Marsh",
+   "oracle_id": "6f8cc374-e76c-4bfa-bf20-28dea0bfefbe",
+   "rarity": "uncommon",
+   "scryfall_id": "8c6dc9af-ea7e-41f8-8c1e-22c588312053",
+   "set": "tpr"
+  }
+ },
+ "Great Hall of the Citadel": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": {
+      "type": "Tap"
+     },
+     "description": "{T}: Add {C}.",
+     "duration": null,
+     "effect": {
+      "produced": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "Colorless"
+      },
+      "type": "Mana"
+     },
+     "forward_result": false,
+     "is_mana_ability": true,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    {
+     "condition": null,
+     "cost": {
+      "costs": [
+       {
+        "cost": {
+         "generic": 1,
+         "shards": [],
+         "type": "Cost"
+        },
+        "type": "Mana"
+       },
+       {
+        "type": "Tap"
+       }
+      ],
+      "type": "Composite"
+     },
+     "description": "{1}, {T}: Add two mana in any combination of colors. Spend this mana only to cast legendary spells.",
+     "duration": null,
+     "effect": {
+      "produced": {
+       "color_options": [
+        "White",
+        "Blue",
+        "Black",
+        "Red",
+        "Green"
+       ],
+       "count": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "type": "AnyCombination"
+      },
+      "restrictions": [
+       {
+        "SpellType": "Legendary"
+       }
+      ],
+      "type": "Mana"
+     },
+     "forward_result": false,
+     "is_mana_ability": true,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Land"
+    ],
+    "subtypes": [],
+    "supertypes": []
+   },
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pauper": "legal",
+    "paupercommander": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "type": "NoCost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "219c7b57-b62b-42d1-85d9-4b57624a3f54",
+     "b97f2ed8-d8e3-40a6-bcf8-a36cfd81f685"
+    ]
+   },
+   "name": "Great Hall of the Citadel",
+   "non_ability_text": null,
+   "oracle_text": "{T}: Add {C}.\n{1}, {T}: Add two mana in any combination of colors. Spend this mana only to cast legendary spells.",
+   "power": null,
+   "printings": [
+    "LTR"
+   ],
+   "rarities": [
+    "common"
+   ],
+   "replacements": [],
+   "scryfall_oracle_id": "b3e28bcf-0ed0-4406-b615-68ddc55b349a",
+   "static_abilities": [],
+   "toughness": null,
+   "triggers": []
+  },
+  "record": {
+   "artist": "Campbell White",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "254",
+   "color_identity": [],
+   "faces": [
+    {
+     "colors": [],
+     "mana_cost": "",
+     "name": "Great Hall of the Citadel",
+     "oracle_text": "{T}: Add {C}.\n{1}, {T}: Add two mana in any combination of colors. Spend this mana only to cast legendary spells.",
+     "side": "front",
+     "type_line": "Land"
+    }
+   ],
+   "first_released": "2023-06-23",
+   "first_set": "ltr",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Great Hall of the Citadel",
+   "oracle_id": "b3e28bcf-0ed0-4406-b615-68ddc55b349a",
+   "rarity": "common",
+   "scryfall_id": "219c7b57-b62b-42d1-85d9-4b57624a3f54",
+   "set": "ltr"
+  }
+ },
+ "Smokebraider": {
+  "phase": {
+   "abilities": [
+    {
+     "condition": null,
+     "cost": {
+      "type": "Tap"
+     },
+     "description": "{T}: Add two mana in any combination of colors. Spend this mana only to cast Elemental spells or activate abilities of Elementals.",
+     "duration": null,
+     "effect": {
+      "produced": {
+       "color_options": [
+        "White",
+        "Blue",
+        "Black",
+        "Red",
+        "Green"
+       ],
+       "count": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "type": "AnyCombination"
+      },
+      "restrictions": [
+       {
+        "SpellTypeOrAbilityActivation": {
+         "ability": "OfSpellType",
+         "spell_type": "Elemental"
+        }
+       }
+      ],
+      "type": "Mana"
+     },
+     "forward_result": false,
+     "is_mana_ability": true,
+     "kind": "Activated",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    }
+   ],
+   "card_type": {
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Elemental",
+     "Shaman"
+    ],
+    "supertypes": []
+   },
+   "color_identity": [
+    "Red"
+   ],
+   "color_override": null,
+   "defense": null,
+   "flavor_name": null,
+   "keywords": [],
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pauper": "legal",
+    "paupercommander": "legal",
+    "vintage": "legal"
+   },
+   "loyalty": null,
+   "mana_cost": {
+    "generic": 1,
+    "shards": [
+     "Red"
+    ],
+    "type": "Cost"
+   },
+   "metadata": {
+    "source_printing_ids": [
+     "bf6090f5-dfee-4c3f-8257-7707fb6abf2c",
+     "d5975979-12ca-4cb5-9897-71a683104eda",
+     "e3c6227b-bd43-47e8-927f-f8a78c532591"
+    ]
+   },
+   "name": "Smokebraider",
+   "non_ability_text": null,
+   "oracle_text": "{T}: Add two mana in any combination of colors. Spend this mana only to cast Elemental spells or activate abilities of Elementals.",
+   "power": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "printings": [
+    "ECC",
+    "HOP",
+    "LRW",
+    "MM2"
+   ],
+   "rarities": [
+    "common"
+   ],
+   "replacements": [],
+   "rulings": [
+    {
+     "date": "2007-10-01",
+     "text": "The mana can be two mana of the same color, or one mana of each of two different colors. The mana can't be colorless."
+    },
+    {
+     "date": "2007-10-01",
+     "text": "The mana can't be spent to activate activated abilities of Elemental sources that aren't on the battlefield."
+    },
+    {
+     "date": "2007-10-01",
+     "text": "You can use this mana to pay an alternative cost (such as evoke) or additional cost incurred while casting an Elemental spell. It's not limited to just that spell's mana cost."
+    }
+   ],
+   "scryfall_oracle_id": "e970f2df-90cb-45b8-8ae5-71b762908925",
+   "static_abilities": [],
+   "toughness": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "triggers": []
+  },
+  "record": {
+   "artist": "Anthony S. Waters",
+   "card_back_id": "0aeebaf5-8c7d-4636-9e82-8c27447861f7",
+   "collector_number": "96",
+   "color_identity": [
+    "R"
+   ],
+   "faces": [
+    {
+     "colors": [
+      "R"
+     ],
+     "mana_cost": "{1}{R}",
+     "name": "Smokebraider",
+     "oracle_text": "{T}: Add two mana in any combination of colors. Spend this mana only to cast Elemental spells or activate abilities of Elementals.",
+     "power": "1",
+     "side": "front",
+     "toughness": "1",
+     "type_line": "Creature \u2014 Elemental Shaman"
+    }
+   ],
+   "first_released": "2007-10-12",
+   "first_set": "lrw",
+   "keywords": [],
+   "layout": "normal",
+   "name": "Smokebraider",
+   "oracle_id": "e970f2df-90cb-45b8-8ae5-71b762908925",
+   "rarity": "common",
+   "scryfall_id": "d5975979-12ca-4cb5-9897-71a683104eda",
+   "set": "ecc"
+  }
+ }
+}
