@@ -63,14 +63,15 @@ def tap_text(
 
 def split_color_tap(paragraphs: list[str], colors: list[str]) -> bool:
     """XMage implements a tap printed as `{T}: Add {B} or {G}`, or as
-    `{T}: Add {U}, {R}, or {W}`, as one fixed-color ability for each color."""
+    `{T}: Add {U}, {R}, or {W}`, as one fixed-color ability for each color. What follows
+    that sentence, as a painland's damage, each of those abilities does too."""
     if len(colors) not in (2, 3):
         return False
     offers: set[str] = set()
     for *first, last in permutations(SYMBOLS[color] for color in colors):
         joined = f"{first[0]} or" if len(first) == 1 else f"{', '.join(first)}, or"
         offers.add(f"{{T}}: Add {joined} {last}")
-    return any(p.rstrip(".") in offers for p in paragraphs)
+    return any(p.split(". ")[0].rstrip(".") in offers for p in paragraphs)
 
 
 def combination_tap_text(
@@ -298,16 +299,20 @@ def sacrifice_tap_text(abilities: list[Json], made: Json) -> str | None:
         ]
     }
     color, amount = cast(str, made["color"]), cast(int, made.get("amount", 1))
-    for ability in abilities:
-        produces = cast(Json, ability.get("produces", {}))
-        if (
-            ability["kind"] == "Mana"
-            and ability.get("cost") == cost
-            and produces["colors"] == [color]
-            and produces["amount"] == amount
-        ):
-            return "{T}, Sacrifice {this}: Add " + SYMBOLS[color] * amount
-    return None
+    found = [
+        cast(int, produces["amount"])
+        for ability in abilities
+        if ability["kind"] == "Mana"
+        and ability.get("cost") == cost
+        and (produces := cast(Json, ability["produces"]))["colors"] == [color]
+        # A replacement such as Mana Reflection's multiplies what the ability makes (CR
+        # 106.12b), where XMage's text still names the printed amount.
+        and amount % cast(int, produces["amount"]) == 0
+    ]
+    if not found:
+        return None
+    printed = amount if amount in found else max(found)
+    return "{T}, Sacrifice {this}: Add " + SYMBOLS[color] * printed
 
 
 def priced_made_text(
@@ -536,7 +541,8 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
             counter = (
                 "" if kind is None else _COUNTER_WORDS.get(kind, kind.lower()) + " "
             )
-            return ", ".join([*words, f"Remove a {counter}counter"])
+            article = "an" if counter[:1] in tuple("aeiou") else "a"
+            return ", ".join([*words, f"Remove {article} {counter}counter"])
         if action == "RemoveCounters":
             # "Remove two +1/+1 counters from this creature", the count spelled out.
             kind = cast("str | None", part.get("counter"))

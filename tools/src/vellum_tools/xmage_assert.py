@@ -46,3 +46,20 @@ def check(exporter: Exporter, assertion: Json, p: Position) -> None:
         f"runCode({java_string(what)}, {exporter.at(p)}, {who}, "
         f"(info, player, game) -> {code});"
     )
+
+
+def leave_stack_unscripted(exporter: Exporter) -> None:
+    """Lets XMage answer for itself once the last assertion has run, where the scenario ends
+    with something still on the stack. XMage cannot stop in the middle of a step, so it goes
+    on to resolve the stack, and a choice made there (the land a search finds) has no answer
+    from Vellum. Nothing is compared after this point."""
+    if not exporter.trace or exporter.ending:
+        return
+    last = exporter.trace[-1]
+    if not last.stack or last.decider is None or last.kind != "Priority":
+        return
+    who = exporter.retargeted or exporter.player(last.decider)
+    exporter.emit(
+        f'runCode("leave the stack to XMage", {exporter.at(last)}, {who}, '
+        "(info, player, game) -> setStrictChooseMode(false));"
+    )

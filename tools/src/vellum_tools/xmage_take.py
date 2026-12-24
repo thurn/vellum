@@ -10,7 +10,7 @@ from .card_facts import Cards, Json, Unsupported
 from .xmage_automatic import AutomaticTake
 from .payment_trace import TAPPED_AS_COST
 from .xmage_java import java_string
-from .xmage_trace import Position
+from .xmage_trace import Position, cast_targets
 
 if TYPE_CHECKING:
     from .xmage import Exporter
@@ -113,7 +113,41 @@ def choose_as_targets(cards: Cards, source: str) -> bool:
         or chooses_creature(source)
         or chooses_to_counter(cards, source)
         or chooses_to_exile(cards, source)
+        or returns_as_target(source)
     )
+
+
+def returns_as_target(source: str) -> bool:
+    """Whether resolving `source` returns a permanent its controller chooses with XMage's
+    `ReturnToHandChosenControlledPermanentEffect`, as a bounce land's enters trigger does: it
+    asks with `chooseTarget` though nothing is targeted."""
+    return bool(source) and xmage_classes.uses(
+        source, "ReturnToHandChosenControlledPermanentEffect"
+    )
+
+
+def discards_together(exporter: Exporter, source: str) -> bool:
+    """Whether resolving `source` has several players discard, XMage taking each one's cards
+    from the target queue."""
+    text = exporter.faces.oracle.get(source, "").lower()
+    return (
+        "each opponent discards" in text or "each player discards" in text
+    ) and discards_as_targets(exporter.cards.card_of(source))
+
+
+def queue_discard(exporter: Exporter, who: str, card: str) -> None:
+    """Adds `card` to the cards `who` discards. XMage asks once for all of a player's cards
+    (CR 701.9a), and its test player answers that from one command naming each, "A^B": a
+    command of one card leaves the others in the hand."""
+    last = exporter.discard_queued
+    cards = [card]
+    if last is not None and exporter.lines and exporter.lines[-1] is last[2]:
+        if last[0] == who:
+            cards = [*last[1], card]
+            exporter.lines.pop()
+    line = f"addTarget({who}, {java_string('^'.join(cards))});"
+    exporter.emit(line)
+    exporter.discard_queued = (who, cards, line)
 
 
 def chooses_to_counter(cards: Cards, source: str) -> bool:
@@ -165,6 +199,7 @@ def choice_command(
         or chooses_destroyed(exporter.cards, source or "")
         or chooses_creature(source or "")
         or chooses_to_exile(exporter.cards, source or "")
+        or returns_as_target(source or "")
         or (purpose == "choose" and chooses_to_counter(exporter.cards, source or ""))
     )
     return "addTarget" if targets else "setChoice"
@@ -267,3 +302,46 @@ def keep_by_power(exporter: Exporter, who: str, card: str | None, p: Position) -
         exporter.emit(
             f"setOptionalChoice({who}, {exporter.at(p)}, TestPlayer.CHOICE_SKIP);"
         )
+
+
+def take_targets(exporter: Exporter, seat: object) -> list[str]:
+    """The cards the cast at hand targets (`cast_targets`); they are taken, not queued
+    again."""
+    names = []
+    for target in cast_targets(exporter.actions, exporter.trace, exporter.index):
+        answer = target.answer
+        pick = cast(Json, answer["pick"])
+        if answer["player"] != seat or (
+            answer["kind"] == "Target" and "card" not in pick
+        ):
+            raise Unsupported("a target in the cast command that is not a card")
+        if answer["kind"] == "Target":
+            ref = target.target_ref
+            if ref is None:
+                names.append(cast(str, pick["card"]))
+            else:
+                controller = exporter.player(ref["player"])
+                names.append(
+                    f"permanent\t{controller}\t{ref['index']}\t{ref['name'] or ''}"
+                )
+        exporter.taken.add(id(answer))
+    if not names:
+        raise Unsupported("a cast command without its targets")
+    return names
+
+
+def take_leading_permanent(exporter: Exporter, seat: object) -> str | None:
+    """The first target of a cast that targets a permanent and then a player, taken for
+    the cast command. XMage's test player gives a queued player to whichever target it is
+    asked for first, so both queued would swap them."""
+    found = cast_targets(exporter.actions, exporter.trace, exporter.index)
+    if len(found) != 2:
+        return None
+    first, second = (target.answer for target in found)
+    pick = cast(Json, first["pick"])
+    if first["player"] != seat or "card" not in pick:
+        return None
+    if cast(Json, second["pick"])["pick"] != "Player":
+        return None
+    exporter.taken.add(id(first))
+    return cast(str, pick["card"])

@@ -23,6 +23,7 @@ from .mana_symbols import (
     has_variable_mana_tap,
     made_for_taps,
     priced_mana_text,
+    sacrifice_tap_text,
     untapped_taps,
 )
 from .xmage_behold import beholds
@@ -219,6 +220,11 @@ class Payments:
             # ask for its color, which the trace's mana answers.
             or self.asks_color_unscripted(taps, mana)
             or any(map(self.cards.counter_mana, taps))
+            # XMage's own payment never sacrifices a land for its mana.
+            or any(
+                sacrifice_tap_text(self.cards.abilities(str(m["source"])), m)
+                for m in mana
+            )
         ):
             try:
                 return self.as_made_taps(

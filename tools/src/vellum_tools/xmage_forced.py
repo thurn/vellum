@@ -8,7 +8,13 @@ from typing import TYPE_CHECKING, cast
 
 from .card_facts import KEEP_BY_TYPE, SEARCH_PURPOSES, Json, Unsupported
 from .xmage_java import STEPS, java_string
-from .xmage_take import chooses_creature, chooses_to_counter, conditionally_takes
+from .xmage_take import (
+    chooses_creature,
+    chooses_to_counter,
+    conditionally_takes,
+    discards_together,
+    queue_discard,
+)
 from .xmage_trace import (
     FORCED_ASKED,
     FORCED_CHOICES,
@@ -143,6 +149,11 @@ def forced(exporter: Exporter, answer: Json, p: Position) -> None:
         return
     if kind in FORCED_CHOICES and "card" in pick:
         who = exporter.player(answer["player"])
+        if answer.get("purpose") == "discard" and discards_together(
+            exporter, top or resolved_last(exporter) or ""
+        ):
+            queue_discard(exporter, who, cast(str, pick["card"]))
+            return
         # A search of identical cards (Beseech the Mirror's, of a library of Islands) is
         # asked as a target even when Vellum had one card to find (CR 701.23a).
         if answer.get("purpose") in SEARCH_PURPOSES and searching(exporter, top):

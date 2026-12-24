@@ -33,7 +33,8 @@ def trample_amount(
     lines = (line.split(",") for line in text.split("\n"))
     printed = any("trample" in (k.strip().lower() for k in line) for line in lines)
     granted = any(c.get("card") == attacker and c.get("trample") for c in facts)
-    if not printed and not granted:
+    lost = any(c.get("card") == attacker and c.get("trample") is False for c in facts)
+    if not granted and (lost or not printed):
         return None
     # CR 510.1a: "Each attacking creature and each blocking creature assigns combat damage
     # equal to its power." A trampler with no power has nothing to divide, so XMage asks nothing.

@@ -53,6 +53,10 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
         ability, cost, parts, paragraphs, cards.abilities(card)
     ):
         return typecycling
+    if ability.get("kind") == "Activated" and (
+        attach := attach_text(ability, cost, paragraphs)
+    ):
+        return attach
     start = rule_start(ability, cost, parts)
     if start is None:
         return None
@@ -90,21 +94,28 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     # "+1:" does Jace's. XMage's rule text goes on as the ability's Oracle text does:
     # its first words tell them apart.
     written = []
+    # The flavor or ability word before each paragraph that has one.
+    words = {}
     for p in nonmana_paragraphs(cards.paragraphs(cards.written_on(card, how))):
         if p.startswith(f"{oracle} "):
             written.append(p)
         elif word := word_prefix(p, f"{oracle} "):
-            # XMage writes a flavor or ability word first: "<i>Search the Room</i> &mdash;".
             written.append(p[len(word) + len(" \u2014 ") :])
-            if word != GRANTING_WORD:
-                text = f"<i>{word}</i> &mdash; {text}"
+            words[written[-1]] = word
     shared = len(written) > 1
     if shared:
         own = shared_start(ability, cards.abilities(card), written)
         written = [own] if own is not None else []
     if len(written) != 1:
         return None
+    # XMage writes the ability's own word first: "<i>Search the Room</i> &mdash;".
+    if (word := words.get(written[0])) not in (None, GRANTING_WORD):
+        text = f"<i>{word}</i> &mdash; {text}"
     rest = written[0][len(oracle) :]
+    if not shared and rest.startswith(" Until end of turn, "):
+        # XMage's text of an effect that lasts until end of turn ends with that phrase,
+        # "{1}{B}{G}: {this} becomes a 2/2 ... until end of turn", so the cost names it.
+        return text
     effect = SELF_REFERENCE.split(rest, maxsplit=1)[0]
     if shared and not effect.strip() and SELF_REFERENCE.search(rest):
         # "{B}: This creature gets +1/+1": XMage writes "{this}" for the reference.
@@ -112,3 +123,27 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     # XMage's rule text keeps `{this}` or uses the full name where Oracle text names it.
     effect = cut_card_name(effect, cards.printed_name(cards.written_on(card, how)))
     return " ".join([text, *effect.split()[:EFFECT_WORDS]]).split(". ")[0]
+
+
+def attach_text(ability: Json, cost: Json, paragraphs: list[str]) -> str | None:
+    """The start of the text of an ability that attaches its Equipment where the cost and the
+    word "Equip" don't say it: "{B}{B}: Attach this Equipment to target creature you control"
+    is no equip ability (CR 702.6a: "Equip [cost]" means "[Cost]: Attach this permanent to
+    target creature you control"), and equip with a cost that isn't mana is written
+    "Equip\u2014Sacrifice a creature.", which XMage writes as "Equip&mdash;Sacrifice".
+    """
+    instructions = cast(list[Json], ability.get("instructions", []))
+    if [i["kind"] for i in instructions] != ["Attach"]:
+        return None
+    if instructions[0].get("objects") != "This":
+        return None
+    equips = [p for p in paragraphs if p.startswith("Equip")]
+    mana = cast(str, cost.get("mana", ""))
+    parts = cast(list[Json], cost.get("parts", []))
+    if parts:
+        worded = [p for p in equips if p.startswith("Equip\u2014")]
+        return f"Equip&mdash;{parts[0]['action']}" if len(worded) == 1 else None
+    written = [p for p in paragraphs if p.startswith(f"{mana}: Attach ")]
+    if written and not any(p.split(" (")[0].endswith(f" {mana}") for p in equips):
+        return f"{mana}: Attach"
+    return None

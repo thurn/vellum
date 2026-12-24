@@ -32,7 +32,10 @@ def mana_taps(position: Json) -> list[str]:
 
 
 def payment_position(
-    actions: Sequence[Json], taps: Sequence[Sequence[str]], index: int
+    actions: Sequence[Json],
+    taps: Sequence[Sequence[str]],
+    index: int,
+    source: str | None = None,
 ) -> int | None:
     """Finds the trace position where a cast or activation pays its mana cost.
 
@@ -40,6 +43,16 @@ def payment_position(
     those answers so the exporter sees how the player paid, including for X.
     """
     after = index + 1
+    # A cost of the ability chosen after `source` tapped itself, as a card to discard, comes
+    # before the mana is paid (CR 601.2h: "Partial payments are not allowed", so the answer
+    # is part of the same payment).
+    while (
+        source is not None
+        and after + 1 < len(taps)
+        and actions[after]["action"] == "Answer"
+        and list(taps[after]) == [source]
+    ):
+        after += 1
     while (
         after < len(actions)
         and after + 1 < len(taps)

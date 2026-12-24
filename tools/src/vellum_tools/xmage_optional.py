@@ -43,6 +43,19 @@ def optional_answer(exporter: Exporter, who: str, p: Position, choice: str) -> s
     return f"setOptionalChoice({who}, {exporter.at(p)}, {java_string(choice)});"
 
 
+def pays_without_asking(card: str) -> bool:
+    """Whether XMage may act on a "you may" cost of `card` with no question: its class pays in
+    an effect of its own, as Lifesmith's does whenever it can, or its `DoIfCostPaid` asks
+    nothing with nothing to sacrifice, where Vellum still asks."""
+    if not card:
+        return False
+    if xmage_classes.uses(card, "DoIfCostPaid"):
+        return xmage_classes.uses(card, "SacrificeTargetCost")
+    return xmage_classes.uses(card, "cost.pay(") and not xmage_classes.uses(
+        card, "chooseUse"
+    )
+
+
 def x_answer(exporter: Exporter, who: str, p: Position, x: int) -> str:
     """The number for X. XMage asks nothing where 0 is the only number, as with nothing to
     tap for X."""

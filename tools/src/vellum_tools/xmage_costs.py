@@ -5,6 +5,7 @@ activated ability starts with, which XMage's `activateAbility` matches."""
 from __future__ import annotations
 
 import re
+from dataclasses import replace
 from typing import TYPE_CHECKING, cast
 
 from .card_facts import EFFECT_WORDS, Cards, Json, Unsupported
@@ -20,6 +21,25 @@ if TYPE_CHECKING:
 # A granted ability's effect can start with its reference to itself, as `"{T}: This creature
 # deals 1 damage"`, so `SELF_REFERENCE`, which needs a space before it, would miss it.
 GRANTED_SELF_REFERENCE: re.Pattern[str] = re.compile(r"\b[Tt]his \w+")
+
+
+def taps_others(cards: Cards, card: str, how: str, index: int) -> bool:
+    """Whether the ability's cost taps permanents its player chooses, as "Tap an untapped
+    Desert you control" does."""
+    ability = cards.ability(card, how, index) or {}
+    parts = cast(Json, ability.get("cost") or {}).get("parts", [])
+    return any(
+        p["action"] == "Tap" and p.get("of") == "Chosen"
+        for p in cast(list[Json], parts)
+    )
+
+
+def without_cost_taps(paid: Position) -> Position:
+    """`paid` with only the taps that made mana. One that made none paid the cost's tap
+    (CR 602.2b), which XMage pays itself; replayed as a tap for mana it would leave nothing
+    untapped for the cost."""
+    makers = {m["source"] for m in paid.mana}
+    return replace(paid, taps=[t for t in paid.taps if t in makers])
 
 
 def settled_forage(exporter: Exporter, action: Json) -> None:

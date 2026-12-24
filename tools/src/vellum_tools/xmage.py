@@ -58,7 +58,13 @@ from .card_facts import (
 )
 from . import xmage_counters, xmage_start
 from .xmage_start import declined_transforms, life_setup
-from .xmage_take import activated_take, flush_look_take, settle_unfinished
+from .xmage_take import (
+    activated_take,
+    flush_look_take,
+    settle_unfinished,
+    take_leading_permanent,
+    take_targets,
+)
 from .xmage_exile import asked_costs
 from .xmage_payment import (
     REPEATED,
@@ -70,7 +76,6 @@ from .xmage_trace import (
     Combat,
     ObjectPayment,
     Position,
-    cast_targets,
     resolved_above,
     resolution_skips,
 )
@@ -195,6 +200,8 @@ class Exporter:
         self.changers: list[tuple[str, str]] = []
         # What the test checks after the game has run, for an outcome assertion.
         self.ending: list[str] = []
+        # The last command of cards a player discards: who, their names, the line.
+        self.discard_queued: tuple[str, list[str], str] | None = None
 
     def player(self, seat: object) -> str:
         if not isinstance(seat, int):
@@ -606,7 +613,7 @@ class Exporter:
         targets = "TestPlayer.NO_TARGET"
         targets_in_cast = self.cards.targets_in_cast(card, chosen.face)
         if self.cards.targets_abilities(card, chosen.face):
-            names = self.take_targets(action["player"])
+            names = take_targets(self, action["player"])
             spells_by_name = {item["name"] for item in p.stack if item["spell"]}
             targets = java_string(
                 "^".join(
@@ -618,7 +625,9 @@ class Exporter:
             # so the cast waits for the stack Vellum cast it at.
             self.emit(p.stack_wait(self.at(p), who))
         elif targets_in_cast:
-            targets = java_string("^".join(self.take_targets(action["player"])))
+            targets = java_string("^".join(take_targets(self, action["player"])))
+        elif first := take_leading_permanent(self, action["player"]):
+            targets = java_string(first)
         if spell is not None and not self.cards.targets_abilities(card, chosen.face):
             self.lines.extend(
                 resolved_above(
@@ -680,43 +689,23 @@ class Exporter:
             if casualty is not None and chosen.costs >> casualty & 1:
                 self.copy_takes[chosen.name] = 1
 
-    def pay(self, who: str, p: Position, source: str | None) -> None:
+    def pay(
+        self, who: str, p: Position, source: str | None, *, mana_only: bool = False
+    ) -> None:
         """Replay the trace's payment for the action at hand (`Payments.pay`), excluding
         `source`, an activated ability's own tap."""
-        position = self.payment()
+        position = self.payment(source)
         if position is None:
             self.payments.as_made = False
             return
+        if mana_only:
+            position = xmage_costs.without_cost_taps(position)
         self.lines.extend(xmage_guards.checked_payment(self, who, p, position, source))
 
-    def payment(self) -> Position | None:
-        at = payment_position(self.actions, [t.taps for t in self.trace], self.index)
+    def payment(self, source: str | None = None) -> Position | None:
+        taps = [t.taps for t in self.trace]
+        at = payment_position(self.actions, taps, self.index, source)
         return self.trace[at] if at is not None else None
-
-    def take_targets(self, seat: object) -> list[str]:
-        """The cards the cast at hand targets (`cast_targets`); they are taken, not queued
-        again."""
-        names = []
-        for target in cast_targets(self.actions, self.trace, self.index):
-            answer = target.answer
-            pick = cast(Json, answer["pick"])
-            if answer["player"] != seat or (
-                answer["kind"] == "Target" and "card" not in pick
-            ):
-                raise Unsupported("a target in the cast command that is not a card")
-            if answer["kind"] == "Target":
-                ref = target.target_ref
-                if ref is None:
-                    names.append(cast(str, pick["card"]))
-                else:
-                    controller = self.player(ref["player"])
-                    names.append(
-                        f"permanent\t{controller}\t{ref['index']}\t{ref['name'] or ''}"
-                    )
-            self.taken.add(id(answer))
-        if not names:
-            raise Unsupported("a cast command without its targets")
-        return names
 
     def activate(self, action: Json, p: Position) -> None:
         who = self.player(action["player"])
@@ -751,7 +740,8 @@ class Exporter:
             who, p, starts=not text.startswith(("Foretell", "Plot", "Suspend"))
         )
         # Only a {T} cost taps the source for itself; otherwise Vellum may have tapped it for mana.
-        self.pay(who, p, card if taps_itself else None)
+        tapped = xmage_costs.taps_others(self.cards, written, how, index)
+        self.pay(who, p, card if taps_itself else None, mana_only=tapped)
         xmage_stack.wait_for_top(self, who, p)
         xmage_costs.phyrexian_life(self, who, text.partition(":")[0])
         xmage_counters.remove_any_counters(self, who, written, how, index)
@@ -786,6 +776,7 @@ class Exporter:
         """Stops at the first step after the last position that every turn has."""
         xmage_guards.refuse_unresolved_may_trigger(self)
         xmage_guards.refuse_unresolved_targeted_enters_trigger(self)
+        xmage_assert.leave_stack_unscripted(self)
         turn, step = self.last
         later = [s for s in EVERY_TURN if ORDER.index(s) > step]
         if later:

@@ -36,6 +36,7 @@ from .xmage_optional import (
     granted_hand_put,
     may_discard,
     optional_answer,
+    pays_without_asking,
     optional_pick,
     pick_hand_put,
     skipped_zones,
@@ -70,7 +71,8 @@ from .xmage_take import (
     choice_command,
     decline,
     conditionally_takes,
-    discards_as_targets,
+    discards_together,
+    queue_discard,
     look_take,
     keep_by_power,
     take,
@@ -633,14 +635,10 @@ def queue_answer(
     elif (kind in CHOICE_KINDS or bending) and card is not None:
         name = java_string(p.object_name(card))
         purpose = action.get("purpose", p.purpose)
-        text = exporter.faces.oracle.get(resolving, "").lower()
         # XMage's simultaneous discard effect uses TargetDiscard for each player.
-        if (
-            purpose == "discard"
-            and ("each opponent discards" in text or "each player discards" in text)
-            and discards_as_targets(exporter.cards.card_of(resolving))
-        ):
-            command = "addTarget"
+        if purpose == "discard" and discards_together(exporter, resolving):
+            queue_discard(exporter, who, p.object_name(card))
+            return
         elif purpose == "discard" and p.discards_hand is not None:
             return  # XMage discards a whole hand without asking.
         elif purpose == "discard" and forced_to_discard_next(exporter):
@@ -679,9 +677,10 @@ def queue_answer(
         if not unasked_soulshift(exporter, resolving, what):
             yes = "false" if what == "No" else "true"
             declines = what == "No" and may_discard(exporter.cards, resolving)
+            unasked_yes = what == "Yes" and pays_without_asking(resolving)
             exporter.emit(
-                optional_answer(exporter, who, p, "No")
-                if declines
+                optional_answer(exporter, who, p, "No" if declines else "Yes")
+                if declines or unasked_yes
                 else f"setChoice({who}, {yes});"
             )
     elif kind == "X" and what == "Number":

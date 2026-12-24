@@ -1475,6 +1475,9 @@
     "tools/tests/test_phase_bridge_b14_setpt.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b14-setpt.json"
+    ],
+    "tools/tests/test_xmage_replay.py": [
+      "data/oracle-token-names.json"
     ]
   }
 }

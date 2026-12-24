@@ -1,0 +1,202 @@
+"""One test for each way the XMage exporter's script left XMage playing another game than
+Vellum's."""
+
+from types import SimpleNamespace
+from typing import cast
+
+import pytest
+
+from vellum_tools import xmage_classes
+from vellum_tools.card_facts import Cards
+from vellum_tools.mana_symbols import cost_text, split_color_tap, sacrifice_tap_text
+from vellum_tools.xmage import Exporter
+from vellum_tools.xmage_assert import leave_stack_unscripted
+from vellum_tools.xmage_optional import pays_without_asking
+from vellum_tools.xmage_take import (
+    queue_discard,
+    returns_as_target,
+    take_leading_permanent,
+)
+from vellum_tools.payment_trace import payment_position
+from vellum_tools.xmage_costs import without_cost_taps
+from vellum_tools.xmage_java import Faces, entering_counters
+from vellum_tools.xmage_rule_text import attach_text, rule_text
+from vellum_tools.xmage_trace import Position
+from vellum_tools.xmage_trample import trample_amount
+
+Json = dict[str, object]
+
+TAP: Json = {"action": "Tap", "of": "This"}
+ATTACH: Json = {"kind": "Attach", "objects": "This"}
+
+
+def facts(name: str, oracle: str, abilities: list[Json]) -> Cards:
+    face: Json = {"name": name, "abilities": abilities}
+    return Cards({name: {"faces": [face]}}, {name: oracle})
+
+
+def test_a_counter_kind_that_starts_with_a_vowel_takes_an() -> None:
+    part: Json = {"action": "RemoveCounter", "of": "This", "counter": "Oil"}
+    cost: Json = {"parts": [TAP, part]}
+    written = cost_text({}, cost, [TAP, part])
+    assert written == "{T}, Remove an oil counter"
+
+
+def test_an_attach_ability_that_is_not_equip_is_named_by_its_cost() -> None:
+    ability: Json = {"instructions": [ATTACH]}
+    lines = [
+        "{B}{B}: Attach this Equipment to target creature you control.",
+        "Equip {1}",
+    ]
+    assert attach_text(ability, {"mana": "{B}{B}"}, lines) == "{B}{B}: Attach"
+    assert attach_text(ability, {"mana": "{1}"}, lines) is None
+
+
+def test_equip_with_a_cost_that_is_no_mana_is_written_with_a_dash() -> None:
+    ability: Json = {"instructions": [ATTACH]}
+    cost: Json = {"parts": [{"action": "Sacrifice", "of": "Chosen"}]}
+    lines = ["Equip\u2014Sacrifice a creature."]
+    assert attach_text(ability, cost, lines) == "Equip&mdash;Sacrifice"
+
+
+def test_an_ability_word_names_only_the_ability_it_is_printed_before() -> None:
+    cost: Json = {"parts": [TAP]}
+    abilities: list[Json] = []
+    for i in range(2):
+        abilities.append({"index": f"Own {i}", "kind": "Activated", "cost": cost})
+    cards = facts(
+        "Healer",
+        "{T}: Prevent the next 2 damage.\n"
+        "Threshold \u2014 {T}: Prevent the next 4 damage.",
+        abilities,
+    )
+    assert rule_text(cards, "Healer", "Own", 0) == "{T}: Prevent the next"
+    assert rule_text(cards, "Healer", "Own", 1) == (
+        "<i>Threshold</i> &mdash; {T}: Prevent the next"
+    )
+
+
+def test_an_until_end_of_turn_effect_is_named_by_its_cost() -> None:
+    cost: Json = {"mana": "{1}"}
+    ability: Json = {"index": "Own 0", "kind": "Activated", "cost": cost}
+    cards = facts("Land", "{1}: Until end of turn, this land is a creature.", [ability])
+    assert rule_text(cards, "Land", "Own", 0) == "{1}:"
+
+
+def test_a_painland_taps_one_color_though_a_sentence_follows() -> None:
+    paragraph = "{T}: Add {R} or {W}. This land deals 1 damage to you."
+    assert split_color_tap([paragraph], ["Red", "White"])
+
+
+def test_a_multiplied_sacrifice_is_still_named_by_its_printed_mana() -> None:
+    cost: Json = {"parts": [TAP, {"action": "Sacrifice", "of": "This"}]}
+    ability: Json = {
+        "kind": "Mana",
+        "cost": cost,
+        "produces": {"colors": ["Red"], "amount": 2},
+    }
+    made: Json = {"color": "Red", "amount": 4}
+    assert sacrifice_tap_text([ability], made) == "{T}, Sacrifice {this}: Add {R}{R}"
+
+
+def test_a_tap_that_made_no_mana_paid_the_cost() -> None:
+    paid = Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "active": 0,
+            "decider": 0,
+            "kind": "Priority",
+            "stack": [],
+            "flips": [],
+            "forced": [],
+            "taps": ["Desert", "Plains"],
+            "mana": [{"source": "Plains", "color": "White", "amount": 1}],
+        }
+    )
+    assert without_cost_taps(paid).taps == ["Plains"]
+
+
+def test_mana_is_paid_after_a_discard_chosen_once_the_source_tapped() -> None:
+    actions: list[Json] = [
+        {"action": "Activate"},
+        {"action": "Answer", "kind": "ChooseObject"},
+        {"action": "Resolve"},
+    ]
+    taps = [[], ["Gym"], ["Mountain"]]
+    assert payment_position(actions, taps, 0, "Gym") == 2
+
+
+def test_kicked_counters_are_not_ones_xmage_adds_in_setup() -> None:
+    text = "If this creature was kicked, it enters with two +1/+1 counters on it."
+    assert entering_counters(text, "PlusOne") == 0
+
+
+def test_a_creature_that_lost_trample_divides_no_damage() -> None:
+    described = cast(Faces, SimpleNamespace(oracle={"Dragon": "Flying, trample"}))
+    lost: list[Json] = [{"card": "Dragon", "trample": False, "power": 4}]
+    assert trample_amount(described, "Dragon", "Spirit", lost) is None
+
+
+def test_cards_one_player_discards_are_one_command() -> None:
+    lines: list[str] = []
+    fake = SimpleNamespace(lines=lines, emit=lines.append, discard_queued=None)
+    exporter = cast(Exporter, fake)
+    queue_discard(exporter, "playerA", "Plains")
+    queue_discard(exporter, "playerA", "Oust")
+    queue_discard(exporter, "playerB", "Island")
+    assert exporter.lines == [
+        'addTarget(playerA, "Plains^Oust");',
+        'addTarget(playerB, "Island");',
+    ]
+
+
+def test_a_stack_left_at_the_end_is_xmages_to_resolve() -> None:
+    last = SimpleNamespace(stack=[{}], decider=0, kind="Priority")
+    lines: list[str] = []
+    fake = SimpleNamespace(
+        trace=[last],
+        ending=[],
+        retargeted=None,
+        emit=lines.append,
+        player=lambda seat: "playerA",
+        at=lambda p: "1, PhaseStep.X",
+    )
+    leave_stack_unscripted(cast(Exporter, fake))
+    assert "setStrictChooseMode(false)" in lines[0]
+
+
+def test_a_bounce_lands_return_comes_from_the_target_queue(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def uses(card: str, name: str) -> bool:
+        return name == "ReturnToHandChosenControlledPermanentEffect"
+
+    monkeypatch.setattr(xmage_classes, "uses", uses)
+    assert returns_as_target("Orzhov Basilica")
+
+
+def test_a_cost_xmage_pays_unasked_takes_an_optional_yes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def uses(card: str, name: str) -> bool:
+        return name == "cost.pay("
+
+    monkeypatch.setattr(xmage_classes, "uses", uses)
+    assert pays_without_asking("Lifesmith")
+
+
+def test_a_permanent_targeted_before_a_player_goes_in_the_cast() -> None:
+    def target(pick: Json) -> Json:
+        return {"action": "Answer", "kind": "Target", "player": 0, "pick": pick}
+
+    actions = [
+        {"action": "Cast"},
+        target({"pick": "Card", "card": "Ancients"}),
+        target({"pick": "Player", "player": 0}),
+    ]
+    position = SimpleNamespace(purpose="target", target_ref=None, forced=[])
+    taken: set[int] = set()
+    fake = SimpleNamespace(actions=actions, trace=[position] * 3, index=0, taken=taken)
+    assert take_leading_permanent(cast(Exporter, fake), 0) == "Ancients"
+    assert taken == {id(actions[1])}
