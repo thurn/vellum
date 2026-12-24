@@ -17,5 +17,6 @@ pub static CARD: CardDef = Printed::WickerfolkIndomitable
                 Filter::Types(Types::CREATURE),
             ])),
         ],
+        enters_with: None,
     }])
     .card();
