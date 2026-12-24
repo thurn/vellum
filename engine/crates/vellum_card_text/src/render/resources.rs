@@ -17,12 +17,12 @@ use crate::mana::{ManaColor, Term};
 
 /// Which way it is rounded, where `count` is half the permanents that `filter` accepts and the
 /// player who sacrifices them controls: "half the non-God creatures they control, rounded down".
-fn half_of_theirs(filter: Filter, count: Amount) -> Option<&'static str> {
+fn half_of_theirs(sacrificer: Players, filter: Filter, count: Amount) -> Option<&'static str> {
     let Amount::Half {
         of:
             Amount::Count(Objects::InZoneOf {
                 zone: Zone::Battlefield,
-                players: Players::ThatPlayer,
+                players,
                 filter: counted,
             }),
         round_up,
@@ -30,7 +30,26 @@ fn half_of_theirs(filter: Filter, count: Amount) -> Option<&'static str> {
     else {
         return None;
     };
-    (*counted == filter).then_some(if round_up { "up" } else { "down" })
+    let theirs = **players == Players::ThatPlayer || **players == sacrificer;
+    (theirs && *counted == filter).then_some(if round_up { "up" } else { "down" })
+}
+
+/// Which way it is rounded, where `count` is half the cards in the hand of the player who
+/// discards them: "target opponent discards half the cards in their hand, rounded up".
+fn half_of_their_hand(discarder: Players, count: Amount) -> Option<&'static str> {
+    let Amount::Half {
+        of:
+            Amount::Count(Objects::InZoneOf {
+                zone: Zone::Hand,
+                players,
+                filter: Filter::Any,
+            }),
+        round_up,
+    } = count
+    else {
+        return None;
+    };
+    (**players == discarder).then_some(if round_up { "up" } else { "down" })
 }
 
 impl Ctx {
@@ -82,7 +101,7 @@ impl Ctx {
                     .split_once(' ')
                     .map_or(one.as_str(), |(_, r)| r);
                 format!("another {rest}")
-            } else if let Some(direction) = half_of_theirs(filter, count) {
+            } else if let Some(direction) = half_of_theirs(player, filter, count) {
                 let controls = if player == Players::You {
                     "you"
                 } else {
@@ -99,7 +118,7 @@ impl Ctx {
             } else {
                 c.count_of(count, &one, &many)
             };
-            if player == Players::You || half_of_theirs(filter, count).is_some() {
+            if player == Players::You || half_of_theirs(player, filter, count).is_some() {
                 chosen
             } else {
                 format!("{chosen} of their choice")
@@ -114,6 +133,15 @@ impl Ctx {
             player == Players::You && matches!(count, Amount::Count(cards) if *cards == hand);
         let clause = if whole_hand {
             self.clause(player, ("discard", "discards"), |_| "your hand".to_owned())
+        } else if let Some(direction) = half_of_their_hand(player, count) {
+            let whose = if player == Players::You {
+                "your"
+            } else {
+                "their"
+            };
+            self.clause(player, ("discard", "discards"), |_| {
+                format!("half the cards in {whose} hand, rounded {direction}")
+            })
         } else {
             self.cards(player, ("discard", "discards"), count)
         };

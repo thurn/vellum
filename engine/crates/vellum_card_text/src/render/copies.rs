@@ -53,9 +53,17 @@ impl Ctx {
     ) -> String {
         // "For each of them, create a tapped token that's a copy of it."
         let each = matches!(of, Objects::Carried) && self.carries_entrants();
+        // "For each other nonland permanent you control, create a token that's a copy of that
+        // permanent": one copy of each of a group, all at once.
+        let each_other = if matches!(of, Objects::Other(_)) && count == Amount::Fixed(1) {
+            self.objects(of).strip_prefix("each ").map(str::to_owned)
+        } else {
+            None
+        };
         let created = self.clause(player, ("create", "creates"), |c| {
             let of = match named {
                 Some(named) => named.to_owned(),
+                None if each_other.is_some() => "that permanent".to_owned(),
                 None if each => "it".to_owned(),
                 None => c.copied_object(of),
             };
@@ -133,7 +141,9 @@ impl Ctx {
             }
             text
         });
-        if each {
+        if let Some(one) = each_other {
+            format!("for each {one}, {created}")
+        } else if each {
             format!("for each of them, {created}")
         } else {
             created

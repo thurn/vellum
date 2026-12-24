@@ -121,10 +121,7 @@ impl Ctx {
                 let host = self.attach_host(to);
                 vec![self.acts(("attach", "attaches"), objects, &format!(" to {host}"))]
             }
-            Effect::ExchangeControl(first, second) => {
-                let (first, second) = (self.objects(first), self.objects(second));
-                vec![format!("exchange control of {first} and {second}")]
-            }
+            Effect::ExchangeControl(first, second) => vec![self.exchange_control(first, second)],
             Effect::ExchangeLife { with } => vec![self.life_exchange(with)],
             Effect::DealDamageSplit { from, parts } => self.split_damage(from, parts),
             Effect::DealDamageFrom { from, to, amount } => {

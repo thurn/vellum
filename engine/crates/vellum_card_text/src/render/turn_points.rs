@@ -33,7 +33,7 @@ impl Ctx {
         if condition == Condition::NOT_IN_YOUR_FIRST_THREE_TURNS {
             return format!(
                 "You can't cast {} during your first, second, or third turns of the game.",
-                self.this
+                self.name
             );
         }
         let phrase = if let Some(when) = self.turn_point(condition) {

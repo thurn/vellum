@@ -19,12 +19,14 @@ mod any_number;
 pub use any_number::render_any_number;
 mod chosen;
 mod delayed_tokens;
+mod exchange;
 mod exile;
 mod instead;
 mod moved;
 mod named_x;
 mod pairs;
 mod plays;
+mod plot_one;
 mod riders;
 mod shapes;
 mod subject;
@@ -363,6 +365,7 @@ impl Ctx {
             .or_else(|| self.may_instead_after_clash(effects))
             .or_else(|| self.revealed_then(effects))
             .or_else(|| self.look_and_take(effects))
+            .or_else(|| self.plot_one_of_top(effects))
             .or_else(|| self.cast_exiled_then_hand(effects))
             .or_else(|| self.repeat_on_exiled(effects))
             .or_else(|| self.each_player_steps(effects))

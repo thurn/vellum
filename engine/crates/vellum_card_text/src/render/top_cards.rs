@@ -121,7 +121,7 @@ impl Ctx {
             return format!("twice X cards from the top of {whose} library");
         }
         // A counted number is said after the library, as X.
-        if let Amount::Count(_) = count {
+        if let Amount::Count(_) | Amount::Times(2, &Amount::Count(_)) = count {
             let whose = self.possessive(player);
             let amount = self.amount(count);
             return format!("the top X cards of {whose} library, where X is {amount}");

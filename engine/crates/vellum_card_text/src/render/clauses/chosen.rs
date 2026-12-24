@@ -358,6 +358,34 @@ impl Ctx {
     pub(super) fn if_you_did_not(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
         self.look_then_may_take(effects)
             .or_else(|| self.draw_if_or_else(effects))
+            .or_else(|| self.take_one_or_else(effects))
+    }
+
+    /// "Put a land card from among them into your hand. If you can't, create a Treasure
+    /// token." The choice is not optional, so a player who chose nothing couldn't (CR 609.3).
+    fn take_one_or_else(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
+        let [
+            first @ ..,
+            choose @ Effect::Choose {
+                optional: false, ..
+            },
+            act @ Effect::ReturnToHand(Objects::Those),
+            Effect::If {
+                condition: Condition::Not(Condition::Did),
+                then,
+                otherwise: None,
+            },
+        ] = effects
+        else {
+            return None;
+        };
+        let mut taken: Vec<Effect> = first.to_vec();
+        taken.extend([*choose, *act]);
+        let mut clauses = self.sequence(&taken);
+        let mut otherwise = self.effect(then);
+        super::prefix(&mut otherwise, "if you can't, ");
+        clauses.extend(otherwise);
+        Some(clauses)
     }
 
     /// "Draw a card if [condition]. If you don't draw a card this way, [instruction]."

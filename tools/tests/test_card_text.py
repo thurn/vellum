@@ -394,6 +394,28 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
             "Whenever a creature dies, return that creature to the battlefield under your"
             " control.",
         ),
+        (
+            "Until end of turn, whenever you cast a spell, copy it.",
+            "Whenever you cast a spell this turn, copy that spell.",
+        ),
+        (
+            "Put a land card from among the milled cards into your hand.",
+            "Put a land card from among them into your hand.",
+        ),
+        (
+            "Sacrifice any number of permanents you control, then draw that many cards.",
+            "You may sacrifice any number of permanents. Draw that many cards.",
+        ),
+        (
+            "Choose a color. Add one mana of that color for each different power among"
+            " creatures you control.",
+            "Add X mana of any one color, where X is the number of different powers"
+            " among creatures you control.",
+        ),
+        (
+            "You may cast the exiled card without paying its mana cost.",
+            "You may cast that card without paying its mana cost.",
+        ),
     ],
 )
 def test_phrases_that_oracle_text_uses_for_one_another(

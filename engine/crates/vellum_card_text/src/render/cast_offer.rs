@@ -7,6 +7,7 @@ use crate::effect::{
     Amount, CastSubstitute, CastTerms, Condition, Effect, LibraryPosition, Objects, Players,
 };
 use crate::filter::Filter;
+use crate::ids::Zone;
 
 /// How text names the one card an exile-until instruction stopped at.
 pub(super) const FOUND_CARD: &str = "that card";
@@ -35,6 +36,14 @@ impl Ctx {
                 // the largest mana value allowed.
                 Some(Amount::Fixed(below)) if below > 0 => {
                     format!("{cast} if that spell's mana value is {} or less", below - 1)
+                }
+                // "You may cast a permanent spell with equal or lesser mana value from your
+                // hand": no more than the spell the trigger saw.
+                Some(Amount::Plus(1, &Amount::ManaValue(Objects::TriggeredOn)))
+                    if cast.contains(" spell from ") =>
+                {
+                    let said = " spell with equal or lesser mana value from ";
+                    cast.replacen(" spell from ", said, 1)
                 }
                 Some(below) => {
                     let limit = c.amount(below);
@@ -206,6 +215,9 @@ impl Ctx {
                 otherwise: None,
             },
         ) = (previous, effect)
+            // A cast from among a hand offers no one card to name, and Oracle says "if you
+            // don't".
+            && !matches!(card, Objects::InZoneOf { zone: Zone::Hand, .. })
         {
             return Some(self.unless_cast(*card, then));
         }

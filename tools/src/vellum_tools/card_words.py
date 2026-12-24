@@ -158,6 +158,27 @@ PHRASES: list[tuple[str, str]] = [
     (r"\b(\w+) or less\b", r"at most \1"),
     (r"\b(?:do|does|did|is|are|has|have)n't\b", "not"),
     (r"'(?:s|re|ve)\b|(?<=s)'(?=\s|$)", ""),
+    # A trigger that lasts the turn says so in its event or before it. The latter reads as
+    # "copy it until end of turn" once durations are moved to the end.
+    (
+        r"\b(whenever you cast [^,.]+), (copy (?:it|that spell)) until end of turn\b",
+        r"\1 this turn, \2",
+    ),
+    (r"\bfrom among the milled cards\b", "from among them"),
+    # Any number includes none, so "you may" adds nothing, and a player sacrifices only
+    # what they control.
+    (r"\byou may sacrifice any number of\b", "sacrifice any number of"),
+    (
+        r"\b(sacrifice any number of (?:\w+ )?(?:permanents|creatures|lands|artifacts))"
+        r" you control\b",
+        r"\1",
+    ),
+    (
+        r"\bchoose a color\. add one mana of that color for each different (\w+)"
+        r" among ([^.]+)",
+        r"add mana of any one color, the number of different \1 among \2",
+    ),
+    (r"\bcast the exiled card\b", "cast it"),
 ]
 
 # "2", "+1/+1", "-X/-X", "X" and "{2}".

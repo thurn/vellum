@@ -2888,5 +2888,35 @@
     "card": "Ophiomancer",
     "scenario": "generated 12: wait for a step on the battlefield",
     "gap": "XMage never runs the queued resolve of the trigger in the upkeep and fails with \"Player PlayerB must have 0 actions but found 1\". Forge plays the scenario successfully."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kellan Joins Up",
+    "scenario": "generated 10: choose from hand with only P0 holding permanent cards from hand",
+    "gap": "XMage asks which card in hand to exile as a target choice. The exporter has no target answer for it ('Missing TARGET def')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Kellan Joins Up",
+    "scenario": "generated 13: choose from hand with only P1 holding permanent cards from hand",
+    "gap": "XMage asks which card in hand to exile as a target choice. The exporter has no target answer for it ('Missing TARGET def')."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Make Your Own Luck",
+    "scenario": "generated 1: cast from hand",
+    "gap": "XMage asks which of the three looked-at cards to exile as a target choice. The exporter answers with a plain choice, so XMage does not take the scripted pick."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Make Your Own Luck",
+    "scenario": "generated 2: cast from hand",
+    "gap": "XMage asks which of the three looked-at cards to exile as a target choice. The exporter answers with a plain choice, so XMage does not take the scripted pick."
+  },
+  {
+    "oracle": "xmage",
+    "card": "The Key to the Vault",
+    "scenario": "generated 24: hit a player while attached on the battlefield",
+    "gap": "XMage asks which looked-at card to exile as a target choice. The exporter's command is not one XMage accepts there ('Found wrong choice command')."
   }
 ]
