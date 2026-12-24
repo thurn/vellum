@@ -5,10 +5,14 @@ use vellum_engine::card::{Keywords, Prompt, Purpose, Types};
 use vellum_engine::chance::Random;
 use vellum_engine::event::Event;
 use vellum_engine::state::{CastStep, Pending};
-use vellum_engine::{Choice, DecisionKind, GameTable, Layout, State, Step, Zone, ZoneKey, view};
+use vellum_engine::{
+    Choice, DecisionKind, GameTable, Layout, Opt, State, Step, Zone, ZoneKey, view,
+};
 
 use super::{Runner, answer};
-use crate::{CoinFlip, Combatant, CountersPut, DieRoll, ManaMade, ManaTapPayment, Position};
+use crate::{
+    CoinFlip, Combatant, CountersPut, DieRoll, GivesUp, ManaMade, ManaTapPayment, Position,
+};
 
 #[derive(Default)]
 struct PositionEvents {
@@ -208,6 +212,7 @@ impl<L: Layout> Runner<L> {
             kind,
             purpose: prompt.map(|p| p.purpose),
             sole_unless_candidate: self.sole_unless_candidate(step),
+            gives_up: self.gives_up(step),
             pairs_entering: prompt.is_some_and(|p| p.purpose == Purpose::Pair && p.count == 1),
             discards_hand,
             behold_hand,
@@ -281,6 +286,34 @@ impl<L: Layout> Runner<L> {
                     .unwrap_or(i64::MAX),
             })
             .collect()
+    }
+
+    /// The permanents and the cards offered at a choice of a sacrifice or a discard.
+    fn gives_up(&self, step: &Step<L>) -> Option<GivesUp> {
+        let Step::Decide(d) = step else {
+            return None;
+        };
+        if d.prompt.purpose != Purpose::SacrificeOrDiscard {
+            return None;
+        }
+        let mut gives = GivesUp {
+            permanents: Vec::new(),
+            cards: Vec::new(),
+            left: d.prompt.most,
+        };
+        for i in 0..d.len() {
+            if let Some(Opt::Object(slot)) = d.candidates.option(Choice::at(i)) {
+                if self.s.object(slot).zone() == Zone::Battlefield {
+                    gives.permanents.push(self.name(slot));
+                } else {
+                    gives.cards.push(self.name(slot));
+                }
+            }
+        }
+        // By name, since the order of the options follows how the slots are numbered.
+        gives.permanents.sort_unstable();
+        gives.cards.sort_unstable();
+        Some(gives)
     }
 
     fn sole_unless_candidate(&self, step: &Step<L>) -> Option<&'static str> {

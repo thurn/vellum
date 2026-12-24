@@ -59,6 +59,8 @@ from .xmage_java import (
     trigger_order_choice,
 )
 from .xmage_devour import amplify_answer, queue_entry_sacrifice, queue_scry_bottom
+from .xmage_gives_up import queue_gives_up
+from .xmage_stack import ward_triggers
 from .xmage_payment import offered_cast_choices
 from .xmage_take import (
     automatic_take,
@@ -605,7 +607,9 @@ def queue_answer(
         yes = "false" if card is None else "true"
         name = java_string(p.object_name(card)) if card else yes
         exporter.emit(f"setChoice({who}, {name if kind == 'ChooseObject' else yes});")
-    elif queue_entry_sacrifice(exporter, p, action, resolving, kind, card, who):
+    elif queue_entry_sacrifice(
+        exporter, p, action, resolving, kind, card, who
+    ) or queue_gives_up(exporter, p, action, resolving, card, who):
         pass
     elif (
         action.get("purpose", p.purpose) == "sacrifice"
@@ -734,11 +738,7 @@ def unasked(exporter: Exporter, p: Position) -> None:
         if card not in on_stack:
             del exporter.unless_pays[card]
             exporter.emit(f'setOptionalChoice({payer}, {exporter.at(p)}, "No");')
-    wards = [
-        item
-        for item in p.stack
-        if not item["spell"] and exporter.cards.has_ward(cast(str, item["name"]))
-    ]
+    wards = ward_triggers(exporter.cards, p)
     while len(exporter.ward_payers) > len(wards):
         payer = exporter.ward_payers.pop()
         exporter.emit(f'setOptionalChoice({payer}, {exporter.at(p)}, "No");')

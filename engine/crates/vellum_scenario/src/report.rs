@@ -70,6 +70,11 @@ pub struct Position {
     /// The only object offered for a payment that an affirmative answer takes automatically.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub sole_unless_candidate: Option<&'static str>,
+    /// At a choice of a permanent to sacrifice or a card to discard
+    /// ([`Purpose::SacrificeOrDiscard`]), what is offered: an oracle asks which of the two to
+    /// do before it asks for the object.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub gives_up: Option<GivesUp>,
     /// At a pick of a resolving effect's discard of the player's whole hand, how many cards
     /// are left: Vellum asks the order of the picks, and an oracle may discard the hand without
     /// asking.
@@ -366,6 +371,17 @@ pub struct AutomaticTake {
     pub cards: Vec<&'static str>,
     /// How many of the position's forced answers preceded the take.
     pub after_forced: usize,
+}
+
+/// What a choice of a sacrifice or a discard offers ([`Position::gives_up`]).
+#[derive(Clone, Debug, PartialEq, Eq, Serialize)]
+pub struct GivesUp {
+    /// The permanents that may be sacrificed.
+    pub permanents: Vec<&'static str>,
+    /// The cards that may be discarded.
+    pub cards: Vec<&'static str>,
+    /// How many picks are left, this one among them.
+    pub left: u16,
 }
 
 /// A spell or ability on the stack.

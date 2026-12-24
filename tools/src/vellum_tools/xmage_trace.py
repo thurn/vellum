@@ -93,6 +93,9 @@ class Position:
     convoke_pair: int | None = None
     paying_objects: bool = False
     sole_unless_candidate: str | None = None
+    # At a choice of a permanent to sacrifice or a card to discard: the `permanents` and `cards`
+    # offered, and how many picks are `left`.
+    gives_up: Json | None = None
     # Soulbond's pick of the creature that just entered (`Purpose::Pair` with a count of 1).
     pairs_entering: bool = False
     mana_choices_remaining: int | None = None
@@ -243,6 +246,7 @@ class Position:
             convoke_pair=cast(int | None, t.get("convoke_pair")),
             paying_objects=cast(bool, t.get("paying_objects", False)),
             sole_unless_candidate=cast(str | None, t.get("sole_unless_candidate")),
+            gives_up=cast(Json | None, t.get("gives_up")),
             pairs_entering=cast(bool, t.get("pairs_entering", False)),
             mana_choices_remaining=cast("int | None", t.get("mana_choices_remaining")),
             mode_max=cast("int | None", t.get("mode_max")),
