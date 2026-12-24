@@ -457,6 +457,7 @@ def count_gate(args: argparse.Namespace) -> int:
     if key is not None and measured_commit(paths.REPO) != commit:
         # A file edited while the run waited may be in the count.
         bench.forget_stored(key)
+        key = None
     measured = champion_total(out)
     tracked = {
         series: n
@@ -485,6 +486,8 @@ def count_gate(args: argparse.Namespace) -> int:
                     "bar": gate.instructions,
                     "ok": ok,
                     "message": message,
+                    # Counting this commit again would print the stored output.
+                    "recorded": key is not None,
                     "verifier": setup.profile.verifier,
                     "calibration": setup.profile.digest,
                     "tracked": tracked,

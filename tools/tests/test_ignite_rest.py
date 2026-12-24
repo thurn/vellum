@@ -346,7 +346,7 @@ if "--measure" in args:
     idx = args.index("--measure")
     result = {"measured": 995 if ok else 1010, "bar": 1000, "ok": ok,
               "message": "ok" if ok else "over",
-              "verifier": "cygnus", "calibration": "windows-digest"}
+              "verifier": "cygnus", "calibration": "windows-digest", "recorded": True}
     Path(args[idx + 1]).write_text(json.dumps(result))
 for i, arg in enumerate(args):
     if arg == "--family":
@@ -401,7 +401,12 @@ def test_a_count_over_the_bar_fails_with_the_gates_message(
     results = tmp_path / "results.jsonl"
     adapter.run_counts([adapter.ROLLOUTS], tmp_path, results)
     assert lines(results) == [
-        {"check": "counts:champion", "outcome": "fail", "message": "over"}
+        {
+            "check": "counts:champion",
+            "outcome": "fail",
+            "message": "over",
+            "recorded": True,
+        }
     ]
 
 

@@ -533,6 +533,8 @@ def run_rollouts(root: Path) -> dict[str, Any]:
     result: dict[str, Any] = {"outcome": "pass" if found["ok"] else "fail"}
     if not found["ok"]:
         result["message"] = clip(str(found["message"]))
+        if found.get("recorded"):
+            result["recorded"] = True
     elif found.get("decks"):
         result["message"] = clip(champion_counts.detail(found["decks"]))
     return result
