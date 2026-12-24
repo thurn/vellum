@@ -1,194 +1,4 @@
 {
- "Sergeant-at-Arms": {
-  "name": "Sergeant-at-Arms",
-  "mana_cost": {
-   "type": "Cost",
-   "shards": [
-    "White"
-   ],
-   "generic": 2
-  },
-  "card_type": {
-   "supertypes": [],
-   "core_types": [
-    "Creature"
-   ],
-   "subtypes": [
-    "Human",
-    "Soldier"
-   ]
-  },
-  "power": {
-   "type": "Fixed",
-   "value": 2
-  },
-  "toughness": {
-   "type": "Fixed",
-   "value": 3
-  },
-  "loyalty": null,
-  "defense": null,
-  "oracle_text": "Kicker {2}{W} (You may pay an additional {2}{W} as you cast this spell.)\nWhen this creature enters, if it was kicked, create two 1/1 white Soldier creature tokens.",
-  "non_ability_text": null,
-  "flavor_name": null,
-  "keywords": [
-   {
-    "Kicker": {
-     "type": "Cost",
-     "shards": [
-      "White"
-     ],
-     "generic": 2
-    }
-   }
-  ],
-  "abilities": [],
-  "triggers": [
-   {
-    "mode": "ChangesZone",
-    "execute": {
-     "kind": "Spell",
-     "effect": {
-      "type": "Token",
-      "name": "Soldier",
-      "power": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "toughness": {
-       "type": "Fixed",
-       "value": 1
-      },
-      "types": [
-       "Creature",
-       "Soldier"
-      ],
-      "colors": [
-       "White"
-      ],
-      "keywords": [],
-      "tapped": false,
-      "count": {
-       "type": "Fixed",
-       "value": 2
-      },
-      "owner": {
-       "type": "Controller"
-      },
-      "enters_attacking": false
-     },
-     "cost": null,
-     "sub_ability": null,
-     "duration": null,
-     "description": null,
-     "target_prompt": null,
-     "condition": null,
-     "optional_targeting": false,
-     "optional": false,
-     "forward_result": false
-    },
-    "valid_card": {
-     "type": "SelfRef"
-    },
-    "origin": null,
-    "destination": "Battlefield",
-    "trigger_zones": [
-     "Battlefield"
-    ],
-    "phase": null,
-    "optional": false,
-    "damage_kind": "Any",
-    "secondary": false,
-    "valid_target": null,
-    "valid_source": null,
-    "description": "When ~ enters, if it was kicked, create two 1/1 white Soldier creature tokens.",
-    "constraint": null,
-    "condition": {
-     "type": "AdditionalCostPaid",
-     "source": "Kicker"
-    },
-    "batched": false
-   }
-  ],
-  "static_abilities": [],
-  "replacements": [],
-  "color_override": null,
-  "color_identity": [
-   "White"
-  ],
-  "scryfall_oracle_id": "2ea95e03-b95d-4ccf-afc6-1a26ac6cf354",
-  "additional_cost": {
-   "type": "Kicker",
-   "data": {
-    "costs": [
-     {
-      "type": "Mana",
-      "cost": {
-       "type": "Cost",
-       "shards": [
-        "White"
-       ],
-       "generic": 2
-      }
-     }
-    ]
-   }
-  },
-  "metadata": {
-   "related_token_ids": [
-    "d9f8aea6-4fd0-5f6c-9ebb-7f7aa2b03eac"
-   ],
-   "source_printing_ids": [
-    "8f70b1ee-47b6-4904-850d-8ea8064bd27d"
-   ]
-  },
-  "legalities": {
-   "brawl": "legal",
-   "commander": "legal",
-   "duel": "legal",
-   "historic": "legal",
-   "legacy": "legal",
-   "modern": "legal",
-   "oathbreaker": "legal",
-   "pauper": "legal",
-   "paupercommander": "legal",
-   "pioneer": "legal",
-   "timeless": "legal",
-   "vintage": "legal"
-  },
-  "printings": [
-   "DOM"
-  ],
-  "rulings": [
-   {
-    "date": "2024-11-08",
-    "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
-   },
-   {
-    "date": "2024-11-08",
-    "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
-   },
-   {
-    "date": "2024-11-08",
-    "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
-   },
-   {
-    "date": "2024-11-08",
-    "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
-   },
-   {
-    "date": "2024-11-08",
-    "text": "The kicker ability doesn't let you pay a kicker cost more than once."
-   },
-   {
-    "date": "2024-11-08",
-    "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
-   }
-  ],
-  "rarities": [
-   "common"
-  ]
- },
  "Dauntless Unity": {
   "name": "Dauntless Unity",
   "mana_cost": {
@@ -1139,6 +949,163 @@
   ],
   "rarities": [
    "common"
+  ]
+ },
+ "Benalish Emissary": {
+  "name": "Benalish Emissary",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Kicker {1}{G} (You may pay an additional {1}{G} as you cast this spell.)\nWhen this creature enters, if it was kicked, destroy target land.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Kicker": {
+     "type": "Cost",
+     "shards": [
+      "Green"
+     ],
+     "generic": 1
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Destroy",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "cant_regenerate": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, if it was kicked, destroy target land.",
+    "constraint": null,
+    "condition": {
+     "type": "AdditionalCostPaid",
+     "source": "Kicker"
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green",
+   "White"
+  ],
+  "scryfall_oracle_id": "99f2e195-5da5-4239-87e0-ed552643e7b5",
+  "additional_cost": {
+   "type": "Kicker",
+   "data": {
+    "costs": [
+     {
+      "type": "Mana",
+      "cost": {
+       "type": "Cost",
+       "shards": [
+        "Green"
+       ],
+       "generic": 1
+      }
+     }
+    ]
+   }
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "INV"
+  ],
+  "rulings": [
+   {
+    "date": "2024-11-08",
+    "text": "If a card or token enters as a copy of a permanent, the new permanent isn't kicked, even if the original was."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If a spell's kicker cost was paid, the spell is \"kicked.\""
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If you copy a kicked spell on the stack, the copy is also kicked. If the copied spell is a permanent spell, the token the copy of that spell becomes when it enters is also kicked."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "If you put a permanent with a kicker ability onto the battlefield without casting it, you can't kick it."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "The kicker ability doesn't let you pay a kicker cost more than once."
+   },
+   {
+    "date": "2024-11-08",
+    "text": "To determine a spell's total cost, start with the mana cost (or an alternative cost if another card's effect allows you to pay one instead), add any cost increases (such as kicker), then apply any cost reductions. The spell's mana value remains unchanged, no matter what the total cost to cast it was."
+   }
   ]
  }
 }

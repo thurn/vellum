@@ -17,8 +17,22 @@ FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b13-kicked.js
 CARDS: dict[str, dict[str, object]] = json.loads(FIXTURE.read_text())
 
 
+def normalize(node: object) -> None:
+    """Drop what the drafter drops before any reader sees a node (`shapes.card`)."""
+    if isinstance(node, dict):
+        node.pop("sub_link", None)
+        node.pop("declares_chosen_group", None)
+        for value in node.values():
+            normalize(value)
+    elif isinstance(node, list):
+        for value in node:
+            normalize(value)
+
+
 def entry_of(card: str) -> dict[str, object]:
-    return copy.deepcopy(CARDS[card])
+    entry = copy.deepcopy(CARDS[card])
+    normalize(entry)
+    return entry
 
 
 def build_of(entry: dict[str, object]) -> Build:
@@ -57,12 +71,13 @@ def trigger(card: str) -> str:
 
 
 def test_kicked_names_its_kicker() -> None:
-    assert trigger("Sergeant-at-Arms") == (
+    assert trigger("Benalish Emissary") == (
         "Ability::triggered(&Trigger::ENTERS)"
         ".only_if(&Condition::Paid(CastingKind::Kicker))"
-        ".effect(&create_tokens(you(), &SOLDIER, 2))"
+        ".target(&TargetSpec::one(TargetKind::Permanent, "
+        "Filter::Types(Types::LAND))).effect(&destroy(target()))"
     )
-    entry = entry_of("Sergeant-at-Arms")
+    entry = entry_of("Benalish Emissary")
     node = first(entry, "triggers")
     condition = node["condition"]
     assert isinstance(condition, dict)
