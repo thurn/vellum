@@ -913,6 +913,12 @@ geometry, including the arrow paths, and draw records shared by both tiers.
 
 ### Choosing a tier
 
+On Windows and Linux the first frame is drawn in Baseline, and a worker thread
+then builds the Enhanced pipelines, because a driver with an empty shader cache
+can take tens of seconds over them. Closing the window skips the pipelines not
+yet started. Once they are ready, the tier is chosen as below. A renderer on
+OpenGL builds them before its first frame instead.
+
 Automatic graphics mode starts with a short offscreen Enhanced probe on a
 crowded board at the window's size. The median measured draw has to fit within
 the headroom set by the startup tuning. The median decides, not the slowest

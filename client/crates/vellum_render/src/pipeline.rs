@@ -2,6 +2,8 @@
 //! tier"). The table and moving cards use the depth buffer. The flat layer uses paint order,
 //! with separate pipelines for opaque faces and blended records. They share the same shader.
 
+use std::sync::atomic::{AtomicBool, Ordering};
+
 use crate::mesh::Vertex;
 use crate::runs::Pass;
 
@@ -10,7 +12,17 @@ pub const DEPTH: wgpu::TextureFormat = wgpu::TextureFormat::Depth32Float;
 /// The size of one draw record, `kit_frame::frame::Draw`.
 pub const RECORD: u64 = 80;
 /// A pipeline for every record pass, indexed by `Pass as usize`.
-pub(crate) type Pipelines = [wgpu::RenderPipeline; Pass::LayerOpaque as usize + 1];
+pub(crate) type Pipelines = [wgpu::RenderPipeline; PASSES.len()];
+
+/// Every pass, in the order of `Pass as usize`.
+const PASSES: [Pass; Pass::LayerOpaque as usize + 1] = [
+    Pass::Opaque,
+    Pass::Table,
+    Pass::MovingOpaque,
+    Pass::Moving,
+    Pass::Layer,
+    Pass::LayerOpaque,
+];
 
 const MESH_ATTRIBUTES: [wgpu::VertexAttribute; 4] = wgpu::vertex_attr_array![
     0 => Float32x2,
@@ -110,7 +122,8 @@ pub fn pipelines(
         format,
         samples: 1,
     };
-    pipeline_set(device, &[layout], &shape)
+    pipeline_set(device, &[layout], &shape, &AtomicBool::new(false))
+        .expect("nothing stops the Baseline pipelines")
 }
 
 /// What a set of pipelines draws with: a shader module and its two entry points, the target's
@@ -124,27 +137,45 @@ pub struct Shape<'a> {
 }
 
 /// The pipelines of `shape` for each pass, indexed by `Pass as usize`, with bind groups
-/// laid out by `layouts` in order.
+/// laid out by `layouts` in order. A driver can spend seconds on one pipeline, so `stop` is
+/// read before each, and the result is `None` once it is set.
 pub fn pipeline_set(
     device: &wgpu::Device,
     layouts: &[&wgpu::BindGroupLayout],
     shape: &Shape,
-) -> Pipelines {
+    stop: &AtomicBool,
+) -> Option<Pipelines> {
+    let layout = pipeline_layout(device, layouts);
+    let mut built = Vec::with_capacity(PASSES.len());
+    for pass in PASSES {
+        if stop.load(Ordering::Relaxed) {
+            return None;
+        }
+        built.push(pipeline(device, &layout, shape, pass));
+    }
+    built.try_into().ok()
+}
+
+/// The one pipeline of `shape` for `pass`, as `pipeline_set` would build it.
+pub fn pass_pipeline(
+    device: &wgpu::Device,
+    layouts: &[&wgpu::BindGroupLayout],
+    shape: &Shape,
+    pass: Pass,
+) -> wgpu::RenderPipeline {
+    pipeline(device, &pipeline_layout(device, layouts), shape, pass)
+}
+
+fn pipeline_layout(
+    device: &wgpu::Device,
+    layouts: &[&wgpu::BindGroupLayout],
+) -> wgpu::PipelineLayout {
     let layouts: Vec<Option<&wgpu::BindGroupLayout>> = layouts.iter().copied().map(Some).collect();
-    let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
+    device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
         label: Some("vellum_render"),
         bind_group_layouts: &layouts,
         immediate_size: 0,
-    });
-    [
-        Pass::Opaque,
-        Pass::Table,
-        Pass::MovingOpaque,
-        Pass::Moving,
-        Pass::Layer,
-        Pass::LayerOpaque,
-    ]
-    .map(|pass| pipeline(device, &pipeline_layout, shape, pass))
+    })
 }
 
 fn pipeline(

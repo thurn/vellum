@@ -10,11 +10,27 @@ use kit_frame::frame::Frame;
 
 use crate::renderer::{Drawn, Renderer};
 
-#[derive(Clone, Copy, PartialEq, Eq)]
+/// When a new window's renderer builds the Enhanced pipelines.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 enum Startup {
+    /// Before the renderer is returned.
     Immediate,
+    /// As `Immediate`, with the phones' Enhanced profile.
     Mobile,
+    /// On a worker, after the first frame is presented.
     Deferred,
+}
+
+impl Startup {
+    /// A Windows or Linux driver can spend tens of seconds on the Enhanced pipelines when its
+    /// shader cache is empty, and a window that handles no events for that long looks frozen.
+    fn of(native: Native, mobile: bool) -> Self {
+        match native {
+            _ if mobile => Self::Mobile,
+            Native::Win32 { .. } | Native::Xlib { .. } | Native::Wayland { .. } => Self::Deferred,
+            Native::MetalLayer(_) | Native::AndroidWindow(_) => Self::Immediate,
+        }
+    }
 }
 
 /// How many frames may wait for the display at once. With one, every frame waited for the
@@ -216,13 +232,7 @@ impl Renderer {
         let instance = wgpu::Instance::new(descriptor);
         // SAFETY: the caller's promise, passed on.
         let surface = unsafe { create_native(&instance, native) }?;
-        let startup = if mobile {
-            Startup::Mobile
-        } else if cfg!(target_os = "linux") {
-            Startup::Deferred
-        } else {
-            Startup::Immediate
-        };
+        let startup = Startup::of(native, mobile);
         Self::on_surface(instance, surface, width, height, lighting, startup)
     }
 
@@ -319,7 +329,7 @@ impl Renderer {
             format,
             lighting,
             (startup == Startup::Mobile).then_some(&adapter),
-            startup == Startup::Deferred && info.backend == wgpu::Backend::Vulkan,
+            startup == Startup::Deferred && compiles_on_a_worker(info.backend),
         );
         renderer.adapter = format!("{} ({:?})", info.name, info.backend);
         renderer.gpu = Some((instance, adapter));
@@ -461,6 +471,12 @@ impl Renderer {
             surface.wgpu.configure(&self.device, &surface.config);
         }
     }
+}
+
+/// Whether a worker can build pipelines on `backend` while the window's thread draws. OpenGL
+/// has one context, which the worker would keep from the window for the whole build.
+fn compiles_on_a_worker(backend: wgpu::Backend) -> bool {
+    matches!(backend, wgpu::Backend::Vulkan | wgpu::Backend::Dx12)
 }
 
 fn window_device(
@@ -615,7 +631,34 @@ unsafe fn create_native(
 
 #[cfg(test)]
 mod tests {
-    use super::window_limits;
+    use std::ptr::NonNull;
+
+    use super::{Native, Startup, compiles_on_a_worker, window_limits};
+
+    #[test]
+    fn a_windows_or_linux_window_opens_before_the_enhanced_pipelines_are_built() {
+        let handle = NonNull::dangling();
+        for native in [
+            Native::Win32 {
+                hwnd: handle,
+                hinstance: handle,
+            },
+            Native::Xlib {
+                window: 1,
+                display: None,
+            },
+            Native::Wayland {
+                surface: handle,
+                display: handle,
+            },
+        ] {
+            assert_eq!(Startup::of(native, false), Startup::Deferred, "{native:?}");
+        }
+        for backend in [wgpu::Backend::Vulkan, wgpu::Backend::Dx12] {
+            assert!(compiles_on_a_worker(backend), "{backend:?}");
+        }
+        assert!(!compiles_on_a_worker(wgpu::Backend::Gl));
+    }
 
     #[test]
     fn a_window_asks_for_the_defaults_where_the_adapter_has_them() {

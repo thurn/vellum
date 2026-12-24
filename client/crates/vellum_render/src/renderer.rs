@@ -59,7 +59,7 @@ const _: () = assert!(LIT_OFFSET + size_of::<Lit>() as u64 <= PAINT_OFFSET);
 pub enum Limits {
     /// wgpu's default limits.
     Default,
-    /// Default limits with the Linux desktop's asynchronous Enhanced setup.
+    /// Default limits with the Linux and Windows desktops' asynchronous Enhanced setup.
     Deferred,
     /// wgpu's downlevel limits for OpenGL ES 3.0 and WebGL 2: the floor's feature set, so that
     /// a shader or buffer the floor could not run fails with a validation error.

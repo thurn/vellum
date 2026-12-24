@@ -6,7 +6,9 @@
 //! Enhanced's lit `fs_lit`. New procedural Enhanced effects add a `kit_frame::frame::Vfx`
 //! variant and a shading function here.
 
-use crate::pipeline::{Pipelines, Shape, VERTEX_BUFFERS, pipeline_set};
+use std::sync::atomic::{AtomicBool, Ordering};
+
+use crate::pipeline::{Pipelines, Shape, VERTEX_BUFFERS, pass_pipeline, pipeline_set};
 use crate::runs::Pass;
 
 use super::bloom::ADD;
@@ -74,13 +76,14 @@ pub(crate) struct Vfx {
 
 impl Vfx {
     /// Builds the main-pass, flat-layer, and bloom-pass pipelines for targets of `format`,
-    /// reading bind group 0 laid out as `records`.
+    /// reading bind group 0 laid out as `records`. `None` once `stop` is set.
     pub(crate) fn new(
         device: &wgpu::Device,
         format: wgpu::TextureFormat,
         records: &wgpu::BindGroupLayout,
         samples: u32,
-    ) -> Self {
+        stop: &AtomicBool,
+    ) -> Option<Self> {
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("enhanced vfx"),
             source: wgpu::ShaderSource::Wgsl(SHADER.into()),
@@ -91,23 +94,23 @@ impl Vfx {
             format,
             samples,
         };
-        let pipelines = pipeline_set(device, &[records], &shape);
+        let pipelines = pipeline_set(device, &[records], &shape, stop)?;
         let layer_shape = Shape {
             shader: &shader,
             entry_points: ("vs_vfx", "fs_vfx"),
             format,
             samples: 1,
         };
-        let layer = pipeline_set(device, &[records], &layer_shape)
-            .into_iter()
-            .nth(Pass::Layer as usize)
-            .expect("Pass::Layer pipeline exists");
+        let layer = pass_pipeline(device, &[records], &layer_shape, Pass::Layer);
+        if stop.load(Ordering::Relaxed) {
+            return None;
+        }
         let bloom = bloom_pipeline(device, &shader, format, records);
-        Self {
+        Some(Self {
             pipelines,
             layer,
             bloom,
-        }
+        })
     }
 
     /// The main-pass pipeline for `pass`.

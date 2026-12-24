@@ -20,6 +20,7 @@ mod shadow;
 pub(crate) mod vfx;
 
 use std::num::NonZeroU64;
+use std::sync::atomic::AtomicBool;
 
 use kit_base::data::lighting::Lighting;
 use kit_frame::frame::Frame;
@@ -223,6 +224,25 @@ impl Enhanced {
         uniforms: impl Iterator<Item = &'a wgpu::Buffer>,
         tuning: Lighting,
     ) -> Option<Self> {
+        Self::new_until(
+            device,
+            format,
+            layout,
+            uniforms,
+            tuning,
+            &AtomicBool::new(false),
+        )
+    }
+
+    /// As `new`, and also `None` once `stop` is set, which is read between pipelines.
+    pub(crate) fn new_until<'a>(
+        device: &wgpu::Device,
+        format: wgpu::TextureFormat,
+        layout: &wgpu::BindGroupLayout,
+        uniforms: impl Iterator<Item = &'a wgpu::Buffer>,
+        tuning: Lighting,
+        stop: &AtomicBool,
+    ) -> Option<Self> {
         if !wgpu::Limits::default().check_limits(&device.limits()) {
             return None;
         }
@@ -237,14 +257,14 @@ impl Enhanced {
             format,
             samples: tuning.enhanced.samples,
         };
-        let pipelines = pipeline_set(device, &[layout, &lit_layout], &shape);
+        let pipelines = pipeline_set(device, &[layout, &lit_layout], &shape, stop)?;
         let unlit_shape = Shape {
             shader: &shader,
             entry_points: ("vs", "fs_unlit"),
             format,
             samples: tuning.enhanced.samples,
         };
-        let unlit = pipeline_set(device, &[layout], &unlit_shape);
+        let unlit = pipeline_set(device, &[layout], &unlit_shape, stop)?;
         let comparison = device.create_sampler(&wgpu::SamplerDescriptor {
             label: Some("shadow map"),
             mag_filter: wgpu::FilterMode::Linear,
@@ -256,7 +276,7 @@ impl Enhanced {
         let mut enhanced = Self {
             pipelines,
             unlit,
-            vfx: Vfx::new(device, format, layout, tuning.enhanced.samples),
+            vfx: Vfx::new(device, format, layout, tuning.enhanced.samples, stop)?,
             layout: lit_layout,
             shadow: Shadow::new(device, &uniforms, &tuning.enhanced.shadow_map),
             bloom: Bloom::new(device, format, layout, tuning.enhanced.bloom),

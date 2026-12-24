@@ -8,8 +8,8 @@
 //! corrects itself, because the rate rule drops the tier when frames stay late. The setting at
 //! Baseline or Enhanced fixes the tier instead, and measures nothing.
 //!
-//! On Linux the native host shows the first frame with Baseline while the Enhanced pipelines
-//! compile. It runs this measurement as soon as they are ready.
+//! On Linux and Windows the native host shows the first frame with Baseline while the Enhanced
+//! pipelines compile. It runs this measurement as soon as they are ready.
 //!
 //! On this Mac (an Apple M5 Max at 1600 by 900 points, scale 1, while the machine ran other
 //! sessions' checks) choosing the tier took about 50 ms, which is the time the measurement
