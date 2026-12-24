@@ -1,14 +1,16 @@
-//! The objects a delayed triggered ability carries across resolutions.
-//! Implements: none. Stores the objects carried by delayed abilities.
+//! The objects a delayed triggered ability carries across resolutions, and those a "one or more
+//! permanents enter" ability triggered on.
+//! Implements: none. Stores the objects that triggered abilities carry.
 
 use std::hash::{Hash, Hasher};
 use std::num::NonZeroU16;
 
 use crate::bitboard::Bitboard;
 use crate::event::Sink;
-use crate::fit::{Misfit, room};
+use crate::fit::{Misfit, fits_number, room};
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
+use crate::last_known::LastKnown;
 use crate::layout::{Layout, Number as _, Queue, Small, UnsignedNumber as _, index};
 use crate::relayout::{Relayout, number};
 use crate::stack::{AbilityTarget, StackItem};
@@ -222,10 +224,39 @@ impl<L: Layout> Relayout for TriggerInfo<L> {
 
 /// One member of a carried group. The same group follows the trigger from the delayed
 /// queue to the waiting queue to the stack. Copies of the ability refer to the same group.
-#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) struct CarriedObject<L: Layout> {
     pub(crate) group: L::Index,
+    /// For a permanent a "one or more permanents enter" ability carries
+    /// ([`State::carry_entrants`]), one more than the X it remembers, which is the size of an X/X
+    /// token and part of what a copy of it takes (see CR 707.2) even once it has left. 0 for an
+    /// object any other ability carries.
+    pub(crate) entrant: L::Count,
+    /// How many tokens an entrant that was a stack of them was as it left or phased out whole.
+    /// Tokens that leave the stack by themselves get a row of their own ([`State::carry_split`]).
+    pub(crate) left: L::Multiplicity,
     pub(crate) object: ObjectRef<L>,
+}
+
+impl<L: Layout> CarriedObject<L> {
+    /// The X of an entrant, or `None` for an object that no enters ability carries.
+    fn entrant_x(&self) -> Option<L::Count> {
+        self.entrant.checked_sub(L::Count::ONE)
+    }
+}
+
+impl<L: Layout> Hash for CarriedObject<L> {
+    fn hash<H: Hasher>(&self, h: &mut H) {
+        self.group.hash(h);
+        self.object.hash(h);
+        // Hashed only for an entrant, so any other group hashes as it did before.
+        if !self.entrant.is_zero() {
+            self.entrant.hash(h);
+        }
+        if self.left.get() > 1 {
+            self.left.hash(h);
+        }
+    }
 }
 
 impl<L: Layout> Relayout for CarriedObject<L> {
@@ -234,6 +265,8 @@ impl<L: Layout> Relayout for CarriedObject<L> {
     fn relayout<M: Layout>(&self) -> CarriedObject<M> {
         CarriedObject {
             group: index::<M>(subject_in::<L, M>(self.group.into())),
+            entrant: number(self.entrant),
+            left: M::Multiplicity::of(self.left.get()).expect("checked by `carried_objects_fit`"),
             object: self.object.relayout(),
         }
     }
@@ -307,6 +340,7 @@ impl<L: Layout> State<L> {
             self.carried_objects.push(CarriedObject {
                 group,
                 object: self.object_ref(slot),
+                ..CarriedObject::default()
             })
         });
         if added.is_err() {
@@ -315,6 +349,71 @@ impl<L: Layout> State<L> {
             }
         }
         added.map(|()| info)
+    }
+
+    /// `info`, of a "one or more permanents enter" ability, naming `entrants`, all the permanents
+    /// it triggered on, as a group of their own even when there is one. Each keeps its X beside
+    /// it, and its last known information from the moment it leaves or phases out
+    /// ([`State::record_departing_sources`]). A stack of tokens is carried as one: splitting it
+    /// would hide its tokens from the effect that is still creating them, and could need more
+    /// slots than the game has.
+    #[cold]
+    #[inline(never)]
+    pub fn carry_entrants(
+        &mut self,
+        mut info: TriggerInfo<L>,
+        entrants: Bitboard<L::Slot>,
+    ) -> Result<TriggerInfo<L>, Full> {
+        let group = self.free_group()?;
+        for slot in entrants.iter() {
+            let x = self.x_of(slot);
+            self.carried_objects.push(CarriedObject {
+                group,
+                entrant: x.checked_add(L::Count::ONE).ok_or(Full::here())?,
+                object: self.object_ref(slot),
+                ..CarriedObject::default()
+            })?;
+        }
+        info.subject = group;
+        Ok(info)
+    }
+
+    /// Whether a "one or more permanents enter" ability carries `object`
+    /// ([`State::carry_entrants`]).
+    pub(crate) fn carries_entrant(&self, object: ObjectRef<L>) -> bool {
+        (self.carried_objects.iter()).any(|row| row.object == object && !row.entrant.is_zero())
+    }
+
+    /// Notes how many tokens `object`, an entrant about to leave or phase out, is.
+    pub(crate) fn note_entrant_leaving(&mut self, object: ObjectRef<L>) {
+        if L::Multiplicity::SUPPORTED {
+            let left = self.object(object.slot).multiplicity;
+            for row in self.carried_objects.as_mut_slice() {
+                if row.object == object {
+                    row.left = left;
+                }
+            }
+        }
+    }
+
+    /// The entrants the ability with `info` carries that have left the battlefield or phased out
+    /// since, in the order they are carried: what each was as it did, its X, and how many tokens
+    /// it was (see
+    /// [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
+    /// information."
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    pub fn departed_entrants(
+        &self,
+        info: TriggerInfo<L>,
+    ) -> impl Iterator<Item = (&LastKnown<L>, L::Count, u64)> {
+        self.carried_objects
+            .iter()
+            .filter(move |row| row.group == info.subject && self.permanent(row.object).is_none())
+            .filter_map(|row| {
+                let known = self.last_known(row.object)?;
+                Some((known, row.entrant_x()?, row.left.get()))
+            })
     }
 
     /// `info`, whose object is what its event happened to, naming `beside` too, the other object
@@ -332,6 +431,7 @@ impl<L: Layout> State<L> {
         self.carried_objects.push(CarriedObject {
             group,
             object: beside,
+            ..CarriedObject::default()
         })?;
         Ok(info)
     }
@@ -353,10 +453,8 @@ impl<L: Layout> State<L> {
         for i in 0..self.carried_objects.len() {
             let row = self.carried_objects.as_slice()[i];
             if row.object == from {
-                self.carried_objects.push(CarriedObject {
-                    group: row.group,
-                    object: to,
-                })?;
+                self.carried_objects
+                    .push(CarriedObject { object: to, ..row })?;
             }
         }
         Ok(())
@@ -427,6 +525,10 @@ impl<L: Layout> State<L> {
             <M::Queue<CarriedObject<M>, CARRIED_OBJECTS> as Queue<CarriedObject<M>>>::CAPACITY,
         )?;
         for row in self.carried_objects.iter() {
+            if M::Multiplicity::of(row.left.get()).is_none() {
+                return Err(Misfit::TokenStack);
+            }
+            fits_number::<M::Count>("the X of a carried permanent", row.entrant.to_i64())?;
             let group = subject_in::<L, M>(row.group.into());
             if group >= stack_ref::<M>() {
                 return Err(Misfit::IndexTooWide { index: group });

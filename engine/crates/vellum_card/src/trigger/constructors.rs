@@ -37,7 +37,8 @@ impl Trigger {
     /// ([CR 603.2c]): "An ability triggers only once each time its trigger event occurs." Permanents that enter together are one such
     /// event ([CR 603.6a]): "Each time an event puts one or more permanents onto the
     /// battlefield, all permanents on the battlefield (including the newcomers) are checked".
-    /// A batched enters trigger says whose permanents in its subject's filter.
+    /// A batched enters trigger says whose permanents in its subject's filter. Its effect names
+    /// all of them with [`crate::Objects::Carried`].
     ///
     /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
     /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
@@ -47,6 +48,12 @@ impl Trigger {
             batched: true,
             ..self
         }
+    }
+
+    /// Whether this is "whenever one or more ... enter": one event for all the permanents that
+    /// enter together ([`Trigger::batched`]).
+    pub const fn is_batched_entry(&self) -> bool {
+        self.batched && matches!(self.event, TriggerEvent::Enters)
     }
 
     /// "Whenever one or more [creatures] deal combat damage to [whose]", once for each player

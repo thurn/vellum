@@ -5,9 +5,17 @@
 use super::Scene;
 use crate::bitboard::Bitboard;
 use crate::layout::Layout;
+use crate::query::Copiable;
 use crate::state::Zone;
 
 impl<L: Layout> Scene<'_, L> {
+    /// What each permanent a "one or more permanents enter" ability triggered on was as it left
+    /// the battlefield or phased out, for those that have, its X, and how many tokens it was
+    /// ([`State::departed_entrants`](crate::state::State::departed_entrants)).
+    pub(crate) fn departed_entrants(&self) -> impl Iterator<Item = (Copiable<L>, L::Count, u64)> {
+        (self.s.departed_entrants(self.subject.info)).map(|(row, x, n)| (row.copiable, x, n))
+    }
+
     /// The objects a delayed ability carried that still have the same incarnation.
     /// See CR 603.7c: "if that object is no longer in the zone it's expected to be in at
     /// the time the delayed triggered ability resolves, the ability won't affect it."

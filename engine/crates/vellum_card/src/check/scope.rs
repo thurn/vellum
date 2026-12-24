@@ -406,19 +406,9 @@ impl Scope<'_> {
                 Some(_) => Ok(()),
                 None => Err(Malformed::TriggeredOn),
             },
-            Objects::Carried | Objects::CarriedYouControl => match self.ability.trigger() {
-                Some(trigger)
-                    if trigger.delayed
-                        || matches!(
-                            trigger.event,
-                            crate::TriggerEvent::PlayerAttacks(_)
-                                | crate::TriggerEvent::BecomesAttached { .. }
-                        ) =>
-                {
-                    Ok(())
-                }
-                _ => Err(Malformed::Carried),
-            },
+            Objects::Carried | Objects::CarriedYouControl => {
+                trigger::carried(self.ability, objects)
+            }
             Objects::Target(target) => match self.target(*target) {
                 None | Some(TargetKind::Player) => Err(Malformed::Target),
                 Some(_) => Ok(()),

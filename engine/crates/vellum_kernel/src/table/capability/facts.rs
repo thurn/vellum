@@ -62,6 +62,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             (ability.trigger()).is_some_and(|trigger| trigger.event == TriggerEvent::Enters),
             Capability::BatchedEntries,
         );
+        found |= Capabilities::when(ability.names_entrants(), Capability::CarriesEntrants);
     }
     if ability
         .trigger()
@@ -218,6 +219,13 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             Capability::ManaSpent.bit()
                 | Capability::ManaSpentOnAnySpell.bit()
                 | Capability::ReadsDepartedTriggeringSpell.bit()
+        }
+        // Of every permanent that entered together, whichever spells they were, so each spell
+        // records what was spent on it and the permanent it becomes remembers that.
+        Node::Amount(Amount::ManaSpentOnEntrants) => {
+            Capability::ManaSpent.bit()
+                | Capability::ManaSpentOnAnySpell.bit()
+                | Capability::EntersReadingManaSpent.bit()
         }
         Node::Amount(Amount::ManaSpent(_)) => {
             Capability::ManaSpent.bit() | Capability::ManaSpentOnAnySpell.bit()

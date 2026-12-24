@@ -98,7 +98,9 @@ pub(super) const fn check(ability: &Ability) -> Checked {
     // Which permanents a batched enters trigger is about is said by its subject's filter alone.
     if trigger.batched
         && (trigger.delayed
-            || !matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
+            || !(matches!(trigger.subject, Subject::A(_) | Subject::Another(_))
+                // "Whenever this creature and/or one or more other ... enter".
+                || (trigger.is_batched_entry() && matches!(trigger.subject, Subject::ThisOr(_))))
             || !matches!(
                 trigger.event,
                 TriggerEvent::Enters
@@ -117,6 +119,27 @@ pub(super) const fn check(ability: &Ability) -> Checked {
         return Err(Malformed::BatchedTrigger);
     }
     Ok(())
+}
+
+/// Whether `objects`, [`Objects::Carried`] or [`Objects::CarriedYouControl`], are what the trigger
+/// of `ability` leaves it: what a delayed ability was made to carry, the attackers of "whenever
+/// you attack", the Aura or Equipment that became attached, or every permanent of "whenever one
+/// or more ... enter".
+pub(super) const fn carried(ability: &Ability, objects: &Objects) -> Checked {
+    let Some(trigger) = ability.trigger() else {
+        return Err(Malformed::Carried);
+    };
+    if trigger.delayed
+        || matches!(
+            trigger.event,
+            TriggerEvent::PlayerAttacks(_) | TriggerEvent::BecomesAttached { .. }
+        )
+        || (trigger.is_batched_entry() && matches!(objects, Objects::Carried))
+    {
+        Ok(())
+    } else {
+        Err(Malformed::Carried)
+    }
 }
 
 /// Whether a trigger on cards put into exile is one `vellum_rules`' look-back matcher reads: about

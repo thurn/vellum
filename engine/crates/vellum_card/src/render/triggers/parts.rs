@@ -299,14 +299,15 @@ impl Ctx {
         if !trigger.batched {
             return None;
         }
-        let (other, filter) = match trigger.subject {
-            Subject::A(filter) => ("", filter),
-            Subject::Another(filter) => ("other ", filter),
+        let (this, other, filter) = match trigger.subject {
+            Subject::A(filter) => (String::new(), "", filter),
+            Subject::Another(filter) => (String::new(), "other ", filter),
+            // "This creature and/or one or more other nontoken creatures you control".
+            Subject::ThisOr(filter) => (format!("{} and/or ", self.this), "other ", filter),
             Subject::This
             | Subject::AttachedTo
             | Subject::Carried(_)
-            | Subject::AttackingYouOrYourPlaneswalkers
-            | Subject::ThisOr(_) => {
+            | Subject::AttackingYouOrYourPlaneswalkers => {
                 return None;
             }
         };
@@ -322,7 +323,7 @@ impl Ctx {
             _ => "",
         };
         let objects = self.noun(filter, kind).phrase_joined(kind, true, "and/or");
-        Some(format!("one or more {other}{objects}{whose}"))
+        Some(format!("{this}one or more {other}{objects}{whose}"))
     }
 
     /// The player a trigger is about, and whether the verb after takes an "s": "you",

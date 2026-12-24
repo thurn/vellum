@@ -569,6 +569,17 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             "spells cast before + 1".to_owned(),
             Amount::Plus(1, &Amount::SpellsCastBefore),
         )],
+        // One of the permanents that entered, not all of them, and one mana already spent.
+        Amount::ManaSpentOnEntrants => vec![
+            (
+                "mana spent on one of them".to_owned(),
+                Amount::ManaSpent(Objects::TriggeredOn),
+            ),
+            (
+                "mana spent on them + 1".to_owned(),
+                Amount::Plus(1, &Amount::ManaSpentOnEntrants),
+            ),
+        ],
         Amount::ModesChosen => vec![("one mode".to_owned(), Amount::Fixed(1))],
         Amount::Divided {
             spec,

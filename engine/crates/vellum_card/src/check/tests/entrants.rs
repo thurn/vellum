@@ -1,0 +1,56 @@
+//! What a "whenever one or more ... enter" ability may say of the permanents that entered
+//! ([`Objects::Carried`], [`Amount::ManaSpentOnEntrants`]), which no other enters ability keeps.
+
+use super::checked;
+use crate::ability::Ability;
+use crate::effect::build::{create_copy, draw, sacrifice, you};
+use crate::effect::{Amount, Comparison, Condition, Objects};
+use crate::filter::Filter;
+use crate::trigger::{Subject, Trigger, TriggerEvent};
+
+const TOGETHER: Trigger = Trigger::of(TriggerEvent::Enters, Subject::A(Filter::Any)).batched();
+const NO_MANA: Condition = Condition::Compare(
+    Amount::ManaSpentOnEntrants,
+    Comparison::Equal,
+    Amount::Fixed(0),
+);
+
+static COPIES: [Ability; 1] =
+    [Ability::triggered(&TOGETHER).effect(&create_copy(you(), Objects::Carried))];
+static COPIES_ONE: [Ability; 1] =
+    [Ability::triggered(&Trigger::ENTERS).effect(&create_copy(you(), Objects::Carried))];
+static YOURS: [Ability; 1] =
+    [Ability::triggered(&TOGETHER).effect(&sacrifice(Objects::CarriedYouControl))];
+
+#[test]
+fn only_permanents_that_enter_together_are_carried() {
+    assert_eq!(checked(&COPIES), Ok(()));
+    assert!(checked(&COPIES_ONE).is_err());
+    assert!(checked(&YOURS).is_err());
+}
+
+static FREE: [Ability; 1] = [Ability::triggered(&TOGETHER)
+    .only_if(&NO_MANA)
+    .effect(&draw(you(), 1))];
+static FREE_ONE: [Ability; 1] = [Ability::triggered(&Trigger::ENTERS)
+    .only_if(&NO_MANA)
+    .effect(&draw(you(), 1))];
+
+#[test]
+fn only_permanents_that_enter_together_say_what_was_spent_on_all_of_them() {
+    assert_eq!(checked(&FREE), Ok(()));
+    assert!(checked(&FREE_ONE).is_err());
+}
+
+static THIS_AND_OTHERS: Trigger =
+    Trigger::of(TriggerEvent::Enters, Subject::ThisOr(Filter::Any)).batched();
+static THIS_AND_OTHERS_DIE: Trigger =
+    Trigger::of(TriggerEvent::Dies, Subject::ThisOr(Filter::Any)).batched();
+static ENTER: [Ability; 1] = [Ability::triggered(&THIS_AND_OTHERS).effect(&draw(you(), 1))];
+static DIE: [Ability; 1] = [Ability::triggered(&THIS_AND_OTHERS_DIE).effect(&draw(you(), 1))];
+
+#[test]
+fn this_and_or_others_is_said_only_of_entering() {
+    assert_eq!(checked(&ENTER), Ok(()));
+    assert!(checked(&DIE).is_err());
+}

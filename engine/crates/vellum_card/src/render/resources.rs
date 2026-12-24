@@ -268,6 +268,7 @@ impl Ctx {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)) => {
                 format!("an amount of {} equal to {}", symbol(kind), c.amount(other))
             }
@@ -330,6 +331,7 @@ impl Ctx {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)) => format!("X mana {colors}, where X is {}", c.amount(other)),
         })]
     }
@@ -436,6 +438,7 @@ impl Ctx {
                         | Amount::TimesKicked
                         | Amount::CrewersThisTurn
                         | Amount::ColorsSpent
+                        | Amount::ManaSpentOnEntrants
                         | Amount::ManaSpent(_)
                         | Amount::PlayerCounters(..)
                         | Amount::PlayersWho(..)
@@ -666,6 +669,7 @@ impl Ctx {
                 | Amount::TimesKicked
                 | Amount::CrewersThisTurn
                 | Amount::ColorsSpent
+                | Amount::ManaSpentOnEntrants
                 | Amount::ManaSpent(_)) => c.amount(other),
             };
             format!("up to {many} {}", c.counted_objects(permanents))
@@ -747,6 +751,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)
             | Amount::PlayerCounters(..)
             | Amount::PlayersWho(..)

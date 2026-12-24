@@ -167,6 +167,11 @@ pub enum Objects {
     /// ([CR 603.7c](https://yawgatog.com/resources/magic-rules/#R6037c)): "if that object is
     /// no longer in the zone it's expected to be in at the time the delayed triggered ability
     /// resolves, the ability won't affect it."
+    ///
+    /// In a "whenever one or more permanents enter" ability, all the permanents that entered
+    /// ([`crate::Trigger::batched`]), as in "for each of them, create a tapped token that's a copy
+    /// of it" (Kambal, Profiteering Mayor). [`crate::Effect::CreateCopies`] copies one that has
+    /// left since as it last existed; any other instruction acts on those still there.
     Carried,
     /// The carried objects the delayed triggered ability's controller still controls.
     CarriedYouControl,

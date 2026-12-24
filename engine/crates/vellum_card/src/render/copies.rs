@@ -21,8 +21,14 @@ impl Ctx {
         except: Option<ExceptIx>,
         arrival: Arrival,
     ) -> String {
-        self.clause(player, ("create", "creates"), |c| {
-            let of = c.copied_object(of);
+        // "For each of them, create a tapped token that's a copy of it."
+        let each = matches!(of, Objects::Carried) && self.carries_entrants();
+        let created = self.clause(player, ("create", "creates"), |c| {
+            let of = if each {
+                "it".to_owned()
+            } else {
+                c.copied_object(of)
+            };
             let changes = except
                 .and_then(|ix| c.face?.excepts.get(ix.index()))
                 .map_or(&[][..], |exception| exception.0);
@@ -96,7 +102,12 @@ impl Ctx {
                 };
             }
             text
-        })
+        });
+        if each {
+            format!("for each of them, {created}")
+        } else {
+            created
+        }
     }
 
     /// How many copies: "", " twice", " 3 times", " X times" or " for each of [amount]".
@@ -151,6 +162,7 @@ impl Ctx {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)) => format!(" for each of {}", self.amount(other)),
         }
     }

@@ -91,6 +91,7 @@ impl Ctx {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_) => None,
         }
     }

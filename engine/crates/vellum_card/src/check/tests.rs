@@ -802,6 +802,7 @@ mod dice;
 mod dig;
 mod distinct;
 mod durations;
+mod entrants;
 mod flanking;
 mod mill;
 mod players_who;

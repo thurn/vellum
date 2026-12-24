@@ -58,6 +58,7 @@ macro_rules! ench_card {
     };
 }
 
+mod entrants;
 mod zone_changes;
 
 static INSECT_TOKEN: CardDef = creature_card!("Test Insect Token", &[]);

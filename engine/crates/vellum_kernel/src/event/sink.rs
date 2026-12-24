@@ -133,6 +133,10 @@ pub struct Sink<L: Layout = Small> {
     /// attacking or with counters, but have none of what is each other token's own. Empty but
     /// while they enter.
     pub added: Bitboard<L::Slot>,
+    /// The face up and the X of each token of the batch under way, where tokens of several kinds
+    /// enter together, as copies of several permanents do. Empty but while they enter, and
+    /// without allocating, as `linked` is: tokens of one kind say both in how they enter.
+    pub kinds: Vec<(L::Slot, FaceIx, L::Count)>,
 }
 
 /// The scopes a sink had open, which [`Sink::save_scopes`] took.
@@ -235,6 +239,7 @@ impl<L: Layout> Sink<L> {
             discard_by: None,
             parted: Default::default(),
             added: Bitboard::EMPTY,
+            kinds: Vec::new(),
         }
     }
 

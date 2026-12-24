@@ -16,6 +16,26 @@ was not found and fixed in the same session. Newest first.
   and the looks it calls take a `Run`) and
   `a_dig_takes_a_card_of_the_chosen_type`.
 
+- **Tokens that one effect creates did not enter together when they were of
+  several kinds, or for several players.** "Each player creates a Food token"
+  and "for each token, create a copy of it" put one player's or one original's
+  tokens onto the battlefield at a time, so "whenever one or more tokens enter"
+  triggered once for each of them, and an effect that adds a token added one
+  each time (CR 608.2f, CR 614.5). `create_for` in
+  `vellum_rules/src/zones/tokens/together.rs` now makes them all first and moves
+  them as one batch. Guard: `FOOD_FOR_EACH_PLAYER` in
+  `vellum_cards/src/library/multiplayer/entering.rs` and
+  `copies_of_two_kinds_are_one_event` in the rules tests' `entrants.rs`.
+
+- A "one or more tokens enter" ability that carried its tokens split each stack
+  of identical tokens while the effect that created them was still under way.
+  That effect then found one token in the slot it had filled, so "those tokens
+  gain haste" would have missed the rest, and a stack of thousands needed more
+  slots than a game has. The ability now carries the stack whole, and notes its
+  size as it leaves. Guard:
+  `each_ability_copies_every_token_of_a_stack_that_has_died` and
+  `a_huge_stack_is_copied_whole` in the rules tests' `entrants.rs`.
+
 - **A discard of two cards put the first onto the battlefield before the second
   was chosen.** When an opponent's Mind Rot had a player discard two copies of
   Wilt-Leaf Liege, the first was already on the battlefield while its owner

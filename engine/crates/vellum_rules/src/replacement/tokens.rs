@@ -60,7 +60,36 @@ pub(crate) fn tokens<L: Layout>(
     if !proposal.by_effect || proposal.count.is_zero() {
         return Ok(proposal.count);
     }
-    replaced(game, proposal, added)
+    replaced(game, proposal, &mut [], added)
+}
+
+/// [`tokens`] for tokens of several kinds that an effect creates together under `controller`'s
+/// control, `counts` of each: one event, to which each replacement effect applies once
+/// ([CR 614.5]): "it gets only one opportunity to affect an event". One that multiplies the
+/// number applies to every kind, and one that adds a token adds it once, to the first kind if it
+/// is one of those tokens. No count is zero.
+///
+/// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
+pub(crate) fn tokens_of_kinds<L: Layout>(
+    game: &mut Game<'_, L>,
+    controller: Seat,
+    counts: &mut [L::Count],
+    added: &mut AddedTokens<L>,
+) -> Result<(), Full> {
+    let replacing = game.state().replacing();
+    if !replacing.is_some_and(|r| r.replaces(ReplacementKind::Tokens)) {
+        return Ok(());
+    }
+    let Some((first, others)) = counts.split_first_mut() else {
+        return Ok(());
+    };
+    let proposal = Tokens {
+        controller,
+        count: *first,
+        by_effect: true,
+    };
+    *first = replaced(game, proposal, others, added)?;
+    Ok(())
 }
 
 /// Whether every replacement effect of token creation on the battlefield multiplies the
@@ -184,7 +213,8 @@ pub(super) type Applied<L> =
 /// self-replacement effect or changes control, copies or turns a face (CR 616.1a to 616.1d),
 /// so any may be chosen ([CR 616.1e]): "Any of the applicable replacement and/or prevention
 /// effects may be chosen." An effect that adds a token applies once to the event, so never to
-/// the token it added.
+/// the token it added. `others` are the numbers of the tokens of further kinds that the same
+/// event creates ([`tokens_of_kinds`]).
 ///
 /// [CR 614.5]: https://yawgatog.com/resources/magic-rules/#R6145
 /// [CR 616.1]: https://yawgatog.com/resources/magic-rules/#R6161
@@ -195,6 +225,7 @@ pub(super) type Applied<L> =
 fn replaced<L: Layout>(
     game: &mut Game<'_, L>,
     mut p: Tokens<L>,
+    others: &mut [L::Count],
     added: &mut AddedTokens<L>,
 ) -> Result<L::Count, Full> {
     let mut applied = Applied::<L>::default();
@@ -208,7 +239,7 @@ fn replaced<L: Layout>(
         match c.change {
             // "Twice that many of those tokens" doubles the tokens another effect added before.
             Change::Multiply(_) => {
-                for (_, count) in added.iter_mut() {
+                for count in others.iter_mut().chain(added.iter_mut().map(|(_, n)| n)) {
                     *count = c.change.apply(*count)?;
                 }
             }

@@ -680,7 +680,8 @@ vellum_card::bit_kinds! {
         SeveralRestrictedAbilities = 162,
         /// A permanent reads the mana spent to cast it as it enters: for the counters it enters
         /// with, as Dyadrine, Synthesis Amalgam does, or for a target its enters trigger may
-        /// have, as Astelli Reclaimer does. A spell that enters as a copy of one doesn't read the
+        /// have, as Astelli Reclaimer does. Or an ability reads what was spent on all that
+        /// entered together ([`vellum_card::Amount::ManaSpentOnEntrants`]). A spell that enters as a copy of one doesn't read the
         /// amount itself, so in this game every permanent spell carries what was spent on it as
         /// it resolves, and a trigger's targets are compared with the amount.
         EntersReadingManaSpent = 163,
@@ -740,6 +741,11 @@ vellum_card::bit_kinds! {
         /// remembers for the turn the players whose spells and abilities targeted it
         /// ([`crate::Memo::TargetedBy`]).
         TargetedThisTurn = 185,
+        /// The effect of a "one or more permanents enter" ability names those that entered
+        /// ([`vellum_card::Ability::names_entrants`]), as Kambal, Profiteering Mayor's does, so the
+        /// ability carries them and each keeps its last known information if it leaves before
+        /// the ability resolves ([`crate::State::carry_entrants`]).
+        CarriesEntrants = 186,
     }
     numbers below Capabilities::BITS;
 }

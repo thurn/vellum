@@ -11,6 +11,9 @@ impl Ctx {
         if let Some(attached) = self.attached_noun() {
             return attached.to_owned();
         }
+        if self.carries_entrants() {
+            return "them".to_owned();
+        }
         // "Exile those tokens when this creature leaves the battlefield."
         let leaves = (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::Leaves);
         match self.carried_tokens_plural {
@@ -34,5 +37,11 @@ impl Ctx {
     pub(super) fn carries_attackers(&self) -> bool {
         self.trigger
             .is_some_and(|trigger| matches!(trigger.event, TriggerEvent::PlayerAttacks(_)))
+    }
+
+    /// Whether the trigger is about permanents that entered together, so that what it carries is
+    /// all of them: "whenever one or more tokens enter, for each of them, ...".
+    pub(in crate::render) fn carries_entrants(&self) -> bool {
+        self.trigger.is_some_and(crate::Trigger::is_batched_entry)
     }
 }

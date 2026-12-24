@@ -100,6 +100,9 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
 /// and itself. It fires once if any matches (see [CR 603.2c]): "An ability triggers only once
 /// each time its trigger event occurs."
 ///
+/// An ability whose effect names them carries all of them ([`State::carry_entrants`]), and one that asks what was spent to cast them keeps the sum over all of
+/// them as its amount ([`vellum_card::Amount::ManaSpentOnEntrants`]).
+///
 /// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
 #[cold]
 #[inline(never)]
@@ -109,7 +112,7 @@ pub(crate) fn match_batched_entering<L: Layout>(
     arrived: &[L::Slot],
 ) -> Result<(), Full> {
     visit_kind(s, t, EventKind::Enters, |s, trigger, of, words| {
-        if !trigger.batched || trigger.event != TriggerEvent::Enters {
+        if !trigger.is_batched_entry() {
             return Ok(());
         }
         let source = of.source.map(|source| source.slot);
@@ -126,20 +129,41 @@ pub(crate) fn match_batched_entering<L: Layout>(
                 words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
             })
         });
-        if let Some(first) = entered.next() {
-            // Any one of them may be what an effect asks of the cause.
-            let mut all = Bitboard::single(first);
-            entered.for_each(|slot| all.insert(slot));
-            let object = s.object_ref(first);
-            let info = TriggerInfo::new(Some(object), controller, L::Count::ZERO);
+        let Some(first) = entered.next() else {
+            return Ok(());
+        };
+        // Any one of them may be what an effect asks of the cause.
+        let mut all = Bitboard::single(first);
+        entered.for_each(|slot| all.insert(slot));
+        let object = s.object_ref(first);
+        let mut info = TriggerInfo::new(Some(object), controller, L::Count::ZERO);
+        let a = ability(t, &of);
+        if t.can(Capability::EntersReadingManaSpent) && a.reads_mana_spent_on_entrants() {
+            info.amount = mana_spent_on(s, all)?;
+        }
+        if t.can(Capability::CarriesEntrants) && a.names_entrants() {
+            if triggers_now(s, t, of, info, words)? {
+                let info = s.carry_entrants(info, all)?;
+                queue_for_each_source(s, t, of, info, words, Caused::Entering(all))?;
+            }
+        } else {
             queue_batched_zone_trigger(s, t, of, info, words, Caused::Entering(all))?;
         }
         Ok(())
     })
 }
 
+/// The mana spent to cast the permanents in `slots`, all together. One that was not cast, and a
+/// token, had none spent on it.
+fn mana_spent_on<L: Layout>(s: &State<L>, slots: Bitboard<L::Slot>) -> Result<L::Count, Full> {
+    let spent = slots.fold(0_u64, |sum, slot| {
+        sum.saturating_add(s.mana_spent(slot).into())
+    });
+    L::Count::try_from_u64(spent).ok_or(Full::here())
+}
+
 /// Queues one occurrence for each source permanent of a "one or more" ability, which `caused`
-/// made trigger.
+/// made trigger, if it triggers now ([`triggers_now`]). Returns whether it did.
 pub(super) fn queue_batched_zone_trigger<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -148,7 +172,23 @@ pub(super) fn queue_batched_zone_trigger<L: Layout>(
     words: Option<Words>,
     caused: Caused<L>,
 ) -> Result<bool, Full> {
-    let mut pending = PendingTrigger {
+    let triggers = triggers_now(s, t, of, info, words)?;
+    if triggers {
+        queue_for_each_source(s, t, of, info, words, caused)?;
+    }
+    Ok(triggers)
+}
+
+/// Whether the "one or more" ability `of`, whose event has happened, triggers: its conditions
+/// hold and it has not triggered as often this turn as it may. If so, this use of it is recorded.
+fn triggers_now<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    of: AbilityRef<L, TriggeredAbility>,
+    info: TriggerInfo<L>,
+    words: Option<Words>,
+) -> Result<bool, Full> {
+    let pending = PendingTrigger {
         of,
         info,
         words: None,
@@ -160,13 +200,28 @@ pub(super) fn queue_batched_zone_trigger<L: Layout>(
     }
     // "This ability triggers only once each turn", and "Do this only once each turn", as for
     // every other trigger.
-    if t.can(Capability::AbilityUsedThisTurn)
+    Ok(!(t.can(Capability::AbilityUsedThisTurn)
         && ((a.is_once_each_turn() && !super::limits::first_this_turn(s, &of)?)
             || (a.limit() == crate::card::Limit::DoOnceEachTurn
-                && !super::limits::action_not_taken(s, &of)))
-    {
-        return Ok(false);
-    }
+                && !super::limits::action_not_taken(s, &of)))))
+}
+
+/// Queues the "one or more" ability `of`, which `caused` made trigger, once for each of its source
+/// permanents and for each additional time it triggers.
+fn queue_for_each_source<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    of: AbilityRef<L, TriggeredAbility>,
+    info: TriggerInfo<L>,
+    words: Option<Words>,
+    caused: Caused<L>,
+) -> Result<(), Full> {
+    let mut pending = PendingTrigger {
+        of,
+        info,
+        words: None,
+        batch: Default::default(),
+    };
     if L::Batch::SUPPORTED {
         let sources = of.source.map_or(1, |source| s.multiplicity(source.slot));
         pending.batch = L::Batch::of(sources, sources > 1).expect("one or more sources");
@@ -174,7 +229,7 @@ pub(super) fn queue_batched_zone_trigger<L: Layout>(
     if let Some(words) = words {
         pending.words = Some(s.capture_ability_words(words)?);
     }
-    let again = if t.can(Capability::AbilityUsedThisTurn) && a.is_once_each_turn() {
+    let again = if t.can(Capability::AbilityUsedThisTurn) && ability(t, &of).is_once_each_turn() {
         0
     } else {
         super::times::additional(s, t, &of, || caused)
@@ -182,5 +237,5 @@ pub(super) fn queue_batched_zone_trigger<L: Layout>(
     for _ in 0..=again {
         super::queue(s, t, pending)?;
     }
-    Ok(true)
+    Ok(())
 }

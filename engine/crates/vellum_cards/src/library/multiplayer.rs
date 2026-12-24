@@ -10,6 +10,7 @@
 
 mod choosing;
 mod choosing_together;
+mod entering;
 mod leaving;
 mod losing;
 
@@ -21,6 +22,7 @@ use choosing::{
 use choosing_together::{
     BANDITS_TALENT_CHOICES, GIFT_CHOICE, GIFT_PERMANENT_CHOICE, SABERTOOTH_COMMANDER,
 };
+use entering::FOOD_FOR_EACH_PLAYER;
 use leaving::{
     CATHAR_OWNER_LEAVES, ELDEST_REBORN_LEAVES, ENCORE_AFTER_A_LEAVER, FORTH_LETHAL,
     FORTH_MONARCH_LEAVES, INITIATIVE_HOLDER_LEAVES, JAILER_ANY_OPPONENT, JAILER_MONARCH_LEAVES,
@@ -568,6 +570,7 @@ const LYNX_IN_A_POD: &[Scenario] = &[POD
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::ACERERAK_THE_ARCHLICH, OPPONENT_CHOICES),
+    (names::KAMBAL_PROFITEERING_MAYOR, FOOD_FOR_EACH_PLAYER),
     (names::VILLAINOUS_WRATH, TARGETED_OPPONENTS_CREATURES),
     (names::BLOODGHAST, ONE_LOW_OPPONENT),
     (names::CONTROL_MAGIC, LEAVE),

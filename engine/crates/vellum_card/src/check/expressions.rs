@@ -154,6 +154,12 @@ impl Scope<'_> {
                 ) => Ok(()),
                 _ => Err(Malformed::Carried),
             },
+            Amount::ManaSpentOnEntrants => match self.ability.trigger() {
+                Some(trigger) if trigger.is_batched_entry() => Ok(()),
+                _ => Err(Malformed::NotYet(
+                    "Amount::ManaSpentOnEntrants outside a \"one or more ... enter\" trigger",
+                )),
+            },
             Amount::TimesResolvedThisTurn if self.ability.trigger().is_some() => Ok(()),
             Amount::TimesResolvedThisTurn => Err(Malformed::TriggeredOn),
             // Of the spell whose casting triggered the ability, the source's or another.

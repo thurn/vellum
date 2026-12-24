@@ -5,6 +5,10 @@
 //! Implements: CR 111, CR 701.7a, CR 707.8a
 
 pub(crate) mod stack;
+mod together;
+
+pub(crate) use together::enter_as_its_kind;
+use together::{Kinds, add_kind, create_for, make_kind};
 
 use vellum_card::{Amount, Arrival, Attacking, ExceptIx, Objects, Players};
 
@@ -23,7 +27,7 @@ use crate::layout::{Layout, Queue};
 use crate::query::Copiable;
 use crate::replacement::event::{self, Entry, Event, Reason};
 use crate::resolution::Resolution;
-use crate::state::{AttackTarget, State, TARGETS, Zone};
+use crate::state::{AttackTarget, State, Zone};
 use crate::table::GameTable;
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
@@ -235,28 +239,8 @@ fn make_added<L: Layout>(
     for &(token, count) in added {
         let what = predefined(t, token.0);
         let count = vellum_kernel::UnsignedNumber::to_u64(count);
-        let stacked = count > 1 && stack::can_stack(t, &what);
-        for _ in 0..if stacked { 1 } else { count } {
-            let free = |s: &State<L>| {
-                L::Slot::pool().find(|&slot| {
-                    s.object(slot).zone() == Zone::Nowhere
-                        && !beside.contains(slot)
-                        && !made.contains(slot)
-                })
-            };
-            let slot = if let Some(slot) = free(s) {
-                slot
-            } else {
-                reclaim_token_slots(s, t, sink)?;
-                free(s).ok_or(Full::here())?
-            };
-            if stacked {
-                s.make_token_stack(t, slot, controller, what, count)?;
-            } else {
-                s.make_token(t, slot, controller, what)?;
-            }
-            made.insert(slot);
-        }
+        let taken = beside | made;
+        made |= make_kind(s, t, sink, controller, what, count, true, taken)?.0;
     }
     Ok(made)
 }
@@ -302,8 +286,14 @@ pub(crate) fn create_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let defending = attacked_players(run, arrival);
+    let who = run.scene().players(players);
+    if who.sole().is_none() && arrival.attacking.is_none() {
+        let what = predefined(run.game().table, token);
+        let tokens = create_for(run, who, &[(what, count, L::Count::ZERO)], arrival)?;
+        return Ok(Outcome::acted_on(run.state(), tokens));
+    }
     let mut tokens = Bitboard::EMPTY;
-    for player in run.in_turn_order(players) {
+    for player in run.state().players_in_turn_order(who) {
         let (game, resolution) = run.resolving();
         let what = predefined(game.table, token);
         tokens |= arrival::arrive(
@@ -337,14 +327,20 @@ fn attacked_players<L: Layout>(run: &mut Run<'_, '_, L>, arrival: Arrival) -> Pl
 pub(crate) fn create_sized_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     sized: &vellum_card::SizedTokens,
-) -> Result<Outcome<L>, Full> {
+) -> Result<Outcome<L>, Stop> {
     let count = run.scene().amount(sized.count)?;
     if count.is_zero() {
         return Ok(Outcome::NOTHING);
     }
     let size = run.scene().amount(sized.size)?;
+    let who = run.scene().players(sized.player);
+    if who.sole().is_none() {
+        let what = predefined(run.game().table, sized.token);
+        let tokens = create_for(run, who, &[(what, count, size)], Arrival::NONE)?;
+        return Ok(Outcome::acted_on(run.state(), tokens));
+    }
     let mut tokens = Bitboard::EMPTY;
-    for player in run.in_turn_order(sized.player) {
+    for player in run.state().players_in_turn_order(who) {
         let game = run.game();
         let what = predefined(game.table, sized.token);
         tokens |= create_sized(game, player, what, count, size)?;
@@ -376,7 +372,7 @@ pub(crate) fn create_sized<L: Layout>(
 /// has ceased to exist ([CR 111.7]) and is copied all the same. A card that an instruction
 /// before put into a public zone is copied there (see [CR 400.7j]): "If an effect causes an object
 /// to move to a public zone, other parts of that effect can find that object." The outcome is
-/// the tokens.
+/// the tokens, which all enter as one event.
 ///
 /// [CR 707.2]: https://yawgatog.com/resources/magic-rules/#R7072
 /// [CR 111.7]: https://yawgatog.com/resources/magic-rules/#R1117
@@ -406,24 +402,10 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         return Ok(Outcome::NOTHING);
     }
     let who = run.scene().players(players);
-    let defending = attacked_players(run, arrival);
-    let mut created = Bitboard::EMPTY;
-    let mut copy = |(game, resolution): (&mut Game<'_, L>, &mut Resolution<'_, L>),
-                    what: Copiable<L>,
-                    copies: L::Count,
-                    x: L::Count|
-     -> Result<(), Stop> {
-        let what = what.with_flipped_status(game.table, false);
-        for player in game.state.players_in_turn_order(who) {
-            let what = excepted(what)?;
-            // An X/X token's copies remember its X, and so are not one stack.
-            let make = |game: &mut Game<'_, L>, entry: Entry<L>, may_stack: bool| {
-                let entry = Entry { x, ..entry };
-                create_batch(game, player, what, copies, entry, may_stack && x.is_zero())
-            };
-            created |= arrival::arrive(game, resolution, player, arrival, defending, make)?;
-        }
-        Ok(())
+    let mut kinds = Kinds::<L>::default();
+    let mut copy = |what: Copiable<L>, copies: L::Count, x: L::Count| -> Result<(), Full> {
+        let what = excepted(what.with_flipped_status(table, false))?;
+        add_kind(&mut kinds, what, copies, x)
     };
     let mut originals = run.permanents(of);
     if originals.is_empty() && matches!(of, Objects::This) {
@@ -431,55 +413,53 @@ pub(crate) fn create_copies_instruction<L: Layout>(
             .scene()
             .departed_source_copiable()
             .unwrap_or_else(|| Copiable::of_card(run.resolution().entry.card()));
-        copy(run.resolving(), what, count, L::Count::ZERO)?;
+        copy(what, count, L::Count::ZERO)?;
     }
     let scale_by_stack = !matches!(of, Objects::This);
     while let Some(object) = run.state().next_permanent(&mut originals) {
         let what = run.state().copiable(object.slot());
         let copies = if scale_by_stack {
-            let mult = run.state().multiplicity(object.slot());
-            if mult > 1 {
-                let total = vellum_kernel::UnsignedNumber::to_u64(count)
-                    .saturating_mul(mult)
-                    .min(vellum_kernel::stacks::MAX_MULTIPLICITY);
-                L::Count::try_from_u64(total).ok_or(Full::here())?
-            } else {
-                count
-            }
+            of_each(count, run.state().multiplicity(object.slot()))?
         } else {
             count
         };
         let x = sized_x(table, what, run.state().x_of(object.slot()));
-        copy(run.resolving(), what, copies, x)?;
+        copy(what, copies, x)?;
     }
     // The cards an instruction before moved, as "for each creature card exiled this way" names
     // them, are copied where they are now (see CR 400.7j), and so is a card exiled with this
     // object, as "a copy of the exiled card" names it (see CR 607.2a).
     if matches!(of, Objects::Those | Objects::ExiledWithThis) {
-        let table = run.game().table;
         let cards =
             (run.scene().objects(of)).filter(|slot| !run.state().object(slot).on_battlefield());
         for card in cards.sorted(|card| card) {
             let what = run.state().copiable(card);
-            copy(
-                run.resolving(),
-                what,
-                count,
-                sized_x(table, what, L::Count::ZERO),
-            )?;
+            copy(what, count, sized_x(table, what, L::Count::ZERO))?;
         }
     }
-    // A target for each place at most, in the order they were chosen.
-    let mut moved: L::Queue<_, TARGETS> = Default::default();
+    // The targets this effect has moved, in the order they were chosen.
     for known in run.scene().moved(of) {
         if let Some(what) = known.copiable {
-            moved.push_bounded((what, sized_x(table, what, known.x)));
+            copy(what, count, sized_x(table, what, known.x))?;
         }
     }
-    for &(what, x) in moved.as_slice() {
-        copy(run.resolving(), what, count, x)?;
+    // The permanents that entered together and have left since, as they last existed.
+    if matches!(of, Objects::Carried) {
+        for (what, x, n) in run.scene().departed_entrants() {
+            copy(what, of_each(count, n)?, sized_x(table, what, x))?;
+        }
     }
+    let created = create_for(run, who, kinds.as_slice(), arrival)?;
     Ok(Outcome::acted_on(run.state(), created))
+}
+
+/// `count` for each of `n` identical tokens.
+fn of_each<C: vellum_kernel::UnsignedNumber>(count: C, n: u64) -> Result<C, Full> {
+    if n == 1 {
+        return Ok(count);
+    }
+    let total = (count.to_u64().saturating_mul(n)).min(vellum_kernel::stacks::MAX_MULTIPLICITY);
+    C::try_from_u64(total).ok_or(Full::here())
 }
 
 /// The X a copy of a permanent whose copiable values are `what` and which remembers `x`

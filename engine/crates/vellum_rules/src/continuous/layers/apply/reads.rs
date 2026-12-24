@@ -142,6 +142,7 @@ pub(in crate::continuous::layers) fn amount_reads<L: Layout>(
             | Amount::CrewersThisTurn
             | Amount::Difference(..)
             | Amount::ColorsSpent
+            | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)
             | Amount::Party(_) => Characteristics::FILTERED,
             // Powers and toughnesses are layer 7's results; the card table refuses any other
