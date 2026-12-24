@@ -16,13 +16,13 @@ from ..registry import EFFECTS, MODIFICATIONS
 from ..statics import ADDITION, BECOMES, union
 from ..targets import type_filter
 
-LOSES_AND_IS = re.compile(
+LOSES_AND_IS: re.Pattern[str] = re.compile(
     r"\bloses? all (?:other )?abilities and (?:is|are) an? |"
     r"\b(?:is|are) an? [^.]*\band loses? all (?:other )?abilities",
     re.IGNORECASE,
 )
 # One branch as `compose.ability` drafts it: a grant of one keyword.
-KEYWORD_GRANT = re.compile(
+KEYWORD_GRANT: re.Pattern[str] = re.compile(
     r"modify\((?P<objects>.+), "
     r"&\[(?P<choice>Modification::AddKeywords\(Keywords::[A-Z_]+\))\], "
     r"(?P<until>Duration::\w+)\)"
