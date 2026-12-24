@@ -540,9 +540,17 @@ def test_the_lightweight_client_check_is_a_cargo_product_for_only_the_public_int
     assert boundary["needs"] == ["python-env", "client-boundary"]
     assert boundary["list_needs"] == ["python-env"]
     assert build["dir"] == "client" and build["compiles"]
-    assert (
-        build["build"] == "cargo check --locked -p vellum_client --no-default-features"
+    assert build["build"] == (
+        "cargo check --locked -p vellum_client --no-default-features"
+        " --target-dir target/boundary --config build.build-dir='target/boundary'"
     )
+    # A directory of its own: no test build waits for this check to release one.
+    own = Path("client/target/boundary")
+    assert build["outputs"] == [own.as_posix()]
+    rust = tomllib.loads((REPO / "ignite/checks/rust.toml").read_text())
+    for product in (rust["product"]["rust-tests"], checks["product"]["client-tests"]):
+        for output in map(Path, product["outputs"]):
+            assert not own.is_relative_to(output) and not output.is_relative_to(own)
     assert "crate-lib:vellum_client" in build["inputs"]
     protocol = {"vellum_protocol", "vellum_messages"}
     # The narrowed trigger lists only files the boundary build compiles; the test below holds

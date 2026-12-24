@@ -3800,5 +3800,10 @@
     "label": "A cloud landing whose gate leaves a check incomplete on a base older than `staging` runs that check on the replayed commit and keeps the rest of its first pass, and a file that a check changes and restores makes only the checks that read it incomplete. In the 6 hours to 10:35 AM Pacific on December 24, 2026, 17 passes of 11 tickets were thrown away for this after 194 minutes. Judge it after 10 cloud landings by the passes lost to an incomplete base and by the median and ninth in ten of all landings.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "The type check `client-boundary` builds in `client/target/boundary`, so no test build of a release train's round waits for it. On December 24, 2026 it held the shared `target` on one core from 9:13 to 9:18 AM Pacific in train 37's first round. A first build in the new directory costs about 678 CPU-seconds and 4.2 GB in each tree. Judge it by when `rust-tests` starts in a train's first round, and by the median and ninth in ten of all landings.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

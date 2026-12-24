@@ -120,9 +120,11 @@ used_outputs = ["client/target/debug"]
 # Check the client library against changes to the shared interfaces. This
 # Cargo product shares the workspace writer and has its own input fingerprint.
 [product.client-boundary]
+# It keeps a target and build directory of its own: no other build uses the units of this
+# `cargo check`, and in the shared `target` it made every test build of a train's round wait.
 compiles = true
 dir = "client"
-build = "cargo check --locked -p vellum_client --no-default-features"
+build = "cargo check --locked -p vellum_client --no-default-features --target-dir target/boundary --config build.build-dir='target/boundary'"
 inputs = [
   ".cargo/config.toml",
   "Cargo.toml",
@@ -149,7 +151,7 @@ inputs = [
   "tools/src/vellum_tools/ignite/client_build.py",
   "tools/src/vellum_tools/system.py",
 ]
-outputs = ["target"]
+outputs = ["client/target/boundary"]
 
 # Release trains run this check on every candidate. A landing runs it only when it changes the
 # protocol or message crates and no file under `client/`. `client-clippy` does not run for such a

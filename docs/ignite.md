@@ -5709,6 +5709,8 @@ reserved it next, and waited until 9:30 for the listing of `client-interface`.
 The listing of `client-completion` and then a cleanup that waited for the
 listing of `oracle` took the rest. A round's listings now let its builds go
 first.
+`client-boundary` also builds in `client/target/boundary`, a target and build
+directory of its own, so no test build waits for its `cargo check`.
 
 A round posts the passes of its early build checks when the listing ends,
 because only then does it know its obligations.
