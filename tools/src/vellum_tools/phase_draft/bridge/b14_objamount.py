@@ -29,6 +29,18 @@ from ..registry import CONDITIONS, EFFECTS, QUANTITIES, Reader
 from ..targets import target
 from .b13_refs import words
 
+SCOPES: frozenset[str] = frozenset(
+    {
+        "Source",
+        "EventSource",
+        "CostPaidObject",
+        "Demonstrative",
+        "Anaphoric",
+        "Target",
+        "Recipient",
+        "AmassedArmy",
+    }
+)
 # The word Oracle uses for each Phase quantity's stat.
 STAT_WORDS: dict[str, str] = {
     "Power": "power",
@@ -100,6 +112,8 @@ def of_the_one_target(build: Build, stat: str) -> str | None:
 def source_of(scope: object, stat: str, build: Build) -> str | None:
     """The `Objects` a scope names, or None when the words do not settle it."""
     kind = tag(scope)
+    if kind not in SCOPES:
+        return None
     mode = build.trigger_mode
     if kind == "Source":
         own = rf"(?:\bits|~'s|\bthis \w+'s) {stat}\b"
