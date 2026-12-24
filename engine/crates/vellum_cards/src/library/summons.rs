@@ -197,6 +197,7 @@ const HOWL: &[Scenario] = &[
             ME.counters(ELVES, CounterKind::PlusOne, 2),
         ]),
     Scenario::new("Chapter III draws for a tie for the greatest power")
+        .interaction(&[PACK])
         .at(3, P0, TurnStep::Upkeep)
         .permanents(P0, &[Permanent::new(FENRIR).counters(CounterKind::Lore, 2)])
         .battlefield(P1, &[PACK])
