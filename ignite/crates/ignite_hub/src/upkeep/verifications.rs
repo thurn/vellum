@@ -268,8 +268,7 @@ fn answer(
     };
     let hashed_at = check.hashed_at.as_ref().unwrap_or(&request.baseline);
     if !on_staging(&repo.repo, &run.commit, tip)?
-        || (run.hash != check.key.hash
-            && !on_staging(&repo.repo, hashed_at, &run.commit)?)
+        || (run.hash != check.key.hash && !on_staging(&repo.repo, hashed_at, &run.commit)?)
     {
         return Ok(None);
     }

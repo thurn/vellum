@@ -61,15 +61,14 @@ pub fn fleet_failures(conn: &Connection, key: &ResultKey) -> Result<Vec<Commit>>
             "SELECT commit_sha, verdict FROM staging_comparisons
              WHERE check_name = ?1 AND place = ?2 AND verdict IS NOT NULL",
         )?
-        .query_map(
-            params![key.check.as_str(), Place::Fleet.as_str()],
-            |row| Ok((row.get(0)?, row.get(1)?)),
-        )?
+        .query_map(params![key.check.as_str(), Place::Fleet.as_str()], |row| {
+            Ok((row.get(0)?, row.get(1)?))
+        })?
         .collect::<rusqlite::Result<_>>()?;
     let mut commits = Vec::new();
     for (commit, verdict) in rows {
-        let verdict: ComparedCheck =
-            serde_json::from_str(&verdict).map_err(|error| StoreError::Invalid(error.to_string()))?;
+        let verdict: ComparedCheck = serde_json::from_str(&verdict)
+            .map_err(|error| StoreError::Invalid(error.to_string()))?;
         if verdict.outcome == Outcome::Fail && verdict.failed_key.as_ref() == Some(key) {
             commits.push(parse("commit", &commit)?);
         }

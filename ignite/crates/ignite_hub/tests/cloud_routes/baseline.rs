@@ -659,9 +659,7 @@ fn two_hashes_of_one_check_at_one_commit_share_a_claimed_request() {
 /// same inputs answers without a request. A worker's own run in some other ticket's tree does not.
 #[test]
 fn a_fleet_verdict_with_the_same_inputs_answers_without_a_request() {
-    use ignite_core::protocol::hub::{
-        ComparedCheck, ComparisonRequest, ComparisonStep,
-    };
+    use ignite_core::protocol::hub::{ComparedCheck, ComparisonRequest, ComparisonStep};
     use ignite_store::hub::staging_comparisons::{self, Place};
     for (name, verb, outcome) in [
         ("tip-fail", "tip", Outcome::Fail),
@@ -675,7 +673,8 @@ fn a_fleet_verdict_with_the_same_inputs_answers_without_a_request() {
         let other = hubs.create("Another ticket", None);
         let commit = report.baseline.as_str();
         store_result(&mut conn, &report, &other, commit, outcome);
-        conn.execute("UPDATE records SET verb = ?1", [verb]).unwrap();
+        conn.execute("UPDATE records SET verb = ?1", [verb])
+            .unwrap();
         if name == "compared" {
             let ask = |step| ComparisonRequest {
                 ticket: other.parse().unwrap(),

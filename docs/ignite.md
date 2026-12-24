@@ -3574,10 +3574,11 @@ One landing built it at 18 commits for one test. So a landing asks the hub first
   for its verdict, for up to 20 minutes, without the `staging` lease. A landing
   in its turn does not wait. The hub keeps each verdict for a day in
   `staging_comparisons`, and it also answers for a commit where none of the
-  check's inputs differs, which includes every file inside an input directory. Cloud containers and fleet machines do not share
-  verdicts, and neither do operating systems, because a check can fail only in a
-  container. A comparison that ends without a verdict, or that has run for 30
-  minutes, can be begun again by any landing.
+  check's inputs differs, which includes every file inside an input directory.
+  Cloud containers and fleet machines do not share verdicts, and neither do
+  operating systems, because a check can fail only in a container. A comparison
+  that ends without a verdict, or that has run for 30 minutes, can be begun
+  again by any landing.
 
 These still refuse the landing: a check that fails with the change and passes on
 `staging`, a failure that nobody has seen without the change, and a check of the
@@ -7783,17 +7784,17 @@ landing reports, only a pass answers this way.
 
 `staging` often moves before the fleet answers, so an answer follows the check's
 inputs, not the commit. A result recorded under a request at any commit of
-`staging` lets the landing go on while the check, its platform and its input hash
-at the current tip are the same as in that run. A different input hash is never
-excused by an old result, and a pass sends the failure back to the landing. When
-a run under a request fails a check it lists, upkeep files the repair on its
-next pass, without waiting for the landing to ask again, up to an hour after the
-request closes. When the tip moves, upkeep makes an unclaimed request name the
-new tip while the landing's ticket is open. The request then says that its input
-hashes were computed at the older commit and that the worker's run records the
-new ones. Upkeep closes an unclaimed request when the tickets of all its
-landings have closed, and takes the checks of a closed one off a request that
-another landing still waits for.
+`staging` lets the landing go on while the check, its platform and its input
+hash at the current tip are the same as in that run. A different input hash is
+never excused by an old result, and a pass sends the failure back to the
+landing. When a run under a request fails a check it lists, upkeep files the
+repair on its next pass, without waiting for the landing to ask again, up to an
+hour after the request closes. When the tip moves, upkeep makes an unclaimed
+request name the new tip while the landing's ticket is open. The request then
+says that its input hashes were computed at the older commit and that the
+worker's run records the new ones. Upkeep closes an unclaimed request when the
+tickets of all its landings have closed, and takes the checks of a closed one
+off a request that another landing still waits for.
 
 Upkeep also tells each landing when the fleet has answered every check that this
 landing waits for: it comments on the landing's ticket with the results and ends

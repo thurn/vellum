@@ -164,8 +164,10 @@ fn a_staging_verification_goes_to_the_machine_that_holds_its_build() {
     .unwrap();
     conn.execute(
         "INSERT OR REPLACE INTO meta (key, value) VALUES ('dispatch_check_families', ?1)",
-        [json!({"fast": {"paths": ["engine/**"], "products": ["client"], "platforms": "any"}})
-            .to_string()],
+        [
+            json!({"fast": {"paths": ["engine/**"], "products": ["client"], "platforms": "any"}})
+                .to_string(),
+        ],
     )
     .unwrap();
     record(&conn, "m-2", &capacity(true), start());
