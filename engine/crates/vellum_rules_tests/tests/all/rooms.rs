@@ -1,12 +1,12 @@
 //! Rooms (CR 709.5): what a permanent has with each set of doors unlocked, and what of it stays
 //! the same as a door is unlocked, tested with test-only cards.
 
-use vellum_card::definition::Door;
+use vellum_card::definition::{Door, doors, halves};
 use vellum_card::effect::build::gain_life;
 use vellum_card::{
     Ability, AlsoPays, CardDef, Cost, Effect, Face, Filter, LayerSpec, ManaColor, ManaCost,
     ManaRestriction, ManaSet, Modification, ObjectAbility, Objects, Players, Subtype, Subtypes,
-    Types, ZoneSet, room,
+    Types, ZoneSet,
 };
 
 use super::LAND;
@@ -28,21 +28,23 @@ const HALF: Face = Face::EMPTY
 
 /// "When you unlock this door, you gain 1 life." and "{0}: You gain 1 life. Activate only once
 /// each turn." // the same with 2 life.
-static ROOM: CardDef = room!(
+static ROOM: CardDef = vellum_card::definition::room(&doors(
     "Test Hall // Test Attic",
-    HALF.named("Test Hall").cost(W).abilities(&[
-        vellum_card::phrases::when_unlocked(&GAIN_ONE),
-        Ability::activated(Cost::mana(ManaCost::NONE))
-            .effect(&GAIN_ONE)
-            .once_each_turn(),
-    ]),
-    HALF.named("Test Attic").cost(ONE_W).abilities(&[
-        vellum_card::phrases::when_unlocked(&GAIN_TWO),
-        Ability::activated(Cost::mana(ManaCost::NONE))
-            .effect(&GAIN_TWO)
-            .once_each_turn(),
-    ]),
-);
+    &halves(
+        HALF.named("Test Hall").cost(W).abilities(&[
+            vellum_card::phrases::when_unlocked(&GAIN_ONE),
+            Ability::activated(Cost::mana(ManaCost::NONE))
+                .effect(&GAIN_ONE)
+                .once_each_turn(),
+        ]),
+        HALF.named("Test Attic").cost(ONE_W).abilities(&[
+            vellum_card::phrases::when_unlocked(&GAIN_TWO),
+            Ability::activated(Cost::mana(ManaCost::NONE))
+                .effect(&GAIN_TWO)
+                .once_each_turn(),
+        ]),
+    ),
+));
 
 /// An enchantment with no abilities.
 static BLANK: CardDef = vellum_card::card(

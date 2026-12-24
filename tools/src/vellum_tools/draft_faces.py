@@ -81,9 +81,9 @@ def compose(
     faces = "".join(f"\n        {face}," for face in listed)
     creating = list(dict.fromkeys(t for part in parts for t in part.build.creating))
     if is_room(record):
-        # The macro adds the faces a Room has with both doors unlocked and with neither.
-        rooms = "".join(f"\n    {part.expression}," for part in parts)
-        expression = f"room!(\n    {card},{rooms}\n)"
+        # `doors` adds the faces a Room has with both doors unlocked and with neither.
+        rooms = "".join(f"\n        {part.expression}," for part in parts)
+        expression = f"room(&doors(\n    {card},\n    &halves({rooms}\n    ),\n))"
     else:
         expression = (
             "card_with_shape(\n"

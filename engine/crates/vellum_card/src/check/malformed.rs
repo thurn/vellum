@@ -481,7 +481,7 @@ impl Malformed {
                 "a split card with fuse takes three faces: its two halves, then `Face::fused(...)` for the combined spell"
             }
             Malformed::ExpectedDoors => {
-                "a Room has four faces: write its two halves in `room!(...)`, which adds those with both doors unlocked and with neither"
+                "a Room has four faces: write `room(&doors(name, &halves(left, right)))`, which adds those with both doors unlocked and with neither"
             }
             Malformed::Doors => {
                 "`Trigger::UNLOCKS_THIS_DOOR` is an ability of a half of a Room, about itself (`Subject::This`)"

@@ -128,6 +128,7 @@ pub mod prelude {
     pub use crate::CostKeyword;
     pub use crate::SourceBound;
     pub use crate::backup;
+    pub use crate::definition::{doors, halves, room};
     pub use crate::effect::build::*;
     pub use crate::effect::{row, row_up};
     pub use crate::filter::stat::{
@@ -153,7 +154,6 @@ pub mod prelude {
         when_leaves, when_unlocked, whenever_attacks, you_descended, you_gained_life_at_least,
         your_commander_in_command_zone,
     };
-    pub use crate::room;
     pub use crate::{
         AFFINITY_FOR_ARTIFACTS, Ability, AbilityCost, AbilityIx, AbilitySources, Acts, Added,
         AlsoPays, Amount, Army, Arrival, Assigns, Attacking, BasicLandTypes, BlockedBy, CardDef,

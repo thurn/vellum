@@ -19,14 +19,16 @@ use crate::prelude::*;
 
 static GLIMMER: CardDef = Token::GlimmerToken.card();
 
-pub static CARD: CardDef = room!(
+pub static CARD: CardDef = room(&doors(
     Card::GrandEntrywayElegantRotunda,
-    Printed::GrandEntryway.abilities(&[when_unlocked(&create_tokens(you(), &GLIMMER, 1))]),
-    Printed::ElegantRotunda.abilities(&[when_unlocked(&add_counters(
-        target(),
-        CounterKind::PlusOne,
-        1
-    ))
-    .target(&TargetSpec::up_to(2, TargetKind::Permanent, creature()))]),
-)
+    &halves(
+        Printed::GrandEntryway.abilities(&[when_unlocked(&create_tokens(you(), &GLIMMER, 1))]),
+        Printed::ElegantRotunda.abilities(&[when_unlocked(&add_counters(
+            target(),
+            CounterKind::PlusOne,
+            1,
+        ))
+        .target(&TargetSpec::up_to(2, TargetKind::Permanent, creature()))]),
+    ),
+))
 .creating(&[&GLIMMER]);

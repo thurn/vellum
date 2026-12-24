@@ -2,7 +2,7 @@
 //! printed halves.
 
 use crate::ability::Ability;
-use crate::definition::{Face, FaceIx, FaceUse};
+use crate::definition::{CardDef, Face, FaceIx, FaceUse, Shape, card_with_shape};
 
 /// A door of a Room: "A door is a half of that permanent" ([CR 709.5j]).
 ///
@@ -67,8 +67,8 @@ impl Door {
 
 impl Face {
     /// A Room with both doors unlocked ([CR 709.5]): it has "the name, mana cost, or rules text"
-    /// of both halves. `abilities` are those of the left half followed by those of the right
-    /// ([`joined`]). [`crate::room!`] calls this.
+    /// of both halves. `abilities` are those of the left half followed by those of the right.
+    /// [`doors`] calls this.
     ///
     /// # Panics
     ///
@@ -140,53 +140,77 @@ impl Face {
     }
 }
 
-/// The abilities of the left half of a Room followed by those of the right.
+/// The most abilities the two halves of a Room have together. [`halves`] refuses a Room with
+/// more as its definition compiles: raise this for a card that prints more.
+const MOST_ABILITIES: usize = 8;
+
+/// The two printed halves of a Room, and the abilities of both ([`halves`]).
+#[derive(Clone, Copy, Debug)]
+pub struct Halves {
+    left: Face,
+    right: Face,
+    /// The abilities of the left half followed by those of the right, then unused places. The
+    /// array has one length for every Room, because the length of an array that a `const fn`
+    /// returns cannot depend on its arguments.
+    abilities: [Ability; MOST_ABILITIES],
+    /// How many of `abilities` the halves have.
+    count: usize,
+}
+
+/// The two halves of a Room, left first, for [`doors`].
 ///
 /// # Panics
 ///
-/// As the definition compiles, if `N` is not the number of abilities of both.
-pub const fn joined<const N: usize>(left: &[Ability], right: &[Ability]) -> [Ability; N] {
+/// As the definition compiles, if the halves have more than eight abilities together.
+#[must_use]
+pub const fn halves(left: Face, right: Face) -> Halves {
+    let split = left.abilities.len();
+    let count = split + right.abilities.len();
     assert!(
-        N == left.len() + right.len(),
-        "the joined list holds the abilities of both halves"
+        count <= MOST_ABILITIES,
+        "the halves of this Room have more abilities than `MOST_ABILITIES` in `vellum_card`'s `definition/room.rs`: raise it"
     );
-    let mut all = [Ability::spell(); N];
+    let mut abilities = [Ability::spell(); MOST_ABILITIES];
     let mut i = 0;
-    while i < N {
-        all[i] = if i < left.len() {
-            left[i]
+    while i < count {
+        abilities[i] = if i < split {
+            left.abilities[i]
         } else {
-            right[i - left.len()]
+            right.abilities[i - split]
         };
         i += 1;
     }
-    all
+    Halves {
+        left,
+        right,
+        abilities,
+        count,
+    }
 }
 
-/// The definition of a Room from its name and its two halves, left first. It adds the
-/// characteristics the permanent has with both doors unlocked and with neither
-/// ([`crate::Shape::Room`](crate::definition::Shape::Room)). A macro, because the length of the
-/// joined list of abilities is a constant only where the halves are constants.
-#[macro_export]
-macro_rules! room {
-    ($name:expr, $left:expr, $right:expr $(,)?) => {{
-        // The names of items in a macro are not hygienic, so a card file's own must differ. A
-        // half is a `static`, since the temporaries of a `const` that names a token's `static`
-        // do not live as long as the program.
-        static ROOM_LEFT: $crate::Face = $left;
-        static ROOM_RIGHT: $crate::Face = $right;
-        static ROOM_ABILITIES: [$crate::Ability;
-            ROOM_LEFT.abilities.len() + ROOM_RIGHT.abilities.len()] =
-            $crate::definition::joined(ROOM_LEFT.abilities, ROOM_RIGHT.abilities);
-        $crate::card_with_shape(
-            $name,
-            $crate::definition::Shape::Room,
-            &[
-                ROOM_LEFT,
-                ROOM_RIGHT,
-                $crate::Face::both_doors($name, &ROOM_LEFT, &ROOM_RIGHT, &ROOM_ABILITIES),
-                $crate::Face::locked(&ROOM_LEFT),
-            ],
-        )
-    }};
+/// The four faces of the Room `name` ([`Shape::Room`]): its two halves, then the characteristics
+/// the permanent has with both doors unlocked and with neither.
+#[must_use]
+pub const fn doors(name: &'static str, halves: &'static Halves) -> [Face; 4] {
+    let Halves { left, right, .. } = halves;
+    let (abilities, _) = halves.abilities.split_at(halves.count);
+    [
+        *left,
+        *right,
+        Face::both_doors(name, left, right, abilities),
+        Face::locked(left),
+    ]
+}
+
+/// The definition of a Room, named as its [`doors`] are. A card file writes
+/// `room(&doors(name, &halves(left, right)))`: each `&` is written there because a `const fn`
+/// cannot return a `'static` borrow of a value it computes.
+///
+/// # Panics
+///
+/// As the definition compiles, if a face says something that no game could carry out
+/// ([`CardDef::check`]).
+#[must_use]
+pub const fn room(doors: &'static [Face; 4]) -> CardDef {
+    card_with_shape(doors[FaceIx::FUSED.get() as usize].name, Shape::Room, doors)
 }

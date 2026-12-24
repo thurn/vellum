@@ -6,7 +6,7 @@ mod face;
 mod room;
 pub use bestow::BESTOW_ENCHANT;
 pub use face::{FACE_DOWN, FACE_DOWN_WARD, Face, FaceAbility, FaceUse, FlavorWord, ObjectAbility};
-pub use room::{Door, joined};
+pub use room::{Door, Halves, doors, halves, room};
 
 /// How a card's printed characteristics are divided. Sagas, Classes, Cases and levelers
 /// have one face with abilities that depend on counters or designations. A prototype card is
@@ -39,7 +39,7 @@ pub enum Shape {
     /// The definition has four faces, and which one a permanent has up says which of its
     /// halves, its doors ([CR 709.5j]), are unlocked: [`FaceIx::FRONT`] the left one,
     /// [`FaceIx::BACK`] the right one, [`FaceIx::FUSED`] both and [`FaceIx::LOCKED`] neither.
-    /// [`crate::room!`] makes the last two of the halves.
+    /// [`doors`] makes the last two of the halves.
     ///
     /// [CR 709.5]: https://yawgatog.com/resources/magic-rules/#R7095
     /// [CR 709.5j]: https://yawgatog.com/resources/magic-rules/#R7095j

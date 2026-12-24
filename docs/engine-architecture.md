@@ -630,7 +630,7 @@ from the faces. A split card off the stack answers with both halves combined
 (two names, both sets of types and colors, the sum of the mana values), and on
 the stack is the half cast (CR 709.4). A Room (`Shape::Room`, CR 709.5) is a
 split card whose permanent has only its unlocked halves, so its definition has
-two more faces, made of the halves by `room!`: `FaceIx::FUSED` with both doors
+two more faces, made of the halves by `doors`: `FaceIx::FUSED` with both doors
 unlocked, whose abilities are the left half's and then the right half's, and
 `FaceIx::LOCKED` with neither. The face up says which doors are unlocked, and no
 other state does, except under a copy effect (`Memo::Doors`).
