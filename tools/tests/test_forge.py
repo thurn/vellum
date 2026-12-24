@@ -118,6 +118,30 @@ def test_counter_assertion_is_exported(kind: str, oracle_kind: str) -> None:
     )
 
 
+def test_the_trigger_of_a_players_speed_has_forges_name() -> None:
+    entry = dumped()[2]
+    entry["actions"] = [
+        {
+            "action": "Assert",
+            "assertion": {
+                "assert": "StackObject",
+                "depth": 0,
+                "name": "Speed",
+                "spell": spell,
+                "controller": 0,
+            },
+        }
+        for spell in (False, True)
+    ]
+    scenarios, skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    assert [
+        cast(Json, s["assertion"])["name"]
+        for s in steps(scenarios[0])
+        if "assertion" in s
+    ] == ["Start Your Engines!", "Speed"]
+
+
 def test_counter_setup_and_missing_counter_in_mixed_batch() -> None:
     supported = dumped()[2]
     supported["name"] = "supported-lifelink"

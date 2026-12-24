@@ -19,6 +19,8 @@ const BREAKER: &str = names::MOMENTUM_BREAKER;
 const OUTPACE: &str = names::OUTPACE_OBLIVION;
 const BEARS: &str = props::GREEN_CREATURE.card;
 const SAMBAR: &str = props::VANILLA.card;
+/// Jace, the Mind Sculptor, a noncreature spell for {2}{U}{U}.
+const JACE: &str = props::PLANESWALKER.card;
 const FLIER: &str = props::FLIER.card;
 const SWAMPS: &[&str] = &[names::SWAMP, names::SWAMP];
 const MOUNTAINS: &[&str] = &[names::MOUNTAIN; 5];
@@ -106,15 +108,14 @@ const SPEED_IN_THE_LAYERS: &[Scenario] = &[
         .battlefield(P0, &[SAMUT, BEARS])
         .actions(&[ME.speed(1), ME.pt(BEARS, 3, 2)]),
     Scenario::new("Samut lowers a noncreature spell's generic mana by her controller's speed")
-        .interaction(&[OUTPACE])
-        .battlefield(P0, &[SAMUT, names::MOUNTAIN])
-        .hand(P0, &[OUTPACE])
+        .battlefield(P0, &[SAMUT, names::ISLAND, names::ISLAND])
+        .hand(P0, &[JACE])
         .speed(P0, 2)
         .actions(&[
-            ME.casts(OUTPACE),
-            ME.tapped(names::MOUNTAIN, 1),
+            ME.casts(JACE),
+            ME.tapped(names::ISLAND, 2),
             Resolve,
-            ME.controls(OUTPACE, 1),
+            ME.controls(JACE, 1),
         ]),
 ];
 

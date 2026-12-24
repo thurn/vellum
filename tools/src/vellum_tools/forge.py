@@ -331,6 +331,11 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
             raise Unsupported(f"a {assertion['designation']} designation")
         if assertion["assert"] in ("CastAvailable", "ActivationAvailable"):
             assertion["card"] = cards.printed_name(cast(str, assertion["card"]))
+        if assertion["assert"] == "StackObject" and not assertion["spell"]:
+            # The triggered ability of a player's speed has no source (CR 702.179d). Vellum names
+            # it for the designation, and Forge for the effect card it makes for it.
+            if assertion["name"] == "Speed":
+                assertion["name"] = "Start Your Engines!"
         if assertion["assert"] == "ManaValue":
             ref = cast(JsonObject, assertion["object"])
             if ref["zone"] != "Battlefield":

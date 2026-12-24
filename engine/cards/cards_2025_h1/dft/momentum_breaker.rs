@@ -8,6 +8,7 @@
 //! Each opponent who can't discards a card.
 //! {2}, Sacrifice this enchantment: You gain life equal to your speed.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
