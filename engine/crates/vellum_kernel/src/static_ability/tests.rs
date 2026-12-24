@@ -4,8 +4,8 @@ use vellum_card::{
 };
 
 use super::{
-    GraveyardScope, Inputs, LayerResults, Unapplied, applied, check, holds, reads_counters,
-    reads_results, shared, state_condition, watched,
+    GraveyardScope, Inputs, LayerResults, Unapplied, applied, check, check_emblem, holds,
+    reads_counters, reads_results, shared, state_condition, watched,
 };
 
 const GAINS_FLYING: Modification = Modification::AddKeywords(Keywords::FLYING);
@@ -75,6 +75,80 @@ fn a_static_ability_over_the_permanents_a_filter_accepts_is_applied() {
         filter: Filter::Any,
     };
     assert_eq!(applied(&spec(in_hand, None)), Err(Unapplied::Affected));
+}
+
+const ATTACKING_TOKENS: Objects = Objects::All {
+    zone: Zone::Battlefield,
+    filter: Filter::All(&[
+        Filter::Attacking,
+        Filter::Token,
+        Filter::Whose(&Players::You),
+    ]),
+};
+
+/// "Attacking tokens you control have flying", "as long as this creature is attacking", "for
+/// each attacking creature": the layers read which creatures are attacking, so the face says it
+/// is an input.
+#[test]
+fn an_ability_that_asks_which_creatures_attack_reads_the_attackers() {
+    static ATTACKING: Objects = Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::Attacking,
+    };
+    static OF_A_SET: LayerSpec = LayerSpec {
+        affected: ATTACKING_TOKENS,
+        condition: None,
+        modifications: &[GAINS_FLYING],
+    };
+    static WHILE_ATTACKING: LayerSpec = LayerSpec {
+        affected: Objects::This,
+        condition: Some(Condition::Is(Objects::This, Filter::Attacking)),
+        modifications: &[GAINS_FLYING],
+    };
+    static FOR_EACH: LayerSpec = LayerSpec {
+        affected: Objects::This,
+        condition: None,
+        modifications: &[Modification::ModifyPtBy {
+            power: &Amount::Count(&ATTACKING),
+            toughness: &Amount::Fixed(0),
+            signs: vellum_card::PtSigns::Plus,
+        }],
+    };
+    static ABILITIES: [[vellum_card::Ability; 1]; 3] = [
+        [vellum_card::Ability::static_ability(&OF_A_SET)],
+        [vellum_card::Ability::static_ability(&WHILE_ATTACKING)],
+        [vellum_card::Ability::static_ability(&FOR_EACH)],
+    ];
+    for abilities in &ABILITIES {
+        let spec = abilities[0].layer().expect("a continuous effect");
+        assert_eq!(applied(spec), Ok(()), "{spec:?}");
+        let face = Face::EMPTY.abilities(abilities);
+        assert_eq!(Inputs::of(&face), Inputs::ATTACKERS, "{spec:?}");
+    }
+}
+
+/// A creature that starts or stops attacking marks the layer results stale only for the
+/// abilities of the faces on the battlefield, so an ability a card grants, or an emblem's,
+/// can't ask it.
+#[test]
+fn a_granted_ability_or_an_emblem_cannot_ask_which_creatures_attack() {
+    static SPEC: LayerSpec = LayerSpec {
+        affected: ATTACKING_TOKENS,
+        condition: None,
+        modifications: &[GAINS_FLYING],
+    };
+    static ABILITIES: &[vellum_card::Ability] = &[vellum_card::Ability::static_ability(&SPEC)];
+    static GRANTS: &[Face] = &[Face::EMPTY.grants(ABILITIES)];
+    static HAS: &[Face] = &[Face::EMPTY.abilities(ABILITIES)];
+    let card = |faces| CardDef {
+        name: "Test",
+        shape: vellum_card::definition::Shape::Single,
+        faces,
+        tokens: &[],
+    };
+    assert_eq!(check(&card(GRANTS)), Err(Unapplied::UnwatchedAttackers));
+    assert_eq!(check(&card(HAS)), Ok(()));
+    assert_eq!(check_emblem(&card(HAS)), Err(Unapplied::UnwatchedAttackers));
 }
 
 /// "Creatures you control with flying get +1/+1" finds its set in layer 7, after every keyword

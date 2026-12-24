@@ -98,7 +98,7 @@ fn members<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> u64 {
 /// ([`TriggerCause`]).
 #[derive(Clone, Copy, Debug)]
 pub(super) enum Caused<L: Layout> {
-    /// Neither of the others.
+    /// None of the others.
     Otherwise,
     /// These permanents entered the battlefield at once: one, or for "one or more" all that the
     /// ability is about.
@@ -107,6 +107,8 @@ pub(super) enum Caused<L: Layout> {
     Dying(ObjectRef<L>),
     /// This object went from the battlefield to a graveyard, where it is now.
     Died(ObjectRef<L>),
+    /// Creatures were declared as attackers.
+    Attacking,
 }
 
 impl<L: Layout> Caused<L> {
@@ -121,6 +123,9 @@ impl<L: Layout> Caused<L> {
             Caused::Entering(Bitboard::single(object.slot))
         } else if let MatchedEvent::PutIntoGraveyard { object, from, .. } = *e {
             Caused::came_from(object, from)
+        } else if let MatchedEvent::Attack { .. } = *e {
+            // Only a declaration is this event (see CR 508.4), and only creatures are declared.
+            Caused::Attacking
         } else {
             Caused::Otherwise
         }
@@ -163,7 +168,7 @@ impl<L: Layout> Caused<L> {
                     && row.object().incarnation.wrapping_add(1) == object.incarnation
                     && row.derived.types.contains(Types::CREATURE)
             }),
-            Caused::Entering(_) | Caused::Otherwise => false,
+            Caused::Entering(_) | Caused::Attacking | Caused::Otherwise => false,
         }
     }
 
@@ -177,12 +182,12 @@ impl<L: Layout> Caused<L> {
         you: Seat,
     ) -> bool {
         match (cause, self) {
-            (TriggerCause::Any, _) => true,
+            (TriggerCause::Any, _) | (TriggerCause::CreatureAttacking, Caused::Attacking) => true,
             (TriggerCause::PermanentEntering(filter), Caused::Entering(entered)) => {
                 entered.any(|slot| filter.matches(s, t, slot, you, &s.words_of(maker)))
             }
             (TriggerCause::CreatureDying, caused) => caused.is_a_creature_dying(s),
-            (TriggerCause::PermanentEntering(_), _) => false,
+            (TriggerCause::PermanentEntering(_) | TriggerCause::CreatureAttacking, _) => false,
         }
     }
 }

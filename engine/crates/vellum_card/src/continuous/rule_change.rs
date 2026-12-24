@@ -569,7 +569,8 @@ pub enum Governed {
     /// triggered, determine how many times it should trigger, then that ability triggers that
     /// many times." `sources` says whose abilities, read for the controller of the permanent
     /// that says it ([`TriggerSources`]), and `cause` which triggers: any, or those a permanent
-    /// entering the battlefield or a creature dying caused ([`TriggerCause`]). Each static
+    /// entering the battlefield, a creature dying or a creature attacking caused
+    /// ([`TriggerCause`]). Each static
     /// ability that says it adds one, so two make an ability trigger three times. A delayed
     /// triggered ability is not one its source has, so it is left alone. Made with
     /// [`When::AsUsual`] for "you", as Katara, the Fearless, Starfield Vocalist, Traveling

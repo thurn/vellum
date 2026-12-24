@@ -48,6 +48,7 @@ pub(super) fn passes<L: Layout>(
         Filter::Owned(players) => (s.object(s.battlefield()[i]).owner())
             .is_some_and(|o| filter::is_for(players, o, by.you)),
         Filter::Tapped => s.object(s.battlefield()[i]).is_tapped(),
+        Filter::Attacking => s.object(s.battlefield()[i]).is_attacking(),
         Filter::WithCounter(Some(kind)) => {
             !vellum_kernel::Number::is_zero(s.counters_of(s.battlefield()[i], kind))
         }
@@ -129,7 +130,6 @@ pub(super) fn passes<L: Layout>(
         | Filter::Targets { .. }
         | Filter::SameNameAs(_)
         | Filter::OneOf(_)
-        | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -184,7 +184,7 @@ pub(super) fn any<L: Layout>(
 }
 
 /// The characteristics `filter` reads of a permanent's layer results ([`passes`]): whether it
-/// is tapped, is a token, its name and its mana value are the object's, which no layer after
+/// is tapped or attacking, is a token, its name and its mana value are the object's, which no layer after
 /// the first changes.
 pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
     match filter {

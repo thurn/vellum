@@ -40,6 +40,7 @@ impl Ctx {
                 format!("{entering} entering the battlefield")
             }
             TriggerCause::CreatureDying => "a creature dying".to_owned(),
+            TriggerCause::CreatureAttacking => "a creature attacking".to_owned(),
         };
         format!(
             "if {cause} causes a triggered ability of {source} to trigger, that ability triggers \

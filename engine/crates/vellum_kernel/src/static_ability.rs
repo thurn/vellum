@@ -73,6 +73,10 @@ pub enum Unapplied {
     /// of a kind on the permanent with the ability, and a multiple of one, one plus a number
     /// or one with a maximum.
     Amount,
+    /// A static ability a card grants, or one of an emblem, reads which creatures are attacking:
+    /// a change in that marks the layer results stale only for the abilities of the faces on the
+    /// battlefield ([`Inputs::ATTACKERS`]).
+    UnwatchedAttackers,
     /// A static ability a card grants reads an amount as its layer applies: the layers read
     /// amounts by the ability's place on its permanent's face, and a granted one has none.
     GrantedAmount,
@@ -506,6 +510,9 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::AttachedTo(Objects::AttachedTo | Objects::This)
         // A Ring-bearer's memo is a layer input, and its controller is layer 2's.
         | Filter::RingBearer(_)
+        // A creature that becomes an attacking creature or stops being one marks the results
+        // stale while a permanent's ability asks ([`Inputs::ATTACKERS`]).
+        | Filter::Attacking
         // The mark of a permanent that has dealt damage marks the results stale as it is made
         // ([`crate::memos::ObjectMarks::LAYER_INPUTS`]).
         | Filter::HasDealtDamage
@@ -518,8 +525,7 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
             | ChosenKind::CardType,
         )
         | Filter::InZone(_) => true,
-        // The layers have no resolution X input and do not watch changes to combat roles or
-        // attack history. Reading power in earlier layers requires dependency ordering because
+        // The layers have no resolution X input and do not watch blocks or attack history. Reading power in earlier layers requires dependency ordering because
         // layer 7 writes power.
         | Filter::Stat { .. }
         | Filter::HasWarp
@@ -537,7 +543,6 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
-        | Filter::Attacking
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -581,6 +586,12 @@ pub(crate) fn check(def: &CardDef) -> Result<(), Unapplied> {
         .any(|spec| spec.modifications.iter().any(|&m| read_layer_amount(m)))
     {
         return Err(Unapplied::GrantedAmount);
+    }
+    if granted()
+        .filter_map(vellum_card::Ability::layer)
+        .any(inputs::reads_attackers)
+    {
+        return Err(Unapplied::UnwatchedAttackers);
     }
     Ok(())
 }

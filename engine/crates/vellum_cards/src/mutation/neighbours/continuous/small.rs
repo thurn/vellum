@@ -365,7 +365,7 @@ pub(super) fn triggers_again(sources: TriggerSources, cause: TriggerCause) -> Ne
             }
             TriggerCause::Any
         }
-        TriggerCause::CreatureDying => TriggerCause::Any,
+        TriggerCause::CreatureDying | TriggerCause::CreatureAttacking => TriggerCause::Any,
     };
     add(format!("cause {other:?}"), sources, other);
     out
