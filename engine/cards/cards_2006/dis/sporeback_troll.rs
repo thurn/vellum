@@ -1,0 +1,27 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Sporeback Troll {3}{G}
+//! Creature — Troll Mutant, 0/0
+//!
+//! Graft 2 (This creature enters with two +1/+1 counters on it. Whenever another creature enters,
+//! you may move a +1/+1 counter from this creature onto it.)
+//! {1}{G}: Regenerate target creature with a +1/+1 counter on it.
+// End of the generated card header.
+// Provisional (unread 3453c514371a, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::SporebackTroll
+    .abilities(&[
+        Ability::graft(2),
+        Ability::graft_move(),
+        Ability::activated(Cost::mana(mana("{1}{G}")))
+            .target(&TargetSpec::one(
+                TargetKind::Permanent,
+                Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    with_counter(CounterKind::PlusOne),
+                ]),
+            ))
+            .effect(&regenerate(target())),
+    ])
+    .card();
