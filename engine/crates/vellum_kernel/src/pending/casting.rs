@@ -3,7 +3,7 @@
 //!
 //! Implements: none. Stores the progress of a casting while it waits for a decision.
 
-use vellum_card::{SpecIx, Zone};
+use vellum_card::{ManaColor, SpecIx, Zone};
 
 use super::CastStep;
 use crate::ids::Seat;
@@ -47,15 +47,15 @@ pub struct Casting<L: Layout = Small> {
     /// Where a spell was before it moved to the stack (see CR 601.2a).
     pub from: Zone,
     /// Whether the spell uses [`vellum_card::Ability::cast_from_graveyard_each_turn`]
-    /// ([`Casting::from_graveyard_permission`]) in bit 7, and in bits 0 to 6
-    /// [`Casting::cost_choice`]: one byte, as `Pending::Casting` has no room for two. Read and
-    /// write it through those methods; it is public so that a casting can be copied with
-    /// another field changed.
+    /// ([`Casting::from_graveyard_permission`]) in bit 7, the color of [`Casting::life_for`] in
+    /// bits 4 to 6, and [`Casting::cost_choice`] in bits 0 to 3: one byte, as `Pending::Casting`
+    /// has no room for three. Read and write it through those methods; it is public so that a
+    /// casting can be copied with another field changed.
     pub packed: u8,
-    /// How many of the cost's Phyrexian symbols are paid with 2 life each, as
-    /// [`CastStep::Phyrexian`] chose (see CR 107.4f). The cost's other Phyrexian symbols
-    /// are paid with mana.
-    pub phyrexian_life: u8,
+    /// The symbols of the cost that are paid with 2 life each: how many Phyrexian ones
+    /// ([`Casting::phyrexian_life`]) in bits 0 and 1, and how many of a color
+    /// ([`Casting::life_for`]) in bits 2 to 7. One byte, as `packed` is.
+    pub life_symbols: u8,
     /// Times a repeatable additional cost is paid: replicate or multikicker, as
     /// [`CastStep::Replicate`] chose (see CR 702.56a and see CR 702.33c). For an ability, which
     /// has no such cost, it holds [`Casting::activation_increase`] instead, as
@@ -95,8 +95,11 @@ impl<L: Layout> std::hash::Hash for Casting<L> {
         if !self.activation_reduction.is_zero() {
             self.activation_reduction.hash(h);
         }
-        if self.phyrexian_life != 0 {
-            self.phyrexian_life.hash(h);
+        if self.phyrexian_life() != 0 {
+            self.phyrexian_life().hash(h);
+        }
+        if let Some((color, symbols)) = self.life_for() {
+            (color, symbols).hash(h);
         }
         if !self.replicates.is_zero() {
             self.replicates.hash(h);
@@ -120,7 +123,7 @@ impl<L: Layout> Casting<L> {
             paid_hybrid: vellum_card::Hybrid::NONE,
             from: Zone::Nowhere,
             packed: 0,
-            phyrexian_life: 0,
+            life_symbols: 0,
             replicates: L::Count::ZERO,
             activation_reduction: L::Mana::ZERO,
         }
@@ -162,21 +165,73 @@ impl<L: Layout> Casting<L> {
         self
     }
 
+    const COST_CHOICE: u8 = 0b1111;
+
     /// The index of the alternative of the cost's choice of costs
     /// ([`vellum_card::CostPart::OneOf`]) that is paid, as [`CastStep::CostChoice`] chose
     /// (see CR 601.2b and see CR 601.2f), or `None` before the choice and for a cost with none.
     #[inline]
     pub fn cost_choice(&self) -> Option<u8> {
-        (self.packed & !Self::GRAVEYARD_PERMISSION).checked_sub(1)
+        (self.packed & Self::COST_CHOICE).checked_sub(1)
     }
 
-    /// Records that the alternative at `index`, below 127, is paid.
+    /// Records that the alternative at `index`, below 15, is paid.
     pub fn choose_cost(&mut self, index: u8) {
         debug_assert!(
-            index < 127,
-            "a choice of costs has fewer than 127 alternatives"
+            index < Self::COST_CHOICE,
+            "a choice of costs has fewer than 15 alternatives"
         );
-        self.packed = (self.packed & Self::GRAVEYARD_PERMISSION) | (index + 1);
+        self.packed = (self.packed & !Self::COST_CHOICE) | (index + 1);
+    }
+
+    /// How many of the cost's Phyrexian symbols are paid with 2 life each, as
+    /// [`CastStep::Phyrexian`] chose (see CR 107.4f). The cost's other Phyrexian symbols
+    /// are paid with mana. A spell cast for life rather than its mana cost, which has none, is
+    /// marked with a count of 1.
+    #[inline]
+    pub fn phyrexian_life(&self) -> u8 {
+        self.life_symbols & 0b11
+    }
+
+    /// The same casting, paying `symbols` Phyrexian symbols with life: a cost has at most three.
+    #[must_use]
+    pub fn with_phyrexian_life(mut self, symbols: u8) -> Casting<L> {
+        debug_assert!(symbols <= 3, "a cost has at most three Phyrexian symbols");
+        self.life_symbols = (self.life_symbols & !0b11) | symbols.min(3);
+        self
+    }
+
+    /// The most symbols of a color that [`Casting::life_for`] counts, for which a player pays 124
+    /// life: each number up to it is one of a decision's options ([`crate::decision::OPTIONS`]).
+    pub const MOST_LIFE_FOR: u8 = 62;
+
+    const LIFE_COLOR: u32 = 4;
+
+    /// How many symbols of a color are paid with 2 life each under a rule change
+    /// ([`vellum_card::Governed::LifeForMana`]), as [`CastStep::ColorForLife`] chose or as the
+    /// one answer it had: `None` until then, and in every cast under no such rule. The choice
+    /// stands if the permanent with the rule leaves while the cost is paid (see CR 601.2f).
+    #[inline]
+    pub fn life_for(&self) -> Option<(ManaColor, u8)> {
+        let color = ((self.packed >> Self::LIFE_COLOR) & 0b111).checked_sub(1)?;
+        Some((ManaColor::ALL[usize::from(color)], self.life_symbols >> 2))
+    }
+
+    /// The same casting, paying `symbols` symbols of `color` with life, at most
+    /// [`Casting::MOST_LIFE_FOR`].
+    #[must_use]
+    pub fn with_life_for(mut self, color: ManaColor, symbols: u8) -> Casting<L> {
+        debug_assert!(symbols <= Self::MOST_LIFE_FOR);
+        self.packed =
+            (self.packed & !(0b111 << Self::LIFE_COLOR)) | ((color as u8 + 1) << Self::LIFE_COLOR);
+        self.life_symbols = (self.life_symbols & 0b11) | (symbols.min(Self::MOST_LIFE_FOR) << 2);
+        self
+    }
+
+    /// How many of the cost's colored symbols are paid with life, 2 each: its Phyrexian ones and
+    /// those a rule change lets life pay for.
+    pub fn symbols_for_life(&self) -> u16 {
+        u16::from(self.phyrexian_life()) + self.life_for().map_or(0, |(_, symbols)| symbols.into())
     }
 
     /// How many symbols of the color with [`vellum_card::ManaColor`] index `color` (0 to 4)

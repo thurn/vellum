@@ -23,6 +23,18 @@ static ATTACK_COST: RuleChange = RuleChange {
     what: Governed::AttackCost(ManaCost::generic(2)),
     when: When::AsUsual,
 };
+/// "Creatures can't attack you unless their controller pays {U} for each of those creatures."
+static BLUE_ATTACK_COST: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::AttackCost(ManaCost::new(0, [0, 1, 0, 0, 0, 0])),
+    when: When::AsUsual,
+};
+/// "For each {U} in a cost, you may pay 2 life rather than pay that mana."
+static LIFE_FOR_BLUE: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::LifeForMana(ManaColor::Blue),
+    when: When::AsUsual,
+};
 static MUST_ATTACK: RuleChange = RuleChange {
     players: Players::You,
     what: Governed::MustAttack(Objects::This),
@@ -75,6 +87,22 @@ card!(
     None,
     Keywords::NONE,
     &[Ability::rule_change(&ATTACK_COST)]
+);
+card!(
+    MOAT,
+    "Moat Toll",
+    Types::ENCHANTMENT,
+    None,
+    Keywords::NONE,
+    &[Ability::rule_change(&BLUE_ATTACK_COST)]
+);
+card!(
+    PACT,
+    "Pact",
+    Types::ENCHANTMENT,
+    None,
+    Keywords::NONE,
+    &[Ability::rule_change(&LIFE_FOR_BLUE)]
 );
 card!(
     ISLE,
@@ -182,7 +210,7 @@ card!(BAUBLE, "Bauble", Types::ARTIFACT, None, Keywords::NONE, &[]);
 
 static CARDS: CardTable = CardTable::new(&[
     &TOLL, &ISLE, &PEAK, &PLAIN, &DORK, &WATCHER, &RECKLESS, &SHY, &WALKER, &FORGE, &BAUBLE,
-    &BANDER, &DRIVEN,
+    &BANDER, &DRIVEN, &MOAT, &PACT,
 ]);
 
 const DECK: &Decklist = &[
@@ -708,4 +736,69 @@ fn assert_paid_for(g: &Game, active: crate::facade::ids::Seat, seed: u64) {
         owed,
         "seed {seed}: the mana tapped is the cost"
     );
+}
+
+/// The cards of a cost to attack in blue mana, and of a rule that lets life pay for it.
+const PACT_DECK: &Decklist = &[(2, "Moat Toll"), (2, "Pact"), (6, "Isle"), (6, "Plain")];
+
+/// A rule that lets life pay for {U} pays for a cost to attack: two attackers with one Isle owe
+/// {U}{U}, of which life pays for one symbol or both. With no Isle nothing is asked.
+#[test]
+fn life_pays_for_the_symbols_of_a_cost_to_attack() {
+    for (isles, answer, lost) in [(1, Some(1), 2), (1, Some(2), 4), (0, None, 4)] {
+        let mut g = game_of(PACT_DECK, 6);
+        let plains = [g.put(g.attacker, "Plain"), g.put(g.attacker, "Plain")];
+        for _ in 0..isles {
+            g.put(g.attacker, "Isle");
+        }
+        g.put(g.attacker, "Pact");
+        g.put(g.defender(), "Moat Toll");
+        let before = g.life(g.attacker);
+        for plain in plains {
+            let d = to_attackers(&mut g);
+            choose(&mut g, &d, Opt::attack(plain));
+        }
+        if let Some(answer) = answer {
+            let Step::Decide(d) = next(&mut g.s, &g.t, &mut g.x, &mut Replay) else {
+                panic!("a question of how many symbols are paid with life");
+            };
+            assert!(matches!(*g.s.pending(), Pending::ColorForLife(_)), "{d:?}");
+            assert_eq!(options(&d), [Opt::Number(1), Opt::Number(2)]);
+            choose(&mut g, &d, Opt::Number(answer));
+        }
+        g.finish_combat();
+        assert_eq!(g.life(g.attacker), before - lost);
+        assert_eq!(g.life(g.defender()), 16);
+    }
+}
+
+/// The rule is its controller's alone, and life pays only from a total at least as large (see
+/// CR 119.4): with neither, no creature may attack through a cost no land pays.
+#[test]
+fn a_cost_to_attack_is_not_paid_with_life_the_attacker_may_not_pay() {
+    for (rule_is_theirs, life) in [(false, 20), (true, 1)] {
+        let mut g = game_of(PACT_DECK, 7);
+        g.put(g.attacker, "Plain");
+        let holder = if rule_is_theirs {
+            g.attacker
+        } else {
+            g.defender()
+        };
+        g.put(holder, "Pact");
+        g.put(g.defender(), "Moat Toll");
+        g.s.board().set_life(g.attacker, life);
+        // No declaration of attackers is asked for, so the first decision after the main phase
+        // comes in a later step.
+        while !matches!(*g.s.pending(), Pending::DeclareAttackers { .. })
+            && g.s.turn().step() <= TurnStep::DeclareAttackers
+        {
+            let Step::Decide(d) = next(&mut g.s, &g.t, &mut g.x, &mut Replay) else {
+                panic!("the game goes on");
+            };
+            assert_eq!(d.kind, DecisionKind::Priority, "{d:?}");
+            apply(&mut g.s, &g.t, &mut g.x, &mut Replay, Choice(0));
+        }
+        assert_eq!((g.life(g.attacker), g.life(g.defender())), (life, 20));
+        assert!(!matches!(*g.s.pending(), Pending::DeclareAttackers { .. }));
+    }
 }

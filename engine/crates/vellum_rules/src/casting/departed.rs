@@ -58,6 +58,7 @@ fn goes_on<L: Layout>(
     match c.step {
         CastStep::X
         | CastStep::Phyrexian
+        | CastStep::ColorForLife
         | CastStep::TargetCount
         | CastStep::Target { .. }
         | CastStep::Modes(_)

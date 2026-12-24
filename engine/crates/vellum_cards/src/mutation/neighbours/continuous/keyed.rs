@@ -1,8 +1,8 @@
 //! Neighbours of a rule change that gives spells, or cards in a hand, a keyword cost, or spells a
-//! keyword that pays.
+//! keyword that pays, or lets life pay for mana.
 
 use vellum_card::Governed as G;
-use vellum_card::{CostKeyword, Filter, Governed, Keywords, ManaCost};
+use vellum_card::{CostKeyword, Filter, Governed, Keywords, ManaColor, ManaCost};
 
 use super::super::{Neighbours, costs};
 use super::filters;
@@ -68,4 +68,12 @@ pub(super) fn granted_payment_neighbours(
             .map(|(name, keyword)| (name.to_owned(), G::GrantPayment { spells, keyword })),
     );
     out
+}
+
+/// A rule that lets life pay for the symbols of a color: each other color.
+pub(super) fn life_for_mana_neighbours(color: ManaColor) -> Neighbours<Governed> {
+    (ManaColor::ALL[..5].iter())
+        .filter(|&&other| other != color)
+        .map(|&other| (format!("life for {other:?}"), G::LifeForMana(other)))
+        .collect()
 }

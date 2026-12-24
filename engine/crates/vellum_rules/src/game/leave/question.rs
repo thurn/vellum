@@ -12,12 +12,13 @@
 //!
 //! Implements: none. The parent module declares the rules of leaving the game.
 
+use crate::casting::color_for_life::special;
 use crate::decision::Decision;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::Sink;
-use crate::state::{Pending, State, Zone};
+use crate::state::{ColorForLife, Pending, State, Zone};
 use crate::table::GameTable;
 use crate::{casting, combat, continuous, engine, game, mana, sba, turn, zones};
 
@@ -61,6 +62,10 @@ impl<L: Layout> Before<L> {
                 Some(player)
             }
             Pending::ManaType(choice) => Some(choice.player),
+            // A cost to attack is settled as [`Pending::PayingToAttack`] is, which names no player.
+            Pending::ColorForLife(ref paying) => {
+                (paying.attacking().is_none()).then(|| special::payer(s, paying))
+            }
             Pending::TurningFaceUp { slot, .. }
             | Pending::ManaColor { slot, .. }
             | Pending::ManaPrice { slot, .. }
@@ -193,7 +198,9 @@ pub(super) fn settle<L: Layout>(
         Pending::Exert { attacker } | Pending::Enlist { attacker, .. } => {
             combat::settle_choice(s, t, sink, attacker)
         }
-        Pending::PayingToAttack { remaining } => combat::settle_payment(s, t, sink, remaining),
+        Pending::PayingToAttack { .. } | Pending::ColorForLife(ColorForLife::Attacking { .. }) => {
+            combat::settle_payment(s, t, sink)
+        }
         Pending::DeclareBlockers { blocker, done } => {
             combat::settle_blocks(s, t, sink, blocker, done)
         }
@@ -246,13 +253,18 @@ pub(super) fn settle<L: Layout>(
         }
         Pending::ManaColor { slot, ability }
         | Pending::ManaPrice { slot, ability, .. }
+        | Pending::ColorForLife(ColorForLife::Price { slot, ability, .. })
         | Pending::Outlet { slot, ability, .. } => close_unless(
             s,
             t,
             sink,
             before.kept && !asked_left && mana::keeps_own_ability(s, t, slot, ability),
         ),
-        Pending::TurningFaceUp { slot, .. } | Pending::UnlockingDoor { slot, .. } => {
+        Pending::TurningFaceUp { slot, .. }
+        | Pending::UnlockingDoor { slot, .. }
+        | Pending::ColorForLife(
+            ColorForLife::FacingUp { slot, .. } | ColorForLife::Unlocking { slot, .. },
+        ) => {
             let stays = s.object(slot).zone() == Zone::Battlefield;
             close_unless(s, t, sink, before.kept && !asked_left && stays)
         }

@@ -1,0 +1,254 @@
+//! The payments of mana outside the stack that ask how many symbols of a color to pay with life
+//! ([`Pending::ColorForLife`]): turning a permanent face up, unlocking a door, attacking and the
+//! price of a mana ability activated at priority. The life is paid at once, and then the rest of
+//! the cost as it would be with no such rule. The companion special action costs {3}, which has
+//! no symbol of a color.
+//!
+//! Implements: none. Asks for `casting::color_for_life`, its parent module.
+
+use std::ops::AddAssign;
+
+use vellum_card::CostPart;
+use vellum_card::mana::SymbolCount;
+use vellum_kernel::UnsignedNumber;
+
+use super::{numbers, pay_life, pays_none, prompt, unanswerable};
+use crate::bitboard::Bitboard;
+use crate::card::{ManaColor, ManaCost};
+use crate::combat::attack_cost;
+use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::ids::Seat;
+use crate::layout::Layout;
+use crate::mana::{self, Paying};
+use crate::objects::{face_down, room};
+use crate::replacement::event::Sink;
+use crate::state::{ColorForLife, Pending, State};
+use crate::table::GameTable;
+
+/// How many symbols of which color were paid with life: `None` where no rule lets any be.
+#[derive(Clone, Copy)]
+pub(crate) struct Paid(Option<(ManaColor, u8)>);
+
+impl Paid {
+    /// What is left of `cost`.
+    pub(crate) fn left_of<N, S>(self, cost: ManaCost<N, S>) -> ManaCost<N, S>
+    where
+        N: From<u8> + AddAssign,
+        S: SymbolCount,
+    {
+        match self.0 {
+            Some((color, n)) => cost.paying_life_of(color, n),
+            None => cost,
+        }
+    }
+}
+
+/// Asks how many symbols of what `paying` costs its player pays with life, or, where only mana can
+/// pay, returns that none are, so that the caller goes on to pay the cost. `None` once it is asked:
+/// [`perform`] goes on then.
+#[inline]
+pub(crate) fn before<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    paying: ColorForLife<L>,
+) -> Result<Option<Paid>, Full> {
+    if super::possible(t) {
+        ask(s, t, paying)
+    } else {
+        Ok(Some(Paid(None)))
+    }
+}
+
+#[cold]
+#[inline(never)]
+fn ask<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    paying: ColorForLife<L>,
+) -> Result<Option<Paid>, Full> {
+    let player = payer(s, &paying);
+    let Some(color) = super::color(s, t, player) else {
+        return Ok(Some(Paid(None)));
+    };
+    let (numbers, _) = choices(s, t, player, color, paying)?;
+    if pays_none::<L>(&numbers) {
+        return Ok(Some(Paid(Some((color, 0)))));
+    }
+    s.ask(Pending::ColorForLife(paying));
+    Ok(None)
+}
+
+/// The player who makes the payment.
+pub(crate) fn payer<L: Layout>(s: &State<L>, paying: &ColorForLife<L>) -> Seat {
+    match *paying {
+        ColorForLife::FacingUp { slot, .. } | ColorForLife::Price { slot, .. } => {
+            s.controller(slot)
+        }
+        ColorForLife::Unlocking { player, .. } => player,
+        ColorForLife::Attacking { .. } => s.turn().active(),
+    }
+}
+
+/// The numbers of symbols that `player` may pay with life, and the cost as a prompt shows it.
+fn choices<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    color: ManaColor,
+    paying: ColorForLife<L>,
+) -> Result<(L::Queue<Opt<L>, OPTIONS>, ManaCost), Full> {
+    let none = Bitboard::EMPTY;
+    Ok(match paying {
+        ColorForLife::FacingUp { cost, .. } => {
+            let beside = life_beside(&cost);
+            let mana = cost.mana.with_x(0);
+            let found = numbers(
+                s,
+                t,
+                player,
+                (color, mana),
+                beside.into(),
+                &mut |_, left, life| {
+                    let paying = Paying::NOTHING.owing(beside.saturating_add(life));
+                    mana::payable_without_outlets(s, t, player, left, none, paying)
+                },
+            )?;
+            (found, mana)
+        }
+        ColorForLife::Unlocking { cost, .. } => {
+            let found = numbers(s, t, player, (color, cost), 0, &mut |_, left, life| {
+                let paying = Paying::unlocking(t).owing(life);
+                mana::payable(s, t, player, left, none, paying)
+            })?;
+            (found, cost)
+        }
+        ColorForLife::Attacking { cost } => {
+            let found = numbers(s, t, player, (color, cost), 0, &mut |_, left, life| {
+                let paying = Paying::NOTHING.owing(life);
+                mana::payable_without_outlets(s, t, player, left, none, paying)
+            })?;
+            (found, cost.map_generic(UnsignedNumber::to_u8_saturating))
+        }
+        ColorForLife::Price {
+            slot,
+            ability,
+            cost,
+        } => {
+            let (paying, kept) = mana::price_terms(s, t, player, slot, ability);
+            let beside = paying.owes();
+            let found = numbers(
+                s,
+                t,
+                player,
+                (color, cost),
+                beside.into(),
+                &mut |_, left, life| {
+                    let paying = paying.owing(beside.saturating_add(life));
+                    mana::payable_without_outlets(s, t, player, left, kept, paying)
+                },
+            )?;
+            (found, cost)
+        }
+    })
+}
+
+/// The life that the parts of `cost`, one to turn a permanent face up, take beside its mana.
+pub(crate) fn life_beside(cost: &vellum_card::Cost) -> u16 {
+    (cost.parts().iter())
+        .map(|part| {
+            if let CostPart::Life(n) = *part {
+                u16::from(n)
+            } else {
+                0
+            }
+        })
+        .fold(0, u16::saturating_add)
+}
+
+/// The least life that `player` must pay for symbols of a color to make the payment `paying` with
+/// the mana they have now: 0 where no rule lets them pay any.
+pub(crate) fn least_life<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    paying: ColorForLife<L>,
+) -> Result<u8, Full> {
+    use crate::layout::Queue as _;
+    let Some(color) = super::color(s, t, player) else {
+        return Ok(0);
+    };
+    let (numbers, _) = choices(s, t, player, color, paying)?;
+    Ok(match numbers.as_slice().first() {
+        Some(&Opt::Number(n)) => n.to_u8_saturating().saturating_mul(2),
+        _ => 0,
+    })
+}
+
+/// The question of [`Pending::ColorForLife`]. It has no answer once the player can no longer pay,
+/// as when a permanent they could have tapped left with its owner.
+#[cold]
+#[inline(never)]
+pub(crate) fn decision<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    paying: ColorForLife<L>,
+) -> Result<Decision<L>, Full> {
+    let player = payer(s, &paying);
+    let Some(color) = super::color(s, t, player) else {
+        return Ok(unanswerable(player));
+    };
+    let (numbers, cost) = choices(s, t, player, color, paying)?;
+    let prompt = prompt(color, cost);
+    Ok(Decision::options(
+        player,
+        DecisionKind::Mode,
+        numbers,
+        prompt,
+    ))
+}
+
+/// Applies the answer `option` to [`Pending::ColorForLife`]: pays the life, and goes on to the rest
+/// of the cost.
+#[cold]
+#[inline(never)]
+pub(crate) fn perform<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    paying: ColorForLife<L>,
+    option: Opt<L>,
+) -> Result<(), Full> {
+    let Opt::Number(n) = option else {
+        unreachable!("a number of symbols to pay with life");
+    };
+    let n = n.to_u8_saturating();
+    let player = payer(s, &paying);
+    let color = super::color(s, t, player).expect("the rule that asked");
+    let paid = Paid(Some((color, n)));
+    s.settle_question();
+    pay_life(&mut Game::new(s, t, sink), player, n)?;
+    match paying {
+        ColorForLife::FacingUp { slot, cost } => {
+            let permanent = s.permanent_at(slot).expect("the permanent asked about");
+            let left = paid.left_of(cost.mana.with_x(0));
+            face_down::pay_rest(s, t, sink, permanent, cost, left)
+        }
+        ColorForLife::Unlocking {
+            player,
+            slot,
+            door,
+            cost,
+        } => room::pay_rest(s, t, sink, player, slot, door, paid.left_of(cost)),
+        ColorForLife::Attacking { cost } => attack_cost::pay_rest(s, t, sink, paid.left_of(cost)),
+        ColorForLife::Price {
+            slot,
+            ability,
+            cost,
+        } => {
+            let permanent = s.permanent_at(slot).expect("the mana source asked about");
+            mana::pay_price(s, t, sink, permanent, ability, paid.left_of(cost))
+        }
+    }
+}

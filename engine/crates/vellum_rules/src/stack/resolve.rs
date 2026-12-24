@@ -141,6 +141,7 @@ fn resolve_top<L: Layout>(
         | Pending::CompanionPayment { .. }
         | Pending::UnlockingDoor { .. }
         | Pending::PayingToAttack { .. }
+        | Pending::ColorForLife(_)
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }

@@ -102,6 +102,7 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
                 door,
                 remaining,
             } => (33_isize, player, slot, door, remaining).hash(state),
+            Self::ColorForLife(paying) => (35_isize, paying).hash(state),
         }
     }
 }

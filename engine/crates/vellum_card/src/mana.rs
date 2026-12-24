@@ -3,6 +3,7 @@
 mod debug;
 mod devotion;
 mod hybrid;
+mod life;
 mod monocolored;
 mod payment;
 mod reduce;

@@ -18,7 +18,7 @@ use super::super::costs::lock_activation_changes;
 use super::super::parts;
 use super::super::phyrexian;
 use super::super::timing::activated;
-use super::advance;
+use super::{advance, top};
 
 /// Begins activating an ability: puts it on the stack and starts the machine.
 ///
@@ -80,11 +80,11 @@ pub(crate) fn begin_activate<L: Layout>(
         CastStep::X
     } else if t.can(Capability::XTargets) && a.takes_x_from_cost() {
         CastStep::Reduced
-    } else if t.can(Capability::Phyrexian) && a.cost().mana.phyrexian() > 0 {
+    } else if t.can(Capability::Phyrexian) && phyrexian::symbols(s, t, top(s), false) > 0 {
         CastStep::Phyrexian
     } else if a.modes().is_some() {
         // A modal ability's modes are chosen before its targets (see CR 700.2a).
-        crate::casting::modal::first(s, t, crate::casting::steps::top(s))
+        crate::casting::modal::first(s, t, top(s))
     } else {
         CastStep::TargetCount
     };

@@ -379,6 +379,11 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
                 keyword,
                 Keywords::DELVE | Keywords::CONVOKE | Keywords::IMPROVISE
             )
+    } else if let Some(rule) = rule
+        && let crate::Governed::LifeForMana(color) = rule.what
+    {
+        // {C} is no colored symbol, so no rule makes life pay for one (see CR 107.4f).
+        matches!(rule.when, crate::When::AsUsual) && !matches!(color, crate::ManaColor::Colorless)
     } else {
         true
     }

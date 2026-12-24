@@ -302,7 +302,8 @@ vellum_card::bit_kinds! {
         /// A card has a mana ability that works from its owner's hand, so the mana solver looks
         /// in the payer's hand for sources.
         HandMana = 65,
-        /// A card has Phyrexian mana in a cost, so casting asks how much of it is paid with life.
+        /// A card has Phyrexian mana in a cost, or lets a player pay life for the symbols of a
+        /// color ([`vellum_card::Governed::LifeForMana`]), so casting asks how much is paid so.
         Phyrexian = 66,
         /// A card reads the number of colors of mana spent to cast its spell, so a spell
         /// remembers them.

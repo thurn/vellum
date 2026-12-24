@@ -4,9 +4,9 @@
 use vellum_card::definition::{Door, doors, halves};
 use vellum_card::effect::build::gain_life;
 use vellum_card::{
-    Ability, AlsoPays, CardDef, Cost, Effect, Face, Filter, LayerSpec, ManaColor, ManaCost,
-    ManaRestriction, ManaSet, Modification, ObjectAbility, Objects, Players, Subtype, Subtypes,
-    Types, Words, ZoneSet,
+    Ability, AlsoPays, CardDef, Cost, Effect, Face, Filter, Governed, LayerSpec, ManaColor,
+    ManaCost, ManaRestriction, ManaSet, Modification, ObjectAbility, Objects, Players, RuleChange,
+    Subtype, Subtypes, Types, When, Words, ZoneSet,
 };
 use vellum_kernel::filter::Evaluate as _;
 
@@ -81,6 +81,20 @@ static FOR_SPELLS: ManaRestriction = ManaRestriction {
     ..FOR_DOORS
 };
 
+/// "For each {W} in a cost, you may pay 2 life rather than pay that mana."
+static LIFE_FOR_WHITE: RuleChange = RuleChange {
+    players: Players::You,
+    what: Governed::LifeForMana(ManaColor::White),
+    when: When::AsUsual,
+};
+static ZEALOT: CardDef = vellum_card::card(
+    "Test Zealot",
+    &[Face::EMPTY
+        .types(Types::ENCHANTMENT)
+        .cost(W)
+        .abilities(&[Ability::rule_change(&LIFE_FOR_WHITE)])],
+);
+
 /// "{T}: Add {W}. Spend this mana only to unlock doors."
 static KEY: CardDef = vellum_card::card(
     "Test Key",
@@ -101,7 +115,8 @@ static SPELL_SOURCE: CardDef = vellum_card::card(
         ])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &ROOM, &BLANK, &SILENCE, &KEY, &SPELL_SOURCE]);
+static CARDS: CardTable =
+    CardTable::new(&[&LAND, &ROOM, &BLANK, &SILENCE, &KEY, &SPELL_SOURCE, &ZEALOT]);
 
 fn game() -> Game {
     let mut g = Game::with(
@@ -113,6 +128,7 @@ fn game() -> Game {
             (2, SILENCE.name),
             (2, KEY.name),
             (2, SPELL_SOURCE.name),
+            (2, ZEALOT.name),
         ],
         Profile::EXACT,
     );
@@ -340,4 +356,31 @@ fn a_face_down_room_turned_face_up_has_both_doors_locked() {
     let permanent = g.s.permanent_at(slot).unwrap();
     g.s.turn_face_up(&g.t, permanent);
     assert_eq!(g.s.room_face(&g.t, slot), Some(FaceIx::LOCKED));
+}
+
+/// A rule that lets life pay for {W} pays for an unlock cost, a special action's (see CR 116.2m):
+/// the player is asked how many symbols where the lands could pay too, and not where only life can.
+#[test]
+fn life_pays_for_a_symbol_of_an_unlock_cost() {
+    let mut g = game();
+    let slot = room(&mut g, FaceIx::FRONT);
+    g.give(g.me, "Test Zealot", Zone::Battlefield);
+    let before = life(&g);
+    assert!(!offers(&mut g, unlock(slot, Door::Right)));
+    lands(&mut g, 1);
+    g.pick(unlock(slot, Door::Right));
+    assert_eq!(life(&g), before - 2);
+    assert!(!offers(&mut g, unlock(slot, Door::Right)));
+
+    let mut g = game();
+    let slot = room(&mut g, FaceIx::FRONT);
+    g.give(g.me, "Test Zealot", Zone::Battlefield);
+    lands(&mut g, 2);
+    g.pick(unlock(slot, Door::Right));
+    let d = g.decide();
+    assert_eq!(d.prompt.purpose, vellum_card::Purpose::PhyrexianCost);
+    assert_eq!((d.len(), d.prompt.count, d.prompt.most), (2, 1, 1));
+    g.pick(Opt::Number(0));
+    assert_eq!(life(&g), before);
+    assert!(!offers(&mut g, unlock(slot, Door::Right)));
 }

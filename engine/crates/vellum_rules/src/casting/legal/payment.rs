@@ -3,19 +3,20 @@
 //! Implements: none. Checks whether a spell's total cost can be paid.
 
 use super::super::costs::{self, From};
-use super::super::{exiled, owed, payment_keywords, start};
+use super::super::{color_for_life, exiled, owed, payment_keywords, start};
 use super::{
     Bitboard, Capability, Castings, Face, FaceIx, Funds, GameTable, Layout,
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
     waterbend, x_range_start,
 };
-use crate::card::Keywords;
+use crate::card::{Keywords, ManaCost};
 use crate::continuous::rule_change;
 use crate::state::RuleKind;
 use vellum_kernel::layout::PaymentCost;
 
 /// Whether `cost` can be paid with restricted mana, objects (see CR 702.66a, see CR 702.51a),
-/// or mana from abilities the ordinary source classes cannot express.
+/// or mana from abilities the ordinary source classes cannot express. `paid_life` is the life
+/// already paid for other symbols of the cost.
 #[cold]
 #[inline(never)]
 #[allow(clippy::too_many_arguments)]
@@ -32,7 +33,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     costs: Castings,
     increase: u8,
     x: u64,
-    phyrexian_life: u8,
+    paid_life: u16,
 ) -> bool {
     if t.can(Capability::RemembersMana)
         && t.restrictions()
@@ -83,7 +84,7 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
     }
     t.can_either(Capability::PricedMana, Capability::ManaChanges) && {
         let owes = if t.can(Capability::LifeOrUnlimitedMana) {
-            (owed::of_face(t, face_ref, costs)).saturating_add(2 * u16::from(phyrexian_life))
+            (owed::of_face(t, face_ref, costs)).saturating_add(paid_life)
         } else {
             0
         };
@@ -110,6 +111,7 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
     increase: u8,
     free: bool,
     x: u64,
+    paid_life: u16,
 ) -> bool {
     ((t.can_either(Capability::RemembersMana, Capability::PricedMana)
         | t.can(Capability::ManaChanges)
@@ -119,7 +121,7 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
                     .intersects(OBJECT_PAYMENT_KEYWORDS)
                 || face.waterbends())))
         && pays_otherwise(
-            s, t, now, funds, cost, player, slot, face_index, face, costs, increase, x, 0,
+            s, t, now, funds, cost, player, slot, face_index, face, costs, increase, x, paid_life,
         ))
         || (t.can(Capability::Phyrexian)
             && phyrexian_cast_symbols(
@@ -155,12 +157,14 @@ pub(super) fn pays_with_any_type<L: Layout, const TARGETS: bool>(
     increase: u8,
     from: From,
     x: u64,
+    paid_life: u16,
 ) -> bool {
     let cost = permitted_cost(s, t, now.player, slot, face_index, from, printed);
     cost != printed
         && (funds.pays(s, t, cost, Bitboard::EMPTY)
             || pays_otherwise(
-                s, t, now, funds, cost, now.player, slot, face_index, face, costs, increase, x, 0,
+                s, t, now, funds, cost, now.player, slot, face_index, face, costs, increase, x,
+                paid_life,
             ))
 }
 
@@ -303,7 +307,11 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
         u64::from(x_range_start(face, costs, t.keyed_grants(), free).unwrap_or(0))
     });
     let base = base_spell_cost(face, costs, t.keyed_grants(), x, increase.into(), free);
-    let max = base.phyrexian();
+    // A rule about the color of its Phyrexian symbols asks about them with the plain ones
+    // ([`pays_with_life`]).
+    let ruled = color_for_life::color(s, t, player)
+        .is_some_and(|color| base.phyrexian_color() == Some(color.index()));
+    let max = if ruled { 0 } else { base.phyrexian() };
     if max == 0 {
         return (start == 0).then_some(0);
     }
@@ -320,14 +328,129 @@ pub(super) fn phyrexian_cast_symbols<L: Layout, const TARGETS: bool>(
             if let Some(funds) = funds {
                 funds.pays(s, t, cost, Bitboard::EMPTY)
                     || pays_otherwise(
-                        s, t, now, funds, cost, player, slot, face_index, face, costs, increase, x,
-                        life,
+                        s,
+                        t,
+                        now,
+                        funds,
+                        cost,
+                        player,
+                        slot,
+                        face_index,
+                        face,
+                        costs,
+                        increase,
+                        x,
+                        2 * u16::from(life),
                     )
             } else {
                 delve::pays_without_mana(s, t, player, slot, face, costs, cost)
             }
         })
     })
+}
+
+/// Whether the spell of `face`, whose cost is `base` before spell cost changes, can be cast once some
+/// number of the symbols of a color that a rule lets the player pay with life are paid so, and of
+/// its Phyrexian symbols of another color, as `pays` judges what is left of the cost and the life
+/// paid. The cost with every symbol paid with mana was judged already.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(super) fn pays_with_life<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+    x: u64,
+    base: ManaCost<u64>,
+    pays: &dyn Fn(PaymentCost<L>, u16) -> bool,
+) -> bool {
+    least_symbols(s, t, now, slot, face, costs, x, base, pays).is_some()
+}
+
+/// The least number of symbols that must be paid with life for [`pays_with_life`] to hold.
+#[allow(clippy::too_many_arguments)]
+fn least_symbols<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    face: &Face,
+    costs: Castings,
+    x: u64,
+    base: ManaCost<u64>,
+    pays: &dyn Fn(PaymentCost<L>, u16) -> bool,
+) -> Option<u8> {
+    let player = now.player;
+    let color = color_for_life::color(s, t, player)?;
+    let beside = owed::beside_cast(s, t, player, slot, face, costs);
+    // One question covers the Phyrexian symbols of the rule's own color.
+    let others = if base.phyrexian_color() == Some(color.index()) {
+        0
+    } else {
+        mana::life_symbols(s, t, player, base.phyrexian())
+    };
+    (0..=others)
+        .filter_map(|phyrexian| {
+            let cost = now
+                .apply_spell_cost(s, t, slot, face, costs, x, base.paying_life(phyrexian))
+                .and_then(costs::fit_cost::<L>)
+                .ok()?;
+            let beside = beside + 2 * u64::from(phyrexian);
+            let most = color_for_life::most(s, t, player, cost.symbols_of(color), beside);
+            let n = (0..=most).find(|&n| {
+                let life = 2 * (u16::from(n) + u16::from(phyrexian));
+                pays(cost.paying_life_of(color, n), life)
+            })?;
+            Some(n.saturating_add(phyrexian))
+        })
+        .min()
+}
+
+/// The least number of symbols, Phyrexian or of a color that a rule lets `now.player` pay with life,
+/// they must pay with 2 life each to cast `slot`'s `face_index` with `costs`.
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+#[allow(
+    clippy::disallowed_methods,
+    reason = "reads the face being cast, as `refused` does (see CR 709.3b)"
+)]
+pub(super) fn least_cast_symbols<L: Layout, const TARGETS: bool>(
+    s: &State<L>,
+    t: &GameTable,
+    now: &Situation<L, TARGETS>,
+    slot: L::Slot,
+    face_index: FaceIx,
+    costs: Castings,
+    increase: u8,
+    free: bool,
+) -> Option<u8> {
+    if color_for_life::color(s, t, now.player).is_none() {
+        return phyrexian_cast_symbols(s, t, now, slot, face_index, costs, increase, free, None, 0);
+    }
+    let face = s.copiable(slot).turned(t, face_index).face(t);
+    let grants = t.keyed_grants();
+    let x = u64::from(x_range_start(face, costs, grants, free).unwrap_or(0));
+    let base = base_spell_cost(face, costs, grants, x, increase.into(), free);
+    let no_mana = t.can(Capability::CantSpendMana) && face.cant_spend_mana();
+    let pays = |cost: PaymentCost<L>, life: u16| {
+        if no_mana {
+            return delve::pays_without_mana(s, t, now.player, slot, face, costs, cost);
+        }
+        let cost = exiled::left_as_paid(s, t, now.player, slot, face, cost);
+        let cost = permitted_cost(s, t, now.player, slot, face_index, From::Priority, cost);
+        now.funds(s, t).is_some_and(|funds| {
+            funds.pays(s, t, cost, Bitboard::EMPTY)
+                || pays_otherwise(
+                    s, t, now, funds, cost, now.player, slot, face_index, face, costs, increase, x,
+                    life,
+                )
+        })
+    };
+    least_symbols(s, t, now, slot, face, costs, x, base, &pays)
 }
 
 /// At the minimum X, a mana-value discount may still be unavailable (see CR 202.3e).

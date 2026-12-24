@@ -14,6 +14,7 @@
 
 mod activation_payment;
 mod adventure;
+pub(crate) mod color_for_life;
 mod commander;
 mod convoke;
 pub(crate) mod cost_choice;

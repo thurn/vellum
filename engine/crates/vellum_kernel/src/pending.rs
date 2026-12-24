@@ -24,6 +24,10 @@ pub enum CastStep<L: Layout = Small> {
     /// Choosing how many of the cost's Phyrexian symbols are paid with 2 life each rather than
     /// with mana (see CR 107.4f and see CR 601.2f), in a game whose cards have them.
     Phyrexian,
+    /// Choosing how many symbols of a color are paid with 2 life each under a rule change
+    /// ([`vellum_card::Governed::LifeForMana`]), once the total cost is determined and before
+    /// any of it is paid (see CR 601.2h).
+    ColorForLife,
     /// Announcing how many targets to choose for the current spec (see CR 601.2c).
     TargetCount,
     /// Choosing the targets of the current spec (see CR 601.2c), of which `left` are still to
@@ -178,6 +182,8 @@ pub struct DamageDivision<L: Layout = Small> {
 
 impl Copy for DamageDivision<Small> {}
 
+mod color_for_life;
+pub use color_for_life::ColorForLife;
 mod hash;
 mod outlet;
 pub use outlet::{MOST_OUTLET_PAID, OutletPaid};
@@ -387,6 +393,10 @@ pub enum Pending<L: Layout = Small> {
         door: vellum_card::Door,
         remaining: ManaCost,
     },
+    /// The player who pays the mana of something other than a spell, an activation on the stack
+    /// or a cost asked by a resolving effect chooses how many symbols of a color to pay with
+    /// 2 life each ([`vellum_card::Governed::LifeForMana`]), before paying the rest.
+    ColorForLife(ColorForLife<L>),
 }
 
 impl Copy for Pending<Small> {}
@@ -420,6 +430,7 @@ impl<L: Layout> Pending<L> {
             | Pending::Companion { .. }
             | Pending::CompanionPayment { .. }
             | Pending::UnlockingDoor { .. }
+            | Pending::ColorForLife(_)
             | Pending::PayingToAttack { .. }
             | Pending::ArrangePiles { .. }
             | Pending::CommandZone { .. }

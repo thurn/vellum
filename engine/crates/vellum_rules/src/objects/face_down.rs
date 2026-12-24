@@ -23,6 +23,7 @@ use crate::card::{
     CardDef, CastingOption, Chosen, Cost, CostAction, CostPart, Face, ManaCost, Measure, Part,
     Prompt, Purpose, Stop, Types,
 };
+use crate::casting::color_for_life::{self, special};
 use crate::casting::parts;
 use crate::continuous::layers;
 use crate::continuous::rule_change::cant_turn_face_up;
@@ -37,7 +38,9 @@ use crate::mana;
 use crate::profile::Payment;
 use crate::replacement::event::{Event, Sink};
 use crate::stack::trigger;
-use crate::state::{AbilityMask, Count, FaceUpPayment, PayingObjects, Pending, State};
+use crate::state::{
+    AbilityMask, ColorForLife, Count, FaceUpPayment, PayingObjects, Pending, State,
+};
 use crate::table::GameTable;
 
 /// The manifest and face-down-cast costs that can turn this permanent face up, in that order.
@@ -179,19 +182,53 @@ fn available_costs<L: Layout>(
     for option in &mut costs {
         if let Some(cost) = *option
             && (!other_parts_payable(s, t, player, permanent, cost)
-                || !mana::payable_without_outlets(
-                    s,
-                    t,
-                    player,
-                    cost.mana.with_x(0),
-                    Bitboard::EMPTY,
-                    mana::Paying::NOTHING,
-                )?)
+                || !mana_payable(s, t, player, cost)?)
         {
             *option = None;
         }
     }
     Ok(costs)
+}
+
+/// Whether `player` can pay the mana of `cost`, some of whose symbols a rule may let them pay with
+/// life.
+fn mana_payable<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    cost: Cost,
+) -> Result<bool, Full> {
+    let beside = special::life_beside(&cost);
+    color_for_life::payable_so(
+        s,
+        t,
+        player,
+        cost.mana.with_x(0),
+        beside.into(),
+        |mana, life| {
+            let paying = mana::Paying::NOTHING.owing(beside.saturating_add(life));
+            mana::payable_without_outlets(s, t, player, mana, Bitboard::EMPTY, paying)
+        },
+    )
+}
+
+/// The least life `player` must pay for symbols of a color in the mana cost of turning the
+/// permanent in `slot` face up, for the first of its costs they can pay.
+pub(crate) fn least_life<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+) -> Result<u8, Full> {
+    let Some(permanent) = s.permanent_at(slot) else {
+        return Ok(0);
+    };
+    match available_costs(s, t, player, permanent)? {
+        [Some(cost), _] | [None, Some(cost)] => {
+            special::least_life(s, t, player, ColorForLife::FacingUp { slot, cost })
+        }
+        [None, None] => Ok(0),
+    }
 }
 
 /// Begins turning the face-down permanent in `slot` face up: pays its mana cost by the one
@@ -230,8 +267,31 @@ fn begin_payment<L: Layout>(
     cost: Cost,
 ) -> Result<(), Full> {
     let slot = permanent.slot();
+    let Some(paid) = special::before(s, t, ColorForLife::FacingUp { slot, cost })? else {
+        return Ok(());
+    };
+    pay_rest(
+        s,
+        t,
+        sink,
+        permanent,
+        cost,
+        paid.left_of(cost.mana.with_x(0)),
+    )
+}
+
+/// Pays `remaining`, what is left of the mana of `cost` once some of its symbols may have been
+/// paid with life, and then the cost's other parts.
+pub(crate) fn pay_rest<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+    cost: Cost,
+    remaining: ManaCost,
+) -> Result<(), Full> {
+    let slot = permanent.slot();
     let player = s.controller(slot);
-    let remaining = cost.mana.with_x(0);
     if remaining.is_zero() {
         return pay_other_parts(s, t, sink, permanent, cost, 0);
     }

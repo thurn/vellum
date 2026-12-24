@@ -4043,6 +4043,7 @@ def test_phyrexian_symbols_the_mana_did_not_pay_are_paid_with_life(
         emit=lines.append,
         index=0,
         actions=[],
+        trace=[],
     )
     xmage_costs.phyrexian_life(cast(Any, exporter), "playerA", "{1}{B/P}{B/P}")
     assert lines == ["setChoice(playerA, true);"] * with_life
@@ -4164,11 +4165,49 @@ def test_phyrexian_life_follows_the_answer_under_a_tax(with_life: int) -> None:
     exporter = SimpleNamespace(
         index=0,
         actions=[{"action": "Cast"}, answer],
-        trace=[SimpleNamespace(), SimpleNamespace(purpose="phyrexian-cost")],
+        trace=[
+            SimpleNamespace(forced=[]),
+            SimpleNamespace(purpose="phyrexian-cost", forced=[]),
+        ],
         emit=lines.append,
     )
     xmage_costs.phyrexian_life(cast(Any, exporter), "playerA", "{1}{B/P}{B/P}")
     assert lines == ["setChoice(playerA, true);"] * with_life
+
+
+def test_life_paid_for_a_colors_symbols_is_answered_once_for_each() -> None:
+    # K'rrik lets life pay for {B}. Vellum records the one way to pay with no lands.
+    pick: card_facts.Json = {"pick": "Number", "n": 2}
+    forced: card_facts.Json = {
+        "action": "Answer",
+        "player": 0,
+        "purpose": "phyrexian-cost",
+        "pick": pick,
+    }
+    lines: list[str] = []
+
+    def exporter(action: str) -> Any:
+        return SimpleNamespace(
+            index=1,
+            actions=[{"action": action}, {"action": "Resolve"}],
+            trace=[
+                SimpleNamespace(purpose=None, forced=[]),
+                SimpleNamespace(purpose=None, forced=[forced]),
+            ],
+            emit=lines.append,
+            player=lambda seat: "playerA",
+        )
+
+    casting = exporter("Cast")
+    casting.index = 0
+    xmage_costs.phyrexian_life(casting, "playerA", "{B}{B}")
+    assert lines == ["setChoice(playerA, true);"] * 2
+    # The cast answered them already, and an effect that resolves has not.
+    lines.clear()
+    xmage_costs.life_in_resolution(exporter("Cast"), forced)
+    assert not lines
+    xmage_costs.life_in_resolution(exporter("Resolve"), forced)
+    assert lines == ["setChoice(playerA, true);"] * 2
 
 
 @pytest.mark.parametrize(

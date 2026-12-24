@@ -67,6 +67,7 @@ fn replay_paused<'a, L: Layout>(
         | Pending::CompanionPayment { .. }
         | Pending::UnlockingDoor { .. }
         | Pending::PayingToAttack { .. }
+        | Pending::ColorForLife(_)
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }

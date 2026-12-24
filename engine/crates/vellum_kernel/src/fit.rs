@@ -513,6 +513,9 @@ impl<L: Layout> State<L> {
             | Pending::LimitUntap { .. }
             | Pending::ReplaceDestruction { .. }
             | Pending::ChooseProtector { .. } => Ok(()),
+            Pending::ColorForLife(paying) => paying.attacking().map_or(Ok(()), |cost| {
+                fits_number::<M::Mana>("attack payment mana", cost.generic.to_i64())
+            }),
             Pending::PayingToAttack { remaining } => {
                 fits_number::<M::Mana>("attack payment mana", remaining.generic.to_i64())
             }
@@ -546,6 +549,7 @@ impl<L: Layout> State<L> {
             }
             CastStep::X
             | CastStep::Phyrexian
+            | CastStep::ColorForLife
             | CastStep::Modes(_)
             | CastStep::TargetCount
             | CastStep::Target { .. }

@@ -34,6 +34,7 @@ use vellum_kernel::stacks::TokenMultiplicity as _;
 
 use crate::bitboard::Bitboard;
 use crate::card::{AbilityKind, Keywords, Types};
+use crate::casting::color_for_life::{self, special};
 use crate::continuous::combat_rules::{attack_cost, times};
 use crate::decision::{Decision, OPTIONS, Opt};
 use crate::fixed::Full;
@@ -43,7 +44,7 @@ use crate::mana::{self, Funds};
 use crate::objects::face_down;
 use crate::profile::Payment;
 use crate::replacement::event::Sink;
-use crate::state::{AttackTarget, Pending, RuleKind, State};
+use crate::state::{AttackTarget, ColorForLife, Pending, RuleKind, State};
 use crate::table::{Capability, GameTable};
 
 /// The cost to attack in force this declaration, with what the active player could pay it
@@ -171,13 +172,7 @@ impl<L: Layout> AttackCosts<L> {
             Err(_) if L::Multiplicity::SUPPORTED => return Ok(false),
             Err(full) => return Err(full),
         };
-        Ok(self.funds.pays_without_outlets(
-            s,
-            t,
-            total,
-            tapping(s, attackers),
-            mana::Paying::NOTHING,
-        ))
+        pays_total(s, t, &self.funds, total, tapping(s, attackers))
     }
 
     /// Groups creatures that will tap as they attack by their contribution to payment. A
@@ -208,6 +203,21 @@ impl<L: Layout> AttackCosts<L> {
             amount,
         })
     }
+}
+
+/// Whether the active player can pay `total` from `funds` with none of `tapped`, some of its symbols
+/// with life where a rule lets them.
+fn pays_total<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    funds: &Funds<L>,
+    total: ManaCost<L::Mana>,
+    tapped: Bitboard<L::Slot>,
+) -> Result<bool, Full> {
+    color_for_life::payable_so(s, t, s.turn().active(), total, 0, |total, life| {
+        let paying = mana::Paying::NOTHING.owing(life);
+        Ok(funds.pays_without_outlets(s, t, total, tapped, paying))
+    })
 }
 
 /// Of `costs`, the nonzero one that is no harder to pay than any other: no more of each color
@@ -344,14 +354,7 @@ pub(super) fn keep_players_payable_for<L: Layout>(
     for &opt in targets.as_slice() {
         let keep = if let Opt::AttackPlayer(player) = opt {
             let owed = total_with(s, t, attackers, Some((chosen, player)))?;
-            owed.is_zero()
-                || funds.pays_without_outlets(
-                    s,
-                    t,
-                    owed,
-                    tapping(s, attackers),
-                    mana::Paying::NOTHING,
-                )
+            owed.is_zero() || pays_total(s, t, &funds, owed, tapping(s, attackers))?
         } else {
             true
         };
@@ -448,10 +451,43 @@ pub(super) fn pay_then_announce<L: Layout>(
     if owed.is_zero() {
         return super::finish::announce_attack(s, t, sink, attackers);
     }
-    if !begin_payment(s, t, sink, owed)? {
+    let paying = ColorForLife::Attacking { cost: owed };
+    let Some(paid) = special::before(s, t, paying)? else {
+        return Ok(());
+    };
+    let owed = paid.left_of(owed);
+    if !owed.is_zero() && !begin_payment(s, t, sink, owed)? {
         return Ok(());
     }
     super::finish::announce_attack(s, t, sink, attacking(s))
+}
+
+/// Pays `owed`, what is left of the total cost to attack once the active player answered how many of
+/// its symbols they pay with life, and announces the attack.
+pub(crate) fn pay_rest<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    owed: ManaCost<L::Mana>,
+) -> Result<(), Full> {
+    if owed.is_zero() || begin_payment(s, t, sink, owed)? {
+        announce_paid(s, t, sink)
+    } else {
+        Ok(())
+    }
+}
+
+/// Finishes the declaration of attackers once an answer has paid the last of its cost.
+fn announce_paid<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    s.settle_question();
+    sink.together();
+    let declared = super::finish::announce_attack(s, t, sink, attacking(s));
+    sink.apart();
+    declared
 }
 
 /// Begins paying the total cost to attack, `owed`, after the attackers have tapped
@@ -527,11 +563,7 @@ pub(crate) fn pay<L: Layout>(
     let remaining =
         face_down::pay_mana(s, t, sink, player, remaining, option, mana::Paying::NOTHING)?;
     if remaining.is_zero() {
-        s.settle_question();
-        sink.together();
-        let declared = super::finish::announce_attack(s, t, sink, attacking(s));
-        sink.apart();
-        declared
+        announce_paid(s, t, sink)
     } else {
         s.ask(Pending::PayingToAttack { remaining });
         Ok(())

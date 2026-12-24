@@ -545,6 +545,7 @@ class Exporter:
         card = cast(str, action["card"])
         self.prepare(who, p)
         self.pay(who, p, None)
+        xmage_costs.phyrexian_life(self, who, "")
         text = turn_face_up_rule(
             self.cards, card, self.faces.mana_cost[card], card in p.morphed
         )
@@ -556,6 +557,7 @@ class Exporter:
         card, door = cast(str, action["card"]), cast(str, action["door"])
         self.prepare(who, p)
         self.pay(who, p, None)
+        xmage_costs.phyrexian_life(self, who, "")
         halves = [cast(str, face["name"]) for face in self.cards.faces[card][:2]]
         side = "left" if door == halves[0] else "right"
         text = f"{self.faces.mana_cost[door]}: Unlock the {side} half"

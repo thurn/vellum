@@ -241,8 +241,8 @@ fn least_cost<L: Layout>(
 }
 
 /// The index of the alternative whose mana [`least_spell_cost`] adds to the cost of casting
-/// `face` of the card in `slot`: the first with the least mana among those whose parts
-/// `player` can pay. `None` where the face has no choice of costs or no alternative's parts
+/// `face` of the card in `slot`: the first with the least mana, and of those the least life,
+/// among those whose parts `player` can pay. `None` where the face has no choice of costs or no alternative's parts
 /// can be paid.
 pub(super) fn least_spell_choice<L: Layout>(
     s: &State<L>,
@@ -268,8 +268,27 @@ fn least_alternative<L: Layout>(
     (0u8..)
         .zip(alternatives)
         .filter(|(_, cost)| parts_payable(s, t, player, slot, cost, words))
-        .min_by_key(|(_, cost)| cost.mana.mana_value())
+        .min_by_key(|(_, cost)| (cost.mana.mana_value(), super::owed::life_of(cost, 0)))
         .map(|(index, _)| index)
+}
+
+/// The life that the alternative with the least mana takes, of the choice of costs among `parts`,
+/// a spell's or an ability's of the object in `slot`: what the check of whether `player` can pay
+/// the rest leaves for it. 0 with no such choice.
+pub(super) fn life_of_least<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    slot: L::Slot,
+    parts: &'static [CostPart],
+) -> u16 {
+    if !t.can(Capability::CostChoices) {
+        return 0;
+    }
+    let alternatives = among(parts);
+    least_alternative(s, t, player, slot, alternatives).map_or(0, |index| {
+        super::owed::life_of(&alternatives[usize::from(index)], 0)
+    })
 }
 
 /// The least mana among the alternatives of the choice of costs of `ability`, as for a spell

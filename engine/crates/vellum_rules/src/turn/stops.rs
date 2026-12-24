@@ -148,7 +148,7 @@ pub(crate) fn pointless_trigger_target<L: Layout>(
         && !ability_targets_heard::<L>(t)
         // A list too full to tell asks, as the rules do.
         && matches!(
-            crate::mana::payable(s, t, d.player, cost, Bitboard::EMPTY, Paying::NOTHING),
+            crate::casting::color_for_life::payable(s, t, d.player, cost, Bitboard::EMPTY, Paying::NOTHING),
             Ok(false)
         )
 }

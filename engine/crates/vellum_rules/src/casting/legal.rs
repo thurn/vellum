@@ -7,7 +7,7 @@
 use std::cell::OnceCell;
 
 use crate::bitboard::Bitboard;
-use crate::card::{Castings, Face, FaceIx, Keywords, Types};
+use crate::card::{Castings, Face, FaceIx, Keywords, ManaCost, Types};
 use crate::continuous::rule_change::{self, prohibits_cast};
 use crate::decision::{Candidates, OPTIONS, Opt, Refusal};
 use crate::engine::collapse;
@@ -29,6 +29,7 @@ use super::targets::{Itself, targetable};
 use super::timing::{others_give_instant_speed, sorcery_timing};
 use super::{convoke, waterbend};
 use cast_condition::{CAST_LIMITS, cast_condition_holds, in_time};
+use vellum_kernel::layout::PaymentCost;
 
 mod activation;
 mod cast_condition;
@@ -61,8 +62,8 @@ pub use library_top::life_cost_for_mana;
 pub(super) use library_top::{costs_life, face_costs_life, library_least_x};
 pub(super) use payment::permitted_cost;
 use payment::{
-    higher_x_is_payable, pays_fallback, pays_with_any_type, pays_without_itself,
-    pays_without_spending_mana, phyrexian_cast_symbols,
+    higher_x_is_payable, least_cast_symbols, pays_fallback, pays_with_any_type,
+    pays_without_itself, pays_without_spending_mana,
 };
 use refusal::keep_furthest;
 pub(crate) use refusal::refusal;
@@ -237,12 +238,9 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
     } else {
         least
     };
-    let cost_refusal = |x, base| {
-        let cost = now.apply_spell_cost(s, t, slot, face, costs, x, base);
-        let Ok(cost) = cost.and_then(super::costs::fit_cost::<L>) else {
-            now.probe.mark_incomplete();
-            return Some(Refusal::Mana);
-        };
+    // Whether `cost` can be paid beside `life` life already paid for symbols of the cost.
+    let left_refusal = |x, cost: PaymentCost<L>, life: u16| {
+        let cost = super::exiled::left_as_paid(s, t, player, slot, face, cost);
         if no_mana {
             if !pays_without_spending_mana(
                 s, t, now, slot, face_index, face, costs, cost, increase, free, x,
@@ -263,10 +261,11 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                     Capability::AnyTypeMana,
                 ]) && (pays_fallback(
                     s, t, now, funds, cost, player, slot, face_index, face, costs, increase, free,
-                    x,
+                    x, life,
                 ) || (t.can(Capability::AnyTypeMana)
                     && pays_with_any_type(
                         s, t, now, funds, cost, slot, face_index, face, costs, increase, from, x,
+                        life,
                     ))));
             if !pays
                 || (t.can(Capability::HandMana)
@@ -290,6 +289,7 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
                 from,
                 cost,
                 Bitboard::EMPTY,
+                life,
             )
         } else {
             parts::spell_payable(s, t, player, slot, face, costs)
@@ -303,6 +303,23 @@ fn refused_on_face<L: Layout, const TARGETS: bool>(
             }
         }
         None
+    };
+    let cost_refusal = |x, base: ManaCost<u64>| {
+        let cost = now.apply_spell_cost(s, t, slot, face, costs, x, base);
+        let Ok(cost) = cost.and_then(super::costs::fit_cost::<L>) else {
+            now.probe.mark_incomplete();
+            return Some(Refusal::Mana);
+        };
+        let refusal = left_refusal(x, cost, 0);
+        if refusal.is_some()
+            && super::color_for_life::possible(t)
+            && payment::pays_with_life(s, t, now, slot, face, costs, x, base, &|cost, life| {
+                left_refusal(x, cost, life).is_none()
+            })
+        {
+            return None;
+        }
+        refusal
     };
     let base = |x| {
         let base = base_spell_cost(face, costs, t.keyed_grants(), x, increase.into(), free);
@@ -644,8 +661,8 @@ pub fn miracle_payable<L: Layout>(
     found.is_err() || now.complete().is_err() || !out.is_empty()
 }
 
-/// The least life `player` must pay for Phyrexian mana symbols to take `option` (a cast or an
-/// activation) with the mana they have now (see CR 107.4f). Reads only `player`'s own mana,
+/// The least life `player` must pay for Phyrexian mana symbols, or the symbols of a color that a rule
+/// lets them pay with life, to take `option` with the mana they have now (see CR 107.4f). Reads only `player`'s own mana,
 /// life and the card's cost, which `player` may see.
 #[cold]
 #[inline(never)]
@@ -666,11 +683,17 @@ pub fn phyrexian_least_life<L: Layout>(
             }
             let free = costs.is_free() || ways.free;
             let now = Situation::<L, false>::of(player);
-            phyrexian_cast_symbols(s, t, &now, slot, face, costs, ways.increase, free, None, 0)
-                .map_or(0, |symbols| 2 * symbols)
+            least_cast_symbols(s, t, &now, slot, face, costs, ways.increase, free)
+                .map_or(0, |symbols| symbols.saturating_mul(2))
         }
         Opt::Activate { slot, ability } => {
             activation::phyrexian_activation_life(s, t, player, slot, ability)
+        }
+        Opt::TurnFaceUp(slot) => {
+            crate::objects::face_down::least_life(s, t, player, slot).unwrap_or(0)
+        }
+        Opt::Unlock { slot, door } => {
+            crate::objects::room::least_life(s, t, player, slot, door).unwrap_or(0)
         }
         Opt::Pass
         | Opt::PlayLand(_)
@@ -695,8 +718,6 @@ pub fn phyrexian_least_life<L: Layout>(
         | Opt::Player(_)
         | Opt::Ability(_)
         | Opt::Object(_)
-        | Opt::TurnFaceUp(_)
-        | Opt::Unlock { .. }
         | Opt::Companion
         | Opt::ConvokeHybrid { .. }
         | Opt::FreeMulligan => 0,

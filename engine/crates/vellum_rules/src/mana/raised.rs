@@ -21,7 +21,7 @@ use crate::table::{
 use super::limits::used_up;
 use super::outlet::{can_pay, ways};
 use super::pool::Funds;
-use super::priority::{mana_price, price_payment};
+use super::priority::mana_price;
 use super::sources::{allowed, can_tap, can_untap};
 
 /// Whether `ability` of the permanent in `slot`, `a`, is a mana ability whose cost is raised that
@@ -56,7 +56,7 @@ pub(super) fn can_activate<L: Layout>(
     let price = mana_price(s, t, player, slot, a);
     let exclude = kept_from_price(s, t, player, slot, ability, a);
     (funds.get_or_init(|| Funds::of(s, t, player).ok()).as_ref())
-        .is_some_and(|f| f.pays_without_outlets(s, t, price, exclude, price_payment(a)))
+        .is_some_and(|f| super::price::pays(s, t, f, player, price, exclude, a))
 }
 
 /// Offers each mana ability of the permanent in `slot` whose cost is raised and which `player` can

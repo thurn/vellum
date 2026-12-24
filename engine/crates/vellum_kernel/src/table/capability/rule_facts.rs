@@ -73,6 +73,9 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
     found |= Capabilities::when(
         matches!(rule.what, Governed::GrantPayment { .. }),
         Capability::PaysWithObjects,
+    ) | Capabilities::when(
+        matches!(rule.what, Governed::LifeForMana(_)),
+        Capability::Phyrexian,
     );
     found |= super::given_costs::facts(rule);
     if let Governed::Player(changes) = rule.what {

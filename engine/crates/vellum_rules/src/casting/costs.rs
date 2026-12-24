@@ -292,6 +292,9 @@ pub(super) fn total_cost_with<L: Layout>(
                 c,
                 targets,
             )?;
+            if t.can(Capability::Phyrexian) {
+                cost = super::color_for_life::left_of_spell(s, t, object, c, cost)?;
+            }
             // Cards delve exiled pay for generic mana of the locked-in total (see CR 702.66a),
             // as do creatures tapped for convoke (see CR 702.51a) and artifacts tapped for
             // improvise (see CR 702.126a), and creatures convoke tapped pay for symbols of
@@ -310,6 +313,9 @@ pub(super) fn total_cost_with<L: Layout>(
             if t.can(Capability::AbilityCostReduction) {
                 let reduction = activations::reduction(s, t, entry, c, a, cost)?;
                 cost = ability_cost::reduced(cost, reduction);
+            }
+            if let Some((color, symbols)) = c.life_for() {
+                cost = cost.paying_life_of(color, symbols);
             }
             if cost.hybrid.has_monocolored() {
                 cost = crate::mana::paying_generic(cost, c.substituted.into());
@@ -492,6 +498,7 @@ pub fn cost_being_cast<L: Layout>(
         | Pending::CompanionPayment { .. }
         | Pending::UnlockingDoor { .. }
         | Pending::PayingToAttack { .. }
+        | Pending::ColorForLife(_)
         | Pending::ArrangePiles { .. }
         | Pending::CommandZone { .. }
         | Pending::Exert { .. }

@@ -73,6 +73,7 @@ pub(crate) fn decision<L: Layout>(
             Prompt::new(Purpose::X),
         ),
         CastStep::Phyrexian => phyrexian::decision(s, t, c)?,
+        CastStep::ColorForLife => super::super::color_for_life::decision(s, t, c)?,
         CastStep::Replicate { most } => replicate::decision(t, top(s), c.player, most)?,
         CastStep::Splice => super::super::splice::decision(s, t, c)?,
         CastStep::GraveyardType => super::super::graveyard::decision(s, t, c)?,
@@ -163,12 +164,17 @@ pub(crate) fn perform<L: Layout>(
             settle_optional_payment(s, t, &mut c)?;
         }
         CastStep::Phyrexian => {
-            c.phyrexian_life = num("Phyrexian life");
+            c = c.with_phyrexian_life(num("Phyrexian life"));
             c.step = replicate::after_phyrexian(s, t, top(s));
             super::super::costs::lock_reduction(s, t, &mut c)?;
             if matches!(c.step, CastStep::Replicate { .. }) {
                 replicate::settle(s, t, &mut c)?;
             }
+        }
+        CastStep::ColorForLife => {
+            let symbols = num("symbols paid with life");
+            super::super::color_for_life::answer(s, t, &mut c, symbols);
+            return pay_total(s, t, sink, c);
         }
         CastStep::Replicate { .. } => {
             let Some(Opt::Number(count)) = option else {

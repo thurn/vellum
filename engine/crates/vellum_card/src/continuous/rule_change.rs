@@ -7,7 +7,7 @@ use crate::cost::{CostKeyword, CostPart};
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
-use crate::mana::ManaCost;
+use crate::mana::{ManaColor, ManaCost};
 
 use super::PlayerRules;
 
@@ -297,6 +297,16 @@ pub enum Governed {
     /// [CR 702.126a]: https://yawgatog.com/resources/magic-rules/#R702126a
     /// [CR 702.66c]: https://yawgatog.com/resources/magic-rules/#R70266c
     GrantPayment { spells: Filter, keyword: Keywords },
+    /// "For each {B} in a cost, you may pay 2 life rather than pay that mana.": the players may
+    /// pay each symbol of this color in any cost they pay as they would a Phyrexian one
+    /// ([CR 107.4f]): "A Phyrexian mana symbol represents a cost that can be paid either with one
+    /// mana of its color or by paying 2 life." A hybrid symbol with a half of the color is one
+    /// they may choose to pay with that color, and generic mana never is, whatever mana pays it.
+    /// The cost itself is unchanged, so this applies once it is totaled. Made with
+    /// [`When::AsUsual`].
+    ///
+    /// [CR 107.4f]: https://yawgatog.com/resources/magic-rules/#R1074f
+    LifeForMana(ManaColor),
     /// The players themselves: what [`PlayerRules`] names, as "your life total can't change and
     /// you gain protection from everything" says. Made with [`When::AsUsual`]: the change is to
     /// the players, not to when they do something.

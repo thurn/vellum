@@ -553,6 +553,7 @@ impl<L: Layout> Runner<L> {
                     | vellum_engine::state::ManaActionStart::ChangingColor(..)
                     | vellum_engine::state::ManaActionStart::Outlet(..)
                     | vellum_engine::state::ManaActionStart::Price(..)
+                    | vellum_engine::state::ManaActionStart::ColorForLife(..)
             )
         ) {
             self.mana_priority = Some(self.s.turn().priority());

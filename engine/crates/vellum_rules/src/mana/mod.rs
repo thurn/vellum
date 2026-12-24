@@ -29,6 +29,7 @@ mod monocolored;
 mod outlet;
 mod pay;
 mod pool;
+mod price;
 mod printed;
 mod priority;
 mod production;
@@ -74,12 +75,12 @@ pub(crate) use pool::FreeSubstitutes;
 pub use pool::Funds;
 pub use pool::payable;
 pub(crate) use pool::{CastingSources, life_symbols, pay_unit, payable_without_outlets};
+pub(crate) use price::{mana_price_decision, pay_mana_price, pay_price, price_terms};
 pub use printed::{FixedPayment, FixedSource, FixedTap, fixed_payment};
 pub use priority::instant_options;
 pub use priority::standalone_options;
 pub(crate) use priority::{
-    activate_chosen, begin_instant, is_instant, is_standalone_activate, mana_price_decision,
-    pay_mana_price, waterbend_mana_options,
+    activate_chosen, begin_instant, is_instant, is_standalone_activate, waterbend_mana_options,
 };
 pub(crate) use production::choose_mana_type;
 pub use remembered::Paying;

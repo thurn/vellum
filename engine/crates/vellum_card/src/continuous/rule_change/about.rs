@@ -71,6 +71,7 @@ impl Governed {
             | Governed::GrantWarp { .. }
             | Governed::KeyedCost { .. }
             | Governed::GrantPayment { .. }
+            | Governed::LifeForMana(_)
             | Governed::Player(_)
             | Governed::Goaded
             | Governed::CombatLimit { .. }

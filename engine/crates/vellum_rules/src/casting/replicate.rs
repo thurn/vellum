@@ -311,7 +311,7 @@ fn trial_pays_in_large<L: Layout>(
     let wide = s.try_relayout::<Large>(t).map_err(|_| Full::here())?;
     let chosen = Casting {
         replicates: c.replicates.to_u64(),
-        phyrexian_life: c.phyrexian_life,
+        life_symbols: c.life_symbols,
         ..Casting::new(c.player, c.kind, CastStep::TargetCount)
     };
     let entry = top(&wide);

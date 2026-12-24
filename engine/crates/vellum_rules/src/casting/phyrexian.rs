@@ -25,6 +25,8 @@ use crate::replacement::event::Sink;
 use crate::state::{CastStep, Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
+use vellum_kernel::{Number as _, UnsignedNumber as _};
+
 use super::costs::{Payability, base_spell_cost, total_cost};
 use super::steps::top;
 
@@ -55,29 +57,45 @@ fn extra_payment<L: Layout>(
     entry: &StackEntry<L>,
     free: bool,
 ) -> CastStep<L> {
-    if t.can(Capability::Phyrexian) && symbols(t, entry, free) > 0 {
+    if t.can(Capability::Phyrexian) && symbols(s, t, entry, free) > 0 {
         CastStep::Phyrexian
     } else {
         super::replicate::after_phyrexian(s, t, entry)
     }
 }
 
-/// How many Phyrexian symbols the cost of the spell or ability `entry` has, cast with no
-/// payment of its mana cost if `free`.
+/// How many Phyrexian symbols of the cost of the spell or ability `entry`, cast with no payment of
+/// its mana cost if `free`, are asked about here: none where a rule lets its controller pay life
+/// for every symbol of their color, which asks about them all at once ([`super::color_for_life`]).
 #[allow(
     clippy::disallowed_methods,
     reason = "reads the face of the stack entry being paid for"
 )]
 #[cold]
 #[inline(never)]
-fn symbols<L: Layout>(t: &GameTable, entry: &StackEntry<L>, free: bool) -> u8 {
+pub(super) fn symbols<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    entry: &StackEntry<L>,
+    free: bool,
+) -> u8 {
     let face = t.def(entry.card()).face(entry.face());
-    match (entry.item, entry.ability()) {
+    let (symbols, color) = match (entry.item, entry.ability()) {
         (StackItem::Spell { costs, .. }, _) => {
-            base_spell_cost(face, costs, t.keyed_grants(), 0, 0, free).phyrexian()
+            let cost = base_spell_cost(face, costs, t.keyed_grants(), 0, 0, free);
+            (cost.phyrexian(), cost.phyrexian_color())
         }
-        (_, Some(ability)) => face.ability(ability).cost().mana.phyrexian(),
-        (_, None) => 0,
+        (_, Some(ability)) => {
+            let mana = face.ability(ability).cost().mana;
+            (mana.phyrexian(), mana.phyrexian_color())
+        }
+        (_, None) => (0, None),
+    };
+    let ruled = super::color_for_life::color(s, t, entry.controller());
+    if ruled.is_some_and(|ruled| color == Some(ruled.index())) {
+        0
+    } else {
+        symbols
     }
 }
 
@@ -91,7 +109,7 @@ pub(super) fn paying_life<N, L: Layout>(cost: ManaCost<N>, c: &Casting<L>) -> Ma
     if matches!(c.step, CastStep::X | CastStep::Phyrexian) {
         cost
     } else {
-        cost.paying_life(c.phyrexian_life)
+        cost.paying_life(c.phyrexian_life())
     }
 }
 
@@ -110,7 +128,7 @@ pub(super) fn settle<L: Layout>(
         return Ok(());
     }
     if let Some(&Opt::Number(life)) = options.as_slice().first() {
-        c.phyrexian_life = vellum_kernel::UnsignedNumber::to_u8_saturating(life);
+        *c = c.with_phyrexian_life(life.to_u8_saturating());
     }
     c.step = super::replicate::after_phyrexian(s, t, top(s));
     super::costs::lock_reduction(s, t, c)?;
@@ -135,15 +153,14 @@ fn options<L: Layout>(
         StackItem::Spell { object, .. } => super::graveyard::life_owed(s, t, object),
         StackItem::Activated { .. } | StackItem::Triggered { .. } => 0,
     };
-    for life in 0..=mana::life_symbols(s, t, c.player, symbols(t, entry, c.free())) {
+    for life in 0..=mana::life_symbols(s, t, c.player, symbols(s, t, entry, c.free())) {
         // The life a permission to cast it from a graveyard asks for is paid too.
         if owed > 0 && !life::can_pay(s, t, c.player, (2 * life).saturating_add(owed)) {
             break;
         }
         let mut chosen = Casting {
             step: CastStep::TargetCount,
-            phyrexian_life: life,
-            ..*c
+            ..c.with_phyrexian_life(life)
         };
         super::costs::lock_reduction(s, t, &mut chosen)?;
         let cost = total_cost(s, t, entry, &chosen)?;
@@ -175,7 +192,7 @@ pub(super) fn decision<L: Layout>(
     let cost = total_cost(s, t, entry, c)?;
     let prompt = Prompt::new(Purpose::PhyrexianCost)
         .cost(cost.prompt_cost())
-        .most(u16::from(symbols(t, entry, c.free())));
+        .most(u16::from(symbols(s, t, entry, c.free())));
     Ok(Decision::options(
         c.player,
         DecisionKind::Mode,
@@ -184,7 +201,7 @@ pub(super) fn decision<L: Layout>(
     ))
 }
 
-/// Pays 2 life for each Phyrexian symbol the casting `c` chose to pay with life, as the first
+/// Pays 2 life for each symbol the casting `c` chose to pay with life, as the first
 /// of the cost's parts that are not mana, whose payment begins at part `from` (see CR 119.4):
 /// "If a player pays life, the payment is subtracted from their life total".
 #[inline]
@@ -195,7 +212,7 @@ pub(super) fn pay_life<L: Layout>(
     c: &Casting<L>,
     from: u8,
 ) -> Result<(), Full> {
-    if from == 0 && c.phyrexian_life > 0 {
+    if from == 0 && c.symbols_for_life() > 0 {
         lose_life(s, t, sink, c)?;
     }
     Ok(())
@@ -211,15 +228,18 @@ fn lose_life<L: Layout>(
 ) -> Result<(), Full> {
     // A cast for life has no Phyrexian symbol, as its mana cost is not paid: its count marks
     // the life to pay instead.
-    if t.can_either(Capability::LibraryTop, Capability::CastsExiled)
+    let symbols = if c.phyrexian_life() > 0
+        && t.can_either(Capability::LibraryTop, Capability::CastsExiled)
         && super::life_for_mana::pay(s, t, sink)?
     {
+        c.life_for().map_or(0, |(_, symbols)| symbols.into())
+    } else {
+        c.symbols_for_life()
+    };
+    if symbols == 0 {
         return Ok(());
     }
     let player = top(s).controller();
-    life::lose(
-        &mut Game::new(s, t, sink),
-        player,
-        L::Life::from(2 * c.phyrexian_life),
-    )
+    let amount = L::Life::try_from_u64(2 * u64::from(symbols)).ok_or(Full::here())?;
+    life::lose(&mut Game::new(s, t, sink), player, amount)
 }

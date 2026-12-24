@@ -251,8 +251,17 @@ fn exactly_x_options<L: Layout>(
     let kept = spent_by_entry(s, t, entry);
     let paying = mana::Paying::entry(s, t, entry);
     let full = std::cell::Cell::new(None);
+    let beside = if super::color_for_life::possible(t) {
+        super::owed::beside(s, t, entry, c)
+    } else {
+        0
+    };
     let pays = |exclude| {
-        mana::payable(s, t, c.player, mana, exclude, paying).unwrap_or_else(|error| {
+        super::color_for_life::payable_so(s, t, c.player, mana, beside, |mana, life| {
+            let paying = paying.owing(paying.owes().saturating_add(life));
+            mana::payable(s, t, c.player, mana, exclude, paying)
+        })
+        .unwrap_or_else(|error| {
             full.set(Some(error));
             false
         })

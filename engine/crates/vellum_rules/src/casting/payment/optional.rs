@@ -11,19 +11,22 @@
 use vellum_card::{Amount, Chosen, Cost, CostAction, CostPart, CounterKind, Measure};
 use vellum_kernel::{Number as _, UnsignedNumber as _};
 
-use super::{UNLESS_LIFE, has_left, may_pay, may_pay_life, may_pay_mana_and_life};
+use super::super::color_for_life::payable;
+use super::{UNLESS, UNLESS_LIFE, has_left, may_pay, may_pay_life, pay_owing};
 use crate::bitboard::Bitboard;
 use crate::card::{Players, Prompt, Purpose, Stop};
 use crate::continuous::rule_change::life_can_change;
 use crate::decision::Opt;
 use crate::filter::Evaluate as _;
 use crate::fixed::Full;
-use crate::game::life;
+use crate::game::{Game, life};
+use crate::ids::Seat;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
 use crate::layout::{Layout, Queue as _};
 use crate::mana;
 use crate::replacement::event::Event;
+use crate::resolution::Resolution;
 
 mod evidence;
 pub(super) use evidence::may_collect_evidence;
@@ -257,9 +260,7 @@ fn may_pay_and_exile<L: Layout>(
     let (s, t) = (&*game.state, game.table);
     let able: Bitboard<L::Slot> = (s.zone(crate::state::ZoneKey::Of(player, chosen.zone)))
         .filter(|slot| chosen.filter.matches(s, t, slot, player, &words));
-    if able.count() < u32::from(n)
-        || !mana::payable(s, t, player, mana, none, mana::Paying::NOTHING)?
-    {
+    if able.count() < u32::from(n) || !payable(s, t, player, mana, none, mana::Paying::NOTHING)? {
         return Ok(Outcome::NOTHING);
     }
     let prompt = Prompt::new(Purpose::MayPay).cost(mana).count(u16::from(n));
@@ -324,7 +325,7 @@ fn may_pay_x<L: Layout>(
         if u64::from(cost.x).saturating_mul(x) > u64::from(u8::MAX - cost.generic) {
             return Ok(false);
         }
-        mana::payable(
+        payable(
             game.state,
             game.table,
             player,
@@ -520,4 +521,41 @@ pub(crate) fn may_pay_any_counters<L: Layout>(
     }
     super::super::parts::pay_player_counter_count(game.state, game.sink, player, kind, paid);
     Ok(Outcome::of_count(Bitboard::EMPTY, paid))
+}
+
+/// `player` pays `mana` and `life` life together, or does not, as an [`Effect::Unless`] offers
+/// ([CR 118.12a]): one question with both, asked only when both can be paid ([CR 118.3]): "A
+/// player can't pay a cost without having the necessary resources to pay it fully." Ward's
+/// "Ward—{2}, Pay 2 life." Returns whether they paid.
+///
+/// [CR 118.12a]: https://yawgatog.com/resources/magic-rules/#R11812a
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[cold]
+#[inline(never)]
+pub(super) fn may_pay_mana_and_life<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    mana: vellum_card::ManaCost,
+    life: u8,
+    about: Bitboard<L::Slot>,
+) -> Result<bool, Stop> {
+    let amount = L::Life::from(life);
+    let none = Bitboard::EMPTY;
+    let prompt = UNLESS.cost(mana).count(life.into());
+    // The mana abilities leave the life the player pays with the mana (see CR 119.4).
+    let paying = mana::Paying::NOTHING.owing(life.into());
+    if !life::can_pay_total(game.state, game.table, player, amount)
+        || !payable(game.state, game.table, player, mana, none, paying)?
+        || !choices::yes_no(game, resolution, player, prompt, about)?
+    {
+        return Ok(false);
+    }
+    pay_owing(game, resolution, player, mana, paying)?;
+    life::lose(game, player, amount)?;
+    game.sink.note(Event::ResolutionPayment {
+        player,
+        item: resolution.entry.clone(),
+    });
+    Ok(true)
 }
