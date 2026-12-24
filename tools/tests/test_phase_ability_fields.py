@@ -147,7 +147,10 @@ def test_a_wrapper_on_a_mana_ability_is_rejected(
 @pytest.mark.parametrize(
     ("fields", "kind"),
     [
-        ({"sub_ability": draw()}, "ability.sub_ability@Mana"),
+        (
+            {"sub_ability": {**draw(), "kind": "Activated"}},
+            "ability.sub_ability@Mana",
+        ),
         ({"duration": "UntilEndOfTurn"}, "ability.duration@Mana"),
         ({"sorcery_speed": True}, "ability.sorcery_speed@Mana"),
         ({"optional": True}, "ability.optional@Mana"),

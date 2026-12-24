@@ -325,7 +325,7 @@ def with_spending_limit(mana: str, body: Node, build: Build) -> str:
         return mana
     restrictions = items(body.take("restrictions"))
     if not restrictions:
-        return mana
+        raise Unsupported("effect.restrictions: an empty list", "effect.restrictions")
     if len(restrictions) != 1:
         raise unsupported("several")
     sentences = SPEND.findall(build.description)

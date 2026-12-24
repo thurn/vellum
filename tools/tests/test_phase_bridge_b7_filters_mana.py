@@ -235,13 +235,21 @@ def test_filter_land_mana_drafts_all_three_combinations(
     )
 
 
+def test_mana_only_for_abilities_casts_no_spell(phase: dict[str, Json]) -> None:
+    drafted = ability(at(phase["omen hawker"], "abilities", 0))
+    assert "cast: Filter::AnyOf(&[])" in drafted.expression()
+
+
 @pytest.mark.parametrize(
     ("name", "index", "kind"),
     [
         ("axebane guardian", 0, "produced:AnyCombination.count"),
         ("manamorphose", 0, "effect:Mana.produced:AnyCombination"),
-        ("altar of the lost", 0, "effect.restrictions"),
-        ("omen hawker", 0, "effect.restrictions"),
+        (
+            "altar of the lost",
+            0,
+            "effect.restrictions:SpellWithKeywordKindFromZone",
+        ),
         ("exotic orchard", 0, "mana_produced:OpponentLandColors"),
         ("fellwar stone", 0, "mana_produced:OpponentLandColors"),
         ("pit of offerings", 1, "mana_produced:ChoiceAmongExiledColors"),
