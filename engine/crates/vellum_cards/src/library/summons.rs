@@ -156,6 +156,7 @@ const RETURNS: &[Scenario] = &[
 /// Summon: Fenrir's chapter II waits, one turn, for the next creature spell.
 const HOWL: &[Scenario] = &[
     Scenario::new("Only the next creature spell enters with the additional counter")
+        .interaction(&[ELVES])
         .battlefield(P0, &[FOREST; 5])
         .hand(P0, &[FENRIR, BEARS, ELVES])
         .library(P0, &[SWAMP; 6])
@@ -179,7 +180,7 @@ const HOWL: &[Scenario] = &[
         ]),
     // The counters are put on the creature by an effect, so one more joins them.
     Scenario::new("Hardened Scales adds to the additional counter")
-        .interaction(&[SCALES])
+        .interaction(&[SCALES, ELVES])
         .battlefield(P0, &[FOREST, FOREST, FOREST, FOREST, SCALES])
         .hand(P0, &[FENRIR, ELVES])
         .library(P0, &[SWAMP; 6])
