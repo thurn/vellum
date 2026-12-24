@@ -6,7 +6,6 @@
 //! one, and only between probes, so at 9:45 PM it was still building commits that nothing waited
 //! for, on the one machine that could verify the train's next generation.
 
-use std::cell::RefCell;
 use std::collections::BTreeMap;
 
 use ignite_core::ids::{CheckName, TicketId};
@@ -17,18 +16,18 @@ use ignite_core::tipround::shared::train::{Pin, Record, Response};
 use ignite_core::traits::{Error, Result};
 
 use super::super::Claim;
-use super::super::watch::unless_ended;
 use super::Undo;
+use super::lanes::{FamilySearch, window_over};
 use crate::server::Context;
-use crate::tip::batch::Watch;
+use crate::tip::batch::Lane;
 use crate::tip::{Culprit, ListingPhase, TipCheck, TipLanding, TipOutcome, TipVerifier, touches};
 
 /// A train can bisect every failing check across a full six-hour cut.
 pub(in crate::tip::train) const TRAIN_SEARCH_SECONDS: f64 = 3.0 * 60.0 * 60.0;
 
 /// A culprit the hub has recorded, which waits for the repair window to end.
-struct Confirmed<'a> {
-    check: &'a TipCheck,
+pub(super) struct Confirmed<'a> {
+    pub(super) check: &'a TipCheck,
     culprit: Culprit,
     owner: TicketId,
 }
@@ -61,8 +60,9 @@ pub(in crate::tip::train) fn search_order<'a>(
 }
 
 impl TipVerifier {
-    /// Searches one check family at a time and reports each culprit as soon as it is confirmed.
-    /// When the repair window ends, cancels the probe under way and reverts the culprits
+    /// Searches each check family on its own, two at once on a machine with the landing trees for
+    /// it (see [`super::lanes`]), and reports each culprit as soon as it is confirmed. When the
+    /// repair window ends, cancels the probes under way and reverts the culprits
     /// confirmed so far. A round that starts after the window searches only the failures the hub
     /// has already recorded a culprit for, or all of them when no round searched this generation
     /// before, and reverts the first culprit it confirms. On December 23 one search
@@ -79,10 +79,7 @@ impl TipVerifier {
         failures: &[ResultKey],
     ) -> Result<TipOutcome> {
         let pin = &record.pin;
-        let window_over = || record.defer_at.is_some_and(|at| ctx.clock.now() >= at);
-        let late = window_over();
-        // A broken build is reverted whatever the window says.
-        let ended = || !late && record.broken_build.is_none() && window_over();
+        let late = window_over(ctx, record);
         let listing = self.candidate_checks(ctx, &pin.head, ListingPhase::All)?;
         self.record_preflight(ctx, &listing);
         let checks: Vec<_> = listing
@@ -93,42 +90,20 @@ impl TipVerifier {
                 !late || response.attributed.is_empty() || response.attributed.contains(&c.key)
             })
             .collect();
-        let cut = groups
-            .last()
-            .and_then(TipLanding::last)
-            .expect("checked cut");
         let limit = ctx.clock.now().plus_seconds(TRAIN_SEARCH_SECONDS);
-        let what = format!("train {}'s culprit search", pin.train.0);
-        let confirmed = RefCell::new(Vec::new());
-        for family in search_order(checks, groups) {
-            if ctx.clock.now() >= limit || ended() {
-                break;
-            }
-            let search = |v: &Self| {
-                let watch = Watch {
-                    found: &mut |found| {
-                        let new = v.report_culprits(ctx, lease, response, pin, &family, found)?;
-                        confirmed.borrow_mut().extend(new);
-                        Ok(())
-                    },
-                    stop: &|| ended() || (window_over() && !confirmed.borrow().is_empty()),
-                };
-                v.watch_bisection(ctx, &record.expected_master, cut, &family, groups, watch)
-            };
-            // A culprit reaches `confirmed` as soon as the hub has recorded it, so a cancelled
-            // search loses only the range it was still narrowing.
-            if let Ok(searched) = unless_ended(
-                &what,
-                |_| ended().then_some(((), "the repair window ended")),
-                || self.during_search(ctx, &pin.head, failures.to_vec(), limit, search),
-            ) {
-                searched?;
-            }
-            let (ready, waiting): (Vec<_>, Vec<_>) = confirmed
-                .take()
-                .into_iter()
-                .partition(|c| window_over() || record.broken_build.as_ref() == Some(&c.check.key));
-            confirmed.replace(waiting);
+        let mut search = FamilySearch::new(
+            ctx,
+            lease,
+            response,
+            record,
+            groups,
+            late,
+            limit,
+            search_order(checks, groups),
+        );
+        while search.goes_on() {
+            search.run(self, failures)?;
+            let ready = search.take_ready();
             if let Some(outcome) = self.undo_confirmed(ctx, record, response, groups, &ready)? {
                 return Ok(outcome);
             }
@@ -206,9 +181,11 @@ impl TipVerifier {
     /// Records with the hub the landing that broke each check in `found`, once the check fails
     /// again at the head, and returns those culprits with the tickets that own the failures. A
     /// search that did not end at one landing that can be reverted records nothing.
-    fn report_culprits<'a>(
+    #[allow(clippy::too_many_arguments)]
+    pub(super) fn report_culprits<'a>(
         &self,
         ctx: &Context,
+        lane: Lane,
         lease: &Claim,
         response: &Response,
         pin: &Pin,
@@ -227,7 +204,7 @@ impl TipVerifier {
             return Ok(Vec::new());
         }
         let names: Vec<_> = found.iter().map(|(name, _)| name.clone()).collect();
-        let runs = self.try_probe(ctx, &pin.head, &names, true)?;
+        let runs = self.try_probe_in(ctx, lane, &pin.head, &names, true)?;
         let mut confirmed = Vec::new();
         for (name, culprit) in found {
             let Some(check) = family.iter().copied().find(|c| c.check == name) else {

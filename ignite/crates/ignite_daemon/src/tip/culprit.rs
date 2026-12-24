@@ -20,6 +20,7 @@ use ignite_core::protocol::hub::{FoundBy, IncompleteReason, LandingRegression, R
 use ignite_core::tipround::CulpritSearch;
 use ignite_core::traits::Result;
 
+use super::batch::Lane;
 use super::bisect::{CulpritHint, Fresh, bisect_with_hint};
 use super::revert::Handled;
 use super::{Culprit, TipCheck, TipLanding, TipRun, TipVerifier, tail, touches};
@@ -161,6 +162,18 @@ impl TipVerifier {
         checks: &[CheckName],
         rerun: bool,
     ) -> Result<Vec<TipRun>> {
+        self.try_probe_in(ctx, Lane::First, at, checks, rerun)
+    }
+
+    /// [`TipVerifier::try_probe`] for the search that runs in `lane`.
+    pub(super) fn try_probe_in(
+        &self,
+        ctx: &Context,
+        lane: Lane,
+        at: &Commit,
+        checks: &[CheckName],
+        rerun: bool,
+    ) -> Result<Vec<TipRun>> {
         self.require_train_lease(ctx)?;
         if self.attempt.is_some()
             && let Some(platform) = self.canonical_platform(ctx)
@@ -184,7 +197,10 @@ impl TipVerifier {
                 ));
             }
         }
-        Ok(self.work.run(ctx, at, checks, rerun, true))
+        Ok(match lane {
+            Lane::First => self.work.run(ctx, at, checks, rerun, true),
+            Lane::Beside => self.work.run_beside(ctx, at, checks, rerun),
+        })
     }
 
     /// The landing between `good` and `bad` that made `check` fail, or the range of landings a

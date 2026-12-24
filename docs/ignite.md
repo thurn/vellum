@@ -5828,33 +5828,39 @@ an input. The next train verifies the rest. An adaptation filed because the copy
 ran out of time has no conflicted files to cover. One filed because the replay
 failed its gate passes the ordinary gate, since the fault can be in any check.
 
-The verifier searches for the culprits one check family at a time: build checks
-first, then the family with the fewest landings that could have broken it. It
-gives the whole search three hours, and reports each culprit to the hub as soon
-as it is confirmed. Within a family it follows the half of the landings with the
-most failures to its culprit before it starts on the other half. When the repair
-window ends, the search ends with it: the probe under way is cancelled within
-seconds, and every culprit confirmed so far is reverted with one commit, even if
-a repair is in progress, because each new head costs the train another
-verification. If their checks don't all pass with that commit, it reverts the
-first culprit whose own revert passes. If no culprit is confirmed, nothing is
-reverted, and the hub does not offer the search again for that generation: the
-failures belong to upkeep and the repair ticket. Two searches run after the
-window. A generation that no round has searched is searched until its first
-culprit is confirmed, and a failure with a culprit already on record is searched
-again so that its landing can be reverted. A broken build is searched whatever
-the window says. Any search is also cancelled as soon as the hub moves the train
-to another generation or head. Release train 34 failed 21 checks at 9:00 PM on
-December 23. Its search had no culprit when the window ended at 9:30 PM and went
-on for more than 15 minutes, because the end of the window stopped only a search
-that had confirmed one. A probe may take the last free landing tree, or one that
-idle work holds, at once: each probe of that search took 8 to 12 minutes, 5 of
-them waiting until it was allowed to. Each reverted landing stays with the
-ticket that owns its own failure. Until 2026-12-23 one search covered every
-failure together and reported only at its end. A repair ended the searches of
-trains 27 to 30 and 32 before then, so those trains recorded no culprit and
-reverted nothing, although each repair but train 27's took longer than the
-30-minute window.
+The verifier searches for the culprits of each check family on its own: build
+checks first, then the family with the fewest landings that could have broken
+it. A machine with more than two landing trees searches two families at once,
+and the second search never takes the last free landing tree. Any other machine
+searches one family after another. On December 23 the search of release train 34
+probed for the 14 failures of one family until the window ended, and never for
+the 7 of the other. The verifier gives the whole search three hours, and reports
+each culprit to the hub as soon as it is confirmed. Within a family it follows
+the half of the landings with the most failures to its culprit before it starts
+on the other half. When the repair window ends, the search ends with it: the
+probes under way are cancelled within seconds, and every culprit confirmed so
+far is reverted with one commit, even if a repair is in progress, because each
+new head costs the train another verification. If their checks don't all pass
+with that commit, it reverts the first culprit whose own revert passes. If no
+culprit is confirmed, nothing is reverted, and the hub does not offer the search
+again for that generation: the failures belong to upkeep and the repair ticket.
+Two searches run after the window. A generation that no round has searched is
+searched until its first culprit is confirmed, and a failure with a culprit
+already on record is searched again so that its landing can be reverted. A
+culprit that is reverted at once, as in these two searches or for a broken
+build, cancels the other family's probe first. A broken build is searched
+whatever the window says. Any search is also cancelled as soon as the hub moves
+the train to another generation or head. Release train 34 failed 21 checks at
+9:00 PM on December 23. Its search had no culprit when the window ended at 9:30
+PM and went on for more than 15 minutes, because the end of the window stopped
+only a search that had confirmed one. A probe may take the last free landing
+tree, or one that idle work holds, at once: each probe of that search took 8 to
+12 minutes, 5 of them waiting until it was allowed to. Each reverted landing
+stays with the ticket that owns its own failure. Until 2026-12-23 one search
+covered every failure together and reported only at its end. A repair ended the
+searches of trains 27 to 30 and 32 before then, so those trains recorded no
+culprit and reverted nothing, although each repair but train 27's took longer
+than the 30-minute window.
 
 That search cannot start until the canonical host's round is over, so a machine
 that takes portable batches begins it earlier. When no batch is free and the hub

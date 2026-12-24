@@ -1,4 +1,5 @@
-//! A train searches its failures one check family at a time, so a culprit it has confirmed is
+//! A train searches each check family's failures on their own, two families at once on a machine
+//! with the landing trees for it, so a culprit it has confirmed is
 //! recorded, and is reverted when the repair window ends, while other families are unsearched.
 
 use super::undo::UNDO;
@@ -171,6 +172,38 @@ impl Fleet {
             .poll_every(std::time::Duration::from_millis(10));
         (wide, tips, stopped)
     }
+
+    /// [`Fleet::recover`] as an activity, which the search can stop.
+    fn recover_as_activity(&self) -> TipOutcome {
+        use crate::steps::{Kind, Steps, Work};
+        let steps = Steps::new(self.linux.clock.clone());
+        let activity = steps.begin(Kind::Verb("tip-round".to_owned()), Work::default());
+        let _entered = activity.enter();
+        self.recover()
+    }
+
+    /// Calls `act` when a probe first runs a check of `family` at the first landing.
+    fn on_probe(&self, family: &str, act: impl Fn() + Send + Sync + 'static) {
+        let mut hooks = self.world.work.on_family_run.lock().unwrap();
+        hooks.insert((commit(CUT), family.to_owned()), Arc::new(act));
+    }
+
+    /// Lets the machine search two families at once, as one with three landing trees does.
+    fn three_trees(&self) {
+        *self.world.work.parallel.lock().unwrap() = 2;
+    }
+
+    /// The families whose checks ran since run `from`, in order, without repeats in a row.
+    fn families_since(&self, from: usize) -> Vec<String> {
+        let runs = self.world.work.runs();
+        let mut families: Vec<_> = runs[from..]
+            .iter()
+            .flat_map(|(_, _, checks, _)| checks)
+            .map(|check| check.family().to_owned())
+            .collect();
+        families.dedup();
+        families
+    }
 }
 
 /// Upkeep's recut once it has switched off every failure at `pin`'s head.
@@ -230,4 +263,102 @@ fn a_running_probe_is_cancelled_when_the_train_moves_to_another_generation() {
         "{turn:?}"
     );
     assert_eq!(fleet.active().phase, Phase::Verifying);
+}
+
+/// Waits until someone stops the round, as a long build does. Returns whether someone did.
+fn until_stopped() -> bool {
+    let activity = crate::steps::current().unwrap();
+    activity.wait_stop_requested(std::time::Duration::from_secs(30))
+}
+
+/// The search of release train 34 used its whole repair window on one family and never probed
+/// for the 7 failures of the other.
+#[test]
+fn a_second_familys_culprit_is_confirmed_while_the_first_familys_probe_runs() {
+    let fleet = Arc::new(Fleet::new());
+    let (narrow, wide) = fleet.two_families(CUT, || {});
+    let train = fleet.active().pin.train;
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let (during, watched) = (seen.clone(), Arc::downgrade(&fleet));
+    fleet.on_probe("unit", move || {
+        let fleet = watched.upgrade().unwrap();
+        let started = std::time::Instant::now();
+        while during.lock().unwrap().is_empty() && started.elapsed().as_secs() < 30 {
+            *during.lock().unwrap() = fleet.attributed_to(train, &commit(LATER));
+            std::thread::yield_now();
+        }
+    });
+    fleet.three_trees();
+
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+
+    assert_eq!(*seen.lock().unwrap(), std::slice::from_ref(&wide.check));
+    assert_eq!(fleet.attributed_to(train, &commit(LATER)), [wide.check]);
+    assert_eq!(fleet.attributed_to(train, &commit(CUT)), [narrow.check]);
+}
+
+#[test]
+fn a_machine_with_two_trees_searches_one_family_after_another() {
+    let fleet = Fleet::new();
+    let (narrow, wide) = fleet.two_families(CUT, || {});
+    let train = fleet.active().pin.train;
+    let before = fleet.world.work.runs().len();
+
+    assert!(matches!(fleet.recover(), TipOutcome::Failed { .. }));
+
+    assert_eq!(fleet.families_since(before), ["unit", "wide"]);
+    assert_eq!(fleet.attributed_to(train, &commit(CUT)), [narrow.check]);
+    assert_eq!(fleet.attributed_to(train, &commit(LATER)), [wide.check]);
+}
+
+#[test]
+fn the_end_of_the_window_cancels_the_probes_of_both_families() {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+    let fleet = Fleet::new();
+    let stopped = Arc::new(AtomicUsize::new(0));
+    let (clock, count) = (fleet.world.clock.clone(), stopped.clone());
+    // Neither family's run goes on until both have started, so the window ends during both.
+    fleet.two_families(CUT, move || {
+        clock.advance(600.);
+        count.fetch_add(usize::from(until_stopped()), Ordering::SeqCst);
+    });
+    let count = stopped.clone();
+    fleet.on_probe("unit", move || {
+        count.fetch_add(usize::from(until_stopped()), Ordering::SeqCst);
+    });
+    fleet.three_trees();
+    let train = fleet.active().pin.train;
+
+    let outcome = fleet.recover_as_activity();
+
+    assert!(matches!(outcome, TipOutcome::Failed { .. }), "{outcome:?}");
+    assert_eq!(stopped.load(Ordering::SeqCst), 2);
+    // A cancelled probe proves nothing, so no landing is blamed on it.
+    assert!(fleet.attributed_to(train, &commit(CUT)).is_empty());
+    assert!(fleet.attributed_to(train, &commit(LATER)).is_empty());
+    assert!(fleet.decisions().is_empty());
+}
+
+/// A search that starts after the window reverts the first culprit it confirms, and that revert
+/// does not wait for the other family's probe.
+#[test]
+fn a_culprit_to_revert_at_once_cancels_the_other_familys_probe() {
+    use std::sync::atomic::{AtomicBool, Ordering};
+    let fleet = Fleet::new();
+    let stopped = Arc::new(AtomicBool::new(false));
+    let cancelled = stopped.clone();
+    let (narrow, _) = fleet.two_families(CUT, move || {
+        cancelled.store(until_stopped(), Ordering::SeqCst);
+    });
+    fleet.world.clock.advance(601.);
+    fleet.clean(UNDO);
+    fleet.three_trees();
+
+    let outcome = fleet.recover_as_activity();
+
+    assert_eq!(outcome, TipOutcome::Recovered);
+    assert!(stopped.load(Ordering::SeqCst));
+    let decision = fleet.decisions().remove(0);
+    assert_eq!(decision.source, commit(CUT));
+    assert_eq!(decision.evidence, [narrow.key]);
 }

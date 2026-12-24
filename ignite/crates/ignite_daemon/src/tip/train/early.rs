@@ -16,6 +16,7 @@
 
 use std::cell::Cell;
 use std::collections::HashMap;
+use std::sync::PoisonError;
 
 use serde::{Deserialize, Serialize};
 
@@ -25,7 +26,7 @@ use ignite_core::protocol::hub::ResultKey;
 use ignite_core::tipround::shared::train::{Action, Phase, Pin, Record, Response};
 use ignite_core::traits::Result;
 
-use super::super::batch::Watch;
+use super::super::batch::{Lane, Watch};
 use super::super::{TipCheck, TipVerifier};
 use super::after::runs_on;
 use super::lease::train_moved;
@@ -170,6 +171,7 @@ impl TipVerifier {
             ));
             self.during_search(ctx, &pin.head, failures.to_vec(), limit, |v| {
                 let watch = Watch {
+                    lane: Lane::First,
                     found: &mut |_| Ok(()),
                     stop: &|| {
                         if gave_way.get().is_none() {
@@ -207,6 +209,10 @@ impl TipVerifier {
         if !self.searching_train() {
             return HashMap::new();
         }
+        let _reading = self
+            .reading_stored
+            .lock()
+            .unwrap_or_else(PoisonError::into_inner);
         let stored = || -> Result<HashMap<CheckName, Outcome>> {
             let Some(cached) = self.work.cached_checks(ctx, at)? else {
                 return Ok(HashMap::new());

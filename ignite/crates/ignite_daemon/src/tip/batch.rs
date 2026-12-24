@@ -15,8 +15,19 @@ use crate::server::Context;
 type Outcomes = HashMap<CheckName, Outcome>;
 type Found = HashMap<CheckName, Culprit>;
 
+/// Which of the searches a round runs at once a search is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(super) enum Lane {
+    /// The round's only search, or the first of two. Its probes may take the machine's last free
+    /// landing tree.
+    First,
+    /// The search that runs beside the first one. Its probes leave a landing tree free.
+    Beside,
+}
+
 /// Who follows a search while it runs.
 pub(super) struct Watch<'a> {
+    pub lane: Lane,
     /// Called with the culprits of a range as soon as it is confirmed.
     pub found: &'a mut dyn FnMut(Vec<(CheckName, Culprit)>) -> Result<()>,
     /// Asked before each probe. The search ends once it says so.
@@ -30,6 +41,7 @@ struct Search<'a> {
     tip: &'a Commit,
     landings: &'a [TipLanding],
     candidates: Vec<usize>,
+    lane: Lane,
     stop: &'a dyn Fn() -> bool,
 }
 
@@ -55,6 +67,7 @@ impl TipVerifier {
     ) -> Result<Found> {
         let mut all = Found::new();
         let watch = Watch {
+            lane: Lane::First,
             found: &mut |found| {
                 all.extend(found);
                 Ok(())
@@ -92,7 +105,7 @@ impl TipVerifier {
         if candidates.is_empty() {
             candidates.extend(0..landings.len());
         }
-        let Watch { found, stop } = watch;
+        let Watch { lane, found, stop } = watch;
         let search = Search {
             verifier: self,
             ctx,
@@ -100,6 +113,7 @@ impl TipVerifier {
             tip,
             landings,
             candidates,
+            lane,
             stop,
         };
         let names: Vec<_> = checks.iter().map(|check| check.check.clone()).collect();
@@ -167,7 +181,10 @@ impl Search<'_> {
             .cloned()
             .collect();
         if !rest.is_empty() {
-            let runs = self.verifier.probe(self.ctx, at, &rest, fresh);
+            let runs = self
+                .verifier
+                .try_probe_in(self.ctx, self.lane, at, &rest, fresh)
+                .unwrap_or_else(|error| super::work::not_run(rest.iter(), &error));
             outcomes.extend(runs.into_iter().map(|run| {
                 let outcome = super::culprit::probe_outcome(&run);
                 (run.check, outcome)

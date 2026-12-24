@@ -3575,5 +3575,10 @@
     "label": "A landing whose gate fails while every landing tree is busy waits up to 30 minutes for one to compare the failing checks with `staging`, instead of refusing at once. On December 23 such a refusal released one ticket from two workers, and it needed a justiciar.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A train's culprit search works on two check families at once on a machine with more than two landing trees. On December 23 the search of release train 34 spent its whole 30-minute repair window on the 14 failures of `client-interface` and never probed for the 7 of `rust`.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

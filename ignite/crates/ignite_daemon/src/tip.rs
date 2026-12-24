@@ -331,6 +331,18 @@ pub trait TipWork: Send + Sync {
         rerun: bool,
         pre_move: bool,
     ) -> Vec<TipRun>;
+    /// Runs `checks` as [`TipWork::run`] does with `pre_move`, for a search that runs beside
+    /// another one of the same round. It never takes the machine's last free landing tree, and
+    /// may run at the commit where the other search runs.
+    fn run_beside(
+        &self,
+        ctx: &Context,
+        commit: &Commit,
+        checks: &[CheckName],
+        rerun: bool,
+    ) -> Vec<TipRun> {
+        self.run(ctx, commit, checks, rerun, true)
+    }
     /// Like [`TipWork::run`], reusing `target.tree` when one is already leased for this slice.
     fn run_at(
         &self,
@@ -530,6 +542,10 @@ pub struct TipVerifier {
     failed: Option<state::FailedTip>,
     /// Published only while the candidate is probing historical commits.
     search: Option<round::CandidateSearch>,
+    /// Held while a train's search reads the verdicts stored for a commit. Two lanes of one
+    /// search that read the same commit at once would share one lease of a landing tree, and the
+    /// first to finish would free the tree under the other.
+    reading_stored: std::sync::Mutex<()>,
     /// The round running its own checks at a candidate before `master` moves, saved so the tip
     /// loop gives it a bounded grace window when a newer candidate appears (see `round::checking`).
     checking: Option<state::RoundAt>,
@@ -636,6 +652,7 @@ impl TipVerifier {
             settled: None,
             failed: None,
             search: None,
+            reading_stored: std::sync::Mutex::default(),
             checking: None,
             replacement_grace: std::sync::Mutex::new(None),
             check_states: std::sync::Mutex::default(),

@@ -34,6 +34,10 @@ const TREE_WAIT_S: f64 = 900.0;
 /// keeps `master` where it is.
 const RESERVE_WAIT_S: f64 = 300.0;
 
+/// The seconds already waited of work that never takes the last free tree: however long it waits,
+/// its wait never counts as [`RESERVE_WAIT_S`].
+const NEVER_THE_LAST: f64 = f64::NEG_INFINITY;
+
 /// How often a tip round that waits for a landing tree asks for one again.
 const TREE_POLL: Duration = if cfg!(test) {
     Duration::from_millis(1)
@@ -157,6 +161,27 @@ impl CheckTipWork {
         self.round_tree
             .give_back(self.trees.as_ref(), &tree, commit)?;
         Ok(value)
+    }
+
+    /// Runs `checks` in a tree leased for `holder`, after counting as having waited `already`
+    /// seconds for it.
+    fn run_after(
+        &self,
+        ctx: &Context,
+        holder: &str,
+        commit: &Commit,
+        checks: &[CheckName],
+        options: &RunOptions,
+        already: f64,
+    ) -> Vec<TipRun> {
+        let products =
+            self.products_for(|family| checks.iter().any(|check| check.family() == family));
+        match self.at_after(ctx, holder, commit, &products, already, |tree| {
+            self.checks.run(ctx, tree, checks, options)
+        }) {
+            Ok(run) => tip_runs(&run, &self.family_needs(), &self.build_families()),
+            Err(error) => not_run(checks.iter(), &error),
+        }
     }
 
     fn wait_for_lease(
@@ -469,20 +494,27 @@ impl TipWork for CheckTipWork {
         rerun: bool,
         pre_move: bool,
     ) -> Vec<TipRun> {
-        let options = options(rerun, pre_move);
-        let products =
-            self.products_for(|family| checks.iter().any(|check| check.family() == family));
         // The tip loop waits for these runs, so they may take the last free tree, or one that
         // idle work holds, at once. The four probes of release train 34's culprit search
         // (December 23) took 8 to 12 minutes each, and 5 of them passed before it was allowed to.
         let already = if pre_move { RESERVE_WAIT_S } else { 0.0 };
         let holder = format!("tip {commit}");
-        match self.at_after(ctx, &holder, commit, &products, already, |tree| {
-            self.checks.run(ctx, tree, checks, &options)
-        }) {
-            Ok(run) => tip_runs(&run, &self.family_needs(), &self.build_families()),
-            Err(error) => not_run(checks.iter(), &error),
-        }
+        let options = options(rerun, pre_move);
+        self.run_after(ctx, &holder, commit, checks, &options, already)
+    }
+
+    fn run_beside(
+        &self,
+        ctx: &Context,
+        commit: &Commit,
+        checks: &[CheckName],
+        rerun: bool,
+    ) -> Vec<TipRun> {
+        // The two searches can probe one commit at once, and a lease is given back to the same
+        // holder, so this one needs a holder of its own.
+        let holder = format!("tip beside {commit}");
+        let options = options(rerun, true);
+        self.run_after(ctx, &holder, commit, checks, &options, NEVER_THE_LAST)
     }
 
     fn run_at(

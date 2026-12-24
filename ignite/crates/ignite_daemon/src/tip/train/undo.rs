@@ -24,6 +24,7 @@ use crate::tip::{
 const MAX_TRIALS: usize = 32;
 
 mod attribute;
+mod lanes;
 pub(super) use attribute::{TRAIN_SEARCH_SECONDS, search_order};
 
 struct Undo {

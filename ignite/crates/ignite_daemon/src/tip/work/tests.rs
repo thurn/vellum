@@ -208,6 +208,31 @@ fn a_run_the_tip_loop_waits_for_takes_the_last_free_tree_at_once() {
     assert!(work.take_tree_wait_s() < 1.0);
 }
 
+/// The second of two searches would otherwise keep a landing's replay from running at all.
+#[test]
+fn a_search_beside_another_never_takes_the_last_free_tree() {
+    let (mut ctx, work) = tip_work(2);
+    let clock = Arc::new(FakeClock::new(Timestamp::EPOCH));
+    ctx.clock = clock.clone();
+    let tip = ctx.git.tip("staging").unwrap();
+    let other = work.trees.lease_landing("other", &tip).unwrap().unwrap();
+    let checks = ["unit:a".parse().unwrap()];
+
+    let runs = std::thread::scope(|scope| {
+        let search = scope.spawn(|| work.run_beside(&ctx, &tip, &checks, true));
+        while !search.is_finished() {
+            clock.advance(5.0);
+            std::thread::yield_now();
+        }
+        search.join().unwrap()
+    });
+    assert_eq!(runs[0].outcome, Outcome::Incomplete);
+
+    work.trees.release_landing(&other.tree, Some(&tip)).unwrap();
+    let runs = work.run_beside(&ctx, &tip, &checks, true);
+    assert_eq!(runs[0].outcome, Outcome::Pass);
+}
+
 /// While a round still leaves a tree free for landings it registers no wait, so no landing gives
 /// its tree up for it, and it leaves a freed tree to the replay that waits.
 #[test]
