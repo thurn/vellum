@@ -15,9 +15,9 @@ does. These are the rules for its code.
   (the `ignite` executable) and `ignite_sim` (`ignite-sim`, which replays a
   snapshot of the hub's history under other policies; its scenarios are in
   `ignite/sim/`).
-- Check one crate with `cargo nextest run -p <crate>` in `ignite/`. The
-  `ignite` (every test), `ignite-lint` (formatting) and `ignite-clippy` check
-  families cover the whole workspace.
+- Check one crate with `cargo nextest run -p <crate>` in `ignite/`. The `ignite`
+  (every test), `ignite-lint` (formatting) and `ignite-clippy` check families
+  cover the whole workspace.
 - While iterating, run `cargo nextest run -p <crate> <filter>` in `ignite/` in
   your tree: it rebuilds only that crate's test binary.
 - Do not run `ignite test ignite:` as a step before landing. `ignite land` runs
@@ -27,9 +27,9 @@ does. These are the rules for its code.
   `ignite land` tells you to.
 - After changing Ignite's Rust code, run
   `cargo clippy -p <crate> --all-targets -- -D warnings` in `ignite/` in your
-  tree before `ignite land`; it takes seconds, and a clippy
-  failure found by Ignite costs a whole round trip. Formatting needs no step:
-  `ignite land` runs the formatters of `[format]` and commits what they change.
+  tree before `ignite land`; it takes seconds, and a clippy failure found by
+  Ignite costs a whole round trip. Formatting needs no step: `ignite land` runs
+  the formatters of `[format]` and commits what they change.
 
 ## Rules
 
