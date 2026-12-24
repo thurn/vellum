@@ -5731,6 +5731,9 @@ path-to-redemption/generated-7-cast-from-hand-with-filter-partners-pass
 path-to-redemption/generated-8-cast-from-hand-with-filter-partners
 path-to-redemption/generated-9-unavailable-from-hand-without-targets-pass
 path-to-redemption/lands-tapped
+pawprints-open
+pawprints-picked
+pawprints-stack-opponent
 pay-candidates
 pay-candidates-tall
 pay-default
