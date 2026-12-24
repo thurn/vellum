@@ -99,7 +99,7 @@ impl HeadlessDispatch {
             state.builds = Some(holdings);
         }
         if let Some(order) = &reply.shed {
-            self.shed_and_log(ctx, order.to, &order.by);
+            self.shed_and_log(ctx, order.to, &order.only, &order.by);
         }
         let due = {
             let mut state = self.state();
@@ -114,12 +114,12 @@ impl HeadlessDispatch {
         if let Some(to) = due {
             // Down to the limit it sheds from, not the current one: a ticket handed out under
             // a limit since lowered for a tip round was within its limit when it started.
-            self.shed_and_log(ctx, to, AUTOMATIC);
+            self.shed_and_log(ctx, to, &[], AUTOMATIC);
         }
     }
 
-    fn shed_and_log(&self, ctx: &Context, to: Option<u32>, by: &str) {
-        match self.shed(ctx, to, by) {
+    fn shed_and_log(&self, ctx: &Context, to: Option<u32>, only: &[TicketId], by: &str) {
+        match self.shed_of(ctx, to, only, by) {
             Ok(shed) => {
                 for line in shed.lines() {
                     eprintln!("ignite: {line}");
@@ -137,6 +137,17 @@ impl HeadlessDispatch {
 
     /// Sheds this machine's build tickets down to `to`, or to its limit when `None`, as `by`.
     pub fn shed(&self, ctx: &Context, to: Option<u32>, by: &str) -> Result<Shed> {
+        self.shed_of(ctx, to, &[], by)
+    }
+
+    /// As [`Self::shed`], taking back only tickets that `only` names unless it is empty.
+    fn shed_of(
+        &self,
+        ctx: &Context,
+        to: Option<u32>,
+        only: &[TicketId],
+        by: &str,
+    ) -> Result<Shed> {
         let Some(holdings) = self.state().builds.clone() else {
             return Err(Error::NotFound(
                 "no heartbeat reply has counted this machine's build tickets yet; try again in \
@@ -147,7 +158,7 @@ impl HeadlessDispatch {
         let to = to.unwrap_or(holdings.limit);
         let holders = self.host.ticket_holders();
         let picked: Vec<(TicketId, SessionId)> = holdings
-            .to_shed(to, |held| {
+            .to_shed(to, only, |held| {
                 held.session.as_ref().is_none_or(|session| {
                     !self.is_pool_worker(session)
                         || self

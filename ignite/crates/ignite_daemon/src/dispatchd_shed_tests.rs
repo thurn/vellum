@@ -194,6 +194,34 @@ fn holding_less_than_twice_the_limit_never_sheds_by_itself() {
     assert!(released(&rig).is_empty());
 }
 
+/// Upkeep names the tickets a train's repair may displace. The newest ticket is not among them
+/// (it is P0) and the newest one named began to land after the hub chose, so the next one goes.
+#[test]
+fn an_order_that_names_tickets_takes_back_the_newest_named_one_that_is_not_landing() {
+    let rig = rig(&[]);
+    let pool = cli(&rig, 8);
+    let holdings = hold_builds(&rig, 4);
+    lock(&rig.host.commands).insert(
+        session(&worker(3)),
+        SessionCommand {
+            command: "land".to_owned(),
+            since: Timestamp::from_millis(super::tests::START),
+            running: true,
+        },
+    );
+    let order = ShedOrder {
+        machine: "m-1".to_owned(),
+        to: Some(3),
+        by: "ignite-upkeep for T.repair".to_owned(),
+        only: ["T.3", "T.2", "T.1"].map(ticket_id).to_vec(),
+    };
+    rig.headless_dispatch
+        .heard_builds(&rig.ctx, &reply(Some(holdings), Some(order)));
+
+    assert_eq!(released(&rig), [ticket_id("T.2")]);
+    assert_eq!(pool.retired(), sessions(&[2]));
+}
+
 #[test]
 fn a_worker_blocked_in_wait_is_shed_without_its_help() {
     let rig = rig(&[]);
@@ -213,6 +241,7 @@ fn a_worker_blocked_in_wait_is_shed_without_its_help() {
         machine: "m-1".to_owned(),
         to: None,
         by: "cli-claude-incident".to_owned(),
+        only: Vec::new(),
     };
     rig.headless_dispatch
         .heard_builds(&rig.ctx, &reply(Some(holdings), Some(order)));
@@ -372,6 +401,7 @@ fn only_the_operator_and_emergency_holders_shed_and_a_named_machine_gets_an_orde
             machine: "jarvis".to_owned(),
             to: Some(2),
             by: "the operator".to_owned(),
+            only: Vec::new(),
         }]
     );
 }

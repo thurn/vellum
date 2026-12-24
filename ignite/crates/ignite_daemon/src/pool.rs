@@ -351,7 +351,12 @@ impl PoolVerb {
             .or_else(|| req.session.clone())
             .map_or_else(|| "the operator".to_owned(), |session| session.to_string());
         if let Some(machine) = machine {
-            let order = ignite_core::protocol::hub::shed::ShedOrder { machine, to, by };
+            let order = ignite_core::protocol::hub::shed::ShedOrder {
+                machine,
+                to,
+                by,
+                only: Vec::new(),
+            };
             ctx.hub.shed(&order)?;
             let target = to.map_or_else(|| "its limit".to_owned(), |n| n.to_string());
             return Ok(Reply::text(

@@ -89,11 +89,17 @@ impl BuildHoldings {
     /// The tickets to shed to bring the machine down to `to` build tickets, newest claim first.
     /// A reservation not claimed yet, a ticket that holds `master` back and a ticket that `keep`
     /// names (one that is landing) are kept, though they still count against `to`, so fewer may
-    /// be shed than the excess.
-    pub fn to_shed(&self, to: u32, keep: impl Fn(&HeldBuild) -> bool) -> Vec<&HeldBuild> {
+    /// be shed than the excess. When `only` is not empty, no other ticket is shed.
+    pub fn to_shed(
+        &self,
+        to: u32,
+        only: &[TicketId],
+        keep: impl Fn(&HeldBuild) -> bool,
+    ) -> Vec<&HeldBuild> {
         let excess = self.held().saturating_sub(to) as usize;
         self.tickets
             .iter()
+            .filter(|held| only.is_empty() || only.contains(&held.ticket))
             .filter(|held| held.session.is_some() && !held.master_blocker && !keep(held))
             .take(excess)
             .collect()
@@ -111,6 +117,10 @@ pub struct ShedOrder {
     pub to: Option<u32>,
     /// Who ordered it: a session, or the operator.
     pub by: String,
+    /// The only tickets the machine may take back, newest claim first, or empty for any.
+    /// The machine passes over one that is landing, which it knows better than the hub.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub only: Vec<TicketId>,
 }
 
 /// `POST /shed/done`: what a machine shed, or which worker it stopped (see [`super::stop`]),
@@ -149,13 +159,13 @@ mod tests {
             ],
         };
         let shed: Vec<&str> = holdings
-            .to_shed(3, |held| held.ticket.as_str() == "T3")
+            .to_shed(3, &[], |held| held.ticket.as_str() == "T3")
             .iter()
             .map(|held| held.ticket.as_str())
             .collect();
         assert_eq!(shed, ["T5", "T2", "T1"]);
         assert_eq!(holdings.line(), "held 6 of limit 3 build tickets");
         assert!(!holdings.far_over());
-        assert!(holdings.to_shed(6, |_| false).is_empty());
+        assert!(holdings.to_shed(6, &[], |_| false).is_empty());
     }
 }

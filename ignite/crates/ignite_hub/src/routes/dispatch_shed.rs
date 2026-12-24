@@ -2,6 +2,8 @@
 //! the reply to each heartbeat that carries a machine sample (see
 //! `ignite_core::protocol::hub::shed`).
 
+use std::collections::HashSet;
+
 use rusqlite::Connection;
 
 use ignite_core::dispatch_pressure::{Budget, DispatchPressure};
@@ -9,6 +11,7 @@ use ignite_core::ids::TicketId;
 use ignite_core::protocol::emergency::Emergency;
 use ignite_core::protocol::hub::shed::{BuildHoldings, HeldBuild};
 use ignite_core::time::Timestamp;
+use ignite_core::shares::priority_band;
 use ignite_store::hub::{emergency, fleet, tickets};
 use ignite_store::{Result, StoreError};
 
@@ -35,20 +38,41 @@ fn protected_from_stall_shed(
     Ok(active_emergency.is_some_and(|e| e.allows(&ticket.id, "land")))
 }
 
-/// The newest claimed build ticket on a machine that cannot land under the current freeze or
-/// hold, and the total number of build tickets the machine holds.
-pub struct StallShedCandidate {
+/// The claimed build tickets a machine may give back for a waiting stall-priority ticket, and
+/// the total number of build tickets the machine holds.
+pub struct StallShedCandidates {
     pub held_count: u32,
-    pub victim: TicketId,
+    /// Newest claim first, and never empty.
+    pub victims: Vec<TicketId>,
 }
 
-/// Finds the newest claimed build ticket on `machine` that cannot land under the current freeze
-/// or hold, using the same build-ticket count and ordering as [`holdings`].
-pub fn stall_shed_candidate(
+/// The tickets whose worker on `machine` was landing, releasing or closing them at the machine's
+/// last heartbeat. The daemon checks again when it sheds.
+fn ending(conn: &Connection, machine: &str) -> Result<HashSet<String>> {
+    Ok(fleet::workers(conn, machine)?
+        .into_iter()
+        .filter(|worker| {
+            worker.command_running
+                && worker
+                    .command
+                    .as_deref()
+                    .and_then(|command| command.split_whitespace().next())
+                    .is_some_and(|verb| matches!(verb, "land" | "release" | "close"))
+        })
+        .filter_map(|worker| worker.ticket)
+        .collect())
+}
+
+/// Finds the claimed build tickets on `machine` that cannot land under the current freeze or
+/// hold, using the same build-ticket count and ordering as [`holdings`]. It leaves out a ticket
+/// that is landing and one a person's session holds, because the daemon takes back neither, and
+/// with `keep_p0` every P0 ticket.
+pub fn stall_shed_candidates(
     conn: &Connection,
     machine: &str,
+    keep_p0: bool,
     now: Timestamp,
-) -> Result<Option<StallShedCandidate>> {
+) -> Result<Option<StallShedCandidates>> {
     let requirements = Requirements::load(conn)?;
     let capacity = capacity::read(
         conn,
@@ -63,6 +87,8 @@ pub fn stall_shed_candidate(
     let active_emergency = emergency::in_force(conn, now)?;
     let mut builds = capacity.builds;
     builds.sort_by_key(|(_, since, _)| std::cmp::Reverse(*since));
+    let ending = ending(conn, machine)?;
+    let mut victims = Vec::new();
     for (id, _, claimed) in builds {
         if !claimed {
             continue;
@@ -70,18 +96,24 @@ pub fn stall_shed_candidate(
         let Some(ticket) = tickets::load(conn, &id)? else {
             continue;
         };
-        if ticket.session.is_none() {
+        if ticket
+            .session
+            .as_ref()
+            .is_none_or(|session| !session.is_cli())
+            || ending.contains(&id)
+            || (keep_p0 && priority_band(ticket.local_allocation()) == 0)
+        {
             continue;
         }
         if protected_from_stall_shed(conn, &id, active_emergency.as_ref(), now)? {
             continue;
         }
-        return Ok(Some(StallShedCandidate {
-            held_count,
-            victim: ticket.id,
-        }));
+        victims.push(ticket.id);
     }
-    Ok(None)
+    Ok((!victims.is_empty()).then_some(StallShedCandidates {
+        held_count,
+        victims,
+    }))
 }
 
 /// The machine's build tickets, newest claim first, and its limit; `None` when it reported no

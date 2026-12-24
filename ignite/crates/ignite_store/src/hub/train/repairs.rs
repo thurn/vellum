@@ -17,7 +17,7 @@ use super::{decode, json, reject, sql_id};
 use crate::Result;
 use crate::hub::{batch, emergency, tickets, tips};
 
-pub const LABEL: &str = "train-repair";
+pub use ignite_core::protocol::tickets::TRAIN_REPAIR_LABEL as LABEL;
 pub const INFRASTRUCTURE_LABEL: &str = "train-infrastructure";
 
 #[derive(Clone, Debug, PartialEq, Eq, Serialize, Deserialize)]

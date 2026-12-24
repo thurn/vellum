@@ -6,6 +6,7 @@ use ignite_core::dispatch_pressure::{
     BUILD_LIMIT_WAIT, BUILD_QUEUE_RECOVERY_WAIT, BUILD_QUEUE_WAIT, BUILD_RAMP_WAIT,
     BUILD_SLOT_WAIT, RESOURCE_DRAIN_WAIT,
 };
+use ignite_core::ids::TicketId;
 use ignite_core::protocol::hub::shed::ShedOrder;
 use ignite_core::protocol::machine_state::{MachineSnapshot, PROVIDER_WAIT, StartBlock};
 use ignite_core::protocol::tickets::{BatchRequest, Operation, Status};
@@ -13,13 +14,14 @@ use ignite_core::time::Timestamp;
 use ignite_core::tipround::format_age;
 use ignite_core::tipround::native::STALL_GRACE_S;
 use ignite_store::Result;
+use ignite_store::hub::train::repairs;
 use ignite_store::hub::{batch, fleet, fleet_settings, machine_snapshots, rows, shed, tickets};
 use rusqlite::Connection;
 
 use super::clearing::HOLD_SECONDS;
 use super::filing::{Filed, UPKEEP};
 use super::justiciar;
-use crate::routes::dispatch::{is_stall_priority, stall_shed_candidate};
+use crate::routes::dispatch::{is_stall_priority, stall_shed_candidates};
 
 const IDLE_SECONDS: f64 = 10.0 * 60.0;
 const DISK_SECONDS: f64 = 15.0 * 60.0;
@@ -27,6 +29,12 @@ const PRESSURE_SECONDS: f64 = 30.0 * 60.0;
 /// How long a stall-priority ticket may wait with no free build slot before upkeep sheds a held
 /// build ticket that cannot land under the current freeze or hold.
 const STALL_SHED_SECONDS: f64 = 15.0 * 60.0;
+/// The same wait for a repair the active release train waits for. Its repair window can be only
+/// 30 minutes long, and on 2026-12-23 the repair of train 34 waited 18.7 of them for a slot.
+const TRAIN_SHED_SECONDS: f64 = 2.0 * 60.0;
+/// How long one shed for a train's repair has to free a slot before upkeep orders another on any
+/// machine. On 2026-12-23 the repair was claimed 2 minutes 12 seconds after the order.
+const TRAIN_SHED_RETRY_SECONDS: f64 = 3.0 * 60.0;
 
 /// A minute is expected between samples. Allow heartbeat jitter and one missed sample.
 const SAMPLE_GAP_SECONDS: f64 = 120.0;
@@ -262,9 +270,37 @@ pub(super) fn recovered(
         .is_some_and(|since| latest.at.seconds_since(since) >= HOLD_SECONDS))
 }
 
+/// Whether `ticket` repairs a release train that still waits for it.
+fn repairs_active_train(
+    conn: &Connection,
+    ticket: &ignite_core::protocol::tickets::Ticket,
+) -> Result<bool> {
+    Ok(ticket.labels.iter().any(|label| label == repairs::LABEL)
+        && matches!(
+            repairs::target(conn, &ticket.id)?,
+            repairs::Target::Active(_)
+        ))
+}
+
+/// Whether some machine was ordered to shed for `waiting` within
+/// [`TRAIN_SHED_RETRY_SECONDS`]. Every machine sees the same waiting ticket, and one slot is
+/// enough for it.
+fn shed_ordered(conn: &Connection, waiting: &TicketId, now: Timestamp) -> Result<bool> {
+    for machine in fleet::machines(conn)? {
+        if shed::stall_shed(conn, &machine.id)?.is_some_and(|last| {
+            last.waiting == *waiting && now.seconds_since(last.at) < TRAIN_SHED_RETRY_SECONDS
+        }) {
+            return Ok(true);
+        }
+    }
+    Ok(false)
+}
+
 /// When a stall-priority ticket has waited [`STALL_SHED_SECONDS`] with no free build slot on
 /// `machine`, orders `machine` to shed the newest claimed build ticket that cannot land under
-/// the current freeze or hold and records the shed on the waiting ticket.
+/// the current freeze or hold and records the shed on the waiting ticket. The active release
+/// train's repair waits only [`TRAIN_SHED_SECONDS`], takes back no P0 ticket, and asks one
+/// machine at a time.
 fn shed_for_stall(
     conn: &mut Connection,
     machine: &rows::Machine,
@@ -295,26 +331,38 @@ fn shed_for_stall(
     let waited = tail_since(samples, |sample| {
         sample.next_ticket.as_ref() == Some(waiting_id) && starts_held_at_limit(sample)
     })
-    .map(|since| latest.at.seconds_since(since));
-    if !nightly_audit && waited.is_none_or(|w| w < STALL_SHED_SECONDS) {
+    .map(|since| now.seconds_since(since));
+    let train = repairs_active_train(conn, &waiting)?;
+    let patience = if train {
+        TRAIN_SHED_SECONDS
+    } else {
+        STALL_SHED_SECONDS
+    };
+    if !nightly_audit && waited.is_none_or(|w| w < patience) {
         return Ok(());
     }
     let waited = waited.unwrap_or(0.0);
-    let Some(candidate) = stall_shed_candidate(conn, &machine.id, now)? else {
+    if train && shed_ordered(conn, waiting_id, now)? {
+        return Ok(());
+    }
+    let Some(candidates) = stall_shed_candidates(conn, &machine.id, train, now)? else {
         return Ok(());
     };
-    if let Some(previous) = shed::stall_shed(conn, &machine.id)?
+    let victim = &candidates.victims[0];
+    if !train
+        && let Some(previous) = shed::stall_shed(conn, &machine.id)?
         && previous.waiting == *waiting_id
-        && previous.victim == candidate.victim
+        && previous.victim == *victim
         && now.seconds_since(previous.at) < STALL_SHED_SECONDS
     {
         return Ok(());
     }
-    let target = candidate.held_count.saturating_sub(1);
+    let target = candidates.held_count.saturating_sub(1);
     let order = ShedOrder {
         machine: machine.name.clone(),
         to: Some(target),
         by: format!("ignite-upkeep for {waiting_id}"),
+        only: candidates.victims.clone(),
     };
     shed::order(conn, &machine.id, &order)?;
     shed::record_stall_shed(
@@ -322,15 +370,16 @@ fn shed_for_stall(
         &machine.id,
         &shed::StallShed {
             waiting: waiting_id.clone(),
-            victim: candidate.victim.clone(),
+            victim: victim.clone(),
             at: now,
         },
     )?;
     let minutes = waited / 60.0;
     let comment = format!(
-        "Ordered {} to shed {} (bringing held build tickets from {} to {}) after {} waited \
+        "Ordered {} to shed {victim}, or the next newest it may take back if that one is landing \
+         by then (bringing held build tickets from {} to {target}), after {waiting_id} waited \
          {minutes:.0} minutes for a build slot with no reserved slot free.",
-        machine.name, candidate.victim, candidate.held_count, target, waiting_id
+        machine.name, candidates.held_count
     );
     batch::apply_automatic(
         conn,

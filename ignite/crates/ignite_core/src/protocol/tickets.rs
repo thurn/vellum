@@ -17,6 +17,9 @@ pub const JUSTICIAR_LABEL: &str = "justiciar";
 /// The label for an operator-appointed incident commander.
 pub const INCIDENT_LABEL: &str = "incident";
 
+/// The label of a ticket that repairs a failure of a release train.
+pub const TRAIN_REPAIR_LABEL: &str = "train-repair";
+
 /// When no child can start, the hub files a ticket with this label and the justiciar guide.
 pub const GRAPH_REPAIR_LABEL: &str = "graph-repair";
 

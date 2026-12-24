@@ -3550,5 +3550,10 @@
     "label": "A landing by verdict that waits for the `staging` lease and is not next gives its landing tree to a landing on the machine that waits for one, and rechecks in a tree again before its turn. On December 23 landings waited 591 minutes for a landing tree, in 26 waits of over 4 minutes, and four landings gave up after 30 minutes each. In a simulation of 6 hours, tree waits of over 4 minutes fell from 413 to 105 minutes with turns of up to 15 minutes, as on that day, and from 289 to 192 with turns of up to 4 minutes and 16 landings an hour. The wait for the lease stayed within half a minute for each landing in both.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The repair of the active release train takes any free build slot even on a machine over its build-ticket limit, and when none is free upkeep takes one ordinary ticket back after 2 minutes instead of 15, on one machine instead of on every machine. On December 23 the repair of train 34 waited 18.7 minutes of its 30-minute repair window for a slot, and two machines each gave up a ticket for it.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

@@ -695,6 +695,24 @@ fn a_new_train_failure_takes_the_last_slot_only_while_it_needs_a_worker() {
     assert_eq!(reply["master_blocker"], true);
 }
 
+/// Seen on 2026-12-23: a shed freed a slot on jarvis for a train's repair, but jarvis still held
+/// 6 build tickets against a limit of 5, so dispatch refused the repair there.
+#[test]
+fn a_new_train_repair_takes_the_reserved_slot_at_once_on_a_machine_over_its_build_limit() {
+    let (mut conn, mut pressure) = last_slot_queue(true);
+    for n in 0..4 {
+        let id = build(&mut conn, &format!("Held {n}"), &[]);
+        let body = claim(id.as_str(), &format!("local_{n}"));
+        assert_eq!(post(&mut conn, "/claims", &body, at(1.0)).0, 200);
+        pressure.slot_holders.insert(id);
+    }
+    build(&mut conn, "Feature", &[]);
+    let repair = train_repair(&mut conn);
+    // Six shared cores allow 2 build tickets, and the machine holds 4.
+    let reply = report_and_ask(&mut conn, &pressure, 2.0, 6);
+    assert_reserved(&conn, &repair, &reply);
+}
+
 #[test]
 fn a_new_incident_can_use_the_last_slot_despite_a_deferred_regression() {
     let (mut conn, pressure) = last_slot_queue(true);

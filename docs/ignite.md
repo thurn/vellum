@@ -8906,6 +8906,24 @@ wait, the landing closes and the successor stays ready. Workers that already
 hold tickets can finish. `ignite status` names the condition holding up the next
 handoff.
 
+A repair ticket that the active release train waits for goes ahead of every
+ordinary ticket from the moment it is filed. It may take the slot kept while
+`master` is held back at once, and like a regression it needs only a free slot,
+not room under the build-ticket limit. The slot is kept only while such a ticket
+waits for a worker, so a machine whose slots were already full has none to give.
+When the repair has waited 2 minutes for a slot, upkeep therefore orders one
+machine to shed one build ticket, the newest whose worker is not landing,
+releasing or closing it. It never takes back a P0 ticket, one that holds
+`master` back, or one that a person's session holds. The order names the tickets
+the machine may choose from, because a landing can start before the order
+arrives. If the repair still waits 3 minutes after an order, upkeep orders
+again. Other tickets that hold `master` back wait 15 minutes before a shed. On
+December 23, 2026, the repair of release train 34 waited 18.7 minutes of its
+30-minute repair window, because build tickets held every slot open to tickets
+on all three machines and upkeep waited 15 minutes to free one. The slot freed
+on jarvis then went unused, because jarvis still held 6 build tickets against a
+limit of 5.
+
 The half-core figure also decides whether `ignite start` prebuilds the tree:
 lighter tickets take an older tree.
 
@@ -9893,7 +9911,9 @@ has held more than twice its limit for 5 minutes sheds down to the limit by
 itself. `ignite pool shed [--machine <name>] [--to <n>]`, for the operator,
 incident commanders and justiciars, sheds at once: on this machine, or on the
 named one at its next heartbeat. Shedding takes back the newest claims first and
-keeps tickets that are landing or hold master back. The daemon stops the work,
+keeps tickets that are landing or hold master back. Upkeep also orders a shed
+when a ticket that holds `master` back finds no build slot (see
+[Light and heavy tickets](#light-and-heavy-tickets)). The daemon stops the work,
 saves the tree on the remote, and releases the ticket with a comment that says
 who shed it and why. For a CLI worker, the daemon ends its turn and frees its
 slot. A desktop session can keep working in any other tree it holds. The worker

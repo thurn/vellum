@@ -346,7 +346,8 @@ pub fn master_is_held(conn: &Connection, now: Timestamp) -> Result<bool> {
     Ok(!master_held_ids(conn, now)?.is_empty())
 }
 
-/// Whether `ticket` may use a reserved stall build slot or trigger a 15-minute stall shed:
+/// Whether `ticket` may use a reserved stall build slot or have upkeep shed a build
+/// ticket for it when it waits too long:
 /// a regression, tip blocker, justiciar, incident, freeze ticket, or (while `master` is held
 /// back) a P0 ticket of the active top-weight epic.
 pub fn is_stall_priority(conn: &Connection, ticket: &Ticket, now: Timestamp) -> Result<bool> {

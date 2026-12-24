@@ -452,3 +452,6 @@ fn fresh_verification_stops_a_shed_from_an_old_snapshot_until_progress_expires()
 
 #[path = "resource_stalls_shed_native_tests.rs"]
 mod native;
+
+#[path = "resource_stalls_shed_train_tests.rs"]
+mod train;
