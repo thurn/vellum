@@ -6,15 +6,17 @@ use vellum_card::{Players, prompt};
 
 use super::manifest::{allowed, manifest};
 use crate::bitboard::Bitboard;
-use crate::card::{Prompt, Purpose, Stop};
+use crate::card::{Act, Prompt, Purpose, Stop};
+use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::interpret::choices;
 use crate::interpret::{Outcome, Run};
-use crate::layout::Layout;
-use crate::replacement::event::Reason;
+use crate::layout::{Layout, Queue};
+use crate::replacement::event::{EventKind, Reason};
 use crate::resolution::Resolution;
-use crate::state::Zone;
+use crate::stack::trigger;
+use crate::state::{LinkKind, Memo, Zone};
 use crate::{zones, zones::library};
 
 /// `player` manifests dread
@@ -24,6 +26,11 @@ use crate::{zones, zones::library};
 /// card in the library, that one is manifested; with none, nothing happens. Returns the card
 /// chosen to manifest, if any.
 ///
+/// Then its triggers are looked for ([CR 701.62b]): "An ability that triggers whenever a player
+/// manifests dread triggers after the process described in rule 701.62a is complete, even if
+/// some or all of those actions were impossible." So an empty library triggers it too.
+///
+/// [CR 701.62b]: https://yawgatog.com/resources/magic-rules/#R70162b
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
 pub fn manifest_dread<L: Layout>(
     game: &mut Game<'_, L>,
@@ -32,6 +39,7 @@ pub fn manifest_dread<L: Layout>(
 ) -> Result<Option<L::Slot>, Stop> {
     let top = library::top(game.state, player, 2);
     if top.is_empty() {
+        raise(game, player, top)?;
         return Ok(None);
     }
     zones::look_at(game, player, top);
@@ -57,7 +65,33 @@ pub fn manifest_dread<L: Layout>(
     };
     let rest = top.filter(|slot| game.state.object(slot).zone() == Zone::Library);
     zones::move_all_by(game, player, rest, Zone::Graveyard, Reason::Effect)?;
+    raise(game, player, rest)?;
     Ok(chosen)
+}
+
+/// Matches `player` having manifested dread against the act triggers of the game. The trigger
+/// records the card of `rest` that is in the graveyard. Both are there when neither could be
+/// manifested, and then the second is linked to the first ([`LinkKind::Buried`]), because a
+/// trigger has room for one object. A card that a replacement effect sent elsewhere was not put
+/// into the graveyard this way. One test in a game with no card that listens for acts.
+fn raise<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    rest: Bitboard<L::Slot>,
+) -> Result<(), Full> {
+    let (s, t) = (&mut *game.state, game.table);
+    if !t.listens_anywhere().hears(EventKind::Acted) {
+        return Ok(());
+    }
+    let buried = rest.filter(|slot| s.object(slot).zone() == Zone::Graveyard);
+    let buried = s.in_game_order(t, buried)?;
+    let first = buried.iter().next().map(|&slot| s.object_ref(slot));
+    if let Some(first) = first {
+        for &slot in buried.iter().skip(1) {
+            s.remember(slot, Memo::linked(LinkKind::Buried, first))?;
+        }
+    }
+    trigger::player_acted_on(s, t, player, Act::ManifestsDread, first)
 }
 
 /// [`Effect::ManifestDread`](vellum_card::Effect::ManifestDread): "[Player] manifests dread"

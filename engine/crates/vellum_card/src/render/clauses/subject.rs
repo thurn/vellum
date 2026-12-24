@@ -114,6 +114,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::Transform(_)
         | Effect::Meld(_)
         | Effect::Flip(_)
+        | Effect::TurnFaceUp(_)
         | Effect::Reveal(_)
         | Effect::PutIntoLibrary { .. }
         | Effect::Explore(_)

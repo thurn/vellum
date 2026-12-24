@@ -56,6 +56,13 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
             Governed::Player(PlayerRules::NO_MAXIMUM_HAND_SIZE),
         )
     });
+    // Another look at what is hidden from the player.
+    let looks = (changes == PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN).then(|| {
+        (
+            "look at the top of your library".to_owned(),
+            Governed::Player(PlayerRules::LOOK_AT_TOP_OF_LIBRARY),
+        )
+    });
     bits.into_iter()
         .enumerate()
         .filter(|&(_, bit)| changes.contains(bit))
@@ -73,6 +80,7 @@ pub(super) fn player_rule_neighbours(changes: PlayerRules) -> Neighbours<Governe
         })
         .chain(unspent)
         .chain(exhausts)
+        .chain(looks)
         .chain(from_opponents.into_iter().flatten())
         .collect()
 }

@@ -291,8 +291,8 @@ fn advance<L: Layout>(
             settled = handed_over(s, passes);
             continue;
         }
-        if t.looks_at_library_top() {
-            library_top::look_at_tops(s, t, &mut x.events);
+        if t.looks_any_time() {
+            library_top::look_any_time(s, t, &mut x.events);
         }
         let d = match unchecked_decision(s, t, &mut x.events) {
             Ok(d) => d,

@@ -275,6 +275,14 @@ kinds! {
         ///
         /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
         SpellsCastFromHand = "spells cast from hand this turn" => None,
+        /// Whether a permanent entered the battlefield face down under the player's control this
+        /// turn, or the player turned a permanent face up (see [CR 708.3] and see [CR 116.2b]):
+        /// `vellum_card`'s `Condition::FaceDownPlay` reads it. It is 1 from the first such event
+        /// on. It would be a [`TurnFlag`] if that byte had a bit left.
+        ///
+        /// [CR 708.3]: https://yawgatog.com/resources/magic-rules/#R7083
+        /// [CR 116.2b]: https://yawgatog.com/resources/magic-rules/#R1162b
+        FaceDownPlays = "a permanent entered face down or was turned face up this turn" => None,
     }
 }
 

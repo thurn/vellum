@@ -1,16 +1,61 @@
-//! Looking at or revealing the top card of a library any time: before a decision is built,
-//! each player a rule change lets look at their library's top card learns it, and each player
-//! playing with their top card revealed reveals it to every player.
+//! Looking at something any time: before a decision is built, each player a rule change lets
+//! look at their library's top card or at their opponents' face-down creatures learns them,
+//! and each player playing with their top card revealed reveals it to every player.
 //!
-//! Implements: none. Keeps players' knowledge of a library's top card (see CR 401.5).
+//! Implements: none. Keeps what players know (see CR 401.5 and see CR 708.5).
 
 use crate::bitboard::Bitboard;
+use crate::card::Types;
 use crate::ids::Seat;
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{Pending, RuleKind, State};
 use crate::table::GameTable;
 use vellum_card::{Governed, PlayerRules};
+
+/// Has each player look at what a rule change lets them look at any time. Out of line: only a
+/// game whose table has such a rule change comes here.
+#[cold]
+#[inline(never)]
+pub(super) fn look_any_time<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) {
+    if t.looks_at_library_top() {
+        look_at_tops(s, t, sink);
+    }
+    if t.looks_at_face_down() && s.any_face_down() {
+        look_at_face_down(s, t, sink);
+    }
+}
+
+/// Has each player under [`PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`] look at the face-down
+/// creatures their opponents control (see [CR 708.5]), which no player otherwise may. What a
+/// player has seen they know until the permanent leaves the battlefield, whatever becomes of
+/// the permission.
+///
+/// [CR 708.5]: https://yawgatog.com/resources/magic-rules/#R7085
+fn look_at_face_down<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) {
+    let looking = t.rules_of(RuleKind::Player);
+    for player in s.players().in_seat_order() {
+        let looks = s.rules_for(player).common(looking).iter().any(|id| {
+            matches!(t.rule(id).what, Governed::Player(changes)
+                if changes.contains(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN))
+        });
+        if !looks {
+            continue;
+        }
+        let opponents = s.opponents_of(player);
+        let unseen: Bitboard<L::Slot> = (s.battlefield().iter().copied())
+            .filter(|&slot| {
+                s.object(slot).face().is_face_down()
+                    && !s.knows(player, slot)
+                    && opponents.contains(s.controller(slot))
+                    && s.types(t, slot).contains(Types::CREATURE)
+            })
+            .collect();
+        if !unseen.is_empty() {
+            s.look(sink, player, unseen);
+        }
+    }
+}
 
 /// Has each player under a rule change that lets them look at the top card of their library
 /// any time ([`PlayerRules::LOOK_AT_TOP_OF_LIBRARY`]) look at it, or reveals it to every
@@ -24,13 +69,10 @@ use vellum_card::{Governed, PlayerRules};
 /// spell is being cast, the new top card won't be revealed and can't be looked at until the
 /// spell becomes cast ... If the top card of the player's library changes while a player is
 /// taking a special action ... the new card won't be revealed and can't be looked at until the
-/// player has finished taking that special action." Out of line: only a game whose table has
-/// such a rule change comes here.
+/// player has finished taking that special action."
 ///
 /// [CR 401.5]: https://yawgatog.com/resources/magic-rules/#R4015
-#[cold]
-#[inline(never)]
-pub(super) fn look_at_tops<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) {
+fn look_at_tops<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) {
     if matches!(
         s.pending(),
         Pending::Casting(_)

@@ -590,6 +590,7 @@ pub(super) fn fires<L: Layout>(
                     | Act::SearchOwnLibrary
                     | Act::DayNightChanges
                     | Act::GivesGift
+                    | Act::ManifestsDread
                     | Act::Expend
                     | Act::ActivatesExhaust
                     | Act::ActivatesExhaustMana

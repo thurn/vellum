@@ -165,6 +165,7 @@ impl Effect {
             | Effect::PutIntoGraveyard(_)
             | Effect::Transform(_)
             | Effect::Flip(_)
+            | Effect::TurnFaceUp(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }

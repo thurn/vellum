@@ -61,7 +61,7 @@ pub(crate) use player::{
     player_rule_any, settle_for_draws, unspent_mana,
 };
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
-pub(crate) use sacrifice::{cant_be_sacrificed, sacrificable};
+pub(crate) use sacrifice::{cant_be_sacrificed, cant_turn_face_up, sacrificable};
 pub use spend::spends_as_any_color;
 pub use stations::stations_with_toughness;
 pub(crate) use umbra::{has_umbra_armor, umbra_armors};
@@ -184,6 +184,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BeSacrificed(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
+        | Governed::TurnFaceUp(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
         | Governed::BlockAnyNumber(_)

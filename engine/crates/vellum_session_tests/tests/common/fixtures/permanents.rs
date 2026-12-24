@@ -249,6 +249,23 @@ pub const OCULUS_MANIFESTS_DREAD: &Scenario =
             stack(0),
         ]);
 
+/// Player 1 manifests a creature while player 0 may look at it.
+pub const FOOTAGE_SEES_A_MANIFEST: &Scenario =
+    &Scenario::new("Found Footage beside an opponent's manifested creature")
+        .at(1, P1, TurnStep::PrecombatMain)
+        .interaction(&[names::MANIFEST_DREAD])
+        .battlefield(P0, &[names::FOUND_FOOTAGE])
+        .battlefield(P1, &[names::FOREST, names::FOREST])
+        .hand(P1, &[names::MANIFEST_DREAD, names::FOREST])
+        .library(P1, &[Prop::Vanilla, names::COUNTERSPELL, names::ISLAND])
+        .actions(&[
+            THEM.casts(names::MANIFEST_DREAD),
+            Resolve,
+            THEM.picks(Prop::Vanilla),
+            THEM.face_down(Prop::Vanilla, 1),
+            THEM.plays(names::FOREST),
+        ]);
+
 pub const TURN_MANIFESTED_CREATURE_FACE_UP: &Scenario =
     &Scenario::new("A manifested creature turns face up for its mana cost, entering no more")
         .interaction(&[names::SNAPCASTER_MAGE])

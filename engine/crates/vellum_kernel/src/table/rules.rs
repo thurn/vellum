@@ -65,7 +65,32 @@ impl GameTable {
     /// as decisions are built.
     #[inline]
     pub fn looks_at_library_top(&self) -> bool {
-        self.rule_changes.looks_at_library_top
+        use vellum_card::PlayerRules;
+        const TOP: PlayerRules =
+            PlayerRules::LOOK_AT_TOP_OF_LIBRARY.union(PlayerRules::TOP_CARD_REVEALED);
+        self.rule_changes.changes_players(TOP)
+    }
+
+    /// Whether a card of the game can let players look at their opponents' face-down creatures
+    /// ([`vellum_card::PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`]).
+    #[inline]
+    pub fn looks_at_face_down(&self) -> bool {
+        use vellum_card::PlayerRules;
+        self.rule_changes
+            .changes_players(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN)
+    }
+
+    /// Whether a rule for players a card of the game can make lets them look at something any
+    /// time: a library's top card ([`GameTable::looks_at_library_top`]) or the face-down
+    /// creatures of their opponents
+    /// ([`vellum_card::PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`]).
+    #[inline]
+    pub fn looks_any_time(&self) -> bool {
+        use vellum_card::PlayerRules;
+        const LOOKS: PlayerRules = PlayerRules::LOOK_AT_TOP_OF_LIBRARY
+            .union(PlayerRules::TOP_CARD_REVEALED)
+            .union(PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN);
+        self.rule_changes.changes_players(LOOKS)
     }
 
     /// The rule changes that govern casting every spell, whatever it is: a check of one of

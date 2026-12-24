@@ -79,6 +79,16 @@ pub const fn repeat_while(
     }
 }
 
+/// [`Effect::Repeat`] for [`Stop::Times`]: "[body] [times] times", one pass after another. The
+/// outcome, [`Objects::Those`](crate::Objects::Those), is what all of them acted on.
+pub const fn do_times(times: &'static Amount, body: &'static Effect) -> Effect {
+    Effect::Repeat {
+        player: Players::You,
+        body,
+        stop: Stop::Times(times),
+    }
+}
+
 /// "[Body]. If [condition], [then] and repeat this process."
 pub const fn repeat_while_then(
     player: Players,

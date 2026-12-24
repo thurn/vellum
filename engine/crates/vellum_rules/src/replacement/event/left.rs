@@ -408,6 +408,16 @@ pub(super) fn note_entered<L: Layout>(
             of_kinds.push((slot, controller, noted))?;
         }
     }
+    // See CR 708.3: "Objects that are put onto the battlefield face down are turned face down
+    // before they enter the battlefield".
+    let notes_face_down = (t.tallies())
+        .place(Count::FaceDownPlays, Span::ThisTurn)
+        .is_some();
+    for &slot in arrived.iter().filter(|_| notes_face_down) {
+        if s.object(slot).face().is_face_down() {
+            crate::objects::face_down::note_face_down_play(s, t, s.controller(slot))?;
+        }
+    }
     for (counts, (_, count)) in entered.iter().zip(kinds) {
         for player in s.players().in_seat_order() {
             let n = counts[player.index()];

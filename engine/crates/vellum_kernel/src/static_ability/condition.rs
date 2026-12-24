@@ -55,6 +55,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::WonClash
         | Condition::WasCastWith(..)
         | Condition::Is(..)
+        | Condition::CardIs(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::PutCounterThisTurn(..)
@@ -69,6 +70,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
+        | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
         | Condition::TurnOf(_)
@@ -97,7 +99,7 @@ pub fn watched(condition: &Condition) -> bool {
 /// permanents it counts.
 fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -> bool {
     match condition {
-        Condition::Is(_, filter) => mentions(*filter),
+        Condition::Is(_, filter) | Condition::CardIs(_, filter) => mentions(*filter),
         Condition::Compare(..) => compares(condition, &|n| {
             matches!(
                 n,
@@ -134,6 +136,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
+        | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
         | Condition::TurnOf(_)
@@ -177,6 +180,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::Paid(_)
         | Condition::SpentMana(_)
         | Condition::Is(..)
+        | Condition::CardIs(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::PutCounterThisTurn(..)
@@ -198,6 +202,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::WasCastWith(..)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
+        | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
         | Condition::TurnOf(_)
@@ -358,6 +363,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::WonClash
         | Condition::WasCastWith(..)
         | Condition::Is(..)
+        | Condition::CardIs(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::PutCounterThisTurn(..)
@@ -373,6 +379,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
+        | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)
@@ -551,6 +558,7 @@ pub fn holds<L: Layout>(
         | Condition::WonClash
         | Condition::WasCastWith(..)
         | Condition::Is(..)
+        | Condition::CardIs(..)
         | Condition::EnteredThisTurn(_)
         | Condition::FirstCountersThisTurn(_)
         | Condition::PutCounterThisTurn(..)
@@ -566,6 +574,7 @@ pub fn holds<L: Layout>(
         | Condition::HasChosenName(_)
         | Condition::DrewInDrawStep(_)
         | Condition::BentAll(_)
+        | Condition::FaceDownPlay(_)
         | Condition::FirstOfTurn(_)
         | Condition::StartingPlayer(_)
         | Condition::Holds(..)

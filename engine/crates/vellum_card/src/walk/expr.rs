@@ -266,6 +266,7 @@ impl Condition {
             }
             | Condition::DrewInDrawStep(players)
             | Condition::BentAll(players)
+            | Condition::FaceDownPlay(players)
             | Condition::BeenAttackedThisStep(players)
             | Condition::TurnOf(players)
             | Condition::StartingPlayer(players)
@@ -298,7 +299,7 @@ impl Condition {
                 left.walk(visit);
                 right.walk(visit);
             }
-            Condition::Is(objects, filter) => {
+            Condition::Is(objects, filter) | Condition::CardIs(objects, filter) => {
                 objects.walk(visit);
                 filter.walk(visit);
             }

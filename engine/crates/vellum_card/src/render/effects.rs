@@ -170,6 +170,9 @@ impl Ctx {
                 self.meld.map_or("[its meld result]", |(_, into)| into)
             )],
             Effect::Flip(objects) => vec![self.acts(("flip", "flips"), objects, "")],
+            Effect::TurnFaceUp(objects) => {
+                vec![self.acts(("turn", "turns"), objects, " face up")]
+            }
             Effect::Explore(objects) => {
                 let verb = if self.is_plural(objects) {
                     "explore"

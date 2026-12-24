@@ -61,6 +61,10 @@ pub(super) fn player_words(changes: PlayerRules) -> String {
             PlayerRules::ACTIVATE_EXHAUST_AGAIN,
             "leave to activate exhaust abilities again",
         ),
+        (
+            PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN,
+            "leave to look at opponents' face-down creatures",
+        ),
         (PlayerRules::HEXPROOF, "hexproof"),
         (PlayerRules::SHROUD, "shroud"),
         (
@@ -207,6 +211,7 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::BeSacrificed(_)
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
+        | Governed::TurnFaceUp(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
     }
@@ -343,6 +348,9 @@ impl RuleChange {
             (Governed::UmbraArmor(_), _) => "with Auras that have umbra armor".to_owned(),
             (Governed::UntapAtMost { limit, .. }, _) => {
                 format!("untapping at most {limit} of some permanents during their untap step")
+            }
+            (Governed::TurnFaceUp(_), _) => {
+                "with permanents that can't be turned face up".to_owned()
             }
             (Governed::RemoveDamageInCleanup(_), _) => {
                 "with permanents that keep their damage in cleanup steps".to_owned()

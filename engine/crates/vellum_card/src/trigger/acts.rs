@@ -148,6 +148,14 @@ crate::bit_kinds! {
         ///
         /// [CR 702.174c]: https://yawgatog.com/resources/magic-rules/#R702174c
         GivesGift,
+        /// A player manifests dread ([CR 701.62b]): "An ability that triggers whenever a player
+        /// manifests dread triggers after the process described in rule 701.62a is complete, even
+        /// if some or all of those actions were impossible." The trigger records what the player
+        /// put into their graveyard this way, which [`crate::Objects::TriggeredOn`] names: one
+        /// card, both if neither could be manifested, or none. Paranormal Analyst's.
+        ///
+        /// [CR 701.62b]: https://yawgatog.com/resources/magic-rules/#R70162b
+        ManifestsDread,
     }
     /// The act's bit in an [`Acts`] set.
     const fn bit(self) -> u32;
@@ -171,6 +179,7 @@ impl Act {
             | Act::BecomesSaddled
             | Act::DayNightChanges
             | Act::GivesGift
+            | Act::ManifestsDread
             | Act::Expend
             | Act::Forages
             | Act::ActivatesExhaust
@@ -197,6 +206,7 @@ impl Acts {
         .or(Acts::EXHAUSTS)
         .or(Acts::of(Act::GivesGift))
         .or(Acts::of(Act::Forages))
+        .or(Acts::of(Act::ManifestsDread))
         .or(Acts::BENDS);
     /// Activating an exhaust ability, a mana ability or not.
     pub const EXHAUSTS: Acts =
@@ -259,6 +269,11 @@ impl Trigger {
     /// "Whenever [whose] give a gift" ([`Act::GivesGift`]): Jolly Gerbils'.
     pub const fn gives_gift(whose: Players) -> Trigger {
         Trigger::player_acts(whose, Acts::of(Act::GivesGift))
+    }
+
+    /// "Whenever [whose] manifest dread" ([`Act::ManifestsDread`]): Paranormal Analyst's.
+    pub const fn manifests_dread(whose: Players) -> Trigger {
+        Trigger::player_acts(whose, Acts::of(Act::ManifestsDread))
     }
 
     /// "Whenever you forage" (see CR 701.61a).

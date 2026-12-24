@@ -217,6 +217,18 @@ impl Ctx {
         Some(format!("{} has {counter} on it", self.objects(objects)))
     }
 
+    /// "It's a creature card", of the card behind a permanent ([`Condition::CardIs`]), which the
+    /// clause before has revealed.
+    pub(super) fn card_is(&mut self, objects: Objects, filter: Filter, holds: bool) -> String {
+        let kind = Kind::Card(None);
+        let card = self.noun(filter, kind).indefinite(kind);
+        let plural = self.is_plural(objects);
+        format!(
+            "{} {card}",
+            be(if plural { "they" } else { "it" }, plural, holds)
+        )
+    }
+
     /// "If it isn't a token", "if this creature hasn't dealt damage yet".
     pub(super) fn is_not_condition(&mut self, objects: Objects, filter: Filter) -> String {
         let what = self.objects(objects);

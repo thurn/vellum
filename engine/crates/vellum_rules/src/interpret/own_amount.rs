@@ -1,19 +1,20 @@
-//! Amounts that a condition reads without an interpreter scene.
+//! Conditions, and the amounts they compare, that are read without an interpreter scene.
 //!
 //! Implements: none. Reads printed numbers and the sizes of a player's own zones.
 
-use vellum_card::{Amount, Objects, Players, Zone};
+use vellum_card::{Amount, Condition, Objects, Players, Zone};
+use vellum_kernel::memos::ObjectMarks;
 
 use crate::filter::Filter;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{State, ZoneKey};
+use crate::state::{State, Tracker, ZoneKey};
 
 /// The value of `amount` for the player `you`, where it is a printed number or the number
 /// of cards in a zone of their own; none for any other. Counts have the same width as in
 /// `Scene::value`.
 #[inline]
-pub(super) fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64> {
+fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64> {
     match amount {
         Amount::Fixed(n) => Some(i64::from(n)),
         Amount::Count(&Objects::All {
@@ -69,5 +70,89 @@ pub(super) fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> 
         | Amount::Greatest(..)
         | Amount::Distinct(..)
         | Amount::Party(_) => None,
+    }
+}
+
+/// Whether `condition` holds for the permanent in `slot` as "this" and its controller as
+/// "you", where that can be read of the permanent and its controller's own zones: what a
+/// scene would answer ([`super::Scene::holds`]), with none made. None for any other condition. A
+/// static ability's condition is read at every check of what it does, and most are these.
+#[inline]
+pub(crate) fn without_a_scene<L: Layout>(
+    s: &State<L>,
+    slot: L::Slot,
+    condition: &Condition,
+) -> Option<bool> {
+    match *condition {
+        Condition::EnteredThisTurn(Objects::This) => {
+            Some(s.tracked(Tracker::EnteredThisTurn, slot))
+        }
+        Condition::Is(Objects::This, Filter::Tapped) => Some(s.object(slot).is_tapped()),
+        // "As long as equipped creature is attacking".
+        Condition::Is(Objects::AttachedTo, Filter::Attacking) => {
+            Some((s.object(slot).attached_to()).is_some_and(|host| s.object(host).is_attacking()))
+        }
+        Condition::Monstrous(Objects::This) => Some(s.is_monstrous(slot)),
+        Condition::Renowned(Objects::This) => Some(s.marks(slot).contains(ObjectMarks::RENOWNED)),
+        Condition::EchoDue => Some(s.marks(slot).contains(ObjectMarks::ECHO_DUE)),
+        Condition::TributeNotPaid => Some(!s.tribute_paid(slot)),
+        Condition::Is(Objects::This, Filter::Not(&Filter::Tapped)) => {
+            Some(!s.object(slot).is_tapped())
+        }
+        Condition::Compare(left, comparison, right) => {
+            let you = s.controller(slot);
+            let (left, right) = (own_amount(s, you, left)?, own_amount(s, you, right)?);
+            Some(comparison.holds_wide(left, right))
+        }
+        Condition::Did
+        | Condition::DealtDamageToPlayer
+        | Condition::AbilityNotUsedThisTurn
+        | Condition::ItIs(_)
+        | Condition::Paid(_)
+        | Condition::SpentMana(_)
+        | Condition::Is(..)
+        | Condition::CardIs(..)
+        | Condition::WasCastWith(..)
+        | Condition::EnteredThisTurn(_)
+        | Condition::FirstCountersThisTurn(_)
+        | Condition::PutCounterThisTurn(..)
+        | Condition::OnBattlefield(_)
+        | Condition::Token(_)
+        | Condition::Cast(_)
+        | Condition::CastFrom(..)
+        | Condition::YouDiscarded(_)
+        | Condition::Monstrous(_)
+        | Condition::Renowned(_)
+        | Condition::Paired(_)
+        | Condition::WasControlledBy(..)
+        | Condition::HasChosenName(_)
+        | Condition::WonFlip
+        | Condition::WonClash
+        | Condition::DrewInDrawStep(_)
+        | Condition::BentAll(_)
+        | Condition::FaceDownPlay(_)
+        | Condition::TurnOf(_)
+        | Condition::BeenAttackedThisStep(_)
+        | Condition::During { .. }
+        | Condition::FirstOfTurn(_)
+        | Condition::StartingPlayer(_)
+        | Condition::Holds(..)
+        | Condition::RingTempted { .. }
+        | Condition::TurnsBegun(..)
+        | Condition::CompletedDungeon(_)
+        | Condition::CompletedDungeonNamed(..)
+        | Condition::CastSpellOfColor(..)
+        | Condition::CastSpellThisTurn(..)
+        | Condition::AttackedWith(..)
+        | Condition::AttackedWithThisCombat(..)
+        | Condition::DealtCombatDamageBy { .. }
+        | Condition::EnteredThisTurnUnder { .. }
+        | Condition::SacrificedThisTurn(..)
+        | Condition::FirstCastThisTurn { .. }
+        | Condition::AsCast(_)
+        | Condition::MeldPair(_)
+        | Condition::Not(_)
+        | Condition::All(_)
+        | Condition::Any(_) => None,
     }
 }

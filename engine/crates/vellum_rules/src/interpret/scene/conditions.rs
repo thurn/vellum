@@ -9,6 +9,7 @@ use vellum_card::{ColorWords, Condition, Filter, Objects, Players, TurnPhase, Tu
 use vellum_kernel::Number as _;
 use vellum_kernel::memos::{AbilityKey, ObjectMarks};
 
+use crate::filter::matches_outside;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
@@ -187,6 +188,16 @@ impl<L: Layout> Scene<'_, L> {
                 let objects = self.objects(names);
                 !objects.is_empty() && self.passing(objects, filter) == objects
             }
+            // The card behind each, whichever way up it is (see CR 708.2). A token has none.
+            Condition::CardIs(names, filter) => {
+                let (objects, you) = (self.objects(names), self.you());
+                !objects.is_empty()
+                    && objects.all(|slot| {
+                        (self.s.card_def(self.t, slot)).is_some_and(|card| {
+                            matches_outside(&filter, card, you, &self.words(), 0)
+                        })
+                    })
+            }
             // A permanent is tracked from the turn it enters to that turn's end, in a game
             // with a card that asks (`vellum_kernel`'s `Capability::EnteredThisTurn`).
             Condition::EnteredThisTurn(names) => {
@@ -243,6 +254,18 @@ impl<L: Layout> Scene<'_, L> {
                     .to_i64()
                     == i64::from(vellum_card::Act::ALL_BENDS)
             }),
+            // Noted as a permanent entered face down or was turned face up, in a game with a card
+            // that asks (`vellum_kernel`'s `Count::FaceDownPlays`).
+            Condition::FaceDownPlay(players) => {
+                let span = vellum_card::Span::ThisTurn;
+                let named = self.players(players);
+                (self.s.with_departed_actors(players, named).in_seat_order()).any(|p| {
+                    !self
+                        .s
+                        .counted(self.t, Count::FaceDownPlays, span, p)
+                        .is_zero()
+                })
+            }
             // See CR 102.1: whether the active player is one of `players`.
             Condition::TurnOf(players) => self.players(players).contains(self.s.turn().active()),
             // See CR 506.2: "that player, planeswalkers they control, and battles they

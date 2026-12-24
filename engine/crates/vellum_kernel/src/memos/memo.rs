@@ -363,6 +363,14 @@ pub enum Memo<L: Layout = Small> {
     /// ([`crate::GameTable::asked_as_cast`]). Never 0. A copy of the spell has none (see
     /// CR 707.10), and neither has the permanent a spell becomes.
     HeldAsCast(u8),
+    /// This card and the card the link names were put into a graveyard together by one
+    /// manifest dread that could manifest neither (see [CR 701.62a]), so an ability that
+    /// triggered on it, which records the card the link names, finds this one too
+    /// ([`vellum_card::Objects::TriggeredOn`]). Written only in a game with a card that listens
+    /// for acts, and removed as the card leaves the graveyard or at cleanup.
+    ///
+    /// [CR 701.62a]: https://yawgatog.com/resources/magic-rules/#R70162a
+    BuriedWith(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -404,6 +412,7 @@ impl<L: Layout> Memo<L> {
             Memo::Convoked(_)
             | Memo::CrewedBy(_)
             | Memo::WasAttachedTo(_)
+            | Memo::BuriedWith(_)
             | Memo::ReducedWith(_) => Kinds::CONVOKED,
             Memo::Modes(_) | Memo::Spliced(_) | Memo::CastRank(..) => Kinds::MODES,
             Memo::ColorsSpent(_) | Memo::ManaSpent(_) | Memo::ColorSpent(_, _) => Kinds::MANA_SPENT,
@@ -467,7 +476,7 @@ impl<L: Layout> Memo<L> {
             | Memo::ExiledUntil(_)
             | Memo::ExiledFromPileOf(_) => Zone::Exile,
             Memo::PartOf(_) => Zone::Merged,
-            Memo::DiscardedOn { .. } => Zone::Graveyard,
+            Memo::DiscardedOn { .. } | Memo::BuriedWith(_) => Zone::Graveyard,
             Memo::Modes(_)
             | Memo::ColorsSpent(_)
             | Memo::Spliced(_)
@@ -538,6 +547,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Convoked(_)
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
+            | Memo::BuriedWith(_)
             | Memo::Modes(_)
             | Memo::ColorsSpent(_)
             | Memo::ManaSpent(_)
@@ -632,6 +642,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Convoked(link)
             | Memo::WasAttachedTo(link)
             | Memo::CrewedBy(link)
+            | Memo::BuriedWith(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => Some(link.slot),
@@ -669,6 +680,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Convoked(_)
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
+            | Memo::BuriedWith(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)

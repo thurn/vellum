@@ -108,6 +108,9 @@ pub enum LinkKind {
     WasAttachedTo,
     /// A Vehicle the source was tapped to crew this turn ([`Memo::CrewedBy`]).
     Crewed,
+    /// The card one manifest dread put into the graveyard with the source
+    /// ([`Memo::BuriedWith`]).
+    Buried,
 }
 
 impl LinkKind {
@@ -118,7 +121,9 @@ impl LinkKind {
             LinkKind::ExiledWith | LinkKind::LastChosen => Kinds::EXILED_WITH,
             LinkKind::ExiledUntil => Kinds::EXILED_UNTIL,
             LinkKind::PutOntoBattlefieldWith => Kinds::PUT_WITH,
-            LinkKind::Convoked | LinkKind::Crewed | LinkKind::WasAttachedTo => Kinds::CONVOKED,
+            LinkKind::Convoked | LinkKind::Crewed | LinkKind::WasAttachedTo | LinkKind::Buried => {
+                Kinds::CONVOKED
+            }
         }
     }
 }
@@ -134,6 +139,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::PutOntoBattlefieldWith => Memo::PutOntoBattlefieldWith(link),
             LinkKind::Convoked => Memo::Convoked(link),
             LinkKind::Crewed => Memo::CrewedBy(link),
+            LinkKind::Buried => Memo::BuriedWith(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),
             LinkKind::WasAttachedTo => Memo::WasAttachedTo(link),
         }
@@ -257,6 +263,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::Convoked(link)
             | Memo::WasAttachedTo(link)
             | Memo::CrewedBy(link)
+            | Memo::BuriedWith(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => {

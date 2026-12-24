@@ -187,6 +187,7 @@ fn numbers() {
         ),
         (Memo::Doors(vellum_card::FaceIx::LOCKED), 57),
         (Memo::HeldAsCast(1), 58),
+        (Memo::BuriedWith(link), 59),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
@@ -311,6 +312,7 @@ fn store_bits() {
         (PlayerRules::unspent_mana_becomes(ManaColor::Colorless), 27),
         (PlayerRules::PROTECTION_FROM_OPPONENTS, 28),
         (PlayerRules::ACTIVATE_EXHAUST_AGAIN, 29),
+        (PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN, 30),
     ];
     for (rule, bit) in player_rules {
         assert_eq!(rule.bits(), 1 << bit, "{rule:?}");
@@ -387,6 +389,7 @@ fn turn_trackers() {
         Count::SpellKindsCastAgain,
         Count::AttackerKindsThisCombat,
         Count::SpellsCastFromHand,
+        Count::FaceDownPlays,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

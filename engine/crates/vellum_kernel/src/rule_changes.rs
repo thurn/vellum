@@ -56,10 +56,10 @@ pub(crate) struct RuleChanges {
     locked_types: Vec<vellum_card::Types>,
     /// Whether choosing X can change a spell's total cost or make the cast illegal.
     pub(crate) changes_x_options: bool,
-    /// Whether a rule for players lets them look at or reveal the top card of their library
-    /// ([`vellum_card::PlayerRules::LOOK_AT_TOP_OF_LIBRARY`],
-    /// [`vellum_card::PlayerRules::TOP_CARD_REVEALED`]).
-    pub(crate) looks_at_library_top: bool,
+    /// Everything a change to players themselves may do in this game, all the cards' together: so
+    /// a reader of one that no card makes tests a bit
+    /// ([`crate::GameTable::looks_at_library_top`]).
+    for_players: vellum_card::PlayerRules,
     /// For each, the condition of the static ability that makes it for its own permanent,
     /// if it has one ([`RuleChanges::keep_condition`]).
     conditions: Vec<Option<&'static Condition>>,
@@ -82,7 +82,7 @@ impl Default for RuleChanges {
             locking_types: Rules::NONE,
             locked_types: Vec::new(),
             changes_x_options: false,
-            looks_at_library_top: false,
+            for_players: vellum_card::PlayerRules::default(),
             conditions: Vec::new(),
             differing_conditions: Rules::NONE,
             keyed_grants: KeyedGrants::NONE,
@@ -91,6 +91,12 @@ impl Default for RuleChanges {
 }
 
 impl RuleChanges {
+    /// Whether some card of the game makes one of `changes` to a player.
+    #[inline]
+    pub(crate) fn changes_players(&self, changes: vellum_card::PlayerRules) -> bool {
+        self.for_players.intersects(changes)
+    }
+
     /// The number of `rule`, a new one if no card before named it, or why the engine
     /// cannot check it. A rule change is the one written at its address. The compiler may
     /// give two cards that say the same words one address, so one number may be made by
@@ -166,11 +172,9 @@ impl RuleChanges {
             self.restricting_attacks = self.restricting_attacks.with(id);
         }
         self.changes_x_options |= kind == RuleKind::SpellCost || rule.limits_cast_mana_value();
-        self.looks_at_library_top |= matches!(rule.what, Governed::Player(changes)
-        if changes.intersects(
-            vellum_card::PlayerRules::LOOK_AT_TOP_OF_LIBRARY
-                .union(vellum_card::PlayerRules::TOP_CARD_REVEALED),
-        ));
+        if let Governed::Player(changes) = rule.what {
+            self.for_players = self.for_players.union(changes);
+        }
         self.changes_land_plays |=
             matches!(kind, RuleKind::ExtraLandPlays | RuleKind::PlayLandsFrom)
                 || matches!(rule.what, Governed::CastExiledWithThis { lands: true, .. });

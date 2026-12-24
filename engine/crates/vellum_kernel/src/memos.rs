@@ -183,7 +183,7 @@ impl<L: Layout> Store<L> for Memos<L> {
         self.end(|e| e.slot != slot)
     }
 
-    /// Convoke, crew and drawn memos last until cleanup ([`Duration::EndOfTurn`]), and so does a
+    /// Convoke, crew, buried and drawn memos last until cleanup ([`Duration::EndOfTurn`]), and so does a
     /// permanent's saddled status ([`ObjectMarks::SADDLED`]); every other memo lasts as long
     /// as its object and no longer.
     #[inline]
@@ -199,7 +199,11 @@ impl<L: Layout> Store<L> for Memos<L> {
             done = done.and(self.end(|e| {
                 !matches!(
                     e.memo,
-                    Memo::Convoked(_) | Memo::CrewedBy(_) | Memo::WasAttachedTo(_) | Memo::Drawn
+                    Memo::Convoked(_)
+                        | Memo::CrewedBy(_)
+                        | Memo::WasAttachedTo(_)
+                        | Memo::BuriedWith(_)
+                        | Memo::Drawn
                 )
             }));
         }

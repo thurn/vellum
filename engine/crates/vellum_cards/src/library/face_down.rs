@@ -1,0 +1,314 @@
+//! What cards do with face-down permanents besides manifesting them
+//! ([CR 708](https://yawgatog.com/resources/magic-rules/#R708)): an effect turns one face up, an
+//! Aura keeps one face down, a condition asks whether one entered or was turned up this turn, and
+//! an ability triggers on manifesting dread
+//! ([CR 701.62b](https://yawgatog.com/resources/magic-rules/#R70162b)).
+
+use vellum_card::{CounterKind, DecisionKind, Subtype, TurnStep, Zone};
+use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
+use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
+
+use crate::{names, props};
+
+const DREAD: &str = names::MANIFEST_DREAD;
+const SHRIEKER: &str = names::HAUNTWOODS_SHRIEKER;
+const SCREAM: &str = names::UNABLE_TO_SCREAM;
+const BOOKWORM: &str = names::OBLIVIOUS_BOOKWORM;
+const ANALYST: &str = names::PARANORMAL_ANALYST;
+const ONSLAUGHT: &str = names::VALGAVOTHS_ONSLAUGHT;
+const FOOTAGE: &str = names::FOUND_FOOTAGE;
+const VANILLA: &str = props::VANILLA.card;
+const BEARS: &str = props::GREEN_CREATURE.card;
+const INSTANT: &str = props::INSTANT.card;
+const ISLAND: &str = names::ISLAND;
+const FOREST: &str = names::FOREST;
+
+/// "Reveal target face-down permanent. If it's a creature card, you may turn it face up."
+pub const TURNED_UP: &[Scenario] = &[
+    Scenario::new("Hauntwoods Shrieker turns a creature card face up for nothing more")
+        .interaction(&[DREAD])
+        .battlefield(P0, &[SHRIEKER, FOREST, FOREST, FOREST, FOREST])
+        .hand(P0, &[DREAD])
+        .library(P0, &[VANILLA, INSTANT, ISLAND])
+        .actions(&[
+            ME.casts(DREAD),
+            Resolve,
+            ME.picks(VANILLA),
+            ME.pt(VANILLA, 2, 2),
+            ME.activates(SHRIEKER, 1),
+            Resolve,
+            ME.yes(),
+            ME.face_down(VANILLA, 0),
+            ME.controls(VANILLA, 1),
+            ME.pt(VANILLA, 2, 1),
+        ]),
+    Scenario::new("Hauntwoods Shrieker may leave the creature card it reveals face down")
+        .interaction(&[DREAD])
+        .battlefield(P0, &[SHRIEKER, FOREST, FOREST, FOREST, FOREST])
+        .hand(P0, &[DREAD])
+        .library(P0, &[VANILLA, INSTANT, ISLAND])
+        .actions(&[
+            ME.casts(DREAD),
+            Resolve,
+            ME.picks(VANILLA),
+            ME.activates(SHRIEKER, 1),
+            Resolve,
+            ME.no(),
+            ME.face_down(VANILLA, 1),
+        ]),
+    // The face-down permanent is a creature, but its card isn't a creature card.
+    Scenario::new("Hauntwoods Shrieker leaves an instant card face down and asks nothing")
+        .interaction(&[DREAD])
+        .battlefield(P0, &[SHRIEKER, FOREST, FOREST, FOREST, FOREST])
+        .hand(P0, &[DREAD])
+        .library(P0, &[VANILLA, INSTANT, ISLAND])
+        .actions(&[
+            ME.casts(DREAD),
+            Resolve,
+            ME.picks(INSTANT),
+            ME.activates(SHRIEKER, 1),
+            Resolve,
+            ME.face_down(INSTANT, 1),
+            stack(0),
+        ]),
+];
+
+/// "As long as enchanted creature is face down, it can't be turned face up."
+pub const KEPT_DOWN: &[Scenario] = &[
+    Scenario::new("Unable to Scream keeps Hauntwoods Shrieker from turning a creature face up")
+        .interaction(&[DREAD, SHRIEKER])
+        .battlefield(P0, &[SHRIEKER, FOREST, FOREST, FOREST, FOREST, ISLAND])
+        .hand(P0, &[DREAD, SCREAM])
+        .library(P0, &[VANILLA, INSTANT, ISLAND])
+        .actions(&[
+            ME.casts(DREAD),
+            Resolve,
+            ME.picks(VANILLA),
+            ME.casts(SCREAM),
+            ME.targets(VANILLA),
+            Resolve,
+            ME.pt(VANILLA, 0, 2),
+            ME.activates(SHRIEKER, 1),
+            Resolve,
+            ME.face_down(VANILLA, 1),
+            ME.pt(VANILLA, 0, 2),
+        ]),
+    Scenario::new("Unable to Scream makes a face-up creature a 0/2 Toy with no abilities")
+        .interaction(&[names::SERRA_ANGEL])
+        .battlefield(P0, &[ISLAND])
+        .battlefield(P1, &[names::SERRA_ANGEL])
+        .hand(P0, &[SCREAM])
+        .actions(&[
+            ME.casts(SCREAM),
+            Resolve,
+            THEM.pt(names::SERRA_ANGEL, 0, 2),
+            THEM.creature(names::SERRA_ANGEL, true),
+            THEM.has_subtype(names::SERRA_ANGEL, Subtype::Toy, true),
+            THEM.has_subtype(names::SERRA_ANGEL, Subtype::Angel, true),
+        ]),
+];
+
+/// "Discard a card unless a permanent entered the battlefield face down under your control this
+/// turn or you turned a permanent face up this turn."
+pub const PLAYED_FACE_DOWN: &[Scenario] = &[
+    Scenario::new("Oblivious Bookworm discards after a turn with nothing face down")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[BOOKWORM])
+        .hand(P0, &[BEARS])
+        .library(P0, &[VANILLA, ISLAND])
+        .actions(&[
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.yes(),
+            ME.chooses(DecisionKind::ChooseObject, BEARS),
+            ME.has(Zone::Graveyard, BEARS, 1),
+            ME.has(Zone::Hand, VANILLA, 1),
+        ]),
+    Scenario::new("Oblivious Bookworm keeps its card after a permanent entered face down")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .interaction(&[DREAD])
+        .battlefield(P0, &[BOOKWORM, FOREST, FOREST])
+        .hand(P0, &[DREAD, BEARS])
+        .library(P0, &[VANILLA, INSTANT, ISLAND, ISLAND])
+        .actions(&[
+            ME.casts(DREAD),
+            Resolve,
+            ME.picks(INSTANT),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.yes(),
+            stack(0),
+            ME.has(Zone::Hand, BEARS, 1),
+            ME.has(Zone::Hand, ISLAND, 1),
+        ]),
+    Scenario::new("Oblivious Bookworm keeps its card after a permanent was turned face up")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .battlefield(P0, &[BOOKWORM, FOREST, FOREST])
+        .permanents(P0, &[Permanent::new(BEARS).manifested()])
+        .hand(P0, &[VANILLA])
+        .library(P0, &[ISLAND, ISLAND])
+        .actions(&[
+            Action::TurnFaceUp {
+                player: P0,
+                card: BEARS,
+            },
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.yes(),
+            stack(0),
+            ME.has(Zone::Hand, VANILLA, 1),
+            ME.has(Zone::Hand, ISLAND, 1),
+        ]),
+    // A permanent an opponent manifested is not one under your control.
+    Scenario::new("Oblivious Bookworm discards when only an opponent manifested")
+        .at(1, P0, TurnStep::PostcombatMain)
+        .interaction(&[names::RANSOM_NOTE])
+        .battlefield(P0, &[BOOKWORM])
+        .battlefield(P1, &[names::RANSOM_NOTE, FOREST, FOREST])
+        .hand(P0, &[BEARS])
+        .library(P0, &[VANILLA, ISLAND])
+        .library(P1, &[INSTANT, FOREST])
+        .actions(&[
+            THEM.activates(names::RANSOM_NOTE, 1),
+            THEM.answers(DecisionKind::Mode, Pick::Number { n: 0 }),
+            THEM.face_down(INSTANT, 1),
+            advance_to(1, TurnStep::End),
+            Resolve,
+            ME.yes(),
+            ME.chooses(DecisionKind::ChooseObject, BEARS),
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+];
+
+/// "Whenever you manifest dread, put a card you put into your graveyard this way into your hand."
+pub const TRIGGERS: &[Scenario] = &[
+    Scenario::new("Paranormal Analyst takes the card that wasn't manifested")
+        .interaction(&[DREAD])
+        .battlefield(P0, &[ANALYST, FOREST, FOREST])
+        .hand(P0, &[DREAD])
+        .graveyard(P0, &[BEARS])
+        .library(P0, &[VANILLA, INSTANT, ISLAND])
+        .actions(&[
+            ME.casts(DREAD),
+            Resolve,
+            ME.picks(VANILLA),
+            ME.has(Zone::Graveyard, INSTANT, 1),
+            stack(1),
+            Resolve,
+            ME.has(Zone::Hand, INSTANT, 1),
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    Scenario::new("Two Paranormal Analysts take one card between them")
+        .interaction(&[DREAD])
+        .battlefield(P0, &[ANALYST, ANALYST, FOREST, FOREST])
+        .hand(P0, &[DREAD])
+        .graveyard(P0, &[BEARS])
+        .library(P0, &[VANILLA, INSTANT, ISLAND])
+        .actions(&[
+            ME.casts(DREAD),
+            Resolve,
+            ME.picks(VANILLA),
+            stack(2),
+            Resolve,
+            Resolve,
+            ME.has(Zone::Hand, INSTANT, 1),
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+    // Grafdigger's Cage keeps both cards from entering, so both are put into the graveyard and
+    // the player chooses one.
+    Scenario::new("Paranormal Analyst takes one of two cards that couldn't be manifested")
+        .interaction(&[DREAD, names::GRAFDIGGERS_CAGE])
+        .battlefield(P0, &[ANALYST, FOREST, FOREST])
+        .battlefield(P1, &[names::GRAFDIGGERS_CAGE])
+        .hand(P0, &[DREAD])
+        .library(P0, &[VANILLA, INSTANT, ISLAND])
+        .actions(&[
+            ME.casts(DREAD),
+            Resolve,
+            ME.has(Zone::Graveyard, VANILLA, 1),
+            ME.has(Zone::Graveyard, INSTANT, 1),
+            Resolve,
+            ME.picks(VANILLA),
+            ME.has(Zone::Hand, VANILLA, 1),
+            ME.has(Zone::Graveyard, INSTANT, 1),
+        ]),
+    // CR 701.62b: it triggers "even if some or all of those actions were impossible."
+    Scenario::new("Paranormal Analyst triggers on manifesting dread with an empty library")
+        .interaction(&[DREAD])
+        .battlefield(P0, &[ANALYST, FOREST, FOREST])
+        .hand(P0, &[DREAD])
+        .graveyard(P0, &[BEARS])
+        .library(P0, &[])
+        .actions(&[
+            ME.casts(DREAD),
+            Resolve,
+            stack(1),
+            Resolve,
+            ME.has(Zone::Graveyard, BEARS, 1),
+        ]),
+];
+
+/// "Manifest dread X times, then put X +1/+1 counters on each of those creatures."
+pub const TIMES: &[Scenario] = &[
+    Scenario::new("Valgavoth's Onslaught for two manifests dread twice")
+        .battlefield(P0, &[FOREST; 5])
+        .hand(P0, &[ONSLAUGHT])
+        .library(P0, &[VANILLA, INSTANT, BEARS, ISLAND, FOREST])
+        .actions(&[
+            ME.casts(ONSLAUGHT),
+            ME.x(2),
+            Resolve,
+            ME.picks(VANILLA),
+            ME.picks(BEARS),
+            ME.face_down(VANILLA, 1),
+            ME.face_down(BEARS, 1),
+            ME.counters(VANILLA, CounterKind::PlusOne, 2),
+            ME.counters(BEARS, CounterKind::PlusOne, 2),
+            ME.pt(VANILLA, 4, 4),
+            ME.has(Zone::Graveyard, INSTANT, 1),
+            ME.has(Zone::Graveyard, ISLAND, 1),
+            ME.library_top(&[FOREST]),
+        ]),
+    Scenario::new("Valgavoth's Onslaught for zero does nothing")
+        .battlefield(P0, &[FOREST])
+        .hand(P0, &[ONSLAUGHT])
+        .library(P0, &[VANILLA, INSTANT])
+        .actions(&[
+            ME.casts(ONSLAUGHT),
+            Resolve,
+            ME.has_cards(Zone::Library, 2),
+            ME.has(Zone::Graveyard, ONSLAUGHT, 1),
+        ]),
+];
+
+/// "You may look at face-down creatures your opponents control any time." What a player may look
+/// at is no part of a scenario's assertions: `vellum_rules_tests`' `face_down_effects` reads it.
+/// This one plays an opponent's face-down creature beside the artifact.
+pub const LOOKED_AT: &[Scenario] =
+    &[
+        Scenario::new("Found Footage is on the battlefield as an opponent manifests a creature")
+            .at(1, P1, TurnStep::PrecombatMain)
+            .interaction(&[DREAD])
+            .battlefield(P0, &[FOOTAGE])
+            .battlefield(P1, &[FOREST, FOREST])
+            .hand(P1, &[DREAD])
+            .library(P1, &[VANILLA, INSTANT, ISLAND])
+            .actions(&[
+                THEM.casts(DREAD),
+                Resolve,
+                THEM.picks(VANILLA),
+                THEM.face_down(VANILLA, 1),
+                THEM.pt(VANILLA, 2, 2),
+            ]),
+    ];
+
+/// This module's scenarios by the card that has the effect, which the oracles play as
+/// that card's ([`crate::library::by_card`]).
+pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
+    (SHRIEKER, TURNED_UP),
+    (SCREAM, KEPT_DOWN),
+    (BOOKWORM, PLAYED_FACE_DOWN),
+    (ANALYST, TRIGGERS),
+    (ONSLAUGHT, TIMES),
+    (FOOTAGE, LOOKED_AT),
+];

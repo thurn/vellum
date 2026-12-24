@@ -139,6 +139,13 @@ impl Ctx {
                     number(limit)
                 );
             }
+            // The permanent can be turned face up only while it is face down.
+            Governed::TurnFaceUp(objects) => {
+                return format!(
+                    "as long as {} is face down, it can't be turned face up",
+                    self.objects(objects)
+                );
+            }
             Governed::LegendRule(objects) => {
                 let objects = self.objects(objects);
                 let objects = objects.strip_prefix("all ").unwrap_or(&objects);
@@ -506,6 +513,7 @@ impl Ctx {
             | Governed::BeSacrificed(_)
             | Governed::UmbraArmor(_)
             | Governed::UntapAtMost { .. }
+            | Governed::TurnFaceUp(_)
             | Governed::StationsWith { .. }
             | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
         }

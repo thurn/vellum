@@ -2520,5 +2520,11 @@
     "card": "Valgavoth, Terror Eater",
     "scenario": "generated 10: target the source with removal on the battlefield",
     "gap": "XMage asks the payer of a ward for all three permanents to sacrifice. Vellum asks for two and sacrifices the last one left without asking, and the exporter scripts only the choices Vellum asks for."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Paranormal Analyst",
+    "scenario": "Paranormal Analyst takes one of two cards that couldn't be manifested",
+    "gap": "XMage asks which of two cards to manifest even when neither can enter. The exporter has no answer to this extra choice."
   }
 ]

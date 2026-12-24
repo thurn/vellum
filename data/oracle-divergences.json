@@ -1314,5 +1314,12 @@
     "scenario": "damage that can't be prevented is dealt, and the cards are milled",
     "cr": "CR 615.12 (https://yawgatog.com/resources/magic-rules/#R61512): \"Some effects state that damage 'can't be prevented.' If unpreventable damage would be dealt, any applicable prevention effects are still applied to it. Those effects won't prevent any damage, but any additional effects they have will take place. Existing damage prevention shields won't be reduced by damage that can't be prevented.\"",
     "reason": "XMage's effect for The Mindskinner drops the damage event whether or not it could be prevented, so Frenzied Baloth's combat damage, which can't be prevented, is never dealt."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Paranormal Analyst",
+    "scenario": "Paranormal Analyst triggers on manifesting dread with an empty library",
+    "cr": "CR 701.62b (https://yawgatog.com/resources/magic-rules/#R70162b): \"An ability that triggers whenever a player manifests dread triggers after the process described in rule 701.62a is complete, even if some or all of those actions were impossible.\"",
+    "reason": "XMage doesn't fire the ability when the library is empty, though it triggers after the process is complete even if every action was impossible."
   }
 ]

@@ -14,6 +14,18 @@ pub const fn flip(objects: Objects) -> Effect {
     Effect::Flip(objects)
 }
 
+/// [`Effect::TurnFaceUp`]: "turn [objects] face up", with nothing paid, as Hauntwoods Shrieker
+/// says. Only a face-down permanent that a card represents is turned up, and one represented by
+/// an instant or sorcery card is revealed and stays face down ([CR 701.40g]): "If a manifested
+/// permanent that’s represented by an instant or sorcery card would turn face up, its controller
+/// reveals it and leaves it face down. Abilities that trigger whenever a permanent is turned
+/// face up won’t trigger."
+///
+/// [CR 701.40g]: https://yawgatog.com/resources/magic-rules/#R70140g
+pub const fn turn_face_up(objects: Objects) -> Effect {
+    Effect::TurnFaceUp(objects)
+}
+
 /// [`Effect::Reveal`]: show cards to every player.
 pub const fn reveal(objects: Objects) -> Effect {
     Effect::Reveal(objects)

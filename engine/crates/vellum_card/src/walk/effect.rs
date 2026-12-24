@@ -87,6 +87,7 @@ impl Effect {
                 | Effect::Transform(_)
                 | Effect::Meld(_)
                 | Effect::Flip(_)
+                | Effect::TurnFaceUp(_)
                 | Effect::Reveal(_)
                 | Effect::RevealUntil { .. }
                 | Effect::PutIntoLibrary { .. }
@@ -276,6 +277,7 @@ impl Effect {
             | Effect::Transform(_)
             | Effect::Meld(_)
             | Effect::Flip(_)
+            | Effect::TurnFaceUp(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }
@@ -418,8 +420,12 @@ impl Effect {
                 body,
                 condition,
                 action,
+                times,
             } => {
                 body.walk(visit);
+                if let Some(times) = times {
+                    times.walk(visit);
+                }
                 if let Some(condition) = condition {
                     condition.walk(visit);
                 }

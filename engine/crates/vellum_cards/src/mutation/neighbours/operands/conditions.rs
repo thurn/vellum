@@ -42,6 +42,31 @@ fn parts_with(
         Condition::Any(parts) => compound_parts(parts, true, rebuild, valid),
         Condition::Compare(left, cmp, right) => compare_parts(left, cmp, right, rebuild, valid),
         Condition::Is(which, filter) => is_parts(which, filter, rebuild, valid),
+        // Read of the permanent and not of the card behind it, which a face-down one always
+        // passes as a creature; and other kinds of card.
+        Condition::CardIs(which, filter) => {
+            let mut out = is_parts(
+                which,
+                filter,
+                &|c| {
+                    let Condition::Is(o, f) = c else {
+                        return rebuild(c);
+                    };
+                    rebuild(Condition::CardIs(o, f))
+                },
+                valid,
+            );
+            for (_, c) in &mut out {
+                if let Condition::Is(o, f) = *c {
+                    *c = Condition::CardIs(o, f);
+                }
+            }
+            let permanent = Condition::Is(which, filter);
+            if valid(rebuild(permanent)) {
+                out.push(("the permanent, not its card".to_owned(), permanent));
+            }
+            out
+        }
         Condition::EnteredThisTurn(which) => {
             object_condition(which, Condition::EnteredThisTurn, rebuild, valid)
         }
@@ -141,6 +166,9 @@ fn player_condition_parts(
             vec![("not only the first".to_owned(), every)]
         }
         Condition::BentAll(who) => player_condition(who, Condition::BentAll, rebuild, valid),
+        Condition::FaceDownPlay(who) => {
+            player_condition(who, Condition::FaceDownPlay, rebuild, valid)
+        }
         Condition::BeenAttackedThisStep(who) => {
             player_condition(who, Condition::BeenAttackedThisStep, rebuild, valid)
         }

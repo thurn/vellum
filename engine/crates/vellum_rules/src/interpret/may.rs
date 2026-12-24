@@ -123,6 +123,19 @@ pub(super) fn instruction<L: Layout>(
                 .most(shown(theirs));
             (prompt, Bitboard::EMPTY)
         }
+        // "The player can’t choose an option that’s illegal or impossible" (see CR 608.2d): no
+        // question about a permanent that can't be turned face up.
+        Effect::TurnFaceUp(objects) => {
+            let turning = run.permanents(objects).slots();
+            let game = run.game();
+            let turning = turning.filter(|slot| {
+                crate::objects::face_down::can_turn_up(game.state, game.table, slot)
+            });
+            if turning.is_empty() {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, turning)
+        }
         Effect::Reveal(cards) => {
             let cards = run.scene().objects(cards);
             if cards.is_empty() {

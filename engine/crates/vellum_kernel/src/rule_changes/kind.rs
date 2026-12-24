@@ -331,6 +331,12 @@ pub enum RuleKind {
     /// Some players untap no more than a number of the permanents a filter accepts during their
     /// untap steps (see CR 502.3). Asked of the permanents that say it as an untap step begins.
     UntapLimit,
+    /// What the permanent with the ability is attached to can't be turned face up (see
+    /// [CR 101.2]): "the "can't" effect takes precedence." Asked of a face-down permanent
+    /// wherever the special action is offered or an effect would turn it up.
+    ///
+    /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
+    CantTurnFaceUp,
 }
 
 impl RuleKind {
@@ -338,7 +344,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::UntapLimit as usize + 1;
+    pub(super) const COUNT: usize = Self::CantTurnFaceUp as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -456,6 +462,11 @@ impl RuleKind {
                     return Err(Unchecked::Filter);
                 }
                 for_players(RuleKind::UntapLimit)
+            }
+            // "As long as enchanted creature is face down, it can't be turned face up": asked of
+            // the Aura on the permanent, and is for "you" or for nobody.
+            (Governed::TurnFaceUp(Objects::AttachedTo), When::Never) => {
+                for_controller(RuleKind::CantTurnFaceUp)
             }
             // "The legend rule doesn't apply to Spiders you control": of the permanents a filter
             // accepts on the battlefield, read for the controller of the one that says it.
@@ -731,6 +742,7 @@ impl RuleKind {
                 | Governed::BeSacrificed(_)
                 | Governed::UmbraArmor(_)
                 | Governed::UntapAtMost { .. }
+                | Governed::TurnFaceUp(_)
                 | Governed::StationsWith { .. }
                 | Governed::CrewsWith { .. },
                 _,
