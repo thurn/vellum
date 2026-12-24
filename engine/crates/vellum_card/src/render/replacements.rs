@@ -7,7 +7,7 @@ use super::Ctx;
 use super::filters::{Kind, zone_name};
 use super::words::{number, with_article};
 use crate::ability::Ability;
-use crate::characteristics::Subtype;
+use crate::characteristics::{Subtype, Supertypes};
 use crate::continuous::{ChosenKind, Replaced, Replacement, Rewrite};
 use crate::cost::CastingKind;
 use crate::counter::CounterKind;
@@ -37,7 +37,8 @@ fn is_basic_land(filter: Filter) -> bool {
 
 impl Ctx {
     /// What "enters tapped unless you control" asks for. Oracle text says "other" of a count
-    /// of two or more and "a" of one: "three or more other Islands", "an Island".
+    /// of two or more and "a" of one: "three or more other Islands", "an Island". It leaves
+    /// "other" out of "two or more basic lands": the entering land is never one of them.
     fn controlled(&mut self, n: u8, filter: Filter) -> String {
         let kind = Kind::Permanent;
         let noun = self.noun(filter, kind);
@@ -51,10 +52,13 @@ impl Ctx {
                 .collect();
             return super::words::list(&each, "or");
         }
+        let basic = matches!(filter, Filter::All(parts)
+            if parts.contains(&Filter::Supertypes(Supertypes::BASIC)));
         if n == 1 {
             with_article(&noun.singular(kind))
         } else {
-            format!("{} or more other {}", number(n), noun.plural(kind))
+            let other = if basic { "" } else { "other " };
+            format!("{} or more {other}{}", number(n), noun.plural(kind))
         }
     }
 
