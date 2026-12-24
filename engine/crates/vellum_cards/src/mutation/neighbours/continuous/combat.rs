@@ -24,6 +24,17 @@ pub(super) fn self_or_attached(
         .collect()
 }
 
+/// The neighbours of the creature that can't block: for the target of a resolving effect, the
+/// source or another target. An effect never bans a set of creatures from blocking, so a
+/// target's neighbour is always one object.
+pub(super) fn banned_blocker(objects: Objects, is_static: bool) -> Neighbours<Governed> {
+    if is_static || !matches!(objects, Objects::Target(_)) {
+        return self_or_attached(objects, Governed::Block);
+    }
+    let found = operands::objects(objects).into_iter();
+    found.map(|(name, o)| (name, Governed::Block(o))).collect()
+}
+
 /// The neighbours of "can't attack or block": only one of the two bans, and the other creature.
 pub(super) fn either_ban(objects: Objects) -> Neighbours<Governed> {
     let mut out = vec![
