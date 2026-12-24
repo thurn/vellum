@@ -484,11 +484,10 @@ were P1, and most were in shared code and not in the set's cards.
   spends a few minutes finding the cause in the code. Then it looks for the same fault in
   the open tickets of every epic, because the sweeps of several sets meet the same shared
   layouts: `ignite ticket search --status open "<words>"`, and again with
-  `--status in_progress`. The search finds one exact phrase, in titles only, so search for the name of
-  the layout or control, such as `battlefield row`. A fault that a ticket already has gets a
-  comment there with the card and the moment. A cloud session cannot run that search: it
-  lists its own epic with `ignite ticket list --ancestor <epic>` and says in the new ticket
-  that the other epics were not searched, so that the ticket's worker does it first. A new
+  `--status in_progress`. The search finds the tickets whose title, body or ID holds every
+  word, so search for the path of the shared file that the new ticket would name, such as
+  `row.rs`, and then for the name of the layout or control, such as `battlefield row`. A
+  fault that a ticket already has gets a comment there with the card and the moment. A new
   fault is a ticket under the Proven epic, filed with `--independent`, since without it the
   ticket waits until the sweep has landed. Its title names the layout or control and the
   window, and its body the card, the moment, the seat, what is wrong and an estimate. A
