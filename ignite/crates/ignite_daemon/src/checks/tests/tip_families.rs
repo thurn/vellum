@@ -318,10 +318,7 @@ inputs=["src"]
     assert!(commands.iter().any(|spec| spec.args[0] == "runner"));
     for command in commands.iter() {
         assert_eq!(command.cores, 1);
-        assert_eq!(
-            command.reserve,
-            Some(ignite_core::traits::Reserve::TipRound)
-        );
+        assert_eq!(command.reserve, Some(ignite_core::traits::Reserve::Sweep));
         assert!(!command.grows);
         assert!(!command.args.contains(&"ios:b".to_owned()));
     }
@@ -544,7 +541,7 @@ fn a_busy_day_sweeps_the_four_local_inventories_without_idle_or_cloud_work() {
     assert!(stored.iter().all(|r| r.stage == Some(RunStage::TipAfter)));
     assert!(w.launcher.runs.lock().unwrap().iter().all(|s| s.cores == 1
         && !s.grows
-        && s.reserve == Some(ignite_core::traits::Reserve::TipRound)));
+        && s.reserve == Some(ignite_core::traits::Reserve::Sweep)));
     assert!(w.hub.audit_work_requests().is_empty());
 }
 

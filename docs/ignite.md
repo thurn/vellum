@@ -1987,6 +1987,22 @@ Rules for cores:
     it asked for and ran on it for 943 seconds. For the last ten minutes, two to
     four of jarvis's six reserve cores were idle. It had taken 167 seconds in
     the round before.
+  - A round's other builds and checks (`Reserve::TipRound`) take what the build
+    checks leave of the reserve. One that finds nothing left takes the next free
+    shared core, ahead of landings, agents and idle work, and agents' shrinking
+    builds give a core back for it. It gets one core that way and grows in its
+    own class. While no landing holds a core, the first free one is left for a
+    waiting landing.
+  - A scheduled platform sweep that is overdue (`Reserve::Sweep`) starts on one
+    core of what the round leaves and grows into idle ones, which the round's
+    next request takes back. Sweeps used to ask as the round's own commands did,
+    for up to four cores. On December 23, 2026 cygnus's round for release train
+    33 waited 7,158 seconds in all for cores, beside sweeps that held part of
+    its six, and one 82-second check waited 1,022 of them. In a replay of that
+    afternoon these two rules cut the round's waits by 37 to 59 percent and left
+    the landings' waits as they were.
+  - A request on the reserve that needs more memory than is free keeps none of
+    its cores from the requests behind it.
   - For the shared cores, a request with `Reserve::TipBuild` is scheduled ahead
     of every class, `land` included, though `ignite status` still counts it in
     `tip`. It takes free cores before any landing or agent request, the
@@ -4167,8 +4183,9 @@ How a daemon verifies a tip:
   checks within the budget, the forced checks, and the builds all of them need.
   The build checks take the kept cores first, and the rest of what they ask for
   ahead of every class. The other work takes whatever kept cores no build check
-  holds and starts on them at once, then takes the rest of what it asks for in
-  the `tip` class, below agents. Agents borrow the kept cores only while no tip
+  holds and starts on them at once, or on the next free shared core when none is
+  left, then takes the rest of what it asks for in the `tip` class, below
+  agents. Agents borrow the kept cores only while no tip
   work wants them. On 2026-11-25 cygnus kept 2 cores for build checks only, and
   its other tip commands waited up to 1,500 s for cores behind agent work, so
   its rounds took 12 to 150 minutes. On December 4–5, Jarvis's tip commands
@@ -5321,7 +5338,9 @@ train. Deferred checks run after `master` moves (see
 [Deferred checks after promotion](#deferred-checks-after-promotion)).
 `verify_minutes = 0` requires every listed check. Scheduled native sweeps,
 nightly matrices, fuzzing, generated exploration and audits keep their own
-schedules.
+schedules. While a train verifies on a machine, as its verifier or as a helper,
+the machine starts no idle prebuild and no other idle work but funded audits,
+and no native sweep that is not overdue.
 
 A train requires a family on the platforms its `platforms` names minus its
 `defer_platforms`, as a candidate does; a deferred platform is verified after

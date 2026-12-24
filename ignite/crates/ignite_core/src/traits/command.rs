@@ -41,8 +41,12 @@ pub enum Reserve {
     TipBuild,
     /// The other builds and checks a tip round runs before `master` moves. They take whatever
     /// of `tip_build_cores` no build check holds, and the rest of what they ask for in their
-    /// own class.
+    /// own class. One that finds none of those cores free takes the next free shared core.
     TipRound,
+    /// A scheduled platform sweep of `master` that is overdue. It may use cores of
+    /// `tip_build_cores` that the round leaves, one to start with, and gives back at once any
+    /// more it grew into.
+    Sweep,
     /// One CPU loan to a scheduled audit. The time balance limits its frequency.
     /// A repair may stop it without taking cores from the tip reserve.
     Audit,
@@ -56,8 +60,9 @@ impl Reserve {
     /// than the machine has.
     pub const EVERY_CORE: u32 = 256;
 
+    /// Whether the command draws on `tip_build_cores`.
     pub fn is_tip(self) -> bool {
-        matches!(self, Self::TipBuild | Self::TipRound)
+        matches!(self, Self::TipBuild | Self::TipRound | Self::Sweep)
     }
 }
 
@@ -85,7 +90,7 @@ impl BuildFor {
     /// The most cores the build may use when it is for an overdue scheduled sweep: `idle` work
     /// that runs on the tip reserve. `None` for any other build.
     pub fn sweep(&self) -> Option<u32> {
-        (self.class == Class::Idle && self.reserve == Some(Reserve::TipRound))
+        (self.class == Class::Idle && self.reserve == Some(Reserve::Sweep))
             .then(|| self.sweep_cores.unwrap_or(1))
     }
 }

@@ -235,12 +235,12 @@ fn preempt_after_batch(
     assert!(!builds.is_empty());
     for (_, who) in builds {
         assert_eq!(who.class, Class::Idle);
-        assert_eq!(who.reserve, Some(Reserve::TipRound));
+        assert_eq!(who.reserve, Some(Reserve::Sweep));
     }
     for command in world.launcher.runs.lock().unwrap().iter() {
         assert_eq!(command.tree.as_ref(), Some(&landing.tree));
         assert_eq!(command.class, Class::Tip);
-        assert_eq!(command.reserve, Some(Reserve::TipRound));
+        assert_eq!(command.reserve, Some(Reserve::Sweep));
         assert_eq!(command.cores, 1);
         assert!(!command.grows);
     }

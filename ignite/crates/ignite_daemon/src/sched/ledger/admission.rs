@@ -4,9 +4,8 @@ use std::collections::BTreeMap;
 use std::fmt;
 
 use ignite_core::protocol::Class;
-use ignite_core::time::Timestamp;
 
-use super::Ledger;
+use super::{Ledger, Waiter};
 
 /// Why a request was left in the queue by this scheduler step.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -156,7 +155,20 @@ impl Ledger {
         }
     }
 
-    /// The waiters of `class` that can start now, by ID in the order they are served
+    /// Free memory at the last reading, less what the grants made since then usually need.
+    pub(super) fn unclaimed_memory_mb(&self) -> Option<u64> {
+        self.free_memory_mb.map(|free| {
+            let unseen: u64 = self
+                .held
+                .values()
+                .filter(|h| h.unseen_memory)
+                .filter_map(|h| h.memory_mb)
+                .sum();
+            free.saturating_sub(unseen)
+        })
+    }
+
+    /// Those of `class`'s `waiters` that can start now, by ID in the order given
     /// ([`Ledger::served_order`]), the IDs of those that could start but found no core,
     /// and the number of idle reserve cores the class may borrow beyond `usable`.
     /// Agents can also use their loans to grow. A landing can only borrow to start.
@@ -166,9 +178,9 @@ impl Ledger {
     pub(super) fn pick(
         &self,
         class: Class,
+        waiters: Vec<&Waiter>,
         usable: u32,
         can_borrow: bool,
-        now: Timestamp,
         from_reserve: &BTreeMap<u64, u32>,
         blocked: &mut Vec<(u64, Blocker)>,
     ) -> (Vec<u64>, Vec<u64>, u32) {
@@ -178,19 +190,11 @@ impl Ledger {
             0
         };
         let mut resources: BTreeMap<&str, u32> = BTreeMap::new();
-        let mut memory = self.free_memory_mb.map(|free| {
-            let unseen: u64 = self
-                .held
-                .values()
-                .filter(|h| h.unseen_memory)
-                .filter_map(|h| h.memory_mb)
-                .sum();
-            free.saturating_sub(unseen)
-        });
+        let mut memory = self.unclaimed_memory_mb();
         let (mut picked, mut left) = (Vec::new(), Vec::new());
         // The picked waiters that need a usable core.
         let mut sharing = 0;
-        for waiter in self.served_order(class, now) {
+        for waiter in waiters {
             if self.draining && waiter.request.class == Class::Idle {
                 blocked.push((waiter.id, Blocker::IdlePolicy));
                 continue;

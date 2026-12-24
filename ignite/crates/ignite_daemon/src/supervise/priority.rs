@@ -105,15 +105,22 @@ impl AgentPriority {
     /// a ticket's own session and its landing, are placed by their ticket. They are an emergency
     /// for a repair ticket that a release train waits for. A tip round's
     /// command on the tip reserve, which it runs before `master` moves, is an emergency while
-    /// `master` lags (see the module comment). Other tip work, experiments and idle work keep
+    /// `master` lags (see the module comment). A platform sweep on the tip reserve is not: it
+    /// verifies a `master` that has already moved. Other tip work, experiments and idle work keep
     /// their class. An emergency ranks above a rush, so a rushed command still reads its
     /// ticket's labels.
     pub(super) fn place(&self, spec: &CommandSpec) -> Placing {
         if spec.class == Class::Tip {
             return Placing {
                 priority_ticket: None,
-                urgency: (spec.reserve.is_some() && self.master_lags())
-                    .then_some(Urgency::Emergency),
+                urgency: (matches!(
+                    spec.reserve,
+                    Some(
+                        ignite_core::traits::Reserve::TipBuild
+                            | ignite_core::traits::Reserve::TipRound
+                    )
+                ) && self.master_lags())
+                .then_some(Urgency::Emergency),
             };
         }
         if !matches!(spec.class, Class::Agent | Class::Land) {
@@ -554,8 +561,13 @@ mod tests {
             };
             assert_eq!(priority.place(&reserved), placing(None, emergency));
         }
-        // Tip work after `master` moves keeps its class.
+        // Tip work after `master` moves keeps its class, and so does an overdue platform sweep.
         assert_eq!(priority.place(&after_move), placing(None, None));
+        let sweep = CommandSpec {
+            reserve: Some(Reserve::Sweep),
+            ..round.clone()
+        };
+        assert_eq!(priority.place(&sweep), placing(None, None));
 
         lag.ticket.status = Status::Closed;
         hub.insert_ticket(lag);

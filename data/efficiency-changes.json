@@ -3485,5 +3485,10 @@
     "label": "The count gate files a count-creep ticket at 0.5% over a bar even when the bar has just moved. A moved bar used to start with nothing to compare with, and on December 23 engine tickets each spent time explaining a rise of 1% that staging already had.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A release train's check that finds the cores kept for tip rounds taken starts on the next free shared core, overdue platform sweeps leave the round all but one of the kept cores, and no idle prebuild starts while a train verifies on the machine. On December 23 cygnus's round for train 33 waited 7,158 seconds in all for cores, and a check of 82 seconds waited 1,022. In a replay of that afternoon the round's waits fall by 37 to 59 percent and the landings' waits do not rise.",
+    "metric": "ignite.local-tip-round-minutes",
+    "expect": "down"
   }
 ]

@@ -19,7 +19,10 @@
 //!   large request that arrived later waits for the build, which runs at full speed, instead of
 //!   making every build of the class shrink to one core.
 
-use std::{cmp::Ordering, collections::BTreeSet};
+use std::{
+    cmp::Ordering,
+    collections::{BTreeMap, BTreeSet},
+};
 
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::Class;
@@ -27,7 +30,7 @@ use ignite_core::time::Timestamp;
 
 use ignite_core::traits::Reserve;
 
-use super::super::{GrantRequest, Urgency};
+use super::super::{Grant, GrantRequest, Urgency};
 use super::{Held, Ledger, Waiter};
 
 /// How long a request waits before it goes ahead of every request of its class that has waited
@@ -53,6 +56,48 @@ impl Ledger {
         // Stable, so equal keys keep the queue's order (see `Ledger::enqueue`).
         waiters.sort_by(|a, b| self.serve_before(a, b, now));
         waiters
+    }
+
+    /// Gives one shared core each to the tip round's requests (`Reserve::TipRound`) that found
+    /// none of the reserve free, before any class is served. Leaves a core for the first landing
+    /// while no landing holds one, and starts nothing while the machine is `pressed` for memory.
+    /// Returns the grants, and whether a request that could run is
+    /// left without a core, for which lower classes' shrinking grants give theirs back.
+    pub(super) fn start_round(
+        &mut self,
+        free: &mut u32,
+        from_reserve: &BTreeMap<u64, u32>,
+        pressed: bool,
+        now: Timestamp,
+    ) -> (Vec<Grant>, bool) {
+        let mut waiters = self.served_order(Class::Tip, now);
+        waiters.retain(|w| {
+            w.request.reserve == Some(Reserve::TipRound) && !from_reserve.contains_key(&w.id)
+        });
+        if waiters.is_empty() || pressed {
+            return (Vec::new(), false);
+        }
+        let landing = self.guarantees_a_core(Class::Land)
+            && self.waiting.iter().any(|w| rank(&w.request) == Class::Land);
+        let room = free.saturating_sub(u32::from(landing));
+        // The `tip` class reports why the ones left behind wait.
+        let (picked, left, _) = self.pick(
+            Class::Tip,
+            waiters,
+            room,
+            false,
+            from_reserve,
+            &mut Vec::new(),
+        );
+        let grants = picked
+            .into_iter()
+            .map(|id| {
+                *free -= 1;
+                let waiter = self.waiting.remove(super::index_of(&self.waiting, id));
+                self.hold(waiter, 1, 0, 0, now)
+            })
+            .collect();
+        (grants, !left.is_empty())
     }
 
     fn serve_before(&self, a: &Waiter, b: &Waiter, now: Timestamp) -> Ordering {

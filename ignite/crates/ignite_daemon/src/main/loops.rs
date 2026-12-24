@@ -38,6 +38,8 @@ use crate::supervise::SupervisedLauncher;
 use crate::tip::{CheckTipWork, TipLoop, TipOutcome, TipRoundVerb};
 use crate::trees::Trees;
 use crate::update::Home;
+#[cfg(test)]
+pub(crate) use idle_loop::machine_is_quiet;
 
 /// How often the stall check looks at held tickets.
 const TICK_EVERY: Duration = Duration::from_secs(60);

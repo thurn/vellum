@@ -91,13 +91,13 @@ fn the_tip_loop_stops_a_round_whose_generation_ended() {
         }),
     );
     let ctx = fleet.linux.clone();
-    let server =
-        crate::server::Server::new(ctx.clone(), crate::server::Registry::default(), None).unwrap();
+    let server = Arc::new(
+        crate::server::Server::new(ctx.clone(), crate::server::Registry::default(), None).unwrap(),
+    );
     // The round's own lease timer asks the hub only every minute, so a stop within the test's
     // time comes from the loop.
     let verb = TipRoundVerb::new(world.work.clone(), "test", "local", None);
-    let mut tips =
-        TipLoop::new(Arc::new(server), Arc::new(verb)).poll_every(Duration::from_millis(10));
+    let mut tips = TipLoop::new(server, Arc::new(verb)).poll_every(Duration::from_millis(10));
 
     let started = std::time::Instant::now();
     let stopped = tips.turn(&ctx, 0);
@@ -112,4 +112,52 @@ fn the_tip_loop_stops_a_round_whose_generation_ended() {
     let (tip, outcome) = tips.turn(&ctx, 3600).unwrap().unwrap();
     assert_eq!(tip, next.head);
     assert_eq!(outcome, TipOutcome::TrainChecked, "{stopped:?}");
+}
+
+/// While a round verifies a train, the machine counts as busy even between the round's
+/// commands, when no command holds a core, so no idle prebuild starts. On December 23, 2026
+/// idle work used more CPU on cygnus than the round of train 33 it ran beside.
+#[test]
+fn no_idle_prebuild_starts_while_a_train_verifies_on_the_machine() {
+    let fleet = Fleet::new();
+    let head = fleet.local().next_target(&fleet.linux).unwrap().unwrap();
+    let world = &fleet.world;
+    world.work.set_checks(&head, vec![check("unit", 'a')]);
+    let ctx = fleet.linux.clone();
+    // The daemon's own database, which lists its running verbs.
+    let db = Arc::new(std::sync::Mutex::new(
+        ignite_store::local::open_in_memory().unwrap(),
+    ));
+    let server = Arc::new(
+        crate::server::Server::new(ctx.clone(), crate::server::Registry::default(), Some(db))
+            .unwrap(),
+    );
+    let idle = crate::sched::Ledger::new(crate::sched::Limits::from_cores(
+        16,
+        &ignite_core::capacity::derive(&ignite_core::capacity::MachineFacts {
+            os: ignite_core::config::Os::Linux,
+            physical_cores: 12,
+            logical_cores: 20,
+            memory_mb: 65_536,
+            disk_total_gb: 1_000,
+        }),
+        std::collections::BTreeMap::new(),
+    ))
+    .status();
+    let seen = Arc::new(std::sync::Mutex::new(Vec::new()));
+    let (during, asked, status) = (seen.clone(), server.clone(), idle.clone());
+    world.work.before_batches.lock().unwrap().insert(
+        "unit".into(),
+        Arc::new(move || {
+            let quiet = crate::main::machine_is_quiet(&asked, &status);
+            during.lock().unwrap().push(quiet);
+        }),
+    );
+    assert!(crate::main::machine_is_quiet(&server, &idle));
+    let verb = TipRoundVerb::new(world.work.clone(), "test", "local", None);
+    let mut tips =
+        TipLoop::new(server.clone(), Arc::new(verb)).poll_every(Duration::from_millis(10));
+    tips.turn(&ctx, 0).unwrap().unwrap();
+    assert_eq!(*seen.lock().unwrap(), [false]);
+    assert!(crate::main::machine_is_quiet(&server, &idle));
 }

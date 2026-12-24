@@ -106,6 +106,17 @@ impl TipRoundVerb {
         })
     }
 
+    /// Whether a round is verifying a release train here, as its verifier or as a helper that runs
+    /// its portable batches. While one does, the machine starts no idle work and no platform
+    /// sweep that is not overdue. On December 23, 2026 an idle prebuild and such work used 114
+    /// core-minutes of one machine during a round of train 33 that got 67.
+    pub fn verifies_train(server: &Server) -> bool {
+        server
+            .running_internal(ROUND_VERB)
+            .and_then(|(_, request)| Self::parse(&request?).ok())
+            .is_some_and(|(selected, _)| selected.pin.is_some() && selected.recovery.is_none())
+    }
+
     /// The rounds since the newest one that reached a verdict, when they all ended without
     /// one: with an error such as "no landing tree became available", or because their verb
     /// process died. A round stopped because a newer tip replaced it is left out. A machine

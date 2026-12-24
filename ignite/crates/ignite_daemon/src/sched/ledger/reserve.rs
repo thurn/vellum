@@ -18,6 +18,17 @@
 //!   in its own class, `tip`, below agents. On 2026-11-25 one machine kept 2 cores for build
 //!   checks only, and its other tip commands waited up to 1,500 s for cores behind agent work,
 //!   so its tip rounds took 12 to 150 minutes and `master` stood still for hours.
+//! - A `Reserve::TipRound` request that finds no core of the reserve free takes the next free
+//!   shared core, ahead of every class ([`Ledger::start_round`]). It gets one core that way, and
+//!   grows in its own class. While no landing holds a core, one is left for the first landing.
+//!   Before, such a request waited in `tip`, below agents: on December 23, 2026 one machine's
+//!   round for release train 33 ran one command at a time for an hour beside agents' builds, and
+//!   a check that takes 82 seconds waited 1,022 for its cores.
+//! - An overdue platform sweep (`Reserve::Sweep`) starts on one core that the round's requests
+//!   leave, and grows into idle ones like any command on the reserve. The round's next request
+//!   takes back all but the first. It verifies a `master` that has already moved, so the round,
+//!   which `master` waits for, goes first. Sweeps used to ask as the round's own commands did,
+//!   for up to four of six cores, and kept them for as long as a command ran.
 //! - A command on the reserve that started with fewer cores than it asked for grows into reserve
 //!   cores that come free, once every waiting request on the reserve has its part
 //!   ([`Ledger::grow_on_reserve`]). The next request on the reserve takes them back at once
@@ -50,6 +61,9 @@ use super::super::{Grant, GrantRequest};
 use super::order::share;
 use super::{Held, Ledger, Origin, Waiter, gives_back};
 
+/// The order in which the requests on the tip reserve get its cores.
+const SERVED: [Reserve; 3] = [Reserve::TipBuild, Reserve::TipRound, Reserve::Sweep];
+
 impl Ledger {
     /// How many units of the resource `name` that `waiter` must leave free for requests on the
     /// tip reserve: one for each such request still waiting for `name`, other than those already
@@ -70,9 +84,10 @@ impl Ledger {
 
     /// The cores of the tip reserve each waiting request on it would take if it started now:
     /// what it wants, from what no grant holds, `Reserve::TipBuild` requests before
-    /// `Reserve::TipRound` ones, each kind in the order the requests were first asked for. A
-    /// request whose required resources are occupied cannot start in this step, so runnable tip
-    /// work behind it may use idle tip reserve cores meanwhile while the blocked request keeps
+    /// `Reserve::TipRound` ones, then one core for each `Reserve::Sweep` one, each kind in the
+    /// order the requests were first asked for. A request whose required resources are occupied,
+    /// or that needs more memory than is free, cannot start in this step, so runnable tip work
+    /// behind it may use idle tip reserve cores meanwhile while the blocked request keeps
     /// its place and resource precedence in `waiting` ([`Ledger::kept_for_tip`]). None while the
     /// machine is `pressed` for memory, when nothing new starts.
     fn reserve_parts(&self, pressed: bool) -> BTreeMap<u64, u32> {
@@ -83,12 +98,16 @@ impl Ledger {
     fn reserve_parts_of(&self, mut free: u32) -> BTreeMap<u64, u32> {
         let mut parts = BTreeMap::new();
         let mut claimed: BTreeMap<&str, u32> = BTreeMap::new();
-        for reserve in [Reserve::TipBuild, Reserve::TipRound] {
+        let memory = self.unclaimed_memory_mb();
+        for reserve in SERVED {
             for waiter in &self.waiting {
                 if free == 0 {
                     return parts;
                 }
                 if waiter.request.reserve != Some(reserve) {
+                    continue;
+                }
+                if !self.held.is_empty() && waiter.request.memory_mb > memory && memory.is_some() {
                     continue;
                 }
                 if waiter.request.resources.iter().any(|name| {
@@ -98,7 +117,11 @@ impl Ledger {
                 }) {
                     continue;
                 }
-                let part = self.want_of(waiter).min(free);
+                let want = match reserve {
+                    Reserve::Sweep => 1,
+                    _ => self.want_of(waiter),
+                };
+                let part = want.min(free);
                 free -= part;
                 for name in &waiter.request.resources {
                     *claimed.entry(name.as_str()).or_default() += 1;
@@ -140,7 +163,8 @@ impl Ledger {
     }
 
     /// Takes back reserve cores that running commands grew into, newest command first, for the
-    /// requests that can start on the reserve now. Each command keeps the cores it started with.
+    /// requests that can start on the reserve now, from platform sweeps before the round's own
+    /// commands. Each command keeps the cores it started with.
     /// Returns each command that gave cores back with its new size.
     fn recall_reserve_growth(&mut self) -> Vec<(u64, u32)> {
         let grown: u32 = self.held.values().map(|h| h.reserve_grown).sum();
@@ -151,14 +175,16 @@ impl Ledger {
         let wanted: u32 = self.reserve_parts_of(free + grown).values().sum();
         let mut recall = wanted.saturating_sub(free);
         let mut resized = Vec::new();
-        for (&id, held) in self.held.iter_mut().rev() {
-            let back = held.reserve_grown.min(recall);
-            if back > 0 {
-                held.cores -= back;
-                held.reserved -= back;
-                held.reserve_grown -= back;
-                recall -= back;
-                resized.push((id, held.cores));
+        for sweeps in [true, false] {
+            for (&id, held) in self.held.iter_mut().rev() {
+                let back = held.reserve_grown.min(recall);
+                if back > 0 && (held.reserve == Some(Reserve::Sweep)) == sweeps {
+                    held.cores -= back;
+                    held.reserved -= back;
+                    held.reserve_grown -= back;
+                    recall -= back;
+                    resized.push((id, held.cores));
+                }
             }
         }
         resized
@@ -166,14 +192,15 @@ impl Ledger {
 
     /// Shares the reserve cores that are idle, less the `waiting` ones that requests take in
     /// this step, among the running commands on the reserve that hold fewer than they asked
-    /// for: `Reserve::TipBuild` ones first, then `Reserve::TipRound` ones, evenly within each.
+    /// for: `Reserve::TipBuild` ones first, then `Reserve::TipRound` ones, then platform sweeps,
+    /// evenly within each.
     /// Returns each command that grew with its new size.
     fn grow_on_reserve(&mut self, waiting: u32) -> Vec<(u64, u32)> {
         let mut free = self
             .tip_reserve_free()
             .saturating_sub(self.express_tip_loans() + waiting);
         let mut resized = Vec::new();
-        for reserve in [Reserve::TipBuild, Reserve::TipRound] {
+        for reserve in SERVED {
             let (ids, wants): (Vec<u64>, Vec<u32>) = self
                 .held
                 .iter()

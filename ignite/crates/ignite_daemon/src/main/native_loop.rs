@@ -3,11 +3,14 @@
 //! A sweep past its repair deadline holds a spare tree that nothing stops, or else the last
 //! tree ahead of idle work, and a one-check sweep that late keeps it past its turn.
 //! A sweep that is not overdue runs as idle work, in the same internal verb, and stops as soon
-//! as an overdue one is due.
+//! as an overdue one is due. While a release train verifies on the machine, only overdue sweeps
+//! start.
 use super::{Arc, Checks, Context, Duration, Error, MachineTrees, Parts, Result, Server, thread};
 use crate::idle::{AUDIT_HOLDER, LANDING_HOLDER, OVERDUE_HOLDER, REPAIR_HOLDER, ServerJobs};
 use crate::land::env::LandTrees;
 use crate::server::{Verb, error_reply};
+use crate::tip::TipRoundVerb;
+use ignite_core::ids::Commit;
 use ignite_core::protocol::Class;
 use ignite_core::protocol::client::{Exit, Reply, Request};
 use ignite_core::time::Timestamp;
@@ -106,10 +109,8 @@ impl NativeSweep {
             reply
         } else {
             let master = ctx.git.tip(&ctx.config.repository.master)?;
-            ctx.hub.native_sweep(&native::Request::Claim {
-                master,
-                yielding: None,
-            })?
+            ctx.hub
+                .native_sweep(&Self::first(master, TipRoundVerb::verifies_train(server)))?
         };
         let Some(job) = reply.job else { return Ok(()) };
         // Idle work also runs in the verb. Run by this loop itself, it could not be stopped,
@@ -118,6 +119,23 @@ impl NativeSweep {
         let request = Self::request(ctx, &job, reply.reserve);
         server.start_internal(self.clone(), request);
         Ok(())
+    }
+
+    /// The claim made while no sweep runs. Beside a release train's round only an overdue sweep
+    /// starts, on the core that the round leaves it (`Reserve::Sweep`).
+    pub(crate) fn first(master: Commit, train: bool) -> native::Request {
+        if train {
+            native::Request::ClaimOverdue {
+                master,
+                // No sweep runs that would have to yield, and no family has an empty name.
+                yielding: String::new(),
+            }
+        } else {
+            native::Request::Claim {
+                master,
+                yielding: None,
+            }
+        }
     }
 
     pub(crate) fn request(ctx: &Context, job: &Coverage, reserve: bool) -> Request {
