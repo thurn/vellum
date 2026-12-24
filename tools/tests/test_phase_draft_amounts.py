@@ -254,3 +254,17 @@ def test_a_bite_back_at_a_target_that_is_not_any_creature_is_refused() -> None:
         '"controller": "Opponent"',
     )
     assert refusal(node) == "effect:DealDamage.damage_source@back"
+
+
+@pytest.mark.parametrize("name", ["dreamstealer", "needle_specter"])
+def test_a_previous_amount_of_a_combat_damage_trigger_is_carried(name: str) -> None:
+    assert drafted_trigger(section(name, "triggers")) == (
+        "Ability::triggered(&Trigger::DEALS_COMBAT_DAMAGE_TO_A_PLAYER).effect("
+        "&Effect::Discard { player: that_player(), count: Amount::Carried })"
+    )
+
+
+def test_a_previous_amount_with_nothing_to_report_it_is_refused() -> None:
+    raw = cast(dict[str, object], section("dreamstealer", "triggers"))
+    node = changed(raw, '"mode": "DamageDone"', '"mode": "Attacks"')
+    assert refusal(node, triggered=True) == "qty:PreviousEffectAmount"
