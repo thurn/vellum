@@ -30,6 +30,35 @@ CLAUSE_END: re.Pattern[str] = re.compile(r"[.,(]")
 EFFECT_WORD: re.Pattern[str] = re.compile(r"[^\s.,(]+")
 
 
+def loyalty_selector(
+    cards: Cards, card: str, how: str, ability: JsonObject, amount: int
+) -> str:
+    """The loyalty change that starts a loyalty ability's description, with the first words
+    of its effect where the card has another ability of the same change, as The Royal
+    Scions has two "+1" abilities."""
+    change = f"+{amount}:" if amount > 0 else f"{amount}:"
+    same = [
+        a
+        for a in cards.abilities(card)
+        if a.get("kind") == "Loyalty"
+        and cast(list[JsonObject], cast(JsonObject, a["cost"])["parts"])[0]["amount"]
+        == amount
+    ]
+    if len(same) < 2:
+        return change
+    paragraphs = [
+        p
+        for p in cards.paragraphs(cards.written_on(card, how))
+        # Oracle text writes a minus sign, U+2212, where Forge writes a hyphen.
+        if p.replace("\u2212", "-").startswith(change)
+    ]
+    if len(paragraphs) != len(same):
+        raise Unsupported("loyalty abilities of one cost not found in Oracle text")
+    effect = paragraphs[same.index(ability)].partition(": ")[2]
+    first_clause = CLAUSE_END.split(effect, maxsplit=1)[0]
+    return f"{change} {' '.join(first_clause.split()[:EFFECT_WORDS])}"
+
+
 def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
     """Text that picks the ability a scenario activates out of Forge's descriptions of the
     card's abilities, which the harness matches by containment: a loyalty ability's loyalty
@@ -47,7 +76,7 @@ def ability_selector(cards: Cards, card: str, how: str, index: int) -> str:
         )
     if ability["kind"] == "Loyalty":
         amount = cast(int, parts[0]["amount"])
-        return f"+{amount}:" if amount > 0 else f"{amount}:"
+        return loyalty_selector(cards, card, how, ability, amount)
     if ability["kind"] == "Mana":
         # One only activated at priority, by its first cost part, or a land's, "{T}: Add {G}".
         text = (
