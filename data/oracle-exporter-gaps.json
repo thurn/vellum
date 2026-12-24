@@ -2363,5 +2363,17 @@
     "card": "Soul-Shackled Zombie",
     "scenario": "generated 2: cast from hand",
     "gap": "The graveyard of the first target holds no second card, so XMage stops asking for targets after one. The script still queues a skip for the second, which XMage leaves unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hollowmurk Siege",
+    "scenario": "Hollowmurk Siege asks for one of its two words as it enters",
+    "gap": "The scenario ends at the question which anchor word to choose, which it leaves unanswered. XMage asks it before the run ends and finds no choice queued."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Osseous Exhale",
+    "scenario": "Osseous Exhale asks which Dragon to behold, in hand or on the battlefield",
+    "gap": "The scenario ends at the question which Dragon to behold, which it leaves unanswered. XMage asks it before the run ends and finds no choice queued."
   }
 ]

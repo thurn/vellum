@@ -33,6 +33,7 @@ mod banned;
 mod batched_storm;
 mod batched_triggers;
 mod battles;
+mod behold_and_anchors;
 mod bends;
 mod bestow;
 mod blight;

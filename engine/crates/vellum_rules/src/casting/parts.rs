@@ -36,6 +36,9 @@ use super::steps::{finish, pay_mana, top};
 use super::waterbend;
 
 mod among;
+mod behold;
+pub(crate) use behold::payable as behold_payable;
+pub use behold::quality_being_beheld;
 mod choose;
 mod totals;
 pub(crate) use totals::{Total, options as total_options, payable as total_payable};
@@ -173,13 +176,13 @@ fn itself<L: Layout>(entry: &StackEntry<L>) -> L::Slot {
 
 /// The part being paid with objects, and what it does to them.
 /// Whether the casting `c` at [`CastStep::Objects`] is paying a part with objects, rather than
-/// removing counters of any kind from its source ([`removal`]).
+/// removing counters of any kind from its source ([`removal`]) or beholding ([`behold`]).
 pub(super) fn pays_with_objects<L: Layout>(
     t: &GameTable,
     entry: &StackEntry<L>,
     c: &Casting<L>,
 ) -> bool {
-    !removal::paying(t, entry, c)
+    !removal::paying(t, entry, c) && behold::quality(t, entry, c).is_none()
 }
 
 pub(super) fn part_being_paid<L: Layout>(
@@ -257,7 +260,8 @@ pub(super) fn substitute(
         | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
-        | CostPart::ExileGranter => None,
+        | CostPart::ExileGranter
+        | CostPart::Behold(_) => None,
     })
 }
 
@@ -304,6 +308,9 @@ fn spell_parts_payable<L: Layout>(
                 shares_objects |= has_object_cost;
                 has_object_cost = true;
                 payable(s, t, player, slot, *action, chosen)
+            }
+            CostPart::Behold(quality) => {
+                behold::payable(s, t, player, slot, quality, s.words_of(slot))
             }
             CostPart::Life(n) => life::can_pay(s, t, player, *n),
             CostPart::PayCounters(kind, _) => counter_parts_fit(s, t, player, *kind, || {
@@ -440,6 +447,10 @@ pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
 /// assumes, since it reads the sources with the source still on the battlefield.
 ///
 /// [CR 601.2g]: https://yawgatog.com/resources/magic-rules/#R6012g
+#[allow(
+    clippy::too_many_lines,
+    reason = "one exhaustive match, an arm per kind of cost part"
+)]
 pub(super) fn pay<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -532,8 +543,8 @@ pub(super) fn pay<L: Layout>(
                     return Ok(());
                 }
             },
-            // One object is chosen, and nothing happens to it ([`choose`]).
-            CostPart::Choose(_) => {
+            // One object is chosen, and nothing happens to it ([`choose`], [`behold`]).
+            CostPart::Choose(_) | CostPart::Behold(_) => {
                 ask_for_objects(s, c, index, 1);
                 return Ok(());
             }
@@ -650,6 +661,9 @@ pub(super) fn perform<L: Layout>(
 ) -> Result<(), Full> {
     if removal::paying(t, top(s), &c) {
         return removal::perform(s, t, sink, c, option);
+    }
+    if behold::quality(t, top(s), &c).is_some() {
+        return behold::perform(s, t, sink, c, object);
     }
     pay_with_object(s, t, sink, c, option, object)
 }

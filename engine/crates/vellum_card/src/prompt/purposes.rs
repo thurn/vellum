@@ -388,6 +388,20 @@ purposes! {
     Pair = "pair" => Pick,
     /// The creature to blight (CR 701.68a): to put the counters on, all on that one.
     Blight = "blight" => Pick,
+    /// The object a cost beholds ([CR 701.4a]): "Reveal a [quality] card from your hand or choose
+    /// a [quality] permanent you control on the battlefield." One pick among both, with no way to
+    /// decline. A card picked is shown to every player. Osseous Exhale asks it.
+    ///
+    /// [CR 701.4a]: https://yawgatog.com/resources/magic-rules/#R7014a
+    Behold = "behold" => Pick,
+    /// Which anchor word a permanent chooses as it enters ([CR 614.12c]): "“[Anchor word] —
+    /// [ability]” means “As long as [anchor word] was chosen as this permanent entered the
+    /// battlefield, this permanent has [ability].”" One option for each word of the entering
+    /// face ([`crate::Face::anchors`]), by the game's number for it, about the permanent.
+    /// Hollowmurk Siege's "choose Sultai or Abzan".
+    ///
+    /// [CR 614.12c]: https://yawgatog.com/resources/magic-rules/#R61412c
+    Anchor = "anchor" => Mode,
     /// The permanents a cost takes counters from, one counter for each pick and the same
     /// permanent as often as it has one ("Remove two +1/+1 counters from among artifacts you
     /// control", see CR 601.2h).

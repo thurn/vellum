@@ -18,6 +18,7 @@ from .trigger_facts import (
     xmage_trigger_text,
 )
 from . import (
+    xmage_behold,
     xmage_classes,
     xmage_commander,
     xmage_counters,
@@ -35,11 +36,7 @@ from .xmage_optional import (
     optional_pick,
 )
 from .xmage_order import order_by_card
-from .xmage_retarget import (
-    ability_target,
-    retargets,
-    unchanged_targets,
-)
+from .xmage_retarget import ability_target, retargets, unchanged_targets
 from .xmage_untap import KEEP_TAPPED, keep_tapped_answer
 from .xmage_costs import (
     puts_hand_card_by_choice,
@@ -194,6 +191,8 @@ def queue_answer(
         exporter.emit(
             dungeon_choice(who, cast(str, pick["name"]), room=purpose == "room")
         )
+        return
+    if xmage_behold.answered(exporter, who, pick, p, purpose):
         return
     if kind == "Mode" and purpose == "learn" and what == "Number":
         # XMage's `LearnEffect` asks whether to reveal a Lesson (`WishEffect`, whose Lesson pick

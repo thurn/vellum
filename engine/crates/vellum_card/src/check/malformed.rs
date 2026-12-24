@@ -13,6 +13,10 @@ use crate::{
 /// What is wrong with a definition.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Malformed {
+    /// Anchor words without the one choice among them as the permanent enters, that choice
+    /// without two or more words, or an anchored ability whose word the face does not list
+    /// ([`crate::Face::anchors`], [`crate::ChosenKind::Anchor`], [`crate::Ability::anchored`]).
+    Anchors,
     /// A library search restriction cannot be satisfied by this search instruction.
     SearchRestriction,
     /// A [`crate::Recipients::PlayersWho`] outside an [`Effect::DealDamage`], the one
@@ -712,6 +716,9 @@ impl Malformed {
             }
             Malformed::Choose => {
                 "`CostPart::choose(&objects)` chooses among `Objects::All { zone, filter }`, or several of those joined by `Objects::And`"
+            }
+            Malformed::Anchors => {
+                "a card with anchor words lists them with `.anchors(&[\"Sultai\", \"Abzan\"])`, chooses once with `Replacement::choose_as_enters(ChosenKind::Anchor)`, and marks each ability with `.anchored(n)`, its word's place in the list"
             }
             Malformed::GenericX => {
                 "`CostPart::waterbend_x()` pays for the {X} of the mana cost beside it: give that cost an {X}, or use `CostPart::waterbend(n)`"

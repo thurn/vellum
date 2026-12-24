@@ -107,7 +107,7 @@ pub(super) fn decision_view<L: Layout>(
         _ => None,
     };
     // What the asker's filter says its candidates are, for the prompt to name them.
-    let what = decision_what(t, obs, d, resolving);
+    let what = super::rules_text::beheld(t, obs).or_else(|| decision_what(t, obs, d, resolving));
     let does = decision_does(t, obs, d, resolving);
     let mut prompt = prompt_view(t, obs, d, asker, what.as_deref(), does);
     // An offer to cast asks in the words of the sentence that makes it, as "Cast the exiled

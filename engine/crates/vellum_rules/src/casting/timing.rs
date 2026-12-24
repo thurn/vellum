@@ -51,7 +51,7 @@ fn merged<L: Layout>(
     ability: ObjectAbility,
 ) -> Option<(Definition<L>, FaceAbility)> {
     let (card, face, index, ability) = s.merged_ability(t, slot, ability)?;
-    crate::objects::designation::available(s, slot, ability)
+    crate::objects::designation::available(s, t, slot, ability)
         .then_some((Definition::of_face(card, face), FaceAbility::Own(index)))
 }
 
@@ -66,7 +66,7 @@ fn lent<L: Layout>(
     ability: ObjectAbility,
 ) -> Option<(Definition<L>, FaceAbility)> {
     let (card, face, index, ability) = s.lent_ability(t, slot, ability)?;
-    crate::objects::designation::available(s, slot, ability)
+    crate::objects::designation::available(s, t, slot, ability)
         .then_some((Definition::of_face(card, face), FaceAbility::Own(index)))
 }
 

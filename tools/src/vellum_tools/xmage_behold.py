@@ -1,0 +1,43 @@
+"""XMage's answers to what a cost beholds (CR 701.4a) and to an anchor word (CR 614.12c)."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING, cast
+
+from .xmage_java import java_string
+
+if TYPE_CHECKING:
+    from .card_facts import Json
+    from .xmage import Exporter
+    from .xmage_trace import Position
+
+
+def beholds(option: Json) -> bool:
+    """Whether `option` is an optional cost of beholding, which XMage asks about only when the
+    player has something to behold."""
+    cost = option.get("cost")
+    return isinstance(cost, dict) and any(
+        part["action"] == "Behold"
+        for part in cast("list[Json]", cast("Json", cost).get("parts", []))
+    )
+
+
+def answered(
+    exporter: Exporter, who: str, pick: Json, position: Position, purpose: object
+) -> bool:
+    """Queue the answer to a prompt for `purpose`, if it is one of these."""
+    if purpose == "anchor" and pick["pick"] == "Named":
+        # XMage chooses the word from a list of them (`ChooseModeEffect`).
+        exporter.emit(f"setChoice({who}, {java_string(cast(str, pick['name']))});")
+        return True
+    if purpose == "behold" and pick["pick"] == "Card":
+        card = cast(str, pick["card"])
+        # XMage first asks "Choose a Dragon you control or reveal one from your hand?"
+        # (`BeholdType.beholdOne`), yes for a permanent, only where there is one of each.
+        if position.behold_hand:
+            permanent = "false" if card in position.behold_hand else "true"
+            exporter.emit(f"setChoice({who}, {permanent});")
+        name = java_string(position.object_name(card))
+        exporter.emit(f"setChoice({who}, {name});")
+        return True
+    return False

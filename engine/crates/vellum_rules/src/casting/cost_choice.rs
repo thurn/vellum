@@ -150,6 +150,9 @@ pub(crate) fn parts_payable<L: Layout>(
             let chosen = super::parts::beside_source(*action, chosen, cost.parts());
             super::parts::payable_through(s, t, player, itself, *action, &chosen, words)
         }
+        CostPart::Behold(quality) => {
+            super::parts::behold_payable(s, t, player, itself, quality, words)
+        }
         CostPart::Life(n) => life::can_pay(s, t, player, *n),
         CostPart::PayCounters(kind, _) => {
             super::parts::counter_parts_fit(s, t, player, *kind, || cost.parts().iter())

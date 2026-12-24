@@ -121,7 +121,7 @@ pub(super) fn self_graveyard_permission<'a, L: Layout>(
     face.abilities.iter().find(|ability| {
         ability.self_cast_zone() == Some(Zone::Graveyard)
             && (!t.can(Capability::DesignatedAbilities)
-                || crate::objects::designation::available(s, slot, ability))
+                || crate::objects::designation::available(s, t, slot, ability))
             && ability
                 .condition()
                 .is_none_or(|condition| crate::interpret::holds_for(s, t, slot, player, condition))

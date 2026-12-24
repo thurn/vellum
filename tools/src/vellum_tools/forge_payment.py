@@ -114,9 +114,9 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
     resolution killed to the command zone (CR 903.9a)."""
     if before.get("purpose") == "pay-any-counters":
         return None
-    if before.get("purpose") == "learn":
-        # Forge asks learn's one card inside the Resolve that resolves the trigger, so nothing
-        # is left on its stack after Vellum's mode.
+    if before.get("purpose") in ("learn", "anchor"):
+        # Forge asks learn's one card, or an entering permanent's anchor word, inside the Resolve
+        # that resolves the trigger or spell, so nothing is left on its stack after Vellum's mode.
         return None
     same_step = (before.get("turn"), before.get("step")) == (
         after.get("turn"),
@@ -265,8 +265,13 @@ def record_payment_pick(
         "saddle",
         "discard",
         "choose",
+        "behold",
     ):
         return False
+    if purpose == "behold":
+        # Beholding changes nothing but what the players have seen, so Forge's AI may behold
+        # another card of the quality than the one Vellum's player picked.
+        return True
     if paying is None or paying.get("mana") or answer["player"] != paying["player"]:
         if purpose == "return-to-hand-cost":
             raise Unsupported(

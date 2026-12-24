@@ -1805,6 +1805,57 @@ def test_a_discard_of_the_whole_hand_queues_no_picks(
     assert export.body == ([] if discards_hand else ['setChoice(playerA, "Island");'])
 
 
+@pytest.mark.parametrize(
+    ("purpose", "pick", "behold_hand", "queued"),
+    [
+        ("anchor", {"pick": "Named", "name": "Abzan"}, [], ['"Abzan"']),
+        # Only cards in hand to behold: XMage doesn't ask where the Dragon is.
+        ("behold", {"pick": "Card", "card": "Shivan Dragon"}, [], ['"Shivan Dragon"']),
+        (
+            "behold",
+            {"pick": "Card", "card": "Shivan Dragon"},
+            ["Shivan Dragon"],
+            ["false", '"Shivan Dragon"'],
+        ),
+        (
+            "behold",
+            {"pick": "Card", "card": "Shivan Dragon"},
+            ["Dragon Hatchling"],
+            ["true", '"Shivan Dragon"'],
+        ),
+    ],
+)
+def test_an_anchor_word_and_a_beheld_card_are_queued_as_choices(
+    purpose: str, pick: card_facts.Json, behold_hand: list[str], queued: list[str]
+) -> None:
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+    }
+    source = "Osseous Exhale"
+    export = xmage_java.Export(card=source, scenario="choice", method="choice")
+    writer = xmage.Exporter(
+        entry, xmage_java.Faces.load(card_store.STORE, [source]), export
+    )
+    kind = "Mode" if purpose == "anchor" else "ChooseObject"
+    position = xmage.Position.of(
+        {
+            "turn": 1,
+            "step": "PrecombatMain",
+            "decider": 0,
+            "kind": kind,
+            "purpose": purpose,
+            "behold_hand": behold_hand,
+            "stack": [{"name": source, "spell": True}],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    writer.answer({"player": 0, "kind": kind, "pick": pick}, position)
+    assert export.body == [f"setChoice(playerA, {answer});" for answer in queued]
+
+
 def test_what_pays_a_cost_is_told_by_the_prompts_purpose() -> None:
     # Vellum asks a waterbend's permanents as a mana payment and a crew's creatures as a choice
     # of an object, as it asks an effect's: the trace's purpose says which they are.
@@ -3656,9 +3707,11 @@ def test_hidden_hand_pick_routes_put_into_play_to_choice_queue(
     source = "Arboreal Grazer" if is_hand_put else "Show and Tell"
     monkeypatch.setattr(
         "vellum_tools.xmage_classes.uses",
-        lambda name, effect: is_hand_put
-        and name == source
-        and effect == "PutCardFromHandOntoBattlefieldEffect",
+        lambda name, effect: (
+            is_hand_put
+            and name == source
+            and effect == "PutCardFromHandOntoBattlefieldEffect"
+        ),
     )
     instructions: list[card_facts.Json] = [
         {

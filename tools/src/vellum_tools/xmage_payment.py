@@ -25,6 +25,7 @@ from .mana_symbols import (
     priced_mana_text,
     untapped_taps,
 )
+from .xmage_behold import beholds
 from .xmage_guards import refuse_exhaust_mana
 from .xmage_java import REPEATED, java_string
 from .xmage_tap_colors import MANA_SYMBOLS, extra_any_color_choices, extra_type_choices
@@ -703,7 +704,9 @@ def cast_choices(
             option = cards.casting(card, face)[bit]
             keyword = cast(str, option["keyword"])
             if not costs >> bit & 1 and (
-                keyword in ASKED_ONLY_IF_PAYABLE or sacrifices_to_kick(option)
+                keyword in ASKED_ONLY_IF_PAYABLE
+                or sacrifices_to_kick(option)
+                or beholds(option)
             ):
                 # XMage asks "Bargain?" only when some permanent can be sacrificed, and
                 # Vellum offers the cost only then too, so an unpaid answer may go unasked.

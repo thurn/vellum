@@ -103,8 +103,8 @@ pub use arrival::{render_counters, render_created_tokens};
 pub use attack_keywords::trigger_keyword_label;
 pub use card::{
     render, render_ability, render_ability_of, render_ability_of_read, render_ability_read,
-    render_activation_of, render_cast_choice, render_casting_option, render_chosen_modes,
-    render_face, render_face_read, render_granted_ability, render_mode,
+    render_activation_of, render_anchor, render_cast_choice, render_casting_option,
+    render_chosen_modes, render_face, render_face_read, render_granted_ability, render_mode,
 };
 pub use clauses::render_any_number;
 pub use each_color::render_permanent_of_color;
@@ -114,6 +114,7 @@ pub use filters::{
     render_target_subject,
 };
 pub use mobilize::mobilize_trigger_label;
+pub use paid::render_beheld;
 pub use turn_points::{render_cast_condition, render_flash_permission};
 pub use words::{mana_text, mana_text_in_pair_order, render_keyword};
 

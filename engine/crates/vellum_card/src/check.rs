@@ -22,6 +22,7 @@ use crate::ids::Zone;
 use crate::index::SpecIx;
 use crate::target::TargetKind;
 
+mod anchors;
 mod casting;
 mod costs;
 mod scope;
@@ -112,7 +113,7 @@ impl CardDef {
             let rules = both(casting::conditions(face, has_source), flanking::face(face));
             let keywords = both(
                 both(suspend::face(face), craft::face(face)),
-                siege::face(face),
+                both(siege::face(face), anchors::face(face)),
             );
             if let Err(malformed) = both(both(abilities, grants), both(rules, keywords)) {
                 return Err(malformed);

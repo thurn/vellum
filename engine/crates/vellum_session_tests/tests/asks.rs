@@ -663,7 +663,9 @@ fn every_prompt_the_scenarios_reach_is_sent_with_its_shape_and_a_whole_title() {
                 | Purpose::CostChoice
                 | Purpose::RemoveCounterKind
                 | Purpose::Fabricate
-                | Purpose::Endure => Some(Shape::Mode),
+                | Purpose::Endure
+                | Purpose::Anchor => Some(Shape::Mode),
+
                 Purpose::DivideDamage | Purpose::DistributeCounters => Some(Shape::Divide),
                 _ => None,
             };

@@ -27,6 +27,7 @@
 //!   control most, and in the opponent's to the one with the fewest. Name the card known to be
 //!   on top of the library, else the one its deck list has most copies of left.
 
+mod anchor;
 mod catalog;
 mod costs;
 mod counters;

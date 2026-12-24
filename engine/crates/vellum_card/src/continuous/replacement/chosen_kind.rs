@@ -50,6 +50,12 @@ pub enum ChosenKind {
     ///
     /// [CR 202.3]: https://yawgatog.com/resources/magic-rules/#R2023
     Parity,
+    /// One of the anchor words the entering face lists ([`crate::Face::anchors`]), as Hollowmurk
+    /// Siege's "As this enchantment enters, choose Sultai or Abzan." The permanent then has only
+    /// the abilities marked with that word ([`crate::Ability::anchored`]; see [CR 614.12c]).
+    ///
+    /// [CR 614.12c]: https://yawgatog.com/resources/magic-rules/#R61412c
+    Anchor,
 }
 
 impl ChosenKind {
@@ -64,6 +70,7 @@ impl ChosenKind {
             ChosenKind::BasicLandType => Purpose::BasicLandType,
             ChosenKind::CardType => Purpose::CardType,
             ChosenKind::Parity => Purpose::Parity,
+            ChosenKind::Anchor => Purpose::Anchor,
         }
     }
 
@@ -80,6 +87,7 @@ impl ChosenKind {
             Purpose::BasicLandType => Some(ChosenKind::BasicLandType),
             Purpose::CardType => Some(ChosenKind::CardType),
             Purpose::Parity => Some(ChosenKind::Parity),
+            Purpose::Anchor => Some(ChosenKind::Anchor),
             Purpose::Priority
             | Purpose::KeepTapped
             | Purpose::Proliferate
@@ -193,6 +201,7 @@ impl ChosenKind {
             | Purpose::KeepByType
             | Purpose::TakeByType
             | Purpose::Blight
+            | Purpose::Behold
             | Purpose::RemoveCountersAmong
             | Purpose::CostChoice => None,
         }

@@ -195,6 +195,11 @@ impl Player {
         self.answers(DecisionKind::Mode, Pick::Number { n: kind as u64 })
     }
 
+    /// Chooses the anchor word `word` as a permanent enters ([`vellum_card::Purpose::Anchor`]).
+    pub const fn chooses_anchor(self, word: &'static str) -> Action {
+        self.answers(DecisionKind::Mode, Pick::Named { name: word })
+    }
+
     /// Stops an "up to" removal of counters before its number is reached.
     pub const fn stops_removing(self) -> Action {
         self.answers(DecisionKind::Mode, Pick::Done)

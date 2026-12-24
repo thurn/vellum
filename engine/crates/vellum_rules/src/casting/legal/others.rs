@@ -71,7 +71,7 @@ pub(super) fn granted<'a, L: Layout>(
                 s.first_grant_instance(slot, k) || names_granter(t, Some(a))
             }
             ObjectAbility::Merged(..) | ObjectAbility::Lent(..) => {
-                crate::objects::designation::available(s, slot, a)
+                crate::objects::designation::available(s, t, slot, a)
             }
             ObjectAbility::Own(_) => false,
         })

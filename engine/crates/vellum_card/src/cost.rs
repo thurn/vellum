@@ -164,6 +164,16 @@ pub enum CostPart {
     /// [CR 118.1]: https://yawgatog.com/resources/magic-rules/#R1181
     /// [CR 115.10a]: https://yawgatog.com/resources/magic-rules/#R11510a
     Choose(&'static Objects),
+    /// "Behold a [quality]" ([CR 701.4a]): "Reveal a [quality] card from your hand or choose a
+    /// [quality] permanent you control on the battlefield." The payer picks one object of either
+    /// kind. A card is shown to every player and stays in the hand; a permanent is only chosen,
+    /// so it is neither targeted, tapped nor changed. The filter is the quality, tested as the
+    /// player beholds and never again ([CR 701.4b]), so "if a Dragon was beheld" asks whether
+    /// the cost was paid ([`crate::Condition::Paid`]). Osseous Exhale.
+    ///
+    /// [CR 701.4a]: https://yawgatog.com/resources/magic-rules/#R7014a
+    /// [CR 701.4b]: https://yawgatog.com/resources/magic-rules/#R7014b
+    Behold(&'static Filter),
 }
 
 /// What paying a cost part does to an object.
@@ -359,7 +369,8 @@ impl Cost {
                 | CostPart::OneOf(_)
                 | CostPart::Mill(_)
                 | CostPart::DiscardAtRandom(_)
-                | CostPart::ExileGranter => kinds::OTHER,
+                | CostPart::ExileGranter
+                | CostPart::Behold(_) => kinds::OTHER,
                 CostPart::DiscardHand => kinds::HAND,
             };
             i += 1;
@@ -477,7 +488,8 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
-            | CostPart::ExileGranter => None,
+            | CostPart::ExileGranter
+            | CostPart::Behold(_) => None,
         })
     }
 
@@ -630,7 +642,8 @@ impl Cost {
                 | CostPart::GenericFor(_)
                 | CostPart::DiscardAtRandom(_)
                 | CostPart::ExileGranter
-                | CostPart::Choose(_) => false,
+                | CostPart::Choose(_)
+                | CostPart::Behold(_) => false,
             })
     }
 
@@ -681,7 +694,8 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
-            | CostPart::ExileGranter => None,
+            | CostPart::ExileGranter
+            | CostPart::Behold(_) => None,
         })
     }
 
@@ -709,7 +723,8 @@ impl Cost {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
-            | CostPart::ExileGranter => None,
+            | CostPart::ExileGranter
+            | CostPart::Behold(_) => None,
         })
     }
 
@@ -734,7 +749,8 @@ impl Cost {
             | CostPart::Mill(_)
             | CostPart::DiscardHand
             | CostPart::DiscardAtRandom(_)
-            | CostPart::ExileGranter => None,
+            | CostPart::ExileGranter
+            | CostPart::Behold(_) => None,
         })
     }
 }

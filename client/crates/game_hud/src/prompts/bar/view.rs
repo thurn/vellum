@@ -72,6 +72,7 @@ pub(super) fn bar(prompt: &PromptView, input: &HudIn, controls: Option<Controls>
             | Purpose::RemoveCounterKind
             | Purpose::Fabricate
             | Purpose::Endure
+            | Purpose::Anchor
     ) && (slots.is_some() || crate::prompts::modal_selection(prompt).is_some())
     {
         return modes::view(prompt, &asks, slots.as_ref(), input);

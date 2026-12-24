@@ -93,6 +93,12 @@ pub enum ChosenValue<L: Layout = Small> {
     CardType(u8),
     /// Odd (0) or even (1).
     Parity(u8),
+    /// An anchor word, by the game's number for it ([`GameTable::anchor`]). The number names the
+    /// face whose word it is as well, so a permanent that becomes a copy of another card with
+    /// anchor words has neither of that card's abilities (see [CR 607.2m]).
+    ///
+    /// [CR 607.2m]: https://yawgatog.com/resources/magic-rules/#R6072m
+    Anchor(u8),
 }
 
 /// Filler for a fixed-capacity list's unused places, never a value of its own.
@@ -115,13 +121,15 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::BasicLandType(_) => ChosenKind::BasicLandType,
             ChosenValue::CardType(_) => ChosenKind::CardType,
             ChosenValue::Parity(_) => ChosenKind::Parity,
+            ChosenValue::Anchor(_) => ChosenKind::Anchor,
         }
     }
 
     /// The numbers of the values of `kind` a player may choose in the game of `t`, in the
     /// order a prompt lists them: the five colors; the creature types the game numbers, then
     /// [`ANOTHER`]; the names of the game's cards in game order, then [`ANOTHER`]; the ten
-    /// words of [`TextWord`]; the five basic land types; the nine card types. A player is no
+    /// words of [`TextWord`]; the five basic land types; the nine card types; the anchor words of
+    /// every card of the game. A player is no
     /// catalog, and offers none here ([`ChosenValue::players`]).
     pub fn candidates(t: &GameTable, kind: ChosenKind) -> impl Iterator<Item = u8> + '_ {
         // One chain of the four catalogs, all but one empty: a boxed iterator would allocate
@@ -132,6 +140,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenKind::BasicLandType => Some(0..BASIC_LAND_TYPE_COUNT),
             ChosenKind::CardType => Some(0..CARD_TYPE_COUNT),
             ChosenKind::Parity => Some(0..PARITY_COUNT),
+            ChosenKind::Anchor => Some(0..t.anchor_count()),
             ChosenKind::Color
             | ChosenKind::CreatureType
             | ChosenKind::CardName
@@ -173,7 +182,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenKind::Word
             | ChosenKind::BasicLandType
             | ChosenKind::CardType
-            | ChosenKind::Parity => PlayerSet::NOBODY,
+            | ChosenKind::Parity
+            | ChosenKind::Anchor => PlayerSet::NOBODY,
         };
         s.players_in_turn_order_from(chooser, players)
     }
@@ -202,6 +212,7 @@ impl<L: Layout> ChosenValue<L> {
                 PARITIES.get(usize::from(n))?;
                 ChosenValue::Parity(n)
             }
+            ChosenKind::Anchor => ChosenValue::Anchor(n),
             ChosenKind::CardName => match named {
                 Some(n) => ChosenValue::Name(Some(L::Card::try_from_index(usize::from(n))?)),
                 None => ChosenValue::Name(None),
@@ -223,7 +234,8 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Word(n)
             | ChosenValue::BasicLandType(n)
             | ChosenValue::CardType(n)
-            | ChosenValue::Parity(n) => n,
+            | ChosenValue::Parity(n)
+            | ChosenValue::Anchor(n) => n,
             ChosenValue::Player(seat) => seat.get(),
         }
     }
@@ -254,6 +266,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::BasicLandType(n) => BASIC_LAND_TYPES[usize::from(n)].to_owned(),
             ChosenValue::CardType(n) => CARD_TYPES[usize::from(n)].1.to_owned(),
             ChosenValue::Parity(n) => PARITIES[usize::from(n)].to_owned(),
+            ChosenValue::Anchor(n) => t.anchor(n).map_or("No word", |a| a.word()).to_owned(),
         }
     }
 
@@ -297,7 +310,8 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::Name(_)
             | ChosenValue::Word(_)
             | ChosenValue::Player(_)
-            | ChosenValue::Parity(_) => false,
+            | ChosenValue::Parity(_)
+            | ChosenValue::Anchor(_) => false,
         }
     }
 
@@ -321,7 +335,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Player(_)
             | ChosenValue::BasicLandType(_)
             | ChosenValue::CardType(_)
-            | ChosenValue::Parity(_) => None,
+            | ChosenValue::Parity(_)
+            | ChosenValue::Anchor(_) => None,
         }
     }
 
@@ -336,7 +351,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Word(_)
             | ChosenValue::BasicLandType(_)
             | ChosenValue::CardType(_)
-            | ChosenValue::Parity(_) => None,
+            | ChosenValue::Parity(_)
+            | ChosenValue::Anchor(_) => None,
         }
     }
 
@@ -351,7 +367,8 @@ impl<L: Layout> ChosenValue<L> {
             | ChosenValue::Player(_)
             | ChosenValue::BasicLandType(_)
             | ChosenValue::CardType(_)
-            | ChosenValue::Parity(_) => true,
+            | ChosenValue::Parity(_)
+            | ChosenValue::Anchor(_) => true,
         }
     }
 
@@ -367,6 +384,7 @@ impl<L: Layout> ChosenValue<L> {
             ChosenValue::BasicLandType(n) => ChosenValue::BasicLandType(n),
             ChosenValue::CardType(n) => ChosenValue::CardType(n),
             ChosenValue::Parity(n) => ChosenValue::Parity(n),
+            ChosenValue::Anchor(n) => ChosenValue::Anchor(n),
         }
     }
 }

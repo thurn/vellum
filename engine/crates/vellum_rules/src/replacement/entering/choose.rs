@@ -5,20 +5,23 @@
 //! CR 614.12a). In a two-player game an opponent is the one player offered, so nobody is asked.
 //! Looking at an opponent's hand as the permanent enters ([`vellum_card::Rewrite::LookAtHand`])
 //! chooses the opponent the same way.
+//! An anchor word of the entering face ([`ChosenKind::Anchor`]) is one option of a mode.
 //!
 //! Implements: none. Asks the choice the parent module's rule makes.
 
-use vellum_card::ChosenKind;
+use vellum_card::{ChosenKind, Face, Prompt, Purpose};
 use vellum_kernel::chosen::ChosenValue;
 
 use super::super::answer;
 use crate::bitboard::Bitboard;
+use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::interpret::catalog;
-use crate::layout::Layout;
+use crate::layout::{Layout, Queue as _};
 use crate::replacement::event::Sink;
 use crate::state::{State, Zone, ZoneKey};
+use crate::table::GameTable;
 
 /// The player of `kind` that `chooser` chooses for the permanent in `slot` as it enters or
 /// transforms,
@@ -39,6 +42,30 @@ pub(crate) fn player<L: Layout>(
     };
     let chosen = d.candidates.option(answer(s, sink, &d)?);
     Ok(Some(catalog::player_value(chosen)))
+}
+
+/// The anchor word of `face`, the face the permanent in `slot` enters with, that `player`
+/// chooses for it ([`Purpose::Anchor`]): Hollowmurk Siege's "choose Sultai or Abzan". A copy
+/// chooses among the words of the face it copies.
+#[cold]
+#[inline(never)]
+pub(super) fn anchor<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    slot: L::Slot,
+    player: Seat,
+    face: &Face,
+) -> Result<ChosenValue<L>, Full> {
+    let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
+    for n in t.anchors_of(face) {
+        options.push(Opt::Number(L::Count::from(n)))?;
+    }
+    let prompt = Prompt::new(Purpose::Anchor);
+    let d = Decision::options(player, DecisionKind::Mode, options, prompt)
+        .about(Bitboard::single(slot));
+    let chosen = d.candidates.option(answer(s, sink, &d)?);
+    Ok(catalog::value(ChosenKind::Anchor, chosen))
 }
 
 /// Has `player`, who will control the permanent in `slot`, look at the hand of an opponent they

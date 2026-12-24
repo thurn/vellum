@@ -25,11 +25,14 @@ const fn may_be_a_permanent(objects: &Objects) -> bool {
 impl CostPart {
     /// Whether a spell must still have a permanent to tap, move or put counters on after
     /// activating mana abilities, as a mana ability that sacrifices a creature could leave
-    /// none to blight. A choice of costs requires one where any of its alternatives does.
+    /// none to blight, or no Dragon to behold. A choice of costs requires one where any of its
+    /// alternatives does.
     pub const fn requires_permanent(&self) -> bool {
         match self {
             Self::Chosen(CostAction::Tap, _) => self.required_tap().is_some(),
-            Self::Chosen(CostAction::Sacrifice | CostAction::ReturnToHand, _)
+            // A Dragon may be sacrificed for mana, and then no longer be there to behold.
+            Self::Behold(_)
+            | Self::Chosen(CostAction::Sacrifice | CostAction::ReturnToHand, _)
             | Self::Chosen(
                 _,
                 Chosen {
@@ -121,7 +124,8 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
-            | Self::ExileGranter => None,
+            | Self::ExileGranter
+            | Self::Behold(_) => None,
         }
     }
 
@@ -261,6 +265,12 @@ impl CostPart {
                 measure: Measure::ExactlyX,
             },
         )
+    }
+
+    /// "Behold a [quality]" ([`CostPart::Behold`]), as Osseous Exhale's "you may behold a
+    /// Dragon".
+    pub const fn behold(quality: &'static Filter) -> CostPart {
+        CostPart::Behold(quality)
     }
 
     /// "Exile [the permanent that granted this ability]" ([`CostPart::ExileGranter`]).
@@ -559,7 +569,8 @@ impl CostPart {
             | Self::Choose(_)
             | Self::Materials(_)
             | Self::DiscardAtRandom(_)
-            | Self::ExileGranter => &[],
+            | Self::ExileGranter
+            | Self::Behold(_) => &[],
         }
     }
 

@@ -112,6 +112,10 @@ impl Ctx {
                 "if you don't, it enters tapped".to_owned(),
             ],
             (Replaced::ThisTransforms, rewrite) => self.as_transforms(&this, rewrite, ability),
+            (_, Rewrite::Choose(ChosenKind::Anchor, _)) => {
+                let words = self.face.map_or(&[][..], |face| face.anchors);
+                vec![super::chosen::anchors(&this, words)]
+            }
             (_, Rewrite::Choose(kind, None)) => vec![super::chosen::as_enters(&this, kind)],
             (_, Rewrite::LookAtHand(players)) => {
                 vec![format!("as {this} enters, {}", self.look_at_hand(players))]

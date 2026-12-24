@@ -13,8 +13,8 @@
 
 use vellum_card::CastNumber;
 use vellum_card::render::{
-    render_ability_of, render_ability_of_read, render_casting_option, render_chosen_modes,
-    render_face_read, render_granted_ability, render_mode,
+    render_ability_of, render_ability_of_read, render_beheld, render_casting_option,
+    render_chosen_modes, render_face_read, render_granted_ability, render_mode,
 };
 use vellum_card_store::STORE;
 use vellum_engine::card::{
@@ -90,6 +90,12 @@ pub fn mode_label<L: Layout>(t: &GameTable, obs: Observation<'_, L>, index: u8) 
         mode,
         &obs.shown().entry_words(entry),
     ))
+}
+
+/// What the cost being paid beholds, "a Dragon", while its player chooses it.
+pub(super) fn beheld<L: Layout>(t: &GameTable, obs: Observation<'_, L>) -> Option<String> {
+    vellum_engine::quality_being_beheld(obs.shown(), t)
+        .map(|(&quality, words)| render_beheld(quality, &words))
 }
 
 /// The room at place `index` of the dungeon `player` has in the command zone, as its card

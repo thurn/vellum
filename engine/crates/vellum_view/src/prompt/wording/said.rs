@@ -261,7 +261,8 @@ impl Holes<'_> {
                 ..Said::default()
             },
             // Composed: the keyword an effect gives, chosen as it resolves. The options name it.
-            Purpose::ChooseKeyword => Said {
+            // So are an anchor word's, the words and their abilities.
+            Purpose::Anchor | Purpose::ChooseKeyword => Said {
                 title: Msg::prompt_modes_title(1),
                 ..Said::default()
             },
@@ -286,6 +287,12 @@ impl Holes<'_> {
                 what,
                 |what| Msg::prompt_remove_counters_among_title(what),
                 Msg::prompt_remove_counters_among_unnamed(),
+            )),
+            // Composed: as blight's, the keyword and what is beheld.
+            Purpose::Behold => Said::picks(named(
+                what,
+                |what| Msg::prompt_behold_title(what),
+                Msg::prompt_behold_unnamed(),
             )),
             Purpose::Blight => Said::picks(Msg::prompt_blight_title(i64::from(self.count))),
             // Composed: the recordings show no card that takes turns with a pile.

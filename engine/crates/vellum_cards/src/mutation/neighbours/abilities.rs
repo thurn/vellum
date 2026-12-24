@@ -386,6 +386,7 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
         Designation::AtLevel(level) => changed.at_class_level(level),
         Designation::Solved => changed.solved(),
         Designation::Infinity => changed.infinity(),
+        Designation::Anchor(word) => changed.anchored(word),
         Designation::Imprint => changed.imprint(),
         Designation::Revolt => changed.revolt(),
         Designation::Landfall => changed.landfall(),

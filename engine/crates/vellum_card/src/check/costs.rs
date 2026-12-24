@@ -217,7 +217,8 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::Mill(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
-            | CostPart::ExileGranter => {}
+            | CostPart::ExileGranter
+            | CostPart::Behold(_) => {}
         }
         i += 1;
     }

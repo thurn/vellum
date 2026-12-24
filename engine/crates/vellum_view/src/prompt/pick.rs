@@ -421,6 +421,7 @@ impl Objects {
                 purpose,
                 Purpose::ReturnToHandCost
                     | Purpose::RemoveCountersAmong
+                    | Purpose::Behold
                     | Purpose::ExileCost
                     | Purpose::ExileOtherCost
                     | Purpose::Delve
@@ -439,6 +440,7 @@ impl Objects {
                 purpose,
                 Purpose::ReturnToHandCost
                     | Purpose::RemoveCountersAmong
+                    | Purpose::Behold
                     | Purpose::ExileCost
                     | Purpose::ExileOtherCost
                     | Purpose::Delve
