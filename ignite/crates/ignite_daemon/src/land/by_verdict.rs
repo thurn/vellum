@@ -59,7 +59,6 @@ use super::args::LandArgs;
 use super::base::{MovedTip, partial_passed, without_failed_families};
 use super::both_sides::Sides;
 use super::env::{GateTree, TicketTree};
-use super::lease::HeldLease;
 use super::older_base;
 use super::passes::Passed;
 use super::records::{LandingRecord, RecordState};
@@ -574,11 +573,10 @@ impl Landing {
                     }
                 }
             }
-            let lease: HeldLease = self.push_lease(ctx, &holder, &ticket, &turns).map_err(io)?;
-            if !lease.still_held() {
+            let Some(lease) = self.push_lease(ctx, &holder, &ticket, &turns).map_err(io)? else {
                 last_cause = format!("the {staging} lease was lost to another landing");
                 continue;
-            }
+            };
             let now = ctx.git.tip(&staging).map_err(io)?;
             if now != tip {
                 last_cause = lease.tip_moved(&tip, &now);

@@ -95,7 +95,7 @@ impl<'a> Listener<'a> {
         let config = ignite_core::config::Config::parse(&file.display().to_string(), &text)
             .map_err(|error| failed(error.to_string()))?;
         let tree = ignite_git::tracked::toplevel(cwd).map_err(|error| failed(error.to_string()))?;
-        let hub = Arc::new(CloudHub::new(cloud.clone(), Arc::new(SystemClock)));
+        let hub = Arc::new(CloudHub::new(cloud.clone()));
         let repository = &config.repository;
         let branch = format!("{}{}", repository.saved_prefix(), hub.ticket_id());
         let base = ignite_core::refname::tracking_ref(&repository.remote, &repository.staging);

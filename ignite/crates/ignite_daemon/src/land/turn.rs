@@ -602,19 +602,30 @@ impl Landing {
         Ok(())
     }
 
-    /// The lease for the push: the turn's, or one taken now.
+    /// The lease for the push: the turn's, or one taken now. `None` when another landing has
+    /// taken it over. A lease that the hub never granted was not lost when another landing turns
+    /// out to have it: the landing goes back to the queue with its pass, which still counts if
+    /// the tip has not moved once it gets the lease.
     pub(super) fn push_lease(
         &self,
         ctx: &Context,
         holder: &str,
         ticket: &TicketId,
         turns: &Turns,
-    ) -> Result<HeldLease> {
+    ) -> Result<Option<HeldLease>> {
         let turn = turns.turn().take();
-        match turn {
-            Some(turn) => Ok(turn.lease),
-            None => self.acquire(ctx, holder, ticket, turns.passes - 1, false),
+        let mut lease = match turn {
+            Some(turn) => turn.lease,
+            None => self.acquire(ctx, holder, ticket, turns.passes - 1, false)?,
+        };
+        while !lease.still_held() {
+            if !lease.assumed() {
+                return Ok(None);
+            }
+            drop(lease);
+            lease = self.acquire(ctx, holder, ticket, turns.passes - 1, false)?;
         }
+        Ok(Some(lease))
     }
 }
 

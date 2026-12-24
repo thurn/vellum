@@ -196,7 +196,7 @@ fn a_listener_whose_certificate_the_system_does_not_trust_is_refused() {
 fn trusted_listener_in_a_process_of_its_own() {
     let hub = TlsHub::start();
     let session = exchange(&format!("https://localhost:{}", hub.port), "igcx_1").unwrap();
-    let cloud = crate::cloud_hub::CloudHub::new(session, Arc::new(ignite_core::time::SystemClock));
+    let cloud = crate::cloud_hub::CloudHub::new(session);
     let told = cloud
         .tell(&ignite_core::protocol::tell::CloudTell {
             args: vec!["T1".to_owned(), "hello".to_owned()],
@@ -252,8 +252,7 @@ fn cloud_hub(port: u16) -> crate::cloud_hub::CloudHub {
         listener: format!("http://127.0.0.1:{port}"),
         tokens: serde_json::from_str(REPLY).unwrap(),
     };
-    let mut hub =
-        crate::cloud_hub::CloudHub::new(session, Arc::new(ignite_core::time::SystemClock));
+    let mut hub = crate::cloud_hub::CloudHub::new(session);
     hub.retry_pause = std::time::Duration::ZERO;
     hub
 }
@@ -462,9 +461,10 @@ fn a_cloud_gate_reads_its_held_checks_with_the_work_token() {
 }
 
 /// A cloud session's landing waits while the hub says another landing has the `staging` lease.
-/// A hub that has no such route, or fails, leaves the race to the remote's refusal of the push.
+/// An answer that says neither that nor that the lease is granted is no grant: the landing asks
+/// again, and only it decides when to go on without the lease.
 #[test]
-fn the_staging_lease_is_the_hubs_answer_and_granted_when_the_hub_gives_none() {
+fn an_unusable_answer_about_the_staging_lease_is_an_error_and_never_a_grant() {
     use ignite_core::protocol::tickets::{LeaseBusy, LeaseOp, LeaseReply};
     use ignite_core::traits::Hub as _;
     let busy_now = LeaseBusy {
@@ -488,10 +488,13 @@ fn the_staging_lease_is_the_hubs_answer_and_granted_when_the_hub_gives_none() {
             no_queue: false,
             lost: Some(0),
         };
-        cloud.lease("staging", op).unwrap()
+        cloud.lease("staging", op)
     };
-    assert_eq!(ask(), LeaseReply::Busy(busy_now));
+    assert_eq!(ask().unwrap(), LeaseReply::Busy(busy_now));
     for _ in 0..2 {
-        assert!(matches!(ask(), LeaseReply::Held(_)));
+        ask().unwrap_err();
     }
+    drop(hub);
+    ask().unwrap_err();
+    assert!(cloud.lands_without_lease());
 }
