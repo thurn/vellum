@@ -36,6 +36,7 @@ use vellum_search::{Agent, AgentDecision};
 use vellum_session::{
     CandidateIndex, DecisionId, Game, PlayerView, Prepared, SessionId, Status, StopsSetting,
 };
+use vellum_test_files::overlong::Overlong;
 
 /// The most choices a game is generated with: past most random games' ends.
 const MOST_CHOICES: usize = 600;
@@ -343,6 +344,11 @@ fn shrink(
             }
             attempts.set(attempt + 1);
         }
+        let _overlong = Overlong::watch(format!(
+            "{test} generator {first} case {} seed {}",
+            case.get(),
+            game.seed
+        ));
         game.play().1.map_err(|why| {
             if attempt == 0 {
                 // A later attempt can hang. Print the input and the panic or error before

@@ -16,6 +16,7 @@ use vellum_search::{
     Agent, AgentDecision, Budget, DEEP_SEARCHER, DEEP_SEER_UNANCHORED, GameAgent, RandomAgent,
     deep_family,
 };
+use vellum_test_files::overlong::Overlong;
 
 pub mod widening;
 
@@ -77,13 +78,27 @@ pub fn table_of(keys: [&str; 2]) -> GameTable {
     GameTable::new(Format::CONSTRUCTED, &CARDS, [a.list, b.list]).unwrap()
 }
 
-/// Names the game when the engine panics during it.
-pub struct GameSeed(pub u64);
+/// Names the game when the engine panics during it or when it does not end ([`Overlong`]).
+pub struct GameSeed {
+    seed: u64,
+    _overlong: Overlong,
+}
+
+impl GameSeed {
+    pub fn new(seed: u64) -> GameSeed {
+        // The test's name says which search played it.
+        let test = std::thread::current().name().unwrap_or("").to_owned();
+        GameSeed {
+            seed,
+            _overlong: Overlong::watch(format!("{test} seed {seed}")),
+        }
+    }
+}
 
 impl Drop for GameSeed {
     fn drop(&mut self) {
         if std::thread::panicking() {
-            eprintln!("the panic was in the game with seed {}", self.0);
+            eprintln!("the panic was in the game with seed {}", self.seed);
         }
     }
 }

@@ -64,7 +64,7 @@ fn fuzz_commander(
     kinds: &mut HashMap<String, u64>,
     mut extra: impl FnMut(&State<Large>, &Decision<Large>),
 ) -> (Outcome, Option<vellum_engine::fixed::Full>) {
-    let _game = GameSeed(seed);
+    let _game = GameSeed::new(seed);
     let profile = if seed.is_multiple_of(2) {
         Profile::EXACT
     } else {

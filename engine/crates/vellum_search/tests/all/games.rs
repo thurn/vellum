@@ -93,7 +93,7 @@ fn fuzz<L: Layout>(
     seed: u64,
     kinds: &mut HashMap<String, u64>,
 ) -> (Outcome, Option<Full>) {
-    let _game = crate::common::GameSeed(seed);
+    let _game = crate::common::GameSeed::new(seed);
     let mut x = Scratch::new();
     let mut same_state = SameState::default();
     let outcome = play(t, &mut s, &mut x, &mut agents(seed), |s, d| {
@@ -642,7 +642,7 @@ fn a_color_given_in_every_zone_shows_nothing_hidden() {
     let mut rng = SplitMix64::new(7);
     let mut reached = 0;
     for seed in seeds(games(20)) {
-        let _game = crate::common::GameSeed(seed);
+        let _game = crate::common::GameSeed::new(seed);
         let deck = |seed: u64| {
             let mut deck = fuzz_deck(seed);
             deck.truncate(deck.len() - 2);
