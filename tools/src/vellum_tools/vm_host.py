@@ -1,6 +1,6 @@
 """The Lima virtual machines' share of this Mac: their priority and memory.
 
-The engine's count gate runs in `vellum-bench` (4 CPUs, 4 GiB) and The client's frame counts in
+The engine's count gate runs in `vellum-bench` (4 CPUs, 6 GiB) and The client's frame counts in
 `vellum3d-bench` (8 CPUs, 12 GiB). On 2026-11-15 they escaped two of the ways the machine shares
 its cores and memory:
 
