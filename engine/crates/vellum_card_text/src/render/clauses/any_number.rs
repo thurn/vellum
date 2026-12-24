@@ -121,7 +121,7 @@ impl Ctx {
         &mut self,
         effects: &[Effect],
     ) -> Option<Vec<String>> {
-        let [
+        let &[
             Effect::DiscardUpTo {
                 player: Players::You,
                 count: Amount::Fixed(u8::MAX),
@@ -152,7 +152,7 @@ impl Ctx {
     /// "Reveal a card from your hand or the top card of your library. If you reveal a
     /// creature card this way, put it onto the battlefield."
     pub(super) fn reveal_from_hand_or_top(&mut self, effects: &[Effect]) -> Option<Vec<String>> {
-        let [
+        let &[
             Effect::Choose {
                 player: Players::You,
                 among:
@@ -164,7 +164,7 @@ impl Ctx {
                         },
                         &Objects::LibraryTop {
                             players: &Players::You,
-                            count: 1,
+                            count: Amount::Fixed(1),
                         },
                     ),
                 ..
@@ -183,7 +183,7 @@ impl Ctx {
             return None;
         }
         let kind = super::super::filters::Kind::Card(None);
-        let card = self.noun(*filter, kind).indefinite(kind);
+        let card = self.noun(filter, kind).indefinite(kind);
         Some(vec![
             "reveal a card from your hand or the top card of your library".to_owned(),
             format!("if you reveal {card} this way, put it onto the battlefield"),

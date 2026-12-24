@@ -28,7 +28,10 @@ impl Ctx {
         let kind = Kind::Permanent;
         let one = self.noun(filter, kind).indefinite(kind);
         let one = one.strip_suffix(" you control")?;
-        Some(format!("you control {one} other than that creature or {}", self.this))
+        Some(format!(
+            "you control {one} other than that creature or {}",
+            self.this
+        ))
     }
 
     /// When a permanent gets a counter and immediately checks the total,

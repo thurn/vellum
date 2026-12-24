@@ -18,10 +18,7 @@ pub static CARD: CardDef = Printed::UnstableAmulet
             .effect(&deal_damage_to(each_opponent(), 1)),
         Ability::activated(Cost::of(
             ManaCost::NONE,
-            &[
-                CostPart::TAP,
-                CostPart::PayCounters(CounterKind::Energy, 2),
-            ],
+            &[CostPart::TAP, CostPart::PayCounters(CounterKind::Energy, 2)],
         ))
         .effect(&sequence(&[
             exile_linked(top_of_library(&you(), 1)),
