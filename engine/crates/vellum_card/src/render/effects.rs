@@ -28,8 +28,7 @@ impl Ctx {
     #[allow(clippy::too_many_lines)] // One exhaustive match, a line or two per instruction.
     pub(super) fn effect(&mut self, effect: &Effect) -> Vec<String> {
         match *effect {
-            // A card says only the choice before a `ChooseFor`: "Choose a creature card exiled
-            // with Koh."
+            // A card says only the choice before a `ChooseFor`: "Choose a creature card".
             Effect::MarkAbilityUsed | Effect::ChooseFor(_) => Vec::new(),
             Effect::Keyword(keyword) => self.keyword_effect(keyword),
             // The keyword line says the whole ability; this is its reminder's effect.

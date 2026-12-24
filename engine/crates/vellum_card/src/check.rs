@@ -27,6 +27,7 @@ mod costs;
 mod scope;
 use costs::{cast_terms, face_generic_x, generic_x, no_mana, valid_rule};
 mod craft;
+mod dice;
 mod distinct;
 pub use distinct::MOST_LINKED;
 mod everywhere;

@@ -1,4 +1,4 @@
-//! The prevention shields an instruction makes ([CR 615.1]): "Such effects watch for a damage
+//! The prevention shields an instruction makes (see [CR 615.1]): "Such effects watch for a damage
 //! event that would happen and completely or partially prevent the damage that would be dealt."
 //!
 //! [CR 615.1]: https://yawgatog.com/resources/magic-rules/#R6151

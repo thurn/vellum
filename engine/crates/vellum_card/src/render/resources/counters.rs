@@ -1,0 +1,100 @@
+//! Templates for counters put on objects, removed from them and entered with.
+
+use super::super::Ctx;
+use super::super::filters::names_noncreatures;
+use super::super::words::number;
+use crate::counter::CounterKind;
+use crate::effect::{Amount, Objects, Players};
+use crate::trigger::Subject;
+
+impl Ctx {
+    /// "Put a +1/+1 counter on target creature", or with `on` false, "remove two charge
+    /// counters from this artifact".
+    pub(in crate::render) fn counters(
+        &mut self,
+        objects: Objects,
+        kind: CounterKind,
+        count: Amount,
+        on: bool,
+    ) -> Vec<String> {
+        let name = kind.name();
+        let counters = if !on
+            && let Amount::Counters(from, counted_kind) = count
+            && from == objects
+            && counted_kind == kind
+        {
+            format!("all {name} counters")
+        } else if on
+            && count == Amount::Counters(Objects::This, kind)
+            && self
+                .trigger
+                .is_some_and(|t| matches!(t.subject, Subject::This))
+        {
+            // "When this creature leaves the battlefield, put its +1/+1 counters on ...".
+            format!("its {name} counters")
+        } else {
+            self.count_of(
+                count,
+                &format!("{name} counter"),
+                &format!("{name} counters"),
+            )
+        };
+        let (verb, word) = if on {
+            (("put", "puts"), "on")
+        } else {
+            (("remove", "removes"), "from")
+        };
+        let rest = format!("{counters} {word} {}", self.each_of(objects));
+        vec![self.clause(Players::You, verb, |_| rest.clone())]
+    }
+
+    /// "Put up to three lore counters on it."
+    pub(in crate::render) fn counters_up_to(
+        &mut self,
+        objects: Objects,
+        kind: CounterKind,
+        most: u8,
+    ) -> Vec<String> {
+        let unit = if most == 1 { "counter" } else { "counters" };
+        let rest = format!(
+            "up to {} {} {unit} on {}",
+            number(most),
+            kind.name(),
+            self.each_of(objects)
+        );
+        vec![self.clause(Players::You, ("put", "puts"), |_| rest.clone())]
+    }
+
+    /// "That creature enters with an additional +1/+1 counter on it for each Wolf you control."
+    pub(in crate::render) fn enters_with_additional(
+        &mut self,
+        spells: Objects,
+        kind: CounterKind,
+        count: Amount,
+    ) -> Vec<String> {
+        // What enters is the permanent the spell becomes, named by the cast trigger's filter.
+        let what = if spells == Objects::TriggeredOn
+            && let Some(Subject::A(filter) | Subject::Another(filter)) =
+                self.trigger.map(|t| t.subject)
+        {
+            if names_noncreatures(&filter) == Some(false) {
+                "that creature".to_owned()
+            } else {
+                "that permanent".to_owned()
+            }
+        } else {
+            self.objects(spells)
+        };
+        let one = format!("additional {} counter", kind.name());
+        let mut each = String::new();
+        let counters = if count == Amount::Fixed(1) {
+            format!("an {one}")
+        } else if let Amount::Count(objects) = count {
+            each = format!(" for each {}", self.one_of_counted(*objects));
+            format!("an {one}")
+        } else {
+            self.count_of(count, &one, &format!("{one}s"))
+        };
+        vec![format!("{what} enters with {counters} on it{each}")]
+    }
+}
