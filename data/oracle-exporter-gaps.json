@@ -2508,5 +2508,11 @@
     "card": "Wilt-Leaf Liege",
     "scenario": "all the cards are chosen before any Liege enters",
     "gap": "The scenario looks at the battlefield between the two picks of one discard. Forge asks for both cards at once, and the harness's takeFollowing stops at the assertion between the picks, so the second is left over. XMage plays the scenario."
+  },
+  {
+    "oracle": "forge",
+    "card": "Wickerfolk Indomitable",
+    "scenario": "generated 3: cast with options 1 from the graveyard with filter partners",
+    "gap": "The card is cast from the graveyard by paying 2 life and sacrificing an artifact or creature. The Forge harness does not pay that additional cost with the sacrifice Vellum's scripted run chose, so the pick is left unused. XMage plays the scenario."
   }
 ]

@@ -5,6 +5,7 @@
 //! This spell costs {1} less to cast for each artifact and/or creature card in your graveyard.
 //! Cycling {2} ({2}, Discard this card: Draw a card.)
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

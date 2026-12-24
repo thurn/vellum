@@ -6,6 +6,7 @@
 //! dies this turn, surveil 1. (Look at the top card of your library. You may put that card into
 //! your graveyard.)
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
