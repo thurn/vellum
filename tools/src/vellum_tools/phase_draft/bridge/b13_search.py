@@ -270,6 +270,9 @@ def search_prefix(
     is no search or another reader takes the whole chain."""
     if body.fields.get("type") != "SearchLibrary":
         return None
+    # `b13_repeat` reads the search of the target's controller.
+    if tag(body.fields.get("target_player")) == "ParentTargetController":
+        return None
     description = build.description
     if "put one" in description and "the other" in description:
         return None
