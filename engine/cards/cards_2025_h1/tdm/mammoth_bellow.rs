@@ -10,7 +10,7 @@
 
 use crate::prelude::*;
 
-static ELEPHANT: CardDef = Token::ElephantToken.card();
+static ELEPHANT: CardDef = Token::ElephantTokenG55.card();
 
 pub static CARD: CardDef = Printed::MammothBellow
     .abilities(&[Ability::spell().effect(&create_tokens(you(), &ELEPHANT, 1))])
