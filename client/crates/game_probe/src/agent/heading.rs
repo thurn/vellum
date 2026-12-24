@@ -16,8 +16,8 @@ struct Words {
 
 /// The title and subtitle of the open prompt: the first two texts that share a parent in the
 /// prompt and are not part of a control, where the second is right under the first. Text further
-/// down is not a subtitle, such as each target's share of divided damage. `None` for a prompt
-/// with only a title.
+/// down or above is not a subtitle, such as each target's share of divided damage. `None` for a
+/// prompt with only a title.
 fn heading(frame: &Frame) -> Option<(Words, Words)> {
     let mut title: Option<Words> = None;
     let mut lines = frame.lines.iter().peekable();
@@ -46,7 +46,7 @@ fn heading(frame: &Frame) -> Option<(Words, Words)> {
             Some(title) => {
                 let above = bounds(&frame.resolved[title.element as usize]);
                 let gap = bounds(element).y - above.bottom();
-                return (title.parent == words.parent && gap < title.size)
+                return (title.parent == words.parent && gap.abs() < title.size)
                     .then_some((title, words));
             }
         }

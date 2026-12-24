@@ -1338,4 +1338,6 @@ fn a_subtitle_as_large_as_its_title_is_a_fault() {
     assert_eq!(faults(11.0, 11.0, 0.0), vec![]);
     // A number on a target further down the screen, such as its share of damage, is no subtitle.
     assert_eq!(faults(16.0, 16.0, 60.0), vec![]);
+    // Nor is one on a target above the title, as where a phone's title sits under its targets.
+    assert_eq!(faults(16.0, 16.0, -120.0), vec![]);
 }
