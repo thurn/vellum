@@ -725,7 +725,9 @@ pub enum Rewrite {
     /// "As this creature transforms into [name], [do something]": the event happens, and the
     /// ability's [`body`](crate::Ability::body) is done with it. The body is an instruction that
     /// asks nothing, and "you" is the permanent's controller. Sephiroth, One-Winged Angel's "you
-    /// get an emblem".
+    /// get an emblem". "As this creature enters, turn [permanents] face down" says the same of a
+    /// permanent's own entering ([`Replaced::ThisEnters`]), with [`crate::Effect::TurnFaceDown`]
+    /// as its whole body: Ixidron.
     Also,
 }
 

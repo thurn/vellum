@@ -149,6 +149,11 @@ impl Ctx {
                 vec![super::chosen::anchors(&this, words)]
             }
             (_, Rewrite::Choose(kind, None)) => vec![super::chosen::as_enters(&this, kind)],
+            (Replaced::ThisEnters, Rewrite::Also) => {
+                let mut clauses = self.body(ability.body());
+                super::clauses::prefix(&mut clauses, &format!("as {this} enters, "));
+                clauses
+            }
             (_, Rewrite::LookAtHand(players)) => {
                 vec![format!("as {this} enters, {}", self.look_at_hand(players))]
             }

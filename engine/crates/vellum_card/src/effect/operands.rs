@@ -316,6 +316,7 @@ impl Effect {
             | Effect::Transform(objects)
             | Effect::Flip(objects)
             | Effect::TurnFaceUp(objects)
+            | Effect::TurnFaceDown(objects)
             | Effect::Reveal(objects)
             | Effect::GainGraveyardCast { objects, .. }
             | Effect::PutIntoLibrary { objects, .. }

@@ -352,6 +352,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::Protector(_)
             | Memo::PairedUnder(_)
             | Memo::Manifested
+            | Memo::TurnedFaceDown
             | Memo::CastFrom(_)
             | Memo::EnteredFrom(_)
             | Memo::Spliced(_)

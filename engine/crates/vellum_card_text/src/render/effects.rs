@@ -181,6 +181,9 @@ impl Ctx {
             Effect::TurnFaceUp(objects) => {
                 vec![self.acts(("turn", "turns"), objects, " face up")]
             }
+            Effect::TurnFaceDown(objects) => {
+                vec![self.acts(("turn", "turns"), objects, " face down")]
+            }
             Effect::Explore(objects) => {
                 let verb = if self.is_plural(objects) {
                     "explore"

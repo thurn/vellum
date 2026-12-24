@@ -166,6 +166,16 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                     return Err(Unreplaced::Rewrite);
                 }
             }
+            // "As this creature enters, turn all other nontoken creatures face down": the one
+            // instruction carried out as a permanent enters, on permanents already there.
+            (Replaced::ThisEnters, Rewrite::Also)
+                if matches!(
+                    ability.body(),
+                    Behavior::Data(Effect::TurnFaceDown(Objects::Other(Objects::All {
+                        zone: Zone::Battlefield,
+                        ..
+                    })))
+                ) => {}
             // A land being played asks what it chooses as a catalog, before it moves
             // (`Pending::EnterChoosing`), which an anchor word is not.
             (Replaced::ThisEnters, Rewrite::Choose(ChosenKind::Anchor, _))

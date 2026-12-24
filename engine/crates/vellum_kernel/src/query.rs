@@ -85,7 +85,10 @@ impl<L: Layout> State<L> {
     /// The copiable values of the object in `slot` (see CR 707.2): what it is before any other
     /// effect, and what a copy of it would be. Its definition and face are fields of the
     /// object. A split card outside the stack has the values of both halves (see CR 709.4).
-    /// Exceptions from copy effects are read behind [`Flag::Copy`].
+    /// Exceptions from copy effects are read behind [`Flag::Copy`]. A permanent turned face down
+    /// has none of them, nor the abilities of the cards under a merged permanent's top card,
+    /// each of which is turned face down with it (see CR 708.10, and see CR 731.2f), until it is
+    /// turned face up again.
     #[inline]
     pub fn copiable(&self, slot: L::Slot) -> Copiable<L> {
         let o = self.object(slot);
@@ -93,7 +96,7 @@ impl<L: Layout> State<L> {
         if o.zone != Zone::Stack && !o.on_battlefield() {
             values = values.with_other_half();
         }
-        if o.flags.has(Flag::Copy) {
+        if o.flags.has(Flag::Copy) && !(o.face.is_face_down() && self.turned_face_down(slot)) {
             values.with_additions_of(self.copy_effect(slot))
         } else {
             values

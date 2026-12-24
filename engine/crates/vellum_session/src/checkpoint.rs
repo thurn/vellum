@@ -169,6 +169,10 @@ pub struct Permanent {
     /// ([CR 701.40b](https://yawgatog.com/resources/magic-rules/#R70140b)).
     #[serde(default, skip_serializing_if = "is_default")]
     pub manifested: bool,
+    /// Turned face down on the battlefield by an effect, so it can't be turned face up for its
+    /// mana cost.
+    #[serde(default, skip_serializing_if = "is_default")]
+    pub turned_face_down: bool,
     /// Was a spell its controller cast, which "if you cast it" asks.
     #[serde(default, skip_serializing_if = "is_default")]
     pub cast: bool,
@@ -463,6 +467,9 @@ impl Checkpoint {
             }
             if b.manifested {
                 s.board().remember(slot, Memo::Manifested).map_err(full)?;
+            }
+            if b.turned_face_down {
+                (s.board().remember(slot, Memo::TurnedFaceDown)).map_err(full)?;
             }
             if b.cast {
                 s.board().remember(slot, Memo::Cast).map_err(full)?;
@@ -759,6 +766,7 @@ fn permanent<L: Layout>(
         impending: s.paid(slot, CastingKind::Impending),
         morphed: s.morphed(slot),
         manifested: s.memos(slot).iter().any(|m| matches!(m, Memo::Manifested)),
+        turned_face_down: s.turned_face_down(slot),
         cast: s.was_cast(slot),
         cast_from: s.cast_from(slot).map(|zone| format!("{zone:?}")),
         class_level: (class_level > 1).then_some(class_level),

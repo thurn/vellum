@@ -26,6 +26,7 @@ mod widths;
 use vellum_card::{Amount, Condition, Effect, Objects, Players};
 use vellum_kernel::chosen::ChosenValue;
 
+use crate::bitboard::Bitboard;
 use crate::bodies::Bodies;
 use crate::card::{Ability, Behavior, FaceIx, Flow, ManaColor, ObjectAbility, Stop, Words};
 use crate::continuous::layers;
@@ -586,6 +587,21 @@ pub(crate) fn amount_for_chosen<L: Layout>(
     with_registers(s, t, &subject, &registers, None, |scene| {
         scene.count_amount(amount)
     })
+}
+
+/// What `objects` names for `player`, as "you", with the object in `slot` as "this", outside
+/// any resolution: what a permanent acts on as it enters.
+#[cold]
+#[inline(never)]
+pub(crate) fn objects_for<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    objects: Objects,
+) -> Bitboard<L::Slot> {
+    let subject = of_player(s, t, slot, player);
+    without_resolution(s, t, &subject, None, |scene| scene.objects(objects))
 }
 
 /// [`amount_for`] with `target` as the one target of the ability whose cost it lowers: "for each

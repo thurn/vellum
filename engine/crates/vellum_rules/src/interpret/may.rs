@@ -165,6 +165,17 @@ pub(super) fn instruction<L: Layout>(
             }
             (MAY, turning)
         }
+        Effect::TurnFaceDown(objects) => {
+            let turning = run.permanents(objects).slots();
+            let game = run.game();
+            let turning = turning.filter(|slot| {
+                crate::objects::turn_down::can_turn_down(game.state, game.table, slot)
+            });
+            if turning.is_empty() {
+                return run.carry_out_or_nothing(None);
+            }
+            (MAY, turning)
+        }
         Effect::Reveal(cards) => {
             let cards = run.scene().objects(cards);
             if cards.is_empty() {

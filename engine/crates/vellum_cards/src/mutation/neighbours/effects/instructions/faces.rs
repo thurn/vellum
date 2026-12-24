@@ -5,7 +5,8 @@ use vellum_card::{Effect, Objects};
 use super::super::super::operands::{counters, objects_of, single_in};
 use super::Kind;
 
-/// A transform becomes a flip, and a flip or a turn face up a transform; a meld exiles its source alone, which
+/// A transform becomes a flip, and a flip or a turn face up a transform; a turn
+/// face down becomes one face up; a meld exiles its source alone, which
 /// melds nothing.
 pub(super) fn turned(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)) {
     if let Effect::Transform(o) = *effect {
@@ -15,6 +16,9 @@ pub(super) fn turned(effect: &Effect, add: &mut impl FnMut(Kind, String, Effect)
     } else if let Effect::TurnFaceUp(o) = *effect {
         add(Kind::EffectObjects, "turn".into(), Effect::Transform(o));
         objects_of(o, Effect::TurnFaceUp, add);
+    } else if let Effect::TurnFaceDown(o) = *effect {
+        add(Kind::EffectObjects, "turn up".into(), Effect::TurnFaceUp(o));
+        objects_of(o, Effect::TurnFaceDown, add);
     } else if let Effect::Meld(_) = *effect {
         let exile = Effect::Exile(Objects::This);
         add(Kind::EffectObjects, "exile only this".into(), exile);

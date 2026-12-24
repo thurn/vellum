@@ -1,14 +1,16 @@
 //! What cards do with face-down permanents besides turning them up for a cost: a player looks at
 //! their opponents' ([`PlayerRules::LOOK_AT_OPPONENTS_FACE_DOWN`]), an effect turns one face up
-//! ([`vellum_card::Effect::TurnFaceUp`]), an Aura keeps one face down
+//! ([`vellum_card::Effect::TurnFaceUp`]) or down ([`vellum_card::Effect::TurnFaceDown`]), an Aura keeps one face down
 //! ([`Governed::TurnFaceUp`]), and the turn remembers who played one
 //! (`Condition::FaceDownPlay`). Tested through decisions with test-only cards.
 
+use vellum_card::card_with_shape;
+use vellum_card::definition::Shape;
 use vellum_card::phrases::ATTACHED_CANT_BE_TURNED_FACE_UP;
 use vellum_card::prelude::{
     Ability, CardDef, CastingOption, Condition, Cost, Face, Filter, Governed, LayerSpec, ManaCost,
     Modification, Objects, PlayerRules, Players, RuleChange, Subtype, Subtypes, TargetSpec,
-    Trigger, Types, When, card, gain_life, if_then, target, turn_face_up, you,
+    Trigger, Types, When, card, gain_life, if_then, target, turn_face_down, turn_face_up, you,
 };
 
 use super::LAND;
@@ -75,6 +77,56 @@ static LIGHT: CardDef = card(
     }],
 );
 
+/// "Turn target permanent face down."
+static DUSK: CardDef = card(
+    "Test Dusk",
+    &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell()
+            .target(&TargetSpec::permanent(Filter::Any))
+            .effect(&turn_face_down(target()))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A 1/1 for {1} without morph, which its controller could turn up for {1} if it were manifested.
+static PLAIN: CardDef = card(
+    "Test Plain Creature",
+    &[Face {
+        types: Types::CREATURE,
+        cost: ManaCost::new(1, [0; 6]),
+        power: Some(1),
+        toughness: Some(1),
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// A double-faced 1/1.
+static TWO_FACED: CardDef = card_with_shape(
+    "Test Two-Faced",
+    Shape::Transforming,
+    &[
+        Face {
+            types: Types::CREATURE,
+            power: Some(1),
+            toughness: Some(1),
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }
+        .for_shape(Shape::Transforming, FaceIx::FRONT),
+        Face {
+            name: "Test Second Face",
+            types: Types::CREATURE,
+            power: Some(5),
+            toughness: Some(5),
+            ..Face::EMPTY
+        }
+        .for_shape(Shape::Transforming, FaceIx::BACK),
+    ],
+);
+
 /// "If a permanent entered the battlefield face down under your control this turn or you turned
 /// a permanent face up this turn, you gain 100 life."
 static ASKER: CardDef = card(
@@ -102,7 +154,9 @@ static LID: CardDef = card(
         ])],
 );
 
-static CARDS: CardTable = CardTable::new(&[&LAND, &CAMERA, &BURIAL, &MORPH, &LIGHT, &ASKER, &LID]);
+static CARDS: CardTable = CardTable::new(&[
+    &LAND, &CAMERA, &BURIAL, &MORPH, &LIGHT, &ASKER, &LID, &DUSK, &PLAIN, &TWO_FACED,
+]);
 
 fn game() -> Game {
     let deck = &[
@@ -113,6 +167,9 @@ fn game() -> Game {
         (3, LIGHT.name),
         (2, ASKER.name),
         (1, LID.name),
+        (3, DUSK.name),
+        (1, PLAIN.name),
+        (1, TWO_FACED.name),
     ];
     let mut g = Game::with(&CARDS, deck, Profile::EXACT);
     let me = g.me;
@@ -290,4 +347,66 @@ fn the_turn_remembers_who_turned_a_permanent_face_up() {
     };
     assert_eq!(gained(|g| g.me), 100);
     assert_eq!(gained(|g| g.them), 0, "they turned nothing up");
+}
+
+/// A creature turned face down is a 2/2 that every player still knows, and its morph cost turns
+/// it up again.
+#[test]
+fn an_effect_turns_a_creature_face_down_and_its_morph_cost_turns_it_up() {
+    let mut g = game();
+    let (me, them) = (g.me, g.them);
+    let mine = g.give(me, MORPH.name, Zone::Battlefield);
+    play(&mut g, me, DUSK.name, Some(mine));
+    assert!(is_down(&g, mine));
+    assert_eq!((g.s.power(&g.t, mine), g.s.toughness(&g.t, mine)), (2, 2));
+    assert!(g.s.knows(them, mine), "it was seen face up");
+    g.pick(Opt::TurnFaceUp(mine));
+    assert!(!is_down(&g, mine));
+    assert_eq!((g.s.power(&g.t, mine), g.s.toughness(&g.t, mine)), (3, 3));
+}
+
+/// Only a manifested permanent is turned up for its mana cost (see [CR 701.40b]), and it is
+/// manifested only "for as long as it remains face down" ([CR 701.40a]).
+///
+/// [CR 701.40a]: https://yawgatog.com/resources/magic-rules/#R70140a
+/// [CR 701.40b]: https://yawgatog.com/resources/magic-rules/#R70140b
+#[test]
+fn a_creature_turned_face_down_is_not_turned_up_for_its_mana_cost() {
+    let mut g = game();
+    let me = g.me;
+    g.give(me, LAND.name, Zone::Battlefield);
+    let mine = g.give(me, PLAIN.name, Zone::Battlefield);
+    g.s.board().set_face(mine, FaceIx::DOWN);
+    g.s.board().remember(mine, Memo::Manifested).unwrap();
+    let d = g.current();
+    assert!(index_of(&d, Opt::TurnFaceUp(mine)).is_some(), "{d:?}");
+    play(&mut g, me, LIGHT.name, Some(mine));
+    assert!(!is_down(&g, mine));
+    play(&mut g, me, DUSK.name, Some(mine));
+    assert!(is_down(&g, mine));
+    let d = g.current();
+    assert!(index_of(&d, Opt::TurnFaceUp(mine)).is_none(), "{d:?}");
+}
+
+/// Nothing happens to a face-down permanent, which stays manifested (see [CR 708.2b]), or to a
+/// double-faced one (see [CR 712.13]).
+///
+/// [CR 708.2b]: https://yawgatog.com/resources/magic-rules/#R7082b
+/// [CR 712.13]: https://yawgatog.com/resources/magic-rules/#R71213
+#[test]
+fn a_face_down_or_double_faced_permanent_is_not_turned_face_down() {
+    let mut g = game();
+    let me = g.me;
+    let manifested = g.give(me, PLAIN.name, Zone::Battlefield);
+    g.s.board().set_face(manifested, FaceIx::DOWN);
+    g.s.board().remember(manifested, Memo::Manifested).unwrap();
+    play(&mut g, me, DUSK.name, Some(manifested));
+    assert!(is_down(&g, manifested) && g.s.manifested(manifested));
+    let two_faced = g.give(me, TWO_FACED.name, Zone::Battlefield);
+    play(&mut g, me, DUSK.name, Some(two_faced));
+    assert!(!is_down(&g, two_faced));
+    assert_eq!(
+        (g.s.power(&g.t, two_faced), g.s.toughness(&g.t, two_faced)),
+        (1, 1)
+    );
 }

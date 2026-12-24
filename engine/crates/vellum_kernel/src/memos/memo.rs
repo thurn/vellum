@@ -408,6 +408,12 @@ pub enum Memo<L: Layout = Small> {
     /// that two cards grant and does not change as other grants come and go. An entry of the
     /// store has no room for a count beside the two.
     AbilityTriggered { card: L::Card, ability: u8 },
+    /// An effect turned this permanent face down on the battlefield
+    /// ([`State::turn_face_down`]). It was neither manifested nor cast face down as it is now, so
+    /// it can't be turned face up for its mana cost (see CR 701.40a), and how it came to be face
+    /// down says nothing of its card. It stays after the permanent is turned face up again,
+    /// when nothing reads it.
+    TurnedFaceDown,
 }
 
 impl<L: Layout> Memo<L> {
@@ -428,7 +434,7 @@ impl<L: Layout> Memo<L> {
             Memo::PartOf(_) => Kinds::PART_OF,
             Memo::ExiledFromPileOf(_) => Kinds::EXILED_FROM_PILE,
             Memo::FaceDownUnder(_) => Kinds::FACE_DOWN_UNDER,
-            Memo::Morphed | Memo::Manifested => Kinds::MORPHED,
+            Memo::Morphed | Memo::Manifested | Memo::TurnedFaceDown => Kinds::MORPHED,
             Memo::TurnsUpWhenUsed | Memo::Holds(_) => Kinds::TURNS_UP,
             Memo::Cast
             | Memo::CastFrom(_)
@@ -507,6 +513,7 @@ impl<L: Layout> Memo<L> {
             | Memo::RingBearer(_)
             | Memo::Protector(_)
             | Memo::Manifested
+            | Memo::TurnedFaceDown
             | Memo::CastFrom(_)
             | Memo::EnteredFrom(_)
             | Memo::Kicked(_)
@@ -619,6 +626,7 @@ impl<L: Layout> Memo<L> {
             | Memo::AbilityTriggered { .. }
             | Memo::Protector(_)
             | Memo::Manifested
+            | Memo::TurnedFaceDown
             | Memo::CastFrom(_)
             | Memo::EnteredFrom(_)
             | Memo::Spliced(_)
@@ -680,6 +688,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Protector(_)
             | Memo::PairedUnder(_)
             | Memo::Manifested
+            | Memo::TurnedFaceDown
             | Memo::CastFrom(_)
             | Memo::EnteredFrom(_)
             | Memo::Spliced(_)

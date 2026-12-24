@@ -69,6 +69,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::Meld(_)
         | Effect::Flip(_)
         | Effect::TurnFaceUp(_)
+        | Effect::TurnFaceDown(_)
         | Effect::Reveal(_)
         | Effect::PutIntoLibrary { .. }
         | Effect::PutBack { .. }

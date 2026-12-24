@@ -21,7 +21,7 @@ pub(crate) use choose::player as choose_player;
 pub(super) use copying::entering_copy;
 pub(crate) use others::enters_with_additional;
 
-use vellum_card::{Amount, ChosenKind, Condition, Filter, Objects};
+use vellum_card::{Amount, Behavior, ChosenKind, Condition, Effect, Filter, Objects};
 use vellum_kernel::chosen::{ANOTHER, ChosenValue};
 use vellum_kernel::query::Copiable;
 
@@ -35,6 +35,7 @@ use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::interpret::catalog;
 use crate::layout::{Layout, Queue};
+use crate::objects::turn_down;
 use crate::replacement::event::{Entry, Preparation, ReplacementKind, Sink};
 use crate::state::{AbilityMask, CounterKind, State, Zone};
 use crate::table::{Capability, GameTable};
@@ -265,6 +266,12 @@ pub(super) fn entering<L: Layout>(
             }
             Rewrite::Choose(kind, among) => choose(s, t, sink, slot, controller, (kind, among))?,
             Rewrite::LookAtHand(_) => choose::look_at_hand(s, sink, slot, controller)?,
+            // The one body the card table accepts here turns other permanents face down.
+            Rewrite::Also => {
+                if let Behavior::Data(&Effect::TurnFaceDown(objects)) = ability.body() {
+                    turn_down::as_enters(s, t, sink, slot, controller, objects)?;
+                }
+            }
             // `EnterAsCopy` is applied first ([`copy_to_enter`]); a copied one finds the event
             // already modified by a copy effect, which it is one of (CR 614.5). `EntersUnless`
             // and `Devour` are applied last, by whatever moves the permanent, which can pay
@@ -282,7 +289,6 @@ pub(super) fn entering<L: Layout>(
             | Rewrite::ToZoneWithCounter(..)
             | Rewrite::ExileLinked
             | Rewrite::Instead
-            | Rewrite::Also
             | Rewrite::Dredge(_)
             | Rewrite::MaySkipTurnToUntap
             | Rewrite::Multiply(_)

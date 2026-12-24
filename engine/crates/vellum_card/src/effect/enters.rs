@@ -164,6 +164,7 @@ impl Effect {
             | Effect::Transform(_)
             | Effect::Flip(_)
             | Effect::TurnFaceUp(_)
+            | Effect::TurnFaceDown(_)
             | Effect::Reveal(_)
             | Effect::RevealUntil { .. }
             | Effect::PutIntoLibrary { .. }

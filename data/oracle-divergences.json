@@ -1475,5 +1475,19 @@
     "scenario": "generated 10: cast and on past your next turn from hand with creatures to fight",
     "cr": "CR 608.2b (https://yawgatog.com/resources/magic-rules/#R6082b): \"If the spell or ability specifies targets, it checks whether the targets are still legal. A target that's no longer in the zone it was in when it was targeted is illegal. Other changes to the game state may cause a target to no longer be legal; for example, its characteristics may have changed or an effect may have changed the text of the spell. If the source of an ability has left the zone it was in, its last known information is used during this process. If all its targets, for every instance of the word 'target,' are now illegal, the spell or ability doesn't resolve. It's removed from the stack and, if it's a spell, put into its owner's graveyard. Otherwise, the spell or ability will resolve normally. Illegal targets, if any, won't be affected by parts of a resolving spell's effect for which they're illegal. Other parts of the effect for which those targets are not illegal may still affect them. If the spell or ability creates any continuous effects that affect game rules (see rule 613.11), those effects don't apply to illegal targets. If part of the effect requires information about an illegal target, it fails to determine any such information. Any part of the effect that requires that information won't happen.\"",
     "reason": "XMage copies the spell's target onto the delayed triggered ability, so the ability fizzles when that creature is the one that dies. The delayed ability has no target of its own, so nothing about it can become illegal."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Ixidron",
+    "scenario": "An Elk that Ixidron turns face down is still a green 3/3",
+    "cr": "CR 708.2a (https://yawgatog.com/resources/magic-rules/#R7082a): \"If a face-up permanent is turned face down by a spell or ability that doesn't list any characteristics for that object, it becomes a 2/2 face-down creature with no text, no name, no subtypes, and no mana cost. A permanent that enters the battlefield face down also has these characteristics unless otherwise specified by the effect that put it onto the battlefield face down or allowed it to be cast face down. These values are the copiable values of that object's characteristics.\"",
+    "reason": "A creature turned face down is a colorless 2/2 by its copiable values, so Oko's green in layer 5 and 3/3 in layer 7b still apply to it. XMage makes it colorless in layer 5 and 2/2 in layer 7b with Ixidron's later timestamp, over Oko's effect."
+  },
+  {
+    "oracle": "forge",
+    "card": "Ixidron",
+    "scenario": "An Elk Painter's Servant is its chosen color only once turned down and up",
+    "cr": "CR 613.1 (https://yawgatog.com/resources/magic-rules/#R6131): \"The values of an object's characteristics are determined by starting with the actual object. For a card, that means the values of the characteristics printed on that card. For a token or a copy of a spell or card, that means the values of the characteristics defined by the effect that created it. Then all applicable continuous effects are applied in a series of layers in the following order:\"",
+    "reason": "Painter's Servant adds its color in layer 5, before Oko's effect removes its ability in layer 6, so every other object is still the chosen color. Forge stops the color once the ability is lost."
   }
 ]

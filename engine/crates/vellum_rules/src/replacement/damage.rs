@@ -633,6 +633,7 @@ fn prevention_filter(effect: &'static Effect, read: FilterOf) -> Option<&'static
         | Effect::Meld(_)
         | Effect::Flip(_)
         | Effect::TurnFaceUp(_)
+        | Effect::TurnFaceDown(_)
         | Effect::Reveal(_)
         | Effect::PutIntoLibrary { .. }
         | Effect::PutBack { .. }

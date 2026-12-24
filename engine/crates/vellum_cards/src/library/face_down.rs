@@ -1,11 +1,11 @@
 //! What cards do with face-down permanents besides manifesting them
-//! ([CR 708](https://yawgatog.com/resources/magic-rules/#R708)): an effect turns one face up, an
+//! ([CR 708](https://yawgatog.com/resources/magic-rules/#R708)): an effect turns one face up or down, an
 //! Aura keeps one face down, a condition asks whether one entered or was turned up this turn, and
 //! an ability triggers on manifesting dread
 //! ([CR 701.62b](https://yawgatog.com/resources/magic-rules/#R70162b)). Also a card that names the
 //! face-up cards in exile ([CR 406.3](https://yawgatog.com/resources/magic-rules/#R4063)).
 
-use vellum_card::{CounterKind, DecisionKind, Subtype, TurnStep, Zone};
+use vellum_card::{Castings, Colors, CounterKind, DecisionKind, FaceIx, Subtype, TurnStep, Zone};
 use vellum_scenario::{Action, P0, P1, Permanent, Pick, Scenario};
 use vellum_scenario_types::{ME, Resolve, THEM, advance_to, stack};
 
@@ -21,6 +21,11 @@ const FOOTAGE: &str = names::FOUND_FOOTAGE;
 const NEGOTIATION: &str = names::BINDING_NEGOTIATION;
 /// "Foretell {W}": exiled face down from its owner's hand for {2}.
 const FORETOLD: &str = names::KAYAS_ONSLAUGHT;
+const IXIDRON: &str = names::IXIDRON;
+const PAINTER: &str = names::PAINTERS_SERVANT;
+const OKO: &str = names::OKO_THIEF_OF_CROWNS;
+const GEMRAZER: &str = names::GEMRAZER;
+const SOLDIER: &str = "Soldier Token";
 const SWAMP: &str = names::SWAMP;
 const VANILLA: &str = props::VANILLA.card;
 const BEARS: &str = props::GREEN_CREATURE.card;
@@ -75,6 +80,197 @@ pub const TURNED_UP: &[Scenario] = &[
             Resolve,
             ME.face_down(INSTANT, 1),
             stack(0),
+        ]),
+];
+
+/// "As this creature enters, turn all other nontoken creatures face down."
+pub const TURNED_DOWN: &[Scenario] = &[
+    Scenario::new("Ixidron turns down each player's creatures but no token, and counts them")
+        .interaction(&[names::RAISE_THE_ALARM])
+        .battlefield(
+            P0,
+            &[
+                names::PLAINS,
+                names::PLAINS,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                ISLAND,
+                VANILLA,
+            ],
+        )
+        .battlefield(P1, &[BEARS])
+        .hand(P0, &[names::RAISE_THE_ALARM, IXIDRON])
+        .actions(&[
+            ME.casts(names::RAISE_THE_ALARM),
+            Resolve,
+            ME.casts(IXIDRON),
+            Resolve,
+            ME.face_down(VANILLA, 1),
+            THEM.face_down(BEARS, 1),
+            ME.controls(SOLDIER, 2),
+            ME.face_down(IXIDRON, 0),
+            ME.pt(IXIDRON, 2, 2),
+        ]),
+    // The ruling: a creature with "whenever another creature enters" is face down before
+    // Ixidron enters, so it doesn't trigger.
+    Scenario::new("A creature Ixidron turns face down doesn't see it enter")
+        .interaction(&[names::SOUL_WARDEN])
+        .battlefield(
+            P0,
+            &[ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, names::SOUL_WARDEN],
+        )
+        .hand(P0, &[IXIDRON])
+        .actions(&[ME.casts(IXIDRON), Resolve, stack(0), ME.life(20)]),
+    // CR 708.2a: the 2/2 is the creature's copiable values, so an effect that sets its base
+    // power and toughness still applies, though it began before the creature was turned down.
+    Scenario::new("An Elk that Ixidron turns face down is still a green 3/3")
+        .interaction(&[OKO])
+        .battlefield(P0, &[OKO, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, VANILLA])
+        .hand(P0, &[IXIDRON])
+        .actions(&[
+            ME.activates(OKO, 1),
+            Resolve,
+            ME.casts(IXIDRON),
+            Resolve,
+            ME.face_down(VANILLA, 1),
+            ME.colored(Zone::Battlefield, VANILLA, Colors::GREEN),
+            ME.pt(VANILLA, 3, 3),
+        ]),
+    // Ixidron enters too late to affect a creature that enters with it.
+    Scenario::new("Ixidron leaves a creature that enters with it face up")
+        .interaction(&[names::RISE_OF_THE_DARK_REALMS])
+        .battlefield(
+            P0,
+            &[
+                SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, SWAMP, BEARS,
+            ],
+        )
+        .graveyard(P0, &[IXIDRON, VANILLA])
+        .hand(P0, &[names::RISE_OF_THE_DARK_REALMS])
+        .actions(&[
+            ME.casts(names::RISE_OF_THE_DARK_REALMS),
+            Resolve,
+            ME.face_down(BEARS, 1),
+            ME.face_down(VANILLA, 0),
+            ME.pt(IXIDRON, 1, 1),
+        ]),
+    // The copiable values of the creature turned down are those of a nameless 2/2, so the token
+    // is not another copy of the card.
+    Scenario::new("A copy of a creature Ixidron turned face down is a nameless 2/2")
+        .interaction(&[names::QUASIDUPLICATE])
+        .battlefield(
+            P0,
+            &[
+                ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, VANILLA,
+            ],
+        )
+        .hand(P0, &[IXIDRON, names::QUASIDUPLICATE])
+        .actions(&[
+            ME.casts(IXIDRON),
+            Resolve,
+            ME.casts(names::QUASIDUPLICATE),
+            ME.targets(VANILLA),
+            Resolve,
+            ME.face_down(VANILLA, 1),
+            ME.has_cards(Zone::Battlefield, 11),
+            ME.pt(IXIDRON, 1, 1),
+        ]),
+    // CR 708.2b: "A face-down permanent can't be turned face down." So the creature is still
+    // manifested and turns up for its mana cost.
+    Scenario::new("A manifested creature is still manifested after Ixidron enters")
+        .interaction(&[DREAD])
+        .battlefield(
+            P0,
+            &[
+                FOREST, FOREST, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND,
+            ],
+        )
+        .hand(P0, &[DREAD, IXIDRON])
+        .library(P0, &[VANILLA, INSTANT, ISLAND])
+        .actions(&[
+            ME.casts(DREAD),
+            Resolve,
+            ME.picks(VANILLA),
+            ME.casts(IXIDRON),
+            Resolve,
+            ME.face_down(VANILLA, 1),
+            ME.pt(IXIDRON, 1, 1),
+            Action::TurnFaceUp {
+                player: P0,
+                card: VANILLA,
+            },
+            ME.face_down(VANILLA, 0),
+            ME.controls(IXIDRON, 0),
+        ]),
+    // Painter's color effect has Painter's timestamp and Oko's its own, both in layer 5. Turning
+    // face up gives Painter a later timestamp than Oko's effect (CR 613.7f), so its color is
+    // added after Oko's sets green. Oko's still takes its abilities away, in layer 6.
+    Scenario::new("An Elk Painter's Servant is its chosen color only once turned down and up")
+        .interaction(&[PAINTER, OKO, SHRIEKER])
+        .battlefield(
+            P0,
+            &[
+                OKO, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, FOREST, FOREST,
+                FOREST, FOREST, FOREST,
+            ],
+        )
+        .hand(P0, &[PAINTER, IXIDRON, SHRIEKER])
+        .actions(&[
+            ME.casts(PAINTER),
+            Resolve,
+            ME.chooses_color(Colors::BLUE),
+            ME.activates(OKO, 1),
+            Resolve,
+            ME.colored(Zone::Battlefield, PAINTER, Colors::GREEN),
+            ME.colored(Zone::Battlefield, FOREST, Colors::BLUE),
+            ME.casts(IXIDRON),
+            Resolve,
+            ME.face_down(PAINTER, 1),
+            ME.colored(Zone::Battlefield, FOREST, Colors::NONE),
+            ME.casts(SHRIEKER),
+            Resolve,
+            ME.activates(SHRIEKER, 1),
+            Resolve,
+            ME.yes(),
+            ME.face_down(PAINTER, 0),
+            ME.pt(PAINTER, 3, 3),
+            ME.has_subtype(PAINTER, Subtype::Elk, true),
+            ME.colored(
+                Zone::Battlefield,
+                PAINTER,
+                Colors::GREEN.union(Colors::BLUE),
+            ),
+            ME.colored(Zone::Battlefield, FOREST, Colors::BLUE),
+        ]),
+    // CR 731.2f: "If a merged permanent is turned face down, each face-up component that
+    // represents it is turned face down." So the creature loses the reach and trample it has
+    // from Gemrazer under it, which the state the oracles compare at the end shows.
+    Scenario::new("Ixidron turns down every card of a merged creature")
+        .interaction(&[GEMRAZER])
+        .battlefield(
+            P0,
+            &[
+                FOREST, FOREST, FOREST, ISLAND, ISLAND, ISLAND, ISLAND, ISLAND, VANILLA,
+            ],
+        )
+        .hand(P0, &[GEMRAZER, IXIDRON])
+        .actions(&[
+            // For its mutate cost.
+            Action::Cast {
+                player: P0,
+                card: GEMRAZER,
+                face: FaceIx::FRONT,
+                costs: Castings::only(0),
+            },
+            Resolve,
+            ME.no(),
+            ME.casts(IXIDRON),
+            Resolve,
+            ME.face_down(VANILLA, 1),
+            ME.pt(VANILLA, 2, 2),
+            ME.pt(IXIDRON, 1, 1),
         ]),
 ];
 
@@ -378,6 +574,7 @@ pub const FACE_UP_IN_EXILE: &[Scenario] = &[
 /// that card's ([`crate::library::by_card`]).
 pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (SHRIEKER, TURNED_UP),
+    (IXIDRON, TURNED_DOWN),
     (SCREAM, KEPT_DOWN),
     (BOOKWORM, PLAYED_FACE_DOWN),
     (ANALYST, TRIGGERS),

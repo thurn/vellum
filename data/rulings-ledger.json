@@ -8844,6 +8844,41 @@
       ]
     }
   ],
+  "Ixidron": [
+    {
+      "published_at": "2006-09-25",
+      "hash": "856e9f587d1e",
+      "scenario": [
+        "A manifested creature is still manifested after Ixidron enters"
+      ]
+    },
+    {
+      "published_at": "2006-09-25",
+      "hash": "b7704dc34cd8",
+      "scenario": [
+        "Ixidron leaves a creature that enters with it face up"
+      ]
+    },
+    {
+      "published_at": "2006-09-25",
+      "hash": "595bb24de8ff",
+      "untestable": "A scenario asserts zones, characteristics and life totals, not what each player may look at. That every player still knows a creature that was turned face down is the kernel's knowledge; the rules test an_effect_turns_a_creature_face_down_and_its_morph_cost_turns_it_up in vellum_rules_tests/tests/all/face_down_effects.rs shows it."
+    },
+    {
+      "published_at": "2006-09-25",
+      "hash": "485986b1100a",
+      "scenario": [
+        "A creature Ixidron turns face down doesn't see it enter"
+      ]
+    },
+    {
+      "published_at": "2018-04-27",
+      "hash": "59e51b8f5819",
+      "scenario": [
+        "A copy of a creature Ixidron turned face down is a nameless 2/2"
+      ]
+    }
+  ],
   "Jace, Wielder of Mysteries": [
     {
       "published_at": "2019-05-03",

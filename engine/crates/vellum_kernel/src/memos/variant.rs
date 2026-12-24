@@ -64,6 +64,7 @@ impl<L: Layout> Memo<L> {
             | Memo::RingBearer(_)
             | Memo::Protector(_)
             | Memo::Manifested
+            | Memo::TurnedFaceDown
             | Memo::CastFrom(_)
             | Memo::EnteredFrom(_)
             | Memo::Spliced(_)
@@ -182,6 +183,7 @@ impl<L: Layout> Memo<L> {
             Memo::Protector(player) => Memo::Protector(player),
             Memo::PairedUnder(player) => Memo::PairedUnder(player),
             Memo::Manifested => Memo::Manifested,
+            Memo::TurnedFaceDown => Memo::TurnedFaceDown,
             Memo::CastFrom(zone) => Memo::CastFrom(zone),
             Memo::Spliced(card) => Memo::Spliced(crate::relayout::card(card)),
             Memo::Kicked(times) => Memo::Kicked(number(times)),

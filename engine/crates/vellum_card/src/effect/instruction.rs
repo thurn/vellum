@@ -246,6 +246,8 @@ pub enum Effect {
     Flip(Objects),
     /// "Turn [permanents] face up", with nothing paid ([`super::build::turn_face_up`]).
     TurnFaceUp(Objects),
+    /// "Turn [permanents] face down" ([`super::build::turn_face_down`]).
+    TurnFaceDown(Objects),
     /// Shows cards to every player without moving them (CR 701.20a).
     Reveal(Objects),
     /// "[Player] reveals cards from the top of their library until they reveal a [filter] card",

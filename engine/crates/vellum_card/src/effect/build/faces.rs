@@ -26,6 +26,19 @@ pub const fn turn_face_up(objects: Objects) -> Effect {
     Effect::TurnFaceUp(objects)
 }
 
+/// [`Effect::TurnFaceDown`]: "turn [objects] face down", as Ixidron says. Each becomes a 2/2
+/// creature ([CR 708.2a]): "If a face-up permanent is turned face down by a spell or ability that
+/// doesn’t list any characteristics for that object, it becomes a 2/2 face-down creature with no
+/// text, no name, no subtypes, and no mana cost." Nothing happens to one that is face down
+/// already or is double-faced ([CR 708.2b], [CR 712.13]).
+///
+/// [CR 708.2a]: https://yawgatog.com/resources/magic-rules/#R7082a
+/// [CR 708.2b]: https://yawgatog.com/resources/magic-rules/#R7082b
+/// [CR 712.13]: https://yawgatog.com/resources/magic-rules/#R71213
+pub const fn turn_face_down(objects: Objects) -> Effect {
+    Effect::TurnFaceDown(objects)
+}
+
 /// [`Effect::Reveal`]: show cards to every player.
 pub const fn reveal(objects: Objects) -> Effect {
     Effect::Reveal(objects)

@@ -111,8 +111,11 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                 found |= Capability::ReadsDepartedTriggeringSpell.bit();
             }
             // A card cast face down is turned face up as a morph is, and is told apart from
-            // other face-down objects the same way; so is a manifested or cloaked one.
-            if effect.any(&casts_face_down) {
+            // other face-down objects the same way; so is a manifested or cloaked one, and one
+            // turned face down on the battlefield.
+            if effect.any(&casts_face_down)
+                || effect.any(&|instruction| matches!(instruction, Effect::TurnFaceDown(_)))
+            {
                 found |= Capability::Morph.bit();
             }
             if effect

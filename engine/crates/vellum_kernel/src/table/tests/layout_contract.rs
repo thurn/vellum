@@ -204,6 +204,7 @@ fn numbers() {
             },
             66,
         ),
+        (Memo::TurnedFaceDown, 67),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
