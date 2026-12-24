@@ -50,10 +50,44 @@
           is sent to our server, which is hosted by Cloudflare.
         </li>
       </ul>
+    </section>
+
+    <section aria-labelledby="anonymous-heading">
+      <h2 id="anonymous-heading">How we keep that data anonymous</h2>
       <p>
-        This data carries a random ID for your installation. The ID is not derived from
-        you or your device, and it is deleted from your device when you turn both settings off.
+        We go to great lengths to anonymize crash reports and gameplay logs. We want to
+        know how the game is running, not who is playing it.
       </p>
+      <ul class="credit-list">
+        <li>
+          <strong>No IP addresses or locations in analytics.</strong> Every event tells
+          PostHog to leave out your IP address, and we turn off its GeoIP location lookup.
+          Our own server never stores your IP address.
+        </li>
+        <li>
+          <strong>No identity.</strong> There is no account, and we never ask for your email
+          address. Data carries only a random ID for your installation, which is not derived
+          from you or your device. Turning both settings off deletes the ID from your device,
+          and turning one on again creates a new one.
+        </li>
+        <li>
+          <strong>No hardware identifiers.</strong> We never read your device's serial number
+          or MAC address.
+        </li>
+        <li>
+          <strong>Names removed before sending.</strong> The game looks for your computer's
+          user name, host name and home folder in logs and crash reports, and removes them
+          before anything leaves your device.
+        </li>
+        <li>
+          <strong>Nothing you typed in analytics.</strong> Analytics events leave out free
+          text, the names of your own decks and the card names you type.
+        </li>
+        <li>
+          <strong>No memory contents.</strong> Reports of low-level crashes are stripped of
+          the contents of the game's memory before they are sent.
+        </li>
+      </ul>
     </section>
 
     <section aria-labelledby="reports-heading">
