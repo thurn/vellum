@@ -20,6 +20,7 @@ use ignite_core::tipround::shared::train::{Phase, Pin, Record, Settings, TrainId
 use ignite_store::hub::{self, train::repairs};
 
 use crate::routes::dispatch::placement_tests::{capacity, record};
+use crate::routes::dispatch::queue::held;
 use crate::routes::dispatch::speed_tests::fleet;
 use crate::routes::dispatch::tests::{at, file, free, open, post, register, start};
 
@@ -65,22 +66,22 @@ fn publish_policy(conn: &Connection) {
     .unwrap();
 }
 
-/// Train 1, still verifying its first generation, with a repair ticket filed for a failure and
-/// no repair window started.
-fn early_repair(conn: &mut Connection) -> TicketId {
-    let id = file(conn, &[("Repair the release", &[repairs::LABEL], &[])]).remove(0);
-    let pin = Pin {
+fn pin() -> Pin {
+    Pin {
         train: TrainId(1),
         generation: 1,
         head: "bbbb".parse().unwrap(),
-    };
-    let record = Record {
-        pin: pin.clone(),
+    }
+}
+
+fn train(pin: Pin, phase: Phase) -> Record {
+    Record {
         expected_master: "aaaa".parse().unwrap(),
         cutoff: start(),
         cut: pin.head.clone(),
+        pin,
         started_at: start(),
-        phase: Phase::Verifying,
+        phase,
         blocked: None,
         verification_blocks: BTreeMap::new(),
         broken_build: None,
@@ -88,7 +89,15 @@ fn early_repair(conn: &mut Connection) -> TicketId {
         defer_at: None,
         escalate_at: at(21600.0),
         exclusion_conflict: None,
-    };
+    }
+}
+
+/// Train 1, still verifying its first generation, with a repair ticket filed for a failure and
+/// no repair window started.
+fn early_repair(conn: &mut Connection) -> TicketId {
+    let id = file(conn, &[("Repair the release", &[repairs::LABEL], &[])]).remove(0);
+    let pin = pin();
+    let record = train(pin.clone(), Phase::Verifying);
     let tx = conn
         .transaction_with_behavior(TransactionBehavior::Immediate)
         .unwrap();
@@ -218,4 +227,66 @@ fn a_ticket_whose_repair_cannot_be_read_is_left_out_and_the_rest_are_offered() {
     assert!(repairs::target(&conn, &repair).is_err());
     let offered = offers(&mut conn);
     assert_eq!(offered, vec![work.to_string()]);
+}
+
+/// Train 1 in `phase`, with the ticket that adapts one of its repairs to `staging`. The repair
+/// was written with Claude on multivac (`m-2`).
+fn adaptation(conn: &mut Connection, phase: Phase) -> TicketId {
+    let id = file(conn, &[("Adapt the repair", &["train-adaptation"], &[])]).remove(0);
+    conn.execute(
+        "INSERT INTO train_records(id,record_json) VALUES (1,?1)",
+        [json!(train(pin(), phase)).to_string()],
+    )
+    .unwrap();
+    let metadata = json!({
+        "train_adaptation": {"ticket": "T1", "train": TrainId(1)},
+        "culprit_affinity": {
+            "landing": {"machine": "m-2", "provider": "claude"},
+            "machine_label": "machine:multivac",
+            "added_label": false,
+        },
+    });
+    conn.execute(
+        "UPDATE tickets SET metadata = ?2 WHERE id = ?1",
+        [id.as_str(), &metadata.to_string()],
+    )
+    .unwrap();
+    id
+}
+
+/// The adaptation of train 34 waited 44 minutes for the slowest machine, which wrote the repair
+/// and was full.
+#[test]
+fn an_adaptation_goes_to_the_fastest_machine_with_room_when_its_authors_is_full() {
+    // With room, multivac is fast enough to keep the ticket.
+    for (author_full, taker) in [(false, "m-2"), (true, "m-3")] {
+        let mut conn = fleet(["0.5", "0.8", "1.0"], start());
+        let mut author = capacity(true);
+        if author_full {
+            author.worker_room = 0;
+        }
+        record(&conn, "m-2", &author, at(1.0));
+        let id = adaptation(&mut conn, Phase::Reconciling);
+        assert_eq!(ask(&mut conn, "m-1", at(1.0)), Value::Null);
+        let reply = ask(&mut conn, taker, at(2.0));
+        assert_eq!(reply["ticket"], id.as_str(), "{reply}");
+        assert_eq!(reply["master_blocker"], true, "{reply}");
+    }
+}
+
+#[test]
+fn an_adaptation_holds_master_back_only_until_its_train_is_complete() {
+    for (phase, holds) in [
+        (Phase::Promoting, true),
+        (Phase::Reconciling, true),
+        (Phase::Complete, false),
+    ] {
+        let mut conn = open();
+        let id = adaptation(&mut conn, phase);
+        assert_eq!(
+            held::holds_master_id(&conn, id.as_str()).unwrap(),
+            holds,
+            "{phase:?}"
+        );
+    }
 }

@@ -353,7 +353,14 @@ fn conflict_or_gate_failure_gets_one_staging_owner_and_the_train_can_ship() {
                 json!(null)
             };
             assert_eq!(t.metadata["train_adaptation"]["conflicts"], conflicts);
-            assert!(t.fallback && t.labels.iter().any(|label| label == "machine:local"));
+            // The author's machine is a preference that dispatch weighs, never a pin.
+            assert!(t.fallback && !t.labels.iter().any(|label| label.starts_with("machine:")));
+            assert_eq!(t.allocation, Some(1000));
+            assert_eq!(
+                t.metadata["culprit_affinity"]["machine_label"],
+                "machine:local"
+            );
+            assert_eq!(t.metadata["culprit_affinity"]["added_label"], false);
             assert_eq!(
                 t.metadata["culprit_affinity"]["landing"]["provider"],
                 "codex"

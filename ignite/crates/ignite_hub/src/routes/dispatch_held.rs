@@ -27,7 +27,8 @@ use crate::upkeep::{incidents, justiciar, regressions};
 /// The states of a regression whose check still fails, so that its ticket holds `master` back.
 pub const FAILING: [&str; 2] = ["open", ignite_store::hub::tips::REOPENED];
 
-// A finished tip or sealed train no longer gives its repairs precedence.
+// A finished tip or sealed train no longer gives its repairs precedence. A train is not complete,
+// and the next one cannot be cut, until the staging adaptations of its repairs have landed.
 const HOLDS_TIP: &str = "EXISTS (
     SELECT 1 FROM json_each(t.metadata, '$.' || ?1) blocked
     JOIN tips ON tips.commit_sha = blocked.value
@@ -36,6 +37,10 @@ const HOLDS_TIP: &str = "EXISTS (
     SELECT 1 FROM train_repairs r JOIN train_records tr ON tr.id=r.train
     WHERE r.ticket=t.id AND json_array_length(r.repair_json,'$.evidence') > 0
       AND json_extract(tr.record_json,'$.phase') IN ('verifying','repairing')
+) OR EXISTS (
+    SELECT 1 FROM train_records tr
+    WHERE tr.id = json_extract(t.metadata,'$.train_adaptation.train')
+      AND json_extract(tr.record_json,'$.phase') != 'complete'
 )";
 
 pub(super) fn tip_blockers(conn: &Connection) -> Result<HashSet<String>> {
@@ -217,8 +222,8 @@ impl<'a> Fallback<'a> {
     }
 }
 
-/// Whether the ticket holds `master` back: a justiciar ticket, a failing regression, or a
-/// repair reported by tip verification.
+/// Whether the ticket holds `master` back: a justiciar ticket, a failing regression, a repair
+/// reported by tip verification, or the staging adaptation of an unfinished train's repair.
 pub fn holds_master(ticket: &ReadyTicket) -> bool {
     ticket.holds_tip
         || ticket.kind == TicketKind::Regression

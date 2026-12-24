@@ -9,6 +9,7 @@ use ignite_core::protocol::tickets::{
     BatchRequest, CULPRIT_AFFINITY_KEY, CliLanding, CulpritAffinity, Operation as Edit,
     TicketFields, TicketType, cli_provider,
 };
+use ignite_core::shares::URGENT_TICKET_ALLOCATION;
 use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::train::{
     ADAPTATION_KEY, Append,
@@ -261,10 +262,12 @@ pub(crate) fn failed(
          -m \"<reason>\" --replaced-by <commit>`.\n\n{}",
         repair.target.pin.head, repair.work.note
     );
-    let mut labels = vec![
+    let labels = vec![
         "hub".into(),
         "train-adaptation".into(),
         "tier:high".into(),
+        // A cloud session's daemon cannot ask the hub what an adaptation's gate must run
+        // (`gate::terms`), so its landing would skip the checks that the repair fixed.
         "needs:fleet".into(),
     ];
     let mut metadata = std::collections::BTreeMap::from([(
@@ -275,8 +278,11 @@ pub(crate) fn failed(
             "conflicts": conflicts
         }),
     )]);
-    // A closed session cannot claim a new ticket. Prefer its retained
-    // transcript with the same busy and offline fallback as a regression.
+    // A closed session cannot claim a new ticket. Its retained transcript is only a preference,
+    // which dispatch weighs against the speed of the machines that are free, because the next
+    // train cannot be cut until this ticket lands. In December 2026 the adaptations of trains 25,
+    // 33 and 34 waited 43 to 60 minutes for a worker. A `machine:` label had pinned train 34's to
+    // the slowest machine, which was full.
     if let Some(provider) = cli_provider(author)
         && let Some(name) = fleet::name_of(tx, writer.as_str())?
     {
@@ -286,9 +292,8 @@ pub(crate) fn failed(
                 provider: provider.into(),
             },
             machine_label: machine_label(&name),
-            added_label: true,
+            added_label: false,
         };
-        labels.push(affinity.machine_label.clone());
         metadata.insert(CULPRIT_AFFINITY_KEY.into(), serde_json::json!(affinity));
     }
     let fields = TicketFields {
@@ -301,6 +306,7 @@ pub(crate) fn failed(
             "Staging contains the repair and passes the covering checks and landing gate.".into(),
         ),
         priority: Some(0),
+        allocation: Some(Some(URGENT_TICKET_ALLOCATION)),
         ticket_type: Some(TicketType::Bug),
         fallback: Some(true),
         labels: Some(labels),

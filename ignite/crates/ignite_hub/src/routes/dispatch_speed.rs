@@ -6,7 +6,8 @@
 //! fastest and was swapping, while the fastest had idle workers. Culprit affinity for such a
 //! ticket is now only a preference, recorded in its metadata: the culprit's machine keeps the
 //! ticket when it is nearly as fast as the fastest machine with a free slot, and otherwise the
-//! fastest takes it. A machine pin that a person or worker added still binds.
+//! fastest takes it. A machine pin that a person or worker added still binds. The ticket that
+//! adapts a release train's repair to `staging` prefers its author's machine in the same way.
 //!
 //! The repair of a release train goes to a machine that verified the train, unless that machine is
 //! much slower. Its landing gate then finds the train's builds, listings and results there. Build
@@ -254,7 +255,7 @@ impl Fastest {
             .find(|peer| peer.name == best.name)
             .is_some_and(|peer| !peer_free(peer));
         let why = if affinity.is_some_and(|name| name.eq_ignore_ascii_case(best.name)) {
-            "it holds the culprit's transcript and is nearly as fast"
+            "it holds the transcript of the landing behind this ticket and is nearly as fast"
         } else {
             "it is the fastest machine that can take it"
         };

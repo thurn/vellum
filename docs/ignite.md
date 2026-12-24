@@ -5862,8 +5862,17 @@ patch applied and its gate passed, and the next train could not be cut.
 
 The hub queues each train fix for a gated cherry-pick onto current `staging`,
 once per source commit. It first proves whether an equivalent fix already
-exists. A conflict becomes a durable P0 adaptation task for the author, and
-shipment does not wait for it. The gate of an adaptation is the gate of a
+exists. A conflict becomes a durable P0 adaptation ticket, and shipment does not
+wait for it. The next train does, because the train is not complete until the
+ticket lands. So the ticket has allocation 1000, counts as work that holds
+`master` back until then, and may use the build slot reserved for such work. The
+machine that holds the author's transcript is only a preference in its metadata,
+with no `machine:` label (see
+[Work that holds master back goes to the fastest machine](#work-that-holds-master-back-goes-to-the-fastest-machine)).
+Until 2026-12-24 the ticket had that label and allocation 300, and three of them
+waited 43 to 60 minutes for a worker. It needs `fleet`, because a cloud session
+cannot ask the hub what the adaptation's gate must run, and its landing would
+skip the checks that the repair fixed. The gate of an adaptation is the gate of a
 repair, with the checks that cover the conflicted files in place of the
 displaced catches: the tests of the packages that hold those files, the checks
 named after them, and up to 200 checks of each family that name one of them as
@@ -7713,8 +7722,9 @@ File platform-specific work with `ignite ticket create --needs-os macos` or
 On 2026-11-27 `master` waited more than eight hours behind a regression pinned
 to the machine that held its culprit's transcript. That machine was at 99% CPU
 and swapping, while a machine several times faster had idle workers. So a ticket
-that holds `master` back (a regression, a justiciar ticket, or a repair that
-blocks a tip) goes to the fastest machine that can take it now:
+that holds `master` back (a regression, a justiciar ticket, a repair that blocks
+a tip, or the adaptation of a release train's repair to `staging`) goes to the
+fastest machine that can take it now:
 
 - Once an hour hub upkeep measures each registered machine's speed from the last
   seven days of check records. Cloud sessions are not measured. For every check
