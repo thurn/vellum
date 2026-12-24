@@ -7,6 +7,7 @@
 //! turns when an opponent loses life. Max speed is 4.)
 //! At the beginning of your end step, you draw X cards and lose X life, where X is your speed.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

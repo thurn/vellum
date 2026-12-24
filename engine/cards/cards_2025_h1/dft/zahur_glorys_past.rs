@@ -8,6 +8,7 @@
 //! Max speed — Whenever a nontoken creature you control dies, create a tapped 2/2 black Zombie
 //! creature token.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static ZOMBIE: CardDef = Token::ZombieTokenB.card();

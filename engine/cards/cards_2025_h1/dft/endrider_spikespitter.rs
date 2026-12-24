@@ -8,6 +8,7 @@
 //! Max speed — At the beginning of your upkeep, exile the top card of your library. You may play
 //! that card this turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

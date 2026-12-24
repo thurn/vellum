@@ -7,6 +7,7 @@
 //! You have no maximum hand size.
 //! Max speed — If you would draw a card, draw two cards instead.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

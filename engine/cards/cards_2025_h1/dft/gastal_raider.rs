@@ -7,6 +7,7 @@
 //! card from it. That player discards that card.
 //! Max speed — This creature gets +1/+1 and has menace.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

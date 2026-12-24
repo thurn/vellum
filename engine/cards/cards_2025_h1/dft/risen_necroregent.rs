@@ -6,6 +6,7 @@
 //! turns when an opponent loses life. Max speed is 4.)
 //! Max speed — At the beginning of your end step, create a 2/2 black Zombie creature token.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static ZOMBIE: CardDef = Token::ZombieTokenB.card();

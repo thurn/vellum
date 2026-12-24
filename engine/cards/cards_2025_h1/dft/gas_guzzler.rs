@@ -7,6 +7,7 @@
 //! This creature enters tapped.
 //! Max speed — {B}, Sacrifice another creature or Vehicle: Draw a card.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
