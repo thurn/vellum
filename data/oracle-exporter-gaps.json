@@ -2798,5 +2798,11 @@
     "scenario": "Yenna stays tapped when the Aura token has nothing to enchant",
     "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
     "gap": "XMage asks what the copied Animate Dead enchants even when no graveyard has a creature card. Vellum asks nothing, so the exporter has no answer to this extra choice. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Threats Around Every Corner",
+    "scenario": "generated 10: search for 1 of several cards from hand",
+    "gap": "XMage asks for a choice during the manifest dread and library search that the exporter does not script (\"Missing CHOICE def\"). Forge plays the scenario."
   }
 ]
