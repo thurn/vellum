@@ -668,6 +668,12 @@
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b13-words.json"
     ],
+    "tools/tests/test_phase_bridge_b13_twin_events.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b13-twin-events.json"
+    ],
     "tools/tests/test_phase_bridge_b13_trigopt.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-trigopt.json"
