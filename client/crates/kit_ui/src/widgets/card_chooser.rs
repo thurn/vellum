@@ -570,25 +570,11 @@ impl Panel {
                 if let Some((take_back, step)) = take_back.zip(step) {
                     return pile::pile(choices, counts, take_back, (wide, tall), step);
                 }
-                row()
-                    .name("picked modes")
-                    .width(self.area.width)
-                    .height(tall)
-                    .gap(gap)
-                    .children(
-                        choices
-                            .iter()
-                            .zip(counts)
-                            .flat_map(|((choice, _), &count)| {
-                                std::iter::repeat_n(*choice, usize::from(count))
-                            })
-                            .enumerate()
-                            .map(|(i, choice)| pile::picked_card(choice, wide, tall, i + 1)),
-                    )
+                self.thumbnails(choices, counts, (wide, tall))
             },
         );
         #[expect(clippy::cast_precision_loss, reason = "a few thumbnails")]
-        let row_width = (thumbnails > 0).then(|| thumbnails as f32 * (wide + gap) - gap);
+        let row_width = (thumbnails > 0).then_some(thumbnails as f32 * (wide + gap) - gap);
         let mut body = if pile_beside {
             self.pile_beside_actions(options, picks, actions)
         } else if let Some(pile) = picks.take_if(|_| taken.is_some() && self.sideways(stacked)) {

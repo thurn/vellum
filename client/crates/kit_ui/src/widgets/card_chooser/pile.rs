@@ -40,6 +40,27 @@ pub(super) fn step(count: usize, wide: f32, room: f32, least: f32) -> f32 {
 }
 
 impl Panel {
+    /// A copy `wide` by `tall` of each pick in `counts`, side by side in the order of `choices`.
+    pub(super) fn thumbnails<T>(
+        &self,
+        choices: &[(Choice<'_>, Option<T>)],
+        counts: &[u8],
+        (wide, tall): (f32, f32),
+    ) -> Element {
+        let picks = (choices.iter().zip(counts))
+            .flat_map(|((choice, _), &count)| std::iter::repeat_n(*choice, usize::from(count)));
+        row()
+            .name("picked modes")
+            .width(self.area.width)
+            .height(tall)
+            .gap(self.gap)
+            .children(
+                picks
+                    .enumerate()
+                    .map(|(i, choice)| picked_card(choice, wide, tall, i + 1)),
+            )
+    }
+
     /// How much room a pile has left of the two actions in the middle of their line.
     pub(super) fn room_beside_actions(&self) -> f32 {
         let actions = 2.0 * size::BUTTON_MIN_WIDTH + self.gap;
@@ -145,7 +166,7 @@ pub(super) fn pile<T: Clone + PartialEq + std::fmt::Debug + 'static>(
                 .height(tall)
                 .shrink(0.0)
                 .overflow(Overflow::Clip);
-            card.name = "face".to_owned();
+            "face".clone_into(&mut card.name);
             let edge = edge.child(card);
             match take_back {
                 Some(press) => edge.on_press(press.clone()),

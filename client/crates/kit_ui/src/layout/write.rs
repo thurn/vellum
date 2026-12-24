@@ -3,6 +3,7 @@
 //! button, a glyph record for each glyph a page holds (`text::write_block`), and the boxes of
 //! the text's lines. It reads only what `Client::handle` laid out, and allocates nothing.
 
+mod inline;
 mod layer;
 
 use std::borrow::Cow;

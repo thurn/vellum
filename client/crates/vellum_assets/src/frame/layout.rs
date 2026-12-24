@@ -348,9 +348,12 @@ const SYMBOL_INK: [u8; 3] = [0x16, 0x14, 0x12];
 /// and the part of the symbol's box it fills. A pawprint has no disc.
 type Symbols = Vec<(Range<usize>, Option<[u8; 3]>, Part)>;
 
+/// One glyph of a symbol, its disc's color if it has a disc, and the part of the box it fills.
+type SymbolPart = (char, Option<[u8; 3]>, Part);
+
 /// The glyphs that draw `symbol`, each with its disc's color: one for most symbols, and one for
 /// each half of a hybrid symbol such as "B/R" or "2/W". `None` if the font lacks one of them.
-fn symbol_parts(symbol: &str) -> Option<Vec<(char, Option<[u8; 3]>, Part)>> {
+fn symbol_parts(symbol: &str) -> Option<Vec<SymbolPart>> {
     if symbol == "P" {
         return Some(vec![(mana_code("H")?, None, Part::Pawprint)]);
     }
