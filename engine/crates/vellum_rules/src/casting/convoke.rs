@@ -91,7 +91,12 @@ pub(super) fn part_of<L: Layout>(
     player: Seat,
     face: &Face,
 ) -> Option<u8> {
-    let keywords = payment_keywords::of(s, t, player, face);
+    part_among(payment_keywords::of(s, t, player, face))
+}
+
+/// [`part_of`] of a spell with `keywords`, which the caller has read.
+#[inline]
+pub(super) fn part_among(keywords: Keywords) -> Option<u8> {
     if keywords.contains(Keywords::CONVOKE) {
         Some(CONVOKE_PART)
     } else if keywords.contains(Keywords::IMPROVISE) {

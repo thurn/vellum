@@ -3,12 +3,13 @@
 //! Implements: none. Checks whether a spell's total cost can be paid.
 
 use super::super::costs::{self, From};
-use super::super::{owed, start};
+use super::super::{owed, payment_keywords, start};
 use super::{
     Bitboard, Capability, Castings, Face, FaceIx, Funds, GameTable, Layout,
     OBJECT_PAYMENT_KEYWORDS, Seat, Situation, State, base_spell_cost, convoke, delve, mana,
     waterbend, x_range_start,
 };
+use crate::card::Keywords;
 use crate::continuous::rule_change;
 use crate::state::RuleKind;
 use vellum_kernel::layout::PaymentCost;
@@ -55,10 +56,11 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
             }
         }
     }
-    if t.can(Capability::PaysWithObjects)
-        && ((delve::delves(s, t, player, face_ref)
+    if t.can(Capability::PaysWithObjects) {
+        let keywords = payment_keywords::of(s, t, player, face_ref);
+        if (keywords.contains(Keywords::DELVE)
             && delve::delve_pays(s, t, funds, player, slot, face, costs, cost))
-            || convoke::part_of(s, t, player, face_ref).is_some_and(|index| {
+            || convoke::part_among(keywords).is_some_and(|index| {
                 convoke::convoke_pays(s, t, funds, player, slot, face, index, cost)
             })
             || waterbend::card_pays(
@@ -74,9 +76,10 @@ fn pays_otherwise<L: Layout, const TARGETS: bool>(
                 cost,
                 x,
                 Bitboard::EMPTY,
-            ))
-    {
-        return true;
+            )
+        {
+            return true;
+        }
     }
     t.can_either(Capability::PricedMana, Capability::ManaChanges) && {
         let owes = if t.can(Capability::LifeOrUnlimitedMana) {
@@ -112,7 +115,7 @@ pub(super) fn pays_fallback<L: Layout, const TARGETS: bool>(
         | t.can(Capability::ManaChanges)
         || (t.can(Capability::PaysWithObjects)
             && (increase > 0
-                || super::super::payment_keywords::of(s, t, now.player, face)
+                || payment_keywords::of(s, t, now.player, face)
                     .intersects(OBJECT_PAYMENT_KEYWORDS)
                 || face.waterbends())))
         && pays_otherwise(

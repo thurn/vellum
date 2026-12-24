@@ -678,6 +678,9 @@ vellum_card::bit_kinds! {
         /// An effect protects the next spell a player casts
         /// ([`vellum_card::KeywordEffect::NextSpellCantBeCountered`]).
         ProtectsNextSpell = 167,
+        /// An effect gives a card in a graveyard harmonize
+        /// ([`vellum_card::GraveyardKeyword::Harmonize`]).
+        GivesHarmonize = 168,
     }
     numbers below Capabilities::BITS;
 }
