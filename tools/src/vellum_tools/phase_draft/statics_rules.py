@@ -52,6 +52,7 @@ CASTERS: dict[object, str] = {
 # The words that name the permanent with the ability.
 SELF: re.Pattern[str] = re.compile(r"^(?:~|This \w+\b|It\b)|^As long as .*, (?:~|it\b)")
 
+
 def rule(what: str, when: str) -> str:
     return f"RuleChange {{ players: Players::You, what: {what}, when: When::{when} }}"
 

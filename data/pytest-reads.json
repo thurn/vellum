@@ -614,6 +614,10 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-paired.json"
     ],
+    "tools/tests/test_phase_bridge_b13_permits.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-permits.json"
+    ],
     "tools/tests/test_phase_bridge_b13_reduce.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-reduce.json"

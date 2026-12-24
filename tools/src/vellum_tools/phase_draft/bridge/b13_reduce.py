@@ -102,6 +102,9 @@ def spells_of(value: object, build: Build, kind: str) -> str:
     for entry in properties:
         node = Node(entry, "target property")
         name = node.take("type")
+        if entry == {"type": "ColorCount", "comparator": "EQ", "count": 0}:
+            parts.append("Filter::Colorless")
+            continue
         if name not in SPELL_PROPERTIES or not isinstance(name, str):
             raise Unsupported(
                 f"{kind}: unsupported property {entry!r}",
@@ -193,7 +196,9 @@ def own_cost(node: Node, fields: Node, build: Build, kind: str) -> str:
     """ "This spell costs ...": a rule of the spell itself, on the stack."""
     text = build.description.strip()
     wording = OWN.fullmatch(text) or OWN_LEADING.fullmatch(text)
-    if wording is None or wording["way"] != ("less" if kind == "ReduceCost" else "more"):
+    if wording is None or wording["way"] != (
+        "less" if kind == "ReduceCost" else "more"
+    ):
         raise refuse(f"{kind}.wording", "unsupported wording")
     groups = wording.groupdict()
     rest = groups.get("rest") or ""
@@ -238,7 +243,9 @@ def others_cost(node: Node, fields: Node, build: Build, kind: str) -> str:
     """ "[Quality] spells you cast cost ...": a rule about the spells a player casts."""
     text = build.description.strip()
     wording = OTHERS.fullmatch(text)
-    if wording is None or wording["way"] != ("less" if kind == "ReduceCost" else "more"):
+    if wording is None or wording["way"] != (
+        "less" if kind == "ReduceCost" else "more"
+    ):
         if "reduces only the amount of colored mana" in text:
             raise refuse(f"{kind}.amount.colored_only", "colored mana only")
         raise refuse(f"{kind}.wording", "unsupported wording")
