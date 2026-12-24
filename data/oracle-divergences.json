@@ -1405,5 +1405,12 @@
     "scenario": "a stolen Nine-Lives Familiar returns to the player who controlled it",
     "cr": "CR 110.2a (https://yawgatog.com/resources/magic-rules/#R1102a): \"If an effect instructs a player to put an object onto the battlefield, that object enters the battlefield under that player's control unless the effect states otherwise.\"",
     "reason": "The card names no controller, so it returns to the player whose trigger returns it. In XMage that player does not have it after the end step's trigger, when another player owns the card."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Lathril, Blade of the Elves",
+    "scenario": "Lathril is not one of the ten Elves the ability taps",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "reason": "XMage lists the ability as available with Lathril and only nine other Elves: its check of the ten-Elf cost does not set aside Lathril, which the same cost's {T} has to tap. Lathril can't pay both parts (ruling of 2021-02-05: 'Lathril doesn't count as one of the ten')."
   }
 ]
