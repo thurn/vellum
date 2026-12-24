@@ -129,19 +129,21 @@ inputs = [
 ]
 
 # The readers write Rust as strings, so this drafts every card and compiles, in their card
-# crates, a small set of drafts that holds every struct literal and `use` line of them all
-# (tools/src/vellum_tools/draft_compile.py). Without it, a new field of an engine struct fails a
-# whole batch at ingest's first step: 138 drafts on 2026-12-23. That costs the ingest work a
-# repair, but it never makes a landed card wrong, so no landing or release train waits for it: a
-# sweep runs it on a pinned `master` every 24 hours and files a ticket for a failure. A worker
-# who changes the translator can run `ignite test phase-drafts-compile:draft-literals`. It was in
-# the landing gate for its first hours on 2026-12-24 and took 2.3 hours of wall time and 3.3
-# CPU-hours in 28 landings. A machine without the pinned Phase JSON downloads it, and reports
-# incomplete when it cannot.
+# crates, the complete draft of every card with no file
+# (tools/src/vellum_tools/draft_compile.py). It compiles them all because a sample that held
+# every struct literal and `use` line missed an unused import, a dropped `const`, a missing
+# `&` and the values a definition's `check` refuses. Without it, a change to an engine type
+# fails a whole batch at ingest's first step: 138 drafts on 2026-12-23. That costs the ingest
+# work a repair, but it never makes a landed card wrong, so no landing or release train waits
+# for it: a sweep runs it on a pinned `master` every 24 hours and files a ticket for a failure.
+# A worker who changes the translator can run `ignite test phase-drafts-compile:draft-literals`,
+# which took 3 to 7 minutes of wall time on 5 cores on 2026-12-24. A machine without the pinned
+# Phase JSON downloads it, and reports incomplete when it cannot.
 [family.phase-drafts-compile]
 stage = "nightly"
-# The 28 landing runs on 2026-12-24 averaged 7 CPU-minutes.
-cpu_minutes = 7.0
+# Not measured in CPU time since it began to compile every draft: 3 to 7 minutes of wall time
+# on 5 cores is at most 35 CPU-minutes, and a warm build is far less.
+cpu_minutes = 15.0
 native_tier = "scheduled"
 schedule_hours = 24
 kind = "regression"

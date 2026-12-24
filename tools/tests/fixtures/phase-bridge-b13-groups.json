@@ -1221,5 +1221,114 @@
       }
     ],
     "triggers": []
+  },
+  "Pernicious Deed": {
+    "name": "Pernicious Deed",
+    "oracle_text": "{X}, Sacrifice this enchantment: Destroy each artifact, creature, and enchantment with mana value X or less.",
+    "abilities": [
+      {
+        "kind": "Activated",
+        "effect": {
+          "type": "DestroyAll",
+          "target": {
+            "type": "Or",
+            "filters": [
+              {
+                "type": "Typed",
+                "type_filters": [
+                  "Artifact"
+                ],
+                "controller": null,
+                "properties": [
+                  {
+                    "type": "Cmc",
+                    "comparator": "LE",
+                    "value": {
+                      "type": "Ref",
+                      "qty": {
+                        "type": "Variable",
+                        "name": "X"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "Typed",
+                "type_filters": [
+                  "Creature"
+                ],
+                "controller": null,
+                "properties": [
+                  {
+                    "type": "Cmc",
+                    "comparator": "LE",
+                    "value": {
+                      "type": "Ref",
+                      "qty": {
+                        "type": "Variable",
+                        "name": "X"
+                      }
+                    }
+                  }
+                ]
+              },
+              {
+                "type": "Typed",
+                "type_filters": [
+                  "Enchantment"
+                ],
+                "controller": null,
+                "properties": [
+                  {
+                    "type": "Cmc",
+                    "comparator": "LE",
+                    "value": {
+                      "type": "Ref",
+                      "qty": {
+                        "type": "Variable",
+                        "name": "X"
+                      }
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "cant_regenerate": false
+        },
+        "cost": {
+          "type": "Composite",
+          "costs": [
+            {
+              "type": "Mana",
+              "cost": {
+                "type": "Cost",
+                "shards": [
+                  "X"
+                ],
+                "generic": 0
+              }
+            },
+            {
+              "type": "Sacrifice",
+              "target": {
+                "type": "SelfRef"
+              },
+              "count": 1
+            }
+          ]
+        },
+        "sub_ability": null,
+        "duration": null,
+        "description": "{X}, Sacrifice ~: Destroy each artifact, creature, and enchantment with mana value X or less.",
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false
+      }
+    ],
+    "triggers": []
   }
 }

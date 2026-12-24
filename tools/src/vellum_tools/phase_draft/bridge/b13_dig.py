@@ -3,8 +3,8 @@
 `dig_prefix` reads the first links of a chain as one effect and hands back the rest:
 
 - "Look at the top N cards of your library, then put them back in any order."
-- "Look at the top card of [a] library", and the Kinship ability that goes on "If it shares
-  a creature type with this creature, you may reveal it. If you do, ..".
+- "Look at the top card of [a] library". The Kinship ability that goes on "If it shares a
+  creature type with this creature, you may reveal it" is refused.
 - "Look at the top N cards. You may reveal a Knight, Aura, or Equipment card from among
   them", a choice among several kinds or of any number of cards.
 - "Mill four cards, then you may return a permanent card from among them to your hand."
@@ -21,7 +21,6 @@ import re
 from typing import cast
 
 from ..build import Build
-from ..compose import ability
 from ..node import Json, Node, Unsupported, node_kind, tag
 from ..registry import PREFIX_FOLDS
 from ..targets import target
@@ -146,46 +145,6 @@ def may_shuffle(chain: list[Json], build: Build) -> str | None:
     ):
         return None
     return "may(you(), &shuffle(you()))"
-
-
-def kinship(chain: list[Json], build: Build) -> str:
-    """ "You may look at the top card of your library. If it shares a creature type with
-    this creature, you may reveal it. If you do, [the rest of the ability]." """
-    reveal = chain[1]
-    bare(reveal, "condition", "optional", "sorcery_speed")
-    effect = effect_of(reveal)
-    if (
-        len(chain) < 3
-        or effect.get("player") != {"type": "Controller"}
-        or effect.get("count") != 1
-        or reveal.get("optional") is not True
-        or "you may reveal it. If you do," not in build.description
-    ):
-        raise reject("RevealTop: an unsupported reveal", "Dig.keep_count:reveal")
-    then = chain[2]
-    condition = then.pop("condition", None)
-    if condition != {"type": "IfYouDo"} and condition != {
-        "type": "EffectOutcome",
-        "signal": "OptionalEffectPerformed",
-    }:
-        raise reject(
-            "Kinship: the last link does not follow the reveal",
-            "sub_ability.condition",
-        )
-    if '"ParentTarget"' in json.dumps(then) and effect_of(then).get("type") not in (
-        "CastFromZone",
-    ):
-        raise reject(
-            "Kinship: a later link names the revealed card",
-            "sub_ability.effect:ParentTarget",
-        )
-    then.pop("sub_link", None)
-    following = ability(then, build, parent=True).effects
-    inner = ", ".join((f"reveal({TOP_CARD})", *following))
-    return (
-        f"if_then(Condition::Is({TOP_CARD}, Filter::SharesCreatureTypeWithThis), "
-        f"&may(you(), &sequence(&[{inner}])))"
-    )
 
 
 def shares_type(chain: list[Json]) -> bool:
@@ -350,7 +309,12 @@ def look(chain: list[Json], build: Build) -> tuple[str, int]:
     player = library_of(effect.get("player"), build)
     seen = f"look_at(you(), top_of_library(&{player}, {number}))"
     if player == "you()" and number == 1 and shares_type(chain):
-        return f"sequence(&[{seen}, {kinship(chain, build)}])", len(chain)
+        # The definition check refuses a creature type shared with the permanent with the
+        # ability everywhere but amplify.
+        raise reject(
+            "Kinship: no game compares the card looked at with this creature",
+            "filter:SharesCreatureTypeWithThis",
+        )
     if number == 1:
         if player == "you()" and (only := land_or_hand(chain, build)):
             return only, len(chain)

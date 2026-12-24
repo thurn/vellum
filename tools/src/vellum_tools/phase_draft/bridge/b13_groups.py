@@ -31,7 +31,7 @@ from ..effects import affected, targeted, unsupported
 from ..library_shuffle import MERGED
 from ..node import Json, Node, Unsupported, items, tag
 from ..registry import DURATIONS, EFFECTS, Reader, duration_key
-from ..targets import filter_of, take_another, target
+from ..targets import all_of, any_of, take_another, target, typed_filters
 from .b1_signed_pt import SIGNS, side_of
 
 TARGET: re.Pattern[str] = re.compile(r"\btargets?\b", re.IGNORECASE)
@@ -100,8 +100,8 @@ def reject(kind: str, field: str, detail: str) -> Unsupported:
     return Unsupported(f"{label}: {detail}", label)
 
 
-def one_filter(value: object, build: Build, kind: str) -> tuple[str, bool]:
-    """The `Filter` of a `Typed` group, and whether it leaves out the permanent with the
+def one_filter(value: object, build: Build, kind: str) -> tuple[list[str], bool]:
+    """The filters of a `Typed` group, which all must hold, and whether it leaves out the permanent with the
     ability ("all other creatures")."""
     node = Node(value, f"{kind}.target")
     if node.take("type") != "Typed":
@@ -118,19 +118,19 @@ def one_filter(value: object, build: Build, kind: str) -> tuple[str, bool]:
         build.description
     ):
         raise reject(kind, "target.controller", "the sentence does not say you control")
-    filter_ = filter_of(node, build)
+    _, filters = typed_filters(node, build)
     node.finish()
-    return filter_, other
+    return filters, other
 
 
 def controlled(value: Json, build: Build, kind: str) -> str:
     """The permanents "target player controls" or "target opponent controls"."""
     player = target(dict(TARGETED[str(value["controller"])]), build)
-    filter_, other = one_filter({**value, "controller": None}, build, kind)
+    filters, other = one_filter({**value, "controller": None}, build, kind)
     if other or not player.spec:
         raise reject(kind, "target.controller", "another of a player's permanents")
     build.add_target(player.spec)
-    return f"permanents_controlled_by(&{player.players}, {filter_})"
+    return f"permanents_controlled_by(&{player.players}, {all_of(filters)})"
 
 
 def group(value: object, build: Build, kind: str) -> str:
@@ -140,8 +140,8 @@ def group(value: object, build: Build, kind: str) -> str:
     if tag(value) != "Or":
         if str(cast(Json, value).get("controller")) in TARGETED:
             return controlled(cast(Json, value), build, kind)
-        filter_, other = one_filter(value, build, kind)
-        objects = f"permanents({filter_})"
+        filters, other = one_filter(value, build, kind)
+        objects = f"permanents({all_of(filters)})"
         return f"Objects::Other(&{objects})" if other else objects
     node = Node(value, f"{kind}.target")
     node.take("type")
@@ -149,8 +149,7 @@ def group(value: object, build: Build, kind: str) -> str:
     node.finish()
     if len(members) < 2 or any(other for _, other in members):
         raise reject(kind, "target.filters", "expected two or more plain filters")
-    filters = ", ".join(filter_ for filter_, _ in members)
-    return f"permanents(Filter::AnyOf(&[{filters}]))"
+    return f"permanents({any_of([filters for filters, _ in members])})"
 
 
 def on_group(kind: str, code: Node, build: Build) -> str:

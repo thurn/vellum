@@ -15,6 +15,7 @@ import json
 import re
 from collections.abc import Callable
 
+from . import refused
 from .build import Ability, Build
 from .node import Node, Unsupported, node_kind
 
@@ -254,6 +255,8 @@ def placed(
     listed = paired([resolved(text) for text in [*own, *delayed]])
     if statics is not None:
         statics[:] = [resolved(text) for text in statics]
+    for text in [*listed, *(statics or [])]:
+        refused.check(text)
     for text in listed:
         # CR 702.16: the color a resolving effect's controller chooses; a static ability
         # makes no such choice, and the engine refuses the definition.

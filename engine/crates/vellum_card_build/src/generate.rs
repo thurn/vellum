@@ -135,7 +135,7 @@ pub struct Printed<'a> {
     /// so that a file's constant does not change as other cards gain files.
     pub(crate) group_links: Vec<TokenLink>,
     /// The `printed::token::` and `Token::` constants its files use.
-    tokens: Vec<UsedToken>,
+    pub(crate) tokens: Vec<UsedToken>,
 }
 
 impl<'a> Printed<'a> {

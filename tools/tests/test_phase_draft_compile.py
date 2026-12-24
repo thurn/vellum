@@ -137,32 +137,29 @@ class Tree:
         return draft_compile.problems(self.root)
 
 
-PLAIN = "Plain { a: 1 }"
-RARE = "Rare { a: 1 }"
-
-
 @pytest.fixture
 def tree(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Tree:
     return Tree(tmp_path, monkeypatch)
 
 
-def test_the_check_compiles_a_card_for_each_literal_it_finds(tree: Tree) -> None:
-    held = {"Plain": PLAIN, "Partial": None, "Found": RARE, "Twin": RARE}
+def test_the_check_compiles_every_complete_draft_of_a_card_with_no_file(
+    tree: Tree,
+) -> None:
+    written = tree.root / "engine" / "cards" / "cards_1993" / "lea" / "written.rs"
+    written.parent.mkdir(parents=True)
+    written.write_text("by hand", encoding="utf-8")
+    held = {"Plain": "a", "Partial": None, "Twin": "b", "Written": "drafted"}
     assert tree.problems(**held) == []
-    assert tree.compiled == [PLAIN, RARE]
-    assert not list((tree.root / "engine" / "cards").rglob("*.rs"))
-    # With the same inputs, the next run drafts only the cards it picked.
-    assert tree.problems(**held) == []
-    assert tree.compiled == [PLAIN, RARE]
-    assert tree.drafts.drafted == ["Found", "Plain"]
+    assert tree.compiled == ["a", "b", "by hand"]
+    assert list((tree.root / "engine" / "cards").rglob("*.rs")) == [written]
 
 
 def test_the_tree_is_not_written_while_its_drafts_compile(tree: Tree) -> None:
     # Ignite refuses a landing whose source changes while its checks run.
     cards = tree.root / "engine" / "cards"
-    tree.problems(Plain=PLAIN)
+    tree.problems(Plain="draft")
     crate = tree.crates[0]
-    written: Path = cards / crate / "lea" / "plain.rs"
+    written: Path = cards / crate / "lea" / "hand.rs"
     written.parent.mkdir(parents=True)
     written.write_text("by hand", encoding="utf-8")
     (cards / crate / "lib.rs").write_text("crate", encoding="utf-8")
@@ -178,29 +175,70 @@ def test_the_tree_is_not_written_while_its_drafts_compile(tree: Tree) -> None:
 
     with pytest.MonkeyPatch.context() as patch:
         patch.setattr(draft_compile, "check_crates", check)
-        assert tree.problems(Plain=PLAIN) == []
+        assert tree.problems(Plain="draft") == []
     assert during == ["by hand"]
-    # The draft stands in for the card, beside the rest of its crate.
-    assert {PLAIN, "crate"} <= set(tree.compiled)
-    assert "by hand" not in tree.compiled
+    # The draft stands beside the rest of its crate.
+    assert {"draft", "crate", "by hand"} <= set(tree.compiled)
 
 
-def test_cards_are_picked_from_as_few_crates_as_hold_every_literal(tree: Tree) -> None:
-    tree.sets = {"Rare": "neo", "Twin": "neo"}
-    assert tree.problems(Plain=PLAIN, Rare=RARE, Twin=PLAIN) == []
-    assert len(tree.crates) == 1
-    assert tree.compiled == [PLAIN, RARE]
-
-
-def test_a_change_to_an_input_of_drafting_picks_again(tree: Tree) -> None:
-    tree.problems(Plain=PLAIN, Found=None)
-    reader = tree.root / draft_compile.TOOLS / "draft_wording.py"
-    reader.parent.mkdir(parents=True)
-    reader.write_text("", encoding="utf-8")
-    assert tree.problems(Plain=PLAIN, Found=RARE) == []
-    assert tree.compiled == [PLAIN, RARE]
+def test_an_escalated_card_is_not_compiled(tree: Tree) -> None:
+    escalations = tree.root / "data" / "card-escalations.json"
+    escalations.parent.mkdir(parents=True)
+    escalations.write_text('{"Blocked": {}}', encoding="utf-8")
+    assert tree.problems(Plain="a", Blocked="b") == []
+    assert tree.compiled == ["a"]
 
 
 def test_a_draft_that_does_not_compile_fails(tree: Tree) -> None:
     tree.errors = ["error[E0063]: missing field"]
-    assert tree.problems(Plain=PLAIN) == tree.errors
+    assert tree.problems(Plain="a") == tree.errors
+
+
+def test_a_use_line_keeps_only_the_names_the_file_spells() -> None:
+    uses = {
+        "use vellum_card::SpecIx;",
+        "use crate::tokens::{SERVO, fabricate};",
+        "// Token printings as made by: Servo Schematic",
+    }
+    assert hoist.imports(uses, "fabricate(1)") == [
+        "// Token printings as made by: Servo Schematic",
+        "use crate::tokens::fabricate;",
+    ]
+    # A name spelled without its `use` line gets one; a full path needs none.
+    assert hoist.imports(set(), "SpecIx::new(0)") == ["use vellum_card::SpecIx;"]
+    assert hoist.imports(set(), "vellum_card::ColorWords::new(x)") == []
+
+
+@pytest.mark.parametrize(
+    ("ability", "kind"),
+    [
+        (
+            "a().target(&TargetSpec::one(K, Filter::stat(Stat::ManaValue, "
+            "Comparison::AtMost, StatValue::Amount(&Amount::ColorsSpent))))",
+            "target:StatValue.Amount",
+        ),
+        (
+            "Mode::new(&tap(), &[TargetSpec::exactly_x(K, Filter::Any)])",
+            "modal.mode@exactly_x",
+        ),
+        (
+            "Ability::mana_of(Cost::of(mana(x), &[]), &[t]).as_a_sorcery()",
+            "ability.restriction:AsSorcery@Mana",
+        ),
+    ],
+)
+def test_vocabulary_that_check_refuses_where_it_stands(ability: str, kind: str) -> None:
+    with pytest.raises(phase_draft.Unsupported) as error:
+        delayed.placed([ability], [])
+    assert error.value.node_kind == kind
+
+
+def test_a_target_may_be_compared_with_what_is_read_as_it_is_chosen() -> None:
+    delayed.placed(
+        [
+            "a().target(&TargetSpec::one(K, Filter::stat(Stat::ManaValue, "
+            "Comparison::LessThan, StatValue::Amount(&Amount::ManaValue("
+            "Objects::TriggeredOn)))))"
+        ],
+        [],
+    )

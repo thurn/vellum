@@ -9,7 +9,8 @@
 //! them unique: colors (`W`, `U`, `B`, `R`, `G`, or `C` for none), power and toughness (`6_6`),
 //! then the type line without "Token" (`ARTIFACT_CREATURE_SOLDIER`). A printed face holds no
 //! keyword (a card file adds a token's keywords itself), so two printings that differ only in
-//! keywords are one face. Python's `phase_draft.build.token_constant` spells the same suffix.
+//! keywords are one face. A file that still spells the bare constant where they differ gets the
+//! face its own card makes, as long as the files spelling it agree. Python's `phase_draft.build.token_constant` spells the same suffix.
 
 use std::path::PathBuf;
 
@@ -276,17 +277,36 @@ impl Printed<'_> {
     }
 
     /// The face of the bare token constant `printed::token::<spelled>`: the one face that the
-    /// crate's cards with files link, or the store's records of that name, which must agree.
-    /// When they differ, a file names one with a suffixed constant.
+    /// cards of the files spelling it link, or else that the crate's cards with files link, or
+    /// else the store's records of that name, which must agree. When they differ, a file names
+    /// one with a suffixed constant. A file that names a suffixed constant, or none, has no
+    /// say, so adding it cannot change or break another file's bare constant.
     pub(crate) fn token(&self, spelled: &str) -> Result<TokenOut, String> {
         let (name, records) = self.store.tokens_by_constant(spelled)?;
+        let camel_name = camel(name)?;
+        // The links of each file that spells the bare constant, to the tokens of this name.
+        let users: Vec<Vec<&TokenLink>> = self
+            .tokens
+            .iter()
+            .filter(|used| {
+                used.written
+                    == if used.camel {
+                        camel_name.as_str()
+                    } else {
+                        spelled
+                    }
+            })
+            .map(|used| used.own.iter().filter(|l| l.name == name).collect())
+            .collect();
+        // A shared module links no token of its own, so the whole crate decides for it.
+        let links: Vec<&TokenLink> = if users.is_empty() || users.iter().any(Vec::is_empty) {
+            self.links.iter().filter(|l| l.name == name).collect()
+        } else {
+            users.concat()
+        };
         let linked: Vec<&Record> = records
             .iter()
-            .filter(|r| {
-                self.links
-                    .iter()
-                    .any(|l| l.name == name && l.scryfall_id == r.scryfall_id)
-            })
+            .filter(|r| links.iter().any(|l| l.scryfall_id == r.scryfall_id))
             .collect();
         let chosen = if linked.is_empty() {
             records.iter().collect()

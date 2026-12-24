@@ -165,6 +165,8 @@ def defending(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
         or build.trigger_mode not in ("Attacks", "BecomesBlocked")
         or tag(card) not in ("SelfRef", "AttachedTo")
         or ATTACKER.match(said(build)) is None
+        # "Attacks alone" is another trigger head, which records no defending player.
+        or "attacks alone" in said(build).lower()
     ):
         raise reject("DefendingPlayer", "NotThisAttacking")
     return Target(players="defending_player()", kind="Parent")

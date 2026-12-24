@@ -164,7 +164,7 @@ def groups(value: object, build: Build) -> tuple[str, str | None]:
     if itself:
         each = ", ".join(every(part) for part in parts)
         return (
-            f"permanents(Filter::AnyOf(&[Filter::OneOf(Objects::This), {each}]))",
+            f"permanents(Filter::AnyOf(&[Filter::OneOf(&Objects::This), {each}]))",
             None,
         )
     objects = f"permanents({every(either(parts))})"

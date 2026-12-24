@@ -165,7 +165,7 @@ def moved_back(code: Node, build: Build) -> str:
         count = cast(Json, pair[1]) if len(pair) == 2 else {}
         if tag(count) != "Fixed" or not isinstance(count.get("value"), int):
             raise Unsupported(f"{KIND}: counters", f"{KIND}.effect.enter_with_counters")
-        counters.append(f"({counter_name(pair[0])}, {count['value']})")
+        counters.append(f"({counter_name(pair[0])}, Amount::Fixed({count['value']}))")
     code.finish()
     yours = "under your control" in build.description
     if under not in (None, "You") or (under == "You") != yours:

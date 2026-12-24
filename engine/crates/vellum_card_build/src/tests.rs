@@ -472,8 +472,10 @@ fn a_shared_token_rejects_conflicting_printings() {
 }
 
 /// Two cards of one crate that make printings of one token name that differ each name their
-/// own printing with a constant suffixed by its colors, and the bare constant then fails with
-/// the suffixed ones, as does a file naming a printing its own card does not make.
+/// own printing with a constant suffixed by its colors. A file that spells the bare constant
+/// gets the face its own card makes, whatever the other files' cards make, two such files
+/// whose cards make different faces fail with the suffixed constants, and a file naming a
+/// printing its own card does not make fails too.
 #[test]
 fn two_printings_of_one_token_name_share_a_crate() {
     let store = Store::parse(&store_text()).unwrap();
@@ -492,12 +494,20 @@ fn two_printings_of_one_token_name_share_a_crate() {
     assert!(!source.contains("HUMAN_TOKEN:"), "{source}");
 
     scratch.write("lea/test_rally.rs", "Token::HumanToken");
+    let source = crate_source(&scratch.0, &store).unwrap();
+    assert!(
+        source.contains("pub const HumanToken: vellum_card::Face = printed::token::HUMAN_TOKEN;"),
+        "{source}"
+    );
+
+    scratch.write("lea/test_muster.rs", "Token::HumanToken");
     let error = crate_source(&scratch.0, &store).unwrap_err();
     assert!(
         error.contains("printings of Human Token differ")
             && error.contains("printed::token::HUMAN_TOKEN_W (Token::HumanTokenW)"),
         "{error}"
     );
+    scratch.write("lea/test_muster.rs", "Token::HumanTokenW");
 
     scratch.write("lea/test_rally.rs", "printed::token::HUMAN_TOKEN_W");
     let error = crate_source(&scratch.0, &store).unwrap_err();

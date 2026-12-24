@@ -100,7 +100,7 @@ def counters_of(code: Node, build: Build) -> str:
         pair = items(entry)
         if len(pair) != 2 or "counter" not in build.description.lower():
             raise reject("enter_with_counters", "unsupported counters")
-        pairs.append(f"({counter_name(pair[0])}, {fixed(pair[1])})")
+        pairs.append(f"({counter_name(pair[0])}, Amount::Fixed({fixed(pair[1])}))")
     return f"&[{', '.join(pairs)}]"
 
 

@@ -90,12 +90,8 @@ def test_a_permanent_card_from_among_the_milled() -> None:
     )
 
 
-def test_a_kinship_reveal() -> None:
-    assert effects("Wandering Graybeard") == (
-        f"may(you(), &sequence(&[look_at(you(), {TOP}), "
-        f"if_then(Condition::Is({TOP}, Filter::SharesCreatureTypeWithThis), "
-        f"&may(you(), &sequence(&[reveal({TOP}), gain_life(you(), 4)])))]))",
-    )
+def test_a_kinship_reveal_is_refused() -> None:
+    assert rejected("Wandering Graybeard") == "filter:SharesCreatureTypeWithThis"
 
 
 def test_another_players_cards_are_not_put_back() -> None:

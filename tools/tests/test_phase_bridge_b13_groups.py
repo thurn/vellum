@@ -137,6 +137,14 @@ def test_destroy_all_of_three_types() -> None:
     )
 
 
+def test_a_term_read_as_the_game_runs_is_said_once_for_all_types() -> None:
+    assert one("Pernicious Deed") == (
+        "destroy(permanents(Filter::All(&[Filter::AnyOf(&[Filter::Types("
+        "Types::ARTIFACT), Filter::Types(Types::CREATURE), "
+        "Filter::Types(Types::ENCHANTMENT)]), mana_value_at_most_x()])))"
+    )
+
+
 def test_regenerate_each() -> None:
     assert one("Wrap in Vigor") == (
         "regenerate(permanents(Filter::All(&[Filter::Types(Types::CREATURE), "

@@ -30,6 +30,51 @@ def referenced(statics: list[str], expression: str | None) -> list[str]:
     return kept
 
 
+# The names a draft may spell without a path that the card crates' prelude does not hold.
+IMPORTS = {
+    "ColorWords": "use vellum_card::ColorWords;",
+    "SpecIx": "use vellum_card::SpecIx;",
+}
+USE: re.Pattern[str] = re.compile(r"^use ([\w:]+)::(?:\{([^}]*)\}|(\w+));$")
+
+
+def spelled(name: str, code: str) -> bool:
+    """Whether `code` names `name` other than as part of a longer path."""
+    return re.search(rf"(?<![:\w]){name}\b", code) is not None
+
+
+def imports(uses: set[str], code: str) -> list[str]:
+    """The `use` lines of a card file whose code is `code`: those of `uses` cut to the names
+    the code spells, since the card crate refuses an unused import, and one for each name of
+    `IMPORTS` it spells. Any other line of `uses`, such as a comment, stays."""
+    lines = {line for name, line in IMPORTS.items() if spelled(name, code)}
+    for line in uses:
+        found = USE.match(line)
+        if found is None:
+            lines.add(line)
+            continue
+        path, group, single = found.groups()
+        named = [n.strip() for n in (group or single).split(",")]
+        kept = [n for n in named if n and spelled(n, code)]
+        if len(kept) > 1:
+            lines.add(f"use {path}::{{{', '.join(kept)}}};")
+        elif kept:
+            lines.add(f"use {path}::{kept[0]};")
+    return sorted(lines)
+
+
+def preamble(uses: set[str], statics: list[str], expression: str | None) -> str:
+    """The `use` lines and card-local statics above a card file's `pub static CARD`, whose
+    value is `expression`. With no expression, every line stays."""
+    kept = referenced(statics, expression)
+    lines = (
+        sorted(uses)
+        if expression is None
+        else imports(uses, "\n".join([expression, *kept]))
+    )
+    return "".join(f"{line}\n" for line in [*lines, *kept])
+
+
 def hoisted_trigger(head: str, build: Build) -> str:
     """The trigger head `head`, with a `&const { Trigger::.. }` block that holds a slice
     (`&[..]`) moved into a card-local `const`. A reference to a slice nested in a call's

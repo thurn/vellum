@@ -190,7 +190,7 @@ def return_itself(code: Node, build: Build) -> str:
                 "effect.enter_with_counters: expected a kind and a count",
                 code.field_kind("enter_with_counters"),
             )
-        counters.append(f"({counter_name(pair[0])}, {fixed(pair[1])})")
+        counters.append(f"({counter_name(pair[0])}, Amount::Fixed({fixed(pair[1])}))")
     if not tapped and not counters:
         return "return_to_battlefield(this())"
     return (

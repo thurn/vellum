@@ -21,7 +21,7 @@ from typing import cast
 from . import card_store, render_diff, set_groups
 from .draft import Audit, Candidate, Clause, Draft, FaceDraft, compose_face
 from .phase_draft.bridge import b13_siege
-from .phase_draft.hoist import TRIGGER_CONST, referenced
+from .phase_draft.hoist import TRIGGER_CONST, preamble
 from .phase_draft.node import Unsupported
 
 Json = card_store.Json
@@ -93,12 +93,12 @@ def compose(
         )
     if creating:
         expression += f".creating(&[{', '.join(creating)}])"
-    uses = sorted({use for part in parts for use in part.build.uses})
+    uses = {use for part in parts for use in part.build.uses}
     return Draft(
         expression,
         (),
         next((part.note for part in parts if part.note), source_note),
-        "".join(f"{line}\n" for line in [*uses, *referenced(statics, expression)]),
+        preamble(uses, statics, expression),
         front_audits(parts),
     )
 

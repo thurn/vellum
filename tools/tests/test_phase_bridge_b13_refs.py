@@ -83,11 +83,9 @@ def test_the_x_paid_for_a_spell_is_x() -> None:
     )
 
 
-def test_a_mana_value_limit_may_be_a_count() -> None:
-    assert (
-        expression("Dominating Vampire")
-        == "Printed::DominatingVampire.abilities(&[\n    Ability::triggered(&Trigger::ENTERS).target(&TargetSpec::one(TargetKind::Permanent, Filter::All(&[Filter::Types(Types::CREATURE), Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::Amount(&Amount::Count(&permanents(Filter::All(&[Filter::Subtype(Subtype::Vampire), Filter::Whose(&Players::You)])))))]))).effect(&sequence(&[modify(target(), &[Modification::Control], Duration::EndOfTurn), Effect::Untap(target()), modify(target(), &[Modification::AddKeywords(Keywords::HASTE)], Duration::EndOfTurn)])),\n]).card()"
-    )
+def test_a_mana_value_limit_on_a_target_may_not_be_a_count() -> None:
+    # Nothing evaluates the amount as the target is chosen, so the card crate refuses it.
+    assert rejection("Dominating Vampire") == {"target:StatValue.Amount"}
 
 
 def test_a_sacrifice_takes_a_computed_count() -> None:
@@ -111,11 +109,9 @@ def test_the_damaged_player_loses_half_their_life() -> None:
     )
 
 
-def test_a_limit_may_be_the_life_gained() -> None:
-    assert (
-        expression("Celestine, the Living Saint")
-        == 'Printed::CelestineTheLivingSaint.keywords(Keywords::FLYING.union(Keywords::LIFELINK)).abilities(&[\n    Ability::triggered(&Trigger::step(TurnStep::End, Players::You)).where_x().target(&TargetSpec::one(TargetKind::GraveyardCard, Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You), Filter::stat(Stat::ManaValue, Comparison::AtMost, StatValue::Amount(&Amount::Tally(Players::You, Tally::LifeGained, Span::ThisTurn)))]))).effect(&return_to_battlefield(target())),\n]).flavor_words(&[FlavorWord::new(0, "Healing Tears")]).card()'
-    )
+def test_a_limit_on_a_target_may_not_be_the_life_gained() -> None:
+    # Nothing evaluates the amount as the target is chosen, so the card crate refuses it.
+    assert rejection("Celestine, the Living Saint") == {"target:StatValue.Amount"}
 
 
 def test_that_creatures_power_is_the_sacrificed_ones() -> None:

@@ -353,8 +353,7 @@ def face_expression(
 
 def preamble(build: Build, expression: str | None = None) -> str:
     """The `use` lines and card-local statics a draft needs above `pub static CARD`."""
-    statics = phase_draft.hoist.referenced(build.statics, expression)
-    return "".join(f"{line}\n" for line in [*sorted(build.uses), *statics])
+    return phase_draft.hoist.preamble(build.uses, build.statics, expression)
 
 
 def compose(
@@ -377,8 +376,8 @@ def compose(
     above, code = (
         part.expression and b14_forms.card_of(layout, part.expression, name, part.build)
     ) or b13_keywords.card_of(part.expression, name, part.build)
-    above = preamble(part.build, f"{above}\n{code}") + above
     code = code and code + creating(part.build)
+    above = preamble(part.build, f"{above}\n{code}") + above
     return Draft(
         code,
         part.unresolved,
