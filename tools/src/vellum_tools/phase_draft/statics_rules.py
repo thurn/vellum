@@ -13,9 +13,7 @@ blocked this turn") becomes `change_rule(&RuleChange { .. }, <duration>)`, and o
 grants a `Continuous` static ability becomes `modify(..)` (`statics.generic_effect`).
 "Doesn't untap during its controller's next untap step" is `skip_next_untap(..)`.
 
-`ReduceCost` is read for "[Quality] spells [you] cast cost {N} less to cast.", whose
-generic reduction and spell filter Phase keeps; any other wording is refused, since
-Phase writes "This spell costs {N} less" with the same fields.
+Cost changes are read by `bridge/b13_reduce.py`, with `spell_filter` and `CASTERS` here.
 """
 
 from __future__ import annotations
@@ -53,11 +51,6 @@ CASTERS: dict[object, str] = {
 }
 # The words that name the permanent with the ability.
 SELF: re.Pattern[str] = re.compile(r"^(?:~|This \w+\b|It\b)|^As long as .*, (?:~|it\b)")
-REDUCTION: re.Pattern[str] = re.compile(
-    r"(?:[A-Z][\w ,-]* )?[Ss]pells(?: you cast| your opponents cast)? cost \{(\d+)\} less "
-    r"to cast\."
-)
-
 
 def rule(what: str, when: str) -> str:
     return f"RuleChange {{ players: Players::You, what: {what}, when: When::{when} }}"
@@ -214,45 +207,6 @@ def cant_be_countered(node: Node, build: Build) -> Ability:
     )
 
 
-def reduce_cost(node: Node, build: Build) -> Ability:
-    """ "[Quality] spells you cast cost {N} less to cast.": `RuleChange::spell_costs` of
-    `SpellCost::Less(N)` for the players who cast them."""
-    kind = "ReduceCost"
-    mode = Node(node.take("mode"), "static.mode")
-    fields = Node(mode.take(kind), kind)
-    mode.finish()
-    wording = REDUCTION.fullmatch(build.description.strip())
-    if wording is None or build.description.startswith("This spell"):
-        raise Unsupported(f"{kind}: unsupported wording", f"{kind}.wording")
-    amount = Node(fields.take("amount"), f"{kind}.amount")
-    amount.expect("type", "Cost", required=True)
-    amount.expect("shards", [])
-    generic = number(amount.take("generic"), 1, 20)
-    amount.finish()
-    if generic != int(wording.group(1)):
-        raise Unsupported(
-            f"{kind}: the amount differs from the text", f"{kind}.wording"
-        )
-    fields.expect("dynamic_count", None)
-    spells = spell_filter(fields.take("spell_filter"), build)
-    fields.finish()
-    affected = Node(node.take("affected"), f"{kind}.affected")
-    affected.expect("type", "Typed", required=True)
-    affected.expect("type_filters", ["Card"])
-    affected.expect("properties", [])
-    controller = affected.take("controller")
-    affected.finish()
-    if controller not in CASTERS:
-        raise Unsupported(
-            f"{kind}: unsupported caster {controller!r}", f"{kind}.affected"
-        )
-    quiet(node, kind)
-    return Ability(
-        "Ability::rule_change(&RuleChange::spell_costs("
-        f"{CASTERS[controller]}, {spells}, SpellCost::Less({generic})))"
-    )
-
-
 def granted_rule(what: str, when: str, kind: str, subjects: frozenset[str]) -> Reader:
     """A `GenericEffect` that grants a rule-changing mode for a while, as
     `change_rule(..)` of the objects it names."""
@@ -346,7 +300,6 @@ _MODES: tuple[tuple[str, AbilityReader], ...] = (
         creature_rule("Governed::MustAttack({objects})", "AsUsual", "MustAttack", THIS),
     ),
     ("CantAttack", cant_attack_static),
-    ("ReduceCost", reduce_cost),
 )
 for _mode, _reader in _MODES:
     STATIC_MODES.register(_mode, _reader)

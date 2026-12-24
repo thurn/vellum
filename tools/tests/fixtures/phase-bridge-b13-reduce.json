@@ -1,0 +1,429 @@
+{
+ "academy journeymage": {
+  "oracle_text": "This spell costs {1} less to cast if you control a Wizard.\nWhen this creature enters, return target creature an opponent controls to its owner's hand.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "ModifyCost": {
+      "mode": "Reduce",
+      "amount": {
+       "type": "Cost",
+       "shards": [],
+       "generic": 1
+      },
+      "spell_filter": null
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": {
+     "type": "IsPresent",
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       {
+        "Subtype": "Wizard"
+       }
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Battlefield"
+       }
+      ]
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [
+     "Hand",
+     "Stack",
+     "Command",
+     "Graveyard",
+     "Exile",
+     "Library"
+    ],
+    "characteristic_defining": false,
+    "description": "This spell costs {1} less to cast if you control a Wizard."
+   }
+  ]
+ },
+ "esior, wardwing familiar": {
+  "oracle_text": "Flying\nSpells your opponents cast that target one or more commanders you control cost {3} more to cast.\nPartner (You can have two commanders if both have partner.)",
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Bird"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "ModifyCost": {
+      "mode": "Raise",
+      "amount": {
+       "type": "Cost",
+       "shards": [],
+       "generic": 3
+      },
+      "spell_filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Targets",
+         "filter": {
+          "type": "Typed",
+          "type_filters": [
+           "Permanent"
+          ],
+          "controller": "You",
+          "properties": [
+           {
+            "type": "IsCommander"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    },
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ],
+     "controller": "Opponent",
+     "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Spells your opponents cast that target one or more commanders you control cost {3} more to cast."
+   }
+  ]
+ },
+ "lodestone golem": {
+  "oracle_text": "Nonartifact spells cost {1} more to cast.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Golem"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "ModifyCost": {
+      "mode": "Raise",
+      "amount": {
+       "type": "Cost",
+       "shards": [],
+       "generic": 1
+      },
+      "spell_filter": {
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Non": "Artifact"
+        }
+       ],
+       "controller": null,
+       "properties": []
+      }
+     }
+    },
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ],
+     "controller": null,
+     "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Nonartifact spells cost {1} more to cast."
+   }
+  ]
+ },
+ "shatterskull minotaur": {
+  "oracle_text": "This spell costs {1} less to cast for each creature in your party. (Your party consists of up to one each of Cleric, Rogue, Warrior, and Wizard.)\nHaste",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Minotaur",
+    "Warrior"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "ModifyCost": {
+      "mode": "Reduce",
+      "amount": {
+       "type": "Cost",
+       "shards": [],
+       "generic": 1
+      },
+      "spell_filter": null,
+      "dynamic_count": {
+       "type": "PartySize",
+       "player": {
+        "type": "Controller"
+       }
+      }
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [
+     "Hand",
+     "Stack",
+     "Command",
+     "Graveyard",
+     "Exile",
+     "Library"
+    ],
+    "characteristic_defining": false,
+    "description": "This spell costs {1} less to cast for each creature in your party."
+   }
+  ]
+ },
+ "alisaie leveilleur": {
+  "oracle_text": "Partner with Alphinaud Leveilleur (When this creature enters, target player may put Alphinaud Leveilleur into their hand from their library, then shuffle.)\nFirst strike\nDualcast \u2014 The second spell you cast each turn costs {2} less to cast.",
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Wizard"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "ModifyCost": {
+      "mode": "Reduce",
+      "amount": {
+       "type": "Cost",
+       "shards": [],
+       "generic": 2
+      },
+      "spell_filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     }
+    },
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "modifications": [],
+    "condition": {
+     "type": "QuantityComparison",
+     "lhs": {
+      "type": "Ref",
+      "qty": {
+       "type": "SpellsCast",
+       "scope": "Controller",
+       "filter": {
+        "type": "Typed",
+        "type_filters": [
+         "Card"
+        ],
+        "controller": null,
+        "properties": []
+       }
+      }
+     },
+     "comparator": "EQ",
+     "rhs": {
+      "type": "Fixed",
+      "value": 1
+     }
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Dualcast \u2014 The second spell you cast each turn costs {2} less to cast."
+   }
+  ]
+ },
+ "ajani's response": {
+  "oracle_text": "This spell costs {3} less to cast if it targets a tapped creature.\nDestroy target creature.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "ModifyCost": {
+      "mode": "Reduce",
+      "amount": {
+       "type": "Cost",
+       "shards": [],
+       "generic": 3
+      },
+      "spell_filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Targets",
+         "filter": {
+          "type": "Typed",
+          "type_filters": [
+           "Creature"
+          ],
+          "controller": null,
+          "properties": [
+           {
+            "type": "Tapped"
+           }
+          ]
+         }
+        }
+       ]
+      }
+     }
+    },
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [
+     "Hand",
+     "Stack",
+     "Command",
+     "Graveyard",
+     "Exile",
+     "Library"
+    ],
+    "characteristic_defining": false,
+    "description": "This spell costs {3} less to cast if it targets a tapped creature."
+   }
+  ]
+ },
+ "alabaster leech": {
+  "oracle_text": "White spells you cast cost {W} more to cast.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Leech"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": {
+     "ModifyCost": {
+      "mode": "Raise",
+      "amount": {
+       "type": "Cost",
+       "shards": [
+        "White"
+       ],
+       "generic": 0
+      },
+      "spell_filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "HasColor",
+         "color": "White"
+        }
+       ]
+      }
+     }
+    },
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ],
+     "controller": "You",
+     "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "White spells you cast cost {W} more to cast."
+   }
+  ]
+ }
+}
