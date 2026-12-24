@@ -3591,7 +3591,69 @@ public final class VellumForgeHarness {
                 return List.of(spells.stream().filter(spell -> chosen.equals(spell.getDescription())).findFirst()
                         .orElseThrow(() -> new StepFailed("anchor word " + chosen + " among " + spells)));
             }
+            JsonObject givesUp = num == 1 ? givesUpNext() : null;
+            if (givesUp != null) {
+                String cost = givesUp.has("card") && givesPermanent(givesUp) ? "Sac<" : "Discard<";
+                for (SpellAbility spell : spells) {
+                    if (spell.getParamOrDefault("UnlessCost", "").startsWith(cost) || !givesUp.has("card")) {
+                        payingUnless = givesUp;
+                        return List.of(spell);
+                    }
+                }
+                throw new StepFailed("giving up " + givesUp + " among " + spells);
+            }
             return super.chooseSpellAbilitiesForEffect(spells, sa, title, num, params);
+        }
+
+        /** What this player gives up, or nothing without a card, for the unless cost Forge asks next. */
+        private JsonObject payingUnless;
+        /** The step after which this player gave up no more, and with what answer. */
+        private int refusedAt = -1;
+        private JsonObject refusal;
+
+        /**
+         * Vellum's next pick for "unless they sacrifice a permanent or discard a card". Forge asks
+         * first which of the two to do, then whether to pay it. For an effect that repeats this,
+         * Vellum's one Done refuses every time that is left.
+         */
+        private JsonObject givesUpNext() {
+            JsonObject pick = run.takeFor(player, "sacrifice-or-discard");
+            if (pick == null) {
+                return refusedAt == run.next ? refusal : null;
+            }
+            if (!pick.has("card")) {
+                refusedAt = run.next;
+                refusal = pick;
+            }
+            return pick;
+        }
+
+        private boolean givesPermanent(JsonObject pick) {
+            String name = pick.get("card").getAsString();
+            return player.getCardsIn(ZoneType.Battlefield).stream().anyMatch(card -> !card.isLand() && Run.named(card, name));
+        }
+
+        private boolean payUnless(Cost cost, SpellAbility sa, JsonObject pick) {
+            if (!pick.has("card")) {
+                return false;
+            }
+            return new CostPayment(cost, sa).payComputerCosts(new AiCostDecision(player, sa, true) {
+                @Override
+                public PaymentDecision visit(CostDiscard discard) {
+                    return pay(ZoneType.Hand, discard.getType());
+                }
+
+                @Override
+                public PaymentDecision visit(CostSacrifice sacrifice) {
+                    return pay(ZoneType.Battlefield, sacrifice.getType());
+                }
+
+                private PaymentDecision pay(ZoneType zone, String type) {
+                    CardCollection candidates = CardLists.getValidCards(player.getCardsIn(zone),
+                            type.split(";"), player, sa.getHostCard(), sa);
+                    return PaymentDecision.card((Card) run.resolvePick(pick, List.copyOf(candidates)));
+                }
+            });
         }
 
         /** Vellum's word for a text change, the one it replaces and then the new one. */
@@ -4140,6 +4202,11 @@ public final class VellumForgeHarness {
                 payingChosenEnergy = false;
                 CostPayment pay = new CostPayment(cost, sa);
                 return pay.payComputerCosts(new AiCostDecision(player, sa, true));
+            }
+            if (payingUnless != null) {
+                JsonObject pick = payingUnless;
+                payingUnless = null;
+                return payUnless(cost, sa, pick);
             }
             if (!ComputerUtilCost.canPayCost(cost, sa, player, true)) {
                 return false;

@@ -2381,5 +2381,17 @@
     "card": "Soul-Shackled Zombie",
     "scenario": "generated 2: cast from hand",
     "gap": "The graveyard of the first target holds no second card, so XMage stops asking for targets after one. The script still queues a skip for the second, which XMage leaves unused. Forge plays the scenario."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Rottenmouth Viper",
+    "scenario": "Rottenmouth Viper costs {1} less for each permanent sacrificed",
+    "gap": "XMage asks for the number of permanents to sacrifice before it asks which ones. Vellum asks for one permanent at a time and then whether to stop, and the exporter writes each answer as it comes, so it has no number to give."
+  },
+  {
+    "oracle": "forge",
+    "card": "Glarb, Calamity's Augur",
+    "scenario": "Glarb casts no spell with mana value 2 from the top",
+    "gap": "Forge checks the mana value of a spell cast by this permission once the spell is on the stack, so the harness's test of whether a cast is available, which puts nothing on the stack, says yes."
   }
 ]

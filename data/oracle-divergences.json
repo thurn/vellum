@@ -1036,6 +1036,13 @@
     "reason": "XMage's ElectroAssaultingBatteryEffect chooses the target player before the amount for {X}, as part of the first ability's resolution. The damage belongs to a reflexive triggered ability, which chooses its target after the payment."
   },
   {
+    "oracle": "xmage",
+    "card": "Glarb, Calamity's Augur",
+    "scenario": "Glarb casts an X spell from the top only with mana value 4 or more",
+    "cr": "CR 202.3e (https://yawgatog.com/resources/magic-rules/#R2023e): \"When calculating the mana value of an object with an {X} in its mana cost, X is treated as 0 while the object is not on the stack, and X is treated as the number chosen for it while the object is on the stack.\"",
+    "reason": "XMage reads the mana value of the card in the library, where X is 0, to say whether Glarb lets it be cast. X is the number chosen for the spell, and Glarb's ruling says to choose an X that makes the mana value 4 or greater."
+  },
+  {
     "oracle": "forge",
     "card": "Ultima, Origin of Oblivion",
     "scenario": "a blighted Urborg still makes the other lands Swamps and is none itself",
@@ -1100,13 +1107,6 @@
   },
   {
     "oracle": "xmage",
-    "card": "Temur Tawnyback",
-    "scenario": "Two Helms of Awakening pay for a symbol of Temur Tawnyback's paid as {2}",
-    "cr": "CR 601.2b (https://yawgatog.com/resources/magic-rules/#R6012b): \"If the spell is modal, the player announces the mode choice (see rule 700.2). If the player wishes to splice any cards onto the spell (see rule 702.47), they reveal those cards in their hand. If the spell has alternative or additional costs that will be paid as it's being cast such as buyback or kicker costs (see rules 118.8 and 118.9), the player announces their intentions to pay any or all of those costs (see rule 601.2f). A player can't apply two alternative methods of casting or two alternative costs to a single spell. If the spell has a variable cost that will be paid as it's being cast (such as an {X} in its mana cost; see rule 107.3), the player announces the value of that variable. If the value of that variable is defined in the text of the spell by a choice that player would make later in the announcement or resolution of the spell, that player makes that choice at this time instead of that later time. If a cost that will be paid as the spell is being cast includes hybrid mana symbols, the player announces the nonhybrid equivalent cost they intend to pay. If a cost that will be paid as the spell is being cast includes Phyrexian mana symbols, the player announces whether they intend to pay 2 life or a corresponding colored mana cost for each of those symbols. Previously made choices (such as choosing to cast a spell with flashback from a graveyard or choosing to cast a creature with morph face down) may restrict the player's options when making these choices.\"",
-    "reason": "XMage does not offer the spell with a Forest and an Island: it never applies the reduction of {2} to a {2/R} symbol that its caster announces as two generic mana."
-  },
-  {
-    "oracle": "xmage",
     "card": "Autarch Mammoth",
     "scenario": "generated 14: cannot pay ability 2 with power 4 on the battlefield",
     "cr": "CR 702.171a (https://yawgatog.com/resources/magic-rules/#R702171a): \"Saddle is an activated ability. 'Saddle N' means 'Tap any number of other untapped creatures you control with total power N or greater: This permanent becomes saddled until end of turn. Activate only as a sorcery.'\"",
@@ -1153,5 +1153,12 @@
     "scenario": "A countered spell is still copied by granted storm",
     "cr": "CR 702.40a (https://yawgatog.com/resources/magic-rules/#R70240a): \"Storm is a triggered ability that functions on the stack. 'Storm' means 'When you cast this spell, copy it for each other spell that was cast before it this turn. If the spell has any targets, you may choose new targets for any of the copies.'\"",
     "reason": "Only one other spell was cast before the countered one this turn, so storm makes one copy. XMage counts as the trigger resolves, and counts the Counterspell that was cast after it too."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Temur Tawnyback",
+    "scenario": "Two Helms of Awakening pay for a symbol of Temur Tawnyback's paid as {2}",
+    "cr": "CR 601.2b (https://yawgatog.com/resources/magic-rules/#R6012b): \"If the spell is modal, the player announces the mode choice (see rule 700.2). If the player wishes to splice any cards onto the spell (see rule 702.47), they reveal those cards in their hand. If the spell has alternative or additional costs that will be paid as it's being cast such as buyback or kicker costs (see rules 118.8 and 118.9), the player announces their intentions to pay any or all of those costs (see rule 601.2f). A player can't apply two alternative methods of casting or two alternative costs to a single spell. If the spell has a variable cost that will be paid as it's being cast (such as an {X} in its mana cost; see rule 107.3), the player announces the value of that variable. If the value of that variable is defined in the text of the spell by a choice that player would make later in the announcement or resolution of the spell, that player makes that choice at this time instead of that later time. If a cost that will be paid as the spell is being cast includes hybrid mana symbols, the player announces the nonhybrid equivalent cost they intend to pay. If a cost that will be paid as the spell is being cast includes Phyrexian mana symbols, the player announces whether they intend to pay 2 life or a corresponding colored mana cost for each of those symbols. Previously made choices (such as choosing to cast a spell with flashback from a graveyard or choosing to cast a creature with morph face down) may restrict the player's options when making these choices.\"",
+    "reason": "XMage does not offer the spell with a Forest and an Island: it never applies the reduction of {2} to a {2/R} symbol that its caster announces as two generic mana."
   }
 ]

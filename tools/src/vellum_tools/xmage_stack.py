@@ -8,6 +8,7 @@ from .xmage_java import java_string
 from .xmage_trace import Position
 
 if TYPE_CHECKING:
+    from .card_facts import Cards, Json
     from .xmage import Exporter
 
 # The actions that are one command of their player's queue at a priority.
@@ -40,3 +41,16 @@ def wait_for_top(exporter: Exporter, who: str, p: Position) -> None:
         f"waitStackTop({exporter.at(p)}, {who}, {spells}, "
         f"{len(p.stack) - spells}, {top});"
     )
+
+
+def ward_triggers(cards: Cards, p: Position) -> list[Json]:
+    """The ward triggers on the stack at `p`: abilities of cards with ward that wait with the
+    opponent's spell or ability they ask about. Another trigger of such a card, as one at the
+    beginning of the end step, waits with none."""
+    return [
+        item
+        for item in p.stack
+        if not item["spell"]
+        and cards.has_ward(cast(str, item["name"]))
+        and any(other["controller"] != item["controller"] for other in p.stack)
+    ]
