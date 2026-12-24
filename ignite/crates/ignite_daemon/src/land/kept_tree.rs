@@ -39,14 +39,14 @@ use super::env::{GateTree, LandTrees};
 /// A landing tree kept leased between two passes. It is freed when this is dropped.
 ///
 /// A cloud container's checkout is kept so after every pass (see [`LandTrees::lends_only_tree`]).
-pub(super) struct KeptTree {
+pub(crate) struct KeptTree {
     trees: Arc<dyn LandTrees>,
     tree: Option<GateTree>,
     built: Commit,
 }
 
 impl KeptTree {
-    pub(super) fn new(trees: Arc<dyn LandTrees>, tree: GateTree, built: Commit) -> KeptTree {
+    pub(crate) fn new(trees: Arc<dyn LandTrees>, tree: GateTree, built: Commit) -> KeptTree {
         KeptTree {
             trees,
             tree: Some(tree),
@@ -56,7 +56,7 @@ impl KeptTree {
 
     /// Gives up the guard because the landing leased `tree` again. A tree other than the kept
     /// one frees the kept one.
-    pub(super) fn leased_again(mut self, tree: &GateTree) {
+    pub(crate) fn leased_again(mut self, tree: &GateTree) {
         if self.tree.as_ref() == Some(tree) {
             self.tree = None;
         }

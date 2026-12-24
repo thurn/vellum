@@ -1,10 +1,16 @@
 //! How a release train's writer gates a change for `staging` that landings keep moving.
 //!
-//! The gate first runs without the `staging` lease, so landings go on meanwhile, and ends as soon
-//! as `staging` moves. The writer then waits for the lease ahead of every queued landing. If the
-//! tip moved, it gates again while it holds the lease, so no landing can move the tip a second
-//! time. The join of a shipped train (`delivery`) and the staging copy of a repair (`propagate`)
-//! both work this way.
+//! The gate first runs without the `staging` lease, so landings go on meanwhile. The writer then
+//! waits for the lease ahead of every queued landing. If the tip moved, it gates again while it
+//! holds the lease, so no landing can move the tip a second time. The join of a shipped train
+//! (`delivery`) and the staging copy of a repair (`propagate`) both work this way.
+//!
+//! The first gate of a join ends as soon as `staging` moves. A copy's does not. Until December 24
+//! it did, and because `staging` moves every few minutes, it proved nothing and the gate under the
+//! lease was a whole one. That morning three such gates of train 35's repairs held up every
+//! landing for 15 minutes each. A copy's gate now ends by itself, and the next one judges again
+//! only what landed since. While that is still long, the copy gates again without the lease
+//! ([`StagingTurn::ahead_until_short`]).
 
 use ignite_core::ids::Commit;
 use ignite_core::traits::Result;
@@ -18,6 +24,14 @@ use crate::server::Context;
 /// so it must end even when the gate does not. The checks that finished are cached for the next
 /// round, so a writer that ran out of time has less to do then.
 const HOLD_S: f64 = 15.0 * 60.0;
+
+/// A copy takes the lease after a gate that passed in at most this many seconds, because the gate that follows
+/// has about as much to do. A landing's turn lasts no longer.
+const SHORT_GATE_S: f64 = 4.0 * 60.0;
+
+/// A copy takes the lease after this many gates without it, however long the last one took, so
+/// that a busy `staging` cannot keep it from landing.
+const MAX_GATES_AHEAD: u32 = 3;
 
 /// A change for `staging` and why its writer would stop working on it.
 pub(super) struct StagingTurn<'a, W> {
@@ -92,6 +106,42 @@ where
             Err(Ended::Moved | Ended::OutOfTime) => None,
         };
         Ok(Ok(Ahead { base, gated }))
+    }
+
+    /// Runs `gate` without the lease until `staging` stands still through a gate, or until a gate
+    /// was short enough that the one under the lease will be too (see [`SHORT_GATE_S`]). `gate`
+    /// must start from what its last run proved, or each run is as long as the first. An error at
+    /// a tip that has since moved counts as a gate that must run again. A short gate counts only
+    /// if `passed` accepts it: one that failed quickly leaves the next one everything to do.
+    pub(super) fn ahead_until_short<T>(
+        &self,
+        mut gate: impl FnMut(&Commit) -> Result<T>,
+        passed: impl Fn(&T) -> bool,
+    ) -> Outcome<Ahead<T>, E> {
+        let staging = &self.ctx.config.repository.staging;
+        let mut base = self.ctx.git.tip(staging)?;
+        let mut ran = 0;
+        loop {
+            let began = self.ctx.clock.now();
+            let gated = match unless_ended(self.what, |asked| self.unwanted(asked), || gate(&base))
+            {
+                Ok(gated) => gated,
+                Err(ended) => return Ok(Err(ended.into())),
+            };
+            require_running()?;
+            ran += 1;
+            let tip = self.ctx.git.tip(staging)?;
+            if tip == base {
+                let gated = Some(gated?);
+                return Ok(Ok(Ahead { base, gated }));
+            }
+            let seconds = self.ctx.clock.now().seconds_since(began);
+            let short = seconds <= SHORT_GATE_S && gated.as_ref().is_ok_and(&passed);
+            if short || ran >= MAX_GATES_AHEAD {
+                return Ok(Ok(Ahead { base, gated: None }));
+            }
+            base = tip;
+        }
     }
 
     /// Waits at most `wait_s` seconds for the lease, and runs `gate` again while holding it if

@@ -222,6 +222,36 @@ fn staging_moves_during_the_gate_and_only_the_fresh_replay_lands() {
     assert_eq!(fleet.world.git.pushes().len(), 2);
 }
 
+/// On December 24 the copy of a repair of train 35 ran its whole gate again under the lease, and
+/// no landing finished for 15 minutes.
+#[test]
+fn under_the_lease_a_copy_runs_only_the_checks_that_later_commits_affect() {
+    let fleet = queued();
+    replay(&fleet, CUT, COPY);
+    replay(&fleet, LATER, "aaaa007");
+    let (git, work) = (fleet.world.git.clone(), &fleet.world.work);
+    let (a, b) = (check("a", 'c'), check("b", 'd'));
+    for copy in [COPY, "aaaa007"] {
+        work.set_checks(&commit(copy), vec![a.clone(), b.clone()]);
+    }
+    git.set_changed(&commit(CUT), &commit(COPY), &["src/a"]);
+    git.set_changed(&commit(LATER), &commit("aaaa007"), &["src/a"]);
+    git.set_changed(&commit(COPY), &commit("aaaa007"), &["src/b"]);
+    *work.during_gate.lock().unwrap() =
+        Some(Box::new(move || git.set_tip("staging", commit(LATER))));
+
+    assert_eq!(fleet.copy(), TipOutcome::Recovered);
+
+    assert_eq!(
+        *work.copy_judged.lock().unwrap(),
+        [vec![a.check, b.check.clone()], vec![b.check]]
+    );
+    assert_eq!(
+        fleet.decisions()[0].staging,
+        Branch::Applied(commit("aaaa007"))
+    );
+}
+
 #[test]
 fn a_lost_push_reply_and_duplicate_observation_record_one_receipt() {
     let fleet = queued();

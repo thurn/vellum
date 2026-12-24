@@ -125,18 +125,51 @@ fn a_copy_whose_tip_moved_is_gated_again_while_it_holds_the_lease() {
     let fleet = ready();
     let (git, work) = (fleet.world.git.clone(), fleet.world.work.clone());
     let (clock, db) = (fleet.world.clock.clone(), fleet.db.clone());
-    // `staging` moving must end the first gate, which nothing else stops.
-    fleet.hold_the_gate_after(move || {
+    *fleet.world.work.during_gate.lock().unwrap() = Some(Box::new(move || {
         *work.during_gate.lock().unwrap() = Some(Box::new(move || {
             assert!(!landing_asks(&db, "landing", 30, clock.now()));
         }));
         git.set_tip("staging", commit(LATER));
-    });
+    }));
     assert_eq!(
         fleet.copy_in_a_round(&memory("copy-moved.db")),
         TipOutcome::Recovered
     );
     assert!(fleet.world.work.during_gate.lock().unwrap().is_none());
+    assert_eq!(
+        *fleet.world.work.gated.lock().unwrap(),
+        [commit(COPY), commit(FRESH)]
+    );
+    assert_eq!(fleet.decisions()[0].staging, Branch::Applied(commit(FRESH)));
+}
+
+/// Three landings moved `staging` during the first gate of train 35's last copy on December 24,
+/// and the gate under the lease then took 15 minutes.
+#[test]
+fn a_copy_far_behind_the_tip_gates_again_before_it_asks_for_the_lease() {
+    let mut fleet = ready();
+    let asked = Arc::new(AtomicUsize::new(0));
+    let count = asked.clone();
+    fleet.at_each_lease_call(move |_| {
+        count.fetch_add(1, Ordering::SeqCst);
+    });
+    let (git, work) = (fleet.world.git.clone(), fleet.world.work.clone());
+    let (clock, db) = (fleet.world.clock.clone(), fleet.db.clone());
+    *fleet.world.work.during_gate.lock().unwrap() = Some(Box::new(move || {
+        git.set_tip("staging", commit(LATER));
+        fifteen_minutes(&db, &clock);
+        *work.during_gate.lock().unwrap() = Some(Box::new(move || {
+            assert_eq!(asked.load(Ordering::SeqCst), 0, "no lease was asked for");
+            assert!(landing_asks(&db, "landing", 1, clock.now()));
+            clock.advance(2.);
+        }));
+    }));
+    assert_eq!(
+        fleet.copy_in_a_round(&memory("copy-far-behind.db")),
+        TipOutcome::Recovered
+    );
+    assert!(fleet.world.work.during_gate.lock().unwrap().is_none());
+    // The tip stood still through the second gate, so nothing ran under the lease.
     assert_eq!(
         *fleet.world.work.gated.lock().unwrap(),
         [commit(COPY), commit(FRESH)]

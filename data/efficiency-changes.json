@@ -3705,5 +3705,10 @@
     "label": "The commands of an open `train-adaptation` ticket are urgent for cores, and its landing goes ahead of other landings in the queue for `staging`. On December 23, 2026 the adaptation of train 33 waited about 28 minutes for cores and 45 minutes for its landing turn, while no train could be cut.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The gate that a release train's repair runs for `staging` while it holds the lease judges only the check families that commits landed since its last passing gate affect, in the same landing tree. Until then the first gate ended whenever `staging` moved. On December 24, 2026 three whole gates of train 35's repairs each held the lease for about 15 minutes, and no landing finished meanwhile.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

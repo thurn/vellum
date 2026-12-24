@@ -325,7 +325,7 @@ fn checks_after_master_moves_run_in_the_tipafter_stage() {
 
 /// The test trees and a [`CheckTipWork`] over them that records its builds, with three
 /// landing trees.
-fn round_work() -> (
+pub(super) fn round_work() -> (
     Context,
     CheckTipWork,
     Arc<TestTrees>,

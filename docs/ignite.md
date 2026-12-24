@@ -5899,11 +5899,18 @@ After a repair lands on the train, the order is:
    machine runs one round at a time, so the copy uses only cores that no round
    of the train wants. If the push of a copy has begun, a host first finds out
    whether it arrived.
-3. The copy's gate ends when `staging` moves from the commit the copy was built
-   on. The copy then waits for the `staging` lease ahead of every queued
-   landing, for at most 15 minutes. If the tip is still the one it was gated on,
-   it is pushed. Otherwise the copy is replayed and gated again while it holds
-   the lease, for at most 15 minutes, and then pushed.
+3. The copy's gate runs to its end although `staging` moves meanwhile. If the
+   tip moved and the gate failed or took more than 4 minutes, the copy is
+   replayed and gated again without the `staging` lease, at most three times in
+   all. It then
+   waits for the lease ahead of every queued landing, for at most 15 minutes. If
+   the tip is still the one it was gated on, it is pushed. Otherwise it is
+   replayed and gated once more while it holds the lease, for at most 15 minutes,
+   and then pushed. Each gate after the first runs only the check families whose
+   inputs the commits landed since the last passing gate changed, and takes the
+   other verdicts from that gate, as a landing's later pass does. All of them run
+   in one landing tree, so each builds on what the one before it built. A replay
+   that changes other files than the gated one did is gated whole.
 4. When the train needs that machine, such as for a newer repair, the copy ends
    its gate or its wait, gives back the lease if it holds it, and is tried again
    later. The repair gets an adaptation ticket only for a conflict that
@@ -5919,6 +5926,11 @@ repaired head had no verdict for 24 minutes. Until the same evening the copy
 asked for the lease once and got a ticket after losing two races to landings. A
 ticket of train 33 was still open 92 minutes after it was filed, although its
 patch applied and its gate passed, and the next train could not be cut.
+
+Until 2026-12-24 the copy's first gate ended as soon as `staging` moved, which
+happens every few minutes, so the gate under the lease was a whole one. That
+morning three such gates for train 35's repairs each held the lease for about 15
+minutes, and no landing finished meanwhile.
 
 The hub queues each train fix for a gated cherry-pick onto current `staging`,
 once per source commit. It first proves whether an equivalent fix already
@@ -6101,8 +6113,8 @@ gated against current `staging`, and its gate ends if `staging` moves. The join
 then waits for the `staging` lease ahead of every queued landing, and if the tip
 moved it gates again while it holds the lease, for at most 15 minutes, so no
 landing can move the tip a second time. The copy of a repair takes the lease the
-same way (see step 3 above, under what happens after a repair lands). Before
-this, landings moved `staging` during each gate of train 32's join on December
+same way, but `staging` moving does not end its gate (see step 3
+above, under what happens after a repair lands). Before this, landings moved `staging` during each gate of train 32's join on December
 23, 2026. A conflict gets a P0 owner and does not undo the shipment. No
 published branch is rewritten. A pending adaptation holds the join for 20
 minutes after the promotion, and then passes to the next train (see below). The

@@ -91,7 +91,7 @@ pub(crate) use bisect::{Fresh, bisect};
 pub(crate) use candidate::CHECKING_GRACE_S;
 pub(crate) use culprit::with_culprit;
 pub use round::{ROUND_VERB, TipLoop, TipRoundVerb};
-pub use work::{BatchTree, CheckTipWork, RoundTree, TreeWait, ticketed_landings};
+pub use work::{BatchTree, CheckTipWork, CopyGates, RoundTree, TreeWait, ticketed_landings};
 
 /// The most runs one culprit search may make before it reports a range.
 pub const MAX_RUNS: u32 = 10;
@@ -356,6 +356,18 @@ pub trait TipWork: Send + Sync {
     }
     fn staging_gate(&self, _ctx: &Context, _commit: &Commit) -> Result<Option<Vec<CheckName>>> {
         Ok(None)
+    }
+    /// Runs the gate that [`TipWork::staging_gate`] runs for one of several gates of the same
+    /// copy, which changes the files `changed`. It judges again only what the commits landed
+    /// since the last gate in `earlier` that passed can change, in the tree which that gate used.
+    fn copy_gate(
+        &self,
+        ctx: &Context,
+        commit: &Commit,
+        _changed: &[String],
+        _earlier: &mut CopyGates,
+    ) -> Result<Option<Vec<CheckName>>> {
+        self.staging_gate(ctx, commit)
     }
     /// Starts a round at `commit`: the first landing tree its work leases there stays leased
     /// to the round until [`TipWork::end_round`], and later work at `commit` runs in it.

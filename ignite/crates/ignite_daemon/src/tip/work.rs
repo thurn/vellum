@@ -478,6 +478,16 @@ impl TipWork for CheckTipWork {
         Ok(gated.run.passed().then_some(gated.displaced_catches))
     }
 
+    fn copy_gate(
+        &self,
+        ctx: &Context,
+        commit: &Commit,
+        changed: &[String],
+        earlier: &mut CopyGates,
+    ) -> Result<Option<Vec<CheckName>>> {
+        self.gate_copy(ctx, commit, changed, earlier)
+    }
+
     fn begin_round(&self, commit: &Commit) {
         self.round_tree.begin(self.trees.as_ref(), commit);
     }
@@ -962,8 +972,10 @@ fn wait_for_tree<T>(
     }
 }
 
+mod copy_gate;
 mod kept;
 
+pub use copy_gate::CopyGates;
 pub use kept::RoundTree;
 
 #[cfg(test)]

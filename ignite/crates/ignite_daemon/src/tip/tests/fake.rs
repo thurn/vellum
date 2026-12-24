@@ -15,8 +15,8 @@ use ignite_git::changed::CommitPaths;
 use super::{commit, ticket};
 use crate::server::Context;
 use crate::tip::{
-    CachedTipSet, FamilyFilter, ListingPhase, TipCheck, TipLanding, TipRun, TipSet, TipWork,
-    Unlisted, ticketed_landings,
+    CachedTipSet, CopyGates, FamilyFilter, ListingPhase, TipCheck, TipLanding, TipRun, TipSet,
+    TipWork, Unlisted, ticketed_landings, touches,
 };
 
 /// Checks, run outcomes and landings scripted by commit. A run stores its results at the hub
@@ -29,6 +29,9 @@ pub(super) struct FakeWork {
     /// Ranges across two branches cannot be represented by one list of landings.
     pub(super) histories: Mutex<HashMap<(Commit, Commit), Vec<Commit>>>,
     pub(super) gated: Mutex<Vec<Commit>>,
+    /// The checks that each gate of a repair's copy judged, by the inputs that
+    /// [`FakeWork::checks`] gives them and the files that moved since the last gate that passed.
+    pub(super) copy_judged: Mutex<Vec<Vec<CheckName>>>,
     pub(super) during_gate: Mutex<Option<Box<dyn FnOnce() + Send>>>,
     pub(super) gate_fails: Mutex<bool>,
     pub(super) checks: Mutex<HashMap<Commit, Vec<TipCheck>>>,
@@ -328,6 +331,33 @@ impl TipWork for FakeWork {
             race();
         }
         Ok((!*self.gate_fails.lock().unwrap()).then(Vec::new))
+    }
+
+    fn copy_gate(
+        &self,
+        ctx: &Context,
+        commit: &Commit,
+        changed: &[String],
+        earlier: &mut CopyGates,
+    ) -> Result<Option<Vec<CheckName>>> {
+        let carried = earlier.carried(ctx, commit, changed)?;
+        let checks = self.checks.lock().unwrap().get(commit).cloned();
+        let judged = checks
+            .unwrap_or_default()
+            .into_iter()
+            .filter(|c| {
+                carried
+                    .as_ref()
+                    .is_none_or(|k| touches(&k.moved, &c.inputs))
+            })
+            .map(|c| c.check)
+            .collect();
+        self.copy_judged.lock().unwrap().push(judged);
+        let gated = self.staging_gate(ctx, commit)?;
+        if gated.is_some() {
+            earlier.note_passed(commit, changed, crate::checks::GateRun::default());
+        }
+        Ok(gated)
     }
 
     fn checks(&self, ctx: &Context, at: &Commit, phase: ListingPhase) -> Result<TipSet> {

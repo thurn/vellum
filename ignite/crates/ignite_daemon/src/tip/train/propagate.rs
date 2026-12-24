@@ -13,7 +13,8 @@
 //! On December 23 train 33 waited more than an hour for a copy whose patch applied and whose gate
 //! passed, because the copy asked for the `staging` lease once and landings held it nearly all the
 //! time. A copy now waits for the lease ahead of the queued landings, and gates again while it
-//! holds the lease if the tip moved (see `turn`).
+//! holds the lease if the tip moved (see `turn`). That gate runs only what the commits landed since
+//! the gate before it can change (see [`CopyGates`]).
 //!
 //! A repair that conflicts with `staging` is often not needed there, because `staging` already has
 //! another fix. On December 24 a worker closed such an adaptation of train 35 with nothing
@@ -31,7 +32,7 @@ use super::turn::{NoTurn, StagingTurn, Turn};
 use super::{Claim, candidate, remote, require_running, send};
 use crate::server::Context;
 use crate::steps;
-use crate::tip::{ListingPhase, TipOutcome, TipVerifier, touches};
+use crate::tip::{CopyGates, ListingPhase, TipOutcome, TipVerifier, touches};
 
 /// How long the copy waits for the `staging` lease. A landing's turn lasts at most 4 minutes, and
 /// a release train's own write holds it for at most 15.
@@ -151,15 +152,16 @@ impl TipVerifier {
                 what: "the gate of a repair's staging copy",
                 unwanted: |asked: u32| self.train_takes(ctx, &claim, asked, |_| false),
             };
-            let gate = |base: &Commit| {
+            let mut earlier = CopyGates::new(source);
+            let mut gate = |base: &Commit| {
                 require_history(base)?;
-                self.gate_repair(ctx, repair, base, &decision.evidence)
+                self.gate_repair(ctx, repair, base, &decision.evidence, &mut earlier)
             };
             require_history(&ctx.git.tip(staging)?)?;
             if let Some(settled) = self.copy_conflict(ctx, &claim, repair, decision)? {
                 return Ok(settled);
             }
-            let ahead = match turn.ahead(gate)? {
+            let ahead = match turn.ahead_until_short(&mut gate, std::result::Result::is_ok)? {
                 Ok(ahead) => ahead,
                 Err(NoTurn::Unwanted(by)) => return Ok(TipOutcome::Superseded { by }),
                 Err(NoTurn::OutOfTime) => return Ok(TipOutcome::Recovered),
@@ -250,6 +252,7 @@ impl TipVerifier {
         repair: &Append,
         base: &Commit,
         failures: &[ResultKey],
+        earlier: &mut CopyGates,
     ) -> Result<std::result::Result<Gated, Refusal>> {
         let start = &repair.target.pin.head;
         let target = match ctx
@@ -267,7 +270,8 @@ impl TipVerifier {
                 return Err(Error::Conflict("wrong staging replay base".into()));
             }
         };
-        let Some(displaced) = self.work.staging_gate(ctx, &target)? else {
+        let changed = ctx.git.changed(base, &target)?;
+        let Some(displaced) = self.work.copy_gate(ctx, &target, &changed, earlier)? else {
             return Ok(Err("The staging landing gate did not pass.".into()));
         };
         let mut passes = Vec::new();

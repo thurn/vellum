@@ -193,18 +193,18 @@ impl Drop for GateHome {
 }
 
 /// The last gate of a landing that passed, and what it gated.
-pub(super) struct Passed {
+pub(crate) struct Passed {
     /// The rebased commit the gate passed on.
     head: Commit,
     /// The change's own files on that commit.
     changed: Vec<String>,
-    gated: GateRun,
+    pub(crate) gated: GateRun,
     /// Whether every family of the gate passed, not only those that `gated` keeps.
     whole: bool,
 }
 
 impl Passed {
-    pub(super) fn new(head: Commit, changed: Vec<String>, gated: GateRun) -> Self {
+    pub(crate) fn new(head: Commit, changed: Vec<String>, gated: GateRun) -> Self {
         Self {
             head,
             changed,
@@ -226,7 +226,7 @@ impl Passed {
     /// `rejudged` when it is set (see [`Carried::rejudged`]). `None` when the change's own files
     /// differ from those this gate passed with (a rebase that merged a landed edit into one of
     /// them), because the gate decides which families the change can affect from them.
-    pub(super) fn carried(
+    pub(crate) fn carried(
         &self,
         ctx: &Context,
         head: &Commit,
@@ -256,7 +256,7 @@ impl Passed {
     /// this gate left to tip verification is left there again, as are its displaced catches
     /// (the witness checks of recent fixes the gate's limits kept out) and, for a build family,
     /// its deferred build.
-    pub(super) fn merge(&self, mut gated: GateRun) -> GateRun {
+    pub(crate) fn merge(&self, mut gated: GateRun) -> GateRun {
         let carried: Vec<_> = self
             .gated
             .run
