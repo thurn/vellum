@@ -7,6 +7,8 @@ import re
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
+
     from .render_diff import Context
 
 
@@ -14,6 +16,17 @@ def one_of(counted: str) -> str:
     """`counted` without the "s" that ends a word, so that "creatures you control" and
     "creature you control" compare equal."""
     return re.sub(r"(?<=[a-rt-z])s\b", "", counted)
+
+
+def of_lone_x(
+    pattern: re.Pattern[str], rewrite: str | Callable[[re.Match[str]], str], text: str
+) -> str:
+    """`pattern` rewritten in each line whose only uses of X are one amount and its "where X
+    is". A rewrite that drops the X would leave another use of it with no number."""
+    return "\n".join(
+        pattern.sub(rewrite, line) if len(re.findall(r"\bX\b", line)) == 2 else line
+        for line in text.split("\n")
+    )
 
 
 def count_mana(text: str, context: Context) -> str:
@@ -40,11 +53,13 @@ def count_cost_change(text: str, context: Context) -> str:
     def each(match: re.Match[str]) -> str:
         return f"{{1}} less to {match[1]} for each {one_of(match[2])}"
 
-    text = re.sub(
-        r"\{X\} less to (cast|activate), where X is the number of ([^.,\"\n]+)",
+    text = of_lone_x(
+        re.compile(
+            r"\{X\} less to (cast|activate), where X is the number of ([^.,\"\n]+)",
+            flags=re.IGNORECASE,
+        ),
         each,
         text,
-        flags=re.IGNORECASE,
     )
     text = re.sub(
         r"\{1\} less to (cast|activate) for each ([^.,\"\n]+)",
@@ -80,8 +95,9 @@ def count_one_side(text: str, context: Context) -> str:
     "+1/+0 for each ...", and a falling side that stays at 0 as "-0"."""
     text = re.sub(r"-X/\+0\b", "-X/-0", text)
     text = re.sub(r"\+0/-X\b", "-0/-X", text)
-    text = ONE_SIDE_X.sub(
-        lambda m: (f"+{m[1].replace('X', '1')} for each {one_of(m[3])}{m[2] or ''}"),
+    text = of_lone_x(
+        ONE_SIDE_X,
+        lambda m: f"+{m[1].replace('X', '1')} for each {one_of(m[3])}{m[2] or ''}",
         text,
     )
     return ONE_SIDE_EACH.sub(
@@ -93,17 +109,20 @@ def say_the_amount(text: str, context: Context) -> str:
     """Writes "incubate X, where X is its power" as "incubate its power", and so for the other
     instructions that take one number, and "draws X cards, where X is ..." as "draws cards
     equal to ..."."""
-    text = re.sub(
-        r"\b(incubate|bolster|amass \w+) X, where X is (?=[^.\"\n])",
+    text = of_lone_x(
+        re.compile(
+            r"\b(incubate|bolster|amass \w+) X, where X is (?=[^.\"\n])",
+            flags=re.IGNORECASE,
+        ),
         r"\1 ",
         text,
-        flags=re.IGNORECASE,
     )
-    text = re.sub(
-        r"\b(mills|draws?) X cards, where X is ([^.,\"\n]+)",
+    text = of_lone_x(
+        re.compile(
+            r"\b(mills|draws?) X cards, where X is ([^.,\"\n]+)", flags=re.IGNORECASE
+        ),
         r"\1 cards equal to \2",
         text,
-        flags=re.IGNORECASE,
     )
     text = re.sub(
         r"\bgain X plus (\d+) life, where X is ",

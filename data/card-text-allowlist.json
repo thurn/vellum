@@ -118,14 +118,6 @@
     ],
     "extra": []
   },
-  "Elite Spellbinder": {
-    "reason": "wording",
-    "note": "The definition chooses a nonland card in the hand it looked at and exiles it, which is what \"you may exile a nonland card from it\" does; the renderer writes the choice and the exile as two sentences.",
-    "missing": [],
-    "extra": [
-      "player"
-    ]
-  },
   "Get Out": {
     "reason": "wording",
     "note": "Every target is a permanent you own, so returning each to its owner's hand returns it to your hand.",
@@ -518,16 +510,6 @@
     ],
     "extra": []
   },
-  "Splitskin Doll": {
-    "reason": "wording",
-    "note": "Oracle says \"then discard a card unless you control\" such a creature; the renderer says \"if you don't control\" one, \"discard a card\". Same check at the same point, after the draw.",
-    "missing": [
-      "unless"
-    ],
-    "extra": [
-      "not"
-    ]
-  },
   "Sparring Dummy": {
     "reason": "wording",
     "note": "The definition branches on whether a Lesson card was milled, so that it is read before the land pick replaces the milled cards as the last named ones. Each branch takes the land, then the Lesson branch gains 2 life, in Oracle order.",
@@ -597,20 +579,6 @@
       "Fire Navy Trebuchet: whenever you attack , create {+Ballistic Boulder ,+} a 2/1 colorless Construct artifact creature token with flying [-named Ballistic Boulder-] that's tapped and attacking . sacrifice [-that token-] {+it+} at the beginning of the next end step ."
     ]
   },
-  "Firebending Lesson": {
-    "reason": "wording",
-    "note": "Oracle says \"it deals 5 damage to that creature instead\"; the renderer says \"instead ~ deals 5 damage to it\". Same source, amount, target and replacement of the 2 damage.",
-    "diff": [
-      "Firebending Lesson: ~ deals 2 damage to target creature . if ~ was kicked , [-it-] {+instead ~+} deals 5 damage to [-that creature instead-] {+it+} ."
-    ]
-  },
-  "Rough Rhino Cavalry": {
-    "reason": "wording",
-    "note": "Oracle says \"It gains trample\"; the renderer says the card's name for the same creature.",
-    "diff": [
-      "Rough Rhino Cavalry: exhaust — {8} : put two +1/+1 counters on ~ . [-it-] {+~+} gains trample until end of turn ."
-    ]
-  },
   "Day of Black Sun": {
     "reason": "wording",
     "note": "The renderer names the set as \"creatures with mana value X or less\" and then \"them\" where Oracle says \"each creature\" and \"those creatures\". The same creatures lose abilities and are destroyed.",
@@ -654,18 +622,11 @@
       "card"
     ]
   },
-  "Anti-Venom, Horrifying Healer": {
-    "reason": "wording",
-    "note": "Oracle says \"if he was cast\" and the renderer \"if you cast it\". A permanent spell enters under the control of the player who cast it, so both ask whether he entered as a spell that his controller cast.",
-    "diff": [
-      "Anti-Venom, Horrifying Healer: when ~ enters , if {+you cast+} it [-was cast-] , return target creature card from your graveyard to the battlefield ."
-    ]
-  },
   "Cheering Crowd": {
     "reason": "wording",
     "note": "\"You\" in \"if you do\" is the player just asked, whom Oracle calls \"they\", as it does for the mana added.",
     "diff": [
-      "Cheering Crowd: at the beginning of each player's first main phase , that player may put a +1/+1 counter on ~ . if [-they-] {+you+} do , [-they add-] {+that player adds+} {C} for each counter on [-it-] {+~+} ."
+      "Cheering Crowd: at the beginning of each player's first main phase , that player may put a +1/+1 counter on ~ . if [-they-] {+you+} do , [-they add an amount of-] {+that player adds+} {C} [-equal to the number of-] {+for each+} counter on [-it-] {+~+} ."
     ]
   },
   "Iron Spider, Stark Upgrade": {
@@ -673,15 +634,6 @@
     "note": "\"Each creature artifact or Vehicle\" and \"each artifact creature and/or Vehicle\" name the same permanents, and each gets one counter even if it is both.",
     "diff": [
       "Iron Spider, Stark Upgrade: {T} : put a +1/+1 counter on each artifact creature [-and/or-] {+and+} Vehicle you control ."
-    ]
-  },
-  "Miles Morales // Ultimate Spider-Man": {
-    "reason": "wording",
-    "note": "The renderer leaves out \"each of\" before the targeted creatures, names the source again where Oracle says \"he\", and joins the two kinds of permanent with \"or\" where Oracle says \"each Spider and legendary creature\". Each permanent of either kind is doubled once either way.",
-    "diff": [
-      "Miles Morales: when ~ enters , put a +1/+1 counter on [-each of-] up to two target creatures .",
-      "Ultimate Spider-Man: camouflage — {2} : put a +1/+1 counter on ~ . [-it-] {+~+} gains hexproof and becomes colorless until end of turn .",
-      "Ultimate Spider-Man: whenever you attack , double the number of each kind of counter on each Spider [-and-] {+or+} legendary creature you control ."
     ]
   },
   "Villainous Wrath": {
@@ -747,16 +699,8 @@
     "reason": "wording",
     "note": "Oracle returns this card and up to one creature card milled this way in one sentence; the renderer says the choice and each return in its own sentence. The same two cards move, and nothing happens between the two returns.",
     "diff": [
-      "Avatar Destiny: when enchanted creature dies , mill cards equal to its power . {+you may put a creature card from among them onto the battlefield under your control .+} return ~ to its owner's hand [-and up to one creature card milled this way to the battlefield under your control-] ."
+      "Avatar Destiny: whenever enchanted creature dies , mill cards equal to its power . {+you may put a creature card from among them onto the battlefield under your control .+} return ~ to its owner's hand [-and up to one creature card milled this way to the battlefield under your control-] ."
     ]
-  },
-  "Rocket-Powered Goblin Glider": {
-    "reason": "wording",
-    "note": "The renderer says \"if you cast it\" where Oracle says \"if it was cast\". Only its controller casts it from their own graveyard.",
-    "missing": [
-      "was"
-    ],
-    "extra": []
   },
   "Toph, Hardheaded Teacher": {
     "reason": "wording",
@@ -858,13 +802,6 @@
     ],
     "extra": []
   },
-  "Honest Work": {
-    "reason": "wording",
-    "note": "Oracle joins the two instructions with \"and\" and says \"it\" for the creature; the renderer says them as two sentences and names the enchanted creature again. Same creature, same order.",
-    "diff": [
-      "Honest Work: when ~ enters , tap enchanted creature [-and-] {+.+} remove all counters from [-it-] {+enchanted creature+} ."
-    ]
-  },
   "Tellah, Great Sage": {
     "reason": "wording",
     "note": "\"That much damage\" is the amount of mana spent to cast the spell, which the renderer says in full.",
@@ -903,23 +840,6 @@
       "power",
       "toughness",
       "type"
-    ]
-  },
-  "Electro, Assaulting Battery": {
-    "reason": "wording",
-    "note": "The amount paid for {X} is X, so \"that much damage\" and \"X damage\" are the same number.",
-    "missing": [
-      "x"
-    ],
-    "extra": [
-      "much"
-    ]
-  },
-  "Wisecrack": {
-    "reason": "wording",
-    "note": "\"Deals damage to itself equal to its power\" and \"deals damage equal to its power to itself\" are the same words in another order.",
-    "diff": [
-      "Wisecrack: target creature deals damage {+to itself+} equal to its power [-to itself-] . if that creature is attacking , ~ deals 2 damage to [-that creature's-] {+its+} controller ."
     ]
   },
   "Omega, Heartless Evolution": {
@@ -1115,7 +1035,6 @@
     "note": "\"That player controls of their choice\" is \"they control\": the targeted opponent sacrifices and chooses among the creatures tied for the greatest power among theirs.",
     "missing": [],
     "extra": [
-      "choice",
       "player"
     ]
   },
@@ -1174,14 +1093,6 @@
     "missing": [],
     "extra": [
       "other"
-    ]
-  },
-  "Static Snare": {
-    "reason": "wording",
-    "note": "An attacking creature is always on the battlefield.",
-    "missing": [],
-    "extra": [
-      "battlefield"
     ]
   },
   "Summon: Fenrir": {
@@ -1572,7 +1483,6 @@
     "note": "\"That player controls of their choice\" is \"they control\": each opponent sacrifices and chooses among the creatures and planeswalkers tied for the greatest mana value among theirs.",
     "missing": [],
     "extra": [
-      "choice",
       "player"
     ]
   },
@@ -1596,16 +1506,6 @@
     "missing": [],
     "extra": [
       "owner"
-    ]
-  },
-  "The Necrobloom": {
-    "reason": "wording",
-    "note": "\"If you control seven or more lands with different names, create a Zombie. Otherwise, create a Plant.\" is \"create a Plant. If you control seven or more, create a Zombie instead.\"",
-    "missing": [
-      "instead"
-    ],
-    "extra": [
-      "otherwise"
     ]
   },
   "Ulamog, the Defiler": {
