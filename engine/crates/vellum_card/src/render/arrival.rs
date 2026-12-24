@@ -96,6 +96,7 @@ impl Ctx {
                 Attacking::Players(Defenders::EachOpponent) | Attacking::WhatCostAttacked => {
                     format!("{that} tapped and attacking")
                 }
+                Attacking::ThatPlayer => format!("{that} tapped and attacking that opponent"),
                 Attacking::Players(whom) => {
                     let whom = self.player(*whom.players());
                     format!("{that} tapped and attacking {whom} or a planeswalker they control")

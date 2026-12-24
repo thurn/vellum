@@ -18,6 +18,10 @@ impl Ctx {
             let damage = match total {
                 DividedTotal::Fixed(n) => format!("{n} damage"),
                 DividedTotal::X => "X damage".to_owned(),
+                DividedTotal::Of(amount) => {
+                    self.x_is = Some(self.amount(*amount));
+                    "X damage".to_owned()
+                }
             };
             let recipients = self.divided_recipients(spec, total);
             return vec![format!(

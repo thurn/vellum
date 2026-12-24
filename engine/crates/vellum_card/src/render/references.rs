@@ -439,6 +439,10 @@ impl Ctx {
                 total: crate::DividedTotal::X,
                 ..
             } => "X".to_owned(),
+            Amount::Divided {
+                total: crate::DividedTotal::Of(amount),
+                ..
+            } => self.amount(*amount),
             Amount::ThatMany => self
                 .paid_this_way
                 .clone()
@@ -600,7 +604,7 @@ impl Ctx {
             } => counted(n, singular, plural),
             Amount::X
             | Amount::Divided {
-                total: crate::DividedTotal::X,
+                total: crate::DividedTotal::X | crate::DividedTotal::Of(_),
                 ..
             } => format!("X {plural}"),
             // The trigger's amount, "that many": Light of Promise's "put that many +1/+1

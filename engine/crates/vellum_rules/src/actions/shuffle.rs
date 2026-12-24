@@ -58,6 +58,11 @@ pub(crate) fn into_instruction<L: Layout>(
     players: Players,
     cards: Objects,
 ) -> Result<Outcome<L>, Full> {
+    // A target player who is no longer legal shuffles nothing: the part of the effect for
+    // which the target is illegal does nothing (see CR 608.2b).
+    if matches!(players, Players::Target(_)) && run.scene().players(players).is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
     let cards = run.elsewhere_than(cards, Zone::Library);
     // A card that leaves a shared graveyard is taken by the player who shuffles it in, or by
     // the controller of the spell or ability when several players do.

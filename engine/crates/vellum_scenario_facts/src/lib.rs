@@ -715,6 +715,7 @@ fn leaf(effect: &Effect, shape: &Shape) -> Instruction {
                 out.divided = Some(match total {
                     vellum_card::DividedTotal::Fixed(total) => Value::from(total),
                     vellum_card::DividedTotal::X => Value::from("X"),
+                    vellum_card::DividedTotal::Of(_) => Value::from("an amount"),
                 });
             }
         }

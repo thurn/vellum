@@ -159,10 +159,7 @@ impl Scope<'_> {
                         targets[i].filter,
                         Filter::Any | Filter::Whose(Players::You | Players::EachOpponent)
                     ))
-                || (targets[i].same_owner
-                    && !(matches!(targets[i].kind, TargetKind::GraveyardCard)
-                        && targets[i].required() == 0))
-                || (targets[i].per_opponent && !matches!(targets[i].kind, TargetKind::Permanent))
+                || super::movement::misrestricted(targets, i)
             {
                 return Err(Malformed::Target);
             }
@@ -543,6 +540,7 @@ impl Scope<'_> {
                 Err(Malformed::NeedsSource)
             }
             Condition::Did
+            | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash
             | Condition::SpentMana(_)

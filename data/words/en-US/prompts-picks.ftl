@@ -813,6 +813,8 @@ prompt-keep-power = Choose creatures to keep with total power { $limit } or less
 
 # Composed: for a search with two different kinds or different names.
 prompt-search-pair = Search for { $first } and { $second }.
+# Composed: as `prompt-search-pair`, for three kinds.
+prompt-search-three = Search for { $first }, { $second }, and { $third }.
 # Composed: as `prompt-search-pair`, for cards that share no name.
 prompt-search-distinct =
     { $most ->

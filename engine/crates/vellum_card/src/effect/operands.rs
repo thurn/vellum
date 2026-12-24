@@ -403,6 +403,19 @@ impl Effect {
                 count,
                 arrival:
                     Arrival {
+                        attacking: Some(Attacking::ThatPlayer),
+                        ..
+                    },
+                ..
+            } => Operands {
+                others: Some(&Players::ThatPlayer),
+                ..Operands::of_players(player).amount(count)
+            },
+            Effect::CreateTokens {
+                player,
+                count,
+                arrival:
+                    Arrival {
                         attacking: Some(Attacking::Players(attacking)),
                         ..
                     },
@@ -528,6 +541,20 @@ impl Effect {
             },
             Effect::DealDamage { to, amount } => to.operands().amount(amount),
             Effect::PreventDamage { to, from, .. } => to.operands().filter(*from),
+            Effect::CreateCopies {
+                player,
+                of: objects,
+                count,
+                arrival:
+                    Arrival {
+                        attacking: Some(Attacking::ThatPlayer),
+                        ..
+                    },
+                ..
+            } => Operands {
+                others: Some(&Players::ThatPlayer),
+                ..Operands::of_players(player).objects(objects).amount(count)
+            },
             Effect::CreateCopies {
                 player,
                 of: objects,

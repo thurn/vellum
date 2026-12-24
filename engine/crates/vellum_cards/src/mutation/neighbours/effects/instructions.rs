@@ -1,6 +1,6 @@
 //! The neighbouring values of a single effect instruction, with its children left alone.
 
-use vellum_card::{Effect, Objects, Players, Regeneration};
+use vellum_card::{Arrival, Attacking, Effect, Objects, Players, Regeneration};
 
 use super::super::continuous::rules;
 use super::super::operands::{
@@ -421,6 +421,20 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 add(Kind::Amount, name, copies(of, count));
             }
             objects_of(of, |of| copies(of, count), &mut add);
+            // "Attacking that opponent" may not be a planeswalker of theirs.
+            if arrival.attacking == Some(Attacking::ThatPlayer) {
+                add(
+                    Kind::EffectPlayers,
+                    "attacking that player or their planeswalker".to_owned(),
+                    Effect::CreateCopies {
+                        player,
+                        of,
+                        count,
+                        except,
+                        arrival: const { &Arrival::attacking(Players::ThatPlayer) },
+                    },
+                );
+            }
         }
         Effect::CopySpell {
             spells,

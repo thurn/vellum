@@ -95,7 +95,10 @@ impl Ctx {
         };
         // "From a single graveyard" follows the noun, and one target per opponent is worded
         // by the whole phrase.
-        let named = if spec.kind == TargetKind::GraveyardCard && spec.same_owner {
+        // "Cards from their graveyard", of the target player before it.
+        let named = if spec.owned_by_target.is_some() {
+            format!("{named} from their graveyard")
+        } else if spec.kind == TargetKind::GraveyardCard && spec.same_owner {
             format!("{named} from a single graveyard")
         } else {
             named

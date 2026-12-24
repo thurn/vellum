@@ -74,7 +74,13 @@ pub(crate) fn plan<L: Layout>(
     defending: PlayerSet,
 ) -> Result<Arriving<L>, Full> {
     let mut entry = entry(arrival);
-    let Some(Attacking::Players(whom)) = arrival.attacking else {
+    // "That opponent" and no planeswalker of theirs: nothing is chosen.
+    let that_player = arrival.attacking == Some(Attacking::ThatPlayer);
+    let Some(whom) = (match arrival.attacking {
+        Some(Attacking::Players(whom)) => Some(whom),
+        Some(Attacking::ThatPlayer) => Some(Defenders::ThatPlayer),
+        Some(Attacking::WhatCostAttacked) | None => None,
+    }) else {
         return Ok(Arriving {
             entry,
             choices: None,
@@ -89,6 +95,7 @@ pub(crate) fn plan<L: Layout>(
         .flatten();
     entry.attacking = attacked.map(AttackTarget::Player);
     let choices = attacked
+        .filter(|_| !that_player)
         .map(|_| {
             let mut opts = combat::attack_targets(s)?;
             // Only `defending` may be attacked (see CR 506.2: "that player, planeswalkers they

@@ -17,7 +17,7 @@ pub(crate) mod piles;
 pub(crate) mod proliferate;
 pub mod tokens;
 
-use vellum_card::{Attacking, Objects, Players, PutOnto, Types};
+use vellum_card::{Objects, Players, PutOnto, Types};
 use vellum_kernel::reference::{Cards, ZoneMark};
 
 use crate::bitboard::Bitboard;
@@ -247,13 +247,13 @@ pub(crate) fn put_onto_instruction<L: Layout>(
     // Attacking players: under the one player who puts them there, or else under the player
     // whose ability it is, who chooses what each attacks.
     let (entry, aimed) = match arrival.attacking {
-        Some(Attacking::Players(defenders)) => {
-            let defending = run.scene().players(*defenders.players());
+        Some(how) if let Some(players) = how.defenders() => {
+            let defending = run.scene().players(*players);
             let attacker = controller.unwrap_or_else(|| run.resolution().controller());
             let arriving = arrival::plan(run.game(), arrival, attacker, defending)?;
             (arriving.entry, Some((arriving, attacker)))
         }
-        Some(Attacking::WhatCostAttacked) | None => {
+        _ => {
             let attacking = onto.attacking.and_then(|how| {
                 // Under its owner's control, which for the card an ability puts onto the
                 // battlefield from its owner's hand is the player who activated it.
@@ -353,6 +353,31 @@ pub fn put_onto_battlefield_tapped<L: Layout>(
     };
     let (to, reason) = (Zone::Battlefield, Reason::Effect);
     let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+    event::move_batch_by(s, t, sink, player, cards, to, reason, entry)
+}
+
+/// Puts `cards` onto the battlefield under `player`'s control, tapped and with `count`
+/// counters of `kind`, there as they enter (see [CR 122.6]): "This refers to putting counters
+/// on that object while it's on the battlefield and also to an object that's given counters as
+/// it enters the battlefield."
+///
+/// [CR 122.6]: https://yawgatog.com/resources/magic-rules/#R1226
+#[cold]
+#[inline(never)]
+pub(crate) fn put_onto_battlefield_counted<L: Layout>(
+    game: &mut Game<'_, L>,
+    player: Seat,
+    cards: Bitboard<L::Slot>,
+    kind: CounterKind,
+    count: u8,
+) -> Result<(), Full> {
+    let (to, reason) = (Zone::Battlefield, Reason::Effect);
+    let (s, t, sink) = (&mut *game.state, game.table, &mut *game.sink);
+    let entry = Entry {
+        tapped: true,
+        counters: Some((kind, L::Count::from(count))),
+        ..Entry::default()
+    };
     event::move_batch_by(s, t, sink, player, cards, to, reason, entry)
 }
 

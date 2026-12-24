@@ -78,6 +78,9 @@ pub(crate) fn new_targets<L: Layout>(
     if super::restricted::restricts(spec) {
         super::restricted::narrow(s, entry, spec, spec_ix, Some(place), decided, 1, &mut set);
     }
+    if !set.players.is_empty() {
+        super::restricted::narrow_owner(s, t, entry, spec_ix, &mut set);
+    }
     set
 }
 

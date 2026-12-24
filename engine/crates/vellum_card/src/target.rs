@@ -220,6 +220,9 @@ pub struct TargetSpec {
     /// "For each opponent, up to one target ... that opponent controls": one target at most
     /// for each opponent ([`TargetSpec::for_each_opponent`]).
     pub per_opponent: bool,
+    /// "Cards from their graveyard": only cards owned by the player who is the target of the
+    /// spec at this index ([`TargetSpec::owned_by_target`]).
+    pub owned_by_target: Option<u8>,
 }
 
 impl TargetSpec {
@@ -246,6 +249,26 @@ impl TargetSpec {
             unless_paid: None,
             same_owner: false,
             per_opponent: false,
+            owned_by_target: None,
+        }
+    }
+
+    /// The same spec for "cards from their graveyard" after "target player": only cards the
+    /// player who is the target of the earlier spec at `spec` owns, since a graveyard holds
+    /// its owner's cards. It is part of what makes a target legal, so it is tested as targets
+    /// are chosen ([CR 601.2c]): "The player announces their choice of an appropriate object
+    /// or player for each target the spell requires", and again as the spell resolves
+    /// ([CR 608.2b]): "If the spell or ability specifies targets, it checks whether the
+    /// targets are still legal". Rite of Renewal's "Target player shuffles up to four target
+    /// cards from their graveyard into their library."
+    ///
+    /// [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    #[must_use]
+    pub const fn owned_by_target(self, spec: u8) -> TargetSpec {
+        TargetSpec {
+            owned_by_target: Some(spec),
+            ..self
         }
     }
 

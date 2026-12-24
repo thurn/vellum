@@ -10,11 +10,13 @@ use crate::index::GrantIx;
 use crate::mana::ManaCost;
 use crate::words::ColorWords;
 
+mod attacking;
 mod library;
 mod put;
 
 pub use library::{LibraryOrder, LibraryRest};
 
+pub use attacking::{Attacking, Defenders};
 pub(crate) use put::INTO_HAND;
 pub use put::{Choose, PutTo, Revealed};
 
@@ -659,81 +661,20 @@ impl Arrival {
         }
     }
 
+    /// A token that is "tapped and attacking that opponent", and no planeswalker of theirs
+    /// ([`Attacking::ThatPlayer`]).
+    pub const fn attacking_that_player() -> Arrival {
+        Arrival {
+            tapped: true,
+            attacking: Some(Attacking::ThatPlayer),
+            counters: &[],
+        }
+    }
+
     /// Whether it arrives as a permanent does by default: untapped, not attacking and with no
     /// counters.
     pub const fn is_none(&self) -> bool {
         !self.tapped && self.attacking.is_none() && self.counters.is_empty()
-    }
-}
-
-/// What a permanent put onto the battlefield attacking attacks ([`PutOnto::attacking`]).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Attacking {
-    /// What the creature returned to its owner's hand to pay the ability's cost was attacking,
-    /// as ninjutsu says ([CR 702.49c]): "The creature put onto the battlefield with the ninjutsu
-    /// ability enters attacking the same player, planeswalker, or battle as the creature that
-    /// was returned to its owner's hand." Ninja of the Deep Hours and Moon-Circuit Hacker put
-    /// themselves onto the battlefield this way.
-    ///
-    /// [CR 702.49c]: https://yawgatog.com/resources/magic-rules/#R70249c
-    WhatCostAttacked,
-    /// The named player or a planeswalker they control. With no player specified, battles
-    /// are also legal ([CR 508.4]): "its controller chooses which
-    /// defending player, planeswalker a defending player controls, or battle a defending
-    /// player protects it's attacking". "Tapped and attacking" is [`Defenders::EachOpponent`]
-    /// (Hero of Bladehold); "attacking that player" is [`Defenders::ThatPlayer`] (Adeline,
-    /// Resplendent Cathar).
-    ///
-    /// [CR 508.4]: https://yawgatog.com/resources/magic-rules/#R5084
-    Players(Defenders),
-}
-
-/// The players a permanent put onto the battlefield attacking may attack
-/// ([`Attacking::Players`]): the [`Players`] an attack names, held in one byte rather than
-/// the 48 of a [`Players`] so that [`crate::Effect`] keeps its size.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Defenders {
-    /// [`Players::EachOpponent`]: any opponent, as Hero of Bladehold's Soldiers attack.
-    EachOpponent,
-    /// [`Players::ThatPlayer`]: Adeline, Resplendent Cathar's "that player".
-    ThatPlayer,
-    /// [`Players::DefendingPlayer`]: "the defending player".
-    DefendingPlayer,
-}
-
-impl Defenders {
-    /// The players `players` names, which must be one an attack can name.
-    ///
-    /// # Panics
-    ///
-    /// At compile time, in a card's constant, for any other [`Players`].
-    pub const fn of(players: Players) -> Defenders {
-        match players {
-            Players::EachOpponent => Defenders::EachOpponent,
-            Players::ThatPlayer => Defenders::ThatPlayer,
-            Players::DefendingPlayer => Defenders::DefendingPlayer,
-            Players::You
-            | Players::EachPlayer
-            | Players::Target(_)
-            | Players::ControllerOf(_)
-            | Players::OwnerOf(_)
-            | Players::SubgameNonwinners
-            | Players::Unable
-            | Players::EachOther(_)
-            | Players::Enchanted
-            | Players::GiftRecipient
-            | Players::Chosen
-            | Players::MostLife => panic!("a token can attack only an opponent or that player"),
-        }
-    }
-
-    /// The players these are.
-    pub const fn players(self) -> &'static Players {
-        match self {
-            Defenders::EachOpponent => &Players::EachOpponent,
-            Defenders::ThatPlayer => &Players::ThatPlayer,
-            Defenders::DefendingPlayer => &Players::DefendingPlayer,
-        }
     }
 }
 

@@ -59,6 +59,20 @@ was not found and fixed in the same session. Newest first.
   `vellum_cards/src/library/replacement.rs`. No type yet stops another reader
   from asking a departed object for a tracker.
 
+- **A permanent given a stun counter as it entered untapped as if it had none.**
+  The untap step only looks for stun counters in a game whose cards can place
+  one, and the list of counters an instruction places (`Effect::placed_counter`)
+  read the arrival of `Effect::PutOntoBattlefield` alone, not that of a created
+  token or a found card. It now reads all of them. Guard: the Magmatic Hellkite
+  scenario in `vellum_cards/src/library/this_way.rs`. No type yet ties an
+  arrival's counters to that list.
+
+- **"A copy of the exiled card" made no token.** `Effect::CreateCopies` copied
+  cards that are not on the battlefield only when they were named as "those", so
+  a copy of a card exiled with the object found nothing to copy. It copies
+  `Objects::ExiledWithThis` too (`zones/tokens.rs`). Guard: the Mardu
+  Siegebreaker scenario in `vellum_cards/src/library/this_way.rs`.
+
 - **A permanent that enters with counters of its own lost the counters the
   effect gave it.** A planeswalker that Season of the Burrow returns "with an
   indestructible counter on it" would have entered with its loyalty and no

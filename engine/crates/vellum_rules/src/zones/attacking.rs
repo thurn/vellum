@@ -52,7 +52,7 @@ pub(super) fn target<L: Layout>(
     match how {
         Attacking::WhatCostAttacked => {}
         // The arrival's players, which `arrival` reads.
-        Attacking::Players(_) => return None,
+        Attacking::Players(_) | Attacking::ThatPlayer => return None,
     }
     if !combat::in_combat(s.turn().step()) || s.turn().active() != controller {
         return None;

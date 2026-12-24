@@ -501,6 +501,7 @@ impl Effect {
                         found: Found::OntoBattlefield
                             | Found::ThatCardOntoBattlefield
                             | Found::OntoBattlefieldTapped
+                            | Found::TappedWithCounters { .. }
                             | Found::OntoBattlefieldTappedWithoutShuffle
                             | Found::DifferentNamesOpponentSplit { .. }
                             | Found::DifferentNamesOntoBattlefieldTapped,
@@ -510,6 +511,7 @@ impl Effect {
                         found: Found::OntoBattlefield
                             | Found::ThatCardOntoBattlefield
                             | Found::OntoBattlefieldTapped
+                            | Found::TappedWithCounters { .. }
                             | Found::OntoBattlefieldTappedWithoutShuffle
                             | Found::DifferentNamesOpponentSplit { .. }
                             | Found::DifferentNamesOntoBattlefieldTapped,

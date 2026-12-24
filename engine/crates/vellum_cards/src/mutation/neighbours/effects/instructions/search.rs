@@ -1,6 +1,6 @@
 //! Neighbours of library and outside-the-game search instructions.
 
-use vellum_card::{Effect, ExileMatch, Filter, Found};
+use vellum_card::{Effect, ExileMatch, Filter, Found, PutTo};
 
 use super::super::super::Kind;
 use super::super::super::operands::{amounts, amounts_matching, recipients};
@@ -61,6 +61,30 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
             }
             for (name, count) in amounts(count) {
                 add(Kind::Amount, name, with(filter, count));
+            }
+            // A card that enters with no counter.
+            if let Found::TappedWithCounters { .. } = found {
+                let changed = Effect::Search {
+                    player,
+                    filter,
+                    count,
+                    found: Found::OntoBattlefieldTapped,
+                };
+                add(
+                    Kind::SearchFilter,
+                    "arriving with no counter".to_owned(),
+                    changed,
+                );
+            }
+            // One card for each kind goes elsewhere.
+            if let Found::OneOfEach(PutTo::Graveyard) = found {
+                let changed = Effect::Search {
+                    player,
+                    filter,
+                    count,
+                    found: Found::OneOfEach(PutTo::Hand { reveal: false }),
+                };
+                add(Kind::SearchFilter, "found into hand".to_owned(), changed);
             }
             // Cards that may share a name.
             if found == Found::DifferentNamesOntoBattlefieldTapped {

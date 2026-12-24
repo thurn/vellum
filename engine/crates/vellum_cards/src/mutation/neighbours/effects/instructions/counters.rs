@@ -23,6 +23,7 @@ pub(super) fn divided_counters(
     let (full, more) = match total {
         DividedTotal::Fixed(n) => (Amount::Fixed(n), Amount::Fixed(n + 1)),
         DividedTotal::X => (Amount::X, Amount::Plus(1, &Amount::X)),
+        DividedTotal::Of(amount) => (*amount, Amount::Plus(1, amount)),
     };
     objects_of(
         which,

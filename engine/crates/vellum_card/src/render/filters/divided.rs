@@ -23,7 +23,7 @@ impl Ctx {
         }
         let total = match total {
             DividedTotal::Fixed(n) => n,
-            DividedTotal::X => u8::MAX,
+            DividedTotal::X | DividedTotal::Of(_) => u8::MAX,
         };
         self.divided_recipients_spec(spec, total, true)
     }
@@ -39,6 +39,7 @@ impl Ctx {
         let amount = match total {
             DividedTotal::Fixed(n) => crate::Amount::Fixed(n),
             DividedTotal::X => crate::Amount::X,
+            DividedTotal::Of(amount) => *amount,
         };
         let counters = self.count_of(
             amount,
@@ -211,7 +212,8 @@ impl Ctx {
                 .collect();
             list(&alternatives, "and/or")
         } else {
-            noun.plural(kind)
+            // "Creatures and/or planeswalkers your opponents control".
+            noun.phrase_joined(kind, true, "and/or")
         };
         format!("{count} {other}{target_word}{names}")
     }

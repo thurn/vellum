@@ -294,6 +294,12 @@ impl<'c, 'a, L: Layout> Run<'c, 'a, L> {
         self.registers.excess = excess;
     }
 
+    /// Notes that the instruction being carried out dealt damage to a player, where `dealt`,
+    /// for the rest of the resolution ([`vellum_card::Condition::DealtDamageToPlayer`]).
+    pub(crate) fn dealt_to_player(&mut self, dealt: bool) {
+        self.registers.player_damaged |= dealt;
+    }
+
     /// Marks the instruction just carried out as done though it moved nothing, for what the
     /// player chose to do and an effect then replaced ([`vellum_card::Condition::Did`]).
     pub(crate) fn count_as_done(&mut self) {

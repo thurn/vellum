@@ -581,6 +581,7 @@ pub(crate) fn instruction<L: Layout>(
     excess.keep(run);
     // "If a player is dealt damage this way": what it did is damage to a player, not to a
     // permanent.
+    run.dealt_to_player(to_players);
     Ok(Outcome {
         did: to_players,
         ..Outcome::of(damaged, dealt)?
@@ -624,6 +625,10 @@ fn divided<L: Layout>(
     let mut remaining = match total {
         vellum_card::DividedTotal::Fixed(n) => L::Count::from(n),
         vellum_card::DividedTotal::X => run.resolution().entry.x,
+        vellum_card::DividedTotal::Of(_) => {
+            let resolution = run.resolution();
+            crate::casting::announced_total(&resolution.entry, &resolution.damage_shares, spec)
+        }
     };
     let allocated = {
         let resolution = run.resolution();
@@ -650,6 +655,7 @@ fn divided<L: Layout>(
     let mut dealt = 0_u32;
     let mut gain = OneGain::new(run.game());
     let mut excess = excess::Excess::new(run.game().table);
+    let mut to_players = false;
     for &(target, share) in allocated.as_slice() {
         let to = if let Some(player) = target.as_player() {
             Recipient::Player(player)
@@ -661,6 +667,7 @@ fn divided<L: Layout>(
         let game = run.game();
         let lethal = gain.lethal(&excess, game, source, to);
         let (damage, to) = gain.deal(game, source, to, share)?;
+        to_players |= !damage.is_zero() && matches!(to, Recipient::Player(_));
         excess.note(lethal, damage, to)?;
         dealt = dealt
             .checked_add(u32::try_from(damage.to_u64()).map_err(|_| Full::here())?)
@@ -668,5 +675,6 @@ fn divided<L: Layout>(
     }
     gain.gain(run.game(), &mut excess)?;
     excess.keep(run);
+    run.dealt_to_player(to_players);
     Outcome::of(damaged, dealt)
 }

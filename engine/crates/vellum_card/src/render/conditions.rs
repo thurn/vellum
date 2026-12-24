@@ -45,6 +45,7 @@ impl Ctx {
                 "you haven't added mana with this ability this turn".to_owned()
             }
             Condition::Did => "you do".to_owned(),
+            Condition::DealtDamageToPlayer => "a player is dealt damage this way".to_owned(),
             Condition::EchoDue => ECHO_DUE.to_owned(),
             Condition::TributeNotPaid => "tribute wasn't paid".to_owned(),
             Condition::ItIs(time) => format!("it's {}", time_of_day(time)),
@@ -253,6 +254,7 @@ impl Ctx {
                 "you have added mana with this ability this turn".to_owned()
             }
             Condition::Did => "you don't".to_owned(),
+            Condition::DealtDamageToPlayer => "no player is dealt damage this way".to_owned(),
             // "If you don't control a Ring-bearer": the negation of "you control a ...".
             Condition::Compare(Amount::Count(objects), Comparison::AtLeast, Amount::Fixed(1))
                 if self.controls_one(*objects).is_some() =>

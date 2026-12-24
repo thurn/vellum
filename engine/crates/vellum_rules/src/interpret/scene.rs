@@ -88,8 +88,7 @@ impl<L: Layout> Default for Sacrificed<L> {
 #[derive(Clone, Debug)]
 pub(crate) struct Registers<L: Layout> {
     /// The targets that were legal as the resolution began, by their places in the entry's
-    /// list
-    /// (see [CR 608.2b](https://yawgatog.com/resources/magic-rules/#R6082b)): "If the spell or
+    /// list (see [CR 608.2b](https://yawgatog.com/resources/magic-rules/#R6082b)): "If the spell or
     /// ability specifies targets, it checks whether the targets are still legal" as it
     /// begins to resolve, and "Illegal targets, if any, won't be affected by parts of a
     /// resolving spell's effect for which they're illegal."
@@ -100,8 +99,10 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) noted: TargetPlaces<L>,
     pub(crate) known: L::TargetRow<Known<L>, TARGETS>,
     pub(crate) outcome: Outcome<L>,
-    /// The excess damage that the last instruction to deal damage dealt to each permanent, in a
-    /// game with a card that reads it ([`Amount::ExcessDamage`]). Empty in any other.
+    /// What [`vellum_card::Condition::DealtDamageToPlayer`] reads.
+    pub(crate) player_damaged: bool,
+    /// The excess damage the last damage instruction dealt to each permanent, in a game with a
+    /// card that reads it ([`Amount::ExcessDamage`]).
     pub(crate) excess: Vec<(L::Slot, L::Count)>,
     /// The player an [`vellum_card::Effect::ForEachPlayer`] is being done for.
     pub(crate) that_player: Option<Seat>,
@@ -113,10 +114,9 @@ pub(crate) struct Registers<L: Layout> {
     /// [`Objects::Those`], CR 608.2h). Under an [`vellum_card::Effect::ForEachPlayer`], what
     /// each player's turn at the instruction moved, together.
     pub(crate) controlled: PerPlayer<L, Bitboard<L::Slot>>,
-    /// The value an [`vellum_card::Effect::ChooseValue`] chose, until the resolution ends.
+    /// What [`vellum_card::Effect::ChooseValue`] chose, until the resolution ends.
     pub(crate) chosen: Option<ChosenValue<L>>,
-    /// The cards each player revealed in this resolution ([`Objects::RevealedBy`]): none until
-    /// a card is revealed in a game whose cards ask, so other resolutions set up no row.
+    /// The cards each player revealed here ([`Objects::RevealedBy`]): no row until one is.
     pub(crate) revealed: Option<PerPlayer<L, Bitboard<L::Slot>>>,
     /// What the last instruction to sacrifice anything sacrificed, until the resolution ends.
     pub(crate) sacrificed: Sacrificed<L>,
@@ -139,6 +139,7 @@ impl<L: Layout> Default for Registers<L> {
             noted: TargetPlaces::default(),
             known: L::TargetRow::empty(),
             outcome: Outcome::default(),
+            player_damaged: false,
             excess: Vec::new(),
             that_player: None,
             each: None,

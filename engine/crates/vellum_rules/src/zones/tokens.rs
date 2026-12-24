@@ -319,9 +319,9 @@ pub(crate) fn create_instruction<L: Layout>(
 
 /// The players that permanents arriving as `arrival` says may attack, or none.
 fn attacked_players<L: Layout>(run: &mut Run<'_, '_, L>, arrival: Arrival) -> PlayerSet {
-    match arrival.attacking {
-        Some(Attacking::Players(defenders)) => run.scene().players(*defenders.players()),
-        Some(Attacking::WhatCostAttacked) | None => PlayerSet::NOBODY,
+    match arrival.attacking.and_then(Attacking::defenders) {
+        Some(players) => run.scene().players(*players),
+        None => PlayerSet::NOBODY,
     }
 }
 
@@ -452,8 +452,9 @@ pub(crate) fn create_copies_instruction<L: Layout>(
         copy(run.resolving(), what, copies, x)?;
     }
     // The cards an instruction before moved, as "for each creature card exiled this way" names
-    // them, are copied where they are now (see CR 400.7j).
-    if matches!(of, Objects::Those) {
+    // them, are copied where they are now (see CR 400.7j), and so is a card exiled with this
+    // object, as "a copy of the exiled card" names it (see CR 607.2a).
+    if matches!(of, Objects::Those | Objects::ExiledWithThis) {
         let table = run.game().table;
         let cards =
             (run.scene().objects(of)).filter(|slot| !run.state().object(slot).on_battlefield());
