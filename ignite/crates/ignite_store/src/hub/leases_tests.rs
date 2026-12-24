@@ -3,7 +3,9 @@
 use serde_json::json;
 
 use super::*;
+use crate::hub::batch::{self, BatchOutcome};
 use crate::hub::{feed, open_in_memory};
+use ignite_core::protocol::tickets::{BatchRequest, Operation as Edit, TicketFields};
 
 const START: Timestamp = Timestamp::from_millis(1_800_000_000_000);
 
@@ -243,6 +245,48 @@ fn a_free_lease_goes_to_the_landing_that_lost_the_most_passes_and_first_to_a_tip
     // The head gives up, so the next landing does not wait for it to drop out.
     busy(apply(&mut conn, "staging", &release("b"), "m-3", START).unwrap());
     held(apply(&mut conn, "staging", &landing("a", 0), "m-2", START).unwrap());
+}
+
+/// Trains wait for an adaptation, so its landing goes before one that has lost more passes, but
+/// not before the train's own writer. A closed one has no such place.
+#[test]
+fn the_landing_of_an_open_train_adaptation_goes_ahead_of_other_landings() {
+    for open in [true, false] {
+        let mut conn = open_in_memory().unwrap();
+        let fields = TicketFields {
+            title: Some("Adapt the repair".to_owned()),
+            labels: Some(vec!["train-adaptation".to_owned()]),
+            status: (!open).then_some(Status::Closed),
+            ..TicketFields::default()
+        };
+        let request = BatchRequest {
+            preconditions: vec![],
+            ops: vec![Edit::Create {
+                fields,
+                parent: None,
+                deps: vec![],
+                request_key: None,
+            }],
+        };
+        let BatchOutcome::Applied(reply) =
+            batch::apply(&mut conn, &request, "test", "m-1", START).unwrap()
+        else {
+            panic!("the ticket was not filed");
+        };
+        let adaptation = reply.results[0].id.as_str().to_owned();
+
+        held(apply(&mut conn, "staging", &landing("owner", 0), "m-1", START).unwrap());
+        busy(apply(&mut conn, "staging", &landing("a", 5), "m-2", START).unwrap());
+        let place =
+            busy(apply(&mut conn, "staging", &landing(&adaptation, 0), "m-3", START).unwrap());
+        assert_eq!(place.position, Some(if open { 1 } else { 2 }));
+        let mut writer = landing("writer", 0);
+        if let LeaseOp::Acquire { payload, .. } = &mut writer {
+            *payload = Some(json!({"class": "train"}));
+        }
+        let place = busy(apply(&mut conn, "staging", &writer, "m-4", START).unwrap());
+        assert_eq!(place.position, Some(1));
+    }
 }
 
 #[test]

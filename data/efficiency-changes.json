@@ -3700,5 +3700,10 @@
     "label": "A release train's repair that conflicts with `staging` gets an adaptation ticket only when `staging` fails a check that the repair fixed or lacks one of its files. On December 24, 2026 a worker closed train 35's adaptation with nothing changed, because `staging` already had another fix of the same four tests.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The commands of an open `train-adaptation` ticket are urgent for cores, and its landing goes ahead of other landings in the queue for `staging`. On December 23, 2026 the adaptation of train 33 waited about 28 minutes for cores and 45 minutes for its landing turn, while no train could be cut.",
+    "metric": "ignite.master-lag-minutes",
+    "expect": "down"
   }
 ]

@@ -7,7 +7,8 @@
 //!   [`WAITER_SECONDS`] after its last attempt, so a session that stops retrying drops out.
 //! - A landing says how many passes it has lost to other landings, and the queue is ordered by
 //!   that number, most first, then by arrival. A tip round's or a release train's writer goes
-//!   ahead of every landing ([`rank`]).
+//!   ahead of every landing, and the landing of an open staging adaptation, which release trains
+//!   wait for, ahead of every other landing ([`rank`]).
 //! - When a lease is free, the head of the queue takes it, or a caller that ranks above the head.
 //! - A waiter that gives up says so with a release, which takes it out of the queue at once.
 //! - How long each landing held a lease, and how many passes it had lost, is kept in
@@ -21,11 +22,11 @@ use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use serde_json::{Value, json};
 
 use ignite_core::protocol::tickets::{
-    FeedChange, Lease, LeaseBusy, LeaseOp, LeaseReply, LeaseWaiter,
+    FeedChange, Lease, LeaseBusy, LeaseOp, LeaseReply, LeaseWaiter, Status, TRAIN_ADAPTATION_LABEL,
 };
 use ignite_core::time::Timestamp;
 
-use crate::hub::feed;
+use crate::hub::{feed, tickets};
 use crate::{Result, StoreError};
 
 /// How long a waiter keeps its place in the queue after its last attempt.
@@ -53,7 +54,7 @@ fn update(
     now: Timestamp,
 ) -> Result<LeaseReply> {
     let (holder, ttl_s, payload, if_revision, no_queue) = parts(op);
-    let lost = rank(op);
+    let lost = rank(conn, op)?;
     let releasing = matches!(op, LeaseOp::Release { .. });
     if holder.is_empty() {
         return Err(StoreError::Rejected("holder must have a value".to_owned()));
@@ -189,17 +190,28 @@ fn parts(op: &LeaseOp) -> (&String, u64, Option<&Value>, Option<&str>, bool) {
 const SINCE: &str = "since";
 
 /// A caller's place among waiters, higher first: the passes a landing has lost. A tip round's
-/// revert and a release train's writer go ahead of every landing, which all wait for them.
-fn rank(op: &LeaseOp) -> u32 {
+/// revert and a release train's writer go ahead of every landing, which all wait for them. The
+/// landing of a repair's staging adaptation comes next, since no train reaches `master` without
+/// it. On December 23, 2026 the adaptation of train 33 waited 45 minutes behind other landings.
+fn rank(conn: &Connection, op: &LeaseOp) -> Result<u32> {
     let LeaseOp::Acquire { payload, lost, .. } = op else {
-        return 0;
+        return Ok(0);
     };
-    let class = payload.as_ref().and_then(|p| p["class"].as_str());
-    if matches!(class, Some("tip" | "train")) {
-        u32::MAX
+    let text = |key: &str| payload.as_ref().and_then(|p| p[key].as_str());
+    if matches!(text("class"), Some("tip" | "train")) {
+        return Ok(u32::MAX);
+    }
+    let adapts = match text("ticket") {
+        Some(ticket) => tickets::load(conn, ticket)?.is_some_and(|t| {
+            t.status != Status::Closed && t.labels.iter().any(|l| l == TRAIN_ADAPTATION_LABEL)
+        }),
+        None => false,
+    };
+    Ok(if adapts {
+        u32::MAX - 1
     } else {
         lost.unwrap_or(0)
-    }
+    })
 }
 
 /// The answer to a renewal or release by anyone but the holder: who has the lease, if anyone.

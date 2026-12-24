@@ -20,6 +20,11 @@ pub const INCIDENT_LABEL: &str = "incident";
 /// The label of a ticket that repairs a failure of a release train.
 pub const TRAIN_REPAIR_LABEL: &str = "train-repair";
 
+/// The label of a ticket that adapts a release train's repair to `staging`. While it is open, no
+/// train reaches `master`: its own train's join waits for it at first, and then the next train
+/// cannot be promoted without it.
+pub const TRAIN_ADAPTATION_LABEL: &str = "train-adaptation";
+
 /// When no child can start, the hub files a ticket with this label and the justiciar guide.
 pub const GRAPH_REPAIR_LABEL: &str = "graph-repair";
 

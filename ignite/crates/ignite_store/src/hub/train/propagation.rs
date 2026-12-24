@@ -264,7 +264,7 @@ pub(crate) fn failed(
     );
     let labels = vec![
         "hub".into(),
-        "train-adaptation".into(),
+        ignite_core::protocol::tickets::TRAIN_ADAPTATION_LABEL.into(),
         "tier:high".into(),
         // A cloud session's daemon cannot ask the hub what an adaptation's gate must run
         // (`gate::terms`), so its landing would skip the checks that the repair fixed.

@@ -17,6 +17,10 @@
 //! one such repair waited over nine minutes for cores behind other tickets' commands, while its
 //! train was more than an hour past its deadline. The label alone does not say that a train
 //! waits, since a ticket can keep it after its train has ended, so the hub is asked.
+//!
+//! An open ticket that adapts such a repair to `staging` always holds up a train
+//! ([`TRAIN_ADAPTATION_LABEL`]), so its label is enough. On 2026-12-23 the commands of train 33's
+//! adaptation were ordinary agent work and waited about 28 minutes for cores.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -25,7 +29,9 @@ use std::sync::{Arc, Mutex};
 use ignite_core::dispatch::JUSTICIAR;
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::Class;
-use ignite_core::protocol::tickets::{RepairTarget, Status, Ticket, TicketQuery, WholeTicket};
+use ignite_core::protocol::tickets::{
+    RepairTarget, Status, TRAIN_ADAPTATION_LABEL, Ticket, TicketQuery, WholeTicket,
+};
 use ignite_core::time::Timestamp;
 use ignite_core::traits::{Clock, CommandSpec, Hub};
 use ignite_hub::upkeep::filing::SIGNATURE_KEY;
@@ -103,7 +109,8 @@ impl SupervisedLauncher {
 impl AgentPriority {
     /// Where `spec`'s command goes in the core queue. `agent` and `land` commands, the work of
     /// a ticket's own session and its landing, are placed by their ticket. They are an emergency
-    /// for a repair ticket that a release train waits for. A tip round's
+    /// for a repair ticket that a release train waits for, and for a repair's staging
+    /// adaptation. A tip round's
     /// command on the tip reserve, which it runs before `master` moves, is an emergency while
     /// `master` lags (see the module comment). A platform sweep on the tip reserve is not: it
     /// verifies a `master` that has already moved. Other tip work, experiments and idle work keep
@@ -146,10 +153,9 @@ impl AgentPriority {
             .or_else(|| self.hub.ticket(&id).ok().map(|detail| detail.ticket))
             .filter(|ticket| ticket.status != Status::Closed);
         let emergency = ticket.as_ref().is_some_and(|ticket| {
-            ticket
-                .labels
-                .iter()
-                .any(|label| EMERGENCY_LABELS.contains(&label.as_str()))
+            ticket.labels.iter().any(|label| {
+                EMERGENCY_LABELS.contains(&label.as_str()) || label == TRAIN_ADAPTATION_LABEL
+            })
         }) || self.may_land_in_emergency(&id)
             || ticket
                 .as_ref()
@@ -498,6 +504,29 @@ mod tests {
             clock.advance(TRAIN_WAIT_RECHECK_SECONDS);
             assert_eq!(goes_first(), [false, false]);
             assert_eq!(priority.place(&agent), placing(None, None));
+        }
+    }
+
+    /// Trains wait for the staging adaptation of a repair as long as its ticket is open.
+    #[test]
+    fn an_open_adaptations_commands_and_landing_are_urgent() {
+        for (status, urgency) in [
+            (Status::InProgress, Some(Urgency::Emergency)),
+            (Status::Closed, None),
+        ] {
+            let hub = Arc::new(FakeHub::default());
+            let (launcher, agent) = launcher(&hub);
+            let priority = launcher.agent_priority.as_ref().unwrap();
+            let mut adaptation = ticket(&[TRAIN_ADAPTATION_LABEL], &json!({}));
+            adaptation.ticket.status = status;
+            hub.insert_ticket(adaptation);
+            let land = CommandSpec {
+                class: Class::Land,
+                ..agent.clone()
+            };
+            for spec in [&agent, &land] {
+                assert_eq!(priority.place(spec), placing(None, urgency));
+            }
         }
     }
 

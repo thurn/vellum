@@ -1867,20 +1867,21 @@ Rules for cores:
 
 - Three kinds of command are urgent and go ahead of every class, behind only tip
   builds: first the `agent` and `land` commands of an `incident` or `justiciar`
-  ticket, of a ticket the emergency in force lets land, or of a `train-repair`
-  ticket that the active release train waits for (an emergency), then those of a
-  session the operator rushed (see [Rush](#rush)), then those of the landing
-  that has its turn (see [A landing's turn](#a-landings-turn)). While the hub
-  has a master-lag justiciar ticket open, a tip round's commands before `master`
-  moves (those on the tip reserve) are an emergency too, since only the tip
-  round can end the lag. The daemon asks the hub about master lag at most once a
-  minute. An urgent request is scheduled in `land` and served before every
-  landing gate. It may take every shared core instead of two thirds of them, the
-  shrinking grants of every class give cores back to it, a non-shrinking urgent
-  request waits for them as a landing does, and its own grant gives none back.
-  The `tip` and `batch` floors still hold, so `master` and experiments keep
-  moving. A run's `spec.json` records the urgency of its grant, and is left
-  without the field when the grant had none.
+  ticket, of a ticket the emergency in force lets land, of a `train-repair`
+  ticket that the active release train waits for, or of an open
+  `train-adaptation` ticket (an emergency), then those of a session the operator
+  rushed (see [Rush](#rush)), then those of the landing that has its turn (see
+  [A landing's turn](#a-landings-turn)). While the hub has a master-lag
+  justiciar ticket open, a tip round's commands before `master` moves (those on
+  the tip reserve) are an emergency too, since only the tip round can end the
+  lag. The daemon asks the hub about master lag at most once a minute. An urgent
+  request is scheduled in `land` and served before every landing gate. It may
+  take every shared core instead of two thirds of them, the shrinking grants of
+  every class give cores back to it, a non-shrinking urgent request waits for
+  them as a landing does, and its own grant gives none back. The `tip` and
+  `batch` floors still hold, so `master` and experiments keep moving. A run's
+  `spec.json` records the urgency of its grant, and is left without the field
+  when the grant had none.
 
 - A `train-repair` ticket's commands are urgent only while its train is
   verifying or repairing and still needs the repair. The daemon asks the hub at
@@ -3702,9 +3703,10 @@ about every two minutes.
 - Landings that wait for the lease queue for it at the hub. A free lease goes to
   the one that has lost the most passes, then to the one that has waited
   longest. A tip round's revert and a release train's writer go before every
-  landing. A landing that waits for a turn names that landing's ticket in what
-  `ignite wait` prints, in its reply's `pass` line and in a cloud session's pass
-  comment.
+  landing, and the landing of an open `train-adaptation` ticket goes before
+  every other landing, because no train reaches `master` without it. A landing
+  that waits for a turn names that landing's ticket in what `ignite wait`
+  prints, in its reply's `pass` line and in a cloud session's pass comment.
 - A cloud session takes the lease through `POST /cloud/v1/staging-lease`. An
   error or no answer from the hub is not a grant: the landing keeps its pass and
   asks again, after 1 second at first and every 15 seconds at most. After 3
