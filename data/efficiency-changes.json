@@ -3490,5 +3490,10 @@
     "label": "The `staging` copy of a release train's repair waits for the `staging` lease ahead of every queued landing, and gates again while it holds the lease if the tip moved, in place of a ticket for a worker after two lost races. The next train cannot be cut while such a ticket is open. Of the 8 adaptation tickets filed from December 22 to 23, 3 came from lost races: train 26's was open for 42 minutes, train 32's for 70, and train 33's had not landed after 92.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`ignite/AGENTS.md` no longer tells workers to run `ignite test ignite:` before `ignite land`, which runs the same tests itself, so `tier:high` tickets repeat `test ignite` less (0.4 runs a ticket against 0.1 for other tickets in the week before)",
+    "metric": "repeated-command agent-hours a week for test ignite in tier:high",
+    "expect": "down"
   }
 ]
