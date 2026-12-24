@@ -9,8 +9,8 @@ use vellum_messages::Msg;
 use vellum_protocol::prompt::{ModeOption, ModeSelection};
 
 use super::wording::{
-    Does, Holes, budget_words, cancel_word, counters_asked, counters_or_tokens, end_words, modal_target_title,
-    mode_subtitle, pile_word, range_words, spree_words, tiered_words,
+    Does, Holes, budget_words, cancel_word, counters_asked, counters_or_tokens, end_words,
+    modal_target_title, mode_subtitle, pile_word, range_words, spree_words, tiered_words,
 };
 use super::{Lies, Pile, PromptView, ShapeBody, Words};
 use crate::protocol::ObjectId;

@@ -99,6 +99,40 @@ pub mod scenarios {
                 advance_to(3, TurnStep::EndOfCombat),
                 THEM.life(16),
             ]),
+        Scenario::new("Two Guides of Souls each ask for energy when one creature attacks")
+            .interaction(&[Card::SavannahLions])
+            .battlefield(P0, &[GUIDE, GUIDE, Card::SavannahLions])
+            .player_counters(
+                P0,
+                &[Counters {
+                    kind: CounterKind::Energy,
+                    count: 12,
+                }],
+            )
+            .player_counters(
+                P1,
+                &[Counters {
+                    kind: CounterKind::Energy,
+                    count: 4,
+                }],
+            )
+            .actions(&[
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
+                ME.attacks_with(Card::SavannahLions),
+                ME.done_attacking(),
+                Resolve,
+                ME.yes(),
+                ME.player_counters(CounterKind::Energy, 9),
+                Resolve,
+                Resolve,
+                ME.yes(),
+                ME.player_counters(CounterKind::Energy, 6),
+                Resolve,
+                ME.counters(Card::SavannahLions, CounterKind::PlusOne, 4),
+                ME.counters(Card::SavannahLions, CounterKind::Flying, 2),
+                THEM.player_counters(CounterKind::Energy, 4),
+            ]),
         Scenario::new("Two energy cannot be paid on attack")
             .interaction(&[Card::MotherOfRunes, Card::SavannahLions])
             .battlefield(P0, &[GUIDE, Card::Plains, Card::Plains])
