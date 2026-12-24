@@ -42,7 +42,7 @@ pub mod scenarios {
     pub const SCENARIOS: &[Scenario] =
         &[
             Scenario::new("Dread Summons counts no creature card that Rest in Peace exiles")
-                .interaction(&[Card::RestInPeace])
+                .interaction(&[Card::RestInPeace, Card::Six])
                 .battlefield(P0, &[Card::Swamp; 3])
                 .battlefield(P1, &[Card::RestInPeace])
                 .hand(P0, &[Card::DreadSummons])
