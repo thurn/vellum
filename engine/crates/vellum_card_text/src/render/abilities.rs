@@ -160,6 +160,19 @@ impl Ctx {
     }
 }
 
+/// The sentences that say how often a triggered ability triggers or acts.
+fn say_trigger_limits(ability: &Ability, clauses: &mut Vec<String>) {
+    if ability.is_once_each_turn() {
+        clauses.push("This ability triggers only once each turn".to_owned());
+    }
+    if ability.limit() == crate::Limit::TwiceEachTurn {
+        clauses.push("This ability triggers only twice each turn".to_owned());
+    }
+    if ability.limit() == crate::Limit::DoOnceEachTurn {
+        clauses.push("Do this only once each turn".to_owned());
+    }
+}
+
 /// "Draw a card if your life total is greater than your starting life total.": the "if" of a
 /// trigger's whole effect, asked only as it resolves, follows the instruction. An "if" that
 /// follows the trigger event is the intervening one instead
@@ -407,15 +420,7 @@ impl Ctx {
             Some(first) => *first = format!("{lead}, {}", super::words::uncapitalized(first)),
             None => clauses.push(lead),
         }
-        if ability.is_once_each_turn() {
-            clauses.push("This ability triggers only once each turn".to_owned());
-        }
-        if ability.limit() == crate::Limit::TwiceEachTurn {
-            clauses.push("This ability triggers only twice each turn".to_owned());
-        }
-        if ability.limit() == crate::Limit::DoOnceEachTurn {
-            clauses.push("Do this only once each turn".to_owned());
-        }
+        say_trigger_limits(ability, &mut clauses);
         clauses
     }
 
