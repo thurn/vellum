@@ -128,6 +128,7 @@ log-to-graveyard = { $card } went to the graveyard
 log-put-into-graveyard = { $card } was put into { $whose } graveyard
 log-exiled = { $card } was exiled
 log-put-into-library = { $card } was put into { $whose } library
+log-shuffled-into-library = { $card } was shuffled into { $whose } library
 log-put-top = { $who } put { $card } on the top of { $their } library
 log-put-bottom = { $who } put { $card } on the bottom of { $their } library
 log-choice-top = Top of Library

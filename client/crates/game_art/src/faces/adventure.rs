@@ -1,5 +1,5 @@
 //! Adventure card face metadata and registration for cards whose card-store layout is
-//! `adventure`.
+//! `adventure`, which Omen cards share.
 //!
 //! Both halves of an Adventure card share one printed card and one Scryfall scan, so both lookups
 //! (the permanent's name and the Adventure spell's name) carry the same combined printed faces.
@@ -46,6 +46,16 @@ impl ListedFace {
     #[must_use]
     pub fn is_adventure_active(&self) -> bool {
         self.adventure_box() == Some(AdventureBox::Adventure)
+    }
+
+    /// Whether this face represents the Omen spell half of an Omen card, which the card store
+    /// lays out as an Adventure card and only the type line of its spell tells apart.
+    #[must_use]
+    pub fn is_omen_active(&self) -> bool {
+        self.adventure.as_ref().is_some_and(|spell| {
+            spell.active == AdventureBox::Adventure
+                && (spell.text.type_line.split_whitespace()).any(|word| word == "Omen")
+        })
     }
 }
 
@@ -109,6 +119,7 @@ impl FaceList {
                 mode: None,
                 declared_x: None,
                 adventure: entry_adventure(entry, token, AdventureBox::Adventure),
+                half: false,
             });
             let hash = name_hash(&adventure.name);
             let search = self.by_name.binary_search_by(|(other_hash, other, _)| {
@@ -128,5 +139,36 @@ impl FaceList {
                     .or_insert_with(|| ids.clone());
             }
         }
+    }
+
+    /// The face that shows alone the active half of the Adventure or Omen card face `base`.
+    pub(super) fn half(&self, base: FaceId) -> Option<FaceId> {
+        self.halves.get(&base).copied()
+    }
+
+    /// Lists the face that shows alone the active half of `base`, if `base` is an Adventure or
+    /// Omen card's and its half is not listed yet. The chooser of ways to cast the card shows
+    /// each half as a card of its own over the same picture (`SsXhLYvN2gk` 43:19.2).
+    pub(super) fn add_half(&mut self, base: FaceId) -> bool {
+        if self.halves.contains_key(&base) || self.faces.len() > usize::from(u16::MAX) {
+            return false;
+        }
+        let Some(mut face) = self.faces.get(usize::from(base.0)).cloned() else {
+            return false;
+        };
+        let Some(spell) = face.adventure.take() else {
+            return false;
+        };
+        if spell.active == AdventureBox::Adventure {
+            face.names = vec![spell.name];
+            face.colors = spell.colors;
+            face.text = spell.text;
+            face.printed = None;
+        }
+        face.half = true;
+        let id = FaceId(u16::try_from(self.faces.len()).expect("checked above"));
+        self.faces.push(face);
+        self.halves.insert(base, id);
+        true
     }
 }

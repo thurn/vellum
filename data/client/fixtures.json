@@ -18,7 +18,8 @@
     "casting-buyback": "card \"Capsize\"",
     "casting-plot": "card \"Slickshot Show-Off\"",
     "ways-dual-kicker": "card \"Wastescape Battlemage\"",
-    "gift-chooser": "card \"Nocturnal Hunger\""
+    "gift-chooser": "card \"Nocturnal Hunger\"",
+    "omen-chooser": "card \"Dirgur Island Dragon\""
   },
   "fixtures": [
     {
@@ -1774,6 +1775,31 @@
       "board": "gift-promised-resolves",
       "until": "first priority decision for seat 0",
       "where": ["they control 1 Food Token"]
+    },
+    {
+      "name": "omen-chooser",
+      "board": "omen-chooser",
+      "until": "first priority decision for seat 0",
+      "where": ["ways to play Dirgur Island Dragon"],
+      "clicks": ["Dirgur Island Dragon"]
+    },
+    {
+      "name": "omen-on-stack",
+      "board": "omen-on-stack",
+      "until": "first priority decision for seat 1",
+      "where": ["targeted spell on the stack"]
+    },
+    {
+      "name": "omen-on-stack-opponent",
+      "board": "omen-on-stack-opponent",
+      "until": "first priority decision for seat 0",
+      "where": ["opponent's spell on the stack", "targeted spell on the stack"]
+    },
+    {
+      "name": "omen-resolves",
+      "board": "omen-resolves",
+      "until": "first priority decision for seat 0",
+      "where": ["tapped Island", "not spell on the stack"]
     },
     {
       "name": "casting-aftermath",

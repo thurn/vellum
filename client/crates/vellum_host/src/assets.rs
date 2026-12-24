@@ -133,6 +133,7 @@ pub fn match_faces_with_table(list: &FaceList, table: Option<&LanguageTable>) ->
                 .with_printed_type_line(face.printed_type_line.clone())
                 .with_title(face.title.clone())
                 .with_adventure(adventure)
+                .with_half(face.half)
                 .with_mode(face.mode.clone())
                 .with_declared_x(face.declared_x)
         })

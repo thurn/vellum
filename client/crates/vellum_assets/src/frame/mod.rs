@@ -29,6 +29,7 @@
 
 mod adventure;
 mod back;
+mod inset;
 mod layout;
 mod look;
 mod mode;
@@ -45,6 +46,7 @@ use kit_text::text::fonts::Font;
 use tiny_skia::{Pixmap, Point, Shader};
 
 pub use back::card_back;
+pub use inset::inset_over;
 pub use layout::{register_font, register_font_bytes};
 pub use mode::mode_over;
 pub use plate::plate_over;

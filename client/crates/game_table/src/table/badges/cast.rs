@@ -1,0 +1,39 @@
+//! The corner badge that says how a card off the battlefield was, or can be, cast.
+
+use kit_frame::frame::Sprite;
+use vellum_protocol::protocol::{ExileCastKind, ObjectView, PaidCost, ZoneName};
+
+use super::Badges;
+use crate::faces::ListedFace;
+
+impl Badges {
+    /// The corner badge of `object`, if it has one: the sprite is `None` until its atlas page
+    /// arrives. A spell on the stack wears the mark of the cost it was `cast_for`.
+    pub(super) fn cast_icon(
+        &self,
+        object: &ObjectView,
+        face: Option<&ListedFace>,
+        cast_for: Option<PaidCost>,
+    ) -> Option<&Option<Sprite>> {
+        match (object.zone, object.exile_cast_kind) {
+            (ZoneName::Exile, Some(ExileCastKind::Adventure)) => Some(&self.book),
+            (ZoneName::Exile, Some(ExileCastKind::Warp)) => Some(&self.warp),
+            (ZoneName::Exile, Some(ExileCastKind::Airbend)) => Some(&self.airbend),
+            (ZoneName::Stack, _) if face.is_some_and(ListedFace::is_omen_active) => {
+                Some(&self.omen)
+            }
+            (ZoneName::Stack, _) if face.is_some_and(ListedFace::is_adventure_active) => {
+                Some(&self.book)
+            }
+            // Besides a cost with life in it, the view gives a cost in a graveyard only to a
+            // card with mayhem as its one way to be cast (`ObjectView::cost`).
+            (ZoneName::Graveyard, _) if object.cost.is_some() && !object.costs_life() => {
+                Some(&self.mayhem)
+            }
+            (ZoneName::Stack, _) if cast_for == Some(PaidCost::WebSlinging) => Some(&self.web),
+            (ZoneName::Stack, _) if cast_for == Some(PaidCost::Mayhem) => Some(&self.mayhem),
+            (ZoneName::Stack, _) if cast_for == Some(PaidCost::Gift) => Some(&self.gift),
+            _ => None,
+        }
+    }
+}

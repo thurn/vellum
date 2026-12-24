@@ -47,6 +47,14 @@ fn cast_name(kind: CastingName) -> Option<Msg> {
     })
 }
 
+/// The title and subtitle of the choice between casting a card and casting it as an Omen.
+pub(in crate::prompt) fn omen_words() -> (Msg, Msg) {
+    (
+        Msg::prompt_way_omen_title(),
+        Msg::prompt_way_omen_subtitle(),
+    )
+}
+
 /// Words above an alternate face, where Arena labels the casting option.
 pub(in crate::prompt) fn cast_caption(cost: &CastingCost) -> Option<WayCaption> {
     Some(WayCaption {

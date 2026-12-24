@@ -89,8 +89,10 @@ pub const AIRBEND: IconId = IconId(71);
 pub const MAYHEM: IconId = IconId(72);
 /// A tied parcel, the corner badge of a spell whose gift was promised (`table::badges`).
 pub const GIFT: IconId = IconId(73);
+/// A Dragon's head, the corner badge of a spell cast as an Omen (`table::badges`).
+pub const OMEN: IconId = IconId(74);
 /// A pawprint, the {P} that a mode of a card costs, drawn in a line of text in the text's color.
-pub const PAWPRINT: IconId = IconId(74);
+pub const PAWPRINT: IconId = IconId(75);
 /// The first of the controller buttons' icons, one for each of `PadButton::ALL` in its order,
 /// which the Input settings show in the Controller column.
 const PAD_FIRST: u16 = PAWPRINT.0 + 1;
@@ -184,9 +186,9 @@ impl AbilityIcon {
 }
 
 /// The corner badges' icons and the counter marks, each drawn at [`LOCK_SIDE`].
-pub const CORNER_MARKS: [IconId; 13] = [
+pub const CORNER_MARKS: [IconId; 14] = [
     LOCK, BOOK, WARP, EARTHBEND, MONSTROUS, CHAIN, STUN, SHIELD, SADDLED, WEB, AIRBEND, MAYHEM,
-    GIFT,
+    GIFT, OMEN,
 ];
 /// The atlas size of the corner badges' icons, in logical points: large enough that a
 /// table card drawn big on a Retina display still samples it at about one texel a pixel.

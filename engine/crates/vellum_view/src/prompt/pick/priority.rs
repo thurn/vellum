@@ -1,13 +1,14 @@
 //! A priority as a prompt: a pick of what to play, cast or activate, with passing its button.
 
-use vellum_engine::card::Purpose;
+use vellum_card::definition::Shape;
+use vellum_engine::card::{FaceIx, Purpose};
 use vellum_engine::{Layout, Scratch, SlotId as _, observe};
 use vellum_messages::Msg;
 
 use crate::prompt::held::{Clicked, Run, Step, Table, labelled};
 use crate::prompt::mode::{Chosen, Mode, Offered, Way};
 use crate::prompt::open::act_prompt;
-use crate::prompt::wording::{PassLeads, pass_words};
+use crate::prompt::wording::{PassLeads, omen_words, pass_words};
 use crate::prompt::{ButtonId, Click, Marked, PromptButton, PromptView, ShapeBody, TapPreview};
 use crate::protocol::ObjectId;
 use crate::protocol::{
@@ -66,6 +67,8 @@ struct Used {
     /// The permanents the payment a click on it makes taps: that of the first of its ways
     /// that pays mana, at its least X, in the engine's default plan.
     taps: Vec<ObjectId>,
+    /// Whether the ways are to cast the card and to cast it as an Omen.
+    omen: bool,
 }
 
 /// The card a candidate of a priority uses, and whether it does more than make mana.
@@ -150,6 +153,7 @@ impl Priority {
                     }],
                     plays,
                     taps: Vec::new(),
+                    omen: false,
                 }),
             }
         }
@@ -157,6 +161,7 @@ impl Priority {
             card.ways = without_redundant_payment(decision, &card.ways);
             card.ways = in_face_order(table, decision, card.slot, std::mem::take(&mut card.ways));
             card.ways = with_declined_gift(&decision.candidates, std::mem::take(&mut card.ways));
+            card.omen = inset_first(table, decision, card.slot, &mut card.ways);
             card.taps = default_taps(decision, &card.ways);
         }
         // Either of two interchangeable cards uses the one the engine offers for both.
@@ -252,7 +257,10 @@ impl Priority {
                 ),
                 // Several ways to use it: the choice among them opens over the priority.
                 Some(card) => {
-                    let prompt = act_prompt(slot);
+                    let mut prompt = act_prompt(slot);
+                    if card.omen {
+                        (prompt.title, prompt.subtitle) = omen_words();
+                    }
                     let mode = Mode::act(&self.offered, slot, &card.ways, &prompt.words.cancel);
                     let trade = (card.slot != card.offered).then_some((card.slot, card.offered));
                     self.acting = Some(Acting {
@@ -334,6 +342,44 @@ impl Priority {
             aim: None,
         };
     }
+}
+
+/// Puts the ways that cast the Adventure or Omen of the card in `slot` before those that cast it
+/// normally ([CR 721.3](https://yawgatog.com/resources/magic-rules/#R7213): "As a player casts an
+/// omen card, the player chooses whether they cast the card normally or as an Omen"), which is
+/// Arena's order (`SN9QFe2kM4Y` 42:44.0, `4_5h98ZoL50` 27:57.5). Whether the choice is between a
+/// card and its Omen, which has words of its own.
+fn inset_first<L: Layout>(
+    table: &Table<'_, L>,
+    decision: &DecisionView,
+    slot: ObjectId,
+    ways: &mut [Way],
+) -> bool {
+    let (Some(d), Some(object)) = (table.d, L::Slot::from_num(slot.0)) else {
+        return false;
+    };
+    if ways.len() < 2 {
+        return false;
+    }
+    let mut scratch = Scratch::new();
+    let obs = observe(table.shown, table.t, &mut scratch, d.decider);
+    let shape = obs.card(object).map(|card| table.t.def(card).shape);
+    if !matches!(shape, Some(Shape::Adventure | Shape::Omen)) {
+        return false;
+    }
+    let face = |way: &Way| match *way {
+        Way::Offered { index, .. } => match decision.candidates[usize::from(index)].option {
+            Candidate::Cast { face, .. } => Some(face),
+            _ => None,
+        },
+        Way::Unusable { .. } | Way::UnusableFace { .. } => None,
+    };
+    let casts = |ways: &[Way], ix: FaceIx| ways.iter().any(|way| face(way) == Some(ix.get()));
+    let both = casts(ways, FaceIx::BACK) && casts(ways, FaceIx::FRONT);
+    if both {
+        ways.sort_by_key(|way| face(way) != Some(FaceIx::BACK.get()));
+    }
+    both && shape == Some(Shape::Omen)
 }
 
 /// The ways of a spell that can be cast only with its gift promised, as where only the promise

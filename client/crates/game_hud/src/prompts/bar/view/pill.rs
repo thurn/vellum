@@ -172,15 +172,11 @@ fn pill(
     {
         let needed = slots.pill_width(asks);
         if matches!(place, PillPlace::Over(_)) {
-            let ways_width = crate::prompts::ways(prompt).next().map(|_| {
-                below_text.as_deref().map_or(needed, |subtitle| {
-                    let subtitle = slots
-                        .metrics
-                        .text_width(subtitle, below_size * slots.font_scale);
-                    needed.max(subtitle + 2.0 * padding)
-                })
-            });
-            bounds = over_slot(scene, slots, bounds, needed, min_width, ways_width);
+            let subtitle = below_text.as_deref().map(|text| (text, below_size));
+            let ways = crate::prompts::ways(prompt)
+                .next()
+                .map(|_| ways_size(subtitle, (needed, width), (line, below_line), slots));
+            bounds = over_slot(scene, slots, bounds, needed, min_width, ways);
             if bounds.width < slots.bar.width
                 && slots.keep_clear.is_some()
                 && let Some(subtitle) = below_text.as_deref()
@@ -213,10 +209,10 @@ fn pill(
     }
     .width(bounds.width)
     // A shrunk subtitle takes less than the lines the estimate allowed for.
-    .min_height(if between.is_some() || below_scale < 1.0 {
-        line
-    } else {
-        height
+    .min_height(match place {
+        _ if between.is_some() || below_scale < 1.0 => line,
+        PillPlace::Over(_) => bounds.height,
+        _ => height,
     })
     .background(color::PANEL)
     // A pill of two lines keeps the ends of one, rounding only its corners.
@@ -258,6 +254,25 @@ fn one_line_scale(subtitle: &str, size: f32, width: f32, slots: &PromptSlots) ->
     } else {
         1.0
     }
+}
+
+/// The least width of a casting chooser's heading beside the life orb, and its height over the
+/// strip's whole width. Its title takes `needed`, and a `subtitle`, given with its size, that is
+/// too long for a pill `width` wide, such as an Omen's, wraps there: the pill's height already
+/// counts its lines at that width. `line` and `below_line` are the lines' heights.
+fn ways_size(
+    subtitle: Option<(&str, f32)>,
+    (needed, width): (f32, f32),
+    (line, below_line): (f32, f32),
+    slots: &PromptSlots<'_>,
+) -> (f32, f32) {
+    let Some((text, size)) = subtitle else {
+        return (needed, line);
+    };
+    let one_line =
+        slots.metrics.text_width(text, size * slots.font_scale) + 2.0 * slots.metrics.pill_padding;
+    let lines = lines(Some(text), size, slots.asked.width, slots);
+    (needed.max(one_line.min(width)), line + below_line * lines)
 }
 
 /// Where the pill holding `words`, a question and the line under it with its size, stands on a
@@ -455,14 +470,16 @@ fn wrapped_height(
 }
 
 /// Held cards shade the battlefield. A casting chooser keeps its heading beside the life orb
-/// when moving it above the orb would put the heading over the cards.
+/// when moving it above the orb would put the heading over the cards. `ways` is such a heading's
+/// least width there and its height over the strip's whole width, which it takes above the orb
+/// where that saves a line.
 fn over_slot(
     scene: &PlacementScene,
     slots: &PromptSlots,
     preferred: Rect,
     needed: f32,
     min_width: f32,
-    ways_width: Option<f32>,
+    ways: Option<(f32, f32)>,
 ) -> Rect {
     let Some((orb_query, orb)) = scene.viewer_orb() else {
         scene.place_named(
@@ -496,6 +513,13 @@ fn over_slot(
             width: slots.asked.width,
             ..preferred
         }
+    } else if let Some((_, height)) = ways.filter(|&(_, height)| height < preferred.height) {
+        rect(
+            slots.asked.x,
+            orb.y - gap - height,
+            slots.asked.width,
+            height,
+        )
     } else {
         Rect {
             y: orb.y - gap - preferred.height,
@@ -534,7 +558,7 @@ fn over_slot(
             ),
         }
     };
-    let beside_orb = ways_width.into_iter().flat_map(|needed| {
+    let beside_orb = ways.into_iter().flat_map(|(needed, _)| {
         [
             (slots.bar.x, orb.x - gap),
             (orb.right() + gap, preferred.right()),

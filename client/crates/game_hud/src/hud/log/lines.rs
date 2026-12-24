@@ -507,7 +507,14 @@ impl Lines<'_> {
             Why::Cast | Why::Draw | Why::Created => return,
             Why::Play => return self.say(side, &Msg::log_played(who(side), card)),
             Why::Resolve => {
-                return self.say(self.controller(slot), &Msg::log_resolved(card));
+                self.say(self.controller(slot), &Msg::log_resolved(card.as_str()));
+                // The one spell that resolves into a library is an Omen (CR 721.3d): "As an Omen
+                // spell resolves, its controller shuffles it into its owner's library instead of
+                // putting it into its owner's graveyard as it resolves." A copy adds no card.
+                if to == ZoneName::Library && self.object(slot).is_some_and(|o| !o.token) {
+                    self.say(side, &Msg::log_shuffled_into_library(card, whose(side)));
+                }
+                return;
             }
             Why::Counter => {
                 return self.say_as(side, &Msg::log_countered(card), LogKind::Counter);

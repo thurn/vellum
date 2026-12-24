@@ -5558,6 +5558,10 @@ oko-thief-of-crowns/5-takes-only-a-creature-with-power-3-or-less-bounced-0
 oko-thief-of-crowns/ability-0
 oko-thief-of-crowns/ability-1
 oko-thief-of-crowns/bounced
+omen-chooser
+omen-on-stack
+omen-on-stack-opponent
+omen-resolves
 omniscience/casts-a-creature-spell-from-hand-for-free
 omniscience/casts-a-noncreature-spell-from-hand-for-free
 omniscience/casts-a-spell-that-reads-its-mana-spent-for-free
