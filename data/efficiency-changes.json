@@ -3465,5 +3465,10 @@
     "label": "A landing tree with a leftover process that nothing owns is cleared and leased, and a sweep of deferred checks gives its tree to a waiting replay before its next batch. On December 23 finished landings on one machine waited up to 30 minutes at a time for one of its two landing trees, were refused, and started again.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing by verdict no longer holds the `staging` lease for a recheck that cannot finish or land in its turn. A cloud landing asks the fleet to verify a check that fails on `staging` without waiting for a still tip, a turn's length counts the check's runs on `staging` and on the replay, and a landing that needs over 15 minutes takes no turn. From 3:39 to 4:16 PM Pacific on December 23, three such turns held the lease for 777, 494 and 916 seconds and landed nothing, and three other landings waited 2,459 to 2,539 seconds each for it. In a simulation of that queue without the three turns, none waits over 2 minutes.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

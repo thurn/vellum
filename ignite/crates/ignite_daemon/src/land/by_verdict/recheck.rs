@@ -283,7 +283,7 @@ impl Landing {
     }
 
     /// Runs the checks that failed on a replay at `commit`, the staging commit it was replayed
-    /// onto, in a tree from [`Landing::wait_for_tree`].
+    /// onto, in a tree from [`Landing::wait_for_tree`]. Returns the seconds they ran as well.
     fn run_at_base(
         &self,
         ctx: &Context,
@@ -291,11 +291,13 @@ impl Landing {
         commit: &Commit,
         checks: &[CheckName],
         options: &RunOptions,
-    ) -> Result<Vec<CheckVerdict>, Error> {
+    ) -> Result<(Vec<CheckVerdict>, f64), Error> {
         let tree = self
             .wait_for_tree(ctx, holder, commit, &[], TREE_WAIT_S)?
             .ok_or_else(|| Error::Conflict(self.tree_wait_timeout(TREE_WAIT_S)))?;
-        Ok(self.run_in_landing_tree(ctx, &tree, commit, checks, &[], None, options))
+        let started = ctx.clock.now();
+        let verdicts = self.run_in_landing_tree(ctx, &tree, commit, checks, &[], None, options);
+        Ok((verdicts, ctx.clock.now().seconds_since(started)))
     }
 
     /// Runs `recheck` on the replayed commit. A confirmed failure, or a build that fails, is
@@ -386,6 +388,10 @@ impl Landing {
                 &uncompared,
                 options,
             )
+            .map(|(compared, seconds)| {
+                turns.note_on_staging(seconds);
+                compared
+            })
         };
         let baseline = baseline.map(|compared| [first, compared].concat());
         if steps::stop_requested() {

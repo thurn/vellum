@@ -54,6 +54,18 @@
 //! ([`Turns::fails_on_staging`]). The later passes run it on the `staging` commit before the
 //! recheck, so that a turn holds the lease until the regression is filed.
 //!
+//! From 3:39 to 4:16 PM Pacific that day, three landings by verdict in a row held the lease for
+//! 13, 8 and 15 minutes to run such a check on `staging` and then on the replay, and none of them
+//! landed. 16 landings were waiting for the lease by 4:06 PM. The length of their turns had been
+//! taken from the replay's checks alone. It now counts both runs ([`Turns::recheck_limit`]), and
+//! a landing that needs more than [`LONGEST_TURN_S`] takes no turn. It goes on without one, and
+//! gives up after losing [`MAX_FORGONE`] such passes. A cloud landing needs no turn to have such
+//! a check answered for (see `Landing::judge_on_staging`).
+//!
+//! The landing tree kept for a turn stays leased while the landing waits for the lease. Given
+//! back, it would have to be found again within [`TREE_WAIT_S`], and another landing would have
+//! built in it meanwhile, so the turn would hold the lease for a cold build.
+//!
 //! The turn ends, and the lease is free again, at its limit, when a check fails, when
 //! no landing tree is free within [`TREE_WAIT_S`], and whenever the landing ends. A landing whose
 //! turn ended without a push goes on as before it, and has another turn after losing as many
@@ -65,23 +77,33 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 use std::time::Duration;
 
-use ignite_core::ids::{Commit, TicketId};
+use ignite_core::ids::{CheckName, Commit, TicketId};
+use ignite_core::protocol::client::Exit;
 use ignite_core::protocol::hub::ResultKey;
 use ignite_core::time::Timestamp;
 use ignite_core::traits::Result;
 use ignite_store::local::land_lost_passes;
 
-use super::Landing;
 use super::env::{GateTree, LandTrees};
 use super::lease::HeldLease;
 use super::timeline::Timeline;
 use super::turn_cores::{self, Marked};
+use super::{Landing, Stop, line, stop};
 use crate::checks::GateRun;
 use crate::server::Context;
 use crate::steps;
 
 /// The passes a landing loses before it takes a turn, unless [`Turns::lost_passes`] says fewer.
 const LOST_PASSES: u32 = 2;
+
+/// The passes after which a landing by verdict gives up. Most passes reuse the gate, so a
+/// verdict landing can retry more often than a strict landing before giving up.
+const MAX_PASSES: u32 = 20;
+
+/// The passes a landing by verdict may lose that would have been its turn, had a turn been long
+/// enough for its recheck. It then gives up. Such a recheck takes over a quarter of an hour, so
+/// [`MAX_PASSES`] of them could take all day.
+const MAX_FORGONE: u32 = 3;
 
 /// How long a ticket's lost passes count for its next `ignite land`: long enough to resolve a
 /// conflict in.
@@ -167,7 +189,7 @@ pub(super) enum Limit {
     Lasts(f64),
     /// No turn: the pass may have to run the whole gate.
     WholeGate,
-    /// No turn: a pass over the same families took this many seconds, more than
+    /// No turn: the checks it would run took this many seconds the last time, more than
     /// [`LONGEST_TURN_S`].
     TooShort(f64),
 }
@@ -194,10 +216,17 @@ pub(super) struct Turns {
     measured: Option<Measured>,
     /// The seconds of the longest pass measured, by this `ignite land` or the ticket's last one.
     longest_s: f64,
-    /// How many seconds the checks of the last recheck of a landing by verdict ran.
+    /// How many seconds the checks of the last recheck of a landing by verdict ran on its
+    /// replay.
     recheck_s: Option<f64>,
-    /// How many seconds this pass ran checks on the `staging` commit before its recheck.
+    /// How many seconds the checks of [`Turns::fails_on_staging`] last ran on a `staging`
+    /// commit.
     staging_s: f64,
+    /// Whether a turn of [`LONGEST_TURN_S`] ended before its recheck did, and no recheck has
+    /// been timed since.
+    outlasted: bool,
+    /// The passes that would have been turns, had one been long enough for the recheck.
+    forgone: u32,
     /// The result keys of the checks that failed on an earlier pass's replay and on the
     /// `staging` commit under it, in a pass that was lost before they could be filed. The next
     /// passes run them on `staging` first (see `Landing::judge_on_staging`).
@@ -235,9 +264,20 @@ impl Turns {
         self.began.is_none() && self.passes > 0
     }
 
-    /// Whether the checks of the last recheck took at most [`SHORT_RECHECK_S`].
+    /// How many seconds the checks of the next recheck take if they take as long as the last
+    /// time, with those it first runs on the `staging` commit.
+    fn recheck_needs(&self) -> Option<f64> {
+        let on_staging = if self.fails_on_staging.is_empty() {
+            0.0
+        } else {
+            self.staging_s
+        };
+        self.recheck_s.map(|seconds| seconds + on_staging)
+    }
+
+    /// Whether the next recheck takes at most [`SHORT_RECHECK_S`] by that measure.
     fn short_recheck(&self) -> bool {
-        self.recheck_s.is_some_and(|s| s <= SHORT_RECHECK_S)
+        self.recheck_needs().is_some_and(|s| s <= SHORT_RECHECK_S)
     }
 
     /// The passes to lose before a turn: fewer when the last recheck was short, or for a
@@ -250,29 +290,73 @@ impl Turns {
         }
     }
 
-    /// Notes that the checks of this pass's recheck ran for `seconds`. The recheck after a turn
+    /// Notes that this pass's checks ran on its replay for `seconds`. The recheck after a turn
     /// that was cut off repeats only what the turn did not finish, so its time is no measure.
     pub(super) fn note_recheck(&mut self, seconds: f64) {
-        let seconds = seconds + std::mem::take(&mut self.staging_s);
         if !std::mem::take(&mut self.cut_off) {
             self.recheck_s = Some(seconds);
+            self.outlasted = false;
         }
     }
 
-    /// Notes that this pass ran checks on the `staging` commit for `seconds` before its recheck.
+    /// Notes that this pass ran checks on the `staging` commit for `seconds`, before its recheck
+    /// or to compare a failure of it. After a turn that was cut off this is no measure either.
     pub(super) fn note_on_staging(&mut self, seconds: f64) {
-        self.staging_s = seconds;
+        if !self.cut_off {
+            self.staging_s = seconds;
+        }
     }
 
-    /// How long the next turn of a landing by verdict may last: [`TURN_LIMIT_S`]. When it also
-    /// has to run a check on `staging`, it is [`MARGIN`] times the last recheck, up to
-    /// [`LONGEST_TURN_S`], because a turn cut off before that check ends loses the pass again.
+    /// Why a landing by verdict that has begun `passes` passes ends instead of beginning
+    /// another, if it does. The last one was lost because of `last_cause`.
+    pub(super) fn gives_up(&self, passes: u32, staging: &str, last_cause: &str) -> Option<Stop> {
+        if passes >= MAX_PASSES {
+            let why = format!(
+                "gave up after {MAX_PASSES} passes: {staging} moved or refused the push every \
+                 time (last: {last_cause})"
+            );
+            let next = "wait a minute, then run ignite land again";
+            return Some(stop(
+                Exit::Conflict,
+                &[line("failed", why), line("next", next)],
+            ));
+        }
+        if self.forgone < MAX_FORGONE {
+            return None;
+        }
+        let mut lines = vec![line(
+            "failed",
+            format!(
+                "gave up after {passes} passes: {staging} moved during every recheck, and one \
+                 takes longer than the {:.0} minutes a landing may hold the {staging} lease \
+                 (last: {last_cause})",
+                LONGEST_TURN_S / 60.0
+            ),
+        )];
+        let failing = self.fails_on_staging.iter().map(|key| &key.check);
+        lines.extend(failing.map(|check: &CheckName| {
+            line(
+                "known",
+                format!("{check} fails on {staging} too, which had moved before it could be filed"),
+            )
+        }));
+        lines.push(line(
+            "next",
+            "run ignite land again: it keeps what has passed. If it gives up again, release with \
+             these lines",
+        ));
+        Some(stop(Exit::Conflict, &lines))
+    }
+
+    /// How long the next turn of a landing by verdict may last: [`MARGIN`] times what its
+    /// recheck needs, from [`TURN_LIMIT_S`] to [`LONGEST_TURN_S`]. No turn when it needs more
+    /// than that, because a turn that is cut off holds up every other landing and lands nothing.
     pub(super) fn recheck_limit(&self) -> Limit {
-        let needed = match self.recheck_s {
-            Some(seconds) if !self.fails_on_staging.is_empty() => seconds * MARGIN,
-            _ => 0.0,
-        };
-        Limit::Lasts(needed.clamp(TURN_LIMIT_S, LONGEST_TURN_S))
+        let needed = self.recheck_needs().unwrap_or(0.0);
+        if self.outlasted || needed > LONGEST_TURN_S {
+            return Limit::TooShort(needed.max(LONGEST_TURN_S));
+        }
+        Limit::Lasts((needed * MARGIN).clamp(TURN_LIMIT_S, LONGEST_TURN_S))
     }
 
     /// Whether the next pass is a turn if this one is lost, so that its landing tree is kept
@@ -348,6 +432,7 @@ impl Turns {
             same: true,
         });
         self.recheck_s = self.recheck_s.map(|seconds| seconds.max(self.limit_s));
+        self.outlasted = self.limit_s >= LONGEST_TURN_S;
         self.cut_off = true;
         format!(
             "this landing's turn ended after {:.0} minutes, before its {work} did",
@@ -480,6 +565,7 @@ impl Landing {
             Limit::WholeGate => return Ok(()),
             Limit::TooShort(seconds) => {
                 timeline.forgoes_turn(seconds, LONGEST_TURN_S);
+                turns.forgone += 1;
                 return Ok(());
             }
         };
@@ -498,6 +584,7 @@ impl Landing {
             self.acquire(ctx, holder, ticket, lost, true)?
         };
         turns.since_turn = 0;
+        turns.forgone = 0;
         let began = ctx.clock.now();
         let until = began.plus_seconds(limit_s);
         turns.began = Some(began);
@@ -563,19 +650,38 @@ mod tests {
     }
 
     #[test]
-    fn a_turn_that_runs_a_check_on_staging_lasts_as_long_as_the_last_recheck_needs() {
+    fn a_turn_lasts_as_long_as_the_last_runs_on_staging_and_the_replay_need() {
         let mut turns = Turns::default();
-        turns.note_recheck(600.0);
         assert_eq!(turns.recheck_limit(), Limit::Lasts(480.0));
+        turns.note_recheck(600.0);
+        assert_eq!(turns.recheck_limit(), Limit::Lasts(750.0));
+        turns.note_on_staging(200.0);
+        assert_eq!(turns.recheck_limit(), Limit::Lasts(750.0));
         turns.fails_on_staging.push(ResultKey {
             check: "unit:both".parse().unwrap(),
             hash: "0".repeat(64).parse().unwrap(),
             platform: None,
         });
-        assert_eq!(turns.recheck_limit(), Limit::Lasts(750.0));
-        turns.note_on_staging(400.0);
-        turns.note_recheck(600.0);
         assert_eq!(turns.recheck_limit(), Limit::Lasts(900.0));
+        // A pass that is lost during the run on `staging` measures only that run.
+        turns.note_on_staging(301.0);
+        assert_eq!(turns.recheck_limit(), Limit::TooShort(901.0));
+    }
+
+    #[test]
+    fn a_landing_whose_longest_turn_was_cut_off_takes_none_until_a_recheck_is_timed() {
+        let mut turns = Turns {
+            limit_s: LONGEST_TURN_S,
+            ..Turns::default()
+        };
+        turns.note_recheck(700.0);
+        turns.over_limit("recheck");
+        assert_eq!(turns.recheck_limit(), Limit::TooShort(900.0));
+        // This one repeats only what the turn did not finish.
+        turns.note_recheck(30.0);
+        assert_eq!(turns.recheck_limit(), Limit::TooShort(900.0));
+        turns.note_recheck(500.0);
+        assert_eq!(turns.recheck_limit(), Limit::Lasts(625.0));
     }
 
     #[test]

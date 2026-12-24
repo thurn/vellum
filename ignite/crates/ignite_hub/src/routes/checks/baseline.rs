@@ -71,7 +71,8 @@ pub(in crate::routes) fn resolve(
 ) -> Result<BaselineResolution> {
     let tip = ignite_git::refs::remote_tip(&target.repo, &target.remote, &target.staging)
         .map_err(|error| StoreError::Invalid(error.to_string()))?;
-    if tip != report.baseline {
+    let moved = tip != report.baseline;
+    if moved && !(report.superseded && on_staging(&target.repo, &report.baseline, &tip)?) {
         return Ok(BaselineResolution::Moved { tip });
     }
 
@@ -86,6 +87,13 @@ pub(in crate::routes) fn resolve(
         Some(result) if result.verification && result.outcome == "pass" => {
             return Ok(BaselineResolution::Passed);
         }
+        // The commits since may have fixed the check, so no repair is filed at an older commit.
+        // Until the fleet has answered, a request loses nothing by naming one: it asks for a run
+        // at that commit or a newer one.
+        Some(result) if moved && result.verification => {
+            return Ok(BaselineResolution::Moved { tip });
+        }
+        _ if moved => return request_verification(conn, landing, report, now),
         Some(result) if result.verification && result.outcome == "fail" => {}
         Some(result) if result.outcome == "pass" => {
             return request_verification(conn, landing, report, now);
@@ -421,6 +429,7 @@ fn request_verification(
         baseline,
         key,
         candidate_hash,
+        superseded: _,
     } = report;
     let signature = Signature {
         subject: landing.to_owned(),

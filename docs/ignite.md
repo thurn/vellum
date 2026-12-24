@@ -3440,8 +3440,26 @@ the check. Each later pass first runs the check on the `staging` commit under
 its replay. If it fails there, it is filed, and it does not run on the replay.
 If it passes there, it runs on the replay, and a failure refuses the landing. In
 a turn the landing holds the lease from before that run until the push, so no
-other landing can move the tip meanwhile. Such a turn may last 1.25 times the
-checks of the last recheck, at least 8 and at most 15 minutes.
+other landing can move the tip meanwhile.
+
+In a cloud container such a check can be left out only after the fleet has
+verified its failure, and the fleet does so at any newer tip. So when the check
+fails on `staging` in a second pass, a cloud landing asks the hub for that
+verification even though the tip has moved, and needs no turn for it. The check
+still runs on the replay. If it fails there too, the landing is refused with the
+ticket to wait for. A turn also ends as soon as the hub's answer leaves only the
+fleet to judge the check.
+
+A turn of a landing by verdict may last 1.25 times what its next recheck needs,
+at least 8 and at most 15 minutes. That is the time its checks last took on the
+replay, plus the time of those it first runs on `staging`. When they need more
+than 15 minutes, or a turn of 15 minutes ended before they did, the landing
+takes no turn, because a turn that is cut off holds up every other landing and
+lands nothing. It rechecks without the lease, and gives up after losing three
+such passes. From 3:39 to 4:16 PM Pacific on December 23, 2026, three cloud
+landings in a row held the lease for 777, 494 and 916 seconds to run a check on
+`staging` and then on the replay. None of them landed, and three other landings
+waited over 40 minutes each for the lease.
 
 A recheck answers each check whose inputs did not change since the last pass
 from that pass's result. So when the commits that moved the tip touch none of
@@ -3482,24 +3500,24 @@ about every two minutes.
   back between passes, which wrote every file that landed since the change's
   base twice, and Cargo compiled their crates again although nothing in them had
   changed.
-- The turn ends after 8 minutes, or later for a landing that first runs a check
-  on `staging` (see above) or one gated on the exact tip whose passes take
-  longer. A landing on the exact tip times each pass from its rebase until its
-  checks have passed. Its turn lasts 1.25 times its last pass over the same
-  families, at least 8 and at most 15 minutes. When that pass took over 15
-  minutes, the landing takes no turn, and a cloud session's pass comment says
-  so. A pass that also judged other families, as the first one does, can make
-  the turn longer but does not rule it out. On 2026-12-23 a cloud landing whose
-  passes took up to 14 minutes lost two turns of 8 minutes each, and other
-  landings waited for both.
+- The turn ends after 8 minutes, or later for a landing whose recheck needs
+  longer (see above) or one gated on the exact tip whose passes take longer. A
+  landing on the exact tip times each pass from its rebase until its checks have
+  passed. Its turn lasts 1.25 times its last pass over the same families, at
+  least 8 and at most 15 minutes. When that pass took over 15 minutes, the
+  landing takes no turn, and a cloud session's pass comment says so. A pass that
+  also judged other families, as the first one does, can make the turn longer
+  but does not rule it out. On 2026-12-23 a cloud landing whose passes took up
+  to 14 minutes lost two turns of 8 minutes each, and other landings waited for
+  both.
 - When a turn reaches its limit, the commands of its checks are stopped, the
   lease is given back, and the landing goes on as before. It takes another turn
-  after two more lost passes, however short its rechecks were. For a landing
-  gated on the exact tip that turn is longer, up to 15 minutes. What the checks
-  had passed is kept: the next pass runs only the checks that had not finished
-  or whose inputs changed since. In a cloud container that includes the tests
-  that the stopped command had passed. The time of that next pass is not used as
-  a measure, because it repeats only part of the work.
+  after two more lost passes, however short its rechecks were. That turn is
+  longer, up to 15 minutes. What the checks had passed is kept: the next pass
+  runs only the checks that had not finished or whose inputs changed since. In a
+  cloud container that includes the tests that the stopped command had passed.
+  The time of that next pass is not used as a measure, because it repeats only
+  part of the work.
 - The lease is also given back when a check fails, before the failure is
   compared with `staging`; when the rebase conflicts; when no landing tree is
   free within 30 seconds; and when the landing is stopped. When its process
