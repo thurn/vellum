@@ -3835,5 +3835,10 @@
     "label": "An edit to the wording of rendered rules text compiles no card, kernel, rules or search crate, because the renderer is a crate of its own (`vellum_card_text`), and an edit to the card vocabulary compiles less: the card crates keep no incremental cache and most engine crates use 16 codegen units. In the 24 hours to 6:40 AM Pacific on December 24, 2026, builds that compiled at least 30 card crates took 291 of the fleet's 782 CPU-hours, and 60 of the 156 commits to `vellum_card` changed only the renderer. In a tree with no incremental cache, the `engine-bins` and `rust-tests` builds after an edit to the renderer took 1,076 CPU-seconds before and 455 after. After an edit that adds a type to the vocabulary, the new settings take 8.7% fewer instructions.",
     "metric": "ignite.cpu-per-work",
     "expect": "down"
+  },
+  {
+    "label": "The cloud worker guides and `ignite prime` no longer have a worker run `ignite check` before `ignite land`, which runs the same gate. Cloud sessions did, and `check card-scenarios` reran on each engine change from `staging`: 515 `check card-scenarios` runs took 12.7 agent-hours in the week to December 24, 2026, and every one in a tiered ticket passed. Judge it a week after landing by the `repeated-command` hours of `check card-scenarios` in tier:sonnet (2.4) and by the agent `check card-scenarios` hours of all tickets (12.7).",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

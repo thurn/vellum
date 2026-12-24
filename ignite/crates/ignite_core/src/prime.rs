@@ -126,8 +126,8 @@ pub fn prime_for(config: &Config, worker: Worker) -> String {
 # Ignite workflow
 Claim with `ignite start <ticket>`, edit in the tree it prints and commit there. Run `ignite test`
 on the covering tests and the lint, format and source checks of your files in one call, then
-`ignite land -m <note>` to `{staging}`, which runs the gate itself. `ignite check` is optional: it
-reports every failure without landing (`land` stops at the first). A change to Ignite's own source
+`ignite land -m <note>` to `{staging}`, which runs the gate itself. Do not run `ignite check`
+first: once `{staging}` moves, `land` runs its passes again. A change to Ignite's own source
 lands alone (`land` refuses one with other files; split it into two tickets). See `ignite guide
 reverted` for a ticket that came back reverted or depends on one that was, and `ignite guide
 flaky-checks` for a flaky, hung or never-catching check. Every command prints a verdict first.
@@ -141,8 +141,8 @@ flaky-checks` for a flaky, hung or never-catching check. Every command prints a 
   and read the whole diff as a reviewer before landing. A check that could not run is not
   a pass.
 - Run every build, test suite and other heavy command through Ignite: `ignite test <names>`
-  for checks (and after a failed `check`, pass `ignite test` on those failures before
-  re-running `check`) and `ignite run -- <cmd>` (with `--class batch` for long runs) for the
+  for checks (and after a refused landing, pass `ignite test` on its failures before
+  landing again) and `ignite run -- <cmd>` (with `--class batch` for long runs) for the
   rest. A command run directly competes for the cores Ignite granted to other sessions.
 - Tests go through public behavior and never depend on the machine's speed.
 - Ordinary difficulty is the job: failing tests, confusing code, conflicts. Never wait for
@@ -205,7 +205,7 @@ mod tests {
             "Never wait for a person, for another ticket, for another machine or for verification",
             "land the checked commits",
             "which runs the gate itself",
-            "`ignite check` is optional",
+            "Do not run `ignite check` first",
             "Ignite's own source lands alone",
             "`ignite guide reverted`",
             "verdict says whose failure it is",

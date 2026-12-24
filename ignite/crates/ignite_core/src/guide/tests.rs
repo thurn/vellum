@@ -170,7 +170,7 @@ fn cloud_worker_says_how_to_run_long_verbs_and_how_to_release_for_a_need() {
         "end the turn",
         "Monitor",
         "timeout 7200000",
-        "Pass ignite check before ignite land",
+        "Do not run ignite check before ignite land",
         "If ignite land is stopped at 2 hours, run it again in the background: it joins that landing",
         "Only ignite stop ends it",
         "Never pipe them through tail or head",

@@ -8780,14 +8780,15 @@ because a worker that piped a landing through `tail` saw nothing for the hour it
 ran. It gives each such command the Bash tool's timeout of 7200000 ms (2 hours,
 the most allowed), because the harness otherwise stops a background command
 after 30 minutes, and in a container the count gate and a cold build of the
-engine's tests take longer. It passes `ignite check` before `ignite land`: the
-container's local database keeps each finished check family's results, so the
-landing reruns only what changed since, and a `check` or `test` stopped at 2
-hours loses only the family it was running. A landing goes on past the limit,
-and the worker runs `ignite land` again to join it. `ignite guide cloud-worker`
-holds the rules. The cloud `ignite start` prints them before the ticket's brief,
-because a long brief is shown only in part, and `ignite prime` names them when
-`IGNITE_CLOUD_TOKEN` is set.
+engine's tests take longer. It does not run `ignite check` before `ignite land`:
+the landing runs the same gate, and once `staging` has moved it runs again what
+the check had passed. The container's local database keeps each finished check
+family's results, so a `test` stopped at 2 hours loses only the family it was
+running. A landing goes on past the limit, and the worker runs `ignite land`
+again to join it. `ignite guide cloud-worker` holds the rules. The cloud
+`ignite start` prints them before the ticket's brief, because a long brief is
+shown only in part, and `ignite prime` names them when `IGNITE_CLOUD_TOKEN` is
+set.
 
 **What stays local.** `ignite release --needs <capability> -m <note>` gives the
 ticket back with a `needs:` label, so dispatch never offers it to the cloud
@@ -11228,10 +11229,10 @@ guide    ignite guide regression   (read it before you change anything)
 - Tests go through public behavior and never depend on the machine's speed.
 - Run `ignite test` on the tests that cover the change and on the lint, format
   and source checks of the files it changed, in one call, then `ignite land`,
-  which runs the landing gate itself. `ignite check` is optional: it runs the
-  same gate without landing and reports every failure, where `land` stops at the
-  first. A change to Ignite's own source lands alone, and a change that mixes it
-  with other files is split into two tickets.
+  which runs the landing gate itself. Do not run `ignite check` first: once
+  `staging` moves, `land` runs its passes again. A change to Ignite's own source
+  lands alone, and a change that mixes it with other files is split into two
+  tickets.
 - Ordinary difficulty is the job: failing tests, confusing code, conflicts.
   Never wait for a person, for another ticket, for another machine or for
   verification.

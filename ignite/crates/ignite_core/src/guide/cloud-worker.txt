@@ -19,9 +19,9 @@ Rules, and why:
 - Never push, though that hook asks, or open a PR: only ignite land delivers.
 - If a landings freeze refuses ignite land, release with --hold-until freeze,
   not ignite wait emergency, which holds a cloud slot until the freeze ends.
-- Pass ignite check before ignite land, following each failure's next line and
-  passing ignite test on it. The container keeps each check's pass, so land, or
-  a rerun of a check or test cut off at 2 hours, does only the rest.
+- Do not run ignite check before ignite land: land runs the same gate, and
+  once staging moves it runs a check's passes again. Follow a refused landing's
+  next line and pass ignite test on each check it names before landing again.
 - A landing outlives its command. If ignite land is stopped at 2 hours, run it
   again in the background: it joins that landing. Only ignite stop ends it.
 - When a tool is missing, comment the setup record (RECORD in
