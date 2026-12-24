@@ -217,8 +217,9 @@ impl Ctx {
             None => {}
         }
         if let Some(restriction) = ability.spend() {
+            let sentence = self.spend_only(restriction, text);
             text.push(' ');
-            text.push_str(&self.spend_only(restriction));
+            text.push_str(&sentence);
         }
         if once {
             text.push_str(" Activate only once each turn.");
