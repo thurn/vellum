@@ -414,6 +414,8 @@ class Ability:
     effects: tuple[str, ...] = ()
     targets: tuple[str, ...] = ()
     relative_index: tuple[int, int] | None = None
+    # The ability or flavor word the face prints before it, when no builder says it.
+    flavor_word: str = ""
 
     @classmethod
     def with_relative_index(cls, builder: str, index: int, offset: int) -> Ability:

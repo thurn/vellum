@@ -1,0 +1,657 @@
+{
+ "Steppe Lynx": {
+  "record": {
+   "name": "Steppe Lynx",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Steppe Lynx",
+     "oracle_text": "Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.",
+     "type_line": "Creature — Cat",
+     "mana_cost": "{W}",
+     "power": "0",
+     "toughness": "1"
+    }
+   ]
+  },
+  "phase": {
+   "name": "Steppe Lynx",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "White"
+    ],
+    "generic": 0
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Cat"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 0
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Landfall — Whenever a land you control enters, this creature gets +2/+2 until end of turn.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Pump",
+       "power": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 2
+       },
+       "target": {
+        "type": "SelfRef"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": "UntilEndOfTurn",
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "Typed",
+      "type_filters": [
+       "Land"
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     "origin": null,
+     "destination": "Battlefield",
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "Whenever a land you control enters, ~ gets +2/+2 until end of turn.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "White"
+   ],
+   "scryfall_oracle_id": "b16cef02-dcf8-4866-ac42-6ee929ddbea2",
+   "metadata": {
+    "source_printing_ids": [
+     "a36c5e2d-7071-40d2-8501-cfe04e769a4a",
+     "b0aaec1c-8084-4468-82e7-2e4cc5ebe244"
+    ]
+   },
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pauper": "legal",
+    "paupercommander": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "J22",
+    "PLST",
+    "ZEN"
+   ],
+   "rulings": [
+    {
+     "date": "2024-11-08",
+     "text": "A landfall ability doesn't trigger if a permanent already on the battlefield becomes a land."
+    },
+    {
+     "date": "2024-11-08",
+     "text": "A landfall ability triggers whenever a land you control enters for any reason. It triggers whenever you play a land, as well as whenever a spell or ability puts a land onto the battlefield under your control."
+    },
+    {
+     "date": "2024-11-08",
+     "text": "Whenever a land you control enters, each landfall ability of the permanents you control will trigger. You can put them   on the stack in any order. The last ability you put on the stack will be the first one to resolve (As a result, you can have those abilities resolve in the order of your choosing.)."
+    }
+   ],
+   "rarities": [
+    "common"
+   ]
+  }
+ },
+ "Setessan Skirmisher": {
+  "record": {
+   "name": "Setessan Skirmisher",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Setessan Skirmisher",
+     "oracle_text": "Constellation — Whenever an enchantment you control enters, this creature gets +1/+1 until end of turn.",
+     "type_line": "Creature — Human Warrior",
+     "mana_cost": "{1}{G}",
+     "power": "2",
+     "toughness": "1"
+    }
+   ]
+  },
+  "phase": {
+   "name": "Setessan Skirmisher",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "Green"
+    ],
+    "generic": 1
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Human",
+     "Warrior"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Constellation — Whenever an enchantment you control enters, this creature gets +1/+1 until end of turn.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "ChangesZone",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Pump",
+       "power": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "SelfRef"
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": "UntilEndOfTurn",
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "Typed",
+      "type_filters": [
+       "Enchantment"
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     "origin": null,
+     "destination": "Battlefield",
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": null,
+     "valid_source": null,
+     "description": "Whenever an enchantment you control enters, ~ gets +1/+1 until end of turn.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "Green"
+   ],
+   "scryfall_oracle_id": "789d2858-f342-422c-9187-c6ace9485ed5",
+   "metadata": {
+    "source_printing_ids": [
+     "46739993-6afe-428d-bf63-b57649e38a65"
+    ]
+   },
+   "legalities": {
+    "brawl": "legal",
+    "commander": "legal",
+    "duel": "legal",
+    "historic": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pauper": "legal",
+    "paupercommander": "legal",
+    "pioneer": "legal",
+    "timeless": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "THB"
+   ],
+   "rulings": [
+    {
+     "date": "2020-01-24",
+     "text": "A constellation ability triggers whenever an enchantment enters the battlefield under your control for any reason. Enchantments with other card types, such as enchantment creatures, will also cause constellation abilities to trigger."
+    },
+    {
+     "date": "2020-01-24",
+     "text": "An Aura spell that has an illegal target when it tries to resolve doesn’t resolve and is instead put into its owner’s graveyard. It doesn’t enter the battlefield, so constellation abilities don’t trigger."
+    }
+   ],
+   "rarities": [
+    "common"
+   ]
+  }
+ },
+ "Ardent Recruit": {
+  "record": {
+   "name": "Ardent Recruit",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Ardent Recruit",
+     "oracle_text": "Metalcraft — This creature gets +2/+2 as long as you control three or more artifacts.",
+     "type_line": "Creature — Human Soldier",
+     "mana_cost": "{W}",
+     "power": "1",
+     "toughness": "1"
+    }
+   ]
+  },
+  "phase": {
+   "name": "Ardent Recruit",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "White"
+    ],
+    "generic": 0
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Human",
+     "Soldier"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 1
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Metalcraft — This creature gets +2/+2 as long as you control three or more artifacts.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [],
+   "triggers": [],
+   "static_abilities": [
+    {
+     "mode": "Continuous",
+     "affected": {
+      "type": "SelfRef"
+     },
+     "modifications": [
+      {
+       "type": "AddPower",
+       "value": 2
+      },
+      {
+       "type": "AddToughness",
+       "value": 2
+      }
+     ],
+     "condition": {
+      "type": "QuantityComparison",
+      "lhs": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Artifact"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "InZone",
+           "zone": "Battlefield"
+          }
+         ]
+        }
+       }
+      },
+      "comparator": "GE",
+      "rhs": {
+       "type": "Fixed",
+       "value": 3
+      }
+     },
+     "affected_zone": null,
+     "effect_zone": null,
+     "active_zones": [],
+     "characteristic_defining": false,
+     "description": "Metalcraft — ~ gets +2/+2 as long as you control three or more artifacts."
+    }
+   ],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "White"
+   ],
+   "scryfall_oracle_id": "9275108c-7eaf-4edd-aa6d-e5263d5ac7fd",
+   "metadata": {
+    "source_printing_ids": [
+     "69c42dac-f0b3-41aa-b3b2-f203e265131d"
+    ]
+   },
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pauper": "legal",
+    "paupercommander": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "MBS",
+    "TD2"
+   ],
+   "rarities": [
+    "common"
+   ]
+  }
+ },
+ "Akroan Conscriptor": {
+  "record": {
+   "name": "Akroan Conscriptor",
+   "layout": "normal",
+   "faces": [
+    {
+     "name": "Akroan Conscriptor",
+     "oracle_text": "Heroic — Whenever you cast a spell that targets this creature, gain control of another target creature until end of turn. Untap that creature. It gains haste until end of turn.",
+     "type_line": "Creature — Human Shaman",
+     "mana_cost": "{4}{R}",
+     "power": "3",
+     "toughness": "2"
+    }
+   ]
+  },
+  "phase": {
+   "name": "Akroan Conscriptor",
+   "mana_cost": {
+    "type": "Cost",
+    "shards": [
+     "Red"
+    ],
+    "generic": 4
+   },
+   "card_type": {
+    "supertypes": [],
+    "core_types": [
+     "Creature"
+    ],
+    "subtypes": [
+     "Human",
+     "Shaman"
+    ]
+   },
+   "power": {
+    "type": "Fixed",
+    "value": 3
+   },
+   "toughness": {
+    "type": "Fixed",
+    "value": 2
+   },
+   "loyalty": null,
+   "defense": null,
+   "oracle_text": "Heroic — Whenever you cast a spell that targets this creature, gain control of another target creature until end of turn. Untap that creature. It gains haste until end of turn.",
+   "non_ability_text": null,
+   "flavor_name": null,
+   "keywords": [],
+   "abilities": [],
+   "triggers": [
+    {
+     "mode": "SpellCast",
+     "execute": {
+      "kind": "Spell",
+      "effect": {
+       "type": "GainControl",
+       "target": {
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ],
+        "controller": null,
+        "properties": [
+         {
+          "type": "Another"
+         }
+        ]
+       }
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "SetTapState",
+        "target": {
+         "type": "ParentTarget"
+        },
+        "scope": {
+         "type": "Single"
+        },
+        "state": {
+         "type": "Untap"
+        }
+       },
+       "cost": null,
+       "sub_ability": {
+        "kind": "Spell",
+        "effect": {
+         "type": "GenericEffect",
+         "static_abilities": [
+          {
+           "mode": "Continuous",
+           "affected": {
+            "type": "ParentTarget"
+           },
+           "modifications": [
+            {
+             "type": "AddKeyword",
+             "keyword": "Haste"
+            }
+           ],
+           "condition": null,
+           "affected_zone": null,
+           "effect_zone": null,
+           "active_zones": [],
+           "characteristic_defining": false,
+           "description": "gain haste"
+          }
+         ],
+         "duration": "UntilEndOfTurn",
+         "target": {
+          "type": "ParentTarget"
+         }
+        },
+        "cost": null,
+        "sub_ability": null,
+        "duration": "UntilEndOfTurn",
+        "description": null,
+        "target_prompt": null,
+        "condition": null,
+        "optional_targeting": false,
+        "optional": false,
+        "forward_result": false,
+        "sub_link": "SequentialSibling"
+       },
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false,
+       "sub_link": "SequentialSibling"
+      },
+      "duration": "UntilEndOfTurn",
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "valid_card": {
+      "type": "Typed",
+      "type_filters": [],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Targets",
+        "filter": {
+         "type": "SelfRef"
+        }
+       }
+      ]
+     },
+     "origin": null,
+     "destination": null,
+     "trigger_zones": [
+      "Battlefield"
+     ],
+     "phase": null,
+     "optional": false,
+     "damage_kind": "Any",
+     "secondary": false,
+     "valid_target": {
+      "type": "Controller"
+     },
+     "valid_source": null,
+     "description": "Whenever you cast a spell that targets ~, gain control of another target creature until end of turn. Untap that creature. It gains haste until end of turn.",
+     "constraint": null,
+     "condition": null,
+     "batched": false
+    }
+   ],
+   "static_abilities": [],
+   "replacements": [],
+   "color_override": null,
+   "color_identity": [
+    "Red"
+   ],
+   "scryfall_oracle_id": "54216953-c575-4e08-9bee-384721c0bc4d",
+   "metadata": {
+    "source_printing_ids": [
+     "decb529f-44fd-409d-932f-be9c403f12f6"
+    ]
+   },
+   "legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "pioneer": "legal",
+    "vintage": "legal"
+   },
+   "printings": [
+    "BNG"
+   ],
+   "rulings": [
+    {
+     "date": "2013-09-15",
+     "text": "Heroic abilities will resolve before the spell that caused them to trigger."
+    },
+    {
+     "date": "2013-09-15",
+     "text": "Heroic abilities will trigger only once per spell, even if that spell targets the creature with the heroic ability multiple times."
+    },
+    {
+     "date": "2013-09-15",
+     "text": "Heroic abilities won’t trigger when a copy of a spell is created on the stack or when a spell’s targets are changed to include a creature with a heroic ability."
+    },
+    {
+     "date": "2014-02-01",
+     "text": "Gaining control of a creature doesn’t cause you to gain control of any Auras or Equipment attached to it. Notably, if that creature is enchanted by an Aura with bestow and dies while under your control, the Aura’s controller will continue to control the creature that Aura becomes."
+    },
+    {
+     "date": "2014-02-01",
+     "text": "If you control a legendary creature and gain control of another legendary creature with the same name, you’ll choose one to remain on the battlefield and put the other into its owner’s graveyard."
+    },
+    {
+     "date": "2014-02-01",
+     "text": "The ability can target any creature except Akroan Conscriptor, including one that’s untapped or one you already control."
+    }
+   ],
+   "rarities": [
+    "uncommon"
+   ]
+  }
+ }
+}
