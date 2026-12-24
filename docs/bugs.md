@@ -13,6 +13,7 @@ was not found and fixed in the same session. Newest first.
   that the object was still a legal target. `still_legal_for_spec` now asks both
   (`host_legal`). Guard: the scenario "Fiery Annihilation leaves the Equipment
   of a creature that gained protection".
+
 - **A creature that was to come back after dying stayed in the graveyard.** The
   first definitions of Unstoppable Slasher and Meathook Massacre II returned
   `Objects::TriggeredOn`, the permanent that died, which is nothing once it has
