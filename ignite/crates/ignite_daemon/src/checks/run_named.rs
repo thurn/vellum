@@ -1,35 +1,123 @@
 //! Run precisely the named checks in the requested build tree.
+use std::collections::{BTreeMap, BTreeSet};
+
 use super::{
-    CheckName, CheckRun, Checks, Context, Error, IncompleteReason, Outcome, RunOptions, TreeId,
-    incomplete, named::group_scopes,
+    CheckName, CheckRun, Checks, Context, Error, IncompleteReason, OpenTree, Outcome, RunOptions,
+    TreeId, incomplete, named::group_scopes, prepare::on_threads,
 };
 
 impl Checks {
-    /// The groups to list of each family that a replay runs only the checks in `names` of, and
-    /// not the family as a whole (`whole`). A family that cannot list part of itself
-    /// (`list_groups`) has none.
+    /// What to list of each family that a replay runs only the checks in `names` of, and not the
+    /// family as a whole (`whole`): their groups in a family with `list_groups`, their packages
+    /// in a `nextest` family that can be listed for some packages. A family that cannot list part
+    /// of itself has no entry, and neither has one with a check whose package is not known.
     ///
     /// A replay often runs one check of a family, which the gate left to it because the check
     /// fails at the gate's base too. It used to list the family whole to find that check, on
     /// every pass. For the recordings of a game's client that played every recording: 3 to 5
     /// minutes of listing on December 23, 2026 for a check that takes 2 seconds, so the recheck
-    /// was too long for the landing's turn.
-    pub(crate) fn named_groups(
+    /// was too long for the landing's turn. For a game's Rust tests it built the tests of every
+    /// package whose test names could have changed: 211 to 302 seconds in each of four passes of
+    /// one landing on December 24, 2026, for a test whose own package needs none of the card
+    /// crates that took most of that time.
+    pub(crate) fn named_scopes(
         &self,
+        tree: &OpenTree,
         names: &[CheckName],
         whole: &[&str],
-    ) -> std::collections::BTreeMap<String, Vec<String>> {
-        let mut words = std::collections::BTreeMap::<&str, Vec<&str>>::new();
+    ) -> BTreeMap<String, Vec<String>> {
+        let mut by_family = BTreeMap::<&str, Vec<&CheckName>>::new();
         for name in names {
             if !whole.contains(&name.family()) {
-                words.entry(name.family()).or_default().push(name.as_str());
+                by_family.entry(name.family()).or_default().push(name);
             }
         }
-        let mut groups = std::collections::BTreeMap::new();
-        for words in words.values() {
-            groups.extend(group_scopes(self, words));
+        let mut scopes = BTreeMap::new();
+        for (family, checks) in by_family {
+            let words: Vec<&str> = checks.iter().map(|check| check.as_str()).collect();
+            scopes.extend(group_scopes(self, &words));
+            if let Some(packages) = self.packages_holding(tree, family, &checks) {
+                scopes.insert(family.to_owned(), packages);
+            }
         }
-        groups
+        scopes
+    }
+
+    /// The packages of the tree that hold `names`, checks of a `nextest` family that can be listed
+    /// for some packages, as the family's newest listing has them. `None` when that listing lacks
+    /// one of them, or the tree lacks its package.
+    fn packages_holding(
+        &self,
+        tree: &OpenTree,
+        family: &str,
+        names: &[&CheckName],
+    ) -> Option<Vec<String>> {
+        let (_, declared) = self.families().find(|(name, _)| *name == family)?;
+        if !Self::lists_packages(declared) {
+            return None;
+        }
+        let listing = self.latest_listing(family)?;
+        let packages: Option<BTreeSet<String>> = names
+            .iter()
+            .map(|name| {
+                let listed = listing.checks.iter().find(|c| c.check == **name)?;
+                let package = listed.package.clone()?;
+                let known = tree.graph.packages.iter().any(|p| p.name == package);
+                known.then_some(package)
+            })
+            .collect();
+        Some(packages?.into_iter().collect())
+    }
+
+    /// Calls `work` at once for each part of `families` that needs no compiled product another
+    /// part needs, and returns what each call found, in the order of the families' first names.
+    ///
+    /// Listing a family can need a build, and no check runs until every family given to one
+    /// [`Checks::prepare_scoped`] is listed. A replay used to give it all its families, so a
+    /// `clippy` build, which its family is listed without, waited for the build that lists the
+    /// Rust tests, and so did every check that needs no build. Families that share a product stay
+    /// together, so that their packages are built in one command.
+    pub(crate) fn apart<T: Send>(
+        &self,
+        families: &[&str],
+        work: impl Fn(&[&str], &mut CheckRun) -> T + Sync,
+    ) -> Vec<(T, CheckRun)> {
+        let mut parts: Vec<(Vec<&str>, BTreeSet<&str>)> = Vec::new();
+        for &name in families {
+            let mut part = (vec![name], self.compiled_products(name));
+            let (joined, apart) = parts
+                .into_iter()
+                .partition(|(_, products)| !products.is_disjoint(&part.1));
+            parts = apart;
+            for (names, products) in joined {
+                part.0.extend(names);
+                part.1.extend(products);
+            }
+            part.0.sort_unstable();
+            parts.push(part);
+        }
+        parts.sort();
+        on_threads(parts, |(names, _), own| work(&names, own))
+    }
+
+    /// The products that `family` needs to be listed or run and that take a build slot. An
+    /// environment many families share, such as a Python one, is none.
+    fn compiled_products(&self, family: &str) -> BTreeSet<&str> {
+        let manifest = &self.settings.manifest;
+        let Some(declared) = manifest.families.get(family) else {
+            return BTreeSet::new();
+        };
+        let family = &declared.family;
+        family
+            .needs
+            .iter()
+            .chain(family.list_needs.iter().flatten())
+            .filter(|name| {
+                let product = manifest.products.get(*name);
+                product.is_some_and(ignite_core::manifest::Product::uses_build_slot)
+            })
+            .map(String::as_str)
+            .collect()
     }
 
     /// Runs the named checks in `tree`, reusing cached results unless `options.rerun`. A name

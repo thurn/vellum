@@ -220,7 +220,9 @@ impl Checks {
             .iter()
             .copied()
             .filter(|(name, _)| !kept.contains_key(*name))
-            .filter(|(name, _)| options.verb == "test" || !scopes.contains_key(*name))
+            .filter(|(name, _)| {
+                matches!(options.verb.as_str(), "test" | "replay") || !scopes.contains_key(*name)
+            })
             .collect();
         let mut reuse: BTreeMap<String, Reuse> = on_threads(missed, |(name, family), _| {
             let reuse = self.reuse(ctx, tree, name, family)?;

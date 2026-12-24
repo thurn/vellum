@@ -96,3 +96,63 @@ fn a_check_in_no_known_group_is_looked_for_in_the_whole_listing() {
     assert_eq!(verdicts[0].outcome, Outcome::Pass);
     assert_eq!(world.launcher.commands("lister"), [vec!["lister"]]);
 }
+
+/// Runs the named checks of the `rs` family on a replay that also changed the `cards` package.
+fn recheck_packages(named: &[CheckName]) -> (Vec<Outcome>, Vec<Vec<String>>, usize) {
+    use super::package_listings::{gate_listing, list_commands, workspace_world, write_workspace};
+    let (world, checks) = workspace_world();
+    gate_listing(&world, &checks);
+    let (listed, built) = (list_commands(&world).len(), world.builds.requests().len());
+    write_workspace(
+        &world,
+        "//! The cards.\npub fn exile() { let _ = 1; }\n",
+        'd',
+    );
+    *world.launcher.nextest_run.lock().unwrap() =
+        "{\"type\":\"test\",\"event\":\"ok\",\"name\":\"core::core$a\"}\n\
+         {\"type\":\"test\",\"event\":\"ok\",\"name\":\"cards::cards$b\"}\n"
+            .to_owned();
+    let gate = ChecksGate { checks };
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let replay = RunOptions {
+        verb: "replay".to_owned(),
+        ..options(false)
+    };
+    let verdicts = gate.run_checks(&world.ctx, &tree, named, &replay);
+    let requests = world.builds.requests();
+    (
+        verdicts.iter().map(|v| v.outcome).collect(),
+        requests[built..].iter().map(|r| r.2.clone()).collect(),
+        list_commands(&world).len() - listed,
+    )
+}
+
+/// The recheck of a landing listed every package whose test names could have changed to find one
+/// test, so it built the tests of the whole workspace on each pass.
+#[test]
+fn a_test_run_by_name_builds_only_its_own_package() {
+    let (outcomes, built, listed) = recheck_packages(&[name("rs:core::a")]);
+    assert_eq!(outcomes, [Outcome::Pass]);
+    assert_eq!(built, [["core"]], "the changed cards package is not built");
+    assert_eq!(
+        listed, 0,
+        "the core package's test names cannot have changed"
+    );
+
+    let (outcomes, built, listed) = recheck_packages(&[name("rs:cards::b")]);
+    assert_eq!(outcomes, [Outcome::Pass]);
+    assert!(built.iter().all(|p| p == &["cards"]), "{built:?}");
+    assert_eq!(listed, 1);
+}
+
+/// The newest listing does not say which package holds a test it lacks, so every changed package
+/// is listed to find it.
+#[test]
+fn a_test_in_no_listing_is_looked_for_in_every_changed_package() {
+    let (outcomes, built, _) = recheck_packages(&[name("rs:core::a"), name("rs:core::new")]);
+    assert_eq!(outcomes, [Outcome::Pass]);
+    assert!(built.contains(&vec!["cards".to_owned()]), "{built:?}");
+}

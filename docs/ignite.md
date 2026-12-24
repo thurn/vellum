@@ -3663,6 +3663,20 @@ game client's recordings to the replay then built the client and played every
 recording on each pass, 3 to 5 minutes after the build, to run a check of 2
 seconds. One such landing lost eight passes in 2 hours.
 
+A `nextest` family is listed for the packages that hold the named checks, as its
+newest listing has them, and only if their test names could have changed. A
+check that the newest listing lacks is looked for in every changed package.
+Until December 24, 2026 the recheck always listed every changed package, and so
+built their tests. One landing left a test to the replay whose package needs no
+card crate. Its rechecks built every card crate to list the others, for 211 to
+302 seconds each, and took 319 to 455 seconds, so it got no turn and lost five
+passes.
+
+The families of a recheck that need no compiled product in common are listed and
+run apart from each other, all at once. No check of a part waits for another
+part's build, such as `clippy` for the build that lists the Rust tests. Families
+that share a product stay together, so that one command builds their packages.
+
 A recheck answers each check whose inputs did not change since the last pass
 from that pass's result. So when the commits that moved the tip touch none of
 its checks' inputs, the next pass builds nothing and pushes at once.

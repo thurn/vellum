@@ -3775,5 +3775,10 @@
     "label": "Cloud landings that see one check fail at one `staging` commit share one fleet run, a verdict that a tip round or a fleet landing already has for the same inputs answers without a run, and the run gets a landing's cores on a machine that holds its build. On December 24, 2026 three landings waited 59 minutes in 6 hours for such runs, and two requests for one check at one commit held two trees for over 19 minutes.",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing's recheck that runs a Rust test by name lists and builds only the package that holds it, not every package whose test names could have changed, and families that share no compiled product no longer wait for each other's builds. On December 24, 2026 the rechecks of `EFK49.9` took 455, 353 and 319 seconds, of which building `rust-tests` took 211 to 302, so it got no turn and lost five passes. Judge it by the seconds of a recheck that builds `rust-tests`, by passes lost without a turn, and by the median and ninth in ten of all landings (22 and 63 minutes).",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

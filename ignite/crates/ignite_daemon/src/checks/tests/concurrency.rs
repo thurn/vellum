@@ -136,6 +136,69 @@ fn the_products_of_two_families_build_at_once() {
     assert_eq!(checks, ["alpha:a", "beta:b"]);
 }
 
+/// A replay's `clippy` build waited for the build that lists the Rust tests, 211 to 302 seconds in
+/// each pass of a landing on December 24, 2026, because no check ran before every family was
+/// listed. The build a family is listed with and the one another family runs with now meet.
+#[test]
+fn a_replay_builds_for_one_family_while_it_lists_another() {
+    use crate::land::env::{ChecksGate, GateTree, LandGate};
+    let manifest = [
+        product("one").replace("outputs", "compiles = true\noutputs"),
+        product("two").replace("outputs", "compiles = true\noutputs"),
+        family("alpha", "one"),
+        family("beta", "two").replace("list =", "list_needs = []\nlist ="),
+    ]
+    .concat();
+    let builds = MeetingBuilds::new(2);
+    let world = world(&manifest, &[], FakeHistory::default());
+    *world.launcher.listing.lock().unwrap() =
+        "{\"check\": \"alpha:a\"}\n{\"check\": \"beta:b\"}\n".to_owned();
+    let ctx = Context {
+        builds: builds.clone(),
+        ..world.ctx.clone()
+    };
+    let gate = ChecksGate {
+        checks: world.checks.clone(),
+    };
+    let tree = GateTree {
+        tree: TreeId::new("tree-01").unwrap(),
+        path: world.dir.clone(),
+    };
+    let named = [name("alpha:a"), name("beta:b")];
+    let verdicts = gate.run_checks(&ctx, &tree, &named, &options(false));
+    let found: Vec<_> = verdicts
+        .iter()
+        .map(|v| (v.check.as_str(), v.outcome))
+        .collect();
+    assert_eq!(
+        found,
+        [("alpha:a", Outcome::Pass), ("beta:b", Outcome::Pass)]
+    );
+}
+
+/// Families that share a compiled product stay in one part, so that their packages are built by
+/// one command. A product that compiles nothing joins no families.
+#[test]
+fn only_families_that_share_a_compiled_product_are_prepared_together() {
+    let shared = "[product.env]\nbuild = \"sync\"\ninputs = [\"src\"]\noutputs = [\"env\"]\n";
+    let manifest = [
+        shared.to_owned(),
+        product("one").replace("outputs", "compiles = true\noutputs"),
+        product("two").replace("outputs", "compiles = true\noutputs"),
+        family("alpha", "one"),
+        family("beta", "env"),
+        family("delta", "env"),
+        family("gamma", "one\", \"two"),
+        family("omega", "two").replace("list =", "list_needs = [\"env\"]\nlist ="),
+    ]
+    .concat();
+    let world = world(&manifest, &[], FakeHistory::default());
+    let families = ["alpha", "beta", "delta", "gamma", "omega"];
+    let parts = world.checks.apart(&families, |part, _| part.join(" "));
+    let parts: Vec<String> = parts.into_iter().map(|(part, _)| part).collect();
+    assert_eq!(parts, ["alpha gamma omega", "beta", "delta"]);
+}
+
 /// Two families can proceed after building one product, and the caller that built it reports
 /// and records the build once.
 #[test]

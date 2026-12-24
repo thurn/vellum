@@ -4,6 +4,7 @@ use std::collections::BTreeMap;
 use std::path::PathBuf;
 use std::sync::Arc;
 
+use ignite_core::config::Os;
 use ignite_core::ids::{CheckName, Commit, Handle};
 use ignite_core::protocol::hub::{CheckFix, IncompleteReason, Verdict, VerdictKey};
 use ignite_core::time::Timestamp;
@@ -29,6 +30,20 @@ fn keep_named(prepared: &mut [Prepared], family: &str, checks: &[CheckName], pre
             checks.contains(check) || prefixes.iter().any(|p| check.as_str().starts_with(p))
         });
     }
+}
+
+/// The platform a check's result holds for and the paths its key hashes.
+type Read = (Option<Os>, Vec<String>);
+
+/// What every check in `prepared` reads.
+fn keyed_inputs(prepared: &[Prepared]) -> Vec<(CheckName, Read)> {
+    let keyed = prepared.iter().flat_map(|listed| &listed.keyed);
+    keyed
+        .map(|keyed| {
+            let inputs = keyed.inputs.iter().map(|(path, _)| path.clone()).collect();
+            (keyed.listed.check.clone(), (keyed.key.platform, inputs))
+        })
+        .collect()
 }
 
 impl LandGate for ChecksGate {
@@ -188,31 +203,35 @@ impl LandGate for ChecksGate {
         families.extend(&whole);
         families.sort_unstable();
         families.dedup();
-        let mut run = CheckRun::default();
-        let scopes = runner.named_groups(checks, &whole);
-        let mut prepared = runner.prepare_scoped(ctx, &open, &families, &scopes, options, &mut run);
-        let mut keyed_checks = BTreeMap::new();
-        if let Some(sides) = both {
-            sides.narrow(ctx, &open, &mut prepared, checks, &whole);
-            for (name, family) in runner.families().filter(|(_, family)| !family.builds) {
-                if whole.contains(&name) {
-                    let prefixes = family.replayed_gate_inputs(&sides.change);
-                    keep_named(&mut prepared, name, checks, &prefixes);
+        let scopes = runner.named_scopes(&open, checks, &whole);
+        // Families that share no build go from their listing to their results on their own.
+        let ran = runner.apart(&families, |families, run| {
+            let mut prepared = runner.prepare_scoped(ctx, &open, families, &scopes, options, run);
+            if let Some(sides) = both {
+                sides.narrow(ctx, &open, &mut prepared, checks, &whole);
+                for (name, family) in runner.families().filter(|(_, family)| !family.builds) {
+                    if whole.contains(&name) {
+                        let prefixes = family.replayed_gate_inputs(&sides.change);
+                        keep_named(&mut prepared, name, checks, &prefixes);
+                    }
                 }
             }
-        }
-        for listed in &mut prepared {
-            listed.keep(
-                |check| checks.contains(check) || whole.contains(&check.family()),
-                &mut run,
-            );
-            for keyed in &listed.keyed {
-                let inputs: Vec<String> =
-                    keyed.inputs.iter().map(|(path, _)| path.clone()).collect();
-                keyed_checks.insert(keyed.listed.check.clone(), (keyed.key.platform, inputs));
+            for listed in &mut prepared {
+                listed.keep(
+                    |check| checks.contains(check) || whole.contains(&check.family()),
+                    run,
+                );
             }
+            let keyed_checks = keyed_inputs(&prepared);
+            runner.run_prepared(ctx, &open, prepared, options, run);
+            keyed_checks
+        });
+        let mut run = CheckRun::default();
+        let mut keyed_checks = BTreeMap::new();
+        for (keyed, own) in ran {
+            keyed_checks.extend(keyed);
+            run.absorb(own);
         }
-        runner.run_prepared(ctx, &open, prepared, options, &mut run);
         let mut verdicts: Vec<CheckVerdict> = run
             .outcomes
             .iter()
