@@ -7,6 +7,7 @@
 //! released with [`ReleaseCause::Stopped`], which the hub does not count against the ticket.
 //! Otherwise the hub sends the order to the machine holding the claim on its next heartbeat.
 //! If that machine has no matching lease, it asks the hub to release the claim.
+//! A cloud session's claim is released by the hub at once, since its machine sends no heartbeat.
 
 use ignite_core::ids::{MachineId, SessionId, TicketId};
 use ignite_core::protocol::hub::shed::ShedDone;
