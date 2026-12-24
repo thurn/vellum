@@ -1667,5 +1667,13 @@
     "extra": [
       "player"
     ]
+  },
+  "Razorkin Needlehead": {
+    "reason": "wording",
+    "note": "\"That player\" is the opponent who drew, which Oracle calls \"them\"; \"during your turn\" is said before the clause instead of after it.",
+    "missing": [],
+    "extra": [
+      "player"
+    ]
   }
 }
