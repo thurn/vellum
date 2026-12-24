@@ -16,10 +16,8 @@ Collect evidence:
   n}}` is `CastingOption::Evidence(n)`, and the condition `AdditionalCostPaid` of such a
   face ("if evidence was collected") is `Condition::Paid(CastingKind::Evidence)`.
 
-Strive: Phase gives the increase twice, as the card field `strive_cost` and as a
-`RaiseCost` static ability counting targets. The static is read where its text is exactly
-"Strive — This spell costs {cost} more to cast for each target beyond the first." with the
-card field's cost, and the card field adds nothing of its own.
+Strive: Phase puts the increase on the card as `strive_cost`, which `b14_words.strive`
+reads.
 """
 
 from __future__ import annotations
@@ -28,9 +26,8 @@ import copy
 from typing import cast
 
 from ..build import Ability, Build
-from ..costs import mana_cost
 from ..node import Json, Node, Unsupported, number
-from ..registry import CARD_FIELDS, COSTS, EFFECTS, FOLDS, STATIC_MODES, TRIGGER_LISTS
+from ..registry import CARD_FIELDS, COSTS, EFFECTS, FOLDS, TRIGGER_LISTS
 from ..triggers import abilities
 from .b5_may_pay import body, says
 from . import b14_words
@@ -171,56 +168,9 @@ def evidence_collected(build: Build) -> str:
     return "Condition::Paid(CastingKind::Evidence)"
 
 
-def strive(node: Node, build: Build) -> Ability:
-    """ "Strive — This spell costs {cost} more to cast for each target beyond the first." """
-    mode = Node(cast(Json, node.take("mode")).get("RaiseCost"), "static.RaiseCost")
-    increase = mana_cost(mode.take("amount"))
-    mode.expect("spell_filter", None)
-    mode.expect(
-        "dynamic_count",
-        {
-            "type": "ObjectCount",
-            "filter": {
-                "type": "Typed",
-                "type_filters": [],
-                "controller": None,
-                "properties": [],
-            },
-        },
-        required=True,
-    )
-    mode.finish()
-    node.expect(
-        "affected",
-        {
-            "type": "Typed",
-            "type_filters": ["Card"],
-            "controller": None,
-            "properties": [],
-        },
-        required=True,
-    )
-    node.expect("modifications", [])
-    for key in ("affected_zone", "effect_zone"):
-        node.expect(key, None)
-    node.expect("active_zones", [])
-    node.expect("characteristic_defining", False)
-    symbols = increase.removeprefix('mana("').removesuffix('")')
-    if build.description != (
-        f"Strive — This spell costs {symbols} more to cast for each target beyond the "
-        "first."
-    ):
-        raise Unsupported("RaiseCost: only strive's increase", "static:RaiseCost")
-    return Ability(
-        "Ability::rule_change(&RuleChange::spell_costs(Players::You, Filter::Any, "
-        f"SpellCost::PerExtraTarget(&{increase}))).on_the_stack().strive()"
-    )
-
-
 COSTS.register(EVIDENCE, cost)
 EFFECTS.register(EVIDENCE, alone)
 FOLDS.add(may_collect)
 TRIGGER_LISTS.add(evidence_triggers)
 CARD_FIELDS.register("additional_cost:Optional:CollectEvidence", additional_cost)
 CARD_FIELDS.register("strive_cost", b14_words.strive)
-STATIC_MODES.register("RaiseCost", strive)

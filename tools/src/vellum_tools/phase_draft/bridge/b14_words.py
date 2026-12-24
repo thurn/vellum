@@ -31,7 +31,7 @@ from ..node import Json, Node, Unsupported, node_kind, tag
 from ..registry import CARD_FIELDS, KEYWORDS, TRIGGERS
 from ..trigger_events import finish
 
-ROOM = {
+ROOM: Json = {
     "type": "Typed",
     "type_filters": [{"Subtype": "Room"}],
     "controller": None,
@@ -49,12 +49,21 @@ def fully_unlock(node: Node, build: Build) -> list[Ability]:
     node.expect("damage_kind", "Any")
     node.expect("secondary", False)
     node.expect("batched", False)
-    return finish(node, build, "Ability::triggered(&Trigger::fully_unlocks_room(Players::You))")
+    return finish(
+        node, build, "Ability::triggered(&Trigger::fully_unlocks_room(Players::You))"
+    )
 
 
 def unlock_door(node: Node, build: Build) -> list[Ability]:
     """ "When you unlock this door" (CR 709.5h), a Room half's own trigger."""
-    for key in ("valid_card", "valid_target", "valid_source", "origin", "destination", "phase"):
+    for key in (
+        "valid_card",
+        "valid_target",
+        "valid_source",
+        "origin",
+        "destination",
+        "phase",
+    ):
         node.expect(key, None)
     node.expect("trigger_zones", ["Battlefield"], required=True)
     node.expect("damage_kind", "Any")
@@ -64,7 +73,9 @@ def unlock_door(node: Node, build: Build) -> list[Ability]:
 
 
 def umbra_armor(value: object, build: Build) -> Ability:
-    said = [line for line in build.oracle_lines if line.strip().lower() == "umbra armor"]
+    said = [
+        line for line in build.oracle_lines if line.strip().lower() == "umbra armor"
+    ]
     if value is not None or len(said) != 1:
         raise Unsupported("keyword TotemArmor: not said", "keyword:TotemArmor")
     build.description = said[0]
@@ -205,7 +216,7 @@ def mode_header(
 ) -> tuple[str, str] | None:
     """`modal_words.header` for bullets that name the card as Oracle does ("this token",
     "Gandalf") where Phase writes `~`."""
-    context = render_diff.context_of(name, [name], False)
+    context: render_diff.Context = render_diff.context_of(name, [name], False)
 
     def said(line: str, text: str) -> bool:
         one = render_diff.normalize(line.removeprefix("• "), context)
@@ -330,17 +341,24 @@ def shared_trigger(build: Build, head: str) -> str:
     return name
 
 
-def once_events(found: list[Node], build: Build) -> list[Ability] | None:
-    """One ability that any of the events of `found` triggers, once each turn."""
+# "Whenever ... and whenever ...", which `Trigger::also` says and two abilities don't.
+AND_WHEN: re.Pattern[str] = re.compile(r" and (?:when|whenever) ")
+
+
+def also_events(found: list[Node], build: Build, *, once: bool) -> list[Ability] | None:
+    """One ability that any of the events of `found` triggers, with `once` each turn."""
+    suffix = f"){ONCE_METHOD}" if once else ")"
     events = [event_head(node, build) for node in found]
     heads: list[str] = []
     for one in events:
         if one is None:
             return None
         head = one[1]
-        if not head.startswith(HEAD) or not head.endswith(f"){ONCE_METHOD}"):
+        if not head.startswith(HEAD) or not head.endswith(suffix):
             return None
-        heads.append(head.removeprefix(HEAD).removesuffix(f"){ONCE_METHOD}"))
+        heads.append(head.removeprefix(HEAD).removesuffix(suffix))
+        if not balanced(heads[-1]):
+            return None
     drafted = [one[0] for one in events if one is not None]
     if len(set(heads)) != len(heads) or any(
         (one.effects, one.targets) != (drafted[0].effects, drafted[0].targets)
@@ -355,11 +373,17 @@ def once_events(found: list[Node], build: Build) -> list[Ability] | None:
     for head in reversed(heads[1:-1]):
         joined = shared_trigger(build, f"{head}.also(&{joined})")
     both = shared_trigger(build, f"{heads[0]}.also(&{joined})")
-    return [replace(first, builder=f"{HEAD}{both}){ONCE_METHOD}")]
+    return [replace(first, builder=f"{HEAD}{both}{suffix}")]
 
 
-def is_once(constraint: object) -> bool:
-    return tag(constraint) == "OncePerTurn"
+def balanced(head: str) -> bool:
+    """Whether `head` is one trigger expression, with no method of the ability after it."""
+    depth = 0
+    for char in head:
+        depth += {"(": 1, ")": -1}.get(char, 0)
+        if depth < 0:
+            return False
+    return depth == 0
 
 
 TRIGGERS.register("FullyUnlock", fully_unlock)

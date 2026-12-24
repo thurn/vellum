@@ -143,12 +143,16 @@ def joined(nodes: list[Node], build: Build) -> tuple[set[int], list[Ability]] | 
                 said = printed_as([str(n.fields["description"]) for n in found], build)
                 if said is None:
                     continue
+                abilities = None
                 if b14_words.shares_limit(found):
-                    abilities = b14_words.once_events(found, build)
+                    abilities = b14_words.also_events(found, build, once=True)
                 else:
                     for node in found:
                         ungated(node)
-                    abilities = together(found, build)
+                    if b14_words.AND_WHEN.search(said):
+                        abilities = b14_words.also_events(found, build, once=False)
+                    if abilities is None:
+                        abilities = together(found, build)
                 if abilities is None:
                     return None
                 # `Reading.lists` takes the candidate's text from the consumed nodes.
@@ -171,7 +175,9 @@ def together(found: list[Node], build: Build) -> list[Ability] | None:
     if (
         not first.effects
         or any(e.relative_index is not None for e, _ in events)
-        or any((e.effects, e.targets) != (first.effects, first.targets) for e, _ in events)
+        or any(
+            (e.effects, e.targets) != (first.effects, first.targets) for e, _ in events
+        )
         or len({head for _, head in events}) != len(events)
     ):
         return None
@@ -183,7 +189,9 @@ def together(found: list[Node], build: Build) -> list[Ability] | None:
     for _, head in events[1:]:
         # A hoisted const would repeat the name of the first trigger's.
         if head.startswith(b14_words.HEAD) and "&[" in head:
-            name = b14_words.shared_trigger(build, head.removeprefix(b14_words.HEAD)[:-1])
+            name = b14_words.shared_trigger(
+                build, head.removeprefix(b14_words.HEAD)[:-1]
+            )
             head = f"{b14_words.HEAD}{name})"
         halves.append(replace(first, builder=head, effects=(shared,)))
     return [

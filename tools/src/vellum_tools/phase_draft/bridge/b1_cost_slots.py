@@ -108,7 +108,11 @@ def equip(value: object, build: Build) -> Ability:
     read, whose cost must be the keyword's."""
     mana = mana_cost(value)
     # Each equip keyword read before this one left a drop marked `equip`.
-    used = [str(getattr(drop, "equip")) for drop in build.drops if hasattr(drop, "equip")]
+    used = [
+        str(line)
+        for drop in build.drops
+        if (line := getattr(drop, "equip", None)) is not None
+    ]
     lines = equip_lines(build)
     if len(used) >= len(lines):
         raise Unsupported("keyword Equip: no Oracle line left", "keyword:Equip")

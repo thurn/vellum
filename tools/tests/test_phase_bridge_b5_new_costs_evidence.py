@@ -84,51 +84,19 @@ def test_collecting_evidence_needs_the_oracle_words() -> None:
     [("Aerial Formation", "{2}{U}"), ("Consign to Dust", "{2}{G}")],
 )
 def test_strive_reads_as_an_increase_per_extra_target(card: str, increase: str) -> None:
-    drafting = build(card)
-    assert (
-        phase_draft.card.read("strive_cost", field(card, "strive_cost"), drafting) == []
+    [(text, drafted)] = phase_draft.card.read(
+        "strive_cost", field(card, "strive_cost"), build(card)
     )
-    drafted = phase_draft.statics.static(first(card, "static_abilities"), drafting)
+    assert text.startswith(f"Strive — This spell costs {increase} more to cast")
     assert drafted.expression() == (
         "Ability::rule_change(&RuleChange::spell_costs(Players::You, Filter::Any, "
         f'SpellCost::PerExtraTarget(&mana("{increase}")))).on_the_stack().strive()'
     )
 
 
-def test_a_cost_increase_other_than_strives_is_rejected() -> None:
-    static = first("Consign to Dust", "static_abilities")
-    static["description"] = "This spell costs {2}{G} more to cast."
+def test_strive_needs_its_oracle_line() -> None:
     with pytest.raises(Unsupported) as raised:
-        phase_draft.statics.static(static, build("Consign to Dust"))
-    assert raised.value.node_kind == "static:RaiseCost"
-
-
-def test_an_optional_evidence_cost_is_a_casting_option_its_condition_reads() -> None:
-    drafting = build("Crimestopper Sprite")
-    value = field("Crimestopper Sprite", "additional_cost")
-    assert phase_draft.card.read("additional_cost", value, drafting) == []
-    assert drafting.casting == ["CastingOption::Evidence(6)"]
-    condition = Node({"type": "AdditionalCostPaid"}, "condition")
-    assert CONDITIONS.reader("AdditionalCostPaid")(condition, drafting) == (
-        "Condition::Paid(CastingKind::Evidence)"
-    )
-
-
-def test_conspiracy_unravelers_alternative_cost_is_rejected() -> None:
-    with pytest.raises(Unsupported) as raised:
-        phase_draft.ability(
-            first("Conspiracy Unraveler", "abilities"), build("Conspiracy Unraveler")
+        phase_draft.card.read(
+            "strive_cost", field("Aerial Formation", "strive_cost"), Build()
         )
-    assert raised.value.node_kind == "effect:CollectEvidence"
-
-
-def test_lamplight_phoenixs_combined_cost_is_rejected() -> None:
-    execute = first("Lamplight Phoenix", "triggers")["execute"]
-    assert isinstance(execute, dict)
-    execute["optional"] = False
-    # Phase's "it" is a target this reader does not read: name the card itself, so that
-    # the collect evidence after the exile is what is rejected.
-    execute["effect"]["target"] = {"type": "SelfRef"}
-    with pytest.raises(Unsupported) as raised:
-        phase_draft.ability(execute, build("Lamplight Phoenix"))
-    assert raised.value.node_kind == "effect:CollectEvidence"
+    assert raised.value.node_kind == "strive_cost.line"

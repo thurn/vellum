@@ -63,7 +63,9 @@ def modification(qualities: list[str]) -> str:
 
 def ability(qualities: list[str]) -> list[Ability]:
     # Colors are one `Protection`; each other quality is one of its own.
-    groups = [qualities] if all(q in ORDER for q in qualities) else [[q] for q in qualities]
+    groups = (
+        [qualities] if all(q in ORDER for q in qualities) else [[q] for q in qualities]
+    )
     said = ", ".join(
         f"Modification::AddProtection({modification(group)})" for group in groups
     )

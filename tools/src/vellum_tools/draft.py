@@ -27,7 +27,13 @@ from .draft_borrow import portable_ability as portable_ability
 from .draft_borrow import rendered_candidates as rendered_candidates
 from .draft_reading import Candidate as Candidate
 from .phase_draft import shapes
-from .phase_draft.bridge import b13_duals, b13_keywords, b13_words, b13_zoneall, b14_words
+from .phase_draft.bridge import (
+    b13_duals,
+    b13_keywords,
+    b13_words,
+    b13_zoneall,
+    b14_words,
+)
 from .phase_draft.modal_words import missing_description
 from .draft_reading import Clause as Clause
 from .draft_reading import Reading as Reading
