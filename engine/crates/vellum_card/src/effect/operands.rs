@@ -100,6 +100,15 @@ impl<'a> Operands<'a> {
             Some(amount) => amount.names_paid(),
             None => false,
         };
+        // "Mana value equal to 1 plus the sacrificed artifact's mana value".
+        let amount = amount
+            || match self.filter {
+                Some(filter) => match filter.reads_amount() {
+                    Some(amount) => amount.names_paid(),
+                    None => false,
+                },
+                None => false,
+            };
         let condition = match self.condition {
             Some(condition) => condition.names_paid(),
             None => false,
@@ -378,6 +387,7 @@ impl Effect {
             | Effect::AddManaOfOneColor {
                 player,
                 amount: count,
+                ..
             }
             | Effect::AddManaInAnyCombination {
                 player,

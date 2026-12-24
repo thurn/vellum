@@ -46,7 +46,8 @@ pub(super) fn removes<L: Layout>(s: &State<L>, action: CostAction) -> bool {
         | CostAction::RemoveCounters(..)
         | CostAction::PutCounters(..)
         | CostAction::ReturnToHand
-        | CostAction::Choose => false,
+        | CostAction::Choose
+        | CostAction::Exert => false,
     }
 }
 
@@ -92,6 +93,14 @@ pub(super) fn pay_with_source<L: Layout>(
             Some(permanent) => event::untap(s, t, sink, permanent),
             None => Ok(()),
         },
+        // "Exert Basri" (see CR 701.43a), by the player activating the ability.
+        CostAction::Exert => {
+            if s.permanent(source).is_none() {
+                return Ok(());
+            }
+            let player = top(s).controller();
+            crate::combat::attack_choices::mark_exerted(s, source.slot, player)
+        }
         CostAction::Sacrifice => {
             event::move_one(s, t, sink, source.slot, Zone::Graveyard, Reason::Sacrifice)
         }

@@ -456,9 +456,13 @@ fn paid_what(
     chosen: &vellum_card::Chosen,
     words: &vellum_card::Words,
 ) -> Option<String> {
-    // What is left to pay with, of the number the cost takes.
+    // What is left to pay with, of the number the cost takes. "One or more artifacts" stays as
+    // it is however many could be picked.
     let left = vellum_card::Chosen {
-        measure: Measure::Count(u8::try_from(prompt.most).unwrap_or(u8::MAX)),
+        measure: match chosen.measure {
+            measure @ Measure::AtLeast(_) => measure,
+            _ => Measure::Count(u8::try_from(prompt.most).unwrap_or(u8::MAX)),
+        },
         ..*chosen
     };
     match (prompt.purpose, action) {

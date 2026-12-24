@@ -212,6 +212,9 @@ impl<L: Layout> Scene<'_, L> {
             // Of those the instruction acted on, the ones each of the players controlled
             // as it set out to (CR 608.2h).
             Amount::ThoseOf(players) => self.those_of(players),
+            // How many permanents a part of the ability's cost took, of one that takes any
+            // number, is kept as its X (`casting::parts::object_picks`).
+            Amount::Count(Objects::Paid(_)) => self.x.to_i64(),
             Amount::Count(objects) => self.s.count_objects(self.objects(*objects)).to_i64(),
             Amount::Times(n, amount) => self
                 .value(*amount)?
@@ -501,7 +504,7 @@ impl<L: Layout> Scene<'_, L> {
     }
 
     /// Whether the ability's cost took an object that has since left its zone (see CR 400.7).
-    fn paid_gone(&self) -> bool {
+    pub(super) fn paid_gone(&self) -> bool {
         self.paid_object()
             .is_some_and(|paid| !self.s.is_current(paid))
     }

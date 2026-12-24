@@ -59,6 +59,7 @@ impl Ctx {
 
     /// "If that artifact is an Equipment", "if it's a land card": a permanent target said
     /// before is "that [kind]", and a card is "it".
+    #[allow(clippy::too_many_lines)] // One case after another, each a wording of its own.
     pub(super) fn is_condition(&mut self, objects: Objects, filter: Filter) -> String {
         if filter == Filter::DealtDamageThisTurn {
             return format!("{} was dealt damage this turn", self.objects(objects));
@@ -146,6 +147,8 @@ impl Ctx {
             None if objects == Objects::This && !self.in_graveyard => {
                 (self.objects(objects), Kind::Permanent)
             }
+            // "If the sacrificed permanent was a Vehicle".
+            None if matches!(objects, Objects::Paid(_)) => (self.objects(objects), Kind::Permanent),
             None => (self.objects(objects), Kind::Card(None)),
         };
         // "If that creature has flying": a permanent's keyword is something it has.
@@ -162,8 +165,8 @@ impl Ctx {
             .unwrap_or_else(|| noun.indefinite(kind));
         // "If it was a permanent card": the card the instruction before moved is no longer
         // where it was, so its condition is said in the past.
-        let moved =
-            objects == Objects::Those && permanent.is_none() && self.done_this_way.is_some();
+        let moved = matches!(objects, Objects::Paid(_))
+            || objects == Objects::Those && permanent.is_none() && self.done_this_way.is_some();
         let verb = if moved {
             was(&what, self.is_plural(objects))
         } else {

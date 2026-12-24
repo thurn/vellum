@@ -12,7 +12,7 @@ use vellum_kernel::memos::{AbilityKey, ObjectMarks};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::{Count, State, Tracker};
+use crate::state::{Count, Derived, State, Tracker};
 
 use super::Scene;
 
@@ -162,6 +162,9 @@ impl<L: Layout> Scene<'_, L> {
                 (spell.copiable.excepted_subtypes(self.t))
                     .contains(self.t.subtypes(), word.read(&self.words()))
             }
+            // "If the sacrificed permanent was a Vehicle". See CR 608.2h: "the effect uses the
+            // object’s last known information."
+            Condition::Is(Objects::Paid(_), filter) if self.paid_gone() => self.paid_was(filter),
             Condition::Is(names, filter) => {
                 // Except for its damage history, what a target was is not kept (`Known` holds
                 // no characteristics), so "if it was a [filter]" cannot be asked of one: a
@@ -314,6 +317,37 @@ impl<L: Layout> Scene<'_, L> {
                 false
             }
         })
+    }
+
+    /// Whether the object the cost took had the card types and subtypes `filter` asks for as it
+    /// last existed on the battlefield, with those that effects gave it then: the row kept as
+    /// it left ([CR 608.2h]). A definition asks nothing else of it (`vellum_card`'s check).
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[cold]
+    #[inline(never)]
+    fn paid_was(&self, filter: Filter) -> bool {
+        let Some(row) = self.paid_object().and_then(|paid| self.s.last_known(paid)) else {
+            return false;
+        };
+        self.was_kind(&row.derived, filter)
+    }
+
+    /// Whether `derived` has the card types and subtypes `filter` asks for.
+    fn was_kind(&self, derived: &Derived<L>, filter: Filter) -> bool {
+        if let Filter::Types(types) = filter {
+            derived.types.intersects(types)
+        } else if let Filter::SubtypeWord(word) = filter {
+            (derived.subtypes).contains(self.t.subtypes(), word.read(&self.words()))
+        } else if let Filter::Not(filter) = filter {
+            !self.was_kind(derived, *filter)
+        } else if let Filter::All(filters) = filter {
+            filters.iter().all(|&f| self.was_kind(derived, f))
+        } else if let Filter::AnyOf(filters) = filter {
+            filters.iter().any(|&f| self.was_kind(derived, f))
+        } else {
+            unreachable!("the card's check refuses another filter of what a cost took")
+        }
     }
 
     /// Whether there is such a player and `test` holds of every one.

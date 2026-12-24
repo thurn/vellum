@@ -453,8 +453,9 @@ def cost_text(ability: Json, cost: Json, parts: list[Json]) -> str | None:
         action = part["action"]
         if action in ("Tap", "Untap"):
             continue
-        if action == "Sacrifice":
-            return ", ".join([*words, "Sacrifice"])
+        if action in ("Sacrifice", "Exert"):
+            # "Exert Basri": the name is left to the card's text.
+            return ", ".join([*words, action])
         if action == "Exile":
             # "Exile this card from your graveyard", as the card's text goes on.
             return ", ".join([*words, "Exile"])

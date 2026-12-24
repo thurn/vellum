@@ -51,6 +51,9 @@ pub struct PartFacts {
     /// "Tap X untapped artifacts you control": as many as the announced X.
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub exactly_x: bool,
+    /// Chosen objects, this many or more, as Radiant Lotus's "Sacrifice one or more artifacts".
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub at_least: Option<u8>,
     /// Chosen objects, any number up to this many, none included, as harmonize's tap.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub up_to: Option<u8>,
@@ -115,7 +118,8 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
                 out.amount = Some(i16::from(n));
             }
             match chosen.measure {
-                Measure::Count(n) | Measure::AtLeast(n) => out.count = Some(n),
+                Measure::Count(n) => out.count = Some(n),
+                Measure::AtLeast(n) => out.at_least = Some(n),
                 Measure::TotalPower(n) => out.total_power = Some(n),
                 Measure::CardTypes(n) => out.card_types = Some(n),
                 Measure::TotalManaValue(n) => out.total_mana_value = Some(n),

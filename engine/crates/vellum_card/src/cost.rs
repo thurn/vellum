@@ -212,6 +212,16 @@ pub enum CostAction {
     PutCounters(CounterKind, u8),
     /// "Choose" it, and nothing more ([`CostPart::Choose`]).
     Choose,
+    /// "Exert [this]" ([CR 701.43a]): "To exert a permanent, you choose to have it not untap
+    /// during your next untap step." It is done to the object the cost is on, as Basri,
+    /// Tomorrow's Champion's "{W}, {T}, Exert Basri" does. It can always be paid
+    /// ([CR 701.43b]): "A permanent can be exerted even if it’s not tapped or has already been
+    /// exerted in a turn." The optional exert of an attacking creature is
+    /// [`crate::Ability::exert`].
+    ///
+    /// [CR 701.43a]: https://yawgatog.com/resources/magic-rules/#R70143a
+    /// [CR 701.43b]: https://yawgatog.com/resources/magic-rules/#R70143b
+    Exert,
 }
 
 /// The objects a cost part is paid with, which the player paying chooses as they pay
@@ -265,17 +275,21 @@ pub enum Measure {
     /// types among them." A card of two types counts for both
     /// (see [CR 205.2b](https://yawgatog.com/resources/magic-rules/#R2052b)).
     CardTypes(u8),
-    /// This many or more, as Altar of the Wretched's craft materials "one or more creatures".
+    /// This many or more, as Altar of the Wretched's craft materials "one or more creatures"
+    /// and Radiant Lotus's "Sacrifice one or more artifacts". An effect of an activated ability
+    /// reads how many its player took as the count of [`Objects::Paid`].
     AtLeast(u8),
     /// Any number up to this, none included, as harmonize's "tapping up to one untapped
     /// creature you control" (Mammoth Bellow, Channeled Dragonfire).
     UpTo(u8),
     /// Exactly the X announced for the ability, none included: "Tap X untapped artifacts you
-    /// control" ([CR 107.3a]): "If a spell or activated ability has a mana cost, alternative
+    /// control" and "Exile X artifact cards from your graveyard" ([CR 107.3a]): "If a spell or
+    /// activated ability has a mana cost, alternative
     /// cost, additional cost, and/or activation cost with an {X}, [-X], or X in it, and the
     /// value of X isn't defined by the text of that spell or ability, the controller of that
     /// spell or ability chooses and announces the value of X". X is at most the number of
-    /// objects that could pay ([`CostPart::tap_x`]). Secluded Starforge.
+    /// objects that could pay ([`CostPart::tap_x`], [`CostPart::exile_x_from_graveyard`]).
+    /// Secluded Starforge and Winter, Cursed Rider.
     ///
     /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
     ExactlyX,
@@ -475,6 +489,7 @@ impl Cost {
             | CostAction::RemoveCounters(..)
             | CostAction::PutCounters(..)
             | CostAction::Choose
+            | CostAction::Exert
             | CostAction::ReturnToHand => {
                 self.kinds & kinds::THIS != 0
                     && self
@@ -583,7 +598,8 @@ impl Cost {
                     | CostAction::RemoveCounter(_)
                     | CostAction::RemoveCounters(..)
                     | CostAction::PutCounters(..)
-                    | CostAction::Choose => false,
+                    | CostAction::Choose
+                    | CostAction::Exert => false,
                 },
                 CostPart::Materials(_) => true,
                 CostPart::This(_)

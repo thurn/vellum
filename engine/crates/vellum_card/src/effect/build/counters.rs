@@ -1,7 +1,7 @@
 //! Builders for counters on objects and mana in a player's pool.
 
 use crate::counter::CounterKind;
-use crate::effect::{Amount, DividedTotal, Effect, Objects, Players};
+use crate::effect::{Amount, ColorChooser, DividedTotal, Effect, Objects, OneColorTerms, Players};
 use crate::index::SpecIx;
 use crate::mana::{ManaColor, ManaSet};
 
@@ -192,7 +192,41 @@ pub const fn add_mana_in_any_combination(player: Players, amount: Amount) -> Eff
 
 /// [`Effect::AddManaOfOneColor`]: "[player] adds [amount] mana of any one color".
 pub const fn add_mana_of_one_color(player: Players, amount: Amount) -> Effect {
-    Effect::AddManaOfOneColor { player, amount }
+    Effect::AddManaOfOneColor {
+        player,
+        amount,
+        terms: OneColorTerms::PLAIN,
+    }
+}
+
+/// [`Effect::AddManaOfOneColor`] with a restriction on what it pays for: "[player] adds [amount]
+/// mana of any one color. Spend this mana only to [...]" (Boommobile).
+pub const fn add_restricted_mana_of_one_color(
+    player: Players,
+    amount: Amount,
+    spent_only: &'static crate::ManaRestriction,
+) -> Effect {
+    Effect::AddManaOfOneColor {
+        player,
+        amount,
+        terms: OneColorTerms {
+            spent_only: Some(spent_only),
+            ..OneColorTerms::PLAIN
+        },
+    }
+}
+
+/// [`Effect::AddManaOfOneColor`] whose color you choose: "Choose a color. [player] adds [amount]
+/// mana of the chosen color" (Radiant Lotus).
+pub const fn choose_color_and_add_mana(player: Players, amount: Amount) -> Effect {
+    Effect::AddManaOfOneColor {
+        player,
+        amount,
+        terms: OneColorTerms {
+            chooser: ColorChooser::You,
+            ..OneColorTerms::PLAIN
+        },
+    }
 }
 
 /// [`Effect::AddPlayerCounters`]: "[player] gets [count] [kind] counters".

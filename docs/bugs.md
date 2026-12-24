@@ -6,6 +6,18 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A search bounded by an amount compared with the ability's X instead.**
+  "Search your library for a creature card with mana value less than or equal to
+  the sacrificed creature's mana value" would have found only cards with mana
+  value 0. `Effect::Search` passed the filter the X announced for the ability,
+  which has none, though a definition may name an amount there. No implemented
+  card said this yet. The search now evaluates the amount its filter reads
+  (`compared_with` in `vellum_rules/src/actions/search.rs`), and what the cost
+  took is kept for it, since `Operands::names_paid` now looks in filters too.
+  Guard: `a_search_reads_an_amount_as_its_bound` in
+  `vellum_rules_tests/tests/all/taken_costs.rs`. No type yet tells a filter
+  whose reader must evaluate an amount from one that reads X.
+
 - **A join timed out when either app was also searching for open games.**
   Hosting, joining and each search bound their own iroh endpoint with the same
   key, and a relay delivers a key's traffic only to the newest one, so a search

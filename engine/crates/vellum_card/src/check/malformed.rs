@@ -252,7 +252,8 @@ pub enum Malformed {
     EntersWith,
     /// A [`Filter::Stat`] that compares with an [`crate::StatValue::Amount`] where nothing
     /// evaluates that amount: "equal to" an amount works only as a cast trigger's subject
-    /// (`Trigger::casts`), whose matcher evaluates it, and "greater than" an amount only in a
+    /// (`Trigger::casts`), whose matcher evaluates it, and in what a search finds
+    /// ([`crate::Effect::Search`]), and "greater than" an amount only in a
     /// rule that prohibits casting spells.
     StatValue(crate::StatValue),
     /// A filter that compares stats with two values other than a printed number, which its
@@ -612,7 +613,7 @@ impl Malformed {
                 "`Objects::Everywhere` works only as what a static ability's `LayerSpec` affects, with no condition and with modifications that change types, subtypes, colors or keywords, or grant escape or retrace: elsewhere, use `Objects::All` with a zone"
             }
             Malformed::StatValue(_) => {
-                "`Filter::Stat` compares with `StatValue::Amount` only where a caller evaluates it (not on a target), \"equal to\" only as the subject filter of a cast trigger (`Trigger::casts`), and \"greater than\" only in a rule that prohibits casting spells: elsewhere, use `StatValue::Number` or `StatValue::X`, or escalate the card in `data/card-escalations.json`"
+                "`Filter::Stat` compares with `StatValue::Amount` only where a caller evaluates it (not on a target), \"equal to\" only as the subject filter of a cast trigger (`Trigger::casts`) or the filter of a search (`Effect::Search`, `Effect::SearchZones`), and \"greater than\" only in a rule that prohibits casting spells: elsewhere, use `StatValue::Number` or `StatValue::X`, or escalate the card in `data/card-escalations.json`"
             }
             Malformed::SpellTargets => {
                 "a 'spell that targets' filter is read only for a spell being cast or on the stack: `Filter::Targets` works only as the subject filter of a cast trigger (`Trigger::casts`), the filter of a spell target, or the spells of `Governed::SpellCosts`, and its `what` is `Recipients::Permanents` of `Objects::This` or of `Objects::All` on the battlefield, or `Recipients::Players` of `Players::You` or `Players::EachOpponent`"

@@ -7,7 +7,7 @@
 
 use vellum_kernel::Number as _;
 
-use crate::card::{Cost, Face};
+use crate::card::{Cost, CostAction, Face};
 use crate::continuous::rule_change;
 use crate::continuous::spell_cost::SpellCosts;
 use crate::decision::{OPTIONS, Opt};
@@ -130,9 +130,11 @@ pub(super) fn x_options<L: Layout>(
 /// every choice that fits. When compacting, use the first and last legal X so
 /// even a single legal X far from zero survives.
 /// The X values of a cost paid with exactly X objects, as "Tap X untapped artifacts you
-/// control": no more than the objects that could pay once the source has paid its own part
-/// and the mana is paid, since a permanent tapped for mana can't be tapped again
-/// (see [CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183)).
+/// control" and "Exile X artifact cards from your graveyard": no more than the objects that
+/// could pay once the source has paid its own part and the mana is paid. A permanent tapped for
+/// mana can't be tapped again (see
+/// [CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183)), and a card in a graveyard
+/// makes no mana.
 #[cold]
 #[inline(never)]
 fn exactly_x_options<L: Layout>(
@@ -165,7 +167,8 @@ fn exactly_x_options<L: Layout>(
     let out = affordable_x_options::<L>(least, |x| {
         Ok(x <= count
             && can_pay(x)?
-            && (mana.is_zero()
+            && (action != CostAction::Tap
+                || mana.is_zero()
                 || parts::tap_beside_mana(
                     s,
                     able,

@@ -9,7 +9,7 @@ use super::{
     pay_mana, pay_with_all, purpose, step, step_count, substitute_options, top, total_cost, totals,
     waterbend,
 };
-use super::{mana_before_parts, tap_beside_mana};
+use super::{OPTIONS, Opt, mana_before_parts, tap_beside_mana};
 use crate::casting::costs::spent_by_entry;
 use crate::mana;
 use crate::state::CastKind;
@@ -67,7 +67,7 @@ pub(super) fn choices<L: Layout>(
         completable
     };
     Ok(match (chosen.measure, chosen.zone) {
-        (Measure::Count(_), Zone::Graveyard) => {
+        (Measure::Count(_) | Measure::ExactlyX, Zone::Graveyard) => {
             let graveyard = s.graveyard(c.player);
             let last = graveyard
                 .iter()
@@ -178,16 +178,47 @@ pub(in crate::casting) fn decision<L: Layout>(
             Candidates::Objects(choices(s, t, entry, c)?),
             prompt.count(u16::from(n)).most(u16::from(left)),
         ),
-        // Blight's prompt carries how many counters the creature gets.
         // "Tap {X} untapped artifacts you control.", with a Submit that counts.
-        Measure::ExactlyX => (
+        Measure::ExactlyX if action == CostAction::Tap => (
             DecisionKind::ChooseObject,
             Candidates::Objects(choices(s, t, entry, c)?),
             prompt
                 .count(u16::from(step_count(entry.x.to_u64())?))
                 .most(u16::from(left)),
         ),
-        Measure::Count(_) | Measure::AtLeast(_) | Measure::UpTo(_) => (
+        // "Sacrifice one or more artifacts": once the least is picked, the player may end, and
+        // the end comes first, so that a rollout sacrifices no more than it must.
+        Measure::AtLeast(_) => {
+            let able = choices(s, t, entry, c)?;
+            // Every permanent that may still be picked, though `able` offers one of each set of
+            // interchangeable ones.
+            let words = s.entry_words(entry);
+            let every = candidates_through(s, t, c.player, itself(entry), action, chosen, words)
+                & !step(c).chosen;
+            let most = u16::try_from(s.count_objects(every)).unwrap_or(u16::MAX);
+            let prompt = prompt.most(most);
+            if left > 0 {
+                (
+                    DecisionKind::ChooseObject,
+                    Candidates::Objects(able),
+                    prompt,
+                )
+            } else {
+                let mut options: L::Queue<Opt<L>, OPTIONS> = Default::default();
+                options.push(Opt::Done)?;
+                Candidates::<L>::extend_options(&mut options, able, |out, slot| {
+                    out.push(Opt::Object(slot))
+                })?;
+                (
+                    DecisionKind::ChooseUpTo,
+                    Candidates::Options(options),
+                    prompt,
+                )
+            }
+        }
+        // Blight's prompt carries how many counters the creature gets. The X cards an ability
+        // exiles from a graveyard are asked for as any number of them is.
+        Measure::Count(_) | Measure::ExactlyX | Measure::UpTo(_) => (
             DecisionKind::ChooseObject,
             Candidates::Objects(choices(s, t, entry, c)?),
             if let CostAction::PutCounters(_, n) = action {
@@ -236,6 +267,7 @@ pub(super) fn pay_with<L: Layout>(
         | CostAction::RemoveCounters(..)
         | CostAction::PutCounters(..)
         | CostAction::Choose
+        | CostAction::Exert
         | CostAction::ReturnToHand => {
             unreachable!("the card table refuses a cost the engine cannot pay")
         }

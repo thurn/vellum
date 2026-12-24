@@ -4,8 +4,50 @@
 use super::{Checked, Malformed, Scope};
 use crate::cost::{Chosen, CostAction, CostPart, Measure};
 use crate::effect::{Objects, PermitStatus};
+use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::{CastTerms, Cost, Face, ManaCost};
+
+/// Whether the restriction on the mana an instruction adds is one the engine remembers with
+/// it: with no rider, which the rules number only for a mana ability, and no value its source
+/// chose, which a source that has left no longer has.
+pub(super) const fn restricted_mana(effect: &crate::Effect) -> Checked {
+    match effect.restricted_mana() {
+        Some(restriction)
+            if restriction.rider.is_some() || restriction.cast.chosen_values() > 0 =>
+        {
+            Err(Malformed::NotYet(
+                "a rider or a chosen value in the restriction of mana an instruction adds",
+            ))
+        }
+        Some(_) | None => Ok(()),
+    }
+}
+
+/// Whether `filter` asks of what a cost took only its card types and subtypes, which are read
+/// from its last-known information once it has left ([`Objects::Paid`]): "if the sacrificed
+/// permanent was a Vehicle" (Hellish Sideswipe).
+pub(super) const fn paid_kind(filter: &Filter) -> Checked {
+    if matches!(filter, Filter::Types(_) | Filter::SubtypeWord(_)) {
+        return Ok(());
+    }
+    if let Filter::Not(filter) = filter {
+        return paid_kind(filter);
+    }
+    let (Filter::All(filters) | Filter::AnyOf(filters)) = filter else {
+        return Err(Malformed::NotYet(
+            "a condition on what a cost took other than its card types and subtypes",
+        ));
+    };
+    let mut i = 0;
+    while i < filters.len() {
+        if let Err(malformed) = paid_kind(&filters[i]) {
+            return Err(malformed);
+        }
+        i += 1;
+    }
+    Ok(())
+}
 
 /// Whether a cost asks for no mana. [`crate::ManaCost::is_zero`] is not for a `const fn`.
 pub(super) const fn no_mana(cost: &Cost) -> bool {

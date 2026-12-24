@@ -533,7 +533,14 @@ fn a_spell_and_an_ability_each_pay_their_own_parts() {
     let activation = |part: &CostPart| supports(part, CostContext::Activation);
     let exile = CostPart::exile(1, Zone::Hand, Filter::Any);
     assert!(spell(&exile) && !activation(&exile));
-    for part in [CostPart::TAP, CostPart::crew(2), CostPart::Loyalty(1)] {
+    for part in [
+        CostPart::TAP,
+        CostPart::EXERT,
+        CostPart::crew(2),
+        CostPart::Loyalty(1),
+        CostPart::exile_x_from_graveyard(Filter::Any),
+        CostPart::sacrifice_at_least(CREATURE, 1),
+    ] {
         assert!(activation(&part) && !spell(&part));
     }
     // Ninjutsu's parts are an ability's, and a returned creature can pay a spell's cost too.
@@ -564,4 +571,53 @@ fn a_table_refuses_an_effect_that_names_what_a_cost_took() {
         unpayable: Unpayable::Named,
     };
     assert_eq!(table("Discarder").err(), Some(refused));
+}
+
+const SACRIFICED: Objects = Objects::Paid(CostAction::Sacrifice);
+const ONE_OR_MORE: Cost = Cost::of_parts(&[CostPart::sacrifice_at_least(CREATURE, 1)]);
+
+const fn gains(amount: Amount) -> Effect {
+    Effect::GainLife {
+        player: Players::You,
+        amount,
+    }
+}
+
+/// Of a cost that sacrifices any number of permanents, only how many is kept, and it is kept as
+/// the ability's X, so the cost has none of its own.
+#[test]
+fn an_ability_reads_how_many_a_cost_of_any_number_took_and_nothing_else() {
+    const COUNT: Amount = Amount::Count(&SACRIFICED);
+    const POWER: Amount = Amount::Power(SACRIFICED);
+    static COUNTS: Effect = gains(COUNT);
+    static POWERS: Effect = gains(POWER);
+    static BOTH: Effect = gains(Amount::Sum(&COUNT, &POWER));
+    let of = |cost, effect| ability(&activated(cost).effect(effect));
+    assert_eq!(of(ONE_OR_MORE, &COUNTS), Ok(()));
+    assert_eq!(of(ONE_OR_MORE, &POWERS), Err(Unpayable::Named));
+    assert_eq!(of(ONE_OR_MORE, &BOTH), Err(Unpayable::Named));
+    let with_x = Cost::of(vellum_card::mana("{X}"), ONE_OR_MORE.parts());
+    assert_eq!(of(with_x, &COUNTS), Err(Unpayable::Named));
+    // One sacrificed creature is kept itself, and nothing counts it.
+    let one = Cost::of_parts(&[SACRIFICE_A_CREATURE]);
+    assert_eq!(of(one, &POWERS), Ok(()));
+    assert_eq!(of(one, &COUNTS), Err(Unpayable::Named));
+}
+
+/// One X can't be bounded by two parts at once, nor by cards another part takes.
+#[test]
+fn an_ability_has_one_part_of_exactly_x_objects() {
+    static TWO_XS: &[CostPart] = &[
+        CostPart::tap_x(CREATURE),
+        CostPart::exile_x_from_graveyard(CREATURE),
+    ];
+    static SHARED: &[CostPart] = &[
+        CostPart::exile_x_from_graveyard(CREATURE),
+        CostPart::exile(1, Zone::Graveyard, Filter::Any),
+    ];
+    static ALONE: &[CostPart] = &[CostPart::TAP, CostPart::exile_x_from_graveyard(CREATURE)];
+    let of = |parts| ability(&activated(Cost::of_parts(parts)));
+    assert_eq!(of(TWO_XS), Err(Unpayable::Part(TWO_XS[1])));
+    assert_eq!(of(SHARED), Err(Unpayable::Part(SHARED[1])));
+    assert_eq!(of(ALONE), Ok(()));
 }

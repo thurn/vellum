@@ -13,12 +13,17 @@ mod convoke;
 mod cost_slots;
 mod evidence_strive;
 mod mana_spent;
+mod taken;
 mod waterbend;
 pub use convoke::{CONVOKE, CONVOKED, DELVE_AND_CONVOKE};
 pub use cost_slots::{EQUIP_QUALITY, KICKER_SACRIFICE, TOP_X};
 pub use evidence_strive::{EVIDENCE, STRIVE};
 pub use mana_spent::{
     ABILITY_MANA, EXILE_GRANTER, RANDOM_DISCARD, SPENT_ON_COUNTERED, SPENT_TARGET, TAP_X,
+};
+pub use taken::{
+    EXERT_COST, EXILE_X, MANA_FOR_ABILITIES, SACRIFICE_ANY_NUMBER, SACRIFICED_KIND,
+    SEARCH_BY_SACRIFICED,
 };
 pub use waterbend::{
     FIXED, OPTIONAL, REPLACED, UNLESS_WATERBEND, WARD_WATERBEND, WATERBEND_INSTEAD, WATERBEND_X, X,
@@ -641,6 +646,12 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::FOGGY_SWAMP_VISIONS, X),
     (names::RUINOUS_WATERBENDING, OPTIONAL),
     (names::SECLUDED_STARFORGE, TAP_X),
+    (names::WINTER_CURSED_RIDER, EXILE_X),
+    (names::BASRI_TOMORROWS_CHAMPION, EXERT_COST),
+    (names::HELLISH_SIDESWIPE, SACRIFICED_KIND),
+    (names::RADIANT_LOTUS, SACRIFICE_ANY_NUMBER),
+    (names::REPURPOSING_BAY, SEARCH_BY_SACRIFICED),
+    (names::BOOMMOBILE, MANA_FOR_ABILITIES),
     (names::THE_DOMINION_BRACELET, EXILE_GRANTER),
     (names::ALPHARAEL_STONECHOSEN, RANDOM_DISCARD),
     (names::STEELSWARM_OPERATOR, ABILITY_MANA),

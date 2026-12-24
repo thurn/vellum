@@ -353,6 +353,7 @@ impl Effect {
         }
     }
 
+    #[allow(clippy::too_many_lines)] // One exhaustive match over what an instruction holds.
     pub fn walk(&self, visit: Visit) {
         let arriving = self.arrival_counters().iter().map(|&(kind, _)| kind);
         for kind in self.placed_counter().into_iter().chain(arriving) {
@@ -442,6 +443,9 @@ impl Effect {
                     && let Some(condition) = terms.only_if
                 {
                     condition.walk(visit);
+                }
+                if let Some(restriction) = self.restricted_mana() {
+                    restriction.walk(visit);
                 }
                 if let Effect::PutOntoBattlefield(crate::PutOnto {
                     attacking_if: Some(filter),

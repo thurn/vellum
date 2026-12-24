@@ -85,12 +85,12 @@ pub use definition::{
     FaceAbility, FaceIx, FlavorWord, ObjectAbility, card, card_with_shape,
 };
 pub use effect::{
-    Amount, Arrival, Attacking, CastFace, CastTerms, Comparison, Condition, ControlSpan,
-    CopyChange, CopyException, Defenders, Departure, DieResult, DividedTotal, Drawers, Effect,
-    ExileMatch, FaceDownWay, Found, KeywordEffect, LibraryOrder, LibraryPosition, LibraryRest,
-    Manifest, Objects, PermitStatus, Players, PreventSide, Prevention, PutOnto, Quality,
-    Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken, Tally,
-    TargetChange, TimeOfDay, TurnPoint,
+    Amount, Arrival, Attacking, CastFace, CastTerms, ColorChooser, Comparison, Condition,
+    ControlSpan, CopyChange, CopyException, Defenders, Departure, DieResult, DividedTotal, Drawers,
+    Effect, ExileMatch, FaceDownWay, Found, KeywordEffect, LibraryOrder, LibraryPosition,
+    LibraryRest, Manifest, Objects, OneColorTerms, PermitStatus, Players, PreventSide, Prevention,
+    PutOnto, Quality, Recipients, Regeneration, Roll, SizedTokens, Span, StackEffect, Stop, Taken,
+    Tally, TargetChange, TimeOfDay, TurnPoint,
 };
 pub use effect::{Choose, PutTo, Revealed};
 pub use facts::Quantities;

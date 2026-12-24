@@ -401,6 +401,7 @@ impl Ctx {
             CostPart::This(CostAction::Exile) => format!("exile {}", self.this),
             CostPart::This(CostAction::Reveal) => "reveal this card".to_owned(),
             CostPart::This(CostAction::Choose) => format!("choose {}", self.this),
+            CostPart::This(CostAction::Exert) => format!("exert {}", self.this),
             CostPart::This(CostAction::RemoveCounter(Some(kind))) => {
                 format!(
                     "remove {} counter from {}",
@@ -489,6 +490,7 @@ impl Ctx {
             CostAction::Exile => "exile",
             CostAction::Reveal => "reveal",
             CostAction::Choose => "choose",
+            CostAction::Exert => "exert",
             CostAction::RemoveCounter(_) => "remove a counter from",
             CostAction::RemoveCounters(..) => "remove counters from",
             CostAction::PutCounters(..) => unreachable!("said by `put_counters`"),

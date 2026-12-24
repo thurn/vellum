@@ -72,6 +72,7 @@ mod mana_changes;
 mod mobilize;
 mod modify;
 mod moves;
+mod one_color;
 mod opening;
 mod paid;
 mod permissions;

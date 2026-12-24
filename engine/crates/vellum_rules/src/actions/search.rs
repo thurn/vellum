@@ -54,7 +54,7 @@ pub fn search_library<L: Layout>(
         (player, owner),
         filter,
         n,
-        x,
+        Some(x),
         Purpose::Search,
     )
 }
@@ -65,7 +65,7 @@ fn library_picks<L: Layout>(
     (player, owner): (Seat, Seat),
     filter: Filter,
     n: u32,
-    x: u32,
+    x: Option<u32>,
     purpose: Purpose,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     let min = if filter == Filter::Any { n } else { 0 };
@@ -80,7 +80,9 @@ fn library_picks<L: Layout>(
         let library = game.state.zone(ZoneKey::Of(owner, Zone::Library));
         zones::look_at(game, player, library);
         let words = resolution.words(game);
-        let found = filter.select_x(game.state, game.table, library, player, &words, x);
+        let found = x.map_or(Bitboard::EMPTY, |x| {
+            filter.select_x(game.state, game.table, library, player, &words, x)
+        });
         let limit = n.min(found.count());
         choices::pick_up_to(
             game,
@@ -127,7 +129,7 @@ fn searched<L: Layout>(game: &mut Game<'_, L>, player: Seat, owner: Seat) -> Res
     clippy::disallowed_methods,
     reason = "reads each face the player may cast while searching"
 )]
-#[allow(clippy::too_many_arguments)]
+#[allow(clippy::too_many_arguments, clippy::too_many_lines)]
 fn search_one_at_a_time<L: Layout>(
     game: &mut Game<'_, L>,
     resolution: &mut Resolution<'_, L>,
@@ -136,13 +138,15 @@ fn search_one_at_a_time<L: Layout>(
     min: u32,
     n: u32,
     prompt: Prompt,
-    x: u32,
+    x: Option<u32>,
 ) -> Result<Bitboard<L::Slot>, Stop> {
     loop {
         let library = game.state.zone(ZoneKey::Of(player, Zone::Library));
         zones::look_at(game, player, library);
         let words = resolution.words(game);
-        let found = filter.select_x(game.state, game.table, library, player, &words, x);
+        let found = x.map_or(Bitboard::EMPTY, |x| {
+            filter.select_x(game.state, game.table, library, player, &words, x)
+        });
         let must_find = min > 0 && !found.is_empty();
         let pick = if game.table.can(Capability::CastWhileSearching) {
             choices::search_pick(game, resolution, player, found, library, must_find, prompt)?
@@ -180,8 +184,16 @@ fn search_one_at_a_time<L: Layout>(
         if prompt.purpose == Purpose::SearchPair
             && let Filter::AnyOf([a, b]) = filter
         {
-            let group =
-                |kind: Filter| kind.select_x(game.state, game.table, found, player, &words, x);
+            let group = |kind: Filter| {
+                kind.select_x(
+                    game.state,
+                    game.table,
+                    found,
+                    player,
+                    &words,
+                    x.unwrap_or(0),
+                )
+            };
             let (a, b) = (group(*a), group(*b));
             let mut allowed = Bitboard::EMPTY;
             if a.contains(slot) {
@@ -242,6 +254,22 @@ fn search_one_at_a_time<L: Layout>(
     }
 }
 
+/// The value that a stat in the filter of a search is compared with, settled once, before anyone
+/// searches: the amount it names, as "mana value equal to 1 plus the sacrificed artifact's
+/// mana value" ([`Filter::reads_amount`]), or else the X of the spell or ability. No card has
+/// a mana value equal to a negative number or below it, so there is none and the search finds
+/// nothing (see [CR 107.1b]): "If a calculation or comparison needs to use a negative value,
+/// it does so."
+///
+/// [CR 107.1b]: https://yawgatog.com/resources/magic-rules/#R1071b
+fn compared_with<L: Layout>(run: &Run<'_, '_, L>, filter: Filter) -> Result<Option<u32>, Full> {
+    let Some(amount) = filter.reads_amount() else {
+        return run.scene().count_amount(Amount::X).map(Some);
+    };
+    let value = run.scene().value(*amount)?;
+    Ok((value >= 0).then(|| u32::try_from(value).unwrap_or(u32::MAX)))
+}
+
 /// [`Effect::Search`](vellum_card::Effect::Search): "[Player] searches their library for
 /// [count] [filter] cards" (CR 701.23a). [`Found`] says where they go and when the
 /// library is shuffled. The cards found are revealed where the effect says so
@@ -261,7 +289,7 @@ pub(crate) fn instruction<L: Layout>(
     if count == 0 {
         return Ok(Outcome::NOTHING);
     }
-    let x = run.scene().count_amount(Amount::X)?;
+    let x = compared_with(run, filter)?;
     let mut all = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();

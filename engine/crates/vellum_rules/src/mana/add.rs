@@ -2,7 +2,8 @@
 //!
 //! Implements: CR 106.3
 
-use vellum_card::{Amount, ChosenKind, Colors, Players, Prompt};
+use vellum_card::{Amount, ChosenKind, ColorChooser, Colors, OneColorTerms, Players, Prompt};
+use vellum_kernel::mana_memory::RememberedMana;
 use vellum_kernel::{Number, UnsignedNumber as _, chosen::ChosenValue};
 
 use crate::bitboard::Bitboard;
@@ -244,6 +245,9 @@ pub(crate) fn add_in_any_combination_instruction<L: Layout>(
 /// "the player announces these while applying the effect."
 /// If several players choose, they do so in turn order before any mana is added
 /// (see [CR 101.4]): "Then the actions happen simultaneously."
+/// Where the controller of the spell or ability chooses ([`ColorChooser::You`]), they choose
+/// once, whoever adds the mana. Mana with a restriction on what it may be spent on is kept
+/// with it (see [`crate::mana::remembered`]).
 ///
 /// [CR 101.4]: https://yawgatog.com/resources/magic-rules/#R1014
 /// [CR 608.2d]: https://yawgatog.com/resources/magic-rules/#R6082d
@@ -253,6 +257,7 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
     players: Players,
     amount: Amount,
+    terms: OneColorTerms,
     optional: bool,
 ) -> Result<Outcome<L>, Stop> {
     let count = run.scene().amount(amount)?;
@@ -271,11 +276,18 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
         .most(u16::from(total == 1));
     let mut picks = L::Queue::<(Seat, usize), 32>::default();
     let mut added = L::Count::ZERO;
+    let mut yours = None;
     for player in run.in_turn_order(players) {
         let (game, resolution) = run.resolving();
-        let chosen = if optional {
+        let chooser = match terms.chooser {
+            ColorChooser::Recipient => player,
+            ColorChooser::You => resolution.entry.controller(),
+        };
+        let chosen = if let Some(chosen) = yours {
+            chosen
+        } else if optional {
             let Some(chosen) =
-                choices::optional_mana_color(game, resolution, player, prompt, about)?
+                choices::optional_mana_color(game, resolution, chooser, prompt, about)?
             else {
                 continue;
             };
@@ -284,13 +296,16 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
             choices::catalog_among(
                 game,
                 resolution,
-                player,
+                chooser,
                 ChosenKind::Color,
                 prompt,
                 about,
                 |_| true,
             )?
         };
+        if terms.chooser == ColorChooser::You {
+            yours = Some(chosen);
+        }
         let ChosenValue::Color(color) = chosen else {
             unreachable!("an answer among the five colors");
         };
@@ -298,7 +313,26 @@ pub(crate) fn add_of_one_color_instruction<L: Layout>(
         added = added.checked_add(count).ok_or(Full::here())?;
     }
     for &(player, kind) in picks.as_slice() {
-        add(run.game(), player, source, ManaColor::ALL[kind], amount)?;
+        let color = ManaColor::ALL[kind];
+        let Some(restriction) = terms.spent_only else {
+            add(run.game(), player, source, color, amount)?;
+            continue;
+        };
+        // One entry for each mana (see CR 106.6), whose source is the card of the spell or
+        // ability, wherever that is by now.
+        let card = run.resolution().entry.card();
+        let game = run.game();
+        let mana = RememberedMana {
+            color,
+            restriction: game.table.restriction_id(restriction).expect("numbered"),
+            chosen_type: RememberedMana::<L>::NO_TYPE,
+            source: card,
+        };
+        let units = count.to_u64();
+        for _ in 0..units {
+            let event = game.state.add_remembered_mana(player, source, mana)?;
+            game.sink.note(event);
+        }
     }
     Ok(Outcome::of_count(Bitboard::EMPTY, added))
 }

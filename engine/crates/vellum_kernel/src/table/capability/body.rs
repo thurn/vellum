@@ -4,7 +4,7 @@
 
 use core::cell::Cell;
 
-use vellum_card::{Behavior, Effect, Objects};
+use vellum_card::{Behavior, Effect, ManaRestriction, Objects};
 
 use super::face::keyword_grants;
 use super::facts::facts_read_by_rule;
@@ -128,6 +128,16 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
     }
 }
 
+/// What mana under `restriction` needs: the pool's entries that remember it, and where a spell
+/// was cast from if the restriction asks, which the payment for a spell on the stack reads.
+pub(super) fn restriction_capabilities(restriction: &ManaRestriction) -> Capabilities {
+    Capability::RemembersMana.bit()
+        | Capabilities::when(
+            restriction.from != vellum_card::ZoneSet::ALL,
+            Capability::RemembersCastZone,
+        )
+}
+
 /// Mana changes, kept mana, skipped untaps, pairing, unattachments, day and night, speed, and
 /// effects and designations that end on a change of control, found in one walk of `effect`'s
 /// instructions.
@@ -162,6 +172,9 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
             // Firebending's markers of mana kept until end of combat are entries of the pool's
             // mana that remembers (`crate::mana_memory`).
             walked.set(walked.get() | Capability::RemembersMana.bit());
+        } else if let Some(restriction) = instruction.restricted_mana() {
+            // "Spend this mana only to activate abilities", of the mana an instruction adds.
+            walked.set(walked.get() | restriction_capabilities(restriction));
         } else if let Effect::AdditionalPhases { only: Some(_), .. } = instruction {
             // The added phase's restriction ends as that combat phase does.
             walked.set(walked.get() | Capability::BoundDurations.bit());
