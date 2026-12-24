@@ -255,6 +255,21 @@ def test_the_ignite_series(
     assert day("ignite.gate-wait-seconds") == (2, 15.0)
 
 
+def test_gate_seconds_leave_out_waits_and_the_whole_command_s_time(
+    hub: sqlite3.Connection, capsys: pytest.CaptureFixture[str]
+) -> None:
+    """A cloud landing also records the whole command's wall time (`disk-sample`, with no
+    commit), and every landing records what it waited for. Neither is the gate's own work.
+    """
+    record(hub, at(10, 15), "disk-sample", "land", "land", 300, 0)
+    hub.execute("UPDATE records SET commit_sha = NULL WHERE verb = 'disk-sample'")
+    record(hub, at(10, 15), "wait", "land", "land:cores", 45, 0)
+    hub.commit()
+    assert cli.main(["ingest"]) == 0
+    (only,) = query(capsys, "metrics", "ignite.gate-seconds")["series"]  # type: ignore[misc]
+    assert (only["count"], only["median"]) == (2, 70.0)
+
+
 def export_of(tmp_path: Path, host: str, minute: int = 0) -> str:
     """An efficiency export from another machine, as JSON lines, of one request."""
     other = store.open_store(tmp_path / f"{host}.sqlite")

@@ -20,7 +20,8 @@ applies to dispatch cost, the one series made of model requests.
   the percent the result cache answered (records with the verb `cached`).
 - `ignite.gate-instructions`, `ignite.gate-seconds`, `ignite.gate-wait-seconds`: each landing's
   gate (the `land` records of one ticket and commit), in billions of instructions, seconds
-  run, and seconds waiting for cores apart.
+  run, and seconds waiting for cores apart. Families that ran side by side each count in full,
+  so the seconds are work done and not the time the landing took.
 - `ignite.cpu-per-work`: each day, all fleet CPU in trillions of instructions retired per
   estimated agent-hour of delivered work (excluding repairs, faults and vizier rounds).
 """
@@ -188,10 +189,17 @@ def cache_hits(db: sqlite3.Connection, facts: Facts, scope: Scope) -> Points:
     return per_day(days, {d: 100 * hits[d] / len(days[d]) for d in days})
 
 
+# The `land` records that hold no work of the gate's own. `cached` ran nothing. `disk-sample` is
+# the whole command's wall time, which a cloud session records beside its parts, and `wait` is
+# time spent waiting, so adding either to the parts would count the same minutes twice.
+NOT_GATE_WORK = "('cached', 'disk-sample', 'wait')"
+
+
 def gates(db: sqlite3.Connection, facts: Facts, scope: Scope) -> list[list[object]]:
     """Per landing, the gate's first record's end, instructions, seconds and wait."""
     found: dict[tuple[str, str, str], list[object]] = {}
-    for r in records(db, facts, scope, "class = 'land' AND verb != 'cached'"):
+    where = f"class = 'land' AND verb NOT IN {NOT_GATE_WORK}"
+    for r in records(db, facts, scope, where):
         key = (str(r["host"]), str(r["ticket"]), str(r["commit"]))
         gate = found.setdefault(key, [str(r["at"]), 0.0, 0.0, 0.0])
         gate[1] = float(str(gate[1])) + float(str(r["instructions"] or 0)) / 1e9
