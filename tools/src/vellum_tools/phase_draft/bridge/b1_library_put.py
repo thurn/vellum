@@ -26,7 +26,7 @@ import re
 from ..amounts import amount
 from ..build import Build
 from ..node import Node, Unsupported, fixed, node_kind, tag
-from ..registry import EFFECTS, FOLDS, PROPERTIES
+from ..registry import EFFECTS, FOLDS, PROPERTIES, SEARCH_FILTERS
 from ..targets import card_filter_of, target
 
 SUPERTYPES: dict[str, str] = {
@@ -52,6 +52,7 @@ REST_PHRASES: tuple[tuple[str, str], ...] = (
         "LibraryRest::Bottom(LibraryOrder::Random)",
     ),
     ("the rest into your graveyard", "LibraryRest::Graveyard"),
+    ("and exile all other cards revealed this way", "LibraryRest::Exile"),
 )
 
 SPLIT_PHRASE = "put one onto the battlefield tapped and the other into your hand"
@@ -85,6 +86,8 @@ def card_filter(value: object, build: Build) -> str:
         node.take("type")
         node.finish()
         return "Filter::Any"
+    if kind == "HasChosenName":
+        return SEARCH_FILTERS.reader(kind)(node, build)
     if kind != "Typed":
         raise Unsupported(
             f"filter.type: unsupported value {kind!r}", node_kind("filter", kind)
@@ -206,6 +209,7 @@ def reveal_until(code: Node, build: Build) -> str:
     if subject.players != "you()" or subject.spec:
         raise Unsupported("RevealUntil.player: not you", "RevealUntil.player")
     card = card_filter(code.take("filter"), build)
+    code.expect("count", {"type": "Fixed", "value": 1})
     kept = code.take("kept_destination")
     tapped = code.take("enter_tapped", False)
     if type(tapped) is not bool:
