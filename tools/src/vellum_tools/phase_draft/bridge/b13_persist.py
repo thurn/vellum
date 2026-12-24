@@ -14,7 +14,7 @@ import json
 
 from ..build import Build, Target
 from ..node import Node, Unsupported, items, tag
-from ..registry import EFFECTS, FOLDS, PROPERTIES, SEARCH_FILTERS, TARGETS
+from ..registry import EFFECTS, FOLDS, PROPERTIES, SEARCH_FILTERS, TARGETS, Reader
 from ..target_counts import TargetCounts
 from ..targets import filter_of
 from . import b2_chosen
@@ -120,7 +120,7 @@ def not_of_chosen_type(node: Node, build: Build, up_to: TargetCounts | None) -> 
     return Target(objects=f"permanents(Filter::All(&[{filters}, {excluded}]))")
 
 
-PREVIOUS = EFFECTS.readers["Choose"]
+PREVIOUS: Reader = EFFECTS.readers["Choose"]
 # A registry holds one reader per tag, so this module wraps `b2_chosen`'s and replaces it.
 EFFECTS.readers["Choose"] = choose
 FOLDS.add(protection_of_chosen_color)
