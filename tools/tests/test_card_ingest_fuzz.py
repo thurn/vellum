@@ -3,11 +3,13 @@ lines the test would, and the step's rejections and notes are checked against th
 
 import json
 import subprocess
+import sys
+from collections.abc import Callable
 from pathlib import Path
 
 import pytest
 
-from vellum_tools import card_check, draft, paths
+from vellum_tools import card_check, draft, paths, progress
 from vellum_tools.card_ingest.driver import Card
 from vellum_tools.card_ingest.report import InfrastructureError, Report
 from vellum_tools.card_ingest.steps import fuzz
@@ -62,6 +64,7 @@ class Games:
         args: list[str],
         cwd: Path = paths.ENGINE,
         env: dict[str, str] | None = None,
+        on_line: Callable[[str], None] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         assert env is not None
         if "--no-run" in args:
@@ -242,6 +245,40 @@ def test_an_empty_or_incomplete_fuzz_report_raises_infrastructure_error(
     assert exc.value.step == "fuzz"
     assert exc.value.bucket == "fuzz:incomplete"
     assert "Doe" in exc.value.detail
+
+
+def test_a_finished_game_is_progress_while_the_test_still_runs(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """The program stands in for the test binary, and ends its last game only once the progress
+    file holds the line of its first: it fails when the line comes too late."""
+    said = tmp_path / "progress"
+    program = tmp_path / "games.py"
+    program.write_text("""
+import os, sys, time
+from pathlib import Path
+print("running 6 tests", flush=True)
+print("test batch::x ... fuzz game ended: 1 of 2, 0.4 s, seed 9", flush=True)
+print("x" * 200_000, file=sys.stderr, flush=True)
+said = Path(os.environ["IGNITE_PROGRESS_FILE"])
+for _ in range(3000):
+    if said.is_file() and "seed 9" in said.read_text():
+        break
+    time.sleep(0.01)
+else:
+    sys.exit("error: no progress line")
+print("fuzz game ended: 2 of 2, 31.0 s, seed 8", flush=True)
+Path(os.environ["VELLUM_FUZZ_REPORT"]).write_text('{"ok": true}\\n')
+""")
+    monkeypatch.setenv("VELLUM_CACHE", str(tmp_path / "cache"))
+    monkeypatch.setenv(progress.ENV, str(said))
+    monkeypatch.setattr(fuzz, "TEST_ARGS", [str(program)])
+    games = fuzz.play_binary(Path(sys.executable), ["Ant"], singles=False)
+    assert games == [{"ok": True}]
+    assert said.read_text().splitlines() == [
+        "fuzz game ended: 1 of 2, 0.4 s, seed 9",
+        "fuzz game ended: 2 of 2, 31.0 s, seed 8",
+    ]
 
 
 def test_worker_grant_is_conservative_and_falls_back_to_one() -> None:

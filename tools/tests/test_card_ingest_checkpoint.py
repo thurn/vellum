@@ -611,7 +611,10 @@ def test_incomplete_verification_is_never_cached(
     )
 
     def answer(
-        argv: list[str], cwd: Path = paths.ENGINE, env: dict[str, str] | None = None
+        argv: list[str],
+        cwd: Path = paths.ENGINE,
+        env: dict[str, str] | None = None,
+        on_line: Callable[[str], None] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         if "same" in argv:
             line = json.dumps({"card": KEPT, "ability": 0, "same": True})
@@ -646,7 +649,10 @@ def test_reported_unplayable_scenario_is_a_reusable_card_rejection(
     Path(args.manifest).write_text(json.dumps([KEPT]))
 
     def answer(
-        argv: list[str], cwd: Path = paths.ENGINE, env: dict[str, str] | None = None
+        argv: list[str],
+        cwd: Path = paths.ENGINE,
+        env: dict[str, str] | None = None,
+        on_line: Callable[[str], None] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         if "generated" in argv:
             out = json.dumps({"card": KEPT, "failures": ["no legal action"]})

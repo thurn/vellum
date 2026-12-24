@@ -103,6 +103,7 @@ class Commands:
         args: list[str],
         cwd: Path = paths.ENGINE,
         env: dict[str, str] | None = None,
+        on_line: Callable[[str], None] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         self.ran.append(args)
         out, err, code = "", "", 0
@@ -1609,6 +1610,7 @@ def test_shared_infrastructure_failures_stop_with_diagnostics_and_no_kept_files(
         args: list[str],
         cwd: Path = paths.ENGINE,
         env: dict[str, str] | None = None,
+        on_line: Callable[[str], None] | None = None,
     ) -> subprocess.CompletedProcess[str]:
         if fault == "unattributed-build" and "build" in args:
             return subprocess.CompletedProcess[str](

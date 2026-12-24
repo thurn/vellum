@@ -16,6 +16,11 @@ that exact test executable for both pools and singles.
    game that outgrew the engine's `Small` layout, with the lists that filled. No card is
    rejected for that.
 
+The test prints a line as each game starts and ends, with its seed and the seeds of the games
+still being played, and a game of very many decisions prints how many it has had. The step
+passes them all on as progress, so the last line of a run that hangs names the game it is in.
+A game that has more decisions than the test's `GAME_DECISIONS` fails as "too many decisions".
+
 A bucket is `fuzz:` and the failure's first line with its seed and numbers taken out, so that
 games failing the same way share a bucket.
 """
@@ -31,7 +36,7 @@ from collections.abc import Mapping
 from pathlib import Path
 from typing import TYPE_CHECKING, cast
 
-from ... import card_check, card_store, paths
+from ... import card_check, card_store, paths, progress
 from ..report import InfrastructureError
 
 if TYPE_CHECKING:
@@ -74,6 +79,18 @@ BUCKET_LENGTH = 120
 
 # Conservative cap on concurrent fuzz games inside one test process.
 MAX_WORKERS = 4
+
+
+# What the test's lines about a game start with (`Progress` and `STILL_RUNNING` in `batch.rs`).
+GAME_LINE = "fuzz game "
+
+
+def say_game(line: str) -> None:
+    """Passes on `line` of the test's output as progress if it is about a game. The test harness
+    can print the start of a line of its own before it."""
+    _, found, rest = line.partition(GAME_LINE)
+    if found:
+        progress.say(f"{found}{rest}")
 
 
 def worker_grant(env: Mapping[str, str] | None = None) -> int:
@@ -188,7 +205,9 @@ def play_binary(executable: Path, names: list[str], singles: bool) -> list[Json]
         }
         if singles:
             env["VELLUM_FUZZ_SINGLES"] = "1"
-        result = card_check.command([str(executable), *TEST_ARGS], env=env)
+        result = card_check.command(
+            [str(executable), *TEST_ARGS], env=env, on_line=say_game
+        )
         if result.returncode != 0 or not report.is_file():
             return card_check.first_error(result.stdout + result.stderr)
         try:

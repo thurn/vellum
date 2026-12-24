@@ -31,7 +31,8 @@ import argparse
 import json
 import subprocess
 import sys
-from collections.abc import Iterator
+import tempfile
+from collections.abc import Callable, Iterator
 from dataclasses import dataclass
 from pathlib import Path
 from typing import cast
@@ -66,18 +67,45 @@ class Outcome:
 
 
 def command(
-    args: list[str], cwd: Path = paths.ENGINE, env: dict[str, str] | None = None
+    args: list[str],
+    cwd: Path = paths.ENGINE,
+    env: dict[str, str] | None = None,
+    on_line: Callable[[str], None] | None = None,
 ) -> subprocess.CompletedProcess[str]:
     """Runs a step's command with the binaries' target directory and the variables in `env`,
-    capturing what it says."""
-    return subprocess.run(
-        args,
-        cwd=cwd,
-        env={**paths.run_env(), **(env or {})},
-        capture_output=True,
-        text=True,
-        check=False,
-    )
+    capturing what it says. Calls `on_line`, if given, with each line of its standard output as
+    the command writes it."""
+    full_env = {**paths.run_env(), **(env or {})}
+    if on_line is None:
+        return subprocess.run(
+            args,
+            cwd=cwd,
+            env=full_env,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+    # Standard error goes to a file, since a pipe that nobody reads until the end can fill and
+    # block the command.
+    with tempfile.TemporaryFile("w+", encoding="utf-8") as errors:
+        with subprocess.Popen(
+            args,
+            cwd=cwd,
+            env=full_env,
+            stdout=subprocess.PIPE,
+            stderr=errors,
+            text=True,
+        ) as process:
+            output = process.stdout
+            assert output is not None
+            lines: list[str] = []
+            for line in output:
+                lines.append(line)
+                on_line(line.rstrip("\n"))
+        errors.seek(0)
+        return subprocess.CompletedProcess(
+            args, process.returncode, "".join(lines), errors.read()
+        )
 
 
 def first_error(output: str) -> str:

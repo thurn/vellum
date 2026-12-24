@@ -25,7 +25,11 @@
 //! assertion of an invariant among them), a reference naming no object, a decision with no
 //! candidate, a repeated state, or a stall for any reason but the turn limit. A game that spends
 //! its decisions for a turn is played again with a player game's budget, since a large board can
-//! need more than a rollout's in one turn: only one that spends that too fails. Each game runs
+//! need more than a rollout's in one turn: only one that spends that too fails. A game that has
+//! more than [`GAME_DECISIONS`] decisions in all fails as "too many decisions", so that no game
+//! holds up the run. The limit counts decisions and not seconds, so a game ends the same way on
+//! every machine. The test prints a line as each game starts and ends ([`Progress`]) and at every
+//! [`STILL_RUNNING`] decisions of one game. Each game runs
 //! under `catch_unwind`, so one failure does not end the run, and the test itself passes: the
 //! report is what the ingest step reads.
 
@@ -33,10 +37,10 @@ use std::collections::HashMap;
 use std::fmt::Write as _;
 use std::io::Write as _;
 use std::panic::{AssertUnwindSafe, catch_unwind};
-use std::sync::atomic::{AtomicUsize, Ordering};
+use std::sync::Mutex;
 use std::time::Instant;
 
-use crate::common::widening::{Widened, compares_layouts, play_widening};
+use crate::common::widening::{Watch, Widened, compares_layouts, play_watched};
 use crate::common::{agents, dealt};
 use vellum_cards::CARDS;
 use vellum_cards::decks::{FUZZ_NONBASICS, fuzz_deck_from, rank};
@@ -88,19 +92,21 @@ fn named_cards_keep_the_invariants() {
     let mut out = std::io::BufWriter::new(std::fs::File::create(&report).expect("the report"));
     let mut failures = 0;
     let mut games = 0;
-    let mut write = |line: Line| {
+    let write = |line: Line| {
         games += 1;
         failures += usize::from(line.failure.is_some());
         writeln!(out, "{}", line.json()).expect("a report line");
         out.flush().expect("the report");
     };
     let started = Instant::now();
-    run_jobs(&jobs, workers, play_job, |job, line| {
-        if let Some(progress) = &job.progress {
-            println!("{progress}");
-        }
-        write(line);
-    });
+    run_jobs(
+        &jobs,
+        workers,
+        |job| job.seed,
+        play_job,
+        |line| println!("{line}"),
+        write,
+    );
     let elapsed = started.elapsed().as_secs_f64();
     println!(
         "{failures} of {games} games failed in {elapsed:.2}s ({workers} worker(s)); report in {report}"
@@ -116,7 +122,51 @@ struct Job {
     names: [Vec<&'static str>; 2],
     card: Option<&'static str>,
     greedy: bool,
-    progress: Option<String>,
+}
+
+/// Which games have ended and which are being played, and where the lines that say so go. Each
+/// line names every game still being played, so the last line of a run that stopped moving names
+/// the game it is stuck in. The lines start with the words by which `card ingest`'s fuzz step
+/// finds them and passes them on as progress (`GAME_LINE` in
+/// `tools/src/vellum_tools/card_ingest/steps/fuzz.py`).
+struct Progress<S> {
+    games: usize,
+    started: usize,
+    ended: usize,
+    playing: Vec<u64>,
+    say: S,
+}
+
+impl<S: FnMut(String)> Progress<S> {
+    /// Starts the next game of `jobs`, or answers `None` when all have started.
+    fn start<'a, T>(&mut self, jobs: &'a [T], seed: impl Fn(&T) -> u64) -> Option<(usize, &'a T)> {
+        let index = self.started;
+        let job = jobs.get(index)?;
+        self.started += 1;
+        self.playing.push(seed(job));
+        let line = format!("fuzz game started: seed {}", seed(job));
+        self.say(line);
+        Some((index, job))
+    }
+
+    fn end(&mut self, seed: u64, seconds: f64) {
+        self.ended += 1;
+        self.playing.retain(|&playing| playing != seed);
+        let line = format!(
+            "fuzz game ended: {} of {}, {seconds:.1} s, seed {seed}",
+            self.ended, self.games
+        );
+        self.say(line);
+    }
+
+    fn say(&mut self, line: String) {
+        let seeds: Vec<String> = self.playing.iter().map(u64::to_string).collect();
+        (self.say)(if seeds.is_empty() {
+            line
+        } else {
+            format!("{line}; playing {}", seeds.join(", "))
+        });
+    }
 }
 
 /// The worker count from `raw`, falling back to `1` when absent or invalid, and clamped to
@@ -133,36 +183,41 @@ fn worker_limit() -> usize {
     parse_worker_limit(std::env::var(WORKERS_ENV).ok().as_deref(), available)
 }
 
-/// Runs `jobs` across at most `workers` scoped threads and commits each [`Line`] in `jobs` order.
-fn run_jobs<T: Sync, F>(jobs: &[T], workers: usize, run: F, mut commit: impl FnMut(&T, Line))
-where
-    F: Fn(&T) -> Line + Sync,
-{
-    if jobs.is_empty() {
-        return;
-    }
-    let threads = workers.clamp(1, jobs.len());
-    if threads == 1 {
-        for job in jobs {
-            commit(job, run(job));
-        }
-        return;
-    }
-    let next = AtomicUsize::new(0);
+/// Runs `jobs` across at most `workers` scoped threads. Calls `say` with a line as each game
+/// starts and ends ([`Progress`]), in whatever order that is, and commits each [`Line`] in `jobs`
+/// order, so a slow game holds back the report of the games after it but not the word that they
+/// ended. `seed` is the seed of a job's game.
+fn run_jobs<T: Sync>(
+    jobs: &[T],
+    workers: usize,
+    seed: impl Fn(&T) -> u64 + Sync,
+    run: impl Fn(&T) -> Line + Sync,
+    say: impl FnMut(String) + Send,
+    mut commit: impl FnMut(Line),
+) {
+    let progress = Mutex::new(Progress {
+        games: jobs.len(),
+        started: 0,
+        ended: 0,
+        playing: Vec::new(),
+        say,
+    });
     let (tx, rx) = std::sync::mpsc::channel::<(usize, Line)>();
     std::thread::scope(|scope| {
-        for _ in 0..threads {
+        for _ in 0..workers.min(jobs.len()) {
             let tx = tx.clone();
-            let next = &next;
-            let run = &run;
+            let (progress, seed, run) = (&progress, &seed, &run);
             scope.spawn(move || {
                 loop {
-                    let idx = next.fetch_add(1, Ordering::Relaxed);
-                    let Some(job) = jobs.get(idx) else {
+                    let next = progress.lock().unwrap().start(jobs, seed);
+                    let Some((index, job)) = next else {
                         break;
                     };
+                    let started = Instant::now();
                     let line = run(job);
-                    if tx.send((idx, line)).is_err() {
+                    let seconds = started.elapsed().as_secs_f64();
+                    progress.lock().unwrap().end(seed(job), seconds);
+                    if tx.send((index, line)).is_err() {
                         break;
                     }
                 }
@@ -171,12 +226,10 @@ where
         drop(tx);
         let mut pending: Vec<Option<Line>> = (0..jobs.len()).map(|_| None).collect();
         let mut next_commit = 0;
-        for (idx, line) in rx {
-            pending[idx] = Some(line);
-            while next_commit < pending.len()
-                && let Some(ready) = pending[next_commit].take()
-            {
-                commit(&jobs[next_commit], ready);
+        for (index, line) in rx {
+            pending[index] = Some(line);
+            while let Some(ready) = pending.get_mut(next_commit).and_then(Option::take) {
+                commit(ready);
                 next_commit += 1;
             }
         }
@@ -232,7 +285,6 @@ fn pool_pass_jobs(round: u64, pass: u64, cards: &[&'static CardDef]) -> Vec<Job>
                 names: [a, b].map(|d| groups[d].iter().map(|c| c.name).collect()),
                 card: None,
                 greedy: pass == PASSES - 1,
-                progress: Some(format!("pass {pass}, game {} of {games}", g + 1)),
             }
         })
         .collect()
@@ -253,7 +305,6 @@ fn singles_jobs(round: u64, cards: &[&'static CardDef]) -> Vec<Job> {
                 names: [vec![card.name], vec![card.name]],
                 card: Some(card.name),
                 greedy: j >= SINGLES_GAMES / 2,
-                progress: None,
             });
         }
     }
@@ -332,13 +383,35 @@ fn quote(text: &str) -> String {
 /// Plays game `seed` between `decks`, with greedy agents or random ones, and says how it went.
 /// The failure is the first line of what failed it.
 fn play(seed: u64, decks: [&[(u8, &'static str)]; 2], greedy: bool) -> Line {
-    let line = play_with_budget(seed, decks, greedy, Limits::DEFAULT.decisions_per_turn);
+    play_within(seed, decks, greedy, GAME_DECISIONS)
+}
+
+/// [`play`] with `game_decisions` decisions in the whole game.
+fn play_within(
+    seed: u64,
+    decks: [&[(u8, &'static str)]; 2],
+    greedy: bool,
+    game_decisions: u32,
+) -> Line {
+    let line = play_with_budget(
+        seed,
+        decks,
+        greedy,
+        Limits::DEFAULT.decisions_per_turn,
+        game_decisions,
+    );
     if line
         .failure
         .as_deref()
         .is_some_and(|f| f.contains(OVER_BUDGET))
     {
-        return play_with_budget(seed, decks, greedy, Limits::PLAYER.decisions_per_turn);
+        return play_with_budget(
+            seed,
+            decks,
+            greedy,
+            Limits::PLAYER.decisions_per_turn,
+            game_decisions,
+        );
     }
     line
 }
@@ -346,12 +419,25 @@ fn play(seed: u64, decks: [&[(u8, &'static str)]; 2], greedy: bool) -> Line {
 /// What a failure says of a game that spent its decisions for a turn.
 const OVER_BUDGET: &str = "stalled on DecisionsPerTurn";
 
-/// [`play`] with `decisions_per_turn` decisions in each turn.
+/// The most decisions one game may have: ten times the 39,445 of the longest game that finished
+/// among 2,300 random games of 2,400 cards. A random player in it kept activating an ability
+/// that costs {0}, Blessing of Leeches's, which is what makes such a game long.
+const GAME_DECISIONS: u32 = 394_450;
+
+/// How many decisions a game has between the lines that say it still runs. No usual game has
+/// this many.
+const STILL_RUNNING: u32 = 10_000;
+
+/// What a failure says of a game that had more than [`GAME_DECISIONS`].
+const TOO_MANY: &str = "too many decisions";
+
+/// [`play`] with `decisions_per_turn` decisions in each turn and `game_decisions` in the game.
 fn play_with_budget(
     seed: u64,
     decks: [&[(u8, &'static str)]; 2],
     greedy: bool,
     decisions_per_turn: u16,
+    game_decisions: u32,
 ) -> Line {
     let played = catch_unwind(AssertUnwindSafe(|| -> Widened {
         let t = GameTable::new(Format::CONSTRUCTED, &CARDS, decks).expect("a legal table");
@@ -361,11 +447,23 @@ fn play_with_budget(
         s.set_profile(profile);
         let mut kinds = HashMap::new();
         let compare = compares_layouts(seed);
+        let mut decisions = 0;
+        let mut count = |_: &[&'static str]| {
+            decisions += 1;
+            assert!(
+                decisions <= game_decisions,
+                "{TOO_MANY}: more than {game_decisions} in one game"
+            );
+            if decisions.is_multiple_of(STILL_RUNNING) {
+                println!("fuzz game still running: {decisions} decisions, seed {seed}");
+            }
+        };
+        let watch: Option<Watch<'_>> = Some(&mut count);
         if greedy {
             let mut greedy = [GreedyAgent::new(&t), GreedyAgent::new(&t)];
-            play_widening(&t, s, seed, &mut kinds, compare, &mut greedy)
+            play_watched(&t, s, seed, &mut kinds, compare, &mut greedy, watch)
         } else {
-            play_widening(&t, s, seed, &mut kinds, compare, &mut agents(seed))
+            play_watched(&t, s, seed, &mut kinds, compare, &mut agents(seed), watch)
         }
     }));
     let mut line = Line {
@@ -397,7 +495,8 @@ fn play_with_budget(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use std::sync::{Condvar, Mutex};
+    use std::sync::Condvar;
+    use std::sync::atomic::{AtomicUsize, Ordering};
 
     /// Greedy players of Sun Warriors end a long game with hundreds of red mana from
     /// firebending and spend it five at a time, which is more decisions than a rollout has in
@@ -412,6 +511,7 @@ mod tests {
             [&deck, &deck],
             true,
             Limits::DEFAULT.decisions_per_turn,
+            GAME_DECISIONS,
         );
         assert!(short.failure.is_some_and(|f| f.contains(OVER_BUDGET)));
         assert_eq!(play(seed, [&deck, &deck], true).failure, None);
@@ -427,6 +527,71 @@ mod tests {
         let jobs = pool_pass_jobs(0, 0, &cards);
         assert_eq!(jobs[0].seed, 0);
         assert_eq!(play_job(&jobs[0]).failure, None);
+    }
+
+    /// The budget of a game counts its decisions, so the same game passes or fails it on every
+    /// run, and the failure is what `card ingest`'s fuzz step rejects a card for.
+    #[test]
+    fn a_game_past_its_decision_budget_fails_the_same_way_each_time() {
+        let card = CARDS.get("Grizzly Bears").expect("Grizzly Bears");
+        for greedy in [false, true] {
+            let seed = 5;
+            let deck = fuzz_deck_from(seed, &with_basics(&[card]));
+            let whole = play(seed, [&deck, &deck], greedy);
+            assert_eq!(whole.failure, None);
+            let decisions = whole.decisions.expect("a finished game's decisions");
+            let within = |budget| play_within(seed, [&deck, &deck], greedy, budget);
+            assert_eq!(within(decisions).json(), whole.json());
+            let past = within(decisions - 1);
+            assert_eq!(
+                past.failure,
+                Some(format!(
+                    "{TOO_MANY}: more than {} in one game",
+                    decisions - 1
+                ))
+            );
+            assert_eq!(within(decisions - 1).json(), past.json());
+        }
+    }
+
+    /// The first game cannot end until the line for the second is out: were that line held back
+    /// for the report's order, this test would hang.
+    #[test]
+    fn a_game_that_ends_is_reported_while_an_earlier_one_still_runs() {
+        let said = Mutex::new(Vec::new());
+        let changed = Condvar::new();
+        let mut committed = Vec::new();
+        run_jobs(
+            &[10, 11],
+            2,
+            |&seed| seed,
+            |&seed| {
+                if seed == 10 {
+                    let lines = said.lock().unwrap();
+                    let waiting = |lines: &mut Vec<String>| {
+                        !lines.iter().any(|line| line.contains("ended: 1 of 2"))
+                    };
+                    drop(changed.wait_while(lines, waiting).unwrap());
+                }
+                Line {
+                    seed,
+                    ..Line::default()
+                }
+            },
+            |line| {
+                said.lock().unwrap().push(line);
+                changed.notify_all();
+            },
+            |line| committed.push(line.seed),
+        );
+        let said = said.into_inner().unwrap();
+        assert_eq!(said[0], "fuzz game started: seed 10; playing 10");
+        assert_eq!(said[1], "fuzz game started: seed 11; playing 10, 11");
+        assert!(said[2].starts_with("fuzz game ended: 1 of 2, "), "{said:?}");
+        assert!(said[2].ends_with(" s, seed 11; playing 10"), "{said:?}");
+        assert!(said[3].starts_with("fuzz game ended: 2 of 2, "), "{said:?}");
+        assert!(said[3].ends_with(" s, seed 10"), "{said:?}");
+        assert_eq!(committed, [10, 11]);
     }
 
     #[test]
@@ -497,6 +662,7 @@ mod tests {
             run_jobs(
                 &jobs,
                 workers,
+                |job| job.seed,
                 |job| {
                     let now = active.fetch_add(1, Ordering::SeqCst) + 1;
                     peak.fetch_max(now, Ordering::SeqCst);
@@ -525,7 +691,8 @@ mod tests {
                         decisions: Some(42),
                     }
                 },
-                |_job, line| {
+                |_| {},
+                |line| {
                     out.push_str(&line.json());
                     out.push('\n');
                 },
