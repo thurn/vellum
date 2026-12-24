@@ -37,18 +37,7 @@ pub(super) fn view(
             .buttons
             .iter()
             .filter(|action| matches!(action.id, ButtonId::Confirm | ButtonId::Cancel))
-            .map(|action| {
-                let action = &budget_action(action, selection);
-                let shown = slots.map_or_else(
-                    || super::super::heading::action_button(action, words, false),
-                    |slots| slots.button(action),
-                );
-                if action.id == ButtonId::Confirm {
-                    spent_pawprints(shown, selection)
-                } else {
-                    shown
-                }
-            })
+            .map(|action| chooser_action(action, selection, input, slots))
             .collect();
         if prompt.is(Purpose::RemoveCounterKind) {
             let lines = counter_choices(prompt, selection, input, slots, panel, &labels);
@@ -107,15 +96,7 @@ pub(super) fn view(
         let grid = grid(input);
         // A range marks the selected faces in place. Only sequential picks need a
         // second row of thumbnails, which can include repeats.
-        let take_back: Option<Vec<_>> = selection.budget.map(|_| {
-            (selection.options.iter())
-                .map(|option| {
-                    Some(Message::Button(ButtonId::Unpick {
-                        index: option.candidate?,
-                    }))
-                })
-                .collect()
-        });
+        let take_back = take_back(selection);
         let picks = (selection.budget.is_some()
             || !selection.range && prompt.count.unwrap_or(1) > 1)
             .then_some(Picks {
@@ -296,6 +277,36 @@ fn budget_action<'a>(action: &'a PromptButton, selection: &ModeSelection) -> Cow
     } else {
         Cow::Borrowed(action)
     }
+}
+
+/// The Done or Cancel button `action` under the chooser of `selection`.
+fn chooser_action(
+    action: &PromptButton,
+    selection: &ModeSelection,
+    input: &HudIn<'_>,
+    slots: Option<&PromptSlots<'_>>,
+) -> Element {
+    let action = &budget_action(action, selection);
+    let shown = slots.map_or_else(
+        || super::super::heading::action_button(action, input.words, false),
+        |slots| slots.button(action),
+    );
+    if action.id == ButtonId::Confirm {
+        spent_pawprints(shown, selection)
+    } else {
+        shown
+    }
+}
+
+/// For each mode of a chooser with a budget, the press that takes back one pick of it. No
+/// recording shows a pick taken back, and the pile is the only place to undo a single one.
+fn take_back(selection: &ModeSelection) -> Option<Vec<Option<Message>>> {
+    selection.budget?;
+    let presses = selection.options.iter().map(|option| {
+        let index = option.candidate?;
+        Some(Message::Button(ButtonId::Unpick { index }))
+    });
+    Some(presses.collect())
 }
 
 /// Shows the budget of `selection` on `button` in place of its word: a pawprint for each it

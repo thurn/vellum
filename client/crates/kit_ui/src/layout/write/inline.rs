@@ -6,8 +6,8 @@ use kit_frame::frame::text::faded;
 use kit_frame::frame::{Band, Draw, FrameBuilder, Missing};
 use kit_text::text::Block;
 
-use super::Layer;
-use super::write::Look;
+use super::super::Layer;
+use super::Look;
 use crate::widgets::icons::atlas_size;
 
 impl Layer {
