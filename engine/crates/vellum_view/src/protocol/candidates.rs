@@ -78,6 +78,18 @@ pub fn forage_label(index: u8) -> Option<String> {
     .map(vellum_card::render::render_cost)
 }
 
+/// The message for `option` of a prompt for `purpose` whose numbered options are always worded
+/// alike.
+fn worded_option(purpose: vellum_card::Purpose, option: u8) -> Option<Msg> {
+    use crate::prompt::wording;
+    match purpose {
+        vellum_card::Purpose::Learn => Some(wording::learn_option(option)),
+        vellum_card::Purpose::SearchZone => Some(wording::search_zone_option(option)),
+        vellum_card::Purpose::ChoosePile => Some(wording::pile_option(option)),
+        _ => None,
+    }
+}
+
 /// What candidate `o` of `d` is called where `d` asks for a value of a catalog: the value's
 /// name ("Red", "Goblin", "Counterspell", "Another card") in place of its number.
 pub fn catalog_label<L: Layout>(
@@ -116,17 +128,10 @@ pub fn catalog_label<L: Layout>(
     {
         return forage_label(vellum_engine::UnsignedNumber::to_u8_saturating(index));
     }
-    if d.prompt.purpose == vellum_card::Purpose::Learn
-        && let Opt::Number(option) = o
+    if let Opt::Number(option) = o
+        && let option = vellum_engine::UnsignedNumber::to_u8_saturating(option)
+        && let Some(label) = worded_option(d.prompt.purpose, option)
     {
-        let option = vellum_engine::UnsignedNumber::to_u8_saturating(option);
-        return Some(crate::english().format(&crate::prompt::wording::learn_option(option)));
-    }
-    if d.prompt.purpose == vellum_card::Purpose::SearchZone
-        && let Opt::Number(option) = o
-    {
-        let option = vellum_engine::UnsignedNumber::to_u8_saturating(option);
-        let label = crate::prompt::wording::search_zone_option(option);
         return Some(crate::english().format(&label));
     }
     if d.prompt.purpose == vellum_card::Purpose::ChooseKeyword

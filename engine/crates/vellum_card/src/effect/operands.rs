@@ -177,13 +177,19 @@ const fn taken_of(take: &Taken) -> Option<&Filter> {
         | Taken::ExiledOneOfEachType
         | Taken::IntoHand(_)
         | Taken::Alternate { .. }
+        | Taken::FaceDownPile { .. }
         | Taken::FaceDown(_)
         | Taken::Choose(Choose {
+            filter: Filter::Any,
+            ..
+        })
+        | Taken::ChooseRevealed(Choose {
             filter: Filter::Any,
             ..
         }) => None,
         // The first pick of two is of any card ([`Effect::Dig`]'s check).
         Taken::Choose(Choose { filter, .. })
+        | Taken::ChooseRevealed(Choose { filter, .. })
         | Taken::ChooseThen(_, Choose { filter, .. })
         | Taken::MayTakeRevealed(filter) => Some(filter),
     }
@@ -523,12 +529,14 @@ impl Effect {
                     Taken::PutIf { condition, .. } => Some(condition),
                     Taken::None
                     | Taken::Choose(_)
+                    | Taken::ChooseRevealed(_)
                     | Taken::ChooseThen(..)
                     | Taken::MayTakeRevealed(_)
                     | Taken::OneOfEachType
                     | Taken::ExiledOneOfEachType
                     | Taken::IntoHand(_)
                     | Taken::Alternate { .. }
+                    | Taken::FaceDownPile { .. }
                     | Taken::FaceDown(_) => None,
                 },
                 size: if let Taken::IntoHand(amount) = take {

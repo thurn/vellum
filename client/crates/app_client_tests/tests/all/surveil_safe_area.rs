@@ -51,6 +51,7 @@ fn surveil_prompt(builder: &mut ViewBuilder, cards: usize) -> (PromptView, Vec<O
         cards: cards.to_vec(),
         exactly: None,
         closed: false,
+        face_down: false,
     };
     let body = ShapeBody::Split {
         piles: vec![

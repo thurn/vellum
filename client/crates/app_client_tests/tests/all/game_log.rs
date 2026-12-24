@@ -47,6 +47,7 @@ fn mulligan_status() -> Status {
         "Keep or mulligan?",
         buttons,
         ShapeBody::Mode {
+            piles: Vec::new(),
             about: Vec::new(),
             selection: None,
             displays: Vec::new(),

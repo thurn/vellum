@@ -597,4 +597,12 @@ purposes! {
     /// picks left and [`Prompt::count`] the life each pick not made costs, or 0 where
     /// declining does something else.
     SacrificeOrDiscard = "sacrifice-or-discard" => Pick,
+    /// Which of the cards looked at go into the face-down pile, as "separate them into a
+    /// face-down pile and a face-up pile" (see CR 700.3a). One pick for each card, with an end:
+    /// the cards not picked are the face-up pile. The prompt's count is the cards looked at.
+    Separate = "separate" => Split,
+    /// Which of two piles, as "an opponent chooses one of those piles": 0 is the face-down pile,
+    /// whose cards the question is about, and 1 the face-up pile, the other cards of the
+    /// prompt's count at the top of the library.
+    ChoosePile = "choose-pile" => Mode,
 }

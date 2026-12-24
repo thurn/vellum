@@ -95,6 +95,12 @@ pub(crate) fn take_fact(take: Taken) -> Value {
             "up_to": choose.up_to,
             "to": format!("{:?}", choose.to),
         }),
+        Taken::ChooseRevealed(choose) => serde_json::json!({
+            "count": choose.count,
+            "up_to": choose.up_to,
+            "to": format!("{:?}", choose.to),
+            "revealed": true,
+        }),
         // Each pick with the parts of a lone one.
         Taken::ChooseThen(first, then) => serde_json::json!({
             "first": take_fact(Taken::Choose(first)),
@@ -108,6 +114,7 @@ pub(crate) fn take_fact(take: Taken) -> Value {
         Taken::ExiledOneOfEachType => Value::from("ExiledOneOfEachType"),
         Taken::IntoHand(amount) => Value::from(format!("{amount:?}")),
         Taken::Alternate { .. } => Value::from("Alternate"),
+        Taken::FaceDownPile { .. } => Value::from("FaceDownPile"),
         Taken::FaceDown(1) => Value::from("ExileFaceDown"),
         Taken::FaceDown(n) => serde_json::json!({ "face_down": n }),
     }

@@ -19,7 +19,7 @@ use vellum_messages::Msg;
 
 use super::held::{Clicked, Run, Step, Want, labelled};
 use super::wording::{cast_caption, improvise_caption, keyword_caption};
-use super::{ButtonId, ButtonKind, Click, Marked, PromptButton, PromptView, ShapeBody};
+use super::{ButtonId, ButtonKind, Click, Marked, Pile, PromptButton, PromptView, ShapeBody};
 use crate::protocol::{Candidate, CandidateView, CastingCost, CastingName, DecisionView};
 use crate::protocol::{HandKeyword, ObjectId, mana_text};
 use crate::script::{Mark, Subject};
@@ -33,6 +33,8 @@ pub struct Mode {
     answers: Purpose,
     /// The cards the choice is about.
     about: Vec<ObjectId>,
+    /// The piles the buttons choose between, one for each, where the choice is of a pile.
+    piles: Vec<Pile>,
     buttons: Vec<PromptButton>,
     confirm: Option<u16>,
     /// A spree spell's chooser, and that of a spell choosing "one or both" or "one or more",
@@ -147,9 +149,11 @@ impl Mode {
                 .position(|c| &c.option == end)
                 .map(|i| u16::try_from(i).expect("at most 64 candidates"))
         });
-        let selection = match &decision.prompt.body {
-            ShapeBody::Mode { selection, .. } => selection.clone(),
-            _ => None,
+        let (selection, piles) = match &decision.prompt.body {
+            ShapeBody::Mode {
+                selection, piles, ..
+            } => (selection.clone(), piles.clone()),
+            _ => (None, Vec::new()),
         };
         // A yes or no shown as a chooser names its answers by what they do, not "Yes" and "No",
         // and puts neither forward: the player weighs the counters against the tokens.
@@ -165,6 +169,8 @@ impl Mode {
                 let index = u16::try_from(i).expect("at most 64 candidates");
                 let label = match &candidate.option {
                     Candidate::Pass if !words.decline.is_empty() => &words.decline,
+                    // Each pile has its own label, and both buttons read "Choose".
+                    _ if purpose == Purpose::ChoosePile => &words.confirm,
                     option
                         if purpose == Purpose::CastOffer
                             && cast(option)
@@ -179,7 +185,9 @@ impl Mode {
                     ButtonId::Option { index },
                     label.clone(),
                     true,
-                    end.is_none() && !answers && first == Some(i),
+                    // Neither pile is put forward over the other (`QPaMM489gGE 1:01:24`).
+                    purpose == Purpose::ChoosePile
+                        || (end.is_none() && !answers && first == Some(i)),
                 );
                 button.kind = match candidate.option {
                     Candidate::Mulligan => ButtonKind::Mulligan,
@@ -214,6 +222,7 @@ impl Mode {
         Mode {
             answers: purpose,
             about: decision.prompt.about.clone(),
+            piles,
             buttons,
             confirm,
             spree,
@@ -304,6 +313,7 @@ impl Mode {
         Mode {
             answers: Purpose::Priority,
             about: vec![slot],
+            piles: Vec::new(),
             confirm: None,
             spree: false,
             selection: None,
@@ -322,6 +332,7 @@ impl Mode {
         Mode {
             answers: Purpose::Improvise,
             about: vec![slot],
+            piles: Vec::new(),
             confirm: None,
             spree: false,
             selection: None,
@@ -400,6 +411,7 @@ impl Mode {
         }
         view.body = ShapeBody::Mode {
             about: self.about.clone(),
+            piles: self.piles.clone(),
             selection: self.selection.clone(),
             displays: self.displays.clone(),
         };

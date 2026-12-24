@@ -945,6 +945,23 @@ public final class VellumForgeHarness {
             return false;
         }
 
+        /**
+         * Which opponent chooses between two piles. Forge asks before the cards are separated and
+         * Vellum after, so the answer is taken from behind the picks that separate them.
+         */
+        Player takePileChooser(Player player) {
+            int i = next;
+            while (i < steps.size() && isAnswerFor(steps.get(i), player, "separate")) {
+                i++;
+            }
+            if (i == steps.size() || !isAnswerFor(steps.get(i), player, "choose")
+                    || !steps.get(i).getAsJsonObject("pick").has("player")) {
+                return null;
+            }
+            int seat = steps.remove(i).getAsJsonObject("pick").get("player").getAsInt();
+            return game.getRegisteredPlayers().get(seat);
+        }
+
         /** Forge can settle a type with one legal permanent before asking for the other types. */
         void takeForcedSacrifice(Player player, Card permanent) {
             for (int i = next; i < steps.size() && isAnswerFor(steps.get(i), player, "sacrifice"); i++) {
@@ -2766,6 +2783,7 @@ public final class VellumForgeHarness {
         private static final Set<String> YES_NO = Set.of("YesNo");
         private static final Set<String> KEEP_BY_TYPE = Set.of("KeepByType");
         private static final Set<String> TAKE_BY_TYPE = Set.of("TakeByType");
+        private static final Set<String> CHOOSE_PILE = Set.of("ChoosePile");
         private static final Set<String> DAMAGE_DIVISION = Set.of("DamageDivision");
         /** The colors by Vellum's number for each, as Forge names them in lower case. */
         private static final String[] COLORS = {"white", "blue", "black", "red", "green"};
@@ -4378,6 +4396,15 @@ public final class VellumForgeHarness {
                     }
                 }
             }
+            // Forge also asks which player separates the cards, with one player to choose from.
+            if (options.size() > 1 && options.get(0) instanceof Player) {
+                Player chooser = run.takePileChooser(player);
+                for (T option : options) {
+                    if (option == chooser) {
+                        return option;
+                    }
+                }
+            }
             // Vellum's choice of a player (purpose "choose-player", an `Opt::Player`), as "As this
             // creature enters, choose a player." asks.
             JsonObject playerPick = run.takeFollowingFor(player, "choose-player");
@@ -4486,6 +4513,15 @@ public final class VellumForgeHarness {
             }
             List<Card> picked = pickMany(List.copyOf(options), isOptional ? 0 : min, max, "choose " + title);
             return picked != null ? new CardCollection(picked) : super.chooseCardsForEffect(options, sa, title, min, max, isOptional, params);
+        }
+
+        /** Whether the first of two piles is chosen: Vellum's pile 0, the face-down one. */
+        @Override
+        public boolean chooseCardsPile(SpellAbility sa, CardCollectionView pile1, CardCollectionView pile2, String faceUp) {
+            JsonObject pick = run.take(player, CHOOSE_PILE, "choose a pile");
+            return pick != null
+                    ? pick.get("n").getAsInt() == 0
+                    : super.chooseCardsPile(sa, pile1, pile2, faceUp);
         }
 
         /** Replays one category's choice from the battlefield on resolution. */

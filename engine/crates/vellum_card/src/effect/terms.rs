@@ -507,6 +507,14 @@ pub enum Taken {
     /// filter accepts, of the player's choice, or all of them if there are no more (CR 609.3),
     /// moved together. See [`Choose`].
     Choose(&'static Choose),
+    /// "Reveal the top [n] cards of your library. You may put any number of [filter] cards from
+    /// among them [somewhere]": a [`Taken::Choose`] of cards that every player is shown first
+    /// ([CR 701.20a]): "To reveal a card, show that card to all players for a brief time." The
+    /// rest are all the cards still in the library, with a card chosen that could not enter the
+    /// battlefield, such as an Aura with nothing to enchant.
+    ///
+    /// [CR 701.20a]: https://yawgatog.com/resources/magic-rules/#R70120a
+    ChooseRevealed(&'static Choose),
     /// [`Taken::Choose`] of the first, "then" of the second from among the cards left.
     ChooseThen(&'static Choose, &'static Choose),
     /// Put `base` cards into hand, or `instead` if the condition holds before taking any.
@@ -550,6 +558,16 @@ pub enum Taken {
     /// `other` is who takes turns with you. With fewer cards the order is the same and stops
     /// when none is left (CR 609.3).
     Alternate { other: Players },
+    /// "Separate them into a face-down pile and a face-up pile. An opponent chooses one of those
+    /// piles. Put that pile into your hand and the other into your graveyard." The player who
+    /// looked puts each card into one pile ([CR 700.3a]): "Each of the affected objects must be
+    /// put into exactly one of those piles, unless the effect specifies otherwise." `chooser` is
+    /// who chooses a pile: with [`Players::EachOpponent`], the player picks which opponent (see
+    /// CR 608.2d). It is a reference because a second [`Players`] held here would make every
+    /// [`Effect`] larger. The outcome is the cards of the pile put into the hand.
+    ///
+    /// [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
+    FaceDownPile { chooser: &'static Players },
 }
 
 /// "Put [objects] onto the battlefield", or "return" them there from a graveyard or exile:

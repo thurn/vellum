@@ -659,6 +659,7 @@ fn the_ways_to_use_a_card_draw_one_face_each_and_a_disabled_way_sends_nothing() 
             button(ButtonId::Decline, "Cancel", false, true),
         ],
         ShapeBody::Mode {
+            piles: Vec::new(),
             about: vec![teferi],
             selection: None,
             displays: Vec::new(),
@@ -1177,6 +1178,7 @@ fn every_crowded_pick_and_put_back_card_keeps_a_press_target() {
             let body = ShapeBody::Split {
                 piles: vec![
                     Pile {
+                        face_down: false,
                         label: Msg::literal(if put_back { "On top" } else { "Hand" }.to_owned()),
                         place: Some(if put_back {
                             PlaceName::OnTop
@@ -1193,6 +1195,7 @@ fn every_crowded_pick_and_put_back_card_keeps_a_press_target() {
                         cards: from.to_vec(),
                         exactly: None,
                         closed: false,
+                        face_down: false,
                     },
                 ],
             };
@@ -1519,6 +1522,7 @@ fn free_mulligan_hides_the_regular_mulligan_by_kind_not_words() {
             "Keep or mulligan?",
             buttons,
             ShapeBody::Mode {
+                piles: Vec::new(),
                 about: Vec::new(),
                 selection: None,
                 displays: Vec::new(),

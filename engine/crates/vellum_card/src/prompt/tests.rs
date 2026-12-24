@@ -59,6 +59,7 @@ const NUMBERED: &str = "
     search-different-names enchant may-exchange-life search-zone dig-alternate attach
     may-damage attach-each remove-counter-each put-counters unless-discards-at-random
     sacrifice-or-discard
+    separate choose-pile
 ";
 
 /// A purpose keeps its number. One added in the middle renumbers every later one, which changes

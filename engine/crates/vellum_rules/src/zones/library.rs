@@ -24,11 +24,12 @@ use crate::resolution::Resolution;
 use crate::state::{ObjectRef, State, Zone, ZoneKey};
 use crate::zone::Place;
 use crate::zones;
-use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::Library;
 
+mod hide;
 mod put;
 mod revealed;
+mod separate;
 
 pub(crate) use put::{place_of, put_rest, put_to};
 
@@ -234,6 +235,8 @@ fn move_hand_cards_in_order<L: Layout>(
 ///   ([`choices::may_pick`]), and the card taken is revealed
 ///   (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a card,
 ///   show that card to all players for a brief time."
+/// - [`Taken::ChooseRevealed`]: reveal all the cards, then the picks of a [`Taken::Choose`]. A
+///   card picked that can't enter the battlefield stays in the library, and goes with the rest.
 /// - [`Taken::ChooseThen`]: the first pick, and then the second among the cards left
 ///   ([`put::choose_twice`]).
 /// - [`Taken::MayTakeRevealed`]: reveal all the cards, then the same optional pick.
@@ -242,7 +245,7 @@ fn move_hand_cards_in_order<L: Layout>(
 /// - [`Taken::ExiledOneOfEachType`]: the same, but the cards picked are exiled and linked to
 ///   the source.
 /// - [`Taken::FaceDown`]: a [`Purpose::Look`] pick for each card to exile face down
-///   ([`hide`]).
+///   ([`hide::hide`]).
 /// - `top_count > 0`: one pick for each card placed on top (from the top down), then all
 ///   chosen cards move to the top in that order ([CR 401.4]). With `top_optional`, each of
 ///   those picks opens with whether to put another card on top ([`choices::may_pick`]), and
@@ -288,6 +291,12 @@ pub fn dig<L: Layout>(
                 game, resolution, player, looked, top_count, rest_place, choose, may_enter,
             )?;
         }
+        Taken::ChooseRevealed(&choose) => {
+            revealed::reveal_dig(game, player, looked)?;
+            taken = put::choose_from_look(
+                game, resolution, player, looked, top_count, rest_place, choose, may_enter,
+            )?;
+        }
         Taken::ChooseThen(&first, &then) => {
             taken = put::choose_twice(game, resolution, player, looked, rest_place, (first, then))?;
         }
@@ -301,11 +310,20 @@ pub fn dig<L: Layout>(
             let source = resolution.needed_source();
             taken = revealed::take_by_type(game, resolution, player, looked, source)?;
         }
-        Taken::FaceDown(n) => taken = hide(game, resolution, player, looked, n, rest_place)?,
-        Taken::Alternate { .. } => unreachable!("dig_instruction takes turns"),
+        Taken::FaceDown(n) => {
+            taken = hide::hide(game, resolution, player, looked, n, rest_place)?;
+        }
+        Taken::Alternate { .. } | Taken::FaceDownPile { .. } => {
+            unreachable!("dig_instruction asks another player too")
+        }
     }
     // What is still in the library: not a card hidden in exile.
-    let mut left = looked & !taken & game.state.in_zone(Zone::Library);
+    let mut left = looked & game.state.in_zone(Zone::Library);
+    // "All cards revealed this way that weren't put onto the battlefield" has a card picked
+    // that couldn't enter; every other look leaves what was picked out of "the rest".
+    if !matches!(take, Taken::ChooseRevealed(_)) {
+        left &= !taken;
+    }
     if top_count > 0 && !left.is_empty() {
         if top_optional {
             up_to_on_top(game, resolution, player, &mut left, top_count, rest_place)?;
@@ -379,49 +397,6 @@ fn up_to_on_top<L: Layout>(
         put_into(game, player, game.state.object_ref(slot), Place::Top)?;
     }
     Ok(())
-}
-
-/// [`Taken::FaceDown`]: `player` chooses `n` of the cards `looked` at, or all of them if there
-/// are fewer (see CR 609.3), and exiles them face down together, linked to the source of what
-/// is resolving, as hideaway says
-/// (see [CR 702.75a](https://yawgatog.com/resources/magic-rules/#R70275a)): "Exile one of them
-/// face down and put the rest on the bottom of your library in a random order." The player
-/// looked at the cards, so they still know them in exile (see CR 406.3). No other player who
-/// did not know a card already learns it, its owner included. With no cards looked at, nothing
-/// is exiled. Returns the cards exiled. A source that has left the battlefield since is a new
-/// object, so the cards are linked to nothing (see CR 607.2a). Out of line: only a game with
-/// such an exile comes here.
-#[cold]
-#[inline(never)]
-fn hide<L: Layout>(
-    game: &mut Game<'_, L>,
-    resolution: &mut Resolution<'_, L>,
-    player: Seat,
-    looked: Bitboard<L::Slot>,
-    n: u8,
-    rest_place: prompt::Place,
-) -> Result<Bitboard<L::Slot>, Stop> {
-    let mut left = looked;
-    for more in (1..=n).rev() {
-        if left.is_empty() {
-            break;
-        }
-        let pick = Prompt::new(Purpose::Look)
-            .count(u16::try_from(left.count()).unwrap_or(u16::MAX))
-            .most(more.into())
-            .places(prompt::Place::Exile, rest_place);
-        left.remove(choices::pick(game, resolution, player, left, pick)?);
-    }
-    let cards = looked & !left;
-    if cards.is_empty() {
-        return Ok(cards);
-    }
-    zones::exile_face_down_by(game, player, cards, Reason::Effect)?;
-    let exiled = cards & game.state.in_zone(Zone::Exile);
-    if let Some(source) = resolution.source() {
-        crate::objects::linked::link(game, exiled, source, LinkKind::ExiledWith)?;
-    }
-    Ok(exiled)
 }
 
 /// Takes an optional card accepted by the filter. Reveal the pick if the other players
@@ -756,6 +731,9 @@ pub(crate) fn dig_instruction<L: Layout>(
     let may_enter = !on_your_turn || run.scene().try_holds(&Condition::TurnOf(Players::You))?;
     if let Taken::Alternate { other } = take {
         return revealed::alternate(run, players, look, other);
+    }
+    if let Taken::FaceDownPile { chooser } = take {
+        return separate::instruction(run, players, look, *chooser);
     }
     let mut taken = Bitboard::EMPTY;
     for player in run.in_turn_order(players) {

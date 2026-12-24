@@ -310,10 +310,15 @@ impl Measure {
             ShapeBody::Number { .. } => self.number_body(body),
             ShapeBody::Mode {
                 about,
+                piles,
                 displays,
                 selection,
             } => {
-                if let Some(selection) = selection.as_ref().filter(|s| !s.options.is_empty()) {
+                if !piles.is_empty() {
+                    let cards: Vec<_> = piles.iter().map(|pile| pile.cards.len()).collect();
+                    json!({ "piles": cards })
+                } else if let Some(selection) = selection.as_ref().filter(|s| !s.options.is_empty())
+                {
                     let enabled: Vec<_> = selection
                         .options
                         .iter()

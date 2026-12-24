@@ -387,6 +387,10 @@ pub enum ShapeBody {
     Mode {
         /// The cards the choice is about.
         about: Vec<ObjectId>,
+        /// The piles the answers name, one for each button in the same order, as "an opponent
+        /// chooses one of those piles" offers. Each is closed. Empty for any other choice.
+        #[serde(default, skip_serializing_if = "Vec::is_empty")]
+        piles: Vec<Pile>,
         /// Progress for a spell that asks which modes it will use.
         #[serde(default, skip_serializing_if = "Option::is_none")]
         selection: Option<ModeSelection>,
@@ -570,6 +574,10 @@ pub struct Pile {
     pub exactly: Option<u16>,
     /// It is settled: no card can be dropped into it or taken out.
     pub closed: bool,
+    /// Its cards lie face down. The player who separated the piles knows them, and the view of
+    /// a player who doesn't has no name for them.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub face_down: bool,
 }
 
 /// One recipient's share of a division.

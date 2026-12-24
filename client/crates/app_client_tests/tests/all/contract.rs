@@ -383,6 +383,7 @@ mod milestone_three {
                 symbols: Vec::new(),
             },
             ShapeBody::Mode {
+                piles: Vec::new(),
                 about: Vec::new(),
                 selection: None,
                 displays: Vec::new(),

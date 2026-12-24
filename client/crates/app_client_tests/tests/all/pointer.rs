@@ -402,6 +402,7 @@ fn a_hovered_hand_card_falls_back_when_order_cards_opens() {
                         cards: Vec::new(),
                         exactly: None,
                         closed: true,
+                        face_down: false,
                     },
                     Pile {
                         label: Msg::literal("Top"),
@@ -409,6 +410,7 @@ fn a_hovered_hand_card_falls_back_when_order_cards_opens() {
                         cards: vec![lib_a, lib_b],
                         exactly: None,
                         closed: false,
+                        face_down: false,
                     },
                 ],
             },
@@ -478,6 +480,7 @@ fn a_hovered_hand_card_falls_back_when_choose_one_opens() {
                 },
             ],
             ShapeBody::Mode {
+                piles: Vec::new(),
                 about: vec![hand_slot],
                 selection: None,
                 displays: Vec::new(),

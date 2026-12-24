@@ -238,12 +238,26 @@ impl Effect {
     /// being asked or not. Its candidates are the cards of a hidden zone
     /// ([`crate::Malformed::Chosen`]), and an effect has at most one.
     ///
+    /// The cards put into a face-down pile ([`crate::Taken::FaceDownPile`]) are picked so too,
+    /// among any cards of the player's own library.
+    ///
     /// [CR 101.4a]: https://yawgatog.com/resources/magic-rules/#R1014a
     pub fn hidden_pick(&self) -> Option<Objects> {
         let found = core::cell::Cell::new(None);
         self.any(&|effect| {
             if let Some((among, _, true)) = effect.choice() {
                 found.set(Some(among));
+                true
+            } else if let Effect::Dig {
+                take: crate::Taken::FaceDownPile { .. },
+                ..
+            } = effect
+            {
+                found.set(Some(Objects::InZoneOf {
+                    zone: crate::ids::Zone::Library,
+                    players: &crate::Players::You,
+                    filter: crate::Filter::Any,
+                }));
                 true
             } else {
                 false

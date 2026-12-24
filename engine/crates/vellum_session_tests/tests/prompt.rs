@@ -154,6 +154,7 @@ fn scry() -> Worked {
                         cards: Vec::new(),
                         exactly: None,
                         closed: false,
+                        face_down: false,
                     },
                     Pile {
                         place: Some(PlaceName::Top),
@@ -161,6 +162,7 @@ fn scry() -> Worked {
                         cards: ids(&[9, 8]),
                         exactly: None,
                         closed: false,
+                        face_down: false,
                     },
                 ],
             },
@@ -189,6 +191,7 @@ fn arrange() -> Worked {
                         cards: ids(&[5]),
                         exactly: Some(2),
                         closed: false,
+                        face_down: false,
                     },
                     Pile {
                         place: Some(PlaceName::Bottom),
@@ -196,6 +199,7 @@ fn arrange() -> Worked {
                         cards: ids(&[7, 6, 4, 3]),
                         exactly: None,
                         closed: false,
+                        face_down: false,
                     },
                 ],
             },
@@ -257,6 +261,7 @@ fn play_or_draw() -> Worked {
             Vec::new(),
             vec![primary(option(0), "Play"), button(option(1), "Draw")],
             ShapeBody::Mode {
+                piles: Vec::new(),
                 about: Vec::new(),
                 selection: None,
                 displays: Vec::new(),

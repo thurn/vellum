@@ -120,6 +120,9 @@ def resolve_after_choice(before: JsonObject, after: JsonObject) -> JsonObject | 
         # inside the Resolve that resolves the trigger or spell, so nothing is left on its stack
         # after Vellum's mode.
         return None
+    if before.get("purpose") == "choose-pile":
+        # A pile is chosen as an ability resolves, inside the Resolve that began it.
+        return None
     same_step = (before.get("turn"), before.get("step")) == (
         after.get("turn"),
         after.get("step"),

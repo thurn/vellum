@@ -20,6 +20,7 @@ use crate::resolution::Resolution;
 use crate::state::Zone;
 use crate::zone::Place;
 use crate::zones;
+use vellum_kernel::UnsignedNumber as _;
 
 /// `player` puts `cards` where `to` names, all in one event, so that what triggers on their
 /// arrival sees them together. Onto the battlefield they enter under `player`'s control
@@ -105,7 +106,8 @@ pub(super) fn choose_from_look<L: Layout>(
         looked
     } else {
         let words = resolution.words(game);
-        (choose.filter).select(game.state, game.table, looked, player, &words)
+        let x = resolution.x().to_u32_saturating();
+        (choose.filter).select_x(game.state, game.table, looked, player, &words, x)
     };
     let most = u16::from(choose.count);
     let taken = if !choose.up_to && u16::try_from(eligible.count()).unwrap_or(u16::MAX) <= most {

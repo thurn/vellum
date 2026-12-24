@@ -43,6 +43,16 @@ impl Holes<'_> {
                 subtitle: Msg::prompt_surveil_subtitle(),
                 ..Said::arranges(Msg::prompt_surveil_title())
             },
+            Purpose::Separate => Said {
+                subtitle: Msg::prompt_separate_subtitle(),
+                ..Said::arranges(Msg::prompt_separate_title())
+            },
+            Purpose::ChoosePile => Said {
+                title: Msg::prompt_choose_pile_title(),
+                subtitle: Msg::prompt_choose_pile_subtitle(),
+                confirm: Msg::prompt_choose_pile_confirm(),
+                ..Said::default()
+            },
             Purpose::PutBack if matches!(to, Place::Bottom) => {
                 Said::arranges(Msg::prompt_put_back_bottom())
             }

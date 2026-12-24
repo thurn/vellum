@@ -6,6 +6,7 @@ use vellum_scenario::{P0, P1, P2, Permanent, Pick, Scenario};
 use vellum_scenario_types::{Player, Resolve, advance_to, stack};
 
 use super::{ADELINE, BOLT, POD, REKI, URZA, attacks};
+use crate::library::piles::takes_face_down;
 use crate::names;
 
 /// [`POD`] with cards to draw, so that no player loses by drawing from an empty library.
@@ -42,6 +43,27 @@ pub const CARPET_TARGETS: &[Scenario] = &[STOCKED
         Resolve,
         chooses_red(),
         Player(P0).mana(ManaColor::Red, 2),
+    ])];
+
+/// Curator of Destinies' controller chooses which opponent chooses a pile, once the piles are
+/// separated.
+pub const PILE_CHOOSER: &[Scenario] = &[STOCKED
+    .titled("Curator of Destinies' controller picks the opponent who chooses a pile")
+    .interaction(&[ADELINE, URZA, REKI])
+    .battlefield(P0, &[names::ISLAND; 6])
+    .hand(P0, &[names::CURATOR_OF_DESTINIES])
+    .library(P0, &[BOLT, names::PLAINS, names::FOREST])
+    .actions(&[
+        Player(P0).casts(names::CURATOR_OF_DESTINIES),
+        Resolve,
+        Resolve,
+        Player(P0).picks_up_to(BOLT),
+        Player(P0).done_picking(),
+        Player(P0).answers(DecisionKind::ChooseObject, Pick::Player { player: P2 }),
+        takes_face_down(Player(P2)),
+        Player(P0).has(Zone::Hand, BOLT, 1),
+        Player(P0).has_cards(Zone::Hand, 1),
+        Player(P0).has_cards(Zone::Graveyard, 2),
     ])];
 
 /// The token copy chooses whom it attacks, whatever its original attacks.

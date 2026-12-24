@@ -43,7 +43,7 @@ pub fn english_view(view: &vellum_session::prompt::PromptView) -> String {
         button.label = literal(&button.label);
         button.caption = literal(&button.caption);
     }
-    if let ShapeBody::Split { piles } = &mut view.body {
+    if let ShapeBody::Split { piles } | ShapeBody::Mode { piles, .. } = &mut view.body {
         for pile in piles {
             pile.label = literal(&pile.label);
         }

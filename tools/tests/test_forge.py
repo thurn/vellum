@@ -644,6 +644,26 @@ def test_forge_stops_at_the_recorded_stack_depth_after_a_resolution_choice(
     )
 
 
+@pytest.mark.parametrize(
+    ("purpose", "resolves"),
+    [("mode", {"op": "resolve", "stack": 1}), ("choose-pile", None)],
+)
+def test_choosing_a_pile_leaves_nothing_for_forge_to_resolve(
+    purpose: str, resolves: Json | None
+) -> None:
+    """A mode chosen as a spell is cast leaves it on Forge's stack. A pile is chosen as the
+    ability resolves, by a prompt of the same kind."""
+    phase: Json = {"turn": 3, "step": "PrecombatMain"}
+    before: Json = {
+        **phase,
+        "kind": "Mode",
+        "purpose": purpose,
+        "stack": [{"name": "Curator of Destinies"}],
+    }
+    after: Json = {**phase, "kind": "Priority", "stack": []}
+    assert resolve_after_choice(before, after) == resolves
+
+
 @pytest.mark.parametrize(("purpose", "stops"), [("search", True), ("may", False)])
 def test_forge_checks_a_paid_cost_before_the_search_a_scenario_ends_in(
     purpose: str, stops: bool

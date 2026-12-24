@@ -312,6 +312,8 @@ def step(action: JsonObject, cards: Cards, purpose: object = None) -> JsonObject
         elif purpose == "take-by-type":
             # Forge asks once per type, so these picks need their own queue.
             answer_kind = "TakeByType"
+        elif purpose == "choose-pile":
+            answer_kind = "ChoosePile"
         elif purpose == KEEP_BY_TYPE:
             answer_kind = "KeepByType"
         elif purpose == "divide-damage":

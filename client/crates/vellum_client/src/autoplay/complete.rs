@@ -597,6 +597,7 @@ mod tests {
                 about: Vec::new(),
                 selection: None,
                 displays: Vec::new(),
+                piles: Vec::new(),
             },
         );
         view.status = Status::Deciding {

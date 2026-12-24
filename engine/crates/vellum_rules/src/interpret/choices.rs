@@ -710,6 +710,41 @@ pub fn hidden_pick<L: Layout>(
     resolution.answer_hidden(game, &d)
 }
 
+/// Asks `player` to choose the face-down pile, `down`, or the face-up pile, the other cards of
+/// the `count` looked at (see CR 700.3). Returns whether they chose the face-down pile. The two
+/// answers are offered alike whatever the cards are, and whether or not a pile is empty, so that
+/// the question tells `player` nothing about the face-down cards.
+#[cold]
+#[inline(never)]
+pub(crate) fn choose_pile<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &mut Resolution<'_, L>,
+    player: Seat,
+    down: Bitboard<L::Slot>,
+    count: u16,
+) -> Result<bool, Stop> {
+    let face_down = Opt::Number(L::Count::from(0));
+    let options = [face_down, Opt::Number(L::Count::from(1))];
+    let prompt = Prompt::new(Purpose::ChoosePile).count(count);
+    let kind = DecisionKind::Mode;
+    Ok(option(game, resolution, player, kind, options, prompt, down)? == face_down)
+}
+
+/// Who chooses for an effect of `you` that names `players`: `you` where it names you, and
+/// otherwise the opponent [`choose_opponent`] finds.
+#[cold]
+#[inline(never)]
+pub(crate) fn choose_a_player<L: Layout>(
+    run: &mut super::Run<'_, '_, L>,
+    you: Seat,
+    players: vellum_card::Players,
+) -> Result<Option<Seat>, Stop> {
+    if players == vellum_card::Players::You {
+        return Ok(Some(you));
+    }
+    choose_opponent(run, you, players)
+}
+
 /// When several opponents qualify, the controller chooses one while applying
 /// the effect (CR 608.2d): "the player announces these while applying the effect."
 pub(crate) fn choose_opponent<L: Layout>(

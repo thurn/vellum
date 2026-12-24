@@ -298,6 +298,12 @@ pub(super) fn looked(view: &PlayerView) -> Vec<ObjectId> {
     };
     if let Status::Deciding { decision } = &view.status {
         let prompt = &decision.prompt;
+        // A choice between two piles shows every card of both, and either may be empty.
+        if let ShapeBody::Mode { piles, .. } = &prompt.body
+            && !piles.is_empty()
+        {
+            return piles.iter().flat_map(|pile| &pile.cards).copied().collect();
+        }
         return match (prompt.from, prompt.count) {
             // The top of a library, looked at.
             (

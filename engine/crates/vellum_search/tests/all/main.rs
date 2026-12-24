@@ -51,6 +51,7 @@ mod outgrow;
 mod overlay;
 mod pawprints;
 mod payment_references;
+mod piles;
 mod prove;
 mod prove_positions;
 mod random_discard;

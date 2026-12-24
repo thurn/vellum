@@ -1,0 +1,186 @@
+//! Cards separated into a face-down pile and a face-up pile, and the choice of one: what each
+//! prompt shows, and what its clicks answer. The player who chooses is never told a card of the
+//! face-down pile ([CR 700.3a]): "Each of the affected objects must be put into exactly one of
+//! those piles, unless the effect specifies otherwise."
+//!
+//! [CR 700.3a]: https://yawgatog.com/resources/magic-rules/#R7003a
+
+use crate::play;
+
+use play::Play;
+use vellum_cards::names::{
+    CURATOR_OF_DESTINIES, FOREST, GRIZZLY_BEARS, HILL_GIANT, ISLAND, LIGHTNING_BOLT, PLAINS, SWAMP,
+};
+use vellum_engine::card::Purpose;
+use vellum_engine::{Choice, Decision, Layout, Observation, Opt, TurnStep};
+use vellum_scenario::{P0, P1, Scenario};
+use vellum_search::{Agent, AgentDecision};
+use vellum_session::prompt::{ButtonId, ShapeBody};
+use vellum_session::protocol::{Candidate, Kind, ObjectId, Side, ZoneName};
+
+const YOURS: Scenario = Scenario::new("curator")
+    .battlefield(P0, &[ISLAND; 6])
+    .hand(P0, &[CURATOR_OF_DESTINIES])
+    .library(
+        P0,
+        &[GRIZZLY_BEARS, LIGHTNING_BOLT, PLAINS, PLAINS, SWAMP, FOREST],
+    )
+    .library(P1, &[ISLAND; 4]);
+
+/// Casts the Curator and passes to the prompt that separates the cards.
+fn to_the_piles(play: &mut Play) {
+    play.choose(|c| matches!(c, Candidate::Cast { .. }));
+    while play.decision().kind == Kind::Priority {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    assert!(play.decision().prompt.is(Purpose::Separate));
+}
+
+fn in_library(play: &Play, name: &str) -> Vec<ObjectId> {
+    play.named(name, ZoneName::Library, Side::YOU)
+}
+
+/// The cards of a pile, in the order in which it shows them.
+fn in_order(slots: &[ObjectId]) -> String {
+    let cards: Vec<String> = slots.iter().map(|slot| format!("#{slot}")).collect();
+    cards.join(" ")
+}
+
+/// All five cards open face up. A click puts a card into the face-down pile or back, and Done
+/// picks the face-down pile's cards, here with one of two Plains among them.
+#[test]
+fn cards_are_separated_by_clicks() {
+    let mut play = Play::scenario(&YOURS);
+    to_the_piles(&mut play);
+    let library = play.view.players.you().library.clone();
+    let mut top: Vec<ObjectId> = library.iter().rev().take(5).copied().collect();
+    let mut sorted = top.clone();
+    sorted.sort_unstable();
+    assert_eq!(
+        play.prompt(),
+        format!(
+            "split separate: Divide Cards Into Piles\n\
+             pile none \"\" face down:\n\
+             pile none \"\": {}\n\
+             eligible {}\n\
+             confirm[Done]*\n",
+            in_order(&top),
+            in_order(&sorted),
+        )
+    );
+    let bolt = in_library(&play, LIGHTNING_BOLT)[0];
+    let plains = in_library(&play, PLAINS)[1];
+    play.on(bolt);
+    play.on(top[0]);
+    play.on(plains);
+    play.on(top[0]);
+    let ShapeBody::Split { piles } = &play.decision().prompt.body else {
+        panic!("two piles:\n{}", play.prompt());
+    };
+    assert_eq!(piles[0].cards, [bolt, plains]);
+    let first = top.remove(0);
+    top.push(first);
+    top.retain(|slot| ![bolt, plains].contains(slot));
+    assert_eq!(piles[1].cards, top);
+    assert_eq!(play.press(ButtonId::Confirm), None, "Done answers");
+    // The opponent takes its first answer, the face-down pile.
+    let hand = [LIGHTNING_BOLT, PLAINS].map(|name| play.named(name, ZoneName::Hand, Side::YOU));
+    assert!(hand.iter().all(|cards| cards.len() == 1), "{hand:?}");
+}
+
+/// One card is put into the face-down pile without the prompt (the player's "Choose for me"). The
+/// cards still to separate are all listed, wherever it lay among them, and it is not.
+#[test]
+fn separating_goes_on_after_one_pick_was_made_for_the_player() {
+    let mut play = Play::scenario(&YOURS);
+    to_the_piles(&mut play);
+    let plains = in_library(&play, PLAINS);
+    let offered = (play.decision().candidates.iter())
+        .find_map(|c| match c.option {
+            Candidate::Object { slot } if plains.contains(&slot) => Some(slot),
+            _ => None,
+        })
+        .expect("a Plains is offered");
+    play.choose(|c| *c == Candidate::Object { slot: offered });
+    assert!(play.decision().prompt.is(Purpose::Separate));
+    let ShapeBody::Split { piles } = &play.decision().prompt.body else {
+        panic!("two piles:\n{}", play.prompt());
+    };
+    assert_eq!(piles[1].cards.len(), 4, "{}", play.prompt());
+    assert!(!piles[1].cards.contains(&offered), "{}", play.prompt());
+}
+
+/// An opponent that casts the Curator and puts the first two cards it can into the face-down pile.
+#[derive(Default)]
+struct TwoFaceDown {
+    down: usize,
+}
+
+impl<L: Layout> Agent<L> for TwoFaceDown {
+    fn choose(&mut self, _: Observation<'_, L>, d: &Decision<L>, _: AgentDecision) -> Choice {
+        let at = if d.prompt.purpose == Purpose::Separate && self.down < 2 {
+            self.down += 1;
+            (d.candidates.options()).position(|o| matches!(o, Opt::Object(_)))
+        } else {
+            (d.candidates.options()).position(|o| matches!(o, Opt::Cast { .. }))
+        };
+        Choice::at(at.unwrap_or(0))
+    }
+}
+
+/// The player who chooses sees the face-down pile as cards with no name beside the face-up pile,
+/// each pile with its label, and a button for each. The face-up pile goes to the opponent's hand
+/// when its button is pressed.
+#[test]
+fn the_chooser_sees_no_card_of_the_face_down_pile() {
+    let theirs = Scenario::new("their curator")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .battlefield(P1, &[ISLAND; 6])
+        .hand(P1, &[CURATOR_OF_DESTINIES])
+        .library(P0, &[ISLAND; 4])
+        .library(
+            P1,
+            &[
+                GRIZZLY_BEARS,
+                LIGHTNING_BOLT,
+                PLAINS,
+                HILL_GIANT,
+                SWAMP,
+                FOREST,
+            ],
+        );
+    let mut play = Play::against(&theirs, Some(Box::new(TwoFaceDown::default())));
+    while !play.decision().prompt.is(Purpose::ChoosePile) {
+        play.choose(|c| *c == Candidate::Pass);
+    }
+    let ShapeBody::Mode { piles, .. } = play.decision().prompt.body.clone() else {
+        panic!("a choice of piles:\n{}", play.prompt());
+    };
+    assert_eq!(
+        play.prompt(),
+        format!(
+            "mode choose-pile: Select a pile\n\
+             pile none \"Pile 1\" closed face down: {}\n\
+             pile none \"Pile 2\" closed: {}\n\
+             0[Choose]* 1[Choose]*\n",
+            in_order(&piles[0].cards),
+            in_order(&piles[1].cards),
+        )
+    );
+    let named = |slots: &[ObjectId]| -> Vec<bool> {
+        slots
+            .iter()
+            .map(|&slot| play.object(slot).name.is_some())
+            .collect()
+    };
+    assert_eq!(named(&piles[0].cards), [false; 2], "face down");
+    assert_eq!(named(&piles[1].cards), [true; 3], "face up");
+    assert_eq!(play.press(ButtonId::Option { index: 1 }), None);
+    let zone = |slot: ObjectId| play.object(slot).zone;
+    assert!(
+        piles[0]
+            .cards
+            .iter()
+            .all(|&slot| zone(slot) == ZoneName::Graveyard)
+    );
+}

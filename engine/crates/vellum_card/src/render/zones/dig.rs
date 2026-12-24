@@ -1,0 +1,334 @@
+//! Templates for a look at, or a reveal of, the top of a library that puts some of the cards in
+//! one place and the rest in another ([`Effect::Dig`](crate::Effect::Dig)).
+
+use super::super::Ctx;
+use super::super::filters::Kind;
+use super::super::moves::dig_rest_place;
+use super::super::words::number;
+use super::put::{dig_rest, other_place};
+use crate::effect::{Amount, Choose, LibraryRest, Players, PutTo, Taken};
+
+/// "Up to " before the number of cards a dig puts on top, when that number is a most.
+const fn up_to(optional: bool) -> &'static str {
+    if optional { "up to " } else { "" }
+}
+
+impl Ctx {
+    /// "Look at the top four cards of your library. Put two of them into your hand and the
+    /// rest on the bottom of your library in any order." With `top_optional`, the cards put
+    /// on top are "up to" `top`: "Put up to one of them on top of your library and the rest
+    /// on the bottom of your library in a random order", or, when the rest are exiled, "You
+    /// may put one of those cards back on top of your library. Exile the rest."
+    #[allow(clippy::too_many_lines)] // One sentence shape per way of taking cards.
+    pub(in crate::render) fn dig(
+        &mut self,
+        player: Players,
+        look: Amount,
+        take: Taken,
+        top: u8,
+        top_optional: bool,
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        if matches!(take, Taken::None) && top == 0 && rest == LibraryRest::Top {
+            return self.look_and_put_back(player, look);
+        }
+        if matches!(take, Taken::Alternate { .. }) {
+            return self.dig_alternate(player, look);
+        }
+        if let Taken::FaceDownPile { chooser } = take {
+            return self.dig_piles(player, look, *chooser);
+        }
+        let reveals = matches!(
+            take,
+            Taken::OneOfEachType
+                | Taken::ExiledOneOfEachType
+                | Taken::MayTakeRevealed(_)
+                | Taken::ChooseRevealed(_)
+        );
+        let looks = if reveals {
+            self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look))
+        } else {
+            self.clause(player, ("look", "looks"), |c| {
+                format!("at {}", c.top_cards(player, look))
+            })
+        };
+        let takes = match take {
+            Taken::None => return self.dig_none(player, looks, (top, top_optional), rest),
+            Taken::FaceDown(n) => return self.dig_face_down(player, None, look, n, rest),
+            // One sentence puts every pile.
+            Taken::Choose(choose) if choose.is_into_hand() => {
+                let both = self.dig_puts(player, look, choose.count, (top, top_optional), rest);
+                return vec![looks, both];
+            }
+            Taken::PutIf {
+                base,
+                condition,
+                instead,
+            } => {
+                let base = self.dig_puts(player, look, base, (top, top_optional), rest);
+                let condition = self.condition(*condition);
+                let instead = self.dig_placement(
+                    player,
+                    look,
+                    instead,
+                    (top, top_optional),
+                    rest,
+                    ("instead put", "instead puts"),
+                );
+                return vec![looks, base, format!("if {condition}, {instead}")];
+            }
+            Taken::IntoHand(&amount) => {
+                let both = self.dig_amount_into_hand(player, amount, rest);
+                return vec![looks, both];
+            }
+            Taken::ExiledOneOfEachType => self.exile_one_of_each_type(player),
+            Taken::OneOfEachType => {
+                self.may = true;
+                let pick = self.clause(player, ("put", "puts"), |c| {
+                    format!(
+                        "a card of that type from among the revealed cards into {} hand",
+                        c.possessive(player)
+                    )
+                });
+                format!("for each card type, {pick}")
+            }
+            Taken::MayTakeRevealed(filter) => {
+                self.may = true;
+                self.clause(player, ("put", "puts"), |c| {
+                    let card = c
+                        .noun(filter, Kind::Card(None))
+                        .indefinite(Kind::Card(None));
+                    format!("{card} from among them into {} hand", c.possessive(player))
+                })
+            }
+            Taken::Choose(&Choose {
+                filter,
+                count: 1,
+                up_to: true,
+                to: PutTo::Hand { reveal: true },
+            }) => {
+                self.may = true;
+                self.clause(player, ("reveal", "reveals"), |c| {
+                    let card = c
+                        .noun(filter, Kind::Card(None))
+                        .indefinite(Kind::Card(None));
+                    let put = c.verb("put", "puts");
+                    format!(
+                        "{card} from among them and {put} it into {} hand",
+                        c.possessive(player)
+                    )
+                })
+            }
+            Taken::Choose(&choose) if matches!(choose.to, PutTo::BattlefieldOrHand { .. }) => {
+                return self.dig_battlefield_or_hand(player, looks, choose, rest);
+            }
+            Taken::Choose(&choose) => self.dig_choose(player, choose),
+            Taken::ChooseRevealed(&choose) => {
+                self.may = true;
+                let takes = self.dig_choose(player, choose);
+                if let PutTo::Battlefield { .. } = choose.to
+                    && rest == LibraryRest::Graveyard
+                {
+                    let others = "then put all cards revealed this way that weren't put onto the \
+                                  battlefield into your graveyard";
+                    return vec![looks, takes, others.to_owned()];
+                }
+                takes
+            }
+            Taken::Alternate { .. } => unreachable!("worded by `dig_alternate`"),
+            Taken::FaceDownPile { .. } => unreachable!("worded by `dig_piles`"),
+            Taken::ChooseThen(&a, &b) => return self.dig_twice(player, looks, a, b, rest),
+        };
+        // "Put any number of land cards from among them onto the battlefield tapped, then
+        // shuffle."
+        if rest == LibraryRest::Shuffled {
+            let shuffle = self.verb("shuffle", "shuffles");
+            return vec![looks, format!("{takes}, then {shuffle}")];
+        }
+        let rest_clause = if top == 0 && rest == LibraryRest::Exile {
+            self.clause(player, ("exile", "exiles"), |_| "the rest".to_owned())
+        } else {
+            self.clause(player, ("put", "puts"), |c| {
+                let library = c.possessive(player);
+                if top > 0 {
+                    format!(
+                        "{}{} of the rest on top of {library} library and {}",
+                        up_to(top_optional),
+                        number(top),
+                        dig_rest(c, rest, &library)
+                    )
+                } else {
+                    format!("the rest {}", dig_rest_place(rest, &library))
+                }
+            })
+        };
+        vec![looks, takes, rest_clause]
+    }
+
+    /// "Reveal the top five cards of your library. Put one of them into your hand. Then choose
+    /// an opponent. They put one on the bottom of your library. Then you put one into your
+    /// hand. Then they put one on the bottom of your library. Put the other into your hand."
+    fn dig_alternate(&mut self, player: Players, look: Amount) -> Vec<String> {
+        let Amount::Fixed(cards) = look else {
+            unreachable!("cards are taken in turns from a fixed number");
+        };
+        let mut clauses = vec![
+            self.clause(player, ("reveal", "reveals"), |c| c.top_cards(player, look)),
+            "put one of them into your hand".to_owned(),
+            "then choose an opponent".to_owned(),
+        ];
+        for turn in 1..cards {
+            let yours = turn % 2 == 0;
+            let last = turn + 1 == cards;
+            clauses.push(match (yours, last) {
+                (true, true) => "put the other into your hand".to_owned(),
+                (false, true) => "they put the other on the bottom of your library".to_owned(),
+                (true, false) => "then you put one into your hand".to_owned(),
+                (false, false) if turn == 1 => {
+                    "they put one on the bottom of your library".to_owned()
+                }
+                (false, false) => "then they put one on the bottom of your library".to_owned(),
+            });
+        }
+        clauses
+    }
+
+    /// "Look at the top five cards of your library and separate them into a face-down pile and a
+    /// face-up pile. An opponent chooses one of those piles. Put that pile into your hand and the
+    /// other into your graveyard."
+    fn dig_piles(&mut self, player: Players, look: Amount, chooser: Players) -> Vec<String> {
+        let separates = self.clause(player, ("look", "looks"), |c| {
+            let separate = c.verb("separate", "separates");
+            format!(
+                "at {} and {separate} them into a face-down pile and a face-up pile",
+                c.top_cards(player, look)
+            )
+        });
+        let picks = if chooser == Players::You {
+            "you choose one of those piles"
+        } else {
+            "an opponent chooses one of those piles"
+        };
+        vec![
+            separates,
+            picks.to_owned(),
+            "put that pile into your hand and the other into your graveyard".to_owned(),
+        ]
+    }
+
+    /// The piles of a dig that takes no card into the hand.
+    fn dig_none(
+        &mut self,
+        player: Players,
+        looks: String,
+        (top, top_optional): (u8, bool),
+        rest: LibraryRest,
+    ) -> Vec<String> {
+        if top > 0 && top_optional && matches!(rest, LibraryRest::Exile | LibraryRest::Graveyard) {
+            self.may = true;
+            let puts = self.clause(player, ("put", "puts"), |c| {
+                format!(
+                    "{} of those cards back on top of {} library",
+                    number(top),
+                    c.possessive(player)
+                )
+            });
+            let others = if rest == LibraryRest::Exile {
+                self.clause(player, ("exile", "exiles"), |_| "the rest".to_owned())
+            } else {
+                self.clause(player, ("put", "puts"), |c| {
+                    format!("the rest into {} graveyard", c.possessive(player))
+                })
+            };
+            return vec![looks, puts, others];
+        }
+        if top == 0 && rest == LibraryRest::Exile {
+            let exiles = self.clause(player, ("exile", "exiles"), |_| "them".to_owned());
+            return vec![looks, exiles];
+        }
+        let puts = self.clause(player, ("put", "puts"), |c| {
+            let library = c.possessive(player);
+            if top > 0 {
+                format!(
+                    "{}{} of them on top of {library} library and {}",
+                    up_to(top_optional),
+                    number(top),
+                    dig_rest(c, rest, &library)
+                )
+            } else {
+                format!("them {}", dig_rest_place(rest, &library))
+            }
+        });
+        vec![looks, puts]
+    }
+
+    /// The hand, top and rest piles of a dig with a fixed number of hand picks.
+    fn dig_puts(
+        &mut self,
+        player: Players,
+        look: Amount,
+        n: u8,
+        (top, top_optional): (u8, bool),
+        rest: LibraryRest,
+    ) -> String {
+        self.dig_placement(player, look, n, (top, top_optional), rest, ("put", "puts"))
+    }
+
+    fn dig_placement(
+        &mut self,
+        player: Players,
+        look: Amount,
+        n: u8,
+        (top, top_optional): (u8, bool),
+        rest: LibraryRest,
+        verb: (&str, &str),
+    ) -> String {
+        self.clause(player, verb, |c| {
+            let library = c.possessive(player);
+            if top > 0 {
+                if let Amount::Fixed(total) = look
+                    && !top_optional
+                    && matches!(rest, LibraryRest::Bottom(_))
+                    && u16::from(n) + u16::from(top) + 1 == u16::from(total)
+                {
+                    format!(
+                        "{} of those cards into {library} hand, {} on top of {library} \
+                                 library, and one on the bottom of {library} library",
+                        number(n),
+                        number(top)
+                    )
+                } else {
+                    format!(
+                        "{} of those cards into {library} hand, {}{} on top of {library} \
+                                 library, and {}",
+                        number(n),
+                        up_to(top_optional),
+                        number(top),
+                        dig_rest(c, rest, &library)
+                    )
+                }
+            } else if let Amount::Fixed(total) = look
+                && u16::from(n) + 1 == u16::from(total)
+                && rest != LibraryRest::Exile
+                && verb.0 == "put"
+            {
+                // One card is left, so Oracle says "the other", and a single card on the
+                // bottom has no order: "Put one of them into your hand and the other on the
+                // bottom of your library." An "instead put" keeps the words of the sentence it
+                // replaces, as Flow State's "instead put two of them into your hand and the
+                // rest on the bottom of your library in any order" does.
+                format!(
+                    "{} of them into {library} hand and the other {}",
+                    number(n),
+                    other_place(rest, &library)
+                )
+            } else {
+                format!(
+                    "{} of them into {library} hand and {}",
+                    number(n),
+                    dig_rest(c, rest, &library)
+                )
+            }
+        })
+    }
+}

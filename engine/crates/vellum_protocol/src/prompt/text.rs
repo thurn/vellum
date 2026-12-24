@@ -223,6 +223,9 @@ impl Display for ShapeBody {
             }
             ShapeBody::Order { items } => writeln!(f, "order{}", Each(items.iter())),
             ShapeBody::Split { piles } => piles.iter().try_for_each(|pile| write!(f, "{pile}")),
+            ShapeBody::Mode { piles, .. } if !piles.is_empty() => {
+                piles.iter().try_for_each(|pile| write!(f, "{pile}"))
+            }
             ShapeBody::YesNo { about, .. } | ShapeBody::Mode { about, .. } => {
                 if about.is_empty() {
                     Ok(())
@@ -342,6 +345,9 @@ impl Display for Pile {
         }
         if self.closed {
             f.write_str(" closed")?;
+        }
+        if self.face_down {
+            f.write_str(" face down")?;
         }
         writeln!(f, ":{}", cards(&self.cards))
     }

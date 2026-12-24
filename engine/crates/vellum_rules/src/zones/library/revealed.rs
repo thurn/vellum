@@ -62,12 +62,12 @@ pub(super) fn rest_to_exile<L: Layout>(
     zones::move_all_by(game, player, cards, Zone::Exile, Reason::Effect)
 }
 
-/// Reveals the cards of this look to both players
+/// Reveals the cards of this look to every player
 /// (see [CR 701.20a](https://yawgatog.com/resources/magic-rules/#R70120a)): "To reveal a
 /// card, show that card to all players for a brief time."
 #[cold]
 #[inline(never)]
-fn reveal_dig<L: Layout>(
+pub(super) fn reveal_dig<L: Layout>(
     game: &mut Game<'_, L>,
     player: Seat,
     cards: Bitboard<L::Slot>,

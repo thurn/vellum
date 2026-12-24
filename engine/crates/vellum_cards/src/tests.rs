@@ -23,6 +23,7 @@ mod facts;
 pub(crate) mod fixtures;
 mod knowledge;
 mod library_lists;
+mod piles;
 mod playable;
 mod props;
 mod render;

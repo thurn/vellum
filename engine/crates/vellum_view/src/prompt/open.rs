@@ -12,7 +12,7 @@ use super::wording::{
     Does, Holes, budget_words, cancel_word, counters_or_tokens, end_words, modal_target_title,
     mode_subtitle, pile_word, range_words, spree_words, tiered_words,
 };
-use super::{Lies, PromptView, ShapeBody, Words};
+use super::{Lies, Pile, PromptView, ShapeBody, Words};
 use crate::protocol::ObjectId;
 use crate::protocol::{Side, ZoneName, division_targets, mana_text, shown, side, slots};
 use crate::script::Subject;
@@ -140,18 +140,7 @@ pub fn prompt_view<L: Layout>(
     word_revealed_pick(&mut view, &holes, worded_as, obs, d.player);
     word_hand_pick(&mut view, &holes);
     word_selection(&mut view, t, obs, d, &holes);
-    if chooses_among_cards(d.prompt.purpose) {
-        show_choices(&mut view, t, obs, d);
-    }
-    if d.prompt.purpose == Purpose::Modes {
-        show_modes(&mut view, t, obs, d, &holes);
-    }
-    if matches!(
-        d.prompt.purpose,
-        Purpose::DivideDamage | Purpose::DistributeCounters
-    ) {
-        show_division(&mut view, obs, d);
-    }
+    show_answers(&mut view, t, obs, d, &holes);
     if d.prompt.purpose == Purpose::Target
         && d.prompt.part == Part::Pick
         && let Some((spec, words, pick, total)) = crate::protocol::rules_text::modal_target(t, obs)
@@ -162,20 +151,30 @@ pub fn prompt_view<L: Layout>(
     view
 }
 
-/// Whether a prompt for `purpose` lists its options in a modal spell's chooser ([`show_choices`]).
-fn chooses_among_cards(purpose: Purpose) -> bool {
-    matches!(
-        purpose,
+/// The body of a prompt whose answers the view lists itself: the options of a chooser, two piles,
+/// a spell's modes, or the shares of a division.
+fn show_answers<L: Layout>(
+    view: &mut PromptView,
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    holes: &Holes<'_>,
+) {
+    match d.prompt.purpose {
         Purpose::Room
-            | Purpose::Dungeon
-            | Purpose::Learn
-            | Purpose::SearchZone
-            | Purpose::CostChoice
-            | Purpose::Forage
-            | Purpose::RemoveCounterKind
-            | Purpose::ChooseKeyword
-            | Purpose::Anchor
-    )
+        | Purpose::Dungeon
+        | Purpose::Learn
+        | Purpose::SearchZone
+        | Purpose::CostChoice
+        | Purpose::Forage
+        | Purpose::RemoveCounterKind
+        | Purpose::ChooseKeyword
+        | Purpose::Anchor => show_choices(view, t, obs, d),
+        Purpose::ChoosePile => show_piles(view, obs, d),
+        Purpose::Modes => show_modes(view, t, obs, d, holes),
+        Purpose::DivideDamage | Purpose::DistributeCounters => show_division(view, obs, d),
+        _ => {}
+    }
 }
 
 /// Say what limits the picks, what happens to the permanent on a decline, or what each answer
@@ -271,6 +270,40 @@ fn word_selection<L: Layout>(
     }
 }
 
+/// "An opponent chooses one of those piles": the face-down pile, the cards the question is about,
+/// and then the face-up pile, the other cards the controller of the ability looked at. Those lie
+/// on top of the controller's library until a pile is chosen (see CR 700.3c). Arena labels them
+/// "Pile 1" and "Pile 2" (`QPaMM489gGE 1:01:24`).
+fn show_piles<L: Layout>(view: &mut PromptView, obs: Observation<'_, L>, d: &Decision<L>) {
+    let Some(controller) = obs.resolving_controller() else {
+        return;
+    };
+    let up = (obs.shown().library_cards_from_top(controller))
+        .take(usize::from(d.prompt.count))
+        .filter(|&slot| !d.about.contains(slot));
+    let pile = |label, cards, face_down| Pile {
+        place: None,
+        label,
+        cards,
+        exactly: None,
+        closed: true,
+        face_down,
+    };
+    view.body = ShapeBody::Mode {
+        about: view.about.clone(),
+        piles: vec![
+            pile(
+                crate::prompt::wording::pile_option(0),
+                view.about.clone(),
+                true,
+            ),
+            pile(crate::prompt::wording::pile_option(1), slots(up), false),
+        ],
+        selection: None,
+        displays: Vec::new(),
+    };
+}
+
 /// Unavailable modes keep their rules text, but have no decision index to answer with.
 fn show_modes<L: Layout>(
     view: &mut PromptView,
@@ -328,6 +361,7 @@ fn show_modes<L: Layout>(
     }
     view.body = ShapeBody::Mode {
         about: view.about.clone(),
+        piles: Vec::new(),
         selection: Some(ModeSelection {
             remaining: if single {
                 1
@@ -470,6 +504,7 @@ fn show_counters_or_tokens<L: Layout>(
 fn choose_one_of(about: Vec<ObjectId>, options: Vec<ModeOption>) -> ShapeBody {
     ShapeBody::Mode {
         about,
+        piles: Vec::new(),
         selection: Some(ModeSelection {
             remaining: 1,
             repeat: false,

@@ -12,6 +12,10 @@
 //! button counts them. A card clicked back goes back to its place among the rest, so the rest
 //! go to the library in the order the fan shows them.
 //!
+//! Cards separated into a face-down pile and a face-up pile ([`Purpose::Separate`]) all open in
+//! the second, face up, as Arena opens them (`QPaMM489gGE 1:02:40`). The engine asks only which
+//! cards go into the first, the face-down pile.
+//!
 //! The engine asks for the first pile's cards one at a time, then for the order of the
 //! second's ([`Part::First`], [`Part::Second`]): the run makes those picks from the piles as
 //! they stand.
@@ -57,6 +61,7 @@ pub struct Split {
 }
 
 /// The order a pile's cards are picked in.
+#[derive(Clone, Copy)]
 enum Picks {
     /// As listed, the top first: each goes under the one before.
     Down,
@@ -109,9 +114,11 @@ impl Split {
         // this prompt (the player's "Choose for me"), the cards still to order are not the
         // library's top `count`: the card picked still lies among them, and the prompt must
         // list those beyond it that the engine offers.
+        // The same holds of cards put into a face-down pile, which stay in the library until a
+        // pile is chosen (see CR 700.3c).
         let arranging = table
             .d
-            .is_some_and(|d| d.prompt.purpose == Purpose::Arrange);
+            .is_some_and(|d| matches!(d.prompt.purpose, Purpose::Arrange | Purpose::Separate));
         let skipping = !at_bottom && in_library && arranging && count > 0;
         // Cards put back from the hand are asked one at a time too, and a card already picked
         // still lies in the hand (it moves to the library when the last pick is made), so it
@@ -125,7 +132,11 @@ impl Split {
         } else {
             table.laid_out(lies, count)
         };
-        let offered_here = |&slot: &ObjectId| !table.takes(&[slot], &offered).is_empty();
+        // A card picked for the face-down pile without this prompt is not offered again, though a
+        // card like it still is.
+        let picked = |slot: ObjectId| table.object(slot).is_some_and(|o| o.hidden_pick);
+        let offered_here =
+            |&slot: &ObjectId| !picked(slot) && !table.takes(&[slot], &offered).is_empty();
         let mut cards: Vec<ObjectId> = if skipping {
             (laid.into_iter().filter(offered_here))
                 .take(usize::from(count))
@@ -164,6 +175,7 @@ impl Split {
                     cards: Vec::new(),
                     exactly: (first && !ends).then_some(table.record.most.min(all)),
                     closed: !first,
+                    face_down: purpose == Purpose::Separate,
                 },
                 Pile {
                     place: rest,
@@ -171,6 +183,7 @@ impl Split {
                     cards,
                     exactly: None,
                     closed: false,
+                    face_down: false,
                 },
             ],
             ends,
@@ -251,7 +264,14 @@ impl Split {
         let [first, second] = &self.piles;
         let mut steps = Vec::new();
         if !first.closed {
-            steps.extend(picked(Part::First, first.place, &first.cards));
+            // The face-down pile has no place its cards go to until a pile is chosen, and keeps no
+            // order.
+            let picks = if self.purpose == Purpose::Separate {
+                Picks::Any
+            } else {
+                picks(first.place)
+            };
+            steps.extend(picked(Part::First, picks, &first.cards));
             if self.ends && !second.cards.is_empty() {
                 steps.push(Step::One(Part::First, Want::Done));
             }
@@ -261,7 +281,7 @@ impl Split {
             rest.reverse();
         }
         let asked = rest.len().saturating_sub(1);
-        steps.extend(picked(Part::Second, second.place, &rest[..asked]));
+        steps.extend(picked(Part::Second, picks(second.place), &rest[..asked]));
         Run::new(self.purpose, steps)
     }
 
@@ -296,13 +316,14 @@ impl Split {
     }
 }
 
-/// The picks of `part` that put `cards`, a pile's as listed, in `place`; none for no cards.
-fn picked(part: Part, place: Option<PlaceName>, cards: &[ObjectId]) -> Option<Step> {
+/// The picks of `part` that take `cards`, a pile's as listed, in the order `picks` says; none
+/// for no cards.
+fn picked(part: Part, picks: Picks, cards: &[ObjectId]) -> Option<Step> {
     let cards = cards.iter().map(|&slot| Subject::Object { slot });
     if cards.len() == 0 {
         return None;
     }
-    match picks(place) {
+    match picks {
         Picks::Down => Some(Step::InTurn(part, cards.collect())),
         Picks::Up => Some(Step::InTurn(part, cards.rev().collect())),
         Picks::Any => Some(Step::Among(part, cards.collect())),

@@ -161,6 +161,16 @@ pub(super) fn counters_or_tokens(purpose: Purpose, most: u16, name: &str) -> Opt
     }
 }
 
+/// What a pile is called, a [`Purpose::ChoosePile`] option: "Pile 1", the face-down pile, or
+/// "Pile 2".
+pub fn pile_option(option: u8) -> Msg {
+    if option == 0 {
+        Msg::prompt_choose_pile_first()
+    } else {
+        Msg::prompt_choose_pile_second()
+    }
+}
+
 /// The level printed on each option of the Class chooser.
 pub(super) fn class_level(level: u8) -> Msg {
     Msg::prompt_class_level(i64::from(level))

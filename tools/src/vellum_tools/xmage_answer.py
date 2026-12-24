@@ -453,8 +453,10 @@ def queue_answer(
     ):
         exporter.emit(f"{exporter.may_choose}({who}, {java_string(card)});")
         exporter.may_choose = None
-    elif kind == "ChooseUpTo" and action.get("purpose", p.purpose) == "look":
-        if granter := granted_hand_put(exporter.cards, resolving):
+    elif kind == "ChooseUpTo" and purpose in ("look", "separate"):
+        if purpose == "look" and (
+            granter := granted_hand_put(exporter.cards, resolving)
+        ):
             pick_hand_put(exporter, who, p, card, granter)
             return
         look_take(exporter, who, p, card, source)

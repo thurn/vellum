@@ -642,6 +642,7 @@ fn order_cards_view() -> (ViewBuilder, vellum_protocol::PlayerView, ObjectId) {
                     cards: Vec::new(),
                     exactly: None,
                     closed: true,
+                    face_down: false,
                 },
                 Pile {
                     label: Msg::literal("Top"),
@@ -649,6 +650,7 @@ fn order_cards_view() -> (ViewBuilder, vellum_protocol::PlayerView, ObjectId) {
                     cards: cards.to_vec(),
                     exactly: None,
                     closed: false,
+                    face_down: false,
                 },
             ],
         },

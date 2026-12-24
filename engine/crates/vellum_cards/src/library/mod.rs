@@ -81,6 +81,7 @@ pub mod one_object;
 pub mod paid;
 pub mod pawprints;
 pub mod permanent_statics;
+pub mod piles;
 pub mod pilots;
 pub mod punisher;
 pub mod references;
@@ -214,6 +215,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     one_object::BY_CARD,
     paid::BY_CARD,
     pawprints::BY_CARD,
+    piles::BY_CARD,
     pilots::BY_CARD,
     references::BY_CARD,
     replaced_events::BY_CARD,

@@ -72,12 +72,17 @@ def look_take(
     exporter: Exporter, who: str, p: Position, card: str | None, source: str | None
 ) -> None:
     """Queues or flushes one `ChooseUpTo` answer of a `Taken::Choose` look (`dig_choose`), or of
-    the second pick of a `Taken::ChooseThen` look. XMage takes that pick, and one of a look whose
-    rest is shuffled, from the choice queue (`Player.choose`)."""
+    the second pick of a `Taken::ChooseThen` look. XMage takes that pick, one of a look whose
+    rest is shuffled, one among cards revealed first (Genesis Wave) and those for a face-down
+    pile (Curator of Destinies) from the choice queue (`Player.choose`)."""
     if exporter.look_take is None:
         dig = exporter.cards.instruction(source or "", "Dig")
         shuffled = dig is not None and dig.get("rest") == "Shuffled"
-        chosen = shuffled or exporter.cards.looks_twice(source or "")
+        taken = None if dig is None else dig.get("take")
+        shown = taken == "FaceDownPile" or (
+            isinstance(taken, dict) and bool(taken.get("revealed"))
+        )
+        chosen = shuffled or shown or exporter.cards.looks_twice(source or "")
         exporter.look_take = (who, [], "setChoice" if chosen else "addTarget")
     if card is not None:
         exporter.look_take[1].append(p.object_name(card))

@@ -314,6 +314,7 @@ fn split_prompt() -> Client {
                 cards: library_cards,
                 exactly: None,
                 closed: false,
+                face_down: false,
             },
             Pile {
                 label: Msg::literal("Bottom"),
@@ -321,6 +322,7 @@ fn split_prompt() -> Client {
                 cards: Vec::new(),
                 exactly: None,
                 closed: false,
+                face_down: false,
             },
         ],
     };

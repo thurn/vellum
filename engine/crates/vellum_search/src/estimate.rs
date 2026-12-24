@@ -230,41 +230,7 @@ impl Effects {
                 take,
                 ..
             } => {
-                e.cards = match take {
-                    Taken::PutIf { base: n, .. } => i16::from(n),
-                    // "Any number of them" counts every card looked at.
-                    Taken::Choose(&Choose {
-                        count: u8::MAX,
-                        to: PutTo::Hand { .. },
-                        ..
-                    }) => amount(look),
-                    Taken::Choose(&Choose {
-                        count,
-                        to: PutTo::Hand { .. },
-                        ..
-                    })
-                    | Taken::ChooseThen(
-                        &Choose {
-                            count,
-                            to: PutTo::Hand { .. },
-                            ..
-                        },
-                        _,
-                    ) => i16::from(count),
-                    Taken::MayTakeRevealed(_) => 1,
-                    // Exiled ones reach the hand too, but for the one cast.
-                    Taken::OneOfEachType | Taken::ExiledOneOfEachType => {
-                        amount(look).min(Types::NAMED.len() as i16)
-                    }
-                    Taken::IntoHand(n) => amount(*n),
-                    // Every other card, and the last one, goes to the hand.
-                    Taken::Alternate { .. } => (amount(look) + 1) / 2,
-                    // A card exiled face down goes to exile, not to the hand: a card later, not now.
-                    // A card put onto the battlefield or elsewhere is not one in hand either.
-                    Taken::None | Taken::FaceDown(_) | Taken::Choose(_) | Taken::ChooseThen(..) => {
-                        0
-                    }
-                };
+                e.cards = cards_from_look(look, take);
             }
             Effect::ManifestDread(Players::You) | Effect::Wish { .. } => e.cards = 1,
             Effect::CreateTokens {
@@ -381,5 +347,58 @@ fn hinders(modification: Modification) -> bool {
         Modification::ModifyPt(power, toughness) => power < 0 || toughness < 0,
         Modification::ModifyPtLarge(power, toughness) => power < 0 || toughness < 0,
         _ => false,
+    }
+}
+
+/// How many cards a look at the top `look` cards of a library puts into the hand.
+fn cards_from_look(look: Amount, take: Taken) -> i16 {
+    match take {
+        Taken::PutIf { base: n, .. } => i16::from(n),
+        // "Any number of them" counts every card looked at.
+        Taken::Choose(&Choose {
+            count: u8::MAX,
+            to: PutTo::Hand { .. },
+            ..
+        })
+        | Taken::ChooseRevealed(&Choose {
+            count: u8::MAX,
+            to: PutTo::Hand { .. },
+            ..
+        }) => amount(look),
+        Taken::Choose(&Choose {
+            count,
+            to: PutTo::Hand { .. },
+            ..
+        })
+        | Taken::ChooseRevealed(&Choose {
+            count,
+            to: PutTo::Hand { .. },
+            ..
+        })
+        | Taken::ChooseThen(
+            &Choose {
+                count,
+                to: PutTo::Hand { .. },
+                ..
+            },
+            _,
+        ) => i16::from(count),
+        Taken::MayTakeRevealed(_) => 1,
+        // Exiled ones reach the hand too, but for the one cast.
+        Taken::OneOfEachType | Taken::ExiledOneOfEachType => {
+            amount(look).min(Types::NAMED.len() as i16)
+        }
+        Taken::IntoHand(n) => amount(*n),
+        // Every other card, and the last one, goes to the hand.
+        Taken::Alternate { .. } => (amount(look) + 1) / 2,
+        // The player who separates the piles makes them about even.
+        Taken::FaceDownPile { .. } => amount(look) / 2,
+        // A card exiled face down goes to exile, not to the hand: a card later, not now.
+        // A card put onto the battlefield or elsewhere is not one in hand either.
+        Taken::None
+        | Taken::FaceDown(_)
+        | Taken::Choose(_)
+        | Taken::ChooseRevealed(_)
+        | Taken::ChooseThen(..) => 0,
     }
 }

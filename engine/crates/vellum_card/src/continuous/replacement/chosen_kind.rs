@@ -95,6 +95,8 @@ impl ChosenKind {
             | Purpose::Learn
             | Purpose::SearchZone
             | Purpose::DigAlternate
+            | Purpose::Separate
+            | Purpose::ChoosePile
             | Purpose::Fabricate
             | Purpose::Endure
             | Purpose::Pair

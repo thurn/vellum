@@ -62,8 +62,10 @@ fn scry_view(revision: u32) -> (ViewBuilder, PlayerView, ObjectId) {
                     cards: vec![cards[0]],
                     exactly: None,
                     closed: false,
+                    face_down: false,
                 },
                 Pile {
+                    face_down: false,
                     label: Msg::literal("Top"),
                     place: Some(PlaceName::Top),
                     cards: cards[1..].to_vec(),
@@ -310,6 +312,7 @@ fn at_fan_split() -> (Client, ObjectId) {
                     cards: Vec::new(),
                     exactly: Some(2),
                     closed: false,
+                    face_down: false,
                 },
                 Pile {
                     label: Msg::literal("Bottom"),
@@ -317,6 +320,7 @@ fn at_fan_split() -> (Client, ObjectId) {
                     cards: cards.to_vec(),
                     exactly: None,
                     closed: false,
+                    face_down: false,
                 },
             ],
         },

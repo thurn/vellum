@@ -78,6 +78,7 @@ mod pawprints;
 mod payments;
 mod phyrexian_cost;
 mod picks;
+mod piles;
 mod pointless_targets;
 mod preview;
 mod printings;

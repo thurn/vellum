@@ -1,5 +1,5 @@
 """XMage answers for a search of library and/or graveyard, a revealed pile taken from in
-turns, and one target for each opponent."""
+turns, a choice between two piles, and one target for each opponent."""
 
 from __future__ import annotations
 
@@ -34,6 +34,19 @@ def answered(
             exporter.emit(f"setChoice({who}, false);")
         exporter.emit(f"setChoice({who}, true);")
         return True
+    if purpose == "choose-pile":
+        # `CuratorOfDestiniesEffect` asks the opponent a yes or no, whose yes is the face-down pile.
+        face_down = pick["n"] == 0
+        exporter.emit(f"setChoice({who}, {'true' if face_down else 'false'});")
+        return True
+    if purpose == "choose" and pick["pick"] == "Player" and p.stack:
+        # `CuratorOfDestiniesEffect` targets the opponent who chooses a pile once the cards are
+        # separated.
+        resolving = cast(str, p.stack[-1]["name"])
+        text = exporter.faces.oracle.get(resolving, "").lower()
+        if "an opponent chooses one of those piles" in text:
+            exporter.emit(f"addTarget({who}, {exporter.player(pick['player'])});")
+            return True
     if purpose == "search" and exporter.searching_zones is not None:
         # XMage takes a card searched for in a library from the target queue, and one
         # chosen in the graveyard from the choice queue.

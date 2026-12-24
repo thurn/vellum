@@ -261,6 +261,7 @@ fn modal_spell_choices_and_stack_text_from_both_seats() {
             assert_eq!(
                 prompt.view().body,
                 ShapeBody::Mode {
+                    piles: Vec::new(),
                     about: vec![id],
                     selection: Some(ModeSelection {
                         remaining,
@@ -472,6 +473,7 @@ fn optional_extra_mode_enables_done_button_and_submits_pass() {
     assert_eq!(
         second_prompt.view().body,
         ShapeBody::Mode {
+            piles: Vec::new(),
             about: vec![id],
             selection: Some(ModeSelection {
                 remaining: 1,

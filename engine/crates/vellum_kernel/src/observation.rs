@@ -64,6 +64,17 @@ impl<'a, L: Layout> Observation<'a, L> {
         self.root.stack().last()?.ability_in(t)
     }
 
+    /// The controller of the spell or ability whose resolution is paused at a question, which
+    /// may be asked of another player. The stack and who controls each entry are public (see
+    /// CR 405.1).
+    pub fn resolving_controller(&self) -> Option<Seat> {
+        if let Pending::Resolving(_) = self.root.pending() {
+            Some(self.root.stack().last()?.controller())
+        } else {
+            None
+        }
+    }
+
     /// The position shown, for the engine's own reads of public facts about it.
     pub fn shown(&self) -> &'a State<L> {
         self.state

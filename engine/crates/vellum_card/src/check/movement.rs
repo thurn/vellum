@@ -338,6 +338,12 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             Err(Malformed::Dig)
         }
         _ if library.is_some() => Err(Malformed::Dig),
+        // The two piles are all the cards, and only the graveyard is built for the other one.
+        (Taken::FaceDownPile { .. }, rest)
+            if *top > 0 || !matches!(rest, LibraryRest::Graveyard) =>
+        {
+            Err(Malformed::Dig)
+        }
         (
             Taken::ChooseThen(
                 Choose {
@@ -351,9 +357,19 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
         (Taken::ChooseThen(..), _) => Err(Malformed::NotYet(
             "a look with two picks whose first names a kind of card, or that puts cards on top",
         )),
-        // The cards are exiled from among those looked at, none kept back for the top.
-        (Taken::ExiledOneOfEachType, _) if *top > 0 => Err(Malformed::Dig),
-        (Taken::IntoHand(Amount::Divided { .. }), _) => Err(Malformed::Dig),
+        // The cards are taken from among those looked at, none kept back for the top.
+        (Taken::ExiledOneOfEachType | Taken::ChooseRevealed(_), _) if *top > 0 => {
+            Err(Malformed::Dig)
+        }
+        // A card revealed is not revealed again, and none is offered the battlefield alone.
+        (
+            Taken::IntoHand(Amount::Divided { .. })
+            | Taken::ChooseRevealed(Choose {
+                to: PutTo::BattlefieldOrHand { .. } | PutTo::Hand { reveal: true },
+                ..
+            }),
+            _,
+        ) => Err(Malformed::Dig),
         // "You may put it onto the battlefield" offers one card.
         (
             Taken::Choose(Choose {

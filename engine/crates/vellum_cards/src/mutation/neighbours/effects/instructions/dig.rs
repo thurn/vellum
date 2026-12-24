@@ -1,6 +1,6 @@
 //! Neighbours of a look at the top of a library ([`Effect::Dig`]).
 
-use vellum_card::{Amount, Choose, Condition, Effect, PutTo, Taken, Types};
+use vellum_card::{Amount, Choose, Condition, Effect, Players, PutTo, Taken, Types};
 
 use super::super::super::operands::{amounts_matching, conditions_matching, recipients};
 use super::super::super::targets::{Scope, filters_matching};
@@ -47,6 +47,9 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             }
             destinations(choose, &with_take, add);
         }
+        // Its filter, and the same choice among cards only looked at.
+        Taken::ChooseRevealed(choose) => revealed(choose, &with_take, add),
+        Taken::FaceDownPile { chooser } => pile_choosers(*chooser, &with_take, add),
         Taken::IntoHand(&amount) => counts_into_hand(amount, &with_take, add),
         // The second pick by its filter, and each pick left out.
         Taken::ChooseThen(first, then) => {
@@ -105,6 +108,40 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
         |player, look| dig(player, library, look, take),
         add,
     );
+}
+
+/// Changes which revealed cards may be picked, and picks among cards that are only looked at
+/// ([`Taken::ChooseRevealed`]).
+fn revealed(
+    choose: &'static Choose,
+    with_take: &impl Fn(Taken) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let build = |filter| with_take(Taken::ChooseRevealed(leak(Choose { filter, ..*choose })));
+    for (name, changed) in filters_matching(choose.filter, Scope::Card, &|f| accepted(build(f))) {
+        add(Kind::SearchFilter, name, build(changed));
+    }
+    let looked = with_take(Taken::Choose(choose));
+    add(
+        Kind::EffectPlayers,
+        "looked at, not revealed".to_owned(),
+        looked,
+    );
+}
+
+/// Changes who chooses between the two piles ([`Taken::FaceDownPile`]).
+fn pile_choosers(
+    chooser: Players,
+    with_take: &impl Fn(Taken) -> Effect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    let (name, chooser) = if chooser == Players::You {
+        ("an opponent chooses the pile", &Players::EachOpponent)
+    } else {
+        ("you choose the pile", &Players::You)
+    };
+    let other = with_take(Taken::FaceDownPile { chooser });
+    add(Kind::EffectPlayers, name.to_owned(), other);
 }
 
 /// Changes what a picked card may do in place of going to the hand
