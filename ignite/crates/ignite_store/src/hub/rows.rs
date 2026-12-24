@@ -60,6 +60,10 @@ crate::tables! {
     TrainSwitchOff = "train_switch_offs" {
         seq: i64, train: i64, generation: i64, entry_json: String,
     }
+    /// A repair the hub refused as too wide (see `train::deadline`).
+    TrainRefusedRepair = "train_refused_repairs" {
+        train: i64, generation: i64, check_name: String, ticket: String, refused_at: String,
+    }
     /// One portable batch of a train generation and its lease (see `train::portable`).
     TrainPortableBatch = "train_portable_batches" {
         train: i64, generation: i64, family: String, batch: i64, rank: i64, checks_json: String,

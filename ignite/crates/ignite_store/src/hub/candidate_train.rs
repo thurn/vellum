@@ -10,7 +10,7 @@ use ignite_core::tipround::shared::train::{
     Response, Rollback, RoundOutcome, Status, VERSION,
 };
 use ignite_core::tipround::shared::{Command, Policy, Reply};
-use rusqlite::{Connection, Transaction, params};
+use rusqlite::{Connection, Transaction, TransactionBehavior, params};
 
 use super::{CANDIDATE_KEY, KEY, State, attempt, meta};
 use crate::hub::{tips, train};
@@ -370,6 +370,26 @@ fn response_for(policy: &Policy) -> Response {
         generations: Vec::new(),
         portable: None,
     }
+}
+
+/// What a refused train request leaves behind once its transaction has rolled back: the refusal
+/// of a repair as too wide, which upkeep settles (see `train::deadline`).
+pub(super) fn keep_refusal(
+    conn: &mut Connection,
+    command: &Command,
+    error: &StoreError,
+    now: Timestamp,
+) -> Result<()> {
+    let Command::Train(request) = command else {
+        return Ok(());
+    };
+    let Action::Append(append) = &request.action else {
+        return Ok(());
+    };
+    let tx = conn.transaction_with_behavior(TransactionBehavior::Immediate)?;
+    train::repairs::keep_refusal(&tx, append, error, now)?;
+    tx.commit()?;
+    Ok(())
 }
 
 pub(super) fn apply(

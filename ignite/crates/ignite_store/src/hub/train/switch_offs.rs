@@ -3,7 +3,8 @@
 //!
 //! When the repair window (`[train] defer_after_minutes`) ends, upkeep switches off a failing
 //! check that no landing could be attributed to if its record has no product catch, the same
-//! rule a candidate applies. The switch alone does not move the train: the failure stays in the
+//! rule a candidate applies, and past the deadline a check whose repair the hub refused as too
+//! wide (see `deadline`). The switch alone does not move the train: the failure stays in the
 //! generation's evidence, and a relisting can never remove a failed check. So once every failure
 //! at the head is switched off, the train starts a new generation on the same head. Its
 //! verifiers list the head again without the switched-off checks, and passes already stored for

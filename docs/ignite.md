@@ -5527,7 +5527,13 @@ it has proved:
   quarter of the generation's verdicts, unless a check it fixes has caught a
   product defect before. A repair of client code, for one, would rerun every
   interface check. The refusal says that upkeep switches the check off instead
-  and names the restore ticket.
+  and names the restore ticket. The hub records the refusal for the train's
+  generation, and upkeep's next pass switches the check off whether or not a
+  landing is attributed to its failure, by the rules in
+  `switch_off_unattributed`: a protected check, a build check and a check with a
+  product catch stay on. On December 24 upkeep skipped attributed failures, so
+  release train 35 stood still after such a refusal until a worker ran
+  `ignite flaky off`.
 
 `ignite train show`, `ignite fleet` and the train's dashboard page show the
 deadline and the train's elapsed time against it.

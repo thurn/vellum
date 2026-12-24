@@ -13,19 +13,22 @@
 //!   `settled::repairable`).
 //! - A repair that changes the inputs of more than a quarter of the generation's verdicts is
 //!   refused, unless the failure it fixes is of a check that has caught a product defect before
-//!   ([`refuse_wide_repair`]). Upkeep switches such a check off for the train instead.
+//!   ([`refuse_wide_repair`]). The hub records each refusal for the train and its generation
+//!   ([`keep_refused`]), and upkeep switches the refused checks off for the train instead, whether
+//!   or not a landing is attributed to their failure. A refusal rolls back the request, so the
+//!   record is written after it, in a transaction of its own.
 //!
-//! Upkeep's part (switching off unattributed failures at once, and filing an incident for a
-//! failure with a product catch) is in the hub crate's `upkeep::train_unattributed`.
+//! Upkeep's part (switching off unattributed failures and refused repairs' failures at once, and
+//! telling the repair ticket of a failure with a product catch) is in the hub crate's `upkeep::train_unattributed`.
 
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 
-use ignite_core::ids::CheckName;
+use ignite_core::ids::{CheckName, TicketId};
 use ignite_core::time::Timestamp;
-use ignite_core::tipround::shared::train::{Append, Record};
-use rusqlite::{Connection, OptionalExtension};
+use ignite_core::tipround::shared::train::{Append, Pin, Record};
+use rusqlite::{Connection, OptionalExtension, params};
 
-use super::{evidence, reject};
+use super::{evidence, reject, sql_id};
 use crate::Result;
 use crate::hub::candidate_round;
 
@@ -96,10 +99,7 @@ fn touched_verdicts(
     Ok((touched, total))
 }
 
-/// Refuses `request` when `record`'s train is past its deadline and the repair changes the
-/// inputs of more than a quarter of the generation's verdicts, unless one of `fixes` has caught
-/// a product defect before. A repair from a daemon that does not report the families it touches
-/// is never refused.
+/// Refuses `request` with the reason [`wide_refusal`] gives, if it gives one.
 pub fn refuse_wide_repair(
     conn: &Connection,
     record: &Record,
@@ -107,11 +107,28 @@ pub fn refuse_wide_repair(
     fixes: &[CheckName],
     now: Timestamp,
 ) -> Result<()> {
+    match wide_refusal(conn, record, request, fixes, now)? {
+        Some(reason) => Err(reject(&reason)),
+        None => Ok(()),
+    }
+}
+
+/// Why the hub refuses `request` as too wide: `record`'s train is past its deadline, the repair
+/// changes the inputs of more than a quarter of the generation's verdicts, and none of `fixes`
+/// has caught a product defect before. A repair from a daemon that does not report the families
+/// it touches is never refused.
+pub fn wide_refusal(
+    conn: &Connection,
+    record: &Record,
+    request: &Append,
+    fixes: &[CheckName],
+    now: Timestamp,
+) -> Result<Option<String>> {
     let Some(families) = &request.touched_families else {
-        return Ok(());
+        return Ok(None);
     };
     if !past(conn, record, now)? {
-        return Ok(());
+        return Ok(None);
     }
     let (touched, total) = touched_verdicts(conn, record, families)?;
     #[expect(
@@ -119,11 +136,11 @@ pub fn refuse_wide_repair(
         reason = "verdict counts are far below 2^52"
     )]
     if total == 0 || (touched as f64) <= WIDE_REPAIR_SHARE * total as f64 {
-        return Ok(());
+        return Ok(None);
     }
     for check in fixes {
         if !product_catches(conn, check.as_str())?.is_empty() {
-            return Ok(());
+            return Ok(None);
         }
     }
     let restores: Vec<String> = fixes
@@ -142,11 +159,60 @@ pub fn refuse_wide_repair(
     } else {
         restores.join(", ")
     };
-    Err(reject(&format!(
+    Ok(Some(format!(
         "release train {} is past its deadline, and this repair changes the inputs of {touched} \
          of the generation's {total} verdicts, which would all run again. No check it fixes has \
          caught a product defect, so upkeep switches the failure off for the train instead, and the \
          restore ticket repairs it on staging: {restores}.",
         record.pin.train.0
     )))
+}
+
+/// Records that the hub refused `ticket`'s repair of `checks` at `pin` as too wide.
+pub(super) fn keep_refused(
+    conn: &Connection,
+    pin: &Pin,
+    ticket: &TicketId,
+    checks: &[CheckName],
+    now: Timestamp,
+) -> Result<()> {
+    for check in checks {
+        conn.execute(
+            "INSERT INTO train_refused_repairs(train,generation,check_name,ticket,refused_at)
+             VALUES(?1,?2,?3,?4,?5) ON CONFLICT DO NOTHING",
+            params![
+                sql_id(pin.train.0)?,
+                sql_id(pin.generation)?,
+                check.as_str(),
+                ticket.as_str(),
+                now.to_string()
+            ],
+        )?;
+    }
+    Ok(())
+}
+
+/// The checks whose repair the hub refused as too wide at `pin`, each with the repair's ticket.
+pub fn refused(conn: &Connection, pin: &Pin) -> Result<BTreeMap<CheckName, TicketId>> {
+    let mut query = conn.prepare_cached(
+        "SELECT check_name, ticket FROM train_refused_repairs WHERE train=?1 AND generation=?2",
+    )?;
+    let rows = query
+        .query_map(
+            params![sql_id(pin.train.0)?, sql_id(pin.generation)?],
+            |row| Ok((row.get::<_, String>(0)?, row.get::<_, String>(1)?)),
+        )?
+        .collect::<rusqlite::Result<Vec<_>>>()?;
+    rows.into_iter()
+        .map(|(check, ticket)| {
+            Ok((
+                check
+                    .parse()
+                    .map_err(|e| reject(&format!("{check}: {e}")))?,
+                ticket
+                    .parse()
+                    .map_err(|e| reject(&format!("{ticket}: {e}")))?,
+            ))
+        })
+        .collect()
 }

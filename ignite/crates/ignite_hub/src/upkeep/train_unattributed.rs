@@ -1,4 +1,5 @@
-//! Settles a train failure that no landing could be attributed to once the repair window ends.
+//! Settles a train failure that no landing could be attributed to once the repair window ends,
+//! and a failure whose repair the hub refused as too wide.
 //!
 //! A failure attributed to a landing is deferred when the window (`[train] defer_after_minutes`)
 //! ends: the landing and its dependents are undone. A failure with no attributed landing has
@@ -42,6 +43,15 @@
 //! as the generation has one. A check with a product catch still holds the train, and upkeep
 //! comments on its repair ticket again, naming the check's catch record and the train's elapsed
 //! time.
+//!
+//! Past the deadline the hub also refuses a repair that would rerun most of the generation, and
+//! records the refusal (the store's `train::deadline`). Upkeep then switches the refused checks
+//! off by the rules above, whether or not a landing is attributed to them: a protected check, a
+//! build check and a check with a product catch still hold the train. An attributed failure whose
+//! repair was not refused is left to the train, which undoes its landing. Without this, the
+//! refusal told the worker that upkeep would switch the checks off, and upkeep skipped every
+//! attributed failure: on December 24 release train 35 stood still until a worker ran
+//! `ignite flaky off`.
 //!
 //! Upkeep used to file a separate justiciar ticket of fault category `release-train-stall` for
 //! these held checks ("Release train N is held by checks with no attributed landing", and past
@@ -89,10 +99,12 @@ struct Switched {
     family: String,
     had_regression: bool,
     owner: TicketId,
+    /// Whether the hub refused the failure's repair as too wide.
+    refused: bool,
 }
 
-/// Switch off or escalate each unattributed failure of the active train whose repair window has
-/// ended, or that has failed past the train's deadline, start a new generation once no failure
+/// Switch off or escalate each unattributed or repair-refused failure of the active train whose
+/// repair window has ended, or that has failed past the train's deadline, start a new generation once no failure
 /// at the head is still switched on, tell the repair tickets of the checks that keep holding the
 /// train, and return the escalation it filed for relisted checks, if any.
 pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Result<Vec<Filed>> {
@@ -119,6 +131,7 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
     let evidence = train::evidence(&tx, &record.pin)?;
     let policy = candidate_round::policy(&tx)?;
     let relisted = relisted(&tx, &record)?;
+    let refused = deadline::refused(&tx, &record.pin)?;
     let mut recorded: BTreeSet<CheckName> = switch_offs::checks(&tx, record.pin.train)?
         .into_iter()
         .collect();
@@ -149,7 +162,9 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
                 still_on = true;
                 continue;
             }
-            let Some(owner) = unattributed_owner(&tx, &owners, key)? else {
+            let unattributed = unattributed_owner(&tx, &owners, key)?;
+            let refusal = refused.get(&key.check);
+            let Some(owner) = refusal.or(unattributed.as_ref()).cloned() else {
                 still_on = true;
                 continue;
             };
@@ -158,10 +173,21 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
                 || caught_a_defect(&tx, rules, check)?
             {
                 still_on = true;
-                held.entry(owner).or_default().insert(check.to_owned());
+                // An attributed failure is the train's to defer, so only the repair ticket of
+                // an unattributed one is told that it holds the train.
+                if unattributed.is_some() {
+                    held.entry(owner).or_default().insert(check.to_owned());
+                }
                 continue;
             }
-            switched.push(switch_off(&tx, &record, key, owner, now)?);
+            switched.push(switch_off(
+                &tx,
+                &record,
+                key,
+                owner,
+                refusal.is_some(),
+                now,
+            )?);
             recorded.insert(key.check.clone());
         }
     }
@@ -175,31 +201,38 @@ pub(super) fn settle(conn: &mut Connection, rules: &Rules, now: Timestamp) -> Re
         switched,
         now,
     )?;
-    // Past the deadline a platform still verifying would only add verdicts to a generation that
-    // cannot ship, so the new generation starts without waiting for it to finish.
-    if failing
-        && !still_on
-        && (record.phase == Phase::Repairing || settings.past_deadline(&record, now))
-        && train::unfinished(&tx, record.pin.train)?.is_none()
-    {
-        switch_offs::recut(
-            &tx,
-            &record.pin,
-            &upkeep_machine()?,
-            "Every failure at the head was switched off at the end of the repair window.",
-            now,
-        )?;
+    if failing && !still_on {
+        recut_settled(&tx, &settings, &record, now)?;
     }
-    let stage = if settings.past_deadline(&record, now) {
-        Stage::Deadline
-    } else {
-        Stage::Window
-    };
+    let stage = Stage::of(&settings, &record, now);
     for (owner, checks) in &held {
         tell_owner(&mut tx, &record, owner, checks, stage, now)?;
     }
     tx.commit()?;
     relisted_alarm(conn, &record, &relisted, now)
+}
+
+/// Starts a new generation once every failure at the head is switched off.
+fn recut_settled(
+    tx: &Transaction<'_>,
+    settings: &Settings,
+    record: &Record,
+    now: Timestamp,
+) -> Result<()> {
+    // Past the deadline a platform still verifying would only add verdicts to a generation that
+    // cannot ship, so the new generation starts without waiting for it to finish.
+    if (record.phase == Phase::Repairing || settings.past_deadline(record, now))
+        && train::unfinished(tx, record.pin.train)?.is_none()
+    {
+        switch_offs::recut(
+            tx,
+            &record.pin,
+            &upkeep_machine()?,
+            "Every failure at the head was switched off for the train.",
+            now,
+        )?;
+    }
+    Ok(())
 }
 
 /// The ticket metadata key on a repair ticket that maps each check upkeep has told it holds the
@@ -216,6 +249,14 @@ enum Stage {
 }
 
 impl Stage {
+    fn of(settings: &Settings, record: &Record, now: Timestamp) -> Self {
+        if settings.past_deadline(record, now) {
+            Stage::Deadline
+        } else {
+            Stage::Window
+        }
+    }
+
     fn as_str(self) -> &'static str {
         match self {
             Stage::Window => "window",
@@ -351,14 +392,15 @@ fn switch_off(
     record: &Record,
     key: &ResultKey,
     owner: TicketId,
+    refused: bool,
     now: Timestamp,
 ) -> Result<Switched> {
     let check = key.check.as_str();
+    let cause = cause(record.pin.train.0, refused);
     let reason = format!(
-        "The repair window of release train {} ended with no landing attributed to this \
-         failure, and no fix of this check has changed product behavior, so upkeep \
-         switched it off and the train verifies again without it.",
-        record.pin.train.0
+        "T{}, and no fix of this check has changed product behavior, so upkeep switched it \
+         off and the train verifies again without it.",
+        &cause[1..]
     );
     check_state::switch(
         tx,
@@ -388,7 +430,23 @@ fn switch_off(
         family: family_of(tx, check)?,
         had_regression: orphaned_off::has_regression(tx, check)?,
         owner,
+        refused,
     })
+}
+
+/// Why upkeep may switch a failing check off for train `id`, as a clause of a sentence.
+fn cause(id: u64, refused: bool) -> String {
+    if refused {
+        format!(
+            "the hub refused the repair of this failure as too wide for release train {id}, \
+             which is past its deadline"
+        )
+    } else {
+        format!(
+            "the repair window of release train {id} ended with no landing attributed to this \
+             failure"
+        )
+    }
 }
 
 /// Records a train switch-off for `key`, whose check is already switched off, and leaves its
@@ -474,21 +532,31 @@ fn hold(
                 line,
             });
         }
+        let because = if group.iter().any(|item| item.refused) {
+            format!(
+                "the hub refused a repair of their failure at head {head} as too wide for a \
+                 train past its deadline, or no landing was attributed to it,"
+            )
+        } else {
+            format!(
+                "its repair window ended with no landing attributed to their failure at head \
+                 {head}"
+            )
+        };
         let why = format!(
-            "Release train {train} switched these checks in `{family}` off to ship, because its \
-             repair window ended with no landing attributed to their failure at head {head} and \
-             no fix of them has ever changed product behavior. Switching a check off for a train \
-             does not mean it is worthless: repair it or retire it."
+            "Release train {train} switched these checks in `{family}` off to ship, because \
+             {because} and no fix of them has ever changed product behavior. Switching a check \
+             off for a train does not mean it is worthless: repair it or retire it."
         );
         triage::hold(tx, &family, &members, &head, &why, now)?;
         for item in &group {
             let restore = triage::holder(tx, item.key.check.as_str())?.unwrap_or_default();
             let reason = format!(
-                "{}: the repair window of release train {train} ended with no landing attributed \
-                 to this failure, and no fix of this check has changed product behavior, so \
-                 upkeep switched it off and the train verifies again without it. Ticket \
-                 {restore} holds it until it is repaired or retired.",
-                item.key.check
+                "{}: {}, and no fix of this check has changed product behavior, so upkeep \
+                 switched it off and the train verifies again without it. Ticket {restore} \
+                 holds it until it is repaired or retired.",
+                item.key.check,
+                cause(record.pin.train.0, item.refused)
             );
             comment(tx, &item.owner, &reason, now)?;
             if !restore.is_empty() {

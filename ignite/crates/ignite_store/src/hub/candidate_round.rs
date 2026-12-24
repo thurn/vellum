@@ -553,7 +553,14 @@ fn execute(
         .ok_or_else(|| StoreError::Rejected("shared candidate rounds are disabled".into()))?;
     let prior = meta::get::<State>(&tx, KEY)?.unwrap_or_default();
     if policy.train.is_some() || matches!(command, Command::Train(_)) {
-        let reply = trains::apply(&mut tx, machine, command, policy, prior, now)?;
+        let reply = match trains::apply(&mut tx, machine, command, policy, prior, now) {
+            Ok(reply) => reply,
+            Err(error) => {
+                drop(tx);
+                trains::keep_refusal(conn, command, &error, now)?;
+                return Err(error);
+            }
+        };
         if trains::settles_staging(command) {
             let assign = handoff
                 .ok_or_else(|| StoreError::Rejected("missing staging repair handler".into()))?;

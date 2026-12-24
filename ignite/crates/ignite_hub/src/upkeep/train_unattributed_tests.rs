@@ -4,11 +4,12 @@
 use ignite_core::config::{Candidate, Os, Rules};
 use ignite_core::fakes::FakeClock;
 use ignite_core::ids::{InputHash, TicketId};
+use ignite_core::protocol::emergency::{EmergencyHeard, HeardFrom};
 use ignite_core::protocol::hub::{CheckState, ResultKey};
-use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, Status};
+use ignite_core::protocol::tickets::{JUSTICIAR_LABEL, LandedWork, Status};
 use ignite_core::tipround::shared::train::{
-    Action, Evidence, Lease, Mutation, Operation as TrainOperation, Phase, Pin, Record, Request,
-    Settings, VERSION, sealed,
+    Action, Append, Evidence, Lease, Mutation, Operation as TrainOperation, Phase, Pin, Record,
+    Request, Settings, VERSION, sealed,
 };
 use ignite_core::tipround::shared::{Command, Policy};
 use ignite_core::traits::Clock;
@@ -860,6 +861,111 @@ fn past_the_deadline_a_failure_with_a_product_catch_tells_its_repair_ticket() {
     clock.advance(60.0);
     upkeep.pass(&mut conn, clock.now()).unwrap();
     assert_eq!(held_notices(&conn, &owner).len(), 1);
+}
+
+/// `check` fails at the head of a train two minutes from its deadline, attributed to the
+/// original landing, and a worker on `m-1` holds its repair. Past the deadline the worker asks
+/// the hub to append a repair that reruns every verdict, and the hub refuses it. Returns the
+/// repair ticket.
+fn refuse_attributed_repair(
+    conn: &mut Connection,
+    train: &Record,
+    original: &TicketId,
+    check: &str,
+    clock: &FakeClock,
+) -> String {
+    list_check(conn, check);
+    let verifier = report(conn, &train.pin, &[], &[check], clock);
+    let failed = key(check, &train.pin);
+    let owner = attribute(conn, &verifier, &failed, original, clock.now());
+    write(conn, |tx| {
+        train::set_phase(tx, &verifier, Phase::Repairing, clock.now())
+    });
+    claim_on(conn, &owner, "m-1", "local_1", clock);
+    clock.advance(3.0 * 60.0);
+    let train::repairs::Target::Active(target) =
+        train::repairs::target(conn, &owner.parse().unwrap()).unwrap()
+    else {
+        panic!("the repair targets the train");
+    };
+    let request = Command::Train(Box::new(Request {
+        version: VERSION,
+        action: Action::Append(Box::new(Append {
+            reference: "refs/builds/cut".into(),
+            target,
+            ticket: owner.parse().unwrap(),
+            session: "local_1".parse().unwrap(),
+            tree: "tree-01".parse().unwrap(),
+            work: LandedWork {
+                commits: vec![sha("cccc")],
+                emergency_heard: Some(EmergencyHeard {
+                    at: clock.now(),
+                    from: HeardFrom::Hub,
+                    emergency: None,
+                }),
+                ..LandedWork::default()
+            },
+            touched_families: Some([failed.check.family().to_owned()].into()),
+        })),
+    }));
+    let refused = candidate_round::apply_by(conn, &"m-1".parse().unwrap(), &request, clock.now())
+        .unwrap_err()
+        .to_string();
+    assert!(refused.contains("past its deadline"), "{refused}");
+    owner
+}
+
+#[test]
+fn a_refused_wide_repair_switches_off_an_attributed_failure() {
+    let clock = start();
+    let (mut conn, train, original) = hub_with_deadline(&clock, 2);
+    let owner = refuse_attributed_repair(&mut conn, &train, &original, "unit:one", &clock);
+    assert_eq!(state_of(&conn, "unit:one"), "on", "upkeep has not passed");
+
+    Upkeep::new(None)
+        .unwrap()
+        .pass(&mut conn, clock.now())
+        .unwrap();
+
+    assert_eq!(state_of(&conn, "unit:one"), "off");
+    assert_eq!(triage_holder(&conn, "unit:one").1, "open");
+    assert_eq!(active(&conn).pin.generation, train.pin.generation + 1);
+    let journal = switch_offs::entries(&conn, train.pin.train).unwrap();
+    assert!(journal[0].reason.contains("too wide"), "{journal:?}");
+    assert_eq!(
+        journal[0].ticket.as_ref().map(TicketId::as_str),
+        Some(owner.as_str())
+    );
+}
+
+#[test]
+fn a_refused_wide_repair_leaves_a_protected_check_and_a_product_catch_on() {
+    for protected in [true, false] {
+        let check = "unit:one";
+        let clock = start();
+        let (mut conn, train, original) = hub_with_deadline(&clock, 2);
+        let owner = refuse_attributed_repair(&mut conn, &train, &original, check, &clock);
+        // The refusal is on record. What keeps the check on appeared after it.
+        if protected {
+            let mut policy = candidate_round::policy(&conn).unwrap().unwrap();
+            policy.protected = Some([check.to_owned()].into());
+            candidate_round::publish(&conn, &policy).unwrap();
+        } else {
+            conn.execute(
+                "INSERT INTO check_fix_outcomes (close_seq, check_name, ticket, at, outcome, source)
+                 VALUES (10, 'unit:one', 'T-old', '2026-11-01T00:00:00Z', 'product', 'regression')",
+                [],
+            )
+            .unwrap();
+        }
+        Upkeep::new(None)
+            .unwrap()
+            .pass(&mut conn, clock.now())
+            .unwrap();
+        assert_eq!(state_of(&conn, check), "on", "protected {protected}");
+        assert_eq!(active(&conn).pin.generation, train.pin.generation);
+        assert_eq!(held_notices(&conn, &owner), Vec::<String>::new());
+    }
 }
 
 /// Release train 4 recut its head three times while its verifier kept listing the checks the

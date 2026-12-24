@@ -14,8 +14,8 @@ use rusqlite::{Connection, OptionalExtension, Transaction, params};
 use serde::{Deserialize, Serialize};
 
 use super::{decode, json, reject, sql_id};
-use crate::Result;
 use crate::hub::{batch, emergency, tickets, tips};
+use crate::{Result, StoreError};
 
 pub use ignite_core::protocol::tickets::TRAIN_REPAIR_LABEL as LABEL;
 pub const INFRASTRUCTURE_LABEL: &str = "train-infrastructure";
@@ -288,12 +288,7 @@ pub(crate) fn append(
     let mut record = super::current(tx, pin)?;
     // Past the deadline, a repair that reruns most of the generation costs more than the train
     // has left (see `deadline`).
-    let fixes: Vec<CheckName> = owned(tx, &ticket.id)?
-        .into_iter()
-        .flat_map(|(_, repair)| repair.evidence)
-        .filter(|seen| seen.pin == *pin)
-        .filter_map(|seen| seen.result.map(|key| key.check))
-        .collect();
+    let fixes = fixed_checks(tx, &ticket.id, pin)?;
     super::deadline::refuse_wide_repair(tx, &record, request, &fixes, now)?;
     // An exclusion may block repairs. A new repair can resolve a verifier's conflict.
     if record.blocked.is_some() && record.blocked.as_deref() != super::verification_reason(&record)
@@ -342,6 +337,39 @@ pub(crate) fn append(
     response.push_authorized = grant == super::Intent::New;
     response.effect = super::effect(tx, &mutation.id())?;
     response.lease = Some(lease);
+    Ok(())
+}
+
+/// The checks `ticket`'s repair fixes at `pin`.
+fn fixed_checks(conn: &Connection, ticket: &TicketId, pin: &Pin) -> Result<Vec<CheckName>> {
+    Ok(owned(conn, ticket)?
+        .into_iter()
+        .flat_map(|(_, repair)| repair.evidence)
+        .filter(|seen| seen.pin == *pin)
+        .filter_map(|seen| seen.result.map(|key| key.check))
+        .collect())
+}
+
+/// Records the checks of `request` for upkeep when `refused`, the error the hub is about to
+/// answer it with, is the refusal of a repair too wide for a train past its deadline.
+pub(crate) fn keep_refusal(
+    conn: &Connection,
+    request: &Append,
+    refused: &StoreError,
+    now: Timestamp,
+) -> Result<()> {
+    let pin = &request.target.pin;
+    let StoreError::Rejected(reason) = refused else {
+        return Ok(());
+    };
+    let Some(record) = super::status(conn)?.active.filter(|r| r.pin == *pin) else {
+        return Ok(());
+    };
+    let fixes = fixed_checks(conn, &request.ticket, pin)?;
+    let wide = super::deadline::wide_refusal(conn, &record, request, &fixes, now)?;
+    if wide.as_ref() == Some(reason) {
+        super::deadline::keep_refused(conn, pin, &request.ticket, &fixes, now)?;
+    }
     Ok(())
 }
 
