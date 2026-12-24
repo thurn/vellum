@@ -55,6 +55,8 @@ PHRASES: list[tuple[str, str]] = [
     # Otherwise, [X].". A spell's paragraphs are one, so the ability word is mid-text. Both
     # rewrites are tied to void, so no other "otherwise" is read away.
     (r"\. ?void ?— ?", ". "),
+    # Likewise delirium on a spell's second paragraph. An ability word has no rules meaning.
+    (r"\. ?delirium ?— ?", ". "),
     (r"(\ba spell was warped this turn, .*?\. )otherwise,", r"\1instead"),
     # A condition made of filler alone: without it, what follows always happens.
     (
@@ -64,6 +66,14 @@ PHRASES: list[tuple[str, str]] = [
     # Damage that any recipient may be dealt is named by Oracle or left out.
     (r" to (?:a|that) permanent or player\b", ""),
     (r"\btwice that much damage\b", "double that damage"),
+    # "That amount of damage" is what Oracle says when another number stands between the
+    # damage that was dealt and the amount, and "that much damage" otherwise.
+    (r"\bthat amount of damage\b", "that much damage"),
+    # What becomes of a card that wasn't put onto the battlefield.
+    (
+        r"\bif you don't put (?:the|that|it) ?(?:card )?onto the battlefield, put it\b",
+        "otherwise, put it",
+    ),
     (r"\ba creature you controlled died\b", "a creature died under your control"),
     (r"\b(?:that|those) (?:card|creature|permanent|spell|token)s?\b", "it"),
     # "Becomes a 3/3 Monk creature" is rendered only of types added to the permanent's own,

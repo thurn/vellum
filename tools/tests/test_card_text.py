@@ -300,6 +300,27 @@ def test_a_void_spells_instead_is_its_rendered_otherwise() -> None:
             "deals double that damage to that permanent or player instead.",
         ),
         (
+            "Whenever a source you control deals noncombat damage to an opponent, if "
+            "you control four or more lands, this creature deals that amount of damage "
+            "to any target.",
+            "Whenever a source you control deals noncombat damage to an opponent, if "
+            "you control four or more lands, this creature deals that much damage "
+            "to any target.",
+        ),
+        (
+            "Look at the top card of your library. If it's a land card, you may put it "
+            "onto the battlefield. If you don't put the card onto the battlefield, put "
+            "it into your hand.",
+            "Look at the top card of your library. If it's a land card, you may put it "
+            "onto the battlefield. Otherwise, put it into your hand.",
+        ),
+        (
+            "Draw a card.\nDelirium — If there are four or more card types among cards "
+            "in your graveyard, you gain 2 life.",
+            "Delirium — Draw a card. If there are four or more card types among cards "
+            "in your graveyard, you gain 2 life.",
+        ),
+        (
             "If a creature you controlled died this turn, draw a card.",
             "If a creature died under your control this turn, draw a card.",
         ),

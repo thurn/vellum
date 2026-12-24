@@ -330,6 +330,21 @@ impl Ctx {
         condition: crate::Condition,
         first: &str,
     ) -> Option<String> {
+        // "If a source you control would deal noncombat damage to a permanent or player while
+        // there are four or more card types among cards in your graveyard, it deals double
+        // that damage instead."
+        // A prevention says "it deals" nowhere, so it keeps the leading "if".
+        if matches!(replaces, Replaced::Damage(_))
+            && matches!(condition, crate::Condition::Compare(..))
+            && first.contains(", it deals ")
+        {
+            let condition = self.condition(condition);
+            return Some(first.replacen(
+                ", it deals ",
+                &format!(" while {condition}, it deals "),
+                1,
+            ));
+        }
         if replaces != Replaced::ThisEnters {
             return None;
         }
