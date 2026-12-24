@@ -6,7 +6,7 @@
 //! At the beginning of combat on your turn, another target creature you control gets +X/+0 until
 //! end of turn, where X is War Machine's power.
 // End of the generated card header.
-// Phase draft bccabcc8283a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 58cd707c90ec: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -14,6 +14,7 @@ pub static CARD: CardDef = Printed::WarMachineLegacyOfIron
     .keywords(Keywords::FLYING)
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You))
+            .where_x()
             .target(
                 &TargetSpec::one(
                     TargetKind::Permanent,

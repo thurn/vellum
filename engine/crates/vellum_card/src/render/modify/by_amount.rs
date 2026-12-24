@@ -35,6 +35,7 @@ impl Ctx {
     /// The change of a [`Modification::ModifyPtBy`] that raises both: "+1/+1 for each artifact
     /// you control", "+1/+1 for each creature in your party", "+2/+2 for each Aura attached to
     /// it", "+X/+X", or "+X/+X, where X is [amount]".
+    #[allow(clippy::too_many_lines, reason = "one template per shape of amount")]
     fn raised_pt_by(&mut self, power: Amount, toughness: Amount) -> String {
         let scaled_count = |amount: Amount| {
             let (n, amount) = if let Amount::Times(n, of) = amount {
@@ -65,6 +66,17 @@ impl Ctx {
             && let Some(group) = self.counted_group(objects, by)
         {
             return format!("+{n}/+{toughness} for every {group}");
+        }
+        if self.where_x
+            && let Some(said) = self.pt_named_x(power, toughness)
+        {
+            return said;
+        }
+        // "+1/+0 for each creature you control", "+0/+1 for each Gate you control".
+        if let Some((n, objects, raised_power)) = one_side_counted(power, toughness) {
+            let each = self.one_of_counted(objects);
+            let (power, toughness) = if raised_power { (n, 0) } else { (0, n) };
+            return format!("+{power}/+{toughness} for each {each}");
         }
         // "+1/+0 for each color among Allies you control".
         if let Amount::Distinct(Quality::Color, objects) = power
@@ -156,6 +168,20 @@ impl Ctx {
         None
     }
 
+    /// "+X/+X", "+X/+0" or "+0/+X", with what X is left for the end of the sentence.
+    fn pt_named_x(&mut self, power: Amount, toughness: Amount) -> Option<String> {
+        if power == toughness {
+            return self.says_x(power).then(|| "+X/+X".to_owned());
+        }
+        if let Amount::Fixed(toughness) = toughness {
+            return self.says_x(power).then(|| format!("+X/{toughness:+}"));
+        }
+        if let Amount::Fixed(power) = power {
+            return self.says_x(toughness).then(|| format!("{power:+}/+X"));
+        }
+        None
+    }
+
     /// A group of objects counted in one increment, such as "seven cards in your graveyard".
     fn counted_group(&mut self, objects: Objects, size: u8) -> Option<String> {
         if !matches!(objects, Objects::InZoneOf { .. } | Objects::All { .. }) {
@@ -179,5 +205,24 @@ impl Ctx {
             ));
         }
         Some(format!("one {}", self.one_of_counted(objects)))
+    }
+}
+
+/// When one of power and toughness counts objects and the other doesn't change: how much each
+/// object adds, the objects, and whether it is power that rises.
+fn one_side_counted(power: Amount, toughness: Amount) -> Option<(u8, Objects, bool)> {
+    let (counted, raised_power) = if toughness == Amount::Fixed(0) {
+        (power, true)
+    } else if power == Amount::Fixed(0) {
+        (toughness, false)
+    } else {
+        return None;
+    };
+    if let Amount::Count(objects) = counted {
+        Some((1, *objects, raised_power))
+    } else if let Amount::Times(n, &Amount::Count(objects)) = counted {
+        Some((n, *objects, raised_power))
+    } else {
+        None
     }
 }

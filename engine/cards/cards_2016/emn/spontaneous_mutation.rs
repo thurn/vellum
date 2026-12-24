@@ -6,7 +6,7 @@
 //! Enchant creature
 //! Enchanted creature gets -X/-0, where X is the number of cards in your graveyard.
 // End of the generated card header.
-// Phase draft 271992253c9c: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 5559c8915d44: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -22,6 +22,7 @@ pub static CARD: CardDef = Printed::SpontaneousMutation
                 &Amount::Fixed(0),
                 PtSigns::Minus,
             )],
-        }),
+        })
+        .where_x(),
     ])
     .card();

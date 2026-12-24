@@ -525,13 +525,6 @@
       "Price of Freedom: destroy target artifact or land an opponent controls . [-its controller-] {+that player+} may search their library for a basic land card , put it onto the battlefield tapped , then shuffle . draw a card ."
     ]
   },
-  "The Fire Nation Drill": {
-    "reason": "wording",
-    "note": "The renderer words an optional tap of the Drill as \"you may have tap ~\" where Oracle says \"you may tap it\". Same optional instruction on the same object.",
-    "diff": [
-      "The Fire Nation Drill: when ~ enters , you may {+have+} tap [-it-] {+~+} . when you do , destroy target creature with power 4 or less ."
-    ]
-  },
   "Vengeful Villagers": {
     "reason": "wording",
     "note": "Oracle says \"choose target creature ... Tap it, then\" and later \"the chosen creature\"; the renderer says \"tap target creature\" and later \"it\". The target is chosen as the ability is put on the stack either way, and it is tapped before the sacrifice.",
@@ -652,9 +645,9 @@
   },
   "Avatar Destiny": {
     "reason": "wording",
-    "note": "Oracle returns this card and up to one creature card milled this way in one sentence; the renderer says the choice and each return in its own sentence, and \"a number of cards\" for \"cards\". The same two cards move, and nothing happens between the two returns.",
+    "note": "Oracle returns this card and up to one creature card milled this way in one sentence; the renderer says the choice and each return in its own sentence. The same two cards move, and nothing happens between the two returns.",
     "diff": [
-      "Avatar Destiny: when enchanted creature dies , mill {+a number of+} cards equal to its power {+. you may put a creature card from among them onto the battlefield under your control+} . return ~ to its owner's hand [-and up to one creature card milled this way to the battlefield under your control-] ."
+      "Avatar Destiny: when enchanted creature dies , mill cards equal to its power . {+you may put a creature card from among them onto the battlefield under your control .+} return ~ to its owner's hand [-and up to one creature card milled this way to the battlefield under your control-] ."
     ]
   },
   "Rocket-Powered Goblin Glider": {
@@ -981,14 +974,6 @@
     "missing": [],
     "extra": [
       "permanent"
-    ]
-  },
-  "Valley Rotcaller": {
-    "reason": "wording",
-    "note": "The renderer says each opponent loses life equal to the count and you gain 1 life for each of the same permanents. Both amounts are the Oracle text's X, read in one resolution with nothing able to change the count in between.",
-    "missing": [],
-    "extra": [
-      "1"
     ]
   },
   "Swallowed by Leviathan": {

@@ -5,12 +5,13 @@
 //! You gain 1 life. Target creature gets -X/-X until end of turn, where X is the amount of life you
 //! gained this turn.
 // End of the generated card header.
-// Phase draft 0eff33eb1424: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft a3b1d55872cf: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::NightmaresThirst
     .abilities(&[Ability::spell()
+        .where_x()
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             gain_life(you(), 1),

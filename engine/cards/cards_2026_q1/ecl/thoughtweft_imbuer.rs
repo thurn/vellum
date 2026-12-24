@@ -5,7 +5,7 @@
 //! Whenever a creature you control attacks alone, it gets +X/+X until end of turn, where X is the
 //! number of Kithkin you control.
 // End of the generated card header.
-// Phase draft 1a5ae4ee2db9: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 871facd67514: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::attacks_alone(
@@ -17,7 +17,7 @@ const TRIGGER_0: Trigger = Trigger::attacks_alone(
 );
 
 pub static CARD: CardDef = Printed::ThoughtweftImbuer
-    .abilities(&[Ability::triggered(&TRIGGER_0).effect(&modify(
+    .abilities(&[Ability::triggered(&TRIGGER_0).where_x().effect(&modify(
         that_card(),
         &[Modification::plus_pt_by(
             &Amount::Count(&permanents(Filter::All(&[

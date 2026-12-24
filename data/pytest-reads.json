@@ -384,6 +384,7 @@
       "data"
     ],
     "tools/tests/test_draft.py": [
+      "data/catalogs.json",
       "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-draft-card.json",
       "tools/tests/fixtures/phase-draft.json"

@@ -38,11 +38,13 @@ mod layered;
 mod modal;
 pub(super) use modal::mode_of_shared;
 mod permanent_costs;
+mod said;
 mod soulbond;
 pub(super) use commander::says_the_next;
 pub(super) use entry::{fabricate_choice, may_add_counter_clauses};
 pub(super) use firebending::firebending_label;
 pub(super) use permanent_costs::{blitz_line, cast_self_using, permissions_using, warp_line};
+use said::{removes_its_source, saying_x};
 
 /// What [`Modification::GrantMayhem`] gives a card, as Oracle text says it.
 const GRANTED_MAYHEM: &str = "mayhem. The mayhem cost is equal to its mana cost";
@@ -56,11 +58,12 @@ impl Ctx {
         let this = away.then(|| std::mem::replace(&mut self.this, "this card".to_owned()));
         self.in_graveyard |= away;
         self.x_is = None;
+        self.where_x = ability.says_where_x();
+        self.recipient_first = ability.says_recipient_first();
         let mut text = self.paragraph_here(ability);
-        if let Some(x) = self.x_is.take()
-            && let Some(sentence) = text.strip_suffix('.')
-        {
-            text = format!("{sentence}, where X is {x}.");
+        (self.where_x, self.recipient_first) = (false, false);
+        if let Some(x) = self.x_is.take() {
+            text = saying_x(&text, &x);
         }
         let text = self.apply_designation(ability, text);
         if let Some(this) = this {
@@ -205,6 +208,20 @@ impl Ctx {
         }
         if ability.limit() == crate::Limit::FirstTimeEachTurn {
             lead.push_str(" for the first time each turn");
+        }
+        // "When you cast a spell, return this creature": the ability removes its source, so
+        // it happens once.
+        // "When enchanted creature leaves the battlefield": its Aura leaves with it.
+        let loses_host = matches!(
+            (trigger.event, trigger.subject),
+            (TriggerEvent::Leaves, Subject::AttachedTo)
+        );
+        // "Whenever a player cycles a card, return this creature" keeps "whenever".
+        let cycles = matches!(trigger.event, TriggerEvent::Cycles);
+        if (removes_its_source(ability.body()) && !cycles || loses_host)
+            && let Some(rest) = lead.strip_prefix("whenever ")
+        {
+            lead = format!("when {rest}");
         }
         self.trigger_condition(lead, ability)
     }

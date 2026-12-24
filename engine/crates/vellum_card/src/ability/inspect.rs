@@ -1,6 +1,6 @@
 //! Inspection queries on an [`Ability`]'s body: what resolving it may do or read.
 
-use super::{Ability, Behavior};
+use super::{Ability, Behavior, NEEDY};
 use crate::RuleChange;
 use crate::effect::{Drawers, Effect, Objects};
 use crate::index::SpecIx;
@@ -131,7 +131,7 @@ impl Ability {
     #[inline]
     pub const fn needs(&self) -> Option<Objects> {
         match self.body {
-            Behavior::Data(effect) if self.needy => effect.needs(),
+            Behavior::Data(effect) if self.flags & NEEDY != 0 => effect.needs(),
             Behavior::Data(_) | Behavior::Custom(_) => None,
         }
     }

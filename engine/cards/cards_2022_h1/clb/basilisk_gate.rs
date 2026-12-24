@@ -6,7 +6,7 @@
 //! {2}, {T}: Target creature gets +X/+X until end of turn, where X is the number of Gates you
 //! control. Activate only as a sorcery.
 // End of the generated card header.
-// Phase draft 183e8cd3e0f5: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft e4d23c76b06f: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -15,6 +15,7 @@ pub static CARD: CardDef = Printed::BasiliskGate
         Ability::tap_for_mana(ManaSet::one(ManaColor::Colorless)),
         Ability::activated(Cost::of(mana("{2}"), &[CostPart::TAP]))
             .as_a_sorcery()
+            .where_x()
             .target(&TargetSpec::creature())
             .effect(&modify(
                 target(),

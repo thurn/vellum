@@ -31,6 +31,7 @@ pub static CARD: CardDef = Printed::KraulHarpooner
             effect: &fight(Objects::This, target()),
         },
     ]))
+    .where_x()
     .undergrowth()
     .target(&TargetSpec::up_to_one(
         TargetKind::Permanent,

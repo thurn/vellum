@@ -10,6 +10,7 @@ use crate::characteristics::Types;
 use crate::cost::{CastingKind, CastingOption, CostAction, CostPart};
 use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
+use crate::ids::Zone;
 use crate::words::Words;
 
 impl Ctx {
@@ -358,24 +359,80 @@ impl Ctx {
         format!("the sacrificed {what}")
     }
 
+    /// `said`, what X is, which names the object again after its cost did: "the number of
+    /// page counters on Barrin's Codex", not "on it", and "the sacrificed creature's power" of a
+    /// sacrificed "Warrior creature".
+    fn said_after_its_cost(&self, amount: Amount, said: String) -> String {
+        if let Amount::Counters(Objects::This, _) = amount
+            && let Some(counted) = said.strip_suffix(" counters on it")
+        {
+            return format!("{counted} counters on {}", self.this);
+        }
+        if let Amount::Power(Objects::Paid(CostAction::Sacrifice)) = amount
+            && said.ends_with(" creature's power")
+        {
+            return "the sacrificed creature's power".to_owned();
+        }
+        said
+    }
+
+    /// `amount` as a bare number after a verb: "scry X" where the ability calls it that.
+    pub(super) fn number_or_x(&mut self, amount: Amount) -> String {
+        if self.where_x && self.says_x(amount) {
+            "X".to_owned()
+        } else {
+            self.amount(amount)
+        }
+    }
+
     /// Whether `amount` is said as X, which the end of the paragraph explains: a number of
     /// what an instruction sacrificed ([`Objects::Sacrificed`]), as "draw X cards, ... where X
-    /// is the sacrificed creature's mana value".
+    /// is the sacrificed creature's mana value". An ability that says so itself
+    /// ([`crate::Ability::where_x`]) calls every amount it measures X.
     pub(super) fn says_x(&mut self, amount: Amount) -> bool {
         if self.carried_x && amount == Amount::Carried {
             return true;
         }
-        let says = matches!(
+        let measured = !matches!(
             amount,
-            Amount::Power(Objects::Sacrificed)
-                | Amount::Toughness(Objects::Sacrificed)
-                | Amount::ManaValue(Objects::Sacrificed)
-                | Amount::ManaSpent(Objects::This)
+            Amount::Fixed(_)
+                | Amount::X
+                | Amount::ThatMany
+                | Amount::Carried
+                | Amount::Divided { .. }
         );
-        if says {
-            self.x_is = Some(self.amount(amount));
+        let says = (self.where_x && measured)
+            || matches!(
+                amount,
+                Amount::Power(Objects::Sacrificed)
+                    | Amount::Toughness(Objects::Sacrificed)
+                    | Amount::ManaValue(Objects::Sacrificed)
+                    | Amount::ManaSpent(Objects::This)
+            );
+        if !says {
+            return false;
         }
-        says
+        // Oracle text puts what was added first after "where X is": "2 plus the number of".
+        let said = if let Amount::Plus(n, of) = amount {
+            format!("{n} plus {}", self.amount(*of))
+        } else {
+            // "The number of instant and sorcery cards" counts both kinds together.
+            self.amount(amount)
+                .replace("instant or sorcery card", "instant and sorcery card")
+                .replace(", or ", ", and ")
+                + if counts_every_one(amount) {
+                    " on the battlefield"
+                } else {
+                    ""
+                }
+        };
+        let said = self.said_after_its_cost(amount, said);
+        // One sentence says what one X is.
+        if self.x_is.as_ref().is_some_and(|known| *known != said) {
+            return false;
+        }
+        self.x_is = Some(said);
+        true
     }
 }
 
@@ -401,4 +458,16 @@ pub(super) const fn and_only_once(limit: crate::ability::Limit) -> &'static str 
         | Limit::FirstTimeEachTurn
         | Limit::DoOnceEachTurn => "",
     }
+}
+
+/// Whether `amount` counts every permanent of a type, whoever controls it, which Oracle text
+/// says as "the number of creatures on the battlefield".
+fn counts_every_one(amount: Amount) -> bool {
+    matches!(
+        amount,
+        Amount::Count(&Objects::All {
+            zone: Zone::Battlefield,
+            filter: Filter::Types(_) | Filter::SubtypeWord(_),
+        })
+    )
 }

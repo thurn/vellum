@@ -14,6 +14,7 @@ pub static CARD: CardDef = Printed::EldraziLinebreaker
     .keywords(Keywords::DEVOID.union(Keywords::TRAMPLE))
     .abilities(&[
         Ability::triggered(&Trigger::step(TurnStep::BeginningOfCombat, Players::You))
+            .where_x()
             .target(&TargetSpec::permanent(creature_you_control()))
             .effect(&modify(
                 target(),

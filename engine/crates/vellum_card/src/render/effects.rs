@@ -446,11 +446,11 @@ impl Ctx {
                 vec![clause]
             }
             Effect::Scry { player, count } => {
-                vec![self.clause(player, ("scry", "scries"), |c| c.amount(count))]
+                vec![self.clause(player, ("scry", "scries"), |c| c.number_or_x(count))]
             }
             Effect::Surveil { player, count } => {
                 self.done_this_way = Some("put into your graveyard");
-                let clause = self.clause(player, ("surveil", "surveils"), |c| c.amount(count));
+                let clause = self.clause(player, ("surveil", "surveils"), |c| c.number_or_x(count));
                 vec![match (player, count) {
                     (Players::You, Amount::Fixed(1)) => format!(
                         "{clause}. (Look at the top card of your library. You may put it into your graveyard.)"

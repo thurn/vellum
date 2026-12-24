@@ -202,13 +202,14 @@ impl Ctx {
                 players,
                 filter,
             } => {
-                let owner = self.possessive(*players);
                 let noun = self.noun(filter, Kind::Card(None));
-                format!(
-                    "{} in {owner} {}",
-                    noun.every(Kind::Card(None), true),
-                    zone_name(zone)
-                )
+                let cards = noun.every(Kind::Card(None), true);
+                // "Enchantment cards in all graveyards".
+                if *players == Players::EachPlayer {
+                    format!("{cards} in all {}s", zone_name(zone))
+                } else {
+                    format!("{cards} in {owner} {}", zone_name(zone))
+                }
             }
             Objects::Other(&Objects::All { zone, filter }) => {
                 let kind = Kind::of_zone(zone);
@@ -722,6 +723,10 @@ impl Ctx {
             ),
             // Fungal Sprouting's "create X 1/1 green Saproling creature tokens, where X is the
             // greatest power among creatures you control".
+            // "Draw cards equal to the greatest mana value among permanents you control".
+            other @ Amount::Greatest(..) if singular == "card" => {
+                format!("{plural} equal to {}", self.amount(other))
+            }
             other @ (Amount::Greatest(..)
             | Amount::Distinct(..)
             | Amount::ExcessDamage(_)
@@ -775,7 +780,18 @@ impl Ctx {
             | Amount::TimesReplicated
             | Amount::ColorsSpent
             | Amount::ManaSpent(_)) => {
-                format!("a number of {plural} equal to {}", self.amount(other))
+                // "Draw cards equal to its power", "mills cards equal to ...'s toughness",
+                // but "draw a number of cards equal to the number of ...".
+                let of_one_object = matches!(
+                    other,
+                    Amount::Power(_) | Amount::Toughness(_) | Amount::ManaValue(_)
+                );
+                let lead = if singular == "card" && of_one_object {
+                    ""
+                } else {
+                    "a number of "
+                };
+                format!("{lead}{plural} equal to {}", self.amount(other))
             }
         }
     }

@@ -6,7 +6,7 @@
 //! {3}{B}: This creature gets +X/+X until end of turn, where X is the number of creature cards in
 //! your graveyard. Activate only once each turn.
 // End of the generated card header.
-// Phase draft 00489df8b4f8: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 95fe941eb21d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
@@ -14,6 +14,7 @@ pub static CARD: CardDef = Printed::GraverobberSpider
     .keywords(Keywords::REACH)
     .abilities(&[Ability::activated(Cost::mana(mana("{3}{B}")))
         .once_each_turn()
+        .where_x()
         .effect(&modify(
             this(),
             &[Modification::plus_pt_by(

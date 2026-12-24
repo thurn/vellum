@@ -5,21 +5,23 @@
 //! Whenever this creature attacks, it gets +X/+0 until end of turn, where X is the number of
 //! attacking creatures you control.
 // End of the generated card header.
-// Phase draft 207724c76354: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft b027f778a33a: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::AkroanHoplite
-    .abilities(&[whenever_attacks(&modify(
-        this(),
-        &[Modification::plus_pt_by(
-            &Amount::Count(&permanents(Filter::All(&[
-                Filter::Types(Types::CREATURE),
-                Filter::Whose(&Players::You),
-                Filter::Attacking,
-            ]))),
-            &Amount::Fixed(0),
-        )],
-        Duration::EndOfTurn,
-    ))])
+    .abilities(&[Ability::triggered(&Trigger::ATTACKS)
+        .where_x()
+        .effect(&modify(
+            this(),
+            &[Modification::plus_pt_by(
+                &Amount::Count(&permanents(Filter::All(&[
+                    Filter::Types(Types::CREATURE),
+                    Filter::Whose(&Players::You),
+                    Filter::Attacking,
+                ]))),
+                &Amount::Fixed(0),
+            )],
+            Duration::EndOfTurn,
+        ))])
     .card();

@@ -106,7 +106,7 @@ pub(super) fn plural(noun: &str) -> String {
     // "Plains" is its own plural, as Oracle text writes "control no Plains".
     if matches!(
         noun,
-        "Equipment" | "Fish" | "Sheep" | "Elk" | "Plains" | "Eldrazi"
+        "Equipment" | "Fish" | "Sheep" | "Elk" | "Plains" | "Eldrazi" | "Merfolk"
     ) {
         return noun.to_owned();
     }

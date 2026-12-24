@@ -3,8 +3,8 @@
 
 use super::{
     AIMED_REDUCTION, Ability, AbilityKind, Behavior, CANT_BE_COPIED, CONDITION_AT_TRIGGER_ONLY,
-    Condition, Cost, Effect, Interface, ManaSet, Modal, Players, RuleChange, SHARES_PARAGRAPH,
-    TargetSpec, Term, Timing, X_FROM_COST, X_NOT_ZERO,
+    Condition, Cost, Effect, Interface, ManaSet, Modal, Players, RECIPIENT_FIRST, RuleChange,
+    SHARES_PARAGRAPH, TargetSpec, Term, Timing, WHERE_X, X_FROM_COST, X_NOT_ZERO,
 };
 
 /// What an ability is and says, for whoever reads a definition.
@@ -192,6 +192,19 @@ impl Ability {
     #[inline]
     pub const fn shares_paragraph(&self) -> bool {
         self.flags & SHARES_PARAGRAPH != 0
+    }
+
+    /// Whether its text calls its amount X ([`Ability::where_x`]).
+    #[must_use]
+    pub const fn says_where_x(&self) -> bool {
+        self.flags & WHERE_X != 0
+    }
+
+    /// Whether its text names a damage recipient before the amount
+    /// ([`Ability::recipient_first`]).
+    #[must_use]
+    pub const fn says_recipient_first(&self) -> bool {
+        self.flags & RECIPIENT_FIRST != 0
     }
 
     /// Whether this is a loyalty ability

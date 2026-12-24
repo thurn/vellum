@@ -28,7 +28,7 @@ impl Ctx {
         self.lost_this_way = true;
         self.destroyed_this_way = None;
         self.stated(player, ("lose", "loses"), |c| {
-            if matches!(amount, Amount::Count(_)) {
+            if matches!(amount, Amount::Count(_)) && !c.where_x {
                 format!("life equal to {}", c.amount(amount))
             } else {
                 c.quantity(amount, "life")

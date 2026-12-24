@@ -5,12 +5,13 @@
 //! Target creature gets +X/+X until end of turn, where X is the greatest mana value among
 //! permanents you control. Untap it.
 // End of the generated card header.
-// Phase draft 39fcc0f3424d: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
+// Phase draft 6cbdcbff1833: written by `just card ingest` and read by no one. Delete this line when you change this file by hand.
 
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::BoonOfBoseiju
     .abilities(&[Ability::spell()
+        .where_x()
         .target(&TargetSpec::creature())
         .effect(&sequence(&[
             modify(
