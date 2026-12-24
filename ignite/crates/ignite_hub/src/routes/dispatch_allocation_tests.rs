@@ -14,6 +14,8 @@ use super::tests::{at, claim, claim_reserved, free, landed, open, post, register
 
 #[path = "dispatch_epic_queue_tests.rs"]
 mod epic_queue;
+#[path = "dispatch_temporary_weight_tests.rs"]
+mod temporary_weight;
 #[path = "dispatch_urgent_tests.rs"]
 mod urgent;
 

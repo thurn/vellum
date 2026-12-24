@@ -14,6 +14,8 @@ use super::{pairs, parse_id};
 use crate::upkeep::filing::{SOURCE_FIELDS, allocation_source};
 
 /// The parts of a ticket that place it in a group.
+// Each flag is an independent fact about the ticket.
+#[allow(clippy::struct_excessive_bools)]
 pub(super) struct Node {
     pub(super) parent: Option<TicketId>,
     pub(super) workers: Option<u32>,

@@ -724,3 +724,16 @@ fn an_allocation_is_a_weight_or_none() {
     let bad: Result<_, clap::Error> = parse("lots");
     assert!(bad.is_err());
 }
+
+#[test]
+fn an_end_of_an_allocation_needs_the_allocation() {
+    let parse = |args: &str| {
+        Cli::try_parse_from(
+            ["ignite", "ticket", "update", "E1"]
+                .into_iter()
+                .chain(args.split(' ')),
+        )
+    };
+    assert!(parse("--allocation 1 --until TABCD").is_ok());
+    assert!(parse("--until TABCD").is_err());
+}

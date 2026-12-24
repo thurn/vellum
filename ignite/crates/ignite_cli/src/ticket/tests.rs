@@ -671,3 +671,78 @@ fn create_and_update_refuse_an_unplaceable_ticket_unless_allowed() {
             .contains("machine:gone")
     );
 }
+
+#[test]
+fn a_queued_epic_shows_its_place_and_an_edit_of_its_weight_names_the_queue() {
+    use clap::Parser;
+    let hub = Fixture::new("queue");
+    let queue = |args: &str| {
+        let words = ["ignite", "queue"].into_iter().chain(args.split(' '));
+        let crate::args::Command::Queue { command } =
+            crate::args::Cli::try_parse_from(words).unwrap().command
+        else {
+            panic!("not a queue command");
+        };
+        crate::queue::execute(&hub.client(true), &command).map(|reply| reply.text)
+    };
+    let epics: Vec<String> = ["First", "Second", "Level"]
+        .iter()
+        .map(|title| {
+            let reply = hub.json(&format!("create {title} --type epic --release"));
+            reply["results"][0]["id"].as_str().unwrap().to_owned()
+        })
+        .collect();
+    assert!(queue(&format!("add sets {}", epics[0])).is_err());
+    queue("set sets --top 8000 --step 75 --floor 500").unwrap();
+    queue(&format!("add sets {}", epics[1])).unwrap();
+    // IDs are read as every ticket command reads them, in any case.
+    let first = epics[0].to_lowercase();
+    queue(&format!("add sets {first} --before {}", epics[1])).unwrap();
+    let list = queue(&format!("add sets {} --beside {first}", epics[2])).unwrap();
+    let row =
+        |place, weight, n: usize, title| format!("   {place}    {weight}  {}  {title}\n", epics[n]);
+    assert_eq!(
+        list,
+        format!(
+            "sets: top 8000, step 75%, floor 500\n{}{}{}",
+            row(1, 8000, 0, "First"),
+            row(1, 8000, 2, "Level"),
+            row(2, 6000, 1, "Second")
+        )
+    );
+    let shown = hub.run(&format!("show {}", epics[1])).text;
+    assert!(
+        shown.contains("weight: 6000 (place 2 in the queue sets)"),
+        "{shown}"
+    );
+    let refused = hub.run(&format!("update {} --allocation 9000", epics[1]));
+    assert_eq!(refused.exit, Exit::Usage);
+    assert!(
+        refused.text.contains("in the queue `sets`"),
+        "{}",
+        refused.text
+    );
+    let until = format!("update {} --allocation 1 --until {}", epics[1], epics[0]);
+    assert_eq!(hub.run(&until).exit, Exit::Success);
+    let shown = hub.run(&format!("show {}", epics[1])).text;
+    assert!(shown.contains("weight: 1 (temporary until"), "{shown}");
+    // A parked epic takes its place when `--allocation none` releases it.
+    let parked = hub.json("create Parked --type epic --allocation 0");
+    let parked = parked["results"][0]["id"].as_str().unwrap();
+    let list = queue(&format!("add sets {parked}")).unwrap();
+    assert!(
+        list.contains(&format!("   -       -  {parked}  Parked  (not released)")),
+        "{list}"
+    );
+    assert_eq!(
+        hub.run(&format!("update {parked} --allocation none")).exit,
+        Exit::Success
+    );
+    let list = queue("list").unwrap();
+    assert!(
+        list.contains(&format!("   3    4500  {parked}  Parked\n")),
+        "{list}"
+    );
+    queue(&format!("remove {}", epics[0])).unwrap();
+    assert!(queue("list").unwrap().contains("Level"));
+}

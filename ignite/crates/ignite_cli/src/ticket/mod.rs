@@ -146,6 +146,7 @@ pub fn execute(hub: &Hub, command: &TicketCommand) -> Result<Reply> {
         TicketCommand::Update {
             id,
             fields,
+            until,
             title,
             status,
             assignee,
@@ -155,12 +156,9 @@ pub fn execute(hub: &Hub, command: &TicketCommand) -> Result<Reply> {
             allow_unplaceable,
         } => {
             let changes = build::Changes {
+                until: until.as_deref(),
                 title: title.as_deref(),
-                status: if *release {
-                    Some(build::RELEASED)
-                } else {
-                    status.as_deref()
-                },
+                status: release.then_some(build::RELEASED).or(status.as_deref()),
                 assignee: assignee.as_deref(),
                 add_labels: add_label,
                 remove_labels: remove_label,

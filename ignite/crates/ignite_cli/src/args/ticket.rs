@@ -167,6 +167,11 @@ pub enum TicketCommand {
         id: String,
         #[command(flatten)]
         fields: TicketFieldArgs,
+        /// End `--allocation` at this RFC 3339 time, or when this ticket is claimed or closed.
+        /// The hub then puts the earlier allocation back. A later edit of the allocation
+        /// cancels that.
+        #[arg(long, value_name = "TIME|TICKET", requires = "allocation")]
+        until: Option<String>,
         #[arg(long)]
         title: Option<String>,
         #[arg(long)]

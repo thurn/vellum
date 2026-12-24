@@ -5,6 +5,8 @@ use std::fmt::Write as _;
 
 use serde_json::Value;
 
+use ignite_core::allocation::InForce;
+
 fn text<'a>(value: &'a Value, key: &str) -> &'a str {
     value[key].as_str().unwrap_or("")
 }
@@ -110,6 +112,9 @@ pub fn detail(ticket: &Value) -> String {
         if let Some(minutes) = ticket[field].as_u64() {
             out.push(format!("{label}: {minutes} agent minutes"));
         }
+    }
+    if let Ok(weight) = serde_json::from_value::<InForce>(ticket["weight"].clone()) {
+        out.push(format!("weight: {weight}"));
     }
     if let Some(hours) = ticket["every_hours"].as_u64() {
         out.push(format!(

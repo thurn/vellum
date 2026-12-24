@@ -9183,9 +9183,41 @@ separately weighted automated sources. For two epics, run
   saved landing still waits while the freeze blocks it. Once landing is allowed,
   dispatch offers it as finished work even if the freeze refused it before any
   checks ran.
+- An **epic queue** is a named, ordered list of epics whose weights the hub works
+  out from their places. The first place with an epic that is open and not parked
+  gets the queue's `top` weight. Each later place gets `step` percent of the
+  place before it, never below `floor`. When an epic closes, the later ones move
+  up with no edit.
+  - `ignite queue set <name> --top <weight> --step <percent> --floor <weight>`
+    creates a queue or changes its numbers.
+  - `ignite queue add <name> <epic>` puts an epic at the end. `--before <epic>`
+    puts it directly before another, and `--beside <epic>` puts it in the same
+    place, with the same weight. Adding an epic that is already in the queue
+    moves it.
+  - `ignite queue remove <epic>` takes an epic out. It keeps the weight it had as
+    its own allocation, so that its work goes on.
+  - `ignite queue list` prints each epic's place and the weight in force.
+  - The place replaces the epic's own allocation, and the hub refuses a positive
+    one with a message that names the queue. Allocation zero still parks the
+    epic, which then takes no place.
+    `ignite ticket update <epic> --allocation none` releases it into its place.
+  - Queues are part of the fleet settings, so their edits are in the settings
+    log. The hub works the weights out for each dispatch and never writes them to
+    a ticket.
+- `ignite ticket update <id> --allocation <n> --until <time | ticket>` sets a
+  temporary weight. Upkeep puts the earlier value back within a minute of the
+  RFC 3339 time, or of the ticket being claimed or closed. A later edit of the
+  allocation cancels that. A second temporary weight replaces the first and still
+  ends at the value before it. In a queue, a temporary weight is allowed: it
+  replaces the weight of the epic's place, and the epic keeps its place.
+- `ignite ticket show <epic>` prints the weight in force and its source: the
+  epic's own allocation, its place in a queue, or a temporary weight and when it
+  ends. `ignite --json ticket show` has both under `weight`, and the dashboard's
+  Epics page shows them too.
 - A ticket's allocation orders it within its pool without changing the pool's
   share. A blank ticket allocation uses the default queue weight of 100. Clear
-  an override in the dashboard or set `allocation` to `null` in a batch update.
+  an override in the dashboard, with `--allocation none`, or with a `null`
+  `allocation` in a batch update.
 
 ### Light and heavy tickets
 

@@ -3780,5 +3780,10 @@
     "label": "A landing's recheck that runs a Rust test by name lists and builds only the package that holds it, not every package whose test names could have changed, and families that share no compiled product no longer wait for each other's builds. On December 24, 2026 the rechecks of `EFK49.9` took 455, 353 and 319 seconds, of which building `rust-tests` took 211 to 302, so it got no turn and lost five passes. Judge it by the seconds of a recheck that builds `rust-tests`, by passes lost without a turn, and by the median and ninth in ten of all landings (22 and 63 minutes).",
     "metric": "bead.minutes",
     "expect": "down"
+  },
+  {
+    "label": "The hub orders the set epics in a queue and offers urgent tickets outside the epics ahead of the epics' shares, so scheduled vizier rounds no longer edit weights by hand. From December 22 to 24, 2026 four rounds set every epic to weight 1 to get one ticket claimed.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

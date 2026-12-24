@@ -51,7 +51,7 @@ pub struct Place {
 
 impl EpicQueue {
     /// The place and weight of each epic for which `active` is true, in order.
-    pub fn weights<'a>(&'a self, active: impl Fn(&TicketId) -> bool) -> Vec<(&'a TicketId, Place)> {
+    pub fn weights(&self, active: impl Fn(&TicketId) -> bool) -> Vec<(&TicketId, Place)> {
         let mut weights = Vec::new();
         let mut here = Place {
             place: 1,

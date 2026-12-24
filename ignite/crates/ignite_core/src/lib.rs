@@ -4,6 +4,7 @@
 pub mod action_schedule;
 pub mod actions;
 pub mod admission;
+pub mod allocation;
 pub mod budget;
 pub mod capacity;
 pub mod cards;

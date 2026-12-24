@@ -5,10 +5,11 @@ use std::collections::{BTreeMap, BTreeSet, HashMap};
 
 use rusqlite::{Connection, OptionalExtension, Transaction};
 
+use ignite_core::allocation::{InForce, Source, TEMPORARY_KEY, Temporary};
 use ignite_core::epic_queue::{Place, QueueMember};
 use ignite_core::fleet::FleetSettings;
 use ignite_core::ids::TicketId;
-use ignite_core::protocol::tickets::{BatchRequest, Operation, TicketFields};
+use ignite_core::protocol::tickets::{BatchRequest, Operation, Ticket, TicketFields, TicketType};
 use ignite_core::time::Timestamp;
 
 use super::batch::{self, BatchOutcome};
@@ -21,6 +22,17 @@ pub struct Member {
     pub queue: String,
     /// Its place among the active ones, or `None` while it takes none.
     pub place: Option<Place>,
+    /// Whether a temporary allocation of its own replaces the weight of its place.
+    pub temporary: bool,
+}
+
+impl Member {
+    /// The weight the queue gives it now.
+    fn weight(&self) -> Option<u32> {
+        self.place
+            .filter(|_| !self.temporary)
+            .map(|place| place.weight)
+    }
 }
 
 /// Every queue member, and with it the weight that applies in place of the epic's own.
@@ -38,9 +50,16 @@ impl Weights {
         let mut members = HashMap::new();
         for (name, queue) in settings.queues.iter().flatten() {
             let mut active = BTreeSet::new();
+            let mut temporary = BTreeSet::new();
             for epic in queue.members() {
-                if State::read(conn, epic)?.is_some_and(|state| state.idle().is_none()) {
+                let Some(state) = State::read(conn, epic)? else {
+                    continue;
+                };
+                if state.idle().is_none() {
                     active.insert(epic.clone());
+                }
+                if state.temporary {
+                    temporary.insert(epic.clone());
                 }
             }
             let places: BTreeMap<&TicketId, Place> = queue
@@ -51,6 +70,7 @@ impl Weights {
                 let member = Member {
                     queue: name.clone(),
                     place: places.get(epic).copied(),
+                    temporary: temporary.contains(epic),
                 };
                 (epic.clone(), member)
             }));
@@ -63,20 +83,14 @@ impl Weights {
     }
 
     /// The weight of workers in force for `epic`, whose own is `own`: the one its place in a
-    /// queue gives it, when it has a place, and otherwise its own.
+    /// queue gives it, when it has a place and no temporary allocation, and otherwise its own.
     pub fn in_force(&self, epic: &TicketId, own: Option<u32>) -> Option<u32> {
-        self.members
-            .get(epic)
-            .and_then(|member| member.place)
-            .map_or(own, |place| Some(place.weight))
+        self.members.get(epic).and_then(Member::weight).or(own)
     }
 
     /// The largest weight a queue gives an epic now.
     pub fn largest(&self) -> Option<u32> {
-        self.members
-            .values()
-            .filter_map(|member| Some(member.place?.weight))
-            .max()
+        self.members.values().filter_map(Member::weight).max()
     }
 }
 
@@ -85,17 +99,23 @@ struct State {
     title: String,
     status: String,
     own: Option<u32>,
+    temporary: bool,
 }
 
 impl State {
     fn read(conn: &Connection, epic: &TicketId) -> Result<Option<Self>> {
         Ok(conn
-            .prepare_cached("SELECT title, status, workers FROM tickets WHERE id = ?1")?
+            .prepare_cached(&format!(
+                "SELECT title, status, workers,
+                        json_type(metadata, '$.{TEMPORARY_KEY}') IS NOT NULL
+                 FROM tickets WHERE id = ?1"
+            ))?
             .query_row([epic.as_str()], |row| {
                 Ok(Self {
                     title: row.get(0)?,
                     status: row.get(1)?,
                     own: row.get(2)?,
+                    temporary: row.get(3)?,
                 })
             })
             .optional()?)
@@ -120,16 +140,21 @@ pub fn list(conn: &Connection, settings: &FleetSettings) -> Result<Vec<QueueMemb
         for epic in queue.members() {
             let state = State::read(conn, epic)?;
             let place = weights.member(epic).and_then(|member| member.place);
+            let temporary = state.as_ref().filter(|state| state.temporary);
+            let weight = temporary.map_or(place.map(|place| place.weight), |state| state.own);
             list.push(QueueMember {
                 queue: name.clone(),
                 epic: epic.clone(),
                 note: match &state {
-                    Some(state) => state.idle().map(str::to_owned),
+                    Some(state) => state
+                        .idle()
+                        .or(state.temporary.then_some("temporary weight"))
+                        .map(str::to_owned),
                     None => Some("no such ticket".to_owned()),
                 },
                 title: state.map(|state| state.title).unwrap_or_default(),
                 place: place.map(|place| place.place),
-                weight: place.map(|place| place.weight),
+                weight,
             });
         }
     }
@@ -144,6 +169,42 @@ pub fn queue_of(conn: &Connection, epic: &TicketId) -> Result<Option<String>> {
         .flatten()
         .find(|(_, queue)| queue.contains(epic))
         .map(|(name, _)| name))
+}
+
+/// The weight in force for `ticket` and where it comes from, for `ignite ticket show` and the
+/// Pool page. `None` for a ticket that is not an epic and has no temporary allocation.
+pub fn in_force(weights: &Weights, ticket: &Ticket) -> Option<InForce> {
+    let temporary: Option<Temporary> = ticket
+        .metadata
+        .get(TEMPORARY_KEY)
+        .and_then(|value| serde_json::from_value(value.clone()).ok());
+    let member = weights.member(&ticket.id);
+    if let Some(temporary) = temporary {
+        return Some(InForce {
+            weight: ticket.allocation,
+            source: Source::Temporary {
+                until: temporary.until,
+                restore: temporary.restore,
+                queue: member.map(|member| member.queue.clone()),
+            },
+        });
+    }
+    if ticket.ticket_type != TicketType::Epic {
+        return None;
+    }
+    Some(match member {
+        Some(member) => InForce {
+            weight: Some(member.weight().unwrap_or(0)),
+            source: Source::Queue {
+                queue: member.queue.clone(),
+                place: member.place.map(|place| place.place),
+            },
+        },
+        None => InForce {
+            weight: ticket.workers,
+            source: Source::Own,
+        },
+    })
 }
 
 fn members(settings: &FleetSettings) -> BTreeSet<TicketId> {
@@ -237,7 +298,8 @@ pub(super) fn refuse_own_weight(conn: &Connection, epic: &TicketId) -> Result<()
         Some(queue) => Err(StoreError::Rejected(format!(
             "{epic} is in the queue `{queue}`, which works out its weight from its place. Move it \
              with `ignite queue add {queue} {epic} --before <epic>`, release it when it is parked \
-             with `--allocation none`, or take it out with `ignite queue remove {epic}`"
+             with `--allocation none`, give it a temporary weight with `--until`, or take it out with `ignite queue \
+             remove {epic}`"
         ))),
     }
 }

@@ -38,6 +38,7 @@ mod fields;
 mod moves;
 pub mod postmortem;
 pub(crate) mod roots;
+mod temporary;
 
 use fields::edits;
 use roots::Filer;
@@ -608,12 +609,8 @@ impl<'a> Run<'a> {
             }
             None => ticket,
         };
-        if let Some(metadata) = metadata {
+        if let Some(metadata) = self.temporary_allocation(ticket, fields, metadata)? {
             changes.insert("metadata".to_owned(), json!(metadata));
-        }
-        let positive = |weight: Option<Option<u32>>| weight.flatten().is_some_and(|n| n > 0);
-        if positive(fields.allocation) || positive(fields.workers) {
-            epic_queues::refuse_own_weight(self.conn, &ticket.id)?;
         }
         let releasing = self.update_allocation(ticket, fields, &mut changes)?;
         let releasing_epic = releasing && ticket.ticket_type == TicketType::Epic;

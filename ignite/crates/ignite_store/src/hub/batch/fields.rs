@@ -61,6 +61,8 @@ impl Run<'_> {
             unreachable!("ticket fields serialize to an object")
         };
         changes.remove("parent");
+        // Kept in the metadata, by `temporary_allocation`.
+        changes.remove("allocation_until");
         if let Some(mut labels) = edited_labels.or_else(|| fields.labels.clone()) {
             if let Some(os) = tickets::take_legacy_os(&mut labels)
                 && existing_os.is_none()

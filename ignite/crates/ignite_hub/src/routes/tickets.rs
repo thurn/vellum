@@ -24,7 +24,7 @@ use ignite_core::time::Timestamp;
 use ignite_store::StoreError;
 use ignite_store::hub::batch::{self, BatchOutcome};
 use ignite_store::hub::{
-    attachments, feed, filer_deps, fleet, leases, releases, session_titles, tickets,
+    attachments, epic_queues, feed, filer_deps, fleet, leases, releases, session_titles, tickets,
 };
 
 use super::{Request, Response};
@@ -263,8 +263,9 @@ fn forget_releases(conn: &Connection, batch: &BatchRequest) -> Result<(), StoreE
 /// `GET /tickets/<id>`'s reply: the ticket, with its counted releases under `releases` when it
 /// has any, why it is held back under `held_back` when it is, the capabilities it needs with
 /// their sources under `needs` when it needs any, why no machine could ever take it under
-/// `unplaceable` when it is ready and none could, and its image attachments under
-/// `attachments` when it has any. `ignite ticket show` prints all five.
+/// `unplaceable` when it is ready and none could, its image attachments under `attachments` when
+/// it has any, and the weight in force for an epic, or for a ticket with a temporary allocation,
+/// with its source under `weight`. `ignite ticket show` prints them all.
 fn with_releases(
     conn: &Connection,
     detail: &ignite_core::protocol::tickets::TicketDetail,
@@ -277,6 +278,10 @@ fn with_releases(
             "count": counted.releases.len(),
             "sessions": counted.sessions(),
         });
+    }
+    let weights = epic_queues::Weights::load(conn).map_err(|e| store_failure(&e))?;
+    if let Some(weight) = epic_queues::in_force(&weights, &detail.ticket) {
+        value["weight"] = json!(weight);
     }
     if let Some(reason) = counted.reason() {
         value["held_back"] = json!(reason);

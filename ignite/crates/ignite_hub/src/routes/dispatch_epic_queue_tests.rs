@@ -162,7 +162,7 @@ fn a_queue_holds_only_epics_and_its_edits_are_in_the_fleet_history() {
     assert!(summary.starts_with(&first), "{summary}");
     let task: TicketId = format!("{}.1", epics[0]).parse().unwrap();
     let refused = edit(&mut conn, |queue| {
-        queue.add(&task, &Position::Last).unwrap()
+        queue.add(&task, &Position::Last).unwrap();
     });
     assert!(refused.unwrap_err().to_string().contains("not an epic"));
 }

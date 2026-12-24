@@ -239,6 +239,10 @@ pub struct TicketFields {
         skip_serializing_if = "Option::is_none"
     )]
     pub allocation: Option<Option<u32>>,
+    /// Makes `allocation` temporary: an RFC 3339 time, or a ticket whose claim or close ends it
+    /// ([`crate::allocation`]). Only an update takes one.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub allocation_until: Option<String>,
     /// The legacy name for a container's allocation.
     #[serde(
         default,

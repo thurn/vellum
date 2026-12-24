@@ -60,6 +60,9 @@ impl Run<'_> {
         };
         let defaulted = needs_fleet_by_default(fields);
         let fields = defaulted.as_ref().unwrap_or(fields);
+        if fields.allocation_until.is_some() {
+            return rejected("Only an update can give an allocation an end");
+        }
         let mut changes = Self::field_changes(fields, None, None)?;
         Self::allocation_changes(fields, fields.ticket_type.unwrap_or_default(), &mut changes);
         let parent_name = match parent {

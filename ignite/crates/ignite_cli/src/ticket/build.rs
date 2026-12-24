@@ -167,6 +167,8 @@ pub fn create(
 
 /// What `update` was asked to change besides the shared fields.
 pub struct Changes<'a> {
+    /// The end of the allocation, when it is temporary.
+    pub until: Option<&'a str>,
     pub title: Option<&'a str>,
     pub status: Option<&'a str>,
     pub assignee: Option<&'a str>,
@@ -181,6 +183,7 @@ pub fn update(id: &str, fields: &TicketFieldArgs, changes: &Changes) -> Result<V
         ));
     }
     let mut set = Fields::new();
+    put(&mut set, "allocation_until", changes.until);
     put(&mut set, "title", changes.title);
     put(&mut set, "status", changes.status);
     put(&mut set, "assignee", changes.assignee.map(nullable));
@@ -442,6 +445,7 @@ mod tests {
 
     fn no_changes() -> Changes<'static> {
         Changes {
+            until: None,
             title: None,
             status: None,
             assignee: None,
@@ -489,6 +493,7 @@ mod tests {
     #[test]
     fn update_clears_fields_with_an_empty_value_and_refuses_an_empty_change() {
         let changes = Changes {
+            until: None,
             title: None,
             status: Some("blocked"),
             assignee: Some(""),
@@ -506,6 +511,7 @@ mod tests {
                    "set": {"status": "blocked", "assignee": null, "parent": null, "unfiled_minutes": null}})
         );
         let nothing = Changes {
+            until: None,
             title: None,
             status: None,
             assignee: None,

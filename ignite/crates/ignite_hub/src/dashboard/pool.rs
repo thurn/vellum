@@ -7,8 +7,9 @@
 
 use rusqlite::Connection;
 
+use ignite_core::allocation::Source;
 use ignite_core::time::Timestamp;
-use ignite_store::hub::epic_queues::Weights;
+use ignite_store::hub::epic_queues::{self, Weights};
 use ignite_store::hub::{fleet_settings, tickets};
 
 use super::attention::{STUCK_SECONDS, age, frame, machine_state, seconds_since};
@@ -268,6 +269,32 @@ fn allocation_controls(
     super::edit::fleet_allocation_context(settings, project, &body)
 }
 
+/// An epic's weight in force, where it comes from unless that is the epic's own allocation, and
+/// its cap. The pair is the weight in force and the inherited one.
+fn share(
+    conn: &Connection,
+    queued: &Weights,
+    id: &str,
+    (allocation, inherited): (Option<u32>, Option<u32>),
+    max_workers: Option<u32>,
+) -> Result<String, ReadError> {
+    let mut share = if let Some(n) = allocation.filter(|&weight| weight > 0) {
+        c::chip(&format!("Allocation {n}"), Tone::Green, None)
+    } else {
+        super::edit::allocation("allocation", "Allocation", allocation, inherited, false)
+    };
+    let ticket = tickets::load(conn, id)?;
+    if let Some(weight) = ticket.and_then(|ticket| epic_queues::in_force(queued, &ticket))
+        && weight.source != Source::Own
+    {
+        share += &c::muted(&esc(&format!(" · {}", weight.source)));
+    }
+    if let Some(cap) = max_workers {
+        share += &c::muted(&format!(" · At most {cap} workers"));
+    }
+    Ok(share)
+}
+
 /// The `epics` page: which epics are active and their worker shares, with the tickets in
 /// progress and ready and whether landed work is verified. Parked epics, which are not released
 /// yet or have an allocation of zero, follow in a section of their own.
@@ -315,14 +342,7 @@ pub(crate) fn epics(
         } else {
             &mut rows
         };
-        let mut share = if let Some(n) = allocation.filter(|&weight| weight > 0) {
-            c::chip(&format!("Allocation {n}"), Tone::Green, None)
-        } else {
-            super::edit::allocation("allocation", "Allocation", allocation, inherited, false)
-        };
-        if let Some(cap) = max_workers {
-            share += &c::muted(&format!(" · At most {cap} workers"));
-        }
+        let share = share(conn, &queued, id, (allocation, inherited), *max_workers)?;
         let verified = if landed == 0 {
             c::muted("nothing landed")
         } else if unverified == 0 {
