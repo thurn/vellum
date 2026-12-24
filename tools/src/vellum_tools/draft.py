@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import difflib
+import json
 import re
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -26,7 +27,7 @@ from .draft_borrow import portable_ability as portable_ability
 from .draft_borrow import rendered_candidates as rendered_candidates
 from .draft_reading import Candidate as Candidate
 from .phase_draft import shapes
-from .phase_draft.bridge import b13_duals, b13_keywords
+from .phase_draft.bridge import b13_duals, b13_keywords, b13_words
 from .draft_reading import Clause as Clause
 from .draft_reading import Reading as Reading
 from .draft_tokens import crate_token_faces, made_tokens
@@ -322,6 +323,12 @@ def face_expression(
     if listed:
         lines = "\n".join(f"    {ability}," for ability in listed)
         expression += f".abilities(&[\n{lines}\n])"
+    if flavored := [
+        f"FlavorWord::new({index}, {json.dumps(ability.flavor_word, ensure_ascii=False)})"
+        for index, ability in enumerate(abilities)
+        if ability.flavor_word
+    ]:
+        expression += f".flavor_words(&[{', '.join(flavored)}])"
     for method, parts in (
         ("casting", build.casting),
         ("excepts", build.excepts),
@@ -335,12 +342,6 @@ def face_expression(
 def preamble(build: Build) -> str:
     """The `use` lines and card-local statics a draft needs above `pub static CARD`."""
     return "".join(f"{line}\n" for line in [*sorted(build.uses), *build.statics])
-
-
-def without_ability_word(sentence: str) -> str:
-    """Phase can omit the ability word when describing a trigger or an effect."""
-    prefix, dash, body = sentence.partition("—")
-    return body if dash and all(word.isalpha() for word in prefix.split()) else sentence
 
 
 def compose(
@@ -399,7 +400,9 @@ def compose_face(
     faces = render_diff.oracle_faces(record)
     oracle = faces[index]
     name = str(record["name"])
-    context = render_diff.context_of(name, [f.name for f in faces], oracle.spell)
+    context: render_diff.Context = render_diff.context_of(
+        name, [f.name for f in faces], oracle.spell
+    )
     face = cast(list[Json], record["faces"])[index]
     types, _, subtypes = str(face.get("type_line", "")).partition(" — ")
     land_types = set(subtypes.split()) if "Land" in types.split() else set()
@@ -438,6 +441,7 @@ def compose_face(
     # ability, are kept in `spell_clauses` and compared whole below.
     audited: list[tuple[Ability, str, str]] = []
     spell_clauses: list[str] = []
+    words = b13_words.printed(oracle.text)
     while index < len(text):
         if restriction and text[index : index + len(restriction)] == restriction:
             index += len(restriction)
@@ -451,24 +455,39 @@ def compose_face(
             keywords.append(known[sentence])
             index += 1
             continue
-        match = match_clause(text[index:], phase.abilities, context, name)
-        if match is not None:
-            size, candidate = match
-            same = (
-                match_clause(text[index:], fallback(), context, name) if audit else None
+        said = text[index:]
+        word = b13_words.split(sentence, words)
+        bare = (word[1], *said[1:]) if word else ()
+
+        def find(
+            candidates: tuple[Candidate, ...],
+            said: tuple[str, ...] = said,
+            bare: tuple[str, ...] = bare,
+        ) -> tuple[int, Candidate] | None:
+            return match_clause(said, candidates, context, name) or (
+                match_clause(bare, candidates, context, name) if bare else None
             )
-            if same is not None and same[0] == size:
+
+        match = find(phase.abilities)
+        from_phase = match is not None
+        match = match or find(fallback())
+        ability = None
+        if match is not None:
+            ability = match[1].ability
+            if word:
+                ability = b13_words.worded(ability, word[0])
+        if match is not None and from_phase and audit:
+            same = find(fallback())
+            if same is not None and same[0] == match[0]:
                 audited.append(
                     (
-                        candidate.ability,
+                        ability,
                         same[1].card_name,
-                        " ".join(text[index : index + size]),
+                        " ".join(said[: match[0]]),
                     )
                 )
-        else:
-            match = match_clause(text[index:], fallback(), context, name)
         if match is None:
-            plain = without_ability_word(sentence)
+            plain = word[1] if word else sentence
             rejection = next(
                 (
                     item
@@ -494,12 +513,10 @@ def compose_face(
         else:
             size, candidate = match
             used.append(candidate)
-            abilities = (candidate.ability, *candidate.following)
+            abilities = (ability, *candidate.following)
             covered.extend(abilities)
             # A keyword, or a rule about the spell itself, is no part of the spell body.
-            if candidate.keyword or clause_text.spell_static(
-                candidate.ability.expression(0)
-            ):
+            if candidate.keyword or clause_text.spell_static(ability.expression(0)):
                 keyword_abilities.extend(abilities)
             else:
                 spell_clauses.extend(text[index : index + size])
@@ -540,9 +557,11 @@ def compose_face(
             )
             covered = []
         elif body:
+            if any(ability.flavor_word for ability in body[1:]):
+                unresolved.append(Clause(oracle.text, "A word inside a spell ability"))
             effects, targets = joined
             first = covered.index(body[0])
-            spell = Ability(SPELL, effects, targets)
+            spell = Ability(SPELL, effects, targets, flavor_word=body[0].flavor_word)
             # The merged ability is audited only when one audited card says every clause
             # of the spell.
             whole = (
