@@ -186,7 +186,7 @@ def test_a_return_from_the_graveyard_drafts_in_the_graveyard(
     raw, build = fixture_trigger(cards, "forsaken miner", 0)
     drafted = triggered(raw, build).expression()
     assert "return_to_battlefield(this())" in drafted
-    assert build.in_graveyard
+    assert drafted.count(".in_graveyard()") == 1
 
 
 @pytest.mark.parametrize(
