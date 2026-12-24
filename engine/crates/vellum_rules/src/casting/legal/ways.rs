@@ -136,7 +136,8 @@ impl Ways {
                 let granted_mayhem = s.reaches_elsewhere()
                     && s.holds(player, slot)
                     && granted::has(s, t, player, slot, Granted::Mayhem);
-                let granted_harmonize = start::harmonized(s, player, slot);
+                let granted_harmonize =
+                    t.can(Capability::UsesPermanentToCast) && start::harmonized(s, player, slot);
                 let library_top = permission.is_none()
                     && t.can(Capability::LibraryTop)
                     && s.object(slot).zone() == Zone::Library;
@@ -309,14 +310,16 @@ impl Ways {
         let retrace = self.granted_retrace.then(|| {
             option_sets::<false>(face, false, || false, |_| false).map(Castings::with_retrace)
         });
-        let mayhem = (self.granted_mayhem && face.has_mana_cost).then(|| {
-            option_sets::<false>(face, true, || false, |_| false).map(Castings::with_mayhem)
-        });
-        // Harmonize is an alternative cost (see CR 702.180a), so no other joins it. A face with no
-        // mana cost has no cost to harmonize for (see CR 118.6).
-        let harmonize = (self.granted_harmonize && face.has_mana_cost).then(|| {
-            option_sets::<false>(face, true, || false, |_| false).map(Castings::with_harmonize)
-        });
+        // Mayhem and harmonize are each an alternative cost (see CR 702.180a), so no other joins
+        // it. A face with no mana cost has no cost to pay for either (see CR 118.6).
+        let for_mana_cost = ((self.granted_mayhem | self.granted_harmonize) && face.has_mana_cost)
+            .then(|| {
+                option_sets::<false>(face, true, || false, |_| false).flat_map(move |costs| {
+                    let mayhem = self.granted_mayhem.then(|| costs.with_mayhem());
+                    let harmonize = self.granted_harmonize.then(|| costs.with_harmonize());
+                    mayhem.into_iter().chain(harmonize)
+                })
+            });
         let printed = self
             .printed_graveyard
             .then(|| option_sets::<true>(face, false, || false, meets_condition));
@@ -324,8 +327,7 @@ impl Ways {
             .into_iter()
             .flatten()
             .chain(retrace.into_iter().flatten())
-            .chain(mayhem.into_iter().flatten())
-            .chain(harmonize.into_iter().flatten())
+            .chain(for_mana_cost.into_iter().flatten())
             .chain(printed.into_iter().flatten())
     }
 }

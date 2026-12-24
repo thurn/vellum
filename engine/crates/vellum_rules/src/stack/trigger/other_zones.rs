@@ -374,7 +374,7 @@ pub(super) fn match_away<L: Layout>(
                     visit(s, l.trigger, of, None)?;
                 }
             }
-            if s.marks(slot).contains(ObjectMarks::SUSPEND) {
+            if t.can(Capability::GivesSuspend) && s.marks(slot).contains(ObjectMarks::SUSPEND) {
                 visit_given_suspend(s, t, k, source, controller, visit)?;
             }
         }

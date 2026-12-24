@@ -34,6 +34,7 @@ const fn harmonizes(card: &'static str) -> Action {
 pub const DELVE: &[Scenario] =
     &[
         Scenario::new("Divination is cast for one Island and two exiled cards under Teval")
+            .interaction(&[DIVINATION])
             .battlefield(P0, &[TEVAL, names::ISLAND])
             .graveyard(P0, &[BEARS, BEARS])
             .hand(P0, &[DIVINATION])
@@ -54,6 +55,7 @@ pub const DELVE: &[Scenario] =
 /// it is tapped, and its power of 3 takes the whole generic part. The spell is exiled.
 pub const HARMONIZE: &[Scenario] = &[
     Scenario::new("Divination given harmonize costs {U} with Songcrafter Mage tapped")
+        .interaction(&[DIVINATION])
         .battlefield(
             P0,
             &[
@@ -82,6 +84,7 @@ pub const HARMONIZE: &[Scenario] = &[
         ]),
     // Blaze is {X}{R}. X is announced as 4, and the 3-power Mage leaves {1}{R} to pay.
     Scenario::new("The X of a card given harmonize is announced and reduced")
+        .interaction(&[names::BLAZE])
         .battlefield(
             P0,
             &[
@@ -116,6 +119,7 @@ pub const HARMONIZE: &[Scenario] = &[
 /// a creature spell is a token.
 pub const SUSPEND: &[Scenario] = &[
     Scenario::new("Taigam copies the second spell and exiles it")
+        .interaction(&[BOLT])
         .battlefield(P0, &[TAIGAM, names::MOUNTAIN, names::MOUNTAIN])
         .hand(P0, &[BOLT, BOLT])
         .actions(&[
@@ -133,6 +137,7 @@ pub const SUSPEND: &[Scenario] = &[
             THEM.life(14),
         ]),
     Scenario::new("The spell Taigam exiled is cast for nothing after four upkeeps")
+        .interaction(&[BOLT])
         .battlefield(P0, &[TAIGAM, names::MOUNTAIN, names::FOREST, names::FOREST])
         .hand(P0, &[BOLT, BEARS])
         .library(P0, &[names::ISLAND; 10])
@@ -179,6 +184,7 @@ pub const SUSPEND: &[Scenario] = &[
 pub const PROTECTED: &[Scenario] =
     &[
         Scenario::new("Only the next spell after Mistrise Village's ability can't be countered")
+            .interaction(&[BOLT])
             .battlefield(
                 P0,
                 &[VILLAGE, names::ISLAND, names::MOUNTAIN, names::MOUNTAIN],
@@ -210,6 +216,7 @@ pub const PROTECTED: &[Scenario] =
 /// ability resolves, the second above the first, or none is, and those stay exiled.
 pub const ANY_NUMBER: &[Scenario] = &[
     Scenario::new("Kotis casts both cards it exiled, one after the other")
+        .interaction(&[BOLT])
         .battlefield(P0, &[KOTIS])
         .library(P1, &[BEARS, BOLT, names::ISLAND, names::ISLAND])
         .actions(&[
@@ -223,6 +230,7 @@ pub const ANY_NUMBER: &[Scenario] = &[
             THEM.life(15),
         ]),
     Scenario::new("The cards Kotis's controller does not cast stay in exile")
+        .interaction(&[BOLT])
         .battlefield(P0, &[KOTIS])
         .library(P1, &[BEARS, BOLT, names::ISLAND, names::ISLAND])
         .actions(&[

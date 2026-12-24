@@ -186,7 +186,11 @@ pub(crate) fn away<L: Layout>(s: &State<L>, t: &GameTable) -> Bitboard<L::Slot> 
         };
     }
     // A card in exile that an effect gave suspend has its triggered abilities there.
-    let suspended = s.marked(ObjectMarks::SUSPEND);
+    let suspended = if t.can(Capability::GivesSuspend) {
+        s.marked(ObjectMarks::SUSPEND)
+    } else {
+        Bitboard::EMPTY
+    };
     candidates.filter(|slot| {
         let (card, _) = s.definition(slot).record(t);
         t.works_away(card).contains(s.object(slot).zone()) || suspended.contains(slot)
