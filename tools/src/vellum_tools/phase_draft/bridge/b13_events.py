@@ -104,11 +104,10 @@ def discarded(node: Node, build: Build) -> list[Ability]:
             "a discarded card the event cannot say",
         )
     player = node.take("valid_target")
-    for value, whose, words in DISCARDERS:
-        if player == value:
-            break
-    else:
+    said = [(whose, words) for value, whose, words in DISCARDERS if value == player]
+    if not said:
         raise refuse("trigger:Discarded.valid_target", f"the player {player!r}")
+    ((whose, words),) = said
     if not re.match(rf"Whenever {words} a card, ", build.description):
         raise refuse("trigger:Discarded.wording", "wording the event does not say")
     node.expect("batched", False)
