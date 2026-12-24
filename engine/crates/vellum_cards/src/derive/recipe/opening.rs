@@ -18,7 +18,7 @@ mod mana;
 mod mana_control;
 mod unblocked;
 
-pub(super) use mana::lands_for_mana_spent;
+pub(in crate::derive) use mana::lands_for_mana_spent;
 
 pub(in crate::derive) use mana::{
     late_mana_openings, make_token_beside, priced_mana_openings, product_openings,

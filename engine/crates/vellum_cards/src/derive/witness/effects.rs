@@ -18,14 +18,20 @@ use crate::{CARDS, names, props};
 mod apart;
 mod choices;
 mod copies;
+mod counted;
+mod dealt;
 mod modes;
+mod reach;
 mod recipients;
+mod searched;
 mod sequences;
 mod sequences_board;
+mod told_apart;
 
 pub(in crate::derive) use apart::apart_openings;
 pub(in crate::derive) use copies::copy_openings;
 pub(in crate::derive) use recipients::{recipient_openings, sequence_openings};
+pub(in crate::derive) use told_apart::told_apart_openings;
 
 /// Gated openings appended after the standard openings so existing scenario numbers stay put.
 pub(in crate::derive) fn effect_openings(def: &'static CardDef) -> Vec<Opening> {

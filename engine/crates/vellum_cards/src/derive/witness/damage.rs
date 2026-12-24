@@ -353,8 +353,7 @@ pub(super) fn pick_surviving_recipient(
     amount: u8,
     used: &impl Fn(&str) -> bool,
 ) -> Option<(vellum_card::Seat, Permanent)> {
-    let min_toughness = i32::from(amount) + 2;
-    let (seat, mut perm) = if def.name != names::INDOMITABLE_ANCIENTS
+    let (seat, perm) = if def.name != names::INDOMITABLE_ANCIENTS
         && !used(names::INDOMITABLE_ANCIENTS)
         && ancients_matches(filter)
     {
@@ -362,18 +361,24 @@ pub(super) fn pick_surviving_recipient(
     } else {
         partners::candidate(def, filter, used)?
     };
+    Some((seat, toughened(perm, amount)))
+}
+
+/// `perm` with the +1/+1 counters it needs to survive one more damage than `amount`.
+pub(super) fn toughened(mut perm: Permanent, amount: u8) -> Permanent {
+    let min_toughness = i32::from(amount) + 2;
     let face = CARDS.get(perm.card).map(vellum_card::CardDef::front);
     // A planeswalker has no toughness, and the counters a setup gives a permanent replace
     // the loyalty it would enter with, so +1/+1 counters would leave it none.
     if face.is_some_and(|f| f.toughness.is_none() && f.loyalty.is_some()) {
-        return Some((seat, perm));
+        return perm;
     }
     let base_toughness = face.and_then(|f| f.toughness).map_or(0, i32::from);
     if base_toughness < min_toughness {
         let extra = u8::try_from(min_toughness - base_toughness).unwrap_or(20);
         perm = perm.counters(CounterKind::PlusOne, extra);
     }
-    Some((seat, perm))
+    perm
 }
 
 pub(super) fn add_permanent(

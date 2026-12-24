@@ -505,6 +505,7 @@ impl Generator<'_> {
         self.apart_openings();
         self.paid_target_positions();
         self.variant_openings();
+        self.told_apart_openings();
     }
 
     /// Play the openings added after every other one, so the numbers of the scenarios before
@@ -594,6 +595,17 @@ impl Generator<'_> {
         {
             self.play_recipe(&opening);
         }
+    }
+
+    /// Play the openings for numbers, players, targets and filters that nothing above tells
+    /// apart ([`witness::told_apart_openings`]). As in `apart_openings`, a run that the added
+    /// objects make unplayable is left out.
+    fn told_apart_openings(&mut self) {
+        let failures = self.generated.failures.len();
+        for opening in witness::told_apart_openings(self.def) {
+            self.play_recipe(&opening);
+        }
+        self.generated.failures.truncate(failures);
     }
 
     fn play_recipe(&mut self, opening: &recipe::Opening) {
