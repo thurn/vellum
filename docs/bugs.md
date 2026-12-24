@@ -6,6 +6,16 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- **A creature that was to come back after dying stayed in the graveyard.** The
+  first definitions of Unstoppable Slasher and Meathook Massacre II returned
+  `Objects::TriggeredOn`, the permanent that died, which is nothing once it has
+  left the battlefield (CR 400.7). The return takes
+  `Objects::TriggeredOnIn(Zone::Graveyard)`, the card it became. Guard: each
+  card's own die-and-return scenarios. A definition check that refuses
+  `TriggeredOn` in a `PutOnto` under a dies trigger would guard the class, and
+  was not added with these cards, whose change was limited to the renderer and
+  card files.
+
 - A look at the top cards of a library for a card "of the chosen type" never
   found one: Icon of Ancestry with Bear chosen offered nothing with Grizzly
   Bears among the three cards. The dig applied its filter to the cards directly,

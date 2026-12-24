@@ -13,7 +13,7 @@ use crate::prelude::*;
 use vellum_card::Subject;
 
 static RETURN_IT: Effect = put_onto_battlefield(&PutOnto {
-    objects: Objects::TriggeredOn,
+    objects: Objects::TriggeredOnIn(Zone::Graveyard),
     under: Some(Players::You),
     tapped: false,
     linked: false,
@@ -59,5 +59,36 @@ pub static CARD: CardDef = Printed::MeathookMassacreIi
 pub mod scenarios {
     use crate::prelude::*;
 
-    pub const SCENARIOS: &[Scenario] = &[];
+    const MASSACRE: &str = Card::MeathookMassacreIi;
+    const BEARS: &str = Card::GrizzlyBears;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        Scenario::new("your dead creature returns when you pay 3 life")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(P0, &[MASSACRE, BEARS, Card::Mountain])
+            .hand(P0, &[Card::LightningBolt])
+            .actions(&[
+                ME.casts(Card::LightningBolt),
+                ME.targets(BEARS),
+                Resolve,
+                Resolve,
+                ME.yes(),
+                ME.controls(BEARS, 1),
+                ME.life(17),
+            ]),
+        Scenario::new("an opponent's dead creature is yours when they decline to pay")
+            .interaction(&[Card::LightningBolt])
+            .battlefield(P0, &[MASSACRE, Card::Mountain])
+            .battlefield(P1, &[BEARS])
+            .hand(P0, &[Card::LightningBolt])
+            .actions(&[
+                ME.casts(Card::LightningBolt),
+                ME.targets(BEARS),
+                Resolve,
+                Resolve,
+                THEM.no(),
+                ME.controls(BEARS, 1),
+                THEM.life(20),
+            ]),
+    ];
 }
