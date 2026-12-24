@@ -428,7 +428,7 @@ fn permanent<L: Layout>(
     let mut outlets = Vec::new();
     let mut slot_counters: Vec<(CounterKind, usize)> = Vec::new();
     for (ability, a) in s.abilities(t, slot) {
-        let words = s.ability_words(slot, ability);
+        let words = s.ability_words(t, slot, ability);
         if a.kind() != AbilityKind::Mana
             || a.timing() == Timing::AsInstant
             || crate::reference::limits::used_up(s, t, slot, ability, a)

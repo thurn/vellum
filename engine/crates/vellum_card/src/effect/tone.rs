@@ -596,6 +596,8 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)
+        | Governed::IgnoreHexproof(_)
+        | Governed::TriggerWard(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
         | Governed::CastSpells(_)

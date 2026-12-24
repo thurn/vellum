@@ -35,7 +35,7 @@ impl AbilityKey {
     /// takes the low six bits.
     const MERGED: u8 = 0x40;
     /// The kind bit of a lent ability; its row in the table of grants takes the low seven
-    /// bits.
+    /// bits, or which ability of the object that lends it ([`AbilityKey::lent_by`]).
     const LENT: u8 = 0x80;
 
     /// The key of an ability that a stack entry or a trigger names by the byte its face gives
@@ -58,7 +58,27 @@ impl AbilityKey {
         }
     }
 
-    /// The key of an ability of an object, as a decision to activate it names it.
+    /// The key of a lent ability by the object that lends it and which of its abilities it is, as
+    /// that object's own use of it is told apart. The ability is in the low seven bits of the
+    /// kind: a granted one above the 64 own abilities a face may have, and one of a card under a
+    /// merged permanent 16 places above those of the card over it. The slot is in the index:
+    /// every slot of the `Small` layout fits, and the low eight bits of another layout's.
+    pub(crate) fn lent_by<S: crate::ids::SlotId>(donor: S, ability: ObjectAbility) -> AbilityKey {
+        let number = match ability {
+            ObjectAbility::Own(i) => i.get() & 0x3f,
+            ObjectAbility::Merged(place, i) => {
+                (place.wrapping_add(1).wrapping_mul(16)).wrapping_add(i.get()) & 0x3f
+            }
+            ObjectAbility::Granted(k) | ObjectAbility::Lent(_, k) => 0x40 | (k & 0x3f),
+        };
+        AbilityKey {
+            kind: Self::LENT | number,
+            index: u8::try_from(donor.index() & 0xff).expect("eight bits"),
+        }
+    }
+
+    /// The key of an ability of an object, as a decision to activate it names it. The rules ask
+    /// [`State::ability_key`], which names a lent ability by its donor.
     pub const fn of(ability: ObjectAbility) -> AbilityKey {
         let (kind, index) = match ability {
             ObjectAbility::Own(i) => (0, i.get()),

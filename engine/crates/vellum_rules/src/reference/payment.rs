@@ -131,7 +131,7 @@ fn reference_units<L: Layout>(
                 || !payable
                 || a.timing() == crate::card::Timing::AsInstant
                 || !spendable(s, t, paying, slot, a)
-                || !controls(s, t, player, slot, a, &s.ability_words(slot, ability))
+                || !controls(s, t, player, slot, a, &s.ability_words(t, slot, ability))
             {
                 continue;
             }

@@ -20,10 +20,12 @@ mod kinds;
 mod number;
 mod set;
 mod spell;
+mod targeting;
 mod unchecked;
 pub(crate) use number::number;
 pub use set::{RuleId, Rules};
 use spell::{of_a_spells_characteristics, of_ability_cost, of_casting, of_cost, of_library_casts};
+use targeting::of_targeting;
 pub use unchecked::Unchecked;
 
 mod kind;

@@ -6,7 +6,7 @@
 use vellum_kernel::derive::Rederive;
 
 use crate::bitboard::Bitboard;
-use crate::card::{AbilityIx, AbilityKind};
+use crate::card::{AbilityIx, AbilityKind, Players};
 use crate::definition::Definition;
 use crate::filter;
 use crate::layout::{Layout, PerPlayer, Table};
@@ -222,7 +222,13 @@ fn player_rules_of<L: Layout>(
         }
         // Each player's set is a union: the order they are met in is nothing.
         for player in s.players().in_seat_order() {
-            if filter::is_for(&rule.players, player, controller) {
+            // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
+            let applies = if rule.players == Players::Enchanted {
+                s.object(s.battlefield()[i]).enchanted_player() == Some(player)
+            } else {
+                filter::is_for(&rule.players, player, controller)
+            };
+            if applies {
                 rules[player.index()] = rules[player.index()].with(id);
             }
         }

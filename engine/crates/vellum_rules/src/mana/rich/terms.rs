@@ -305,9 +305,11 @@ pub(in crate::mana) fn collect_extra<L: Layout>(
             || (!can_tap && a.cost().does(CostAction::Tap))
             || (a.cost().untaps() && !super::super::sources::can_untap(s, t, player, slot, d))
             || a.timing() == Timing::AsInstant
-            || !allowed(s, t, slot, a, player, || s.ability_words(slot, obj_ability))
+            || !allowed(s, t, slot, a, player, || {
+                s.ability_words(t, slot, obj_ability)
+            })
             || super::super::limits::used_up(s, t, slot, obj_ability, a)
-            || (paying.exhausts && ExhaustUse::of(s, slot, obj_ability, a) == ExhaustUse::Again)
+            || (paying.exhausts && ExhaustUse::of(s, t, slot, obj_ability, a) == ExhaustUse::Again)
         {
             continue;
         }
@@ -527,7 +529,7 @@ fn eval_activation<L: Layout>(
     }
     let mut terms = [(0, 0, false); 8];
     let mut count = 0;
-    let words = || s.ability_words(slot, obj_ability);
+    let words = || s.ability_words(t, slot, obj_ability);
     for term in a.product() {
         let amount = if let Amount::Fixed(n) = term.amount {
             u64::from(n)
@@ -577,7 +579,7 @@ fn eval_activation<L: Layout>(
         rider,
         conditional: a.condition().is_some(),
         limited: a.limit().is_once(),
-        exhaust: ExhaustUse::of(s, slot, obj_ability, a),
+        exhaust: ExhaustUse::of(s, t, slot, obj_ability, a),
         removes: removed_counter(a),
         counted: (a.product().iter()).any(|term| !matches!(term.amount, Amount::Fixed(_))),
         life: mana_life(a),

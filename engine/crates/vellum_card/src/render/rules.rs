@@ -149,9 +149,22 @@ impl Ctx {
                     self.objects(objects)
                 );
             }
+            // "Creatures your opponents control can be the targets of spells and abilities as
+            // though they didn't have hexproof."
+            Governed::IgnoreHexproof(objects) => {
+                let objects = self.group(objects);
+                return format!(
+                    "{objects} can be the targets of spells and abilities as though they didn't \
+                     have hexproof"
+                );
+            }
+            // "Ward abilities of creatures your opponents control don't trigger."
+            Governed::TriggerWard(objects) => {
+                let objects = self.group(objects);
+                return format!("ward abilities of {objects} don't trigger");
+            }
             Governed::LegendRule(objects) => {
-                let objects = self.objects(objects);
-                let objects = objects.strip_prefix("all ").unwrap_or(&objects);
+                let objects = self.group(objects);
                 return format!("the \"legend rule\" doesn't apply to {objects}");
             }
             Governed::StationsWith { creatures, by } => return self.stationing(creatures, by),
@@ -518,9 +531,17 @@ impl Ctx {
             | Governed::UmbraArmor(_)
             | Governed::UntapAtMost { .. }
             | Governed::TurnFaceUp(_)
+            | Governed::IgnoreHexproof(_)
+            | Governed::TriggerWard(_)
             | Governed::StationsWith { .. }
             | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
         }
+    }
+
+    /// A group of permanents without its "all": "creatures your opponents control".
+    fn group(&mut self, objects: Objects) -> String {
+        let objects = self.objects(objects);
+        (objects.strip_prefix("all ").map(str::to_owned)).unwrap_or(objects)
     }
 
     /// "[Creature] can attack[when] as though it didn't have defender": `when` is `""` of a

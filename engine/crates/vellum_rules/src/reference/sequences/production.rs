@@ -45,7 +45,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                         t,
                         slot,
                         term.amount,
-                        Some(s.ability_words(slot, ability)),
+                        Some(s.ability_words(t, slot, ability)),
                     )
                     .unwrap_or(1)
                 };
@@ -78,7 +78,7 @@ pub(super) fn reference_could_produce<L: Layout>(
                     let Kinds::CouldProduce(sub) = term.kinds else {
                         continue;
                     };
-                    let w = s.ability_words(slot, ability);
+                    let w = s.ability_words(t, slot, ability);
                     let n = if let Amount::Fixed(n) = term.amount {
                         n
                     } else {

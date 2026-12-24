@@ -463,7 +463,7 @@ fn restricted_ability<L: Layout>(
                 && wanted(ability, a)
                 // One that a static ability gives a price is planned in sequence too.
                 && !is_raised(s, t, player, slot, a)
-                && allowed(s, t, slot, a, player, || s.ability_words(slot, ability)) =>
+                && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability)) =>
         {
             Some((ability, a))
         }

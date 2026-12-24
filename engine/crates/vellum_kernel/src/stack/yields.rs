@@ -28,6 +28,8 @@ impl std::hash::Hash for Flags {
             face_down,
             yielded,
             repeats,
+            // Never set between decisions, where a hash is taken.
+            dealing_at_once: _,
         } = self;
         (derived_dirty, abilities_lost, mana_changed.any(), face_down).hash(h);
         if !yielded.is_empty() || *repeats {

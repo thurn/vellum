@@ -14,6 +14,7 @@ use crate::fixed::Full;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::Recipient;
+use crate::stack::trigger::damage::AtOnce;
 
 /// "[First] fights [second]" ([CR 701.14a]): "A spell or ability may instruct a creature to fight
 /// another creature or it may instruct two creatures to fight each other. Each of those creatures
@@ -158,6 +159,7 @@ pub(crate) fn deal_from<L: Layout>(
     let mut total = L::Count::default();
     let mut shielded = false;
     let mut prevented = crate::replacement::Prevented::while_replacing(run.state());
+    let mut at_once = begin_at_once(run, hits.as_slice().len());
     for &(slot, n) in hits.as_slice() {
         let Some(source) = run.state().permanent_at(slot) else {
             continue;
@@ -175,11 +177,13 @@ pub(crate) fn deal_from<L: Layout>(
         // with what was prevented.
         shielded |= shield && to == Recipient::Permanent(target.into());
         total = total.checked_add(dealt).ok_or_else(Full::here)?;
+        at_once.add(source.into(), to, dealt)?;
         damage::dealt_in_all(run.game(), source.into(), dealt)?;
     }
     if let Some(prevented) = prevented {
         prevented.put(run.game())?;
     }
+    offer_at_once(run, at_once)?;
     Ok(Outcome::of_count(Bitboard::single(target.slot()), total))
 }
 
@@ -229,12 +233,14 @@ fn deal_from_to_any<L: Layout>(
     // The damage of all the sources is dealt at the same time, so what abilities count of the
     // damage they prevent is one total.
     let mut prevented = None;
+    let mut at_once = begin_at_once(run, sources.as_slice().len());
     for &(source, n) in sources.as_slice() {
         let mut gain = OneGain::new(run.game());
         gain.after(prevented.take());
         if let Some(players) = players {
             for player in run.in_turn_order(players) {
                 let (dealt, to) = gain.deal(run.game(), source, Recipient::Player(player), n)?;
+                at_once.add(source, to, dealt)?;
                 // A permanent may have been dealt it instead (see CR 614.9).
                 to_players |= !dealt.is_zero() && matches!(to, Recipient::Player(_));
                 total = total.checked_add(dealt).ok_or_else(Full::here)?;
@@ -245,7 +251,8 @@ fn deal_from_to_any<L: Layout>(
             damaged = left.slots();
             while let Some(permanent) = run.state().next_permanent(&mut left) {
                 let to = Recipient::Permanent(permanent.into());
-                let (dealt, _) = gain.deal(run.game(), source, to, n)?;
+                let (dealt, to) = gain.deal(run.game(), source, to, n)?;
+                at_once.add(source, to, dealt)?;
                 total = total.checked_add(dealt).ok_or_else(Full::here)?;
             }
         }
@@ -256,6 +263,7 @@ fn deal_from_to_any<L: Layout>(
     if let Some(prevented) = prevented {
         prevented.put(run.game())?;
     }
+    offer_at_once(run, at_once)?;
     run.dealt_to_player(to_players);
     let dealt = Outcome::of_count(damaged, total);
     // "If a player is dealt damage this way" asks about the players, when there are any.
@@ -265,4 +273,16 @@ fn deal_from_to_any<L: Layout>(
         dealt.did
     };
     Ok(Outcome { did, ..dealt })
+}
+
+/// Begins the damage that `sources` sources deal at once ([`AtOnce`]).
+fn begin_at_once<L: Layout>(run: &mut Run<'_, '_, L>, sources: usize) -> AtOnce<L> {
+    let game = run.game();
+    AtOnce::begin(game.state, game.table, sources)
+}
+
+/// Offers that damage to the triggers on its recipients, once all of it is dealt.
+fn offer_at_once<L: Layout>(run: &mut Run<'_, '_, L>, damage: AtOnce<L>) -> Result<(), Full> {
+    let game = run.game();
+    damage.offer(game.state, game.table)
 }

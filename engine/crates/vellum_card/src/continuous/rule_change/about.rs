@@ -51,7 +51,9 @@ impl Governed {
             | Governed::RemoveDamageInCleanup(objects)
             | Governed::TurnFaceUp(objects)
             | Governed::BeSacrificed(objects)
-            | Governed::UmbraArmor(objects) => Some(objects),
+            | Governed::UmbraArmor(objects)
+            | Governed::IgnoreHexproof(objects)
+            | Governed::TriggerWard(objects) => Some(objects),
             Governed::CastSpells(_)
             | Governed::SpellCap { .. }
             | Governed::CastNamed(_)

@@ -307,7 +307,7 @@ impl<L: Layout> Steps<'_, L> {
                 || act.ability.is_some_and(|id| {
                     s.abilities(t, slot).any(|(candidate, a)| {
                         candidate == id
-                            && allowed(s, t, slot, a, player, || s.ability_words(slot, id))
+                            && allowed(s, t, slot, a, player, || s.ability_words(t, slot, id))
                     })
                 }),
             "a mana ability's condition holds as it is activated"
@@ -391,7 +391,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
             },
             ..PendingTrigger::default()
         };
-        (trigger, a, s.ability_words(slot, id))
+        (trigger, a, s.ability_words(t, slot, id))
     });
     let tapped = ability.is_none_or(|a| a.cost().does(crate::card::CostAction::Tap));
     if tapped {

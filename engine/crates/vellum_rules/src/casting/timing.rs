@@ -67,7 +67,7 @@ fn lent<L: Layout>(
 ) -> Option<(Definition<L>, FaceAbility)> {
     let (card, face, index, ability) = s.lent_ability(t, slot, ability)?;
     crate::objects::designation::available(s, t, slot, ability)
-        .then_some((Definition::of_face(card, face), FaceAbility::Own(index)))
+        .then_some((Definition::of_face(card, face), index))
 }
 
 /// Whether `player` may cast a sorcery now

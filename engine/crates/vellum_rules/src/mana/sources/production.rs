@@ -306,7 +306,7 @@ pub(in crate::mana) fn sacrifice_without_tap<L: Layout>(
             && !a.cost().does(CostAction::Tap)
             && a.produces().colors != 0
             && !is_raised(s, t, player, slot, a)
-            && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+            && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
     })?;
     Some((ability, a.produces()))
 }
@@ -351,7 +351,7 @@ fn read_source<L: Layout>(
         let (_, a) = super::may_sacrifice_for_mana(s, t, slot).find(|&(ability, a)| {
             is_consumed(a)
                 && a.timing() != Timing::AsInstant
-                && allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+                && allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
         })?;
         debug_assert!(
             a.produces().amount == 1 || a.produces().colors.is_power_of_two(),
@@ -389,7 +389,7 @@ fn each_made<L: Layout>(
         conditional |= made(intrinsic, 1, &INTRINSIC_MANA[lowest(intrinsic)]);
     }
     for (ability, a) in s.abilities(t, slot).filter(|(_, a)| is_simple(a)) {
-        let words = || s.ability_words(slot, ability);
+        let words = || s.ability_words(t, slot, ability);
         // A source whose mana depends on other permanents, as Floodfarm Verge's {U}, is a
         // class of its own: tapping it rather than another making the same mana now can
         // leave different mana for later.

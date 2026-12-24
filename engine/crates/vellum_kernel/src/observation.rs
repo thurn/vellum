@@ -262,12 +262,7 @@ impl<'a, L: Layout> Observation<'a, L> {
         t: &GameTable,
         slot: L::Slot,
         ability: vellum_card::ObjectAbility,
-    ) -> Option<(
-        L::Card,
-        FaceIx,
-        vellum_card::AbilityIx,
-        &'static vellum_card::Ability,
-    )> {
+    ) -> Option<crate::abilities::LentIdentity<L>> {
         self.state.lent_ability(t, slot, ability)
     }
 
@@ -300,8 +295,8 @@ impl<'a, L: Layout> Observation<'a, L> {
     }
 
     /// The public word map used by one of the object's abilities.
-    pub fn ability_words(&self, slot: L::Slot, ability: ObjectAbility) -> Words {
-        self.state.ability_words(slot, ability)
+    pub fn ability_words(&self, t: &GameTable, slot: L::Slot, ability: ObjectAbility) -> Words {
+        self.state.ability_words(t, slot, ability)
     }
 
     /// The public word map used by a waiting trigger.

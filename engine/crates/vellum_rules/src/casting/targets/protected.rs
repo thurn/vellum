@@ -23,7 +23,8 @@ use super::{Itself, SpellPreview, player_matches};
 ///
 /// For a variant that names a quality, a color, "monocolored" or "instants" ([CR 702.11d]), "This permanent can’t be the target of [quality]
 /// spells your opponents control or abilities your opponents control from [quality] sources."
-/// Shroud and ordinary hexproof apply even when the source is unavailable.
+/// Shroud and ordinary hexproof apply even when the source is unavailable. An effect may let `you`
+/// ignore hexproof ([`rule_change::ignores_hexproof`]), but not shroud or protection.
 ///
 /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
 /// [CR 702.11b]: https://yawgatog.com/resources/magic-rules/#R70211b
@@ -67,6 +68,7 @@ pub(super) fn targetable_objects<L: Layout>(
         }
         !(keywords.contains(Keywords::HEXPROOF)
             || keywords.hexproof_from_quality() && quality_refuses(s, t, source, &itself, keywords))
+            || rule_change::ignores_hexproof(s, t, slot, you)
     })
 }
 

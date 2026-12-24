@@ -52,7 +52,8 @@ impl Inputs {
     /// ([`vellum_card::Amount::Counters`]).
     pub const ANY_COUNTERS: Inputs = Inputs(64);
     /// Whose turn it is, which an "as long as" asks ([`vellum_card::Condition::TurnOf`]):
-    /// "during your turn, this is a 3/4 Ninja creature".
+    /// "during your turn, this is a 3/4 Ninja creature", or whether the permanent entered this
+    /// turn ([`vellum_card::Condition::EnteredThisTurn`]).
     pub const TURN: Inputs = Inputs(128);
     /// How much unspent mana a player has, which an "as long as" compares
     /// ([`vellum_card::Amount::UnspentMana`]): "as long as you have six or more unspent mana".

@@ -35,6 +35,7 @@ pub(super) fn ward_targets<L: Layout>(
     let ward = |slot: L::Slot| {
         s.object(slot).zone() == Zone::Battlefield
             && (s.abilities(table.t, slot)).any(|(_, ability)| ability.ward_cost().is_some())
+            && !vellum_engine::ward_never_triggers(s, table.t, slot)
     };
     (eligible.iter().copied())
         .filter(|on| !friendly.contains(on))

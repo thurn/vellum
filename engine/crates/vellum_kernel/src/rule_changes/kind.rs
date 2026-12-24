@@ -11,7 +11,7 @@ use vellum_card::{TurnStep, Zone};
 
 use super::{
     Unchecked, of_a_permanent, of_a_spells_characteristics, of_ability_cost, of_casting, of_combat,
-    of_cost, of_library_casts,
+    of_cost, of_library_casts, of_targeting,
 };
 
 /// What the rules check a rule change at: the kinds of change the engine has code for,
@@ -344,6 +344,18 @@ pub enum RuleKind {
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     CantTurnFaceUp,
+    /// The permanents a filter accepts can be the targets of the spells and abilities of the
+    /// controller of the permanent that says it, as though they didn't have hexproof (see
+    /// [CR 702.11b]). Asked of the permanents that say it as a hexproof permanent is refused as
+    /// a target.
+    ///
+    /// [CR 702.11b]: https://yawgatog.com/resources/magic-rules/#R70211b
+    IgnoresHexproof,
+    /// The ward abilities of the permanents a filter accepts don't trigger (see [CR 702.21a]).
+    /// Asked of the permanents that say it as a ward ability would trigger.
+    ///
+    /// [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
+    WardNeverTriggers,
 }
 
 impl RuleKind {
@@ -351,7 +363,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantTurnFaceUp as usize + 1;
+    pub(super) const COUNT: usize = Self::WardNeverTriggers as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -671,6 +683,14 @@ impl RuleKind {
                     || matches!(rule.players, Players::Target(_) | Players::ThatPlayer) =>
             {
                 Ok(RuleKind::Player)
+            }
+            // "Enchanted player can't gain life.": of the player the Aura is attached to now,
+            // which only its static ability says (`number_for`).
+            (Governed::Player(_), When::AsUsual) if matches!(rule.players, Players::Enchanted) => {
+                Ok(RuleKind::Player)
+            }
+            (Governed::IgnoreHexproof(_) | Governed::TriggerWard(_), _) => {
+                of_targeting(rule.what, rule.when).and_then(for_controller)
             }
             (
                 Governed::MustBlock(_)

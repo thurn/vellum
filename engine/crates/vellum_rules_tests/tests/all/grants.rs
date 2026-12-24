@@ -402,7 +402,9 @@ fn a_stacked_activation_keeps_the_selected_grants_wording() {
     assert_eq!(activations.len(), 2);
     let ability = activations
         .into_iter()
-        .find(|&ability| g.s.ability_words(grunt, ability) == Words::NONE.changing(forest_text))
+        .find(|&ability| {
+            g.s.ability_words(&g.t, grunt, ability) == Words::NONE.changing(forest_text)
+        })
         .expect("the activation that names Forest");
     g.pick(Opt::Activate {
         slot: grunt,

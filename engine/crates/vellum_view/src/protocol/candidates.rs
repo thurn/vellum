@@ -470,7 +470,7 @@ fn ability_text<L: Layout>(t: &GameTable, obs: Observation<'_, L>, o: Opt<L>) ->
         Opt::TurnFaceUp(slot) => return super::rules_text::turn_face_up(t, obs.card(slot)?),
         Opt::Activate { slot, ability } => {
             let (card, face, printed) = face_ability(t, obs, slot, ability)?;
-            let words = obs.ability_words(slot, ability);
+            let words = obs.ability_words(t, slot, ability);
             let def = t.def(card);
             let activated = def.face(face).ability(printed);
             // A reduction of its own, or one another permanent's static ability makes.
@@ -526,7 +526,7 @@ pub(super) fn face_ability<L: Layout>(
         }
         ObjectAbility::Lent(..) => {
             let (card, face, i, _) = obs.lent_ability(t, slot, ability)?;
-            (card, face, FaceAbility::Own(i))
+            (card, face, i)
         }
     })
 }

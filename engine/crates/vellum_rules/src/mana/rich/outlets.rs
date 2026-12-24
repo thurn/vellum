@@ -124,7 +124,7 @@ pub(crate) fn outlets<L: Layout>(
             // the price is paid first.
             if is_raised(s, t, player, slot, a)
                 || (taps_self && !can_tap(s, player, slot, d))
-                || !allowed(s, t, slot, a, player, || s.ability_words(slot, ability))
+                || !allowed(s, t, slot, a, player, || s.ability_words(t, slot, ability))
             {
                 continue;
             }

@@ -2,8 +2,6 @@
 //!
 //! Implements: none. Reads activation limits for the reference in the parent module.
 
-use vellum_kernel::memos::AbilityKey;
-
 use crate::card::{Ability, Limit, ObjectAbility};
 use crate::continuous::rule_change;
 use crate::ids::Seat;
@@ -23,7 +21,7 @@ pub(super) fn used_up<L: Layout>(
     ability: ObjectAbility,
     a: &Ability,
 ) -> bool {
-    let key = AbilityKey::of(ability);
+    let key = s.ability_key(t, ability);
     match a.limit() {
         Limit::None => false,
         Limit::Exhaust => {
@@ -45,7 +43,7 @@ pub(super) fn reuses<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bo
             && s.abilities(t, slot).any(|(ability, a)| {
                 a.kind() == crate::card::AbilityKind::Mana
                     && a.limit() == Limit::Exhaust
-                    && s.ability_used_once(slot, AbilityKey::of(ability))
+                    && s.ability_used_once(slot, s.ability_key(t, ability))
                     && !used_up(s, t, slot, ability, a)
             })
     })

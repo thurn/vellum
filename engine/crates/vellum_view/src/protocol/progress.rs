@@ -42,7 +42,7 @@ pub(super) fn of<L: Layout>(
                 zone: Zone::Battlefield,
                 filter,
             }) => {
-                let words = obs.ability_words(slot, id);
+                let words = obs.ability_words(t, slot, id);
                 let count = obs
                     .battlefield()
                     .iter()

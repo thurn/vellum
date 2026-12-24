@@ -450,7 +450,7 @@ pub(super) fn granted_text<L: Layout>(
     let granted = (0..=u8::MAX)
         .map_while(|k| Some((k, obs.granted_ability(slot, k)?)))
         .filter_map(|(k, grant)| {
-            let words = obs.ability_words(slot, vellum_card::ObjectAbility::Granted(k));
+            let words = obs.ability_words(t, slot, vellum_card::ObjectAbility::Granted(k));
             let (face, index) = grant.printed(t);
             unprinted_read(t, grant.card, face, FaceAbility::Grant(index), &words)
         });

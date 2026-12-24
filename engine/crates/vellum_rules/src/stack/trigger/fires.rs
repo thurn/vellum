@@ -58,7 +58,14 @@ pub(super) fn fires<L: Layout>(
     let info = |object: Option<ObjectRef<L>>, player: Seat, amount: L::Count| {
         TriggerInfo::new(object, player, amount)
     };
-    let whose = |player: Seat| is_for(&trigger.whose, player, you);
+    // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
+    let whose = |player: Seat| {
+        if trigger.whose == vellum_card::Players::Enchanted {
+            this.and_then(|slot| s.object(slot).enchanted_player()) == Some(player)
+        } else {
+            is_for(&trigger.whose, player, you)
+        }
+    };
     let words = || words.unwrap_or_else(|| this.map_or(Words::NONE, |slot| s.words_of(slot)));
     let subject = MatchSubject {
         state: s,
@@ -195,16 +202,7 @@ pub(super) fn fires<L: Layout>(
                 amount,
                 combat,
             };
-            damage::recipient_side(
-                s,
-                &subject,
-                &trigger.whose,
-                you,
-                taker,
-                combat_only,
-                dealt,
-                words,
-            )
+            damage::recipient_side(s, &subject, whose, taker, combat_only, dealt, words)
         }
         MatchedEvent::DealtTotal {
             source,
@@ -286,13 +284,7 @@ pub(super) fn fires<L: Layout>(
             if !begins(kind, step, || s.current_step_is_first()) {
                 return Ok(None);
             }
-            // See CR 303.4b: "The object or player an Aura is attached to is called enchanted."
-            let matches = if trigger.whose == vellum_card::Players::Enchanted {
-                this.and_then(|slot| s.object(slot).enchanted_player()) == Some(active)
-            } else {
-                whose(active)
-            };
-            matches.then(|| info(None, active, L::Count::ZERO))
+            whose(active).then(|| info(None, active, L::Count::ZERO))
         }
         MatchedEvent::Tokens { controller, tokens } => {
             let ClassifiedTrigger::Tokens = classified else {
@@ -407,6 +399,12 @@ pub(super) fn fires<L: Layout>(
             let ClassifiedTrigger::Targeted(kind) = classified else {
                 return Ok(None);
             };
+            if let Some(slot) = this
+                && crate::continuous::rule_change::ward_never_triggers(s, t, slot)
+                && super::ability(t, of).ward_cost().is_some()
+            {
+                return Ok(None);
+            }
             // See CR 109.2: "If a spell or ability uses a description of an object that
             // includes a card type or subtype, but doesn't refer to a specific zone or include
             // the word 'card,' 'spell,' 'source,' or 'scheme,' it means a permanent of that

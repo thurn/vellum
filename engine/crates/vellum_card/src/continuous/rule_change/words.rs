@@ -213,6 +213,8 @@ pub(super) fn combat_words(what: Governed) -> String {
         | Governed::UmbraArmor(_)
         | Governed::UntapAtMost { .. }
         | Governed::TurnFaceUp(_)
+        | Governed::IgnoreHexproof(_)
+        | Governed::TriggerWard(_)
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. } => unreachable!("a combat rule"),
     }
@@ -354,6 +356,12 @@ impl RuleChange {
             }
             (Governed::TurnFaceUp(_), _) => {
                 "with permanents that can't be turned face up".to_owned()
+            }
+            (Governed::IgnoreHexproof(_), _) => {
+                "with creatures whose hexproof doesn't stop them".to_owned()
+            }
+            (Governed::TriggerWard(_), _) => {
+                "with creatures whose ward abilities don't trigger".to_owned()
             }
             (Governed::RemoveDamageInCleanup(_), _) => {
                 "with permanents that keep their damage in cleanup steps".to_owned()

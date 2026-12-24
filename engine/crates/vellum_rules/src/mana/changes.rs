@@ -580,7 +580,7 @@ pub(super) fn standalone_kinds<L: Layout>(
     }
     let mut kinds = s.intrinsic_mana(t, slot);
     for (ability, a) in s.abilities(t, slot) {
-        let words = s.ability_words(slot, ability);
+        let words = s.ability_words(t, slot, ability);
         if crate::table::is_simple(a)
             && !crate::continuous::ability_cost::is_raised(s, t, player, slot, a)
             && super::limits::allowed(s, t, slot, a, player, || words)
@@ -651,7 +651,7 @@ pub(super) fn could_produce<L: Layout>(
                         t,
                         slot,
                         term.amount,
-                        Some(s.ability_words(slot, ability)),
+                        Some(s.ability_words(t, slot, ability)),
                     )
                     .unwrap_or(1)
                 };
@@ -689,7 +689,7 @@ pub(super) fn could_produce<L: Layout>(
                         let Kinds::CouldProduce(sub_filter) = term.kinds else {
                             continue;
                         };
-                        let slot_words = s.ability_words(slot, ability);
+                        let slot_words = s.ability_words(t, slot, ability);
                         let amount = if let Amount::Fixed(n) = term.amount {
                             n
                         } else {

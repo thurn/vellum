@@ -649,4 +649,21 @@ pub enum Governed {
     ///
     /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
     UntapAtMost { permanents: Filter, limit: u8 },
+    /// Hexproof ([CR 702.11b]) on the permanents the expression names, as it stops the spells and
+    /// abilities the maker's controller controls. With [`When::AsUsual`], for "you", "Creatures
+    /// your opponents control can be the targets of spells and abilities as though they didn't
+    /// have hexproof.", as Nowhere to Run says. It covers each "hexproof from [quality]", which
+    /// "is a hexproof ability" ([CR 702.11d]), and does nothing about shroud or protection. The
+    /// permanents keep the keyword, and it still stops any other player.
+    ///
+    /// [CR 702.11b]: https://yawgatog.com/resources/magic-rules/#R70211b
+    /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+    IgnoreHexproof(Objects),
+    /// The triggering of the ward abilities ([CR 702.21a]) of the permanents the expression names:
+    /// "Ward is a triggered ability." With [`When::Never`], for "you", "Ward abilities of those
+    /// creatures don't trigger.", whoever controls the spell or ability that targets one. Nowhere
+    /// to Run says it.
+    ///
+    /// [CR 702.21a]: https://yawgatog.com/resources/magic-rules/#R70221a
+    TriggerWard(Objects),
 }

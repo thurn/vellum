@@ -150,15 +150,10 @@ fn planeswalker_controller<L: Layout>(s: &State<L>, object: ObjectRef<L>) -> Opt
 /// with its controller; the player dealt it; or the source that dealt it to the player. Which
 /// occurrences of an event are offered to which form is [`dealt_damage`]'s and
 /// [`match_combat_dealt`]'s choice, so this reads only what the occurrence says.
-#[expect(
-    clippy::too_many_arguments,
-    reason = "the trigger's parts and the event's, as the other arms of the matcher read them"
-)]
 pub(super) fn recipient_side<L: Layout>(
     s: &State<L>,
     subject: &MatchSubject<'_, L>,
-    whose: &Players,
-    you: Seat,
+    whose: impl Fn(Seat) -> bool,
     taker: DamageTaker,
     combat_only: bool,
     dealt: Dealt<L>,
@@ -167,7 +162,6 @@ pub(super) fn recipient_side<L: Layout>(
     if combat_only && !dealt.combat {
         return None;
     }
-    let whose = |player: Seat| is_for(whose, player, you);
     match (taker, dealt.to) {
         (DamageTaker::Permanent, Recipient::Permanent(object)) => subject
             .matches(object, words)
@@ -195,7 +189,8 @@ fn taker(event: TriggerEvent) -> Option<DamageTaker> {
 /// [`super::match_event`] for a damage event, as its recipient sees it: out of line, since only
 /// a game with an ability that triggers on being dealt damage looks.
 ///
-/// Noncombat damage is one event for each source and recipient, so all three forms match it.
+/// Noncombat damage is one event for each source and recipient, so all three forms match it,
+/// unless several sources deal it at once ([`AtOnce`]): it is then read as combat damage is.
 /// Combat damage is matched here only by the form that counts each source,
 /// [`DamageTaker::PlayerBySource`] ("a source deals damage to you" triggers once for each
 /// source). The other two count each recipient once for all the combat damage of a step
@@ -219,7 +214,8 @@ pub(super) fn dealt_damage<L: Layout>(
     visit_kind(s, t, EventKind::DealtDamage, |s, trigger, of, words| {
         match taker(trigger.event) {
             Some(DamageTaker::PlayerBySource) => {}
-            Some(DamageTaker::Permanent | DamageTaker::Player) if !combat => {}
+            Some(DamageTaker::Permanent | DamageTaker::Player) if !combat && !s.deals_at_once() => {
+            }
             Some(DamageTaker::Permanent | DamageTaker::Player) | None => return Ok(()),
         }
         fire_through(s, t, trigger, of, &matched, words)
@@ -239,6 +235,49 @@ pub(crate) struct CombatTotal<L: Layout = Small> {
 /// The recipients of a step's combat damage, each once, in the order first dealt. Combat
 /// assigns at most 128 parts of damage, so it holds every recipient.
 pub(crate) type CombatTotals<L> = <L as Layout>::Queue<CombatTotal<L>, 128>;
+
+/// The noncombat damage that the several sources of one instruction deal at once, as three
+/// creatures that each deal damage to one player do. Each recipient is dealt it once for the
+/// triggers that count recipients ([CR 603.2c]): "An ability triggers only once each time its
+/// trigger event occurs." So they see the totals ([`AtOnce::offer`]), as they do those of combat
+/// damage, and not each source's part.
+///
+/// [CR 603.2c]: https://yawgatog.com/resources/magic-rules/#R6032c
+pub(crate) struct AtOnce<L: Layout>(Option<CombatTotals<L>>);
+
+impl<L: Layout> AtOnce<L> {
+    /// Begins the damage of `sources` sources: nothing is kept of one source's, or in a game
+    /// with no ability that triggers on a recipient being dealt damage.
+    pub(crate) fn begin(s: &mut State<L>, t: &GameTable, sources: usize) -> Self {
+        let keeps = sources > 1 && t.listens_anywhere().hears(EventKind::DealtDamage);
+        if keeps {
+            s.set_dealing_at_once(true);
+        }
+        AtOnce(keeps.then(Default::default))
+    }
+
+    /// Notes that `source` dealt `amount` damage to `to`, after prevention and replacement.
+    pub(crate) fn add(
+        &mut self,
+        source: ObjectRef<L>,
+        to: Recipient<L>,
+        amount: L::Count,
+    ) -> Result<(), Full> {
+        match &mut self.0 {
+            Some(totals) => add_combat_dealt(totals, source, to, amount),
+            None => Ok(()),
+        }
+    }
+
+    /// Offers each recipient's total to the triggers, once all the damage is dealt.
+    pub(crate) fn offer(self, s: &mut State<L>, t: &GameTable) -> Result<(), Full> {
+        let Some(totals) = self.0 else {
+            return Ok(());
+        };
+        s.set_dealing_at_once(false);
+        match_totals(s, t, &totals, false)
+    }
+}
 
 /// Adds the combat damage `source` dealt to `to` to the step's totals ([`CombatTotals`]).
 /// Damage that was all prevented was not dealt, and triggers nothing ([CR 603.2g]): "An event
@@ -358,13 +397,24 @@ pub(crate) fn match_combat_dealt<L: Layout>(
     t: &GameTable,
     totals: &CombatTotals<L>,
 ) -> Result<(), Full> {
+    match_totals(s, t, totals, true)
+}
+
+/// [`match_combat_dealt`] for the totals of combat damage or of noncombat damage dealt at once
+/// ([`AtOnce`]).
+fn match_totals<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    totals: &CombatTotals<L>,
+    combat: bool,
+) -> Result<(), Full> {
     for total in totals.iter() {
         let Some(to) = total.to else { continue };
         let matched = MatchedEvent::DealtDamage {
             source: total.source,
             to,
             amount: total.amount,
-            combat: true,
+            combat,
         };
         visit_kind(
             s,

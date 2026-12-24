@@ -34,17 +34,17 @@ pub(super) fn check_grants<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(),
             continue;
         };
         let mut found = Vec::new();
-        let mut found_lent: Vec<(usize, u8, usize)> = Vec::new();
+        let mut found_lent: Vec<LentKey> = Vec::new();
         for (ability, _) in s.abilities(t, slot) {
             match ability {
                 ObjectAbility::Granted(k) => {
                     if let Some(g) = s.granted_ability(slot, k) {
-                        found.push((g, s.ability_words(slot, ability)));
+                        found.push((g, s.ability_words(t, slot, ability)));
                     }
                 }
                 ObjectAbility::Lent(..) => {
                     if let Some((card, face, index, _)) = s.lent_ability(t, slot, ability) {
-                        found_lent.push((card.index(), face.get(), index.index()));
+                        found_lent.push((card.index(), face.get(), index.number()));
                     }
                 }
                 ObjectAbility::Own(_) | ObjectAbility::Merged(..) => {}
@@ -75,8 +75,9 @@ pub(super) fn check_grants<L: Layout>(s: &State<L>, t: &GameTable) -> Result<(),
     Ok(())
 }
 
-/// One lent ability's identity: its lending card index, face index and ability index.
-type LentKey = (usize, u8, usize);
+/// One lent ability's identity: the index of the card that prints it, its face's index and the
+/// ability's number on that face ([`vellum_card::FaceAbility::number`]).
+type LentKey = (usize, u8, u8);
 
 /// Identical grants can have different text when their sources have different wording.
 type Grants<L> = Vec<(GrantRef<L>, Words)>;
@@ -212,9 +213,13 @@ fn collect_lent<L: Layout>(
     spec: &vellum_card::Lent,
     out: &mut Vec<LentKey>,
 ) -> Option<()> {
+    if let LentFrom::Battlefield(filter) = spec.from {
+        return lent_by_permanents(s, t, from, you, words, (filter, spec.which), out);
+    }
     let (pool, filter) = match spec.from {
         LentFrom::ExiledWithThis(f) => (s.linked(LinkKind::ExiledWith, s.object_ref(from)), f),
         LentFrom::Graveyards(f) => (s.in_zone(Zone::Graveyard), f),
+        LentFrom::Battlefield(_) => unreachable!("permanents are read by the abilities they have"),
         LentFrom::LastChosen => (
             s.linked(LinkKind::LastChosen, s.object_ref(from)),
             vellum_card::Filter::Any,
@@ -228,15 +233,68 @@ fn collect_lent<L: Layout>(
             let ObjectAbility::Own(i) = ability else {
                 continue;
             };
-            let matches_kind = match spec.which {
-                Lends::Activated => matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana),
-                Lends::ActivatedAndTriggered => matches!(
-                    a.kind(),
-                    AbilityKind::Activated | AbilityKind::Mana | AbilityKind::Triggered
-                ),
-            };
-            if matches_kind {
-                out.push((l_card.index(), l_face.get(), i.index()));
+            if is_lent(spec.which, a) {
+                out.push((l_card.index(), l_face.get(), i.get()));
+            }
+        }
+    }
+    Some(())
+}
+
+/// Whether a lending effect of `which` gives `a`.
+fn is_lent(which: Lends, a: &crate::card::Ability) -> bool {
+    match which {
+        Lends::Activated => matches!(a.kind(), AbilityKind::Activated | AbilityKind::Mana),
+        Lends::ActivatedAndTriggered => matches!(
+            a.kind(),
+            AbilityKind::Activated | AbilityKind::Mana | AbilityKind::Triggered
+        ),
+    }
+}
+
+/// Appends each ability that the permanents on the battlefield lend to `from`: the abilities of
+/// its own and the granted ones that each has, and none that it was lent. `None` for a filter
+/// that compares anything but the lender's name, in a list of filters, with another object.
+fn lent_by_permanents<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    from: L::Slot,
+    you: crate::ids::Seat,
+    words: &vellum_card::Words,
+    (filter, which): (vellum_card::Filter, Lends),
+    out: &mut Vec<LentKey>,
+) -> Option<()> {
+    use vellum_card::Filter;
+    const NOT_ITS_NAME: Filter = Filter::Not(&Filter::SameNameAs(&Objects::This));
+    let Filter::All(parts) = filter else {
+        return None;
+    };
+    for &donor in s.battlefield() {
+        let accepted = parts.iter().all(|part| {
+            if *part == NOT_ITS_NAME {
+                s.permanent_name(t, donor).is_empty()
+                    || s.permanent_name(t, donor) != s.permanent_name(t, from)
+            } else {
+                part.matches(s, t, donor, you, words)
+            }
+        });
+        if !accepted {
+            continue;
+        }
+        let (card, face) = s.definition(donor).record(t);
+        for (ability, a) in s.abilities(t, donor) {
+            if !is_lent(which, a) {
+                continue;
+            }
+            match ability {
+                ObjectAbility::Own(i) => out.push((card.index(), face.get(), i.get())),
+                ObjectAbility::Granted(k) => {
+                    let grant = s.granted_ability(donor, k)?;
+                    let (face, index) = grant.printed(t);
+                    let number = vellum_card::FaceAbility::Grant(index).number();
+                    out.push((grant.card.index(), face.get(), number));
+                }
+                ObjectAbility::Merged(..) | ObjectAbility::Lent(..) => {}
             }
         }
     }

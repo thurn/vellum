@@ -69,7 +69,7 @@ pub(super) fn exert_worth<L: Layout>(
     else {
         return false;
     };
-    let words = obs.ability_words(attacker, at);
+    let words = obs.ability_words(t, attacker, at);
     ability.targets().iter().all(|spec| {
         !matches!(spec.kind, TargetKind::Permanent)
             || spec.optional

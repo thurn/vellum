@@ -178,6 +178,9 @@ pub struct Flags {
     /// stack is the same trigger again ([`State::note_resolving`]). Read only while a seat has
     /// yielded.
     pub(crate) repeats: bool,
+    /// Several sources deal the noncombat damage of one instruction at once
+    /// ([`State::set_dealing_at_once`]). Never set between decisions.
+    pub(crate) dealing_at_once: bool,
 }
 
 /// The whole game, stored as its [`Layout`] says: as [`Small`], copied with one `memcpy`
@@ -523,6 +526,20 @@ impl<L: Layout> State<L> {
     #[inline]
     pub fn is_derived_stale(&self) -> bool {
         self.flags.derived_dirty
+    }
+
+    /// Whether each damage event is a part of the noncombat damage that several sources deal at
+    /// once, so that a trigger on a recipient being dealt damage waits for all of it (see
+    /// CR 603.2c).
+    #[inline]
+    pub fn deals_at_once(&self) -> bool {
+        self.flags.dealing_at_once
+    }
+
+    /// Begins or ends an instruction's damage that several sources deal at once
+    /// ([`State::deals_at_once`]).
+    pub fn set_dealing_at_once(&mut self, together: bool) {
+        self.flags.dealing_at_once = together;
     }
 
     /// Whether the state triggers on the battlefield must be matched at this state-based

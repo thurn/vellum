@@ -54,6 +54,7 @@ mod elves;
 pub mod emblems;
 pub mod entering_ways;
 pub mod equip_costs;
+pub mod exempted;
 pub mod exhaust;
 pub mod exiled_and_returned;
 pub mod exiled_by_type;
@@ -250,6 +251,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     rulings::BY_CARD,
     shared::BY_CARD,
     speed::BY_CARD,
+    exempted::BY_CARD,
     standing_conditions::BY_CARD,
     shields::BY_CARD,
     small_triggers::BY_CARD,
