@@ -230,4 +230,52 @@ impl<L: Layout> State<L> {
         }
         Ok(())
     }
+
+    /// How much of the mana spent to cast the spell in `slot`, or the spell that became the
+    /// permanent in `slot`, was made by a permanent of the subtype whose mark has the number
+    /// `mark` ([`Memo::ManaSpentFrom`]); 0 for a copy (see CR 707.10) and for a permanent that
+    /// was not cast.
+    #[inline]
+    pub fn mana_spent_from(&self, slot: L::Slot, mark: u8) -> L::Count {
+        let spent = |memo: Memo<L>| {
+            if let Memo::ManaSpentFrom(m, count) = memo
+                && m == mark
+            {
+                Some(count)
+            } else {
+                None
+            }
+        };
+        (self.memos.find(Kinds::MANA_SPENT, slot, spent)).unwrap_or(L::Count::ZERO)
+    }
+
+    /// Adds `count` to the mana with the mark numbered `mark` remembered as spent to cast `slot`
+    /// ([`Memo::ManaSpentFrom`]): a payment spends its mana a source at a time.
+    ///
+    /// # Errors
+    ///
+    /// If the memo store has no room, or the sum exceeds `L::Count`.
+    #[cold]
+    #[inline(never)]
+    pub fn add_mana_spent_from(
+        &mut self,
+        slot: L::Slot,
+        mark: u8,
+        count: L::Count,
+    ) -> Result<(), Full> {
+        if count.is_zero() {
+            return Ok(());
+        }
+        let had = self.mana_spent_from(slot, mark);
+        let sum = had.checked_add(count).ok_or(Full::here())?;
+        if had.is_zero() {
+            return self.remember(slot, Memo::ManaSpentFrom(mark, sum));
+        }
+        for e in self.memos.entries.as_mut_slice() {
+            if e.slot == slot && matches!(e.memo, Memo::ManaSpentFrom(m, _) if m == mark) {
+                e.memo = Memo::ManaSpentFrom(mark, sum);
+            }
+        }
+        Ok(())
+    }
 }

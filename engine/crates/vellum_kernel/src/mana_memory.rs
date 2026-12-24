@@ -17,6 +17,8 @@
 //!
 //! Implements: none. Stores mana with the restrictions and source data the rules use.
 
+pub mod marks;
+
 use vellum_card::{AlsoPays, CardDef, Duration, ManaColor, ManaRestriction};
 
 use crate::chosen::ANOTHER;
@@ -59,7 +61,12 @@ impl RestrictionId {
         usize::from(self.0 & !Self::KEPT)
     }
 
-    /// Whether the entry marks kept mana.
+    /// The restriction of a marker of mana made by a permanent of a subtype that a card of the
+    /// game asks about ([`marks`]): none, flagged. No step keeps mana for it.
+    pub const MARKED: RestrictionId = RestrictionId(0xFD);
+
+    /// Whether the entry is a marker of mana in the pool's counts: kept mana, or
+    /// [`RestrictionId::MARKED`].
     #[inline]
     pub const fn kept(self) -> bool {
         self.0 & Self::KEPT != 0
@@ -88,7 +95,7 @@ pub struct Keeps {
 }
 
 /// One mana a pool holds that remembers what it may be spent on (see CR 106.6).
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct RememberedMana<L: Layout = Small> {
     /// Its kind: the restriction doesn't change it (see CR 106.6).
     pub color: ManaColor,
@@ -100,6 +107,9 @@ pub struct RememberedMana<L: Layout = Small> {
     /// the chosen type. A marker of kept mana has no restriction to read it, and holds here
     /// how much mana of its color it marks ([`State::add_kept_mana`]).
     pub chosen_type: u8,
+    /// The subtypes of the permanent that made it, a bit for each the game's cards ask about
+    /// ([`marks`]).
+    pub marks: u8,
     /// The card of the permanent that made it: the source of the rider's effect.
     pub source: L::Card,
 }
@@ -120,6 +130,20 @@ impl<L: Layout> RememberedMana<L> {
     }
 }
 
+/// Marks are hashed only where there are any, so mana of a game whose cards ask about no mana's
+/// source hashes as it did before mana had them.
+impl<L: Layout> std::hash::Hash for RememberedMana<L> {
+    fn hash<H: std::hash::Hasher>(&self, h: &mut H) {
+        self.color.hash(h);
+        self.restriction.hash(h);
+        self.chosen_type.hash(h);
+        self.source.hash(h);
+        if self.marks != 0 {
+            self.marks.hash(h);
+        }
+    }
+}
+
 /// The value a fixed-capacity queue fills its unused room with, never read.
 impl<L: Layout> Default for RememberedMana<L> {
     fn default() -> Self {
@@ -127,6 +151,7 @@ impl<L: Layout> Default for RememberedMana<L> {
             color: ManaColor::Colorless,
             restriction: RestrictionId::default(),
             chosen_type: ANOTHER,
+            marks: 0,
             source: L::Card::default(),
         }
     }
@@ -277,10 +302,11 @@ impl<L: Layout> State<L> {
                 color,
                 restriction,
                 chosen_type: count,
+                marks: 0,
                 source: L::Card::default(),
             };
             if restriction == RestrictionId::KEPT_UNTIL_END_OF_TURN {
-                let at = restricted_len(pool.as_slice());
+                let at = marked_len(pool.as_slice());
                 pool.insert(at, marker)?;
             } else {
                 pool.push(marker)?;
@@ -301,12 +327,25 @@ impl<L: Layout> State<L> {
     }
 }
 
-/// How many entries of `pool` are mana that remembers: those before the markers of kept mana,
-/// which are last.
+/// How many entries of `pool` are mana that remembers: those before the markers, which are last.
 #[inline]
 pub(crate) fn restricted_len<L: Layout>(pool: &[RememberedMana<L>]) -> usize {
     let mut n = pool.len();
     while n > 0 && pool[n - 1].restriction.kept() {
+        n -= 1;
+    }
+    n
+}
+
+/// How many entries of `pool` come before the markers of kept mana: the mana that remembers and
+/// the markers of marked mana ([`marks`]).
+#[inline]
+pub(crate) fn marked_len<L: Layout>(pool: &[RememberedMana<L>]) -> usize {
+    let mut n = pool.len();
+    while n > 0
+        && pool[n - 1].restriction.kept()
+        && pool[n - 1].restriction != RestrictionId::MARKED
+    {
         n -= 1;
     }
     n

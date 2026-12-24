@@ -4,6 +4,7 @@
 //! Implements: CR 302.6, CR 702.10c
 
 mod alternative;
+mod changes;
 mod costly;
 mod fixed;
 mod production;
@@ -11,12 +12,15 @@ mod restricted;
 mod split;
 mod supply;
 mod untap;
+mod watched;
 
 pub(crate) use alternative::is_alternative;
 pub(in crate::mana) use alternative::{
     abilities_if, alternative_ability, is_granted_alternative, may_sacrifice_for_mana,
     sacrifice_alternative,
 };
+pub(crate) use changes::ByChanges;
+use changes::CHANGES;
 pub use production::mana_contribution;
 use production::{Production, SourceScan};
 pub(super) use production::{
@@ -205,6 +209,9 @@ pub(crate) struct Sources<L: Layout = Small> {
     /// Whether a payment may activate again one exhaust ability activated before, before any
     /// other ([`super::limits::ExhaustUse::Again`]).
     pub(super) reuses: bool,
+    /// Which sources make mana that the spell paid for counts by what made it
+    /// ([`Paying::marks`]). `None` for any other payment.
+    pub(super) watched: Option<Box<watched::Watched>>,
 }
 
 pub(super) use super::limits::allowed;
@@ -369,7 +376,7 @@ impl<L: Layout> Sources<L> {
         } else {
             Lock::NONE.excluding(exclude)
         };
-        let tap_candidates = paying.tap_candidates(s, t, player);
+        let (apart, watched) = paying.set_apart(s, t, player);
         let classes = &mut out.classes;
         for (slot, d) in controlled(s, player) {
             if exclude.stops(slot, d) {
@@ -493,7 +500,7 @@ impl<L: Layout> Sources<L> {
             }
             let costly = facts.is_some_and(FaceFacts::has_costly_mana);
             // A mandatory tap can use a mana creature but not a land making the same mana.
-            let other = other || tap_candidates.is_some_and(|eligible| eligible.contains(slot));
+            let other = other || apart.is_some_and(|apart| apart.contains(slot));
             let rank = source_rank(kinds, other, costly);
             // A source with another ability is a class of its own: tapping it for mana
             // costs that ability, so it is never interchangeable.
@@ -548,6 +555,9 @@ impl<L: Layout> Sources<L> {
             out.memory |= out.restricted || !out.remembered.is_empty();
         }
         out.memory |= twins;
+        if let Some(watched) = watched {
+            watched::rank_first(out.classes.as_mut_slice(), watched);
+        }
         // Classes of one rank by card, never by slot, which the game's randomness chose as it
         // dealt the cards to their slots: by the least card of each, as a class may hold
         // several, such as Islands and a modal double-faced card's land face.
@@ -586,6 +596,9 @@ impl<L: Layout> Sources<L> {
                 out.price_life(s, t, player, paying);
             }
             super::rich::order_exhausts(&mut out);
+        }
+        if let Some(watched) = watched {
+            out.watch(s, player, watched, paying);
         }
         Ok(out)
     }
@@ -752,45 +765,5 @@ impl<L: Layout> Sources<L> {
             .iter()
             .zip(tapped.iter())
             .any(|(c, &taps)| c.members.contains(slot) && taps > 0)
-    }
-}
-
-/// The flags of a class whose sources a payment changes beyond tapping them: it sacrifices
-/// them, exiles them from the hand, or does more as their mana ability says ("This land deals
-/// 2 damage to you.").
-const CHANGES: u8 = CLASS_CONSUMED | CLASS_COSTLY | CLASS_HAND;
-
-/// The answers of a check on one payment's plans that tapping permanents for mana cannot
-/// change, kept by what each plan does beyond tapping ([`Sources::changes`]). Plans that
-/// differ only in which lands they tap then share one answer: a payment with a Lotus Petal
-/// among twenty lands asks the check twice, with the Petal and without it, instead of once
-/// per plan, each a copy of the state paid by that plan.
-pub(crate) struct ByChanges<L: Layout> {
-    known: Vec<(Taps<L>, bool)>,
-}
-
-impl<L: Layout> ByChanges<L> {
-    pub(crate) fn new() -> Self {
-        Self { known: Vec::new() }
-    }
-
-    /// `check`'s answer for `plan`, from an earlier plan of `sources` that does the same
-    /// beyond tapping if there was one. The caller's check must read nothing that tapping a
-    /// permanent changes.
-    pub(crate) fn answer(
-        &mut self,
-        sources: &Sources<L>,
-        plan: PlanRef<'_, L>,
-        check: impl FnOnce() -> Result<bool, Full>,
-    ) -> Result<bool, Full> {
-        let Some(key) = sources.changes(plan) else {
-            return check();
-        };
-        if let Some(&(_, known)) = self.known.iter().find(|(k, _)| *k == key) {
-            return Ok(known);
-        }
-        let answer = check()?;
-        self.known.push((key, answer));
-        Ok(answer)
     }
 }

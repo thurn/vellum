@@ -247,7 +247,8 @@ impl Amount {
             | Amount::CreatureTypesOf(objects)
             | Amount::ExcessDamage(objects)
             | Amount::Counters(objects, _)
-            | Amount::ManaSpent(objects) => objects.walk(visit),
+            | Amount::ManaSpent(objects)
+            | Amount::ManaSpentFrom { objects, .. } => objects.walk(visit),
         }
     }
 }

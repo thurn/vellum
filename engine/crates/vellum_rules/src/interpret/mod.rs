@@ -159,6 +159,7 @@ pub(crate) fn mana_ability<L: Layout>(
         let (player, source) = (activation.of.controller.seat(), activation.of.source);
         let added = s.add_mana(player, source, color, L::Mana::from(mana.amount))?;
         sink.note_from(source, added);
+        crate::mana::mark(s, t, player, source, color, L::Mana::from(mana.amount))?;
         return layers::refresh(s, t, sink);
     }
     // A mana ability has no targets (see CR 605.1a). Its body may ask a choice.
@@ -291,6 +292,7 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
         let (player, source) = (activation.of.controller.seat(), activation.of.source);
         let added = s.add_mana(player, source, color, amount)?;
         sink.note_from(source, added);
+        crate::mana::mark(s, t, player, source, color, amount)?;
         return layers::refresh(s, t, sink);
     }
     if let Behavior::Data(&Effect::AddProduct {
@@ -339,6 +341,7 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
             };
             let added = s.add_mana(player, source, kind, scaled)?;
             sink.note_from(source, added);
+            crate::mana::mark(s, t, player, source, kind, scaled)?;
         }
         return layers::refresh(s, t, sink);
     }
@@ -352,6 +355,7 @@ pub(crate) fn mana_ability_multiplied<L: Layout>(
     if !extra.is_zero() {
         let added = s.add_mana(player, source, color, extra)?;
         sink.note_from(source, added);
+        crate::mana::mark(s, t, player, source, color, extra)?;
     }
     Ok(())
 }

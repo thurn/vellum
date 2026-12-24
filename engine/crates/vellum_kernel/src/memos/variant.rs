@@ -16,6 +16,7 @@ impl<L: Layout> Memo<L> {
             Memo::Resolutions(_,x) | Memo::X(x)
             | Memo::ManaSpent(x)
             | Memo::ColorSpent(_, x)
+            | Memo::ManaSpentFrom(_, x)
             | Memo::Kicked(x)
             | Memo::Devoured(x) => !x.is_zero(),
             Memo::ClassLevel(level) => level > 1,
@@ -173,6 +174,7 @@ impl<L: Layout> Memo<L> {
             Memo::ColorsSpent(colors) => Memo::ColorsSpent(colors),
             Memo::ManaSpent(total) => Memo::ManaSpent(number(total)),
             Memo::ColorSpent(color, count) => Memo::ColorSpent(color, number(count)),
+            Memo::ManaSpentFrom(mark, count) => Memo::ManaSpentFrom(mark, number(count)),
             Memo::Drawn => Memo::Drawn,
             Memo::CostAttackedPlayer(player) => Memo::CostAttackedPlayer(player),
             Memo::CostAttackedPlaneswalker(link) => Memo::CostAttackedPlaneswalker(link.relayout()),

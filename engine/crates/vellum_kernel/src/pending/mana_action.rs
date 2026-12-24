@@ -148,6 +148,9 @@ pub struct ManaProduction<L: Layout = Small> {
     /// whose mana is restricted (see CR 106.6). None once only the additions of other effects
     /// are left, which are not restricted.
     pub restricted: Option<RememberedMana<L>>,
+    /// The marks of the mana the ability's own terms add ([`crate::mana_memory::marks`]). None
+    /// for the additions of other effects.
+    pub marks: u8,
 }
 
 /// A choice among the mana kinds an activated or triggered mana ability can add.

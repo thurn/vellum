@@ -67,6 +67,7 @@ fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> Option<i64>
         | Amount::TimesKicked
         | Amount::CrewersThisTurn
         | Amount::ColorsSpent
+        | Amount::ManaSpentFrom { .. }
         | Amount::ManaSpentOnEntrants
         | Amount::ManaSpent(_)
         | Amount::Greatest(..)

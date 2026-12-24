@@ -136,6 +136,7 @@ impl<L: Layout> State<L> {
                 | Memo::CastFromGraveyard
                 | Memo::ManaSpent(_)
                 | Memo::ColorSpent(_, _)
+                | Memo::ManaSpentFrom(_, _)
                 | Memo::ControlledBy(_)
                 | Memo::Convoked(_)
                 | Memo::WasAttachedTo(_)

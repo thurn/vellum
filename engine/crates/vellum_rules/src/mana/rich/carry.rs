@@ -12,7 +12,7 @@ use crate::layout::{Layout, Queue};
 use crate::mana::unspent::settle_unspent;
 use crate::replacement::event::{self, Sink};
 use crate::state::{AbilityRef, PendingTrigger, State, TriggeredAbility};
-use crate::table::GameTable;
+use crate::table::{Capability, GameTable};
 
 use super::super::pay::{
     activate_consuming, activate_restricted, human_taps, payment_members, tapped_source,
@@ -93,7 +93,7 @@ pub(in crate::mana) fn pay<L: Layout>(
     debug_assert_eq!(rem_spend, [0; KINDS]);
     for (k, &n) in seq.final_spend.iter().enumerate() {
         if !n.is_zero() {
-            s.spend_mana(player, ManaColor::ALL[k], n);
+            remembered::spend_counted(s, player, ManaColor::ALL[k], n, &paying)?;
         }
     }
     debug_assert_eq!(s.player(player).mana().amounts(), plan.left);
@@ -433,6 +433,7 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
         let color = ManaColor::ALL[term.kinds.trailing_zeros() as usize];
         let added = s.add_mana(player, Some(source), color, term.amount)?;
         sink.note_from(Some(source), added);
+        remembered::mark(s, t, player, Some(source), color, term.amount)?;
         let mut extra = made;
         extra[color.index()] -= term.amount;
         super::super::changes::add_extra(
@@ -447,6 +448,11 @@ pub(in crate::mana) fn activate_extra_step<L: Layout>(
             if !n.is_zero() {
                 let added = s.add_mana(player, Some(source), ManaColor::ALL[k], n)?;
                 sink.note_from(Some(source), added);
+            }
+        }
+        if t.can(Capability::MarksMana) {
+            for (k, n) in act.own_made(made).into_iter().enumerate() {
+                remembered::mark(s, t, player, Some(source), ManaColor::ALL[k], n)?;
             }
         }
     }

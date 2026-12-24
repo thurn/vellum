@@ -13,7 +13,7 @@
 //!
 //! [CR 106.6]: https://yawgatog.com/resources/magic-rules/#R1066
 
-use vellum_card::{AlsoPays, Behavior, Effect, ManaRestriction, ObjectAbility, Players, ZoneSet};
+use vellum_card::{AlsoPays, ManaRestriction, ObjectAbility, ZoneSet};
 
 use crate::card::{Castings, Face, FaceIx, Keywords, ManaColor, Words};
 use crate::continuous::ability_cost::is_raised;
@@ -22,7 +22,6 @@ use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue, Small};
-use crate::replacement::event::Sink;
 use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::mana_memory::{RememberedMana, RestrictionId};
 use vellum_kernel::reference::{Permanent, Spell};
@@ -30,13 +29,16 @@ use vellum_kernel::reference::{Permanent, Spell};
 mod reserved;
 use reserved::Spared;
 
-use crate::state::{
-    Continuous, Derived, Duration, ObjectRef, StackEntry, StackItem, State, Subject, Zone,
-};
+use crate::state::{Derived, StackEntry, StackItem, State, Zone};
 use crate::table::{Capability, FaceFacts, GameTable, is_restricted_grant, is_tap_for_mana};
 
 use super::sources::{allowed, can_tap};
 
+mod marked;
+pub(super) use marked::{keep_source, spend_counted};
+pub(crate) use marked::{mark, marks_of, marks_read};
+mod pool;
+pub(super) use pool::{add_amount, add_units, made_by, spend};
 mod spells;
 pub(crate) use spells::may_pay_for;
 use spells::spell_has_chosen;
@@ -59,6 +61,9 @@ pub struct Paying<L: Layout = Small> {
     /// Whether the spell reads the colors of mana spent to cast it (`Amount::ColorsSpent`), so
     /// that plans spending different colors are different choices ([`super::colors`]).
     colors: bool,
+    /// The marks of the mana the spell counts, by what made it (`Amount::ManaSpentFrom`), a bit
+    /// each ([`marked`]).
+    marks: u8,
     /// The zone the spell is cast from, which a restriction may name
     /// ([`ManaRestriction::from`]): none for a payment that casts no spell, or where the spell
     /// does not remember it.
@@ -81,6 +86,7 @@ impl<L: Layout> Paying<L> {
         object: None,
         abilities: 0,
         colors: false,
+        marks: 0,
         from: None,
         tap_cost: None,
         owes: 0,
@@ -95,6 +101,7 @@ impl<L: Layout> Paying<L> {
             object: None,
             abilities: 0,
             colors: false,
+            marks: 0,
             from: None,
             tap_cost: None,
             owes: 0,
@@ -141,7 +148,7 @@ impl<L: Layout> Paying<L> {
         } else {
             Spared::None
         };
-        if !t.can(Capability::RemembersMana) {
+        if !t.can_either(Capability::RemembersMana, Capability::MarksMana) {
             return Paying {
                 spared,
                 ..Paying::NOTHING
@@ -149,6 +156,7 @@ impl<L: Layout> Paying<L> {
         }
         let (card, face) = s.copiable(slot).turned(t, face).record(t);
         Paying {
+            marks: marks_read(t, card, face),
             from: Some(s.object(slot).zone()),
             spared,
             ..Paying::card(card, face)
@@ -226,7 +234,7 @@ impl<L: Layout> Paying<L> {
     /// Spending restrictions and colors read by the spell or ability.
     #[inline]
     fn spending(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> Paying<L> {
-        if !t.can(Capability::RemembersMana) {
+        if !t.can_either(Capability::RemembersMana, Capability::MarksMana) {
             return Paying::colors_of(t, entry, Paying::NOTHING);
         }
         let paying = match entry.item {
@@ -234,6 +242,7 @@ impl<L: Layout> Paying<L> {
                 let object = entry.spell().and_then(|spell| s.spell(spell));
                 Paying {
                     object,
+                    marks: marks_read(t, card, face),
                     // Kept for every spell in a game with a restriction that asks for it.
                     from: object.and_then(|spell| s.cast_from(spell.slot())),
                     ..Paying::card(card, face)
@@ -366,6 +375,7 @@ fn abilities_of<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot, equip: bo
         object: None,
         abilities,
         colors: false,
+        marks: 0,
         from: None,
         tap_cost: None,
         owes: 0,
@@ -689,97 +699,4 @@ pub(super) fn taps_beside_sacrifice<L: Layout>(
                 })
         })
         .is_some()
-}
-
-/// Adds mana in the amount left after replacements. Each unit has its own entry in the
-/// pool and remembers the ability's spending restriction and what it reads from its
-/// source (see CR 106.6).
-pub(super) fn add_amount<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    sink: &mut Sink<L>,
-    source: Permanent<L>,
-    ability: &'static vellum_card::Ability,
-    color: ManaColor,
-    amount: u64,
-) -> Result<(), Full> {
-    crate::coverage::hit(ability);
-    debug_assert!(
-        matches!(
-            ability.body(),
-            Behavior::Data(
-                &Effect::AddMana {
-                    player: Players::You,
-                    ..
-                } | &Effect::AddProduct {
-                    player: Players::You,
-                }
-            )
-        ),
-        "a restricted mana ability only adds mana"
-    );
-    let mana = RememberedMana {
-        color,
-        ..made_by(s, t, source.slot(), ability).expect("a restricted mana ability")
-    };
-    let player = s.controller(source.slot());
-    add_units(s, sink, source.into(), player, mana, amount)?;
-    crate::continuous::layers::refresh(s, t, sink)
-}
-
-/// What each unit of mana that `ability` of the permanent in `slot` makes remembers, whatever
-/// its color: `None` for an ability whose mana is not restricted.
-pub(super) fn made_by<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    slot: L::Slot,
-    ability: &vellum_card::Ability,
-) -> Option<RememberedMana<L>> {
-    let restriction = ability.spend()?;
-    Some(RememberedMana {
-        color: ManaColor::Colorless,
-        restriction: t.restriction_id(restriction).expect("numbered"),
-        chosen_type: chosen_type(s, slot),
-        source: s.definition(slot).record(t).0,
-    })
-}
-
-/// Adds `amount` units of `mana` to `player`'s pool, each an entry of its own.
-pub(super) fn add_units<L: Layout>(
-    s: &mut State<L>,
-    sink: &mut Sink<L>,
-    source: ObjectRef<L>,
-    player: Seat,
-    mana: RememberedMana<L>,
-    amount: u64,
-) -> Result<(), Full> {
-    let source = Some(source);
-    for _ in 0..amount {
-        let added = s.add_remembered_mana(player, source, mana)?;
-        sink.note_from(source, added);
-    }
-    Ok(())
-}
-
-/// Spends the mana that remembers at `index` in `player`'s pool on what `paying` is for. Its
-/// rider, if it has one, becomes a rule change on the spell, for as long as the spell stays
-/// on the stack (CR 106.6), whose card is the source of the mana.
-pub(super) fn spend<L: Layout>(
-    s: &mut State<L>,
-    t: &GameTable,
-    player: Seat,
-    index: usize,
-    paying: Paying<L>,
-) -> Result<ManaColor, Full> {
-    let mana = s.spend_remembered_mana(player, index);
-    debug_assert!(
-        paying.accepts(t, mana.restriction, mana.chosen_type),
-        "mana spent on what its restriction refuses"
-    );
-    if let (Some(rider), Some(spell)) = (t.restriction(mana.restriction).rider, paying.object) {
-        let id = t.rule_id(rider).expect("a rider the game numbered");
-        let change = Continuous::Rule(Subject::Object(spell.into()), id);
-        s.start_effect(mana.source, change, Duration::Indefinite)?;
-    }
-    Ok(mana.color)
 }

@@ -88,6 +88,7 @@ pub mod linked;
 pub mod linked_search_and_attached;
 mod lose_hold_choose;
 pub mod mana;
+mod mana_sources;
 pub mod mana_triggers;
 pub mod memory;
 pub mod modal_triggers;
@@ -251,6 +252,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     linked::BY_CARD,
     memory::BY_CARD,
     mana::BY_CARD,
+    mana_sources::BY_CARD,
     mana_triggers::BY_CARD,
     modal_triggers::BY_CARD,
     modified::BY_CARD,

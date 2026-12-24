@@ -444,6 +444,7 @@ fn activate_outlet_whole<L: Layout>(
     let slot = permanent.slot();
     let controller = s.controller(slot);
     let source = permanent.into();
+    super::remembered::keep_source(s, t, permanent)?;
     let words = s.ability_words(t, slot, ability);
     let (card, face) = s.definition(slot).record(t);
     let (action, chosen) = way_paid(s, printed, taken);

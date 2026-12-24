@@ -1567,7 +1567,10 @@ and the source's card. Only a spell's payment reads restrictions. A source of
 restricted mana is a class of its own in the solver, and a plan that spends mana
 with a rider differs in outcome from one that does not, so both are offered
 (**D7**). Spent on a spell, the rider becomes a rule change on that spell.
-`Capability::RemembersMana` keeps all of it out of every other game.
+`Capability::RemembersMana` keeps all of it out of every other game. Mana that a
+card counts by what made it ("for each mana from a Cave spent to cast it") stays
+in the pool's counts, beside a marker entry that says how much of each color is
+marked (`vellum_kernel`'s `mana_memory::marks`, `Capability::MarksMana`).
 
 **Mana abilities that do more than add mana.** `Ability::mana_then` gives a mana
 ability a body of its mana and one more effect (Ancient Tomb's 2 damage to its

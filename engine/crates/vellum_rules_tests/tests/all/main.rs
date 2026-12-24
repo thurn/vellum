@@ -199,6 +199,7 @@ mod life_price_mana;
 mod limited_price_mana;
 mod madness;
 mod magecraft;
+mod mana_sources;
 mod mana_spent;
 mod mana_stacks;
 mod manifest;

@@ -81,8 +81,8 @@ pub use payment::forage_objects;
 pub(crate) use replicate::{cast_amount, times_kicked};
 pub use spent::converge_x;
 pub(crate) use spent::{
-    carry_mana_spent, pays as spent_pays, reads_color_spent, reads_colors_spent,
-    remember_mana_spent,
+    carry_mana_spent, mana_sources, pays as spent_pays, reads_color_spent, reads_colors_spent,
+    remember_mana_sources, remember_mana_spent,
 };
 pub(crate) use stack::{finish_inset, finish_resolving, gain_rebound, leave_stack, unstack};
 pub use start::permission_met;

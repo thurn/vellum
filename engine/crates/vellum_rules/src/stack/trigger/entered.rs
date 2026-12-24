@@ -2,6 +2,7 @@
 //!
 //! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
 
+use vellum_card::{Amount, Node};
 use vellum_kernel::Number as _;
 
 use crate::layout::Layout;
@@ -23,6 +24,10 @@ pub(super) fn entered_amount<L: Layout>(
     if t.can(Capability::EntersReadingManaSpent) && targets_mana_spent(t, of) {
         // A copy and a permanent that was not cast have none (see CR 707.10).
         L::Count::try_from_u64(s.mana_spent(object.slot).into()).expect("kept as a count")
+    } else if t.can(Capability::MarksMana)
+        && let Some(mark) = mark_read(t, of)
+    {
+        s.mana_spent_from(object.slot, mark)
     } else if t.can(Capability::Replicate) {
         squad_amount(s, t, of, object)
     } else {
@@ -55,4 +60,19 @@ fn squad_amount<L: Layout>(
     } else {
         s.x_of(object.slot)
     }
+}
+
+/// The number of the mark that the ability counts mana by, as "for each mana from a Cave spent to
+/// cast it" does ([`Amount::ManaSpentFrom`]). What was spent never changes, so the number read
+/// as the permanent enters is its last known one (see CR 608.2h).
+#[cold]
+#[inline(never)]
+fn mark_read<L: Layout>(t: &GameTable, of: &AbilityRef<L, TriggeredAbility>) -> Option<u8> {
+    let mut read = None;
+    super::ability(t, of).walk(&mut |node| {
+        if let Node::Amount(Amount::ManaSpentFrom { from, .. }) = node {
+            read = (0u8..).zip(t.mana_marks()).find(|&(_, of)| of == from);
+        }
+    });
+    read.map(|(mark, _)| mark)
 }

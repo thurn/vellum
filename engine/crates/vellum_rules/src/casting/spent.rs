@@ -15,6 +15,7 @@
 //! a spell whose face reads them, as a memo of the spell (`vellum_kernel`'s `Memo::ColorsSpent`).
 
 use vellum_card::{Condition, Node, Objects};
+use vellum_kernel::mana_memory::marks::MANA_MARKS;
 use vellum_kernel::{Number, UnsignedNumber};
 
 use crate::card::{Amount, Behavior, Effect, FaceIx, ManaColor, ManaCost, Rewrite};
@@ -312,6 +313,41 @@ pub(crate) fn remember_mana_spent<L: Layout>(
             let count = u32::try_from(count.to_u64()).map_err(|_| Full::here())?;
             s.add_color_spent(slot, color, count)?;
         }
+    }
+    Ok(())
+}
+
+/// How much of the mana spent to cast a resolving permanent spell each kind of source made, by
+/// the marks of the mana, of those the spell counts. The permanent remembers it as it arrives
+/// ([`remember_mana_sources`]), before any of its enters abilities reads it.
+#[cold]
+#[inline(never)]
+pub(crate) fn mana_sources<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spell_slot: L::Slot,
+    card: L::Card,
+    face: FaceIx,
+) -> [L::Count; MANA_MARKS] {
+    let read = crate::mana::marks_read(t, card, face);
+    std::array::from_fn(|mark| {
+        if read & (1 << mark) == 0 {
+            return L::Count::ZERO;
+        }
+        s.mana_spent_from(spell_slot, u8::try_from(mark).expect("a bit of a byte"))
+    })
+}
+
+/// Has the permanent in `slot` remember what made the mana spent to cast its spell.
+#[cold]
+#[inline(never)]
+pub(crate) fn remember_mana_sources<L: Layout>(
+    s: &mut State<L>,
+    slot: L::Slot,
+    spent: [L::Count; MANA_MARKS],
+) -> Result<(), Full> {
+    for (mark, count) in (0u8..).zip(spent) {
+        s.add_mana_spent_from(slot, mark, count)?;
     }
     Ok(())
 }

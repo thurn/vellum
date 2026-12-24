@@ -11,7 +11,7 @@ use crate::fit::{Misfit, fits_number};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number, Queue, Small, Table};
-use crate::mana_memory::{Keeps, REMEMBERED_MANA, RememberedMana};
+use crate::mana_memory::{Keeps, REMEMBERED_MANA, RememberedMana, RestrictionId};
 use crate::object::ObjectRef;
 use crate::relayout::number;
 use crate::state::State;
@@ -195,7 +195,7 @@ impl<L: Layout> Player<L> {
     #[inline]
     pub fn kept_mana(&self) -> &[RememberedMana<L>] {
         let all = self.remembered.as_slice();
-        &all[crate::mana_memory::restricted_len(all)..]
+        &all[crate::mana_memory::marked_len(all)..]
     }
 
     /// The lands the player has played this turn
@@ -435,8 +435,13 @@ impl<L: Layout> State<L> {
                 }
             }
             p.remembered.retain(|m| {
-                !m.restriction.kept() || m.restriction.lasts(keeps) && m.chosen_type > 0
+                !m.restriction.kept()
+                    || m.restriction == RestrictionId::MARKED
+                    || m.restriction.lasts(keeps) && m.chosen_type > 0
             });
+            if !p.marked_mana().is_empty() {
+                p.mark_after_step(held, |color| rules.after(color))?;
+            }
             for color in ManaColor::ALL {
                 if let Some(becomes) = rules.after(color) {
                     after[becomes] = after[becomes]
@@ -602,9 +607,15 @@ fn keep_marked_mana<L: Layout>(p: &mut Player<L>, keeps: Keeps) {
             kept[color] += m.take_marked(&mut held[color]);
         }
     }
-    p.remembered
-        .retain(|m| m.restriction.lasts(keeps) && m.chosen_type > 0);
+    let marked = !p.marked_mana().is_empty();
+    p.remembered.retain(|m| {
+        m.restriction == RestrictionId::MARKED || m.restriction.lasts(keeps) && m.chosen_type > 0
+    });
     p.mana = kept;
+    if marked {
+        p.mark_after_step(held, |_| None)
+            .expect("no more markers than before");
+    }
 }
 
 /// After a player spends mana of `color`, drops the markers of kept mana of that kind beyond
@@ -616,10 +627,11 @@ fn keep_marked_mana<L: Layout>(p: &mut Player<L>, keeps: Keeps) {
 fn drop_spent_markers<L: Layout>(p: &mut Player<L>, color: ManaColor) {
     let mut room = p.mana[color];
     for m in p.remembered.as_mut_slice() {
-        if m.restriction.kept() && m.color == color {
+        if m.restriction != RestrictionId::MARKED && m.restriction.kept() && m.color == color {
             let _ = m.take_marked(&mut room);
         }
     }
+    p.unmark_spent(color);
     p.remembered
         .retain(|m| !m.restriction.kept() || m.chosen_type > 0);
 }

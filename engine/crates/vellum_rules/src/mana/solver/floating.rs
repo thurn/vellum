@@ -20,7 +20,12 @@ use super::{KINDS, Plan, PlanRef, Plans, Sources, Supply};
 ///   empties at the end of each step and phase".
 /// - see [CR 605.3a](https://yawgatog.com/resources/magic-rules/#R6053a): "A player may activate
 ///   an activated mana ability whenever they have priority".
-fn floats_for_nothing<L: Layout>(sources: &Sources<L>, p: &Plan<L>, q: &Plan<L>) -> bool {
+fn floats_for_nothing<L: Layout>(
+    sources: &Sources<L>,
+    p: &Plan<L>,
+    q: &Plan<L>,
+    total: u64,
+) -> bool {
     if p == q
         || p.colors != q.colors
         || p.sequence.is_some()
@@ -28,6 +33,8 @@ fn floats_for_nothing<L: Layout>(sources: &Sources<L>, p: &Plan<L>, q: &Plan<L>)
         || q.taps.iter().zip(p.taps.iter()).any(|(a, b)| a > b)
         || q.left.iter().zip(&p.left).any(|(a, b)| a > b)
         || sources.sacrificed(PlanRef::plain(q)) > sources.sacrificed(PlanRef::plain(p))
+        // More of the mana a spell counts by what made it is something.
+        || sources.counted(PlanRef::plain(p), total) > sources.counted(PlanRef::plain(q), total)
         || (sources.has_memory()
             && (p.remembered != q.remembered
                 || sources.rides(PlanRef::plain(p)) != sources.rides(PlanRef::plain(q))))
@@ -58,7 +65,11 @@ fn floats_for_nothing<L: Layout>(sources: &Sources<L>, p: &Plan<L>, q: &Plan<L>)
 /// taps no more sources in all, and leaves no more floating of any kind. With a dozen mana
 /// floating, a cost offers thousands of plans that differ in which of it they spend, and
 /// comparing every pair in full took half a second for each payment the engine looked at.
-pub(super) fn drop_floating_for_nothing<L: Layout>(sources: &Sources<L>, plans: &mut Plans<L>) {
+pub(super) fn drop_floating_for_nothing<L: Layout>(
+    sources: &Sources<L>,
+    plans: &mut Plans<L>,
+    total: u64,
+) {
     let entries = plans.entries.as_slice();
     // Of the same capacity as `entries`, so that a game in `Small` allocates nothing here.
     let mut keys: L::Queue<(u32, [u64; KINDS]), 64> = Default::default();
@@ -72,7 +83,7 @@ pub(super) fn drop_floating_for_nothing<L: Layout>(sources: &Sources<L>, plans: 
             (entries.iter().zip(keys.iter())).any(|(q, (q_taps, q_left))| {
                 q_taps <= taps
                     && q_left.iter().zip(left).all(|(a, b)| a <= b)
-                    && floats_for_nothing(sources, p, q)
+                    && floats_for_nothing(sources, p, q, total)
             }),
         );
     }

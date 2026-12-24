@@ -6,6 +6,23 @@ AI, UI and tooling bugs do not belong here. Each entry gives a short description
 of the bug, how a similar bug could be prevented, and the fixing commit when it
 was not found and fixed in the same session. Newest first.
 
+- An ability that counts unspent mana ("as long as you have six or more unspent
+  mana") made the layer results stale as each mana was added, and marking that
+  mana as made by a Cave then read the source's subtypes from them, which
+  panicked in a debug build. `mark` in
+  `engine/crates/vellum_rules/src/mana/remembered/marked.rs` now refreshes the
+  layers first. Guard:
+  `an_ability_that_counts_unspent_mana_does_not_hide_the_source` in
+  `engine/crates/vellum_rules_tests/tests/all/mana_sources.rs`.
+
+- A Cave sacrificed for mana with a spending restriction counted for nothing on
+  Bat Colony where the payment planned a sequence of mana abilities. The mana's
+  source was read by its slot, which held the card in the graveyard by then.
+  `add_amount` in `engine/crates/vellum_rules/src/mana/remembered/pool.rs` now
+  asks what the permanent last was. Guard:
+  `restricted_mana_from_a_sacrificed_cave_counts` in
+  `engine/crates/vellum_rules_tests/tests/all/mana_sources.rs`.
+
 - A target "attached to that creature" stayed legal when the creature target had
   become illegal: Fiery Annihilation at a creature that gained protection from
   red in response dealt no damage and still exiled its Equipment. The check on

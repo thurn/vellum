@@ -535,7 +535,13 @@ pub(super) fn looking_ahead<L: Layout>(
         let same = kept
             .iter()
             .position(|k| k.left == p.left && sources.outcome(k) == outcome);
-        if let Some(i) = same {
+        if let Some(i) = same
+            // The same mana from the sources that the spell counts, if it counts any.
+            && (kept.get(i)).is_none_or(|k| {
+                let total = cost.total(0);
+                sources.counted(p, total) >= sources.counted(k, total)
+            })
+        {
             let o = outlook(sources, p, &ahead, &creatures, &extra_creatures, &mut memo);
             if o > best.as_slice()[i] && accepted(p) {
                 best.as_mut_slice()[i] = o;

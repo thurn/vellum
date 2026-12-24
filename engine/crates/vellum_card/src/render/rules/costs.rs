@@ -407,6 +407,7 @@ impl Ctx {
             | Amount::TimesKicked
             | Amount::CrewersThisTurn
             | Amount::ColorsSpent
+            | Amount::ManaSpentFrom { .. }
             | Amount::ManaSpentOnEntrants
             | Amount::ManaSpent(_)
             | Amount::PlayerCounters(..)

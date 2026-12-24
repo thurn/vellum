@@ -25,6 +25,16 @@ mod zones;
 pub(super) use aggregate::with_different;
 
 impl Ctx {
+    /// What mana was spent to cast: the object that says so is "it", as Bat Colony's "spent to
+    /// cast it".
+    fn cast_object(&mut self, objects: Objects) -> String {
+        if objects == Objects::This {
+            "it".to_owned()
+        } else {
+            self.objects(objects)
+        }
+    }
+
     /// The `n`th target: its phrase the first time it is said, `None` after.
     pub(super) fn target(&mut self, n: SpecIx) -> Option<String> {
         let spec = *self.targets.get(n.index())?;
@@ -503,6 +513,13 @@ impl Ctx {
             Amount::ManaSpentOnEntrants => "the amount of mana spent to cast them".into(),
             Amount::ManaSpent(objects) => {
                 format!("the amount of mana spent to cast {}", self.objects(objects))
+            }
+            Amount::ManaSpentFrom { objects, from } => {
+                let source = super::words::with_article(from.name());
+                format!(
+                    "the amount of mana from {source} spent to cast {}",
+                    self.cast_object(objects)
+                )
             }
             Amount::ThoseOf(players) => {
                 let who = self.player(players);

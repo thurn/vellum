@@ -90,7 +90,7 @@ impl<M: UnsignedNumber> RichActivation<M> {
         &self.terms[..usize::from(self.own_term_count)]
     }
 
-    fn extra_terms(&self) -> &[EvaluatedTerm<M>] {
+    pub(super) fn extra_terms(&self) -> &[EvaluatedTerm<M>] {
         &self.terms[usize::from(self.own_term_count)..usize::from(self.term_count)]
     }
 

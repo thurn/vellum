@@ -1,8 +1,8 @@
 //! Neighbouring values of [`Amount`]s.
 
 use vellum_card::{
-    Amount, DividedTotal, Filter, ManaColor, Objects, Players, Quality, Span, Stat, Tally, Types,
-    Zone,
+    Amount, DividedTotal, Filter, ManaColor, Objects, Players, Quality, Span, Stat, Subtype, Tally,
+    Types, Zone,
 };
 
 use super::super::targets::{Scope, filters_in};
@@ -316,6 +316,25 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             .into_iter()
             .map(|(name, which)| (name, Amount::ManaSpent(which)))
             .collect(),
+        // Neither another object nor every mana spent passes for mana from the one subtype.
+        Amount::ManaSpentFrom { objects: of, from } => {
+            let other = if from == Subtype::Desert {
+                Subtype::Cave
+            } else {
+                Subtype::Desert
+            };
+            vec![
+                (
+                    format!("mana from {}", other.name()),
+                    Amount::ManaSpentFrom {
+                        objects: of,
+                        from: other,
+                    },
+                ),
+                ("one, not mana spent".to_owned(), Amount::Fixed(1)),
+                ("mana from any source".to_owned(), Amount::ManaSpent(of)),
+            ]
+        }
         Amount::Blockers { of, beyond } => {
             let mut out: Neighbours<Amount> = costs::unsigned(beyond)
                 .map(|beyond| (format!("beyond {beyond}"), Amount::Blockers { of, beyond }))

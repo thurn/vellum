@@ -327,7 +327,7 @@ pub struct State<L: Layout = Small> {
 
 // Large-only fields occupy no space in Small.
 const _: () = {
-    assert!(size_of::<State<Small>>() == 20_768);
+    assert!(size_of::<State<Small>>() == 20_776);
     assert!(size_of::<<Small as Layout>::Outer>() == 0);
     assert!(size_of::<<Small as Layout>::SubgameTurns>() == 0);
     assert!(size_of::<<Small as Layout>::Seating>() == 0);

@@ -20,7 +20,7 @@ use vellum_kernel::reference::Permanent;
 
 use super::KINDS;
 use super::colors;
-use super::remembered::{self, Paying};
+use super::remembered::{self, Paying, spend_counted};
 use super::solver::{Plan, PlanRef, lowest_kind, spent_by_class};
 use super::sources::{Class, Sources};
 use super::units::fixed_units;
@@ -194,7 +194,7 @@ fn pay_units<L: Layout, const MEMORY: bool>(
             From::Tap(slot) | From::Consumed(slot) => {
                 let consume = matches!(unit.from, From::Consumed(_));
                 activate_consuming(s, t, sink, tapped_source(s, slot), color, consume)?;
-                s.spend_mana(player, color, unit.n);
+                spend_counted(s, player, color, unit.n, &paying)?;
             }
             From::Amount(slot, amount) => {
                 let permanent = tapped_source(s, slot);
@@ -208,10 +208,10 @@ fn pay_units<L: Layout, const MEMORY: bool>(
                     Some(amount),
                     Some(&paying),
                 )?;
-                s.spend_mana(player, color, unit.n);
+                spend_counted(s, player, color, unit.n, &paying)?;
             }
             From::Hand(slot) => super::hand::spend(s, t, sink, player, slot, color, unit.n)?,
-            From::Pool => s.spend_mana(player, color, unit.n),
+            From::Pool => spend_counted(s, player, color, unit.n, &paying)?,
         }
     }
     debug_assert_eq!(s.player(player).mana().amounts(), plan.left);

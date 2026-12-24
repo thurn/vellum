@@ -132,6 +132,7 @@ pub(in crate::mana) fn resolve_changed<L: Layout>(
         crate::coverage::hit(ability);
         let added = s.add_mana(player, source, color, amount)?;
         sink.note_from(source, added);
+        crate::mana::mark(s, t, player, source, color, amount)?;
         crate::interpret::after_mana(s, t, sink, activation, ability, words)?;
         color
     } else {

@@ -118,6 +118,9 @@ pub struct Entry<L: Layout = Small> {
     pub x: L::Count,
     pub mana_spent: u32,
     pub color_spent: [L::Count; 6],
+    /// How much of that mana each kind of source made, by the marks of the mana
+    /// ([`Memo::ManaSpentFrom`]).
+    pub spent_from: [L::Count; vellum_kernel::mana_memory::marks::MANA_MARKS],
     /// The object or player an Aura spell attaches to as it resolves (see CR 608.3c).
     pub attach: Option<Attachment<L::Slot>>,
     /// Changes it enters with and keeps as long as it stays ([`vellum_card::PutOnto`]'s
@@ -190,6 +193,9 @@ pub(crate) fn arrive<L: Layout>(
     }
     if entry.mana_spent > 0 {
         crate::casting::remember_mana_spent(s, slot, entry.mana_spent, entry.color_spent)?;
+    }
+    if entry.spent_from != <[L::Count; _]>::default() {
+        crate::casting::remember_mana_sources(s, slot, entry.spent_from)?;
     }
     if !vellum_kernel::Number::is_zero(entry.devoured) {
         super::entry_choice::remember_devoured(s, t, slot, entry.devoured)?;

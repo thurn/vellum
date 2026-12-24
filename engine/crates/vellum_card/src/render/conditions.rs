@@ -740,6 +740,7 @@ impl Ctx {
             | Amount::AtMost(..)
             | Amount::AllCounters(_)
             | Amount::ManaSpent(_)
+            | Amount::ManaSpentFrom { .. }
             | Amount::Life(_)
             | Amount::PlayerCounters(..)
             | Amount::Most(..)
