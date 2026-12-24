@@ -41,6 +41,7 @@ from .render_amounts import (
     share_where_x,
 )
 from .render_order import (
+    ONLY_COMPARED,
     drop_doubled_duration,
     drop_idle_words,
     join_bonus_and_gain,
@@ -533,9 +534,10 @@ NORMALIZATIONS: list[Normalization] = [
 ]
 
 
-def normalize(text: str, context: Context) -> str:
+def normalize(text: str, context: Context, *, compared: bool = False) -> str:
     for step in NORMALIZATIONS:
-        text = step(text, context)
+        if compared or step not in ONLY_COMPARED:
+            text = step(text, context)
     return text
 
 
@@ -596,8 +598,8 @@ def compare(card_name: str, oracle: list[Face], rendered: list[Face]) -> Diff:
         context = context_of(
             card_name, [f.name for f in oracle], face.spell, legendary=face.legendary
         )
-        a = normalize(face.text, context).split("\n")
-        b = normalize(by_name[face.name], context).split("\n")
+        a = normalize(face.text, context, compared=True).split("\n")
+        b = normalize(by_name[face.name], context, compared=True).split("\n")
         a, b = [p for p in a if p], [p for p in b if p]
         for op, i1, i2, j1, j2 in difflib.SequenceMatcher(
             a=a, b=b, autojunk=False
