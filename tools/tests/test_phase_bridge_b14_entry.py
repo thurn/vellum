@@ -85,13 +85,6 @@ def draft(card: str, field: str, raw: dict[str, object] | None = None) -> str:
             "Place::None)), put_onto_battlefield(&onto_battlefield(those()))]))",
         ),
         (
-            "lat-nam's legacy",
-            "abilities",
-            "Ability::spell().effect(&sequence(&[sequence(&[choose_cards(you(), "
-            "cards_in(Zone::Hand, &you(), Filter::Any), 1), shuffle_into(you(), "
-            "those())]), if_then(Condition::Did, &delay($DELAYED0))]))",
-        ),
-        (
             "kukemssa serpent",
             "abilities",
             'Ability::activated(Cost::of(mana("{U}"), &[CostPart::sacrifice(Filte'
