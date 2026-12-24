@@ -757,45 +757,6 @@
       }
     ]
   },
-  "arms of hadar": {
-    "abilities": [
-      {
-        "condition": null,
-        "cost": null,
-        "description": "Creatures target player controls get -2/-2 until end of turn.",
-        "duration": "UntilEndOfTurn",
-        "effect": {
-          "power": {
-            "type": "Fixed",
-            "value": -2
-          },
-          "target": {
-            "controller": "TargetPlayer",
-            "properties": [],
-            "type": "Typed",
-            "type_filters": [
-              "Creature"
-            ]
-          },
-          "toughness": {
-            "type": "Fixed",
-            "value": -2
-          },
-          "type": "PumpAll"
-        },
-        "forward_result": false,
-        "kind": "Spell",
-        "optional": false,
-        "optional_targeting": false,
-        "sorcery_speed": false,
-        "sub_ability": null,
-        "target_prompt": null
-      }
-    ],
-    "name": "Arms of Hadar",
-    "oracle_text": "Creatures target player controls get -2/-2 until end of turn.",
-    "triggers": []
-  },
   "atomize": {
     "abilities": [
       {
