@@ -606,15 +606,12 @@ def publish(
     download = history.download_size(store, m, bases[0] if bases else None)
     entry = history.from_manifest(m, download)
     if packed is not None:
-        key = installers.prefix(platform, sha, serial) + packed.name
         image = packed.read_bytes()
-        store.put(key, image, installers.MIME[platform], IMMUTABLE)
+        key = installers.upload(store, platform, sha, serial, packed.name, image)
         entry = history.from_manifest(m, download, key, len(image))
-        stable = installers.put_download(store, platform, image)
-        installers.write_latest(store, platform, sha, serial, key, stable)
         public_host = have.get("public_host") if have.has("public_host") else None
         base = f"https://{public_host}/" if public_host else ""
-        r.step(f"installer at {base}{key}, also served as {base}{stable}")
+        r.step(f"installer at {base}{key}, also served as {base}{installers.DOWNLOADS[platform]}")
     try:
         manifest.write_channel(store, CHANNEL, platform, body, signature)
     except manifest.Refused as e:

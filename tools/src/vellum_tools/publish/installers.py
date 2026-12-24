@@ -39,10 +39,16 @@ def host_key(platform: str) -> str:
     return f"installers/{platform}/host.json"
 
 
-def put_download(store: Store, platform: str, image: bytes) -> str:
-    """Replaces the file at the platform's unchanging address and returns its key."""
-    key = DOWNLOADS[platform]
-    store.put(key, image, MIME[platform], LATEST_CACHE_CONTROL)
+def upload(
+    store: Store, platform: str, sha: str, serial: int, name: str, image: bytes
+) -> str:
+    """Uploads a desktop installer to its version's own address, which it returns, and to the
+    platform's unchanging one, and then names both in `latest.json`."""
+    key = prefix(platform, sha, serial) + name
+    store.put(key, image, MIME[platform], IMMUTABLE)
+    download = DOWNLOADS[platform]
+    store.put(download, image, MIME[platform], LATEST_CACHE_CONTROL)
+    write_latest(store, platform, sha, serial, key, download)
     return key
 
 
