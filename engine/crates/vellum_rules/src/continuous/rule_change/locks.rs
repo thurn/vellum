@@ -314,6 +314,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::Unblocked

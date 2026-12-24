@@ -112,6 +112,7 @@ fn accepts_row<L: Layout>(filter: Filter, row: &LastKnown<L>, you: Seat) -> bool
         | Filter::AttachedTo(_)
         | Filter::GreatestOfController(_)
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::InZone(_)
         | Filter::HasWarp
         | Filter::Warped

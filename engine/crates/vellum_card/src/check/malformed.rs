@@ -202,8 +202,10 @@ pub enum Malformed {
     /// Exiling or revealing from the top until a match only reads one library.
     ExilePlayer,
     /// [`Effect::Unless`] or [`Effect::CumulativeUpkeep`] with a cost the engine cannot take
-    /// as an effect resolves. It can take mana alone, life alone, generic mana for an amount, the discard of one card
-    /// from a hand, the sacrifice or tapping of one permanent, or waterbending ([`crate::Cost::waterbends`]).
+    /// as an effect resolves. It can take mana alone, life alone, generic mana for an amount,
+    /// the discard of one card from a hand, the sacrifice or tapping of one permanent, a choice
+    /// between such discards and sacrifices, or waterbending ([`crate::Cost::waterbends`]).
+    /// [`Effect::LoseLifeUnlessEach`] takes only the discard, the sacrifice or the choice.
     Cost,
     /// [`Effect::Unless`] of mana with {X} on a spell or ability with no {X} in its own cost,
     /// so that nobody announces a value for it.
@@ -347,6 +349,9 @@ pub enum Malformed {
     /// [`Effect::Modify`], [`Effect::ChangeRule`] and [`Effect::PermitCast`]; or [`crate::Duration::EndOfCombat`] on
     /// [`Effect::PermitCast`].
     WhileSource,
+    /// An [`Effect::AddManaKept`] whose mana would last until anything but the end of the
+    /// turn or of combat.
+    KeptMana,
     /// A face lists [`Ability::suspend`] without [`crate::SUSPEND_UPKEEP`] and
     /// [`crate::SUSPEND_CAST`] right after it, or one of those two without suspend before it.
     Suspend,
@@ -482,7 +487,7 @@ impl Malformed {
                 "`Modification::MultiplyPt` belongs in an `Effect::Modify`, with a `factor` of 2 or 3 and at least one of `power` and `toughness`"
             }
             Malformed::Different => {
-                "`TargetSpec::different` takes a quality with one value for each object, `Quality::Name` or `Quality::Power`, on a spec that chooses several objects and requires none"
+                "`TargetSpec::different` takes a quality with one value for each object: `Quality::Name` or `Quality::Power` on a spec that chooses several objects and requires none, or `Quality::Controller` on permanents, either so or as a fixed number of two or more"
             }
             Malformed::ExactlyX => {
                 "`TargetSpec::exactly_x` belongs on the own target of a spell or of an activated ability with {X} in its mana cost, not on a mode's or on a triggered ability's, whose X nothing limits to the legal targets"
@@ -679,6 +684,9 @@ impl Malformed {
             }
             Malformed::WhileSource => {
                 "`Duration::WhileSource` (\"for as long as [this permanent] ...\") works only with `Effect::Modify`, `Effect::ChangeRule` and `Effect::PermitCast` in a triggered or activated ability of a permanent, and `Effect::PermitCast` doesn't take `Duration::EndOfCombat`"
+            }
+            Malformed::KeptMana => {
+                "`Effect::AddManaKept` takes `Duration::EndOfTurn` or `Duration::EndOfCombat`"
             }
             Malformed::Suspend => {
                 "`Ability::suspend(n, cost)` is followed by `SUSPEND_UPKEEP` and `SUSPEND_CAST`, in that order, and neither appears without it"

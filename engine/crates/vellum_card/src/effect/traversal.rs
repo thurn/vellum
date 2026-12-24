@@ -127,6 +127,7 @@ impl Effect {
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
+            | Effect::LoseLifeUnlessEach { .. }
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
@@ -153,7 +154,7 @@ impl Effect {
             | Effect::Proliferate
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
-            | Effect::AddManaUntilEndOfCombat { .. }
+            | Effect::AddManaKept { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
@@ -326,6 +327,7 @@ impl Effect {
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
+            | Effect::LoseLifeUnlessEach { .. }
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
@@ -351,7 +353,7 @@ impl Effect {
             | Effect::Proliferate
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
-            | Effect::AddManaUntilEndOfCombat { .. }
+            | Effect::AddManaKept { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
@@ -618,6 +620,7 @@ impl Effect {
             | Effect::PreventDamage { .. }
             | Effect::GainLife { .. }
             | Effect::LoseLife { .. }
+            | Effect::LoseLifeUnlessEach { .. }
             | Effect::SetLife { .. }
             | Effect::CreateTokens { .. }
             | Effect::CreateSizedTokens(_)
@@ -644,7 +647,7 @@ impl Effect {
             | Effect::Proliferate
             | Effect::AddMana { .. }
             | Effect::AddManaOfKind { .. }
-            | Effect::AddManaUntilEndOfCombat { .. }
+            | Effect::AddManaKept { .. }
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddProduct { .. }
@@ -680,32 +683,6 @@ impl Effect {
             | Effect::EndTurn
             | Effect::AdditionalStep(_)
             | Effect::ExtraTurn(..) => None,
-        }
-    }
-}
-
-impl Effect {
-    /// The condition of the first permission to cast in this effect that has one
-    /// ([`crate::CastTerms::only_if`]).
-    pub(crate) fn permit_condition(&self) -> Option<&'static Condition> {
-        if let Effect::PermitCast { terms, .. } = self {
-            return terms.only_if;
-        }
-        match self.branches() {
-            Branches::Sequence(effects) => effects.iter().find_map(Effect::permit_condition),
-            Branches::If {
-                then, otherwise, ..
-            } => (then.permit_condition()).or_else(|| otherwise.and_then(Effect::permit_condition)),
-            Branches::May(effect)
-            | Branches::Unless(effect, _)
-            | Branches::ForEachPlayer(effect)
-            | Branches::ForEachObject(effect)
-            | Branches::Within(effect) => effect.permit_condition(),
-            Branches::Repeat { body, .. } => body.permit_condition(),
-            Branches::Table(rows) => (rows.iter())
-                .flat_map(|row| row.effect)
-                .find_map(Effect::permit_condition),
-            Branches::Single => None,
         }
     }
 }

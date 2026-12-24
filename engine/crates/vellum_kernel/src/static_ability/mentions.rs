@@ -37,6 +37,7 @@ pub(super) fn mentions_tapped(filter: Filter) -> bool {
         | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::Warped
@@ -94,6 +95,7 @@ pub(super) fn mentions_counter(filter: Filter) -> bool {
         | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::Warped

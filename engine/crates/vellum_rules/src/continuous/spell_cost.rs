@@ -48,7 +48,46 @@ pub fn spell_cost<L: Layout, S: SymbolCount>(
     let cost = if of_kind.is_empty() {
         cost
     } else {
-        changed_cost(s, t, of_kind, player, spell, face, x, cost)?
+        changed_cost(s, t, of_kind, player, spell, face, x, cost, 0)?
+    };
+    // "Mana of any type can be spent to cast those spells", of the total as it stands. A cost
+    // whose Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana
+    // (see CR 107.4f).
+    if t.can_either(Capability::CastsExiled, Capability::AnyTypeMana)
+        && cost.phyrexian() == 0
+        && s.paid_with_any_type(s.object_ref(spell))
+    {
+        return Ok(cost.as_any_type());
+    }
+    Ok(cost)
+}
+
+/// [`spell_cost`] with `less` generic mana taken off as well, which the caster chose a reduction
+/// for as they cast it: an emerge or harmonize cost, or permanents sacrificed. It is one of
+/// the cost reductions, so it also pays for cost increases and comes before a minimum (see
+/// [CR 601.2f]): "The total cost is the mana cost or alternative cost (as determined in rule
+/// 601.2b), plus all additional costs and cost increases, and minus all cost reductions."
+///
+/// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
+#[cold]
+#[inline(never)]
+#[allow(clippy::too_many_arguments)]
+pub(crate) fn reduced_spell_cost<L: Layout, S: SymbolCount>(
+    s: &State<L>,
+    t: &GameTable,
+    player: Seat,
+    spell: L::Slot,
+    face: &Face,
+    x: u64,
+    mut cost: ManaCost<u64, S>,
+    less: u64,
+) -> Result<ManaCost<u64, S>, Full> {
+    let of_kind = t.rules_of(RuleKind::SpellCost);
+    let cost = if of_kind.is_empty() {
+        cost.generic = cost.generic.saturating_sub(less);
+        cost
+    } else {
+        changed_cost(s, t, of_kind, player, spell, face, x, cost, less)?
     };
     // "Mana of any type can be spent to cast those spells", of the total as it stands. A cost
     // whose Phyrexian symbols are not yet chosen keeps them, to be paid with life or with mana
@@ -196,7 +235,7 @@ impl<L: Layout> SpellCosts<L> {
     ) -> Result<ManaCost<u64>, Full> {
         if self.overflow {
             let rules = t.rules_of(RuleKind::SpellCost);
-            return changed_cost(s, t, rules, player, spell, face, x, cost);
+            return changed_cost(s, t, rules, player, spell, face, x, cost, 0);
         }
         let mut changes = self.any;
         let own = t.can(Capability::SelfCostReduction);
@@ -314,6 +353,7 @@ fn last_drop_in_filter(
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::Unblocked
@@ -520,8 +560,10 @@ fn changed_cost<L: Layout, S: SymbolCount>(
     face: &Face,
     x: u64,
     cost: ManaCost<u64, S>,
+    less: u64,
 ) -> Result<ManaCost<u64, S>, Full> {
     let mut changes = CostChanges::default();
+    changes.less = less;
     if t.can(Capability::SelfCostReduction) {
         own_changes(s, t, player, spell, face, x, &mut changes)?;
     }
@@ -658,6 +700,7 @@ fn targeted<L: Layout>(
         | Filter::Multicolored
         | Filter::SharesCreatureTypeWithThis
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::InZone(_)
         | Filter::Attacking
         | Filter::Unblocked

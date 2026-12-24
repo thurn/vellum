@@ -73,7 +73,7 @@ impl Effect {
             | Effect::AddManaInAnyCombination { .. }
             | Effect::AddManaOfOneColor { .. }
             | Effect::AddManaOfKind { .. }
-            | Effect::AddManaUntilEndOfCombat { .. }
+            | Effect::AddManaKept { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }
             | Effect::AddProduct { .. }
@@ -142,6 +142,7 @@ impl Effect {
             | Effect::LookAt { .. }
             | Effect::LoseGame(_)
             | Effect::LoseLife { .. }
+            | Effect::LoseLifeUnlessEach { .. }
             | Effect::SetLife { .. }
             | Effect::ManifestDread(_)
             | Effect::May { .. }

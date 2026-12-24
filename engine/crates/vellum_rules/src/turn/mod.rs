@@ -30,6 +30,7 @@ use crate::table::{Capability, GameTable};
 use crate::zones::drawing;
 use untap::untap;
 use vellum_card::{RuleChange, TurnPhase};
+use vellum_kernel::mana_memory::Keeps;
 use vellum_kernel::rule_changes::RuleKind;
 use vellum_kernel::{Placement, TurnChange};
 
@@ -297,10 +298,14 @@ fn next_step<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<Option<TurnStep>, Full> {
-    // Mana a player doesn't lose until end of combat is kept as the combat phase's steps but
-    // the last end: only a game whose cards make mana that remembers has any.
-    let keep = t.can(Capability::RemembersMana) && unspent::keeps_combat_mana(s.turn().step());
-    unspent::empty_pools(s, t, sink, keep)?;
+    // Kept mana stays as some steps end: only a game whose cards make mana that remembers
+    // has any.
+    let keeps = if t.can(Capability::RemembersMana) {
+        unspent::keeps(s.turn().step())
+    } else {
+        Keeps::default()
+    };
+    unspent::empty_pools(s, t, sink, keeps)?;
     // See CR 702.30a: echo asks whether a permanent came under its controller's control "since
     // the beginning of your last upkeep", which stops being so as their upkeep ends.
     if t.can(Capability::Echo) && s.turn().step() == TurnStep::Upkeep {
@@ -309,8 +314,12 @@ fn next_step<L: Layout>(
     if t.can(Capability::TurnStructure) {
         let next = planned_next(s, t, sink)?;
         // A plan whose combat steps left are skipped leaves combat for the next phase.
-        if keep && !next.is_some_and(combat::in_combat) {
-            unspent::empty_pools(s, t, sink, false)?;
+        if keeps.combat && !next.is_some_and(combat::in_combat) {
+            let left = Keeps {
+                combat: false,
+                turn: keeps.turn,
+            };
+            unspent::empty_pools(s, t, sink, left)?;
         }
         return Ok(next);
     }
@@ -488,12 +497,39 @@ pub(crate) fn finish_planned_cleanup<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<(), Full> {
+    empty_after_cleanup(s, t, sink)?;
     if let Some(step) = advance_plan(s, t, sink)? {
-        unspent::empty_pools(s, t, sink, false)?;
         begin_step(s, t, sink, step)
     } else {
         begin_turn(s, t, sink)
     }
+}
+
+/// [`finish_planned_cleanup`] in a game with no turn plan: the cleanup step that gave no
+/// player priority ends and the next turn begins.
+#[inline]
+pub(crate) fn finish_unplanned_cleanup<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    empty_after_cleanup(s, t, sink)?;
+    begin_turn(s, t, sink)
+}
+
+/// Empties the mana pools as a cleanup step that gave no player priority ends (see CR 500.5).
+/// Only mana kept through the end step can still be there, so a game with no card that keeps
+/// mana pays one test.
+#[inline]
+fn empty_after_cleanup<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+) -> Result<(), Full> {
+    if t.can_either(Capability::RemembersMana, Capability::KeepsUnspentMana) {
+        unspent::empty_pools(s, t, sink, Keeps::default())?;
+    }
+    Ok(())
 }
 
 /// The cleanup step's first turn-based action

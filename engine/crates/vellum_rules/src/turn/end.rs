@@ -16,6 +16,7 @@ use crate::state::{Duration, Pending, State, Zone};
 use crate::table::{Capability, GameTable};
 use crate::zones::piles;
 use crate::{combat, sba};
+use vellum_kernel::mana_memory::Keeps;
 
 /// The combat phase ends: every creature is removed from combat (see [CR 511.3]): "As soon as
 /// the end of combat step ends, all creatures, battles, and planeswalkers are removed from
@@ -172,7 +173,13 @@ fn cleanup<L: Layout>(game: &mut Game<'_, L>, resolution: &mut Resolution<'_, L>
     }
     game.cut_to_cleanup()?;
     let s = &mut *game.state;
-    super::unspent::empty_pools(s, game.table, game.sink, false)?;
+    // Mana kept until end of turn lasts into the cleanup step this skips to (see CR 500.5),
+    // unless the turn is ended during one.
+    let keeps = Keeps {
+        combat: false,
+        turn: s.turn().step() != TurnStep::Cleanup,
+    };
+    super::unspent::empty_pools(s, game.table, game.sink, keeps)?;
     let step = s.take_planned_step(game.table).expect("the cleanup step");
     debug_assert_eq!(step, TurnStep::Cleanup);
     super::begin_step(s, game.table, game.sink, step)?;

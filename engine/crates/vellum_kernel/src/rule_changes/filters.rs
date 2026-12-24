@@ -29,6 +29,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Colored
         | Filter::Named(_)
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Whose(_)
         | Filter::Owned(_)
         | Filter::Attacking
@@ -101,6 +102,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
         | Filter::Warped
+        | Filter::ManaCostHasX
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

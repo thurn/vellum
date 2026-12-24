@@ -6,12 +6,14 @@
 //!
 //! [CR 702.189a]: https://yawgatog.com/resources/magic-rules/#R702189a
 
+use vellum_card::Duration;
 use vellum_card::effect::build::{add_counters, this};
 use vellum_card::mana::mana;
 use vellum_card::prelude::firebending;
 use vellum_card::{CounterKind, Governed, PlayerRules, Players, RuleChange, When};
 use vellum_kernel::PlayerSet;
 use vellum_kernel::fixed::Full;
+use vellum_kernel::mana_memory::Keeps;
 
 use super::LAND;
 use super::begin;
@@ -424,22 +426,29 @@ fn kept_mana_of_one_color_fits_the_small_layout() {
     let mut s = State::new(&t, 3, Profile::EXACT).unwrap();
     let me = s.turn().active();
     let red = |s: &State| s.player(me).mana().amounts_u8()[ManaColor::Red.index()];
-    s.add_kept_mana(me, None, ManaColor::Red, 20).unwrap();
-    s.add_kept_mana(me, None, ManaColor::Red, 5).unwrap();
+    s.add_kept_mana(me, None, ManaColor::Red, 20, Duration::EndOfCombat)
+        .unwrap();
+    s.add_kept_mana(me, None, ManaColor::Red, 5, Duration::EndOfCombat)
+        .unwrap();
     assert_eq!(s.player(me).kept_mana().len(), 1);
-    s.empty_mana_pools(true);
+    s.empty_mana_pools(Keeps {
+        combat: true,
+        turn: false,
+    });
     assert_eq!(red(&s), 25);
     assert!(s.player(me).remembered_mana().is_empty());
-    s.empty_mana_pools(false);
+    s.empty_mana_pools(Keeps::default());
     assert_eq!(red(&s), 0);
     assert!(s.player(me).kept_mana().is_empty());
 
     for color in [ManaColor::White, ManaColor::Blue, ManaColor::Black] {
-        s.add_kept_mana(me, None, color, 1).unwrap();
+        s.add_kept_mana(me, None, color, 1, Duration::EndOfCombat)
+            .unwrap();
     }
-    s.add_kept_mana(me, None, ManaColor::Red, 1).unwrap();
+    s.add_kept_mana(me, None, ManaColor::Red, 1, Duration::EndOfCombat)
+        .unwrap();
     assert!(matches!(
-        s.add_kept_mana(me, None, ManaColor::Green, 1),
+        s.add_kept_mana(me, None, ManaColor::Green, 1, Duration::EndOfCombat),
         Err(Full { .. })
     ));
 }

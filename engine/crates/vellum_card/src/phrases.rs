@@ -160,14 +160,15 @@ pub const fn firebending(n: u8) -> Ability {
     Ability::firebending(&FIREBENDING[n as usize])
 }
 
-/// Firebending's mana of `amount` {R} ([`Effect::AddManaUntilEndOfCombat`]), for "Firebending
+/// Firebending's mana of `amount` {R} ([`Effect::AddManaKept`]), for "Firebending
 /// X, where X is this creature's power" (Firebending Student):
 /// `Ability::firebending(&firebending_mana(Amount::Power(Objects::This)))`.
 pub const fn firebending_mana(amount: Amount) -> Effect {
-    Effect::AddManaUntilEndOfCombat {
+    Effect::AddManaKept {
         player: Players::You,
         color: crate::ManaColor::Red,
         amount,
+        until: Duration::EndOfCombat,
     }
 }
 

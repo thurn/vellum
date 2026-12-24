@@ -79,6 +79,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::ManaCostIs(_)
         | Filter::HasWarp
         | Filter::Warped
+        | Filter::ManaCostHasX
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired

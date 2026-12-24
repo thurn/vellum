@@ -40,8 +40,7 @@ pub enum Effect {
     /// "Each [player] [effect]", where the effect differs by player: within it,
     /// [`Players::ThatPlayer`] is the player it is being done for. The players take their
     /// turns at it in turn order from the active player
-    /// ([CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)). An instruction that
-    /// is the same for every player takes the players as its operand instead.
+    /// (see CR 101.4). An instruction that is the same for every player takes the players instead.
     ///
     /// With `starting_with_you`, "Starting with you, each player [effect]": the turn order
     /// starts from the ability's controller, whoever's turn it is.
@@ -342,11 +341,9 @@ pub enum Effect {
     /// top N cards of your library, then put any number of them into your graveyard and
     /// the rest on top of your library in any order."
     Surveil { player: Players, count: Amount },
-    /// "[Permanents] explore" ([CR 701.44a](https://yawgatog.com/resources/magic-rules/#R70144a)):
-    /// "that permanent's controller reveals the top card of their library. If a land card is
-    /// revealed this way, that player puts that card into their hand. Otherwise, that player puts a
-    /// +1/+1 counter on the exploring permanent and may put the revealed card into their
-    /// graveyard."
+    /// "[Permanents] explore" (see CR 701.44a): its controller reveals the top card of their
+    /// library and puts a land into their hand. Otherwise the permanent gets a +1/+1 counter and
+    /// they may put the card into their graveyard.
     Explore(Objects),
     /// "[Player] manifests dread" ([CR 701.62a](https://yawgatog.com/resources/magic-rules/#R70162a)):
     /// "Look at the top two cards of your library. Manifest one of them, then put the cards you
@@ -371,10 +368,8 @@ pub enum Effect {
     /// creature with haste, gets `count` +1/+1 counters, and a delayed triggered ability
     /// ([`crate::EARTHBEND_RETURN`]) returns it tapped when it dies or is put into exile.
     Earthbend { target: Objects, count: Amount },
-    /// "[Player] flips a coin" ([CR 705.2](https://yawgatog.com/resources/magic-rules/#R7052)):
-    /// "the player that flips the coin calls 'heads' or 'tails.' If the call matches the result,
-    /// the player wins the flip. Otherwise, the player loses the flip." Whether they won is what
-    /// [`Condition::WonFlip`] then reads.
+    /// "[Player] flips a coin" (see CR 705.2): they call it, and [`Condition::WonFlip`] then
+    /// reads whether they won.
     FlipCoin(Players),
     /// "Players play a Magic subgame, using their libraries as their decks." The players who did
     /// not win are available to the next instruction as [`Players::SubgameNonwinners`]. Under
@@ -420,6 +415,15 @@ pub enum Effect {
     GainLife { player: Players, amount: Amount },
     /// "[Player] loses [amount] life" (CR 119.3).
     LoseLife { player: Players, amount: Amount },
+    /// "For each [times], each [player] loses [life] life unless that player [pays `cost`]",
+    /// all at once ([CR 101.4](https://yawgatog.com/resources/magic-rules/#R1014)); `cost` is
+    /// a sacrifice, a discard or [`crate::CostPart::OneOf`] of those (`lose_life_unless_each`).
+    LoseLifeUnlessEach {
+        players: Players,
+        times: &'static Amount,
+        life: u8,
+        cost: Cost,
+    },
     /// "[Player]'s life total becomes [amount]". Its rules are on the docs of `build::set_life`.
     SetLife { player: Players, to: Amount },
     /// "[Player] creates [count] [token] tokens[ that are tapped and attacking]"
@@ -489,11 +493,8 @@ pub enum Effect {
     /// "Remove all counters from [objects]": every counter of every kind (CR 122.1).
     RemoveAllCounters(Objects),
     /// "Double the number of [kind] counters on [objects]"
-    /// ([CR 701.10e](https://yawgatog.com/resources/magic-rules/#R70110e)): "To double the
-    /// number of a kind of counters on a player or permanent, give that player or permanent as
-    /// many of those counters as that player or permanent already has." With no kind, "double
-    /// the number of each kind of counter on [objects]", as Ultimate Spider-Man says: each kind
-    /// each permanent has is doubled on its own.
+    /// (see CR 701.10e): give each as many of those counters as it already has. With no kind,
+    /// "double the number of each kind of counter on [objects]": each kind on its own.
     DoubleCounters {
         objects: Objects,
         kind: Option<CounterKind>,
@@ -524,12 +525,9 @@ pub enum Effect {
     },
     /// "[Player] adds [the mana ability's product]": the effect of a mana ability whose product is
     /// more than one fixed amount of one kind or one color ([`crate::Ability::mana_of`]), as "Add
-    /// {W}{U}.", "Add {B} for each Swamp you control." or "Add {W}{W}, {W}{U}, or {U}{U}." say
-    /// ([CR 106.3](https://yawgatog.com/resources/magic-rules/#R1063)): "A spell or ability that
-    /// produces mana instructs a player to add that mana." The terms are the ability's
-    /// ([`crate::Ability::product`]), each of whose kinds is chosen as [`crate::Term`] says: an
-    /// effect is held by reference, and a `const fn` cannot make a reference to an effect that
-    /// holds its argument, so the effect names no terms of its own.
+    /// {B} for each Swamp you control." (see CR 106.3). The terms are the ability's
+    /// ([`crate::Ability::product`]), because a `const fn` cannot make a reference to an effect
+    /// that holds its argument.
     AddProduct { player: Players },
     /// "[Objects] gain your choice of [keyword] or [keyword] [duration]": [`super::ByChoice`].
     ModifyByChoice(super::ByChoice),
@@ -553,10 +551,7 @@ pub enum Effect {
     /// "Exchange life totals with [player]". Its rules are on the docs of `build::exchange_life`.
     ExchangeLife { with: Players },
     /// "Attach [objects] to [host]": an Equipment the objects name moves onto the one creature `to`
-    /// names ([CR 701.3a](https://yawgatog.com/resources/magic-rules/#R7013a)): "To attach an Aura,
-    /// Equipment, or Fortification to an object or player means to take it from where it currently
-    /// is and put it onto that object or player." Equip's ability says it
-    /// ([`crate::Ability::equip`]), and so does Thieving Skydiver's "attach it to this creature".
+    /// names (see CR 701.3a). Equip's ability says it ([`crate::Ability::equip`]).
     Attach { objects: Objects, to: Objects },
     /// "[Rule change] [duration]": a continuous effect from a resolving spell or ability that
     /// changes a rule of the game for the players it names
@@ -618,6 +613,8 @@ pub enum Effect {
         face: CastFace,
         within_x: bool,
         any_number: bool,
+        /// What is paid rather than the mana cost; `terms.free` is then false.
+        instead: Option<crate::CastSubstitute>,
     },
     /// "[Player] untaps up to [count] [permanents]" ([`super::build::untap_up_to`]).
     UntapUpTo {
@@ -787,11 +784,14 @@ pub enum Effect {
     CreateSizedTokens(&'static super::SizedTokens),
     /// "Manifest" or "cloak" cards ([`super::face_down::Manifest`]; see CR 701.40, CR 701.58).
     Manifest(super::face_down::Manifest),
-    /// Firebending's mana, kept until end of combat (see CR 702.189a).
-    AddManaUntilEndOfCombat {
+    /// "Add [mana]. Until [end of turn or end of combat], you don't lose this mana as steps and
+    /// phases end", an exception to mana pools emptying (see CR 106.4). `until` is
+    /// `Duration::EndOfCombat` (firebending) or `Duration::EndOfTurn` (see CR 514.2).
+    AddManaKept {
         player: Players,
         color: ManaColor,
         amount: Amount,
+        until: crate::Duration,
     },
     /// "If [objects] would die this turn, exile [them] instead" or "If [objects] would leave the
     /// battlefield, exile [them] instead of putting [them] anywhere else": its rules are on the

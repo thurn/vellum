@@ -301,7 +301,7 @@ pub(crate) fn unspent_mana<L: Layout>(s: &State<L>, t: &GameTable, player: Seat)
 }
 
 /// Whether some of `player`'s unspent mana won't be lost as the step ends, for showing it on
-/// them: firebending's until end of combat (see CR 702.189a), or mana a rule change keeps or
+/// them: kept mana, as firebending's (see CR 702.189a), or mana a rule change keeps or
 /// makes another color instead ([`unspent_mana`]).
 #[must_use]
 pub fn keeps_unspent_mana<L: Layout>(s: &State<L>, t: &GameTable, player: Seat) -> bool {

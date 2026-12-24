@@ -29,20 +29,38 @@ pub(super) fn neighbours(effect: &Effect, add: &mut impl FnMut(Kind, String, Eff
             },
             add,
         ),
-        Effect::AddManaUntilEndOfCombat {
+        Effect::AddManaKept {
             player,
             color,
             amount,
-        } => player_count(
-            player,
-            amount,
-            |player, amount| Effect::AddManaUntilEndOfCombat {
+            until,
+        } => {
+            player_count(
                 player,
-                color,
                 amount,
-            },
-            add,
-        ),
+                |player, amount| Effect::AddManaKept {
+                    player,
+                    color,
+                    amount,
+                    until,
+                },
+                add,
+            );
+            // Mana kept until end of turn, lost as combat ends instead.
+            if until == vellum_card::Duration::EndOfTurn {
+                let mutant = Effect::AddManaKept {
+                    player,
+                    color,
+                    amount,
+                    until: vellum_card::Duration::EndOfCombat,
+                };
+                add(
+                    Kind::ModifyDuration,
+                    "until end of combat".to_owned(),
+                    mutant,
+                );
+            }
+        }
         Effect::AddManaOfOneColor {
             player,
             amount,

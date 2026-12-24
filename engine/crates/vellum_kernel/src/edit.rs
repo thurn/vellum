@@ -19,6 +19,7 @@ use crate::fixed::Full;
 use crate::ids::{CardId, Seat, SlotId};
 use crate::invariants::Violation;
 use crate::layout::{Layout, Number, Small};
+use crate::mana_memory::Keeps;
 use crate::object::ObjectFlags;
 use crate::relayout::Relayout;
 use crate::state::{CounterKind, Flag, Pending, State, TurnStep, Zone, is_shared};
@@ -372,7 +373,13 @@ fn apply_end_turn<L: Layout>(state: &mut State<L>) -> Result<(), EditError> {
     }
     state.settle_captured_words();
     state.end_combat();
-    state.empty_mana_pools(false);
+    // Mana kept until end of turn lasts into the cleanup step this skips to (see CR 500.5),
+    // unless the turn is ended during one.
+    let turn = state.turn().step() != TurnStep::Cleanup;
+    state.empty_mana_pools(Keeps {
+        combat: false,
+        turn,
+    });
     state.pending = Pending::None;
     let active = state.turn().active();
     state.board().set_step(TurnStep::Cleanup);

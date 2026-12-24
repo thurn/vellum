@@ -4,7 +4,7 @@
 
 use crate::card::{Face, Words};
 use crate::filter::Filter;
-use vellum_card::{Comparison, Stat, StatValue};
+use vellum_card::{Stat, StatValue};
 
 /// [`super::accepts`], for a filter made of others: out of line, as it calls itself.
 pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
@@ -36,9 +36,14 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         // the stack." A caller evaluating a card outside the stack passes zero.
         Filter::Stat {
             stat: Stat::ManaValue,
-            cmp: Comparison::AtMost,
+            cmp,
             value: StatValue::Number(n),
-        } => u64::try_from(n).is_ok_and(|n| face.cost.mana_value_with_x(x) <= n),
+        } => {
+            let total = i64::try_from(face.cost.mana_value_with_x(x)).unwrap_or(i64::MAX);
+            cmp.holds_wide(total, i64::from(n))
+        }
+        // See CR 107.3: the printed mana cost says {X}, whatever value X was given.
+        Filter::ManaCostHasX => face.has_mana_cost && face.cost.x > 0,
         Filter::ManaCostIs(costs) => face.has_mana_cost && costs.contains(&face.cost),
         Filter::Named(name) => face.name == name,
         // "Creature spell with flying": a keyword the spell's own face has.

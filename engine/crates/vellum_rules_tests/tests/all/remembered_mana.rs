@@ -8,6 +8,7 @@ use vellum_card::{
     AlsoPays, ChosenKind, Governed, ManaRestriction, Objects, Players, RuleChange, Subtype, When,
 };
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::mana_memory::Keeps;
 
 use crate::facade::card::{
     Ability, CardDef, Face, FaceIx, Keywords, ManaColor, ManaCost, ManaSet, Replacement, Types,
@@ -175,7 +176,7 @@ fn mana_that_remembers_pays_only_what_its_restriction_accepts() {
         "not a creature"
     );
 
-    s.empty_mana_pools(false);
+    s.empty_mana_pools(Keeps::default());
     assert!(s.player(p).remembered_mana().is_empty());
 }
 

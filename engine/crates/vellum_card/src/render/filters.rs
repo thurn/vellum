@@ -394,6 +394,10 @@ impl Ctx {
                 let each: Vec<String> = costs.iter().map(|&c| super::words::mana_text(c)).collect();
                 noun.suffix(format!("with mana cost {}", list(&each, "or")));
             }
+            Filter::ManaCostHasX => noun.numbered_suffix(
+                "with {X} in its mana cost".to_owned(),
+                "with {X} in their mana costs".to_owned(),
+            ),
             Filter::Not(inner) => self.add_negated(noun, *inner, kind),
             Filter::All(filters) => {
                 for &each in filters {
@@ -571,6 +575,7 @@ impl Ctx {
             Filter::Any
             | Filter::Stat { .. }
             | Filter::ManaCostIs(_)
+            | Filter::ManaCostHasX
             | Filter::Keywords(_)
             | Filter::HasWarp
             | Filter::Warped

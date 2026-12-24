@@ -40,6 +40,12 @@ impl Ctx {
                 vec![self.change_targets(of, how)]
             }
             Effect::Proliferate => vec!["proliferate".to_owned()],
+            Effect::LoseLifeUnlessEach {
+                players,
+                times,
+                life,
+                cost,
+            } => vec![self.lose_unless_each(players, *times, life, cost)],
             Effect::ItBecomes(time) => vec![format!("it becomes {}", time_of_day(time))],
             Effect::ChangeSpeed { player, by } => vec![self.speed_change(player, by)],
             // Instructions that hold others.
@@ -569,18 +575,12 @@ impl Ctx {
                 kind,
                 amount,
             } => self.add_mana_of_kind(player, kind, amount),
-            Effect::AddManaUntilEndOfCombat {
+            Effect::AddManaKept {
                 player,
                 color,
                 amount,
-            } => {
-                let mut clauses = self.add_mana_of_kind(player, color, amount);
-                clauses.push(
-                    "until end of combat, you don't lose this mana as steps and phases end"
-                        .to_owned(),
-                );
-                clauses
-            }
+                until,
+            } => self.add_mana_kept(player, color, amount, until),
             Effect::AddManaOfOneColor {
                 player,
                 amount,
@@ -694,12 +694,19 @@ impl Ctx {
             Effect::MayCast {
                 player,
                 card,
+                instead: Some(by),
+                ..
+            } => self.cast_by(player, card, by),
+            Effect::MayCast {
+                player,
+                card,
                 terms,
                 free_below,
                 copy,
                 face,
                 within_x,
                 any_number,
+                instead: None,
             } => self.may_cast(
                 player, card, *terms, free_below, copy, face, within_x, any_number,
             ),

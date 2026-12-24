@@ -1,5 +1,5 @@
 //! What happens to unspent mana as a step or phase ends (see [CR 500.5]): "Then any unspent mana
-//! left in a player's mana pool empties." Mana that firebending adds stays until end of combat,
+//! left in a player's mana pool empties." Kept mana stays until end of combat or of the turn,
 //! and a rule change on a player ([`vellum_card::PlayerRules::unspent_mana`]) may keep their
 //! mana or replace losing it.
 //!
@@ -13,6 +13,7 @@ use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::state::{State, TurnStep};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::mana_memory::Keeps;
 
 /// Whether a player keeps the mana they don't lose until end of combat as `step` ends: a step
 /// of the combat phase but its last, the end of combat step.
@@ -35,19 +36,30 @@ pub(super) fn keeps_combat_mana(step: TurnStep) -> bool {
     )
 }
 
-/// Empties each player's mana pool as a step or phase ends. With `keep_until_end_of_combat`,
-/// mana that lasts until end of combat stays ([`keeps_combat_mana`]).
+/// The kept mana that stays as `step` ends: that of combat during combat
+/// ([`keeps_combat_mana`]), and that of the turn until the cleanup step ends, when "until end
+/// of turn" is over (see CR 514.2).
+#[inline]
+pub(super) fn keeps(step: TurnStep) -> Keeps {
+    Keeps {
+        combat: keeps_combat_mana(step),
+        turn: step != TurnStep::Cleanup,
+    }
+}
+
+/// Empties each player's mana pool as a step or phase ends, but for the kept mana that
+/// `keeps` says stays.
 #[inline]
 pub(super) fn empty_pools<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    keep_until_end_of_combat: bool,
+    keeps: Keeps,
 ) -> Result<(), Full> {
     if t.can(Capability::KeepsUnspentMana) {
-        return empty_under_rules(s, t, sink, keep_until_end_of_combat);
+        return empty_under_rules(s, t, sink, keeps);
     }
-    s.empty_mana_pools(keep_until_end_of_combat);
+    s.empty_mana_pools(keeps);
     Ok(())
 }
 
@@ -63,12 +75,12 @@ fn empty_under_rules<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,
-    keep_until_end_of_combat: bool,
+    keeps: Keeps,
 ) -> Result<(), Full> {
     layers::refresh(s, t, sink)?;
     let mut rules = [vellum_card::UnspentMana::default(); crate::ids::Seat::ALL.len()];
     for player in s.players().in_seat_order() {
         rules[player.index()] = rule_change::unspent_mana(s, t, player);
     }
-    s.empty_mana_pools_under(keep_until_end_of_combat, |player| rules[player.index()])
+    s.empty_mana_pools_under(keeps, |player| rules[player.index()])
 }

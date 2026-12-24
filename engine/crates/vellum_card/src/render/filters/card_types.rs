@@ -59,6 +59,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::SharesCreatureTypeWithThis
         | Filter::Targets { .. }
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Not(_)
         | Filter::InZone(_)
         | Filter::Attacking
@@ -124,6 +125,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::OneOf(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Not(_)
         | Filter::Attacking
         | Filter::Unblocked

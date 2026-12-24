@@ -36,6 +36,7 @@ mod named;
 mod player;
 mod player_targets;
 mod sacrifice;
+mod spend;
 mod stations;
 mod zone;
 
@@ -60,6 +61,7 @@ pub(crate) use player::{
 };
 pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked};
 pub(crate) use sacrifice::{cant_be_sacrificed, sacrificable};
+pub use spend::spends_as_any_color;
 pub use stations::stations_with_toughness;
 pub(crate) use zone::{prohibits_cast_from_zone, prohibits_enter_from_zone, prohibits_entry_move};
 
@@ -255,6 +257,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Named(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
+        | Filter::ManaCostHasX
         | Filter::Keywords(_)
         | Filter::HasWarp
         | Filter::Warped
@@ -281,50 +284,6 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::AnyOf(_)
         | Filter::InZone(_)) => accepts_composed(filter, face, x),
     }
-}
-
-/// Whether a rule change in force lets `player` spend mana as though it were mana of any
-/// color to activate abilities of `source`, as "You may spend mana as though it were mana of
-/// any color to activate abilities of creatures you control." does. One test while no card in
-/// the game makes such a change.
-#[inline]
-pub fn spends_as_any_color<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    player: Seat,
-    source: L::Slot,
-) -> bool {
-    let of_kind = t.rules_of(RuleKind::SpendAsAnyColor);
-    if of_kind.is_empty() {
-        return false;
-    }
-    let active = s.rules_for(player).common(of_kind);
-    !active.is_empty() && spends_as_any_color_slow(s, t, active, player, source)
-}
-
-/// Out of line: only a player with a spend-as-any-color rule in force comes here.
-#[cold]
-#[inline(never)]
-fn spends_as_any_color_slow<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    active: Rules,
-    player: Seat,
-    source: L::Slot,
-) -> bool {
-    let lost = s.any_abilities_lost();
-    s.permanents_with_derived().any(|(maker, d)| {
-        let made = player_rules_of(s, t, maker).common(active);
-        made.iter().any(|id| {
-            let rule = t.rule(id);
-            let Governed::SpendAsAnyColor(filter) = rule.what else {
-                unreachable!("a rule change of the kind that spends mana as any color");
-            };
-            filter::is_for(&rule.players, player, d.controller)
-                && (!lost || maker_of(s, t, maker, id).is_some())
-                && filter.matches(s, t, source, d.controller, &s.words_of(maker))
-        })
-    })
 }
 
 /// Whether the loyalty abilities of the permanent in `slot` may be activated any time its
@@ -697,8 +656,9 @@ pub(super) fn merged_rules<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot
         .fold(Rules::NONE, Rules::union)
 }
 
-pub(crate) use super::spell_cost::SpellCosts;
+
 pub use super::spell_cost::spell_cost;
+pub(crate) use super::spell_cost::{SpellCosts, reduced_spell_cost};
 
 /// The first permanent with a static ability that has a rule change of `kind` govern
 /// `player`'s casting the spell `face` would be, if one does and not a resolved effect

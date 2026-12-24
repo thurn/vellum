@@ -11,7 +11,7 @@ use crate::fit::{Misfit, fits_number};
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::{Layout, Number, Queue, Small, Table};
-use crate::mana_memory::{REMEMBERED_MANA, RememberedMana};
+use crate::mana_memory::{Keeps, REMEMBERED_MANA, RememberedMana};
 use crate::object::ObjectRef;
 use crate::relayout::number;
 use crate::state::State;
@@ -173,7 +173,7 @@ impl<L: Layout> Player<L> {
     }
 
     /// The unspent mana that remembers what it may be spent on, oldest first (see CR 106.6).
-    /// The markers of mana kept until end of combat ([`Player::kept_mana`]) are not among it:
+    /// The markers of kept mana ([`Player::kept_mana`]) are not among it:
     /// that mana is in the pool's counts ([`Player::mana`]).
     #[inline]
     pub fn remembered_mana(&self) -> &[RememberedMana<L>] {
@@ -190,8 +190,8 @@ impl<L: Layout> Player<L> {
             .fold(restricted, i64::saturating_add)
     }
 
-    /// The markers of the pool's mana that the player doesn't lose as the steps of
-    /// combat end ([`State::add_kept_mana`]), as firebending adds.
+    /// The markers of the pool's mana that the player doesn't lose as steps and phases end
+    /// until the end of combat or of the turn ([`State::add_kept_mana`]).
     #[inline]
     pub fn kept_mana(&self) -> &[RememberedMana<L>] {
         let all = self.remembered.as_slice();
@@ -373,7 +373,7 @@ impl<L: Layout> State<L> {
         *pool -= take;
         self.unspent_mana_changed();
         let p = self.player_mut(player);
-        if (p.remembered.as_slice().last()).is_some_and(|m| m.restriction.until_end_of_combat()) {
+        if (p.remembered.as_slice().last()).is_some_and(|m| m.restriction.kept()) {
             drop_spent_markers(p, color);
         }
     }
@@ -382,19 +382,18 @@ impl<L: Layout> State<L> {
     /// (see [CR 500.5](https://yawgatog.com/resources/magic-rules/#R5005)): "As a step or phase
     /// ends ... any unspent mana left in a player's mana pool empties."
     ///
-    /// With `keep_until_end_of_combat`, as a step of combat other than the end of combat step
-    /// ends, each player keeps the mana they don't lose until end of combat
+    /// Each player keeps the kept mana that `keeps` says stays as this step ends
     /// (see [CR 702.189a](https://yawgatog.com/resources/magic-rules/#R702189a)): "Until end of
     /// combat, you don't lose this mana as steps and phases end." Mana is mana of its kind
     /// however it was made, so of each kind the pool keeps as much as it has markers of
     /// ([`Player::kept_mana`]), up to what it holds: a player who spent some of that kind spent
     /// the mana they were about to lose first.
     #[inline]
-    pub fn empty_mana_pools(&mut self, keep_until_end_of_combat: bool) {
+    pub fn empty_mana_pools(&mut self, keeps: Keeps) {
         self.unspent_mana_changed();
         for p in self.players.as_mut_slice() {
-            if keep_until_end_of_combat && !p.remembered.is_empty() {
-                keep_combat_mana(p);
+            if keeps != Keeps::default() && !p.remembered.is_empty() {
+                keep_marked_mana(p, keeps);
             } else {
                 p.mana = ManaPool::default();
                 p.remembered.clear();
@@ -406,8 +405,8 @@ impl<L: Layout> State<L> {
     /// player would lose: `rules` says it for each player. Mana of a kind the player doesn't
     /// lose stays, and mana that becomes another kind instead of being lost stays as that
     /// kind (see [CR 614.1a]): "Effects that use the word "instead" are replacement effects."
-    /// Mana that remembers what it may be spent on still does after its color changes. Mana kept
-    /// until end of combat isn't lost, so nothing replaces it.
+    /// Mana that remembers what it may be spent on still does after its color changes. Kept mana
+    /// that lasts past this step isn't lost, so nothing replaces it.
     ///
     /// [CR 614.1a]: https://yawgatog.com/resources/magic-rules/#R6141a
     ///
@@ -419,7 +418,7 @@ impl<L: Layout> State<L> {
     #[inline(never)]
     pub fn empty_mana_pools_under(
         &mut self,
-        keep_until_end_of_combat: bool,
+        keeps: Keeps,
         rules: impl Fn(Seat) -> UnspentMana,
     ) -> Result<(), Full> {
         self.unspent_mana_changed();
@@ -427,17 +426,16 @@ impl<L: Layout> State<L> {
             let rules = rules(seat);
             let mut held = p.mana;
             let mut after = ManaPool::<L>::default();
-            // The markers of mana kept until end of combat last only that long, and say
-            // nothing about mana another effect keeps.
+            // The markers of kept mana last only as long as they say, and say nothing about
+            // mana another effect keeps.
             for m in p.remembered.as_mut_slice() {
-                if keep_until_end_of_combat && m.restriction.until_end_of_combat() {
+                if m.restriction.lasts(keeps) {
                     let color = m.color;
                     after[color] += m.take_marked(&mut held[color]);
                 }
             }
             p.remembered.retain(|m| {
-                !m.restriction.until_end_of_combat()
-                    || keep_until_end_of_combat && m.chosen_type > 0
+                !m.restriction.kept() || m.restriction.lasts(keeps) && m.chosen_type > 0
             });
             for color in ManaColor::ALL {
                 if let Some(becomes) = rules.after(color) {
@@ -447,9 +445,9 @@ impl<L: Layout> State<L> {
                 }
             }
             p.remembered
-                .retain(|m| m.restriction.until_end_of_combat() || rules.after(m.color).is_some());
+                .retain(|m| m.restriction.kept() || rules.after(m.color).is_some());
             for m in p.remembered.as_mut_slice() {
-                if !m.restriction.until_end_of_combat()
+                if !m.restriction.kept()
                     && let Some(becomes) = rules.after(m.color)
                 {
                     m.color = becomes;
@@ -590,38 +588,38 @@ impl<L: Layout> State<L> {
     }
 }
 
-/// [`State::empty_mana_pools`] of one player's pool that holds entries, keeping the mana kept
-/// until end of combat: of each kind, as many of the markers as the pool holds mana of it, and
-/// that mana.
+/// [`State::empty_mana_pools`] of one player's pool that holds entries, keeping the mana that
+/// `keeps` says stays: of each kind, as many of the markers that last as the pool holds mana of
+/// it, and that mana.
 #[cold]
 #[inline(never)]
-fn keep_combat_mana<L: Layout>(p: &mut Player<L>) {
+fn keep_marked_mana<L: Layout>(p: &mut Player<L>, keeps: Keeps) {
     let mut held = p.mana;
     let mut kept = ManaPool::<L>::default();
     for m in p.remembered.as_mut_slice() {
-        if m.restriction.until_end_of_combat() {
+        if m.restriction.lasts(keeps) {
             let color = m.color;
             kept[color] += m.take_marked(&mut held[color]);
         }
     }
     p.remembered
-        .retain(|m| m.restriction.until_end_of_combat() && m.chosen_type > 0);
+        .retain(|m| m.restriction.lasts(keeps) && m.chosen_type > 0);
     p.mana = kept;
 }
 
 /// After a player spends mana of `color`, drops the markers of kept mana of that kind beyond
 /// what the pool still holds, so mana added later in the step is not kept in its place (see
-/// [CR 702.189a](https://yawgatog.com/resources/magic-rules/#R702189a)): "add N {R}. Until end
-/// of combat, you don't lose this mana as steps and phases end." Only "this mana" is kept.
+/// [CR 702.189a](https://yawgatog.com/resources/magic-rules/#R702189a)): "Until end of
+/// combat, you don't lose this mana as steps and phases end." Only "this mana" is kept.
 #[cold]
 #[inline(never)]
 fn drop_spent_markers<L: Layout>(p: &mut Player<L>, color: ManaColor) {
     let mut room = p.mana[color];
     for m in p.remembered.as_mut_slice() {
-        if m.restriction.until_end_of_combat() && m.color == color {
+        if m.restriction.kept() && m.color == color {
             let _ = m.take_marked(&mut room);
         }
     }
     p.remembered
-        .retain(|m| !m.restriction.until_end_of_combat() || m.chosen_type > 0);
+        .retain(|m| !m.restriction.kept() || m.chosen_type > 0);
 }

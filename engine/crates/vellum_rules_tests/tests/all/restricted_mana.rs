@@ -24,6 +24,7 @@ use crate::facade::layout::{Large, Layout};
 use crate::facade::mana::{self, Paying};
 use crate::facade::state::Zone;
 use crate::facade::{Bitboard, CardTable, Decklist, Opt, Payment, Profile};
+use vellum_kernel::mana_memory::Keeps;
 
 const COLORLESS: u8 = 1 << 5;
 
@@ -351,12 +352,13 @@ fn restricted_mana_that_changes_color_keeps_its_restriction() {
     finish_payment(&mut g);
     let before = g.s.player(g.me).remembered_mana()[0];
     let red = vellum_card::PlayerRules::unspent_mana_becomes(ManaColor::Red).unspent_mana();
-    g.s.empty_mana_pools_under(false, |_| red).unwrap();
+    g.s.empty_mana_pools_under(Keeps::default(), |_| red)
+        .unwrap();
     let after = g.s.player(g.me).remembered_mana();
     assert_eq!(after.len(), 1);
     assert_eq!(after[0].color, ManaColor::Red);
     assert_eq!(after[0].restriction, before.restriction);
-    g.s.empty_mana_pools_under(false, |_| vellum_card::UnspentMana::default())
+    g.s.empty_mana_pools_under(Keeps::default(), |_| vellum_card::UnspentMana::default())
         .unwrap();
     assert!(g.s.player(g.me).remembered_mana().is_empty());
 }
