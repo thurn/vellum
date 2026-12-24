@@ -27,6 +27,10 @@ from ..registry import EFFECTS, TARGETS, Reader
 from ..target_counts import TargetCounts
 from ..targets import filter_of
 
+# It registers the reader of `CreateDelayedTrigger` that refuses `LastCreated`, which this
+# module reads for the shapes it knows, and sorts after it.
+from . import b13_tokens2
+
 KIND = "CreateDelayedTrigger"
 # A target that stands for "its controller", of the creature the delayed trigger's event is
 # about. No Phase data spells it: this module writes it into the delayed ability it reads.
@@ -103,6 +107,14 @@ def referent(effect: Json, build: Build) -> str | None:
     """The `Objects` to carry for the object `effect` names, or None when the links before
     do not say which it is."""
     named = tag(effect.get("target"))
+    if named == "LastCreated":
+        # The tokens the instruction before made, or gave haste, are its outcome.
+        last = build.links[-1][:2] if build.links else ("", "")
+        made = last[0] in b13_tokens2.CREATING or last == (
+            "GenericEffect",
+            "LastCreated",
+        )
+        return "those()" if made and not returns(effect) else None
     if not build.links:
         if (
             named in ("ParentTarget", "TriggeringSource")
@@ -212,7 +224,7 @@ def on_it(effect: Json, build: Build) -> str:
 def acts_on_it(effect: Json) -> bool:
     return effect.get("type") in ("ChangeZone", *ACTIONS) and tag(
         effect.get("target")
-    ) in ("ParentTarget", "TrackedSet", "SelfRef", "TriggeringSource")
+    ) in ("ParentTarget", "TrackedSet", "SelfRef", "TriggeringSource", "LastCreated")
 
 
 def listed(trigger: str, drafted: Ability, build: Build, maker: str) -> str:
