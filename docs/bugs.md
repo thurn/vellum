@@ -43,6 +43,15 @@ was not found and fixed in the same session. Newest first.
   Guard: `a_search_reads_an_amount_as_its_bound` in
   `vellum_rules_tests/tests/all/taken_costs.rs`. No type yet tells a filter
   whose reader must evaluate an amount from one that reads X.
+- **A creature spell given haste until end of turn entered without it.** "When
+  you next cast a creature spell this turn, it gains haste until end of turn"
+  changed nothing, because an effect was started on a spell only when it lasted
+  for as long as its player controlled the spell or had no end. An effect on
+  what an ability triggered on now starts on the spell for the turn too, and
+  goes on with the permanent it becomes (CR 400.7a). Guard: "the next creature
+  spell of the turn becomes a creature with haste" in
+  `vellum_cards/src/library/again.rs`. An effect until end of turn on a target
+  spell still reaches no permanent, and no card file says one.
 
 - **A join timed out when either app was also searching for open games.**
   Hosting, joining and each search bound their own iroh endpoint with the same

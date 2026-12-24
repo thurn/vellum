@@ -187,7 +187,12 @@ pub(crate) fn instruction<L: Layout>(
     let you = run.resolution().entry.controller();
     let duration = lasting(duration, you);
     // An effect on a permanent spell also applies to the permanent it becomes: see CR 400.7a.
-    if matches!(duration, Duration::WhileControlled | Duration::Indefinite) {
+    // One until end of turn names a spell as the one that was cast ("When you next cast a
+    // creature spell this turn, it gains haste until end of turn"), and any other names
+    // permanents, which pay nothing here.
+    if matches!(duration, Duration::WhileControlled | Duration::Indefinite)
+        || (duration == Duration::EndOfTurn && objects == Objects::TriggeredOn)
+    {
         on_spells(run, objects, modifications, duration)?;
     }
     let mut permanents = run.permanents(objects);
@@ -375,7 +380,7 @@ fn start_and_report_pt<L: Layout>(
     Ok(())
 }
 
-/// The spells among `objects` get `modifications` for `duration`, an effect that lasts while
+/// The spells among `objects` get `modifications` for `duration`, as an effect that lasts while
 /// its controller controls the spell or the permanent it becomes, as suspend gives a creature
 /// spell haste (see [CR 702.62a]): "If you cast a creature spell this way, it gains haste until
 /// you lose control of the spell or the permanent it becomes." No layer applies to a spell, so
