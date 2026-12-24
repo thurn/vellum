@@ -138,11 +138,13 @@ impl<'a> Layout<'a> {
             return (0, 0, 0.0);
         }
         let room = self.row.room();
-        let widest = eligible
+        // Only a window's last pack needs its whole width, and the others a strip each, so the
+        // narrowest pack bounds how many any window can hold.
+        let narrowest = eligible
             .iter()
             .map(|&index| self.packs[index].width)
-            .fold(0.0, f32::max);
-        let most = (((room - widest) / self.row.strip).floor() as usize)
+            .fold(f32::INFINITY, f32::min);
+        let most = (((room - narrowest) / self.row.strip).floor() as usize)
             .saturating_add(1)
             .clamp(1, eligible.len());
         for shown in (1..=most).rev() {
