@@ -164,9 +164,14 @@ fn offers_play(catalog: &'static Catalog, card: &str, variant: &Variant) -> bool
     // A session borrows its variant for as long as it lives.
     let variant: &'static Variant = Box::leak(Box::new(variant.clone()));
     let (tx, rx) = std::sync::mpsc::channel();
-    let Ok(_session) = start(catalog, variant, variant.controller, move |update, phase| {
-        let _ = tx.send((update, phase));
-    }) else {
+    let Ok(_session) = start(
+        catalog,
+        variant,
+        variant.controller,
+        move |update, phase| {
+            let _ = tx.send((update, phase));
+        },
+    ) else {
         return false;
     };
     let name = catalog
