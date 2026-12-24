@@ -3565,5 +3565,10 @@
     "label": "A landing that waits for the `staging` lease gives its landing tree up, even when it is next in the queue, while a tip round or a release train on its machine has the lease and a tree is waited for. On December 23 the join of train 33 held the lease and waited 15.0 minutes of a 15.1-minute round for a tree, while three landings that waited for that lease kept all three trees.",
     "metric": "ignite.master-lag-minutes",
     "expect": "down"
+  },
+  {
+    "label": "A landing whose gate fails while every landing tree is busy waits up to 30 minutes for one to compare the failing checks with `staging`, instead of refusing at once. On December 23 such a refusal released one ticket from two workers, and it needed a justiciar.",
+    "metric": "bead.agent-minutes",
+    "expect": "down"
   }
 ]

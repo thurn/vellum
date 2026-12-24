@@ -3288,7 +3288,14 @@ The steps, in order:
    base is older than the tip. A conflict ends the attempt before any checks
    run. Otherwise run the gate in the ticket tree (see [The gate](#the-gate))
    and store the verdict when it passes. Compare a confirmed gate failure with
-   the base rather than the tip. A check that fails at the base too is filed as
+   the base rather than the tip. The comparison runs in a landing
+   tree. When every one is busy, the landing waits for one as its recheck does
+   in step 4, for up to 30 minutes, and then refuses with the trees' holders.
+   It holds neither a tree nor the `staging` lease meanwhile. A cloud
+   container, whose one tree is its checkout, does not wait. The landing used
+   to refuse at once, even for a check that also fails on `staging`: on
+   December 23, 2026 at about 6:05 PM Pacific that released one ticket from two
+   workers. A check that fails at the base too is filed as
    a regression and left out only when the base is the tip. On an older base it
    may be fixed at the tip, so nothing is filed against the old base. The gate
    runs again without that check, keeping everything it built and passed, and

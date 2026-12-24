@@ -115,7 +115,7 @@ pub(super) struct ReplayRegressions {
 /// rechecks (its gate runs in the ticket tree), so waiting here cannot deadlock two landings,
 /// and the trees' holders free them within minutes. The landing waits as it waits for the
 /// `staging` lease, and the bound only ends a wait on trees that something holds for good.
-const TREE_WAIT_S: f64 = 30.0 * 60.0;
+pub(in crate::land) const TREE_WAIT_S: f64 = 30.0 * 60.0;
 const TREE_POLL_S: f64 = 15.0;
 
 impl Landing {
@@ -214,7 +214,7 @@ impl Landing {
     /// Leases a landing tree at `commit` for `families`, waiting up to `limit_s` seconds while
     /// every one is busy. `None` when none came free in that time; `Err` when the lease failed
     /// or the landing was stopped.
-    fn wait_for_tree(
+    pub(in crate::land) fn wait_for_tree(
         &self,
         ctx: &Context,
         holder: &str,
@@ -253,7 +253,7 @@ impl Landing {
         }
     }
 
-    fn tree_wait_timeout(&self, elapsed: f64) -> String {
+    pub(in crate::land) fn tree_wait_timeout(&self, elapsed: f64) -> String {
         let waited_s = elapsed.max(0.0).round() as u64;
         let minutes = waited_s / 60;
         let rem_s = waited_s % 60;

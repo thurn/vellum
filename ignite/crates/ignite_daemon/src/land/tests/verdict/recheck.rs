@@ -9,9 +9,11 @@ use ignite_core::protocol::{Class, Outcome};
 use ignite_core::traits::{Clock, Hub};
 
 use super::super::fakes::edits;
-use super::{World, base_of, checked_out, in_verdict_mode, store_verdict, world};
+use super::{World, base_of, broken_b, checked_out, in_verdict_mode, store_verdict, world};
 use crate::checks::{BatchCallbacks, RunOptions, tip_test_runner};
+use crate::land::Rebased;
 use crate::land::attribution;
+use crate::land::base::Pass;
 use crate::land::env::{GateTree, LandGate, LandTrees};
 use crate::tip::{CheckTipWork, TipWork};
 
@@ -539,4 +541,94 @@ fn a_stopped_replay_clears_its_wait_and_does_not_block_background_work() {
             .is_some(),
         "background verification proceeds after replay stops"
     );
+}
+
+/// A world whose gate fails on a check that fails at the tip too, while the only landing tree is
+/// held for another holder.
+fn comparison_without_a_free_tree(free_after: Option<f64>) -> World {
+    let mut world = broken_b();
+    world.git.land_other(&[("b.txt", "broken")]);
+    world.hold("tree-01", "t.1", "local_a", &[("a.txt", "mine")]);
+    landing_tree_busy_for(&mut world, free_after);
+    world
+}
+
+#[test]
+fn a_failing_gate_waits_for_a_landing_tree_to_compare_the_check_with_staging() {
+    let world = comparison_without_a_free_tree(Some(60.0));
+    let started = world.clock.now();
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::Success, "{}", reply.text);
+    assert!(
+        reply.text.contains("fail without this change too: unit:both"),
+        "{}",
+        reply.text
+    );
+    assert_eq!(world.git.pushes().len(), 1);
+    assert!(world.clock.now().seconds_since(started) >= 60.0);
+}
+
+#[test]
+fn a_gate_comparison_gives_up_on_a_landing_tree_after_30_minutes() {
+    let world = comparison_without_a_free_tree(None);
+    let started = world.clock.now();
+
+    let reply = world.land_as("tree-01", "local_a");
+
+    assert_eq!(reply.exit, Exit::CheckFailed, "{}", reply.text);
+    for part in ["after waiting 30 minutes", "landing-1: someone-else"] {
+        assert!(reply.text.contains(part), "{}", reply.text);
+    }
+    assert!(world.clock.now().seconds_since(started) >= 30.0 * 60.0);
+    assert!(world.git.pushes().is_empty());
+    assert!(world.trees.landing_waiters.lock().unwrap().is_empty());
+}
+
+/// Two landings that each hold a tree and wait for another would wait for each other.
+#[test]
+fn a_landing_that_holds_a_landing_tree_does_not_wait_for_another() {
+    let world = comparison_without_a_free_tree(None);
+    let tip = world.git.tip_now();
+    let tree = GateTree {
+        tree: "landing-2".parse().unwrap(),
+        path: "/ignite-test-trees/landing-2".into(),
+    };
+    let rebased = Rebased {
+        onto: tip.clone(),
+        head: tip.clone(),
+        landed_since: 0,
+    };
+    let options = RunOptions {
+        verb: "land".into(),
+        class: Class::Land,
+        stage: RunStage::Gate,
+        rerun: false,
+        ticket: None,
+        session: None,
+        reserve: None,
+    };
+    let pass = Pass {
+        repair: None,
+        holder: "mine",
+        tree: &tree,
+        borrowable: true,
+        rebased: &rebased,
+        options: &options,
+        carried: None,
+        earlier: None,
+        onto_tip: true,
+        replays: true,
+        own: &std::collections::BTreeSet::new(),
+        turns: None,
+    };
+    let checks = ["unit:both".parse().unwrap()];
+    let started = world.clock.now();
+
+    let compared = world.landing.at_base(&world.ctx, &pass, &tip, &checks);
+
+    assert!(compared.is_err());
+    assert!(world.clock.now().seconds_since(started) < 1.0);
+    assert!(world.trees.landing_waiters.lock().unwrap().is_empty());
 }

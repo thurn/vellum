@@ -44,6 +44,7 @@ use ignite_core::tipround::CulpritSearch;
 use ignite_core::traits::Error;
 
 use super::both_sides::Sides;
+use super::by_verdict::recheck::TREE_WAIT_S;
 use super::comparison::left_out_as_known;
 use super::env::{CheckVerdict, GateTree};
 use super::older_base::note_older_base;
@@ -279,9 +280,13 @@ impl Landing {
         }
     }
 
-    /// Runs `checks` at `onto`, the tip the landing was rebased onto or a newer one: in a free
-    /// landing tree checked out there, or else in the landing's own landing tree, which is then
-    /// checked out at the rebased commit again. `Err` says why neither could be done.
+    /// Runs `checks` at `onto`, the tip the landing was rebased onto or a newer one, in a
+    /// landing tree checked out there. A landing that holds no landing tree waits for one, as a
+    /// replay's recheck does (see [`Landing::wait_for_tree`]). It holds no `staging` lease
+    /// either, because a gate that does not pass ends its turn before any comparison. A landing
+    /// that holds a tree never waits, or two could wait for each other: it uses a free tree, or
+    /// else its own, which is then checked out at the rebased commit again. Nor does a cloud
+    /// container wait, whose one tree is its checkout. `Err` says why the checks did not run.
     pub(super) fn at_base(
         &self,
         ctx: &Context,
@@ -296,6 +301,14 @@ impl Landing {
             short(onto)
         ));
         let holder = format!("{}:base", pass.holder);
+        if !pass.borrowable && !self.trees.lends_only_tree() {
+            let families = families_of(checks, &[]);
+            let tree = self
+                .wait_for_tree(ctx, &holder, onto, &families, TREE_WAIT_S)
+                .map_err(|e| e.to_string())?
+                .ok_or_else(|| self.tree_wait_timeout(TREE_WAIT_S))?;
+            return Ok(self.run_in_landing_tree(ctx, &tree, onto, checks, &[], None, pass.options));
+        }
         if let Ok(compared) = self.checks_in_landing_tree(ctx, &holder, onto, checks, pass.options)
         {
             return Ok(compared);
@@ -348,15 +361,8 @@ impl Landing {
         families: &[String],
         options: &RunOptions,
     ) -> Result<Vec<CheckVerdict>, Error> {
-        let mut needing: Vec<String> = checks
-            .iter()
-            .map(|check| check.family().to_owned())
-            .chain(families.iter().cloned())
-            .collect();
-        needing.sort();
-        needing.dedup();
         let tree = self
-            .lease_tree_for(holder, commit, &needing)?
+            .lease_tree_for(holder, commit, &families_of(checks, families))?
             .ok_or_else(|| Error::Conflict(NO_FREE_TREE.to_owned()))?;
         Ok(self.run_in_landing_tree(ctx, &tree, commit, checks, families, None, options))
     }
@@ -405,6 +411,13 @@ impl Landing {
         }
         verdicts
     }
+}
+
+/// The families of `checks` and of `families`, each once: what a tree that runs them builds.
+fn families_of(checks: &[CheckName], families: &[String]) -> Vec<String> {
+    let of_checks = checks.iter().map(|check| check.family().to_owned());
+    let all: BTreeSet<String> = of_checks.chain(families.iter().cloned()).collect();
+    all.into_iter().collect()
 }
 
 /// How many times a landing compares its failing checks again at a newer tip, when `staging`

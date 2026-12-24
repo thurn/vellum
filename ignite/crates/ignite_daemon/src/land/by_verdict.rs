@@ -75,7 +75,7 @@ use crate::steps;
 mod mixed;
 mod on_staging;
 mod rebased;
-mod recheck;
+pub(super) mod recheck;
 
 pub(crate) use mixed::refuse_mixed;
 use mixed::touches_ignite;
