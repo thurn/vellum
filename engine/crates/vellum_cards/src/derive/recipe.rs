@@ -35,6 +35,7 @@ mod stack;
 
 pub(super) use ability_costs::{
     activation_openings, last_activation_cost_openings, late_activation_cost_openings,
+    noncreature_ward_openings,
 };
 use attackers::attacker_target_recipes;
 pub(super) use attackers::attacker_targets;

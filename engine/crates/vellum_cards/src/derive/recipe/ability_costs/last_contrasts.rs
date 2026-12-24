@@ -18,7 +18,7 @@ use super::contrasts::{ActivatedCondition, append_condition_openings};
 use super::targeted::one_short_lands;
 use crate::derive::play::Stimulus;
 use crate::derive::position::{LAST_TURN, Place, TURN, partners};
-use crate::{CARDS, names};
+use crate::{CARDS, names, props};
 
 pub(in crate::derive) fn last_activation_cost_openings(def: &'static CardDef) -> Vec<Opening> {
     let mut openings = Vec::new();
@@ -35,10 +35,29 @@ fn append_ward_openings(def: &'static CardDef, openings: &mut Vec<Opening>) {
     if def.name == names::LIGHTNING_BOLT {
         return;
     }
-    let Some(bolt) = CARDS.get(names::LIGHTNING_BOLT) else {
+    append_ward_openings_with(def, names::LIGHTNING_BOLT, openings);
+}
+
+/// As [`append_ward_openings`] for a source that Lightning Bolt can't target, such as an
+/// enchantment, with a spell that returns any nonland permanent to its owner's hand.
+pub(in crate::derive) fn noncreature_ward_openings(def: &'static CardDef) -> Vec<Opening> {
+    let mut openings = Vec::new();
+    let bolted = Types::CREATURE.union(Types::PLANESWALKER);
+    if def.name != props::REMOVAL.card && !def.front().types.intersects(bolted.union(Types::LAND)) {
+        append_ward_openings_with(def, props::REMOVAL.card, &mut openings);
+    }
+    openings
+}
+
+fn append_ward_openings_with(
+    def: &'static CardDef,
+    aimed: &'static str,
+    openings: &mut Vec<Opening>,
+) {
+    let Some(aimed) = CARDS.get(aimed) else {
         return;
     };
-    let Some(spell) = lands_for_mana_spent(bolt.front().cost, ManaCost::NONE) else {
+    let Some(spell) = lands_for_mana_spent(aimed.front().cost, ManaCost::NONE) else {
         return;
     };
     for place in Place::of(def) {
@@ -82,7 +101,7 @@ fn append_ward_openings(def: &'static CardDef, openings: &mut Vec<Opening>) {
                         .collect(),
                 );
                 out.own_turn(P1);
-                out.cast(def, P1, bolt.name);
+                out.cast(def, P1, aimed.name);
                 out.aim(P1, source_name(def, place));
                 out.stimuli.push(Stimulus::Keep);
                 openings.push(out);

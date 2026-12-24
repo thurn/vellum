@@ -19,7 +19,9 @@ mod last_contrasts;
 mod late_contrasts;
 mod targeted;
 
-pub(in crate::derive) use last_contrasts::last_activation_cost_openings;
+pub(in crate::derive) use last_contrasts::{
+    last_activation_cost_openings, noncreature_ward_openings,
+};
 
 /// Mana sources that pay `price` with one colorless mana left over, where omitting any
 /// colorless source leaves the player at least one mana short (no choice of payment plan).

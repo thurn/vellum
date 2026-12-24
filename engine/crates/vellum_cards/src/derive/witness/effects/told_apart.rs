@@ -3,9 +3,10 @@
 //! list, so that no earlier scenario's number changes.
 
 use vellum_card::CardDef;
+use vellum_scenario::Scenario;
 
-use super::{counted, dealt, searched};
-use crate::derive::recipe::Opening;
+use super::{counted, dealt, refused, searched, shielded};
+use crate::derive::recipe::{Opening, noncreature_ward_openings};
 
 pub(in crate::derive) fn told_apart_openings(def: &'static CardDef) -> Vec<Opening> {
     let mut out = Vec::new();
@@ -15,5 +16,19 @@ pub(in crate::derive) fn told_apart_openings(def: &'static CardDef) -> Vec<Openi
         dealt::openings(def, i, ability, &mut out);
     }
     counted::card_openings(def, &mut out);
+    for (i, ability) in def.front().abilities.iter().enumerate() {
+        shielded::openings(def, i, ability, &mut out);
+    }
+    out.extend(shielded::destroy_with_the_wearer(def));
+    refused::openings(def, &mut out);
+    out.extend(noncreature_ward_openings(def));
     out
+}
+
+/// Scenarios that show the card can't be cast, numbered from `next`.
+pub(in crate::derive) fn told_apart_unavailable(
+    def: &'static CardDef,
+    next: usize,
+) -> Vec<Scenario> {
+    refused::unavailable(def, next)
 }
