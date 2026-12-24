@@ -170,6 +170,7 @@ impl Ctx {
             Governed::TriggersAgain { sources, cause } => {
                 return self.triggers_again(sources, cause);
             }
+            Governed::EnteringCausesNoTriggers(filter) => return self.entering_is_silent(filter),
             // "You may cast cards exiled with Azula and you may cast them as though they had
             // flash." The mana that may be spent is its own sentence ([`Self::static_clauses`]).
             Governed::CastExiledWithThis { flash, lands, .. } => {
@@ -376,6 +377,7 @@ impl Ctx {
             | Governed::AttackDespiteDefender(_)
             | Governed::AssignsCombatDamage { .. }
             | Governed::MustAttack(_)
+            | Governed::BlocksAnyIfAble(_)
             | Governed::AttacksPlayerIfAble(_)
             | Governed::AttacksOthersIfAble(_)
             | Governed::Goaded
@@ -442,6 +444,7 @@ impl Ctx {
             }
             Governed::AttackDespiteDefender(objects) => self.attack_despite_defender(objects, ""),
             Governed::MustAttack(objects) => self.attacks_if_able(objects, "each combat"),
+            Governed::BlocksAnyIfAble(objects) => self.blocks_any_if_able(objects, "each combat"),
             what @ Governed::BlocksIfAble { .. } => self.blocks_if_able(what),
             // "Those tokens attack each opponent if able", of the players for the creature's
             // owner.
@@ -504,6 +507,7 @@ impl Ctx {
             | Governed::PlayLandsFrom(_)
             | Governed::UntapDuringUntapStepOf { .. }
             | Governed::TriggersAgain { .. }
+            | Governed::EnteringCausesNoTriggers(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromGraveyard { .. }

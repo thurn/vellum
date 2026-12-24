@@ -251,6 +251,7 @@ impl Evaluate for Filter {
             | Filter::AnyOf(_)
             | Filter::Stat { .. }
             | Filter::GreatestOfController(_)
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unpaired
             | Filter::HasWarp
             | Filter::Warped
@@ -438,6 +439,7 @@ fn matches_printed(
         Filter::All(fs) => fs.iter().all(passes),
         Filter::AnyOf(fs) => fs.iter().any(passes),
         Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -632,6 +634,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

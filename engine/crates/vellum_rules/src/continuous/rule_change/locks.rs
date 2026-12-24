@@ -319,6 +319,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::InZone(_)
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked => false,

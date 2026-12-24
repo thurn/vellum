@@ -10,6 +10,7 @@ use vellum_card::{
 use super::{Evaluate, Filter, is_for};
 use crate::ids::{Seat, SlotId as _};
 use crate::layout::Layout;
+use crate::object::AttackTarget;
 use crate::query::zone_characteristics::SoFar;
 use crate::state::State;
 use crate::table::GameTable;
@@ -98,6 +99,15 @@ pub(super) fn combined<L: Layout>(
         // battlefield is never paired.
         Filter::Unpaired => s.paired_with(slot).is_none(),
         Filter::GreatestOfController(stat) => greatest_of_controller(s, t, slot, stat),
+        // See CR 508.1b: each attacker attacks a "player, planeswalker, or battle", and a battle
+        // you protect is neither you nor a planeswalker you control.
+        Filter::AttackingYouOrYourPlaneswalkers => {
+            s.defending_player(slot) == Some(you)
+                && !matches!(
+                    s.object(slot).attack_target(),
+                    Some(AttackTarget::Battle(_))
+                )
+        }
         // See CR 701.54e: "is on the battlefield under your control and has the Ring-bearer
         // designation." The designation is a player's, so only its own player's control counts.
         Filter::RingBearer(players) => {
@@ -396,6 +406,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Owned(_)
         | Filter::OwnedByController
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

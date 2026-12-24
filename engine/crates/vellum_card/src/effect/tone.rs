@@ -617,6 +617,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::BlockedBy { .. }
         | Governed::BlocksOnly { .. }
         | Governed::MustAttack(_)
+        | Governed::BlocksAnyIfAble(_)
         | Governed::Goaded
         | Governed::Alone { .. }
         | Governed::CombatLimit { .. }
@@ -628,6 +629,7 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::AttacksPlayerIfAble(_)
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
+        | Governed::EnteringCausesNoTriggers(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::AttacksOthersIfAble(_)
         | Governed::CastFromLibraryTop { .. }

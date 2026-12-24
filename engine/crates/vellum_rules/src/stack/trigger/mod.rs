@@ -462,6 +462,29 @@ fn visit_kind<L: Layout>(
     Ok(())
 }
 
+/// Whether the intervening "if" of `pending`, which triggered on `e`, holds. Has it carry what its
+/// ability names of the event: the attackers declared, which the condition may ask about, or what
+/// became attached.
+#[inline]
+fn holds_carrying<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    pending: &mut PendingTrigger<L>,
+    e: &MatchedEvent<L>,
+    words: Option<Words>,
+) -> Result<bool, Full> {
+    if let TriggerEvent::PlayerAttacks(declared) = trigger.event {
+        return attack::holds_of_attackers(s, t, (trigger, declared), pending, e, words);
+    }
+    let a = ability(t, &pending.of);
+    let holds = crate::interpret::condition_holds_through(s, t, pending, a, words);
+    if holds && let TriggerEvent::BecomesAttached { .. } = trigger.event {
+        permanents::carry_attachment(s, pending, e)?;
+    }
+    Ok(holds)
+}
+
 /// Matches and queues the occurrences of a trigger for a single object or event.
 /// A grant supplies its own word map.
 pub(super) fn fire_through<L: Layout>(
@@ -478,7 +501,9 @@ pub(super) fn fire_through<L: Layout>(
     {
         return attack::fire_each(s, t, trigger, of, player, attackers, words);
     }
-    if let Some(info) = fires(s, t, trigger, &mut of, e, words)? {
+    if let Some(info) = fires(s, t, trigger, &mut of, e, words)?
+        && !times::entering_is_silent(s, t, trigger, e)
+    {
         let mut pending = PendingTrigger {
             of,
             info,
@@ -522,12 +547,7 @@ pub(super) fn fire_through<L: Layout>(
         {
             return Ok(());
         }
-        if crate::interpret::condition_holds_through(s, t, &pending, a, words) {
-            if let TriggerEvent::PlayerAttacks(declared) = trigger.event {
-                attack::carry_attackers(s, t, (trigger, declared), &mut pending, e, words)?;
-            } else if let TriggerEvent::BecomesAttached { .. } = trigger.event {
-                permanents::carry_attachment(s, &mut pending, e)?;
-            }
+        if holds_carrying(s, t, trigger, &mut pending, e, words)? {
             // "This ability triggers only once each turn": once it has triggered this turn, no
             // later event and no further occurrence in this one triggers it.
             let once = t.can(Capability::AbilityUsedThisTurn) && a.is_once_each_turn();

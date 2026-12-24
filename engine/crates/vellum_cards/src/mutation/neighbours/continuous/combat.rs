@@ -323,6 +323,22 @@ pub(super) fn combat_neighbours(what: Governed, is_static: bool) -> Neighbours<G
             }
             out
         }
+        // The other half of "attacks or blocks", and another creature.
+        G::BlocksAnyIfAble(o) => {
+            let mut out = vec![("must attack".to_owned(), G::MustAttack(o))];
+            if is_static {
+                operands::fixed_object(o);
+            } else {
+                out.extend(
+                    operands::objects_matching(o, &|changed| {
+                        matches!(changed, Objects::This | Objects::Target(_) | Objects::Those)
+                    })
+                    .into_iter()
+                    .map(|(name, o)| (name, G::BlocksAnyIfAble(o))),
+                );
+            }
+            out
+        }
         G::AttacksOthersIfAble(o) => objects_of(o, G::AttacksOthersIfAble)
             .into_iter()
             .filter(|(_, what)| {

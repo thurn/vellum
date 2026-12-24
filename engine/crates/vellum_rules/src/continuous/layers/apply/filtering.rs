@@ -123,6 +123,7 @@ pub(super) fn passes<L: Layout>(
         Filter::All(filters) => filters.iter().all(|&filter| passes(s, t, filter, i, by)),
         Filter::AnyOf(filters) => filters.iter().any(|&filter| passes(s, t, filter, i, by)),
         Filter::Stat { .. }
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::HasWarp
         | Filter::Warped
         | Filter::Renowned
@@ -196,6 +197,7 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
         | Filter::Owned(_)
         | Filter::Tapped
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

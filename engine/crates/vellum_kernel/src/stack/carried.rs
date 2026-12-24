@@ -378,10 +378,11 @@ impl<L: Layout> State<L> {
     }
 
     /// Discards groups whose abilities are gone. Called at priority, after resolution, so
-    /// the groups of popped entries are kept while those entries are still resolving.
+    /// the groups of popped entries are kept while those entries are still resolving, and as an
+    /// ability that carries its attackers fails its intervening "if" while nothing resolves.
     #[cold]
     #[inline(never)]
-    pub(crate) fn forget_unnamed_carried_objects(&mut self) {
+    pub fn forget_unnamed_carried_objects(&mut self) {
         self.carried_objects.retain(|row| {
             let refers = |info: &TriggerInfo<L>| info.subject == row.group;
             self.delayed

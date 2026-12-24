@@ -52,6 +52,7 @@ pub(super) fn accepts_composed(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Owned(_)
         | Filter::OwnedByController
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

@@ -34,6 +34,7 @@ impl Governed {
             }
             | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
+            | Governed::BlocksAnyIfAble(objects)
             | Governed::AttacksPlayerIfAble(objects)
             | Governed::AttacksOthersIfAble(objects)
             | Governed::Alone {
@@ -76,6 +77,7 @@ impl Governed {
             | Governed::CastFromLibraryTop { .. }
             | Governed::CastFromGraveyard { .. }
             | Governed::TriggersAgain { .. }
+            | Governed::EnteringCausesNoTriggers(_)
             | Governed::CastExiledWithThis { .. }
             | Governed::UntapAtMost { .. }
             | Governed::SpendAsAnyColor(_) => None,

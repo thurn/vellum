@@ -34,6 +34,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::Owned(_)
         | Filter::OwnedByController
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -90,6 +91,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::OwnedByController
         | Filter::Tapped
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

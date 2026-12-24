@@ -100,6 +100,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::AnyOf(_)
         | Filter::InZone(_)
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked => unreachable!("a typecycling filter names only types"),

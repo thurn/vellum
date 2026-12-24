@@ -65,6 +65,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Not(_)
         | Filter::InZone(_)
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked
@@ -128,6 +129,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::ManaCostHasX
         | Filter::Not(_)
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::EnteredThisTurn
         | Filter::HasWarp

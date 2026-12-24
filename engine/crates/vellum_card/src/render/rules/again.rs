@@ -1,8 +1,10 @@
-//! "That ability triggers an additional time" ([`crate::Governed::TriggersAgain`]).
+//! "That ability triggers an additional time" ([`crate::Governed::TriggersAgain`]), and "don't cause
+//! abilities to trigger" ([`crate::Governed::EnteringCausesNoTriggers`]).
 
 use super::super::Ctx;
 use super::super::filters::Kind;
 use crate::continuous::{TriggerCause, TriggerSources};
+use crate::filter::Filter;
 
 impl Ctx {
     /// "If a triggered ability of an Ally you control triggers, that ability triggers an
@@ -46,5 +48,12 @@ impl Ctx {
             "if {cause} causes a triggered ability of {source} to trigger, that ability triggers \
              an additional time"
         )
+    }
+
+    /// "Artifacts and creatures entering don't cause abilities to trigger."
+    /// ([`crate::Governed::EnteringCausesNoTriggers`]).
+    pub(super) fn entering_is_silent(&mut self, filter: Filter) -> String {
+        let entering = self.noun(filter, Kind::Permanent).plural(Kind::Permanent);
+        format!("{entering} entering don't cause abilities to trigger")
     }
 }

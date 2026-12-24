@@ -326,6 +326,17 @@ pub enum Governed {
     ///
     /// [CR 508.1d]: https://yawgatog.com/resources/magic-rules/#R5081d
     MustAttack(Objects),
+    /// "[Objects] blocks this turn if able": a requirement that each of these creatures blocks,
+    /// whatever attacker it blocks ([CR 509.1c]): "The defending player checks each creature they
+    /// control to see whether it's affected by any requirements (effects that say a creature must
+    /// block, or that it must block if some condition is met)." One that is tapped or can't block
+    /// any attacker can obey none, so the requirement asks nothing of it. [`Governed::MustBlock`]
+    /// is about the attacker everyone must block, and [`Governed::BlocksIfAble`] names the one
+    /// attacker. Made with [`When::AsUsual`]. Culvert Ambusher. "Attacks or blocks this turn if
+    /// able" is this beside [`Governed::MustAttack`].
+    ///
+    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+    BlocksAnyIfAble(Objects),
     /// The creature an effect goaded ([CR 701.15b]): "A goaded creature attacks each combat
     /// if able and attacks a player other than the controller of the permanent, spell, or
     /// ability that caused it to be goaded if able." Only [`crate::Effect::Goad`] starts it,
@@ -593,6 +604,19 @@ pub enum Governed {
         sources: TriggerSources,
         cause: TriggerCause,
     },
+    /// "Artifacts and creatures entering don't cause abilities to trigger.": no triggered ability
+    /// triggers because a permanent this filter accepts entered the battlefield, whoever controls
+    /// either. The filter is read of the permanent as it is on the battlefield, and the permanent
+    /// that says this counts among "all permanents on the battlefield (including the newcomers)"
+    /// ([CR 603.6a]), so it silences its own entry and what enters with it. Entering with
+    /// counters, entering tapped and "as this enters" are static abilities ([CR 603.6d]) and still
+    /// apply. An ability that triggers on something else, such as a land being played, is left
+    /// alone. Made with [`When::AsUsual`] for "you", the controller the filter is read for.
+    /// Doorkeeper Thrull and Torpor Orb.
+    ///
+    /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
+    /// [CR 603.6d]: https://yawgatog.com/resources/magic-rules/#R6036d
+    EnteringCausesNoTriggers(Filter),
     /// "You may cast cards exiled with this creature": a permission to cast each card its linked
     /// abilities exiled ([CR 607.2a]), for as long as the card stays in exile, this permanent
     /// stays on the battlefield and the static ability's condition holds ([CR 601.3]): "A player

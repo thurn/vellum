@@ -37,6 +37,8 @@ pub(super) struct RefBlocker<L: Layout> {
     /// Its requirements to block one attacker: the attacker's index, and whether it already
     /// blocks that attacker.
     pairs: Vec<(usize, bool)>,
+    /// Its requirements to block, whatever it blocks.
+    any: usize,
     /// Legal bitmasks of *additional* attackers this blocker can be assigned to.
     pub(super) options: Vec<u8>,
 }
@@ -160,6 +162,10 @@ impl<L: Layout> BlockEnv<L> {
                     }
                 }
             }
+            let any = combat_rules_on(s, t, slot)
+                .common(t.rules_of(RuleKind::BlocksAnyIfAble))
+                .iter()
+                .count();
             let mut options = vec![0u8];
             if any_number {
                 for mask in 1u8..(1u8 << attackers.len()) {
@@ -179,6 +185,7 @@ impl<L: Layout> BlockEnv<L> {
                 already_blocking,
                 alone,
                 pairs,
+                any,
                 options,
             });
         }
@@ -247,6 +254,9 @@ impl<L: Layout> BlockEnv<L> {
         }
         let mut obeyed = 0usize;
         for (b, mask) in self.blockers.iter().zip(current) {
+            if b.already_blocking || *mask != 0 {
+                obeyed += b.any;
+            }
             obeyed += (b.pairs.iter())
                 .filter(|&&(a_idx, already)| already || (mask & (1 << a_idx)) != 0)
                 .count();

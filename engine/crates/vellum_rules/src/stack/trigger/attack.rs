@@ -187,6 +187,31 @@ fn attacking_you<L: Layout>(
     }
 }
 
+/// Has `pending` carry the attackers its ability names ([`carry_attackers`]), and says whether its
+/// intervening "if" holds, which may ask about them: "if two or more of those creatures are
+/// attacking you" (see [CR 603.4]). An ability whose condition fails doesn't trigger, so the group
+/// it would have carried is forgotten.
+///
+/// [CR 603.4]: https://yawgatog.com/resources/magic-rules/#R6034
+#[cold]
+#[inline(never)]
+pub(super) fn holds_of_attackers<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    counted: (&Trigger, Declared),
+    pending: &mut PendingTrigger<L>,
+    e: &MatchedEvent<L>,
+    words: Option<Words>,
+) -> Result<bool, Full> {
+    carry_attackers(s, t, counted, pending, e, words)?;
+    let ability = super::ability(t, &pending.of);
+    let holds = crate::interpret::condition_holds_through(s, t, pending, ability, words);
+    if !holds {
+        s.forget_unnamed_carried_objects();
+    }
+    Ok(holds)
+}
+
 /// Has `pending`, an ability that triggered as `e` declared attackers, carry the creatures its
 /// trigger counted if its effect names them: "whenever one or more creatures attack you, those
 /// creatures get -1/-0" ([`Objects::Carried`]). They stay the ones declared, whatever becomes of
@@ -195,7 +220,7 @@ fn attacking_you<L: Layout>(
 /// [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
 #[cold]
 #[inline(never)]
-pub(super) fn carry_attackers<L: Layout>(
+fn carry_attackers<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     (trigger, declared): (&Trigger, Declared),

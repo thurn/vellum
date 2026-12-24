@@ -187,6 +187,7 @@ impl Ctx {
                 matches!(trigger.event, TriggerEvent::Draws(_))
                     && trigger.whose == Players::EachOpponent
             });
+        self.state_you |= self.opponent_attacks();
         if !additional {
             return self.cards(player, ("draw", "draws"), count);
         }

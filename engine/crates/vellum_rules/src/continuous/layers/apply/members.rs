@@ -287,6 +287,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::AnyOf(_)
             | Filter::InZone(_)
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked => self

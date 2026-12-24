@@ -194,6 +194,44 @@ impl<L: Layout> Caused<L> {
     }
 }
 
+/// Whether `e` is the entry of a permanent that causes no ability to trigger ([`is_silent`]),
+/// which `trigger` would trigger on. A land played enters too, but "whenever a player plays a
+/// land" is caused by the playing.
+#[inline]
+pub(super) fn entering_is_silent<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    trigger: &Trigger,
+    e: &MatchedEvent<L>,
+) -> bool {
+    matches!(*e, MatchedEvent::Enters { object, .. }
+        if is_silent(s, t, object.slot) && trigger.event != TriggerEvent::PlaysLand)
+}
+
+/// Whether some permanent says that the permanent in `slot`, which has just entered, causes no
+/// ability to trigger by entering ([`Governed::EnteringCausesNoTriggers`]). Both are read as they
+/// are now, with everything that entered at once on the battlefield (see [CR 603.6a]): "Each time
+/// an event puts one or more permanents onto the battlefield, all permanents on the battlefield
+/// (including the newcomers) are checked for any enters-the-battlefield triggers that match the
+/// event." One test in a game with no such card.
+///
+/// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
+#[inline]
+pub(super) fn is_silent<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    !t.rules_of(RuleKind::EnteringCausesNoTriggers).is_empty() && said_to_be_silent(s, t, slot)
+}
+
+#[cold]
+#[inline(never)]
+fn said_to_be_silent<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
+    makers(s, t, RuleKind::EnteringCausesNoTriggers).any(|(maker, id, you)| {
+        let Governed::EnteringCausesNoTriggers(filter) = t.rule(id).what else {
+            unreachable!("a rule change of the kind that silences entries");
+        };
+        filter.matches(s, t, slot, you, &s.words_of(maker))
+    })
+}
+
 /// How many additional times the ability `of` triggers, of the permanent or emblem it is on
 /// ([CR 603.2d]): "An ability may state that a triggered ability triggers additional times. In
 /// this case, rather than simply determining that such an ability has triggered, determine how

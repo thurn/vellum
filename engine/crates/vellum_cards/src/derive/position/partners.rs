@@ -488,6 +488,7 @@ pub(in crate::derive) fn printed(
         Filter::Multicolored => face.defined_colors().is_multicolored(),
         Filter::Tapped => permanent.tapped,
         Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

@@ -612,6 +612,7 @@ impl Scope<'_> {
             | Filter::Colored
             | Filter::OwnedByController
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked

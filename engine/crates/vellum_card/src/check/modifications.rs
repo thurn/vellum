@@ -90,12 +90,8 @@ impl Scope<'_> {
         }
         // "Can't untap more than no lands" is that they don't untap
         // ([`Governed::UntapInUntapStep`]), and the untap step asks for at least one.
-        if let Governed::UntapAtMost { permanents, limit } = rule.what {
-            return if limit == 0 {
-                Err(Malformed::Rules)
-            } else {
-                self.filter(&permanents)
-            };
+        if matches!(rule.what, Governed::UntapAtMost { limit: 0, .. }) {
+            return Err(Malformed::Rules);
         }
         if let Governed::SpellCap { spells, limit } = rule.what {
             return if spell_cap_counted(&spells, limit) {
@@ -110,7 +106,11 @@ impl Scope<'_> {
         if let Governed::Counter(Objects::All {
             zone: Zone::Stack,
             filter,
-        }) = rule.what
+        })
+        | Governed::UntapAtMost {
+            permanents: filter, ..
+        }
+        | Governed::EnteringCausesNoTriggers(filter) = rule.what
         {
             return self.filter(&filter);
         }

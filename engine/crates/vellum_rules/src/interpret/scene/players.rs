@@ -144,9 +144,35 @@ impl<L: Layout> Scene<'_, L> {
     /// "That player": the player an instruction is being done for, or the player the
     /// ability's event was about.
     pub(crate) fn that_player(&self) -> Seat {
-        self.registers
-            .that_player
-            .unwrap_or(self.subject.info.player())
+        self.registers.that_player.unwrap_or_else(|| {
+            if self.subject.info.carries_group() {
+                self.player_of_group()
+            } else {
+                self.subject.info.player()
+            }
+        })
+    }
+
+    /// "That player" of an ability that carries a group of objects, whose handle takes the place
+    /// of the event's player: the attacking player of a trigger on a declaration of attackers,
+    /// which resolves in the same turn (see [CR 508.1a]): "The active player chooses which
+    /// creatures that they control, if any, will attack." No other event of such an ability
+    /// involves a player.
+    ///
+    /// [CR 508.1a]: https://yawgatog.com/resources/magic-rules/#R5081a
+    #[cold]
+    #[inline(never)]
+    fn player_of_group(&self) -> Seat {
+        let declared = crate::stack::trigger::ability(self.t, &self.subject.of)
+            .trigger()
+            .is_some_and(|trigger| {
+                matches!(trigger.event, vellum_card::TriggerEvent::PlayerAttacks(_))
+            });
+        if declared {
+            self.s.turn().active()
+        } else {
+            self.subject.info.player()
+        }
     }
 
     /// Every player whose life total equals the greatest life total among players in the game.

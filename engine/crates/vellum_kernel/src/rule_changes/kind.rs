@@ -337,6 +337,21 @@ pub enum RuleKind {
     ///
     /// [CR 101.2]: https://yawgatog.com/resources/magic-rules/#R1012
     CantTurnFaceUp,
+    /// The creature this is about blocks if able, whatever it blocks (see [CR 509.1c]): "The
+    /// defending player checks each creature they control to see whether it's affected by any
+    /// requirements (effects that say a creature must block, or that it must block if some
+    /// condition is met)."
+    ///
+    /// [CR 509.1c]: https://yawgatog.com/resources/magic-rules/#R5091c
+    BlocksAnyIfAble,
+    /// The permanents a filter accepts cause no ability to trigger by entering the battlefield
+    /// (see [CR 603.6a]): "Each time an event puts one or more permanents onto the battlefield,
+    /// all permanents on the battlefield (including the newcomers) are checked for any
+    /// enters-the-battlefield triggers that match the event." Asked of the permanents that say it
+    /// as an ability would trigger.
+    ///
+    /// [CR 603.6a]: https://yawgatog.com/resources/magic-rules/#R6036a
+    EnteringCausesNoTriggers,
 }
 
 impl RuleKind {
@@ -344,7 +359,7 @@ impl RuleKind {
         self as usize
     }
 
-    pub(super) const COUNT: usize = Self::CantTurnFaceUp as usize + 1;
+    pub(super) const COUNT: usize = Self::EnteringCausesNoTriggers as usize + 1;
 
     /// The kind of change `rule` is, or the part of it no code reads.
     #[allow(
@@ -539,6 +554,14 @@ impl RuleKind {
                 }
                 for_controller(RuleKind::TriggersAgain)
             }
+            // "Artifacts and creatures entering don't cause abilities to trigger.": of a permanent
+            // that entered, read for the controller of the one that says it.
+            (Governed::EnteringCausesNoTriggers(filter), When::AsUsual) => {
+                if !of_a_permanent(filter) {
+                    return Err(Unchecked::Filter);
+                }
+                for_controller(RuleKind::EnteringCausesNoTriggers)
+            }
             (Governed::CastExiledWithThis { .. }, When::AsUsual) => {
                 for_controller(RuleKind::CastExiledWithThis)
             }
@@ -661,6 +684,7 @@ impl RuleKind {
                 | Governed::AttackDespiteDefender(_)
                 | Governed::AssignsCombatDamage { .. }
                 | Governed::MustAttack(_)
+                | Governed::BlocksAnyIfAble(_)
                 | Governed::AttacksPlayerIfAble(_)
                 | Governed::AttacksOthersIfAble(_)
                 | Governed::Goaded
@@ -733,6 +757,7 @@ impl RuleKind {
                 | Governed::PlayLandsFrom(_)
                 | Governed::UntapDuringUntapStepOf { .. }
                 | Governed::TriggersAgain { .. }
+                | Governed::EnteringCausesNoTriggers(_)
                 | Governed::CastExiledWithThis { .. }
                 | Governed::CastFromLibraryTop { .. }
                 | Governed::CastFromGraveyard { .. }

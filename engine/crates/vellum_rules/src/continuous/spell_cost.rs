@@ -366,6 +366,7 @@ fn last_drop_in_filter(
         | Filter::ManaCostHasX
         | Filter::InZone(_)
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked => None,
@@ -717,6 +718,7 @@ fn targeted<L: Layout>(
         | Filter::ManaCostHasX
         | Filter::InZone(_)
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked => accepts(spells, face, x),

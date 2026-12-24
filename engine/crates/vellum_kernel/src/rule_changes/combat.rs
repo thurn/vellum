@@ -65,6 +65,10 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         Governed::MustAttack(Objects::This | Objects::Target(_) | Objects::Those) => {
             for_controller(rule, RuleKind::MustAttack)
         }
+        // Of the same creatures as `MustAttack`: "target creature blocks this turn if able".
+        Governed::BlocksAnyIfAble(Objects::This | Objects::Target(_) | Objects::Those) => {
+            for_controller(rule, RuleKind::BlocksAnyIfAble)
+        }
         // A requirement to attack some players, which the requirements to attack count with the
         // others. Of the creatures an effect names as it resolves, never of a static ability's
         // ([`super::number`]), and of players read for the creature's owner.
@@ -118,6 +122,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         // limit for some players only.
         Governed::MustBlock(_)
         | Governed::MustAttack(_)
+        | Governed::BlocksAnyIfAble(_)
         | Governed::AttacksOthersIfAble(_)
         | Governed::Alone { .. }
         | Governed::CombatLimit { .. }
@@ -149,6 +154,7 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::PlayLandsFrom(_)
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
+        | Governed::EnteringCausesNoTriggers(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromGraveyard { .. }

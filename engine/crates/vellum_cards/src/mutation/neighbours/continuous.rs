@@ -698,6 +698,10 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
             .into_iter()
             .map(|(name, f)| (name, G::SpendAsAnyColor(f)))
             .collect(),
+        G::EnteringCausesNoTriggers(filter) => filters(filter)
+            .into_iter()
+            .map(|(name, f)| (name, G::EnteringCausesNoTriggers(f)))
+            .collect(),
         // A number of extra land plays of none is refused by the card table.
         G::ExtraLandPlays(n) => costs::unsigned(n)
             .filter(|&n| n > 0)
@@ -712,6 +716,7 @@ fn governed(what: Governed, is_static: bool) -> Neighbours<Governed> {
         | G::AttackDespiteDefender(_)
         | G::AssignsCombatDamage { .. }
         | G::MustAttack(_)
+        | G::BlocksAnyIfAble(_)
         | G::AttacksOthersIfAble(_)
         | G::Alone { .. }
         | G::CombatLimit { .. }

@@ -20,6 +20,7 @@ fn says_where(filter: Filter) -> bool {
             Filter::Whose(_)
                 | Filter::Owned(_)
                 | Filter::Attacking
+                | Filter::AttackingYouOrYourPlaneswalkers
                 | Filter::Blocking
                 | Filter::Blocked
                 | Filter::Unblocked

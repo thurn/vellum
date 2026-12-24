@@ -209,6 +209,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::BeBlocked(_)
         | Governed::AttackDespiteDefender(_)
         | Governed::MustAttack(_)
+        | Governed::BlocksAnyIfAble(_)
         | Governed::AttacksPlayerIfAble(_)
         | Governed::AttacksOthersIfAble(_)
         | Governed::Goaded
@@ -224,6 +225,7 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::PlayLandsFrom(_)
         | Governed::UntapDuringUntapStepOf { .. }
         | Governed::TriggersAgain { .. }
+        | Governed::EnteringCausesNoTriggers(_)
         | Governed::CastExiledWithThis { .. }
         | Governed::CastFromLibraryTop { .. }
         | Governed::CastFromGraveyard { .. } => unreachable!("a rule change about casting"),
@@ -249,6 +251,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::Owned(_)
         | Filter::OwnedByController
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

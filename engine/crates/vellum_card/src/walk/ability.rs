@@ -390,6 +390,7 @@ impl crate::RuleChange {
             | Governed::UntapAtMost {
                 permanents: filter, ..
             }
+            | Governed::EnteringCausesNoTriggers(filter)
             | Governed::AlternativeCost { spells: filter, .. }
             | Governed::KeyedCost { spells: filter, .. }
             | Governed::GrantWarp { cards: filter, .. }
@@ -417,6 +418,7 @@ impl crate::RuleChange {
             | Governed::BeBlocked(objects)
             | Governed::AttackDespiteDefender(objects)
             | Governed::MustAttack(objects)
+            | Governed::BlocksAnyIfAble(objects)
             | Governed::AttacksPlayerIfAble(objects)
             | Governed::AttacksOthersIfAble(objects)
             | Governed::AssignsCombatDamage {

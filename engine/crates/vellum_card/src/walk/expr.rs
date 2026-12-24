@@ -20,6 +20,7 @@ impl Filter {
             | Filter::SharesColorWithThis
             | Filter::Colored
             | Filter::Attacking
+            | Filter::AttackingYouOrYourPlaneswalkers
             | Filter::Unblocked
             | Filter::Blocking
             | Filter::Blocked

@@ -567,6 +567,17 @@ impl Ctx {
                     self.objects(Objects::This)
                 ))
             }
+            // "If two or more of those creatures are attacking you and/or planeswalkers you
+            // control": of the attackers a declaration's trigger carries.
+            Amount::Count(Objects::Matching(
+                Objects::Carried,
+                Filter::AttackingYouOrYourPlaneswalkers,
+            )) if self.carries_attackers() => {
+                let are = if n == 1 { "is" } else { "are" };
+                Some(format!(
+                    "{many} of those creatures {are} attacking you and/or planeswalkers you control"
+                ))
+            }
             Amount::Count(objects) => {
                 if let Some((players, zone)) = whole_zone(*objects)
                     && n <= 1

@@ -122,9 +122,10 @@ pub(crate) fn match_batched_entering<L: Layout>(
             controller,
         };
         let mut entered = arrived.iter().copied().filter(|&slot| {
-            subject.matches(s.object_ref(slot), || {
-                words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
-            })
+            !super::times::is_silent(s, t, slot)
+                && subject.matches(s.object_ref(slot), || {
+                    words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
+                })
         });
         if let Some(first) = entered.next() {
             // Any one of them may be what an effect asks of the cause.

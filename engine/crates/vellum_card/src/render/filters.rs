@@ -321,6 +321,9 @@ impl Ctx {
                 noun.adjectives
                     .extend(combat::adjective(filter).map(str::to_owned));
             }
+            Filter::AttackingYouOrYourPlaneswalkers => {
+                noun.suffix("attacking you and/or planeswalkers you control".to_owned());
+            }
             Filter::DealtDamageThisTurn => {
                 noun.suffix("that was dealt damage this turn".to_owned());
             }
@@ -529,6 +532,9 @@ impl Ctx {
             Filter::Colored => noun.adjectives.push("colorless".to_owned()),
             Filter::Tapped => noun.adjectives.push("untapped".to_owned()),
             Filter::Attacking => noun.adjectives.push("nonattacking".to_owned()),
+            Filter::AttackingYouOrYourPlaneswalkers => {
+                noun.suffix("not attacking you or a planeswalker you control".to_owned());
+            }
             Filter::DealtDamageThisTurn => {
                 noun.suffix("that wasn't dealt damage this turn".to_owned());
             }

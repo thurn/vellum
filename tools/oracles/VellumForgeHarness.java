@@ -78,6 +78,7 @@ import forge.game.spellability.OptionalCostValue;
 import forge.game.spellability.SpellAbility;
 import forge.game.spellability.SpellAbilityStackInstance;
 import forge.game.spellability.TargetRestrictions;
+import forge.game.staticability.StaticAbilityMustBlock;
 import forge.game.trigger.TriggerType;
 import forge.game.trigger.WrappedAbility;
 import forge.game.zone.ZoneType;
@@ -5072,13 +5073,26 @@ public final class VellumForgeHarness {
             }
         }
 
-        /** Blocks with each creature that must block an attacker it can block. */
+        /**
+         * Blocks with each creature that must block an attacker it can block, then with each that
+         * must block whatever it can ("target creature blocks this turn if able").
+         */
         private void blockAsRequired(Combat combat) {
             for (Card blocker : player.getCreaturesInPlay()) {
                 for (Card attacker : blocker.getMustBlockCards()) {
                     if (combat.isAttacking(attacker) && !combat.isBlocking(blocker)
                             && CombatUtil.canBlock(attacker, blocker, combat)) {
                         combat.addBlocker(attacker, blocker);
+                    }
+                }
+                if (combat.isBlocking(blocker)
+                        || !StaticAbilityMustBlock.blocksEachCombatIfAble(blocker)) {
+                    continue;
+                }
+                for (Card attacker : combat.getAttackers()) {
+                    if (CombatUtil.canBlock(attacker, blocker, combat)) {
+                        combat.addBlocker(attacker, blocker);
+                        break;
                     }
                 }
             }

@@ -558,6 +558,8 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::AttachedTo(_)
         | Filter::OneOf(_)
         | Filter::Chosen(_)
+        // Who controls an attacked planeswalker is no input of the layers.
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

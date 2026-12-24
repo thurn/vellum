@@ -21,6 +21,7 @@ pub(super) fn without_you(filter: Filter) -> Option<Filter> {
         | Filter::Owned(_)
         | Filter::OwnedByController
         | Filter::Attacking
+        | Filter::AttackingYouOrYourPlaneswalkers
         | Filter::Unblocked
         | Filter::Blocking
         | Filter::Blocked

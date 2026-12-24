@@ -456,6 +456,10 @@ fn leaf_parts(filter: Filter, scope: Scope) -> Neighbours<Filter> {
         Filter::Attacking | Filter::Blocking | Filter::Blocked | Filter::Unblocked => {
             role_parts(filter, scope)
         }
+        // Attacking anyone, or a player or planeswalker of anyone's.
+        Filter::AttackingYouOrYourPlaneswalkers => {
+            vec![("filter attacking anyone".to_owned(), Filter::Attacking)]
+        }
         Filter::Modified | Filter::Equipped | Filter::Multicolored => modified::swaps(filter),
         Filter::Tapped
         | Filter::Token
