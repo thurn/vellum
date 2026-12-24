@@ -76,6 +76,7 @@ impl Scope<'_> {
             | Filter::FaceDown
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
@@ -193,6 +194,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped

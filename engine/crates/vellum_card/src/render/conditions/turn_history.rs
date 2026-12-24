@@ -201,6 +201,24 @@ impl Ctx {
         format!("{it} {} you've cast this turn", list(&each, "or"))
     }
 
+    /// "You controlled a Mount as you cast this spell" ([`crate::Condition::AsCast`]): the
+    /// condition in the past tense, and when it was asked.
+    pub(super) fn as_cast(&mut self, condition: Condition, positive: bool) -> String {
+        let then = if positive {
+            self.condition(condition)
+        } else {
+            self.negated(condition)
+        };
+        let then = [
+            ("you control ", "you controlled "),
+            ("you don't control ", "you didn't control "),
+        ]
+        .into_iter()
+        .find_map(|(now, past)| Some(format!("{past}{}", then.strip_prefix(now)?)))
+        .unwrap_or(then);
+        format!("{then} as you cast this spell")
+    }
+
     /// Who cast something and the verb before "cast": "an opponent" and "has", "you" and
     /// "haven't".
     fn has_cast(&mut self, players: Players, positive: bool) -> (String, &'static str) {

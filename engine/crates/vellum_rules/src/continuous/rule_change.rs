@@ -269,6 +269,7 @@ pub(crate) fn accepts(filter: Filter, face: &Face, x: u64) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped

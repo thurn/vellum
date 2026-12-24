@@ -250,6 +250,21 @@ fn player_condition_parts(
             }
             out
         }
+        Condition::AsCast(inner) => {
+            let mut out = Vec::new();
+            // Asked as the spell resolves, not as it was cast.
+            if valid(rebuild(*inner)) {
+                out.push(("asked later".to_owned(), *inner));
+            }
+            let inner_rebuild = |c: Condition| rebuild(Condition::AsCast(leak(c)));
+            let changed = parts_with(*inner, &inner_rebuild, valid);
+            out.extend(
+                changed
+                    .into_iter()
+                    .map(|(name, c)| (format!("as cast {name}"), Condition::AsCast(leak(c)))),
+            );
+            out
+        }
         Condition::FirstCastThisTurn {
             filters,
             besides_this,

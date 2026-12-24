@@ -19,6 +19,7 @@ pub mod behold_and_anchors;
 pub mod bending;
 pub mod blighted_lands;
 pub mod block_triggers;
+pub mod cast_memory;
 pub mod casting;
 pub mod choices;
 pub mod chosen;
@@ -247,6 +248,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     turn_history::BY_CARD,
     odd_costs::BY_CARD,
     remembered_turn::BY_CARD,
+    cast_memory::BY_CARD,
     targets_and_piles::BY_CARD,
     targets_filter::BY_CARD,
     targets_together::BY_CARD,

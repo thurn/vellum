@@ -380,6 +380,7 @@ impl Ctx {
             Filter::FaceDown => noun.adjectives.push("face-down".to_owned()),
             Filter::Saddled => noun.adjectives.push("saddled".to_owned()),
             Filter::HasFlashback => noun.suffix("with flashback".to_owned()),
+            Filter::Modal => noun.adjectives.push("modal".to_owned()),
             Filter::CrewedByThisThisTurn => {
                 noun.suffix(format!("crewed by {} this turn", self.this_word()));
             }
@@ -604,6 +605,7 @@ impl Ctx {
             | Filter::RingBearer(_)
             | Filter::Saddled
             | Filter::HasFlashback
+            | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::Modified
             | Filter::Equipped

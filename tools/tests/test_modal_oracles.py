@@ -311,3 +311,42 @@ def test_xmage_stops_asking_once_a_budget_of_pawprints_is_spent(
         *(f'setModeChoice(playerA, "{n + 1}");' for n in picks),
         *(["setModeChoice(playerA, TestPlayer.MODE_SKIP);"] if skipped else []),
     ]
+
+
+def test_a_trigger_on_a_modal_spell_chooses_modes_of_its_own() -> None:
+    entry = fixture("single")
+    actions = cast(list[Json], entry["actions"])
+    trace = cast(list[Json], entry["trace"])
+    spell: Json = {"name": EDICT, "spell": True, "controller": 0}
+    trigger: Json = {"name": LION, "spell": False, "controller": 0}
+    entry["actions"] = [
+        actions[0],
+        mode(2),
+        mode(0),
+        answer("Mode", {"pick": "Pass"}),
+        *actions[2:],
+    ]
+    entry["trace"] = [
+        trace[0],
+        dict(position("Mode", [spell]), purpose="modes", mode_max=1),
+        dict(position("Mode", [spell, trigger]), purpose="modes", mode_max=2),
+        dict(position("Mode", [spell, trigger]), purpose="modes", mode_max=2),
+        *trace[2:],
+    ]
+
+    (scenario,), skipped = forge.export([entry], card_store.STORE)
+    assert skipped == []
+    steps = cast(list[Json], scenario["steps"])
+    assert [s["mode_depth"] for s in steps if s.get("kind") == "Mode"] == [1, 2, 2]
+
+    faces = xmage_java.Faces.load(card_store.STORE, named_cards([entry]))
+    (export,) = xmage_export.export_all(
+        [entry], faces, {EDICT, TEFERI, LION, "Swamp", "Island"}
+    )
+    assert export.unsupported is None, export.unsupported
+    # In the order asked: the spell's mode, printed third, comes before the trigger's first.
+    assert [line for line in export.body if line.startswith("setModeChoice(")] == [
+        'setModeChoice(playerA, "3");',
+        'setModeChoice(playerA, "1");',
+        "setModeChoice(playerA, TestPlayer.MODE_SKIP);",
+    ]

@@ -58,7 +58,7 @@ def refuse_cost_choice(purpose: object) -> None:
 def add_position_details(step: JsonObject, position: JsonObject) -> None:
     """Record what the harness must know of the position `step` was taken in: the source zone
     of a graveyard cast, the symbol a convoker pays, and how many objects were on the stack as
-    a player with priority cast or activated something (`held`). Vellum resolves an object with
+    a player with priority cast or activated something (`held`) or chose a mode (`mode_depth`). Vellum resolves an object with
     no `Resolve` action when both players could only pass, so `held` leaves that object out.
     Forge still has it on its stack, and the harness passes until it resolves. The object can
     put a trigger on the stack in its place, which leaves both stacks the same size, so
@@ -70,6 +70,10 @@ def add_position_details(step: JsonObject, position: JsonObject) -> None:
                 step["held_ability"] = True
     if step["op"] == "cast" and position.get("cast_from") == "Graveyard":
         step["from_graveyard"] = True
+    if step.get("kind") == "Mode":
+        # Whose modes these are: an ability that triggered on a modal spell asks for its own
+        # right after the spell's, with one more object on the stack.
+        step["mode_depth"] = len(cast(list[JsonObject], position.get("stack", [])))
     if step.get("purpose") != "convoke":
         return
     symbol = {

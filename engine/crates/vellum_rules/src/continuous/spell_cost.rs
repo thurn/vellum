@@ -350,6 +350,7 @@ fn last_drop_in_filter(
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
@@ -699,6 +700,7 @@ fn targeted<L: Layout>(
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped

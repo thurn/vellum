@@ -716,6 +716,10 @@ vellum_card::bit_kinds! {
         /// locked doors: an entering one is given its face by the half cast, and a priority
         /// decision looks for a door to unlock.
         Rooms = 179,
+        /// A spell's ability asks whether a condition held as the spell was cast
+        /// ([`Condition::AsCast`]), so such a spell remembers it as it becomes cast
+        /// ([`crate::Memo::HeldAsCast`]).
+        HeldAsCast = 182,
     }
     numbers below Capabilities::BITS;
 }

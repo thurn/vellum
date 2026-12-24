@@ -88,6 +88,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::FirstCastThisTurn { .. }
+        | Condition::AsCast(_)
         | Condition::Token(_) => false,
     }
 }
@@ -152,6 +153,7 @@ fn condition_reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) -
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::FirstCastThisTurn { .. }
+        | Condition::AsCast(_)
         | Condition::Token(_) => false,
     }
 }
@@ -211,7 +213,8 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::DealtCombatDamageBy { .. }
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
-        | Condition::FirstCastThisTurn { .. } => false,
+        | Condition::FirstCastThisTurn { .. }
+        | Condition::AsCast(_) => false,
     }
 }
 
@@ -387,6 +390,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::FirstCastThisTurn { .. }
+        | Condition::AsCast(_)
         | Condition::Token(_) => false,
     }
 }
@@ -579,6 +583,7 @@ pub fn holds<L: Layout>(
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::FirstCastThisTurn { .. }
+        | Condition::AsCast(_)
         | Condition::Token(_) => {
             unreachable!("the card table refuses a static ability with this condition")
         }

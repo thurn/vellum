@@ -1,0 +1,27 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Jem Lightfoote, Sky Explorer {2}{W}{U}
+//! Legendary Creature — Human Scout, 3/3
+//!
+//! Flying, vigilance
+//! At the beginning of your end step, if you haven't cast a spell from your hand this turn, draw a
+//! card.
+// End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+/// "If you haven't cast a spell from your hand this turn".
+const NONE_FROM_HAND: Condition = Condition::Compare(
+    Amount::Tally(Players::You, Tally::SpellsCastFromHand, Span::ThisTurn),
+    Comparison::Equal,
+    Amount::Fixed(0),
+);
+
+pub static CARD: CardDef = Printed::JemLightfooteSkyExplorer
+    .keywords(Keywords::FLYING.union(Keywords::VIGILANCE))
+    .abilities(&[
+        Ability::triggered(&Trigger::step(TurnStep::End, Players::You))
+            .only_if(&NONE_FROM_HAND)
+            .effect(&draw(you(), 1)),
+    ])
+    .card();

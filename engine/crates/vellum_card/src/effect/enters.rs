@@ -51,6 +51,7 @@ fn requires_basic(filter: Filter) -> bool {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped

@@ -30,8 +30,9 @@ impl Kinds {
     pub(super) const SOLVED: u32 = 1 << 19;
     pub(super) const COMBAT_BAND: u32 = 1 << 20;
     pub(super) const PREPARED: u32 = 1 << 21;
-    /// Shared by [`Memo::Cast`] and [`Memo::CastFrom`], how a permanent's spell was cast, and
-    /// [`Memo::TributePaid`], how the permanent entered.
+    /// Shared by [`Memo::Cast`] and [`Memo::CastFrom`], how a permanent's spell was cast,
+    /// [`Memo::HeldAsCast`], what held as a spell was cast, and [`Memo::TributePaid`], how the
+    /// permanent entered.
     pub(super) const CAST: u32 = 1 << 22;
     pub(super) const EXILED_FROM_PILE: u32 = 1 << 23;
     /// Shared by [`Memo::TurnsUpWhenUsed`], rare, and [`Memo::Holds`], a source's effect that

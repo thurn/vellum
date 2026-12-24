@@ -1,8 +1,9 @@
-//! Which memos of one object replace each other.
+//! Which memos of one object replace each other, and a memo written in another layout.
 //!
-//! Implements: none. Compares what the store holds.
+//! Implements: none. Compares and carries over what the store holds.
 
 use super::{Layout, Memo};
+use crate::relayout::{number, slot};
 
 impl<L: Layout> Memo<L> {
     /// Whether `other` duplicates this memo on the same object. A permanent can use
@@ -34,6 +35,73 @@ impl<L: Layout> Memo<L> {
                 Memo::CostAttackedPlayer(_) | Memo::CostAttackedPlaneswalker(_),
             ) => true,
             _ => std::mem::discriminant(&self) == std::mem::discriminant(&other),
+        }
+    }
+
+    /// The memo in layout `M`: a slot it names at the same number.
+    pub(super) fn relayout<M: Layout>(self) -> Memo<M> {
+        match self {
+            Memo::Paid(paid) => Memo::Paid(paid),
+            Memo::X(x) => Memo::X(number(x)),
+            Memo::ExiledWith(link) => Memo::ExiledWith(link.relayout()),
+            Memo::LastChosenBy(link) => Memo::LastChosenBy(link.relayout()),
+            Memo::ExiledUntil(by) => Memo::ExiledUntil(by.relayout()),
+            Memo::Chosen(value) => Memo::Chosen(value.relayout()),
+            Memo::Really(card) => Memo::Really(crate::relayout::card(card)),
+            Memo::PutOntoBattlefieldWith(link) => Memo::PutOntoBattlefieldWith(link.relayout()),
+            Memo::PhasedOutUnder(player) => Memo::PhasedOutUnder(player),
+            Memo::ControlledBy(player) => Memo::ControlledBy(player),
+            Memo::PartOf(of) => Memo::PartOf(slot(of)),
+            Memo::ExiledFromPileOf(by) => Memo::ExiledFromPileOf(by.relayout()),
+            Memo::FaceDownUnder(knew) => Memo::FaceDownUnder(knew),
+            Memo::Morphed => Memo::Morphed,
+            Memo::TurnsUpWhenUsed => Memo::TurnsUpWhenUsed,
+            Memo::Cast => Memo::Cast,
+            Memo::ClassLevel(level) => Memo::ClassLevel(level),
+            Memo::Solved => Memo::Solved,
+            Memo::Monstrous => Memo::Monstrous,
+            Memo::Marks(marks) => Memo::Marks(marks),
+            Memo::CombatBand(band) => Memo::CombatBand(slot(band)),
+            Memo::Prepared(copy) => Memo::Prepared(copy.map(slot)),
+            Memo::CastFromGraveyard => Memo::CastFromGraveyard,
+            Memo::Damaged => Memo::Damaged,
+            Memo::Resolutions(k, n) => Memo::Resolutions(k, number(n)),
+            Memo::AbilityUsedThisTurn(ability) => Memo::AbilityUsedThisTurn(ability),
+            Memo::Convoked(link) => Memo::Convoked(link.relayout()),
+            Memo::WasAttachedTo(link) => Memo::WasAttachedTo(link.relayout()),
+            Memo::CrewedBy(link) => Memo::CrewedBy(link.relayout()),
+            Memo::Modes(picks) => Memo::Modes(picks),
+            Memo::ColorsSpent(colors) => Memo::ColorsSpent(colors),
+            Memo::ManaSpent(total) => Memo::ManaSpent(number(total)),
+            Memo::ColorSpent(color, count) => Memo::ColorSpent(color, number(count)),
+            Memo::Drawn => Memo::Drawn,
+            Memo::CostAttackedPlayer(player) => Memo::CostAttackedPlayer(player),
+            Memo::CostAttackedPlaneswalker(link) => Memo::CostAttackedPlaneswalker(link.relayout()),
+            Memo::PairedWith(link) => Memo::PairedWith(link.relayout()),
+            Memo::RingBearer(player) => Memo::RingBearer(player),
+            Memo::Protector(player) => Memo::Protector(player),
+            Memo::PairedUnder(player) => Memo::PairedUnder(player),
+            Memo::Manifested => Memo::Manifested,
+            Memo::CastFrom(zone) => Memo::CastFrom(zone),
+            Memo::Spliced(card) => Memo::Spliced(crate::relayout::card(card)),
+            Memo::Kicked(times) => Memo::Kicked(number(times)),
+            Memo::Devoured(count) => Memo::Devoured(number(count)),
+            Memo::GiftTo(player) => Memo::GiftTo(player),
+            Memo::AbilityUsedOnce(ability) => Memo::AbilityUsedOnce(ability),
+            Memo::ModeChosen { ability, mode } => Memo::ModeChosen { ability, mode },
+            Memo::ModeChosenThisTurn { ability, mode } => {
+                Memo::ModeChosenThisTurn { ability, mode }
+            }
+            Memo::ReducedWith(link) => Memo::ReducedWith(link.relayout()),
+            Memo::Holds(timestamp) => Memo::Holds(timestamp),
+            Memo::TributePaid => Memo::TributePaid,
+            Memo::Doors(face) => Memo::Doors(face),
+            Memo::DiscardedOn { turn, by } => Memo::DiscardedOn { turn, by },
+            Memo::LorePutBy(player) => Memo::LorePutBy(player),
+            Memo::CastRank(first, second) => Memo::CastRank(number(first), number(second)),
+            Memo::FirstCast(caster, kinds) => Memo::FirstCast(caster, number(kinds)),
+            Memo::FirstEntry(under, kinds) => Memo::FirstEntry(under, number(kinds)),
+            Memo::HeldAsCast(held) => Memo::HeldAsCast(held),
         }
     }
 }

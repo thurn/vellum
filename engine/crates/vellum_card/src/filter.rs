@@ -373,6 +373,14 @@ pub enum Filter {
     ///
     /// [CR 702.34a]: https://yawgatog.com/resources/magic-rules/#R70234a
     HasFlashback,
+    /// "Modal", of a spell: the spell ability of the face it was cast as has modes
+    /// ([CR 700.2]): "A spell or ability is modal if it has two or more options in a bulleted
+    /// list preceded by instructions for a player to choose a number of those options". Spree
+    /// and tiered spells are modal. A permanent is no spell, so it is never modal. Riku of Many
+    /// Paths asks it of the spell cast.
+    ///
+    /// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
+    Modal,
 }
 
 mod cast;

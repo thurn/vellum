@@ -55,6 +55,7 @@ impl Filter {
             | Filter::ManaCostIs(_)
             | Filter::ManaCostHasX
             | Filter::HasFlashback
+            | Filter::Modal
             | Filter::Modified
             | Filter::Multicolored
             | Filter::Named(_)

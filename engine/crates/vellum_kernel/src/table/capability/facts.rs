@@ -3,17 +3,16 @@
 //! Implements: none. Finds the state a game's abilities read.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostPart, Draws, Filter,
-    Governed, Limit, Node, Objects, PlayerRules, Players, RuleChange, Span, StatValue, Subject,
-    Tally, TriggerEvent, Zone, trigger::CastNumber,
+    Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostPart, Draws, FaceIx,
+    Filter, Governed, Limit, Node, Objects, PlayerRules, Players, RuleChange, Span, StatValue,
+    Subject, Tally, TriggerEvent, Zone, trigger::CastNumber,
 };
 
 use super::super::TableError;
 use super::face::counter_capabilities;
 use super::{Capabilities, Capability};
 use crate::rule_changes::Unchecked;
-use crate::trackers::HistoryFilters;
-use crate::trackers::{Count, TurnFlag};
+use crate::trackers::{AS_CAST_CONDITIONS, AsCast, Count, HistoryFilters, TurnFlag};
 
 /// The facts an ability reads and the counter capabilities of any counters it places, whether
 /// they appear in its body, its modes, its replacement effect or its conditions.
@@ -188,7 +187,12 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             TurnFlag::of_tally(*tally).map_or(Capabilities::NONE, |flag| flag.capability().bit())
         }
         Node::Amount(Amount::Tally(_, tally, span)) => tally_capabilities(*tally, *span),
-        Node::Amount(Amount::SpellsCastBefore) => Capability::SpellsCast.bit(),
+        // The spell's modes are counted where the spells cast before it are (`vellum_rules`'
+        // `cast_amount`), which this capability gates.
+        Node::Amount(Amount::SpellsCastBefore | Amount::ModesChosen) => {
+            Capability::SpellsCast.bit()
+        }
+        Node::Condition(Condition::AsCast(_)) => Capability::HeldAsCast.bit(),
         Node::Amount(Amount::TimesReplicated) => Capability::Replicate.bit(),
         Node::Amount(Amount::ManaValue(Objects::This)) if works_on_stack => {
             Capability::ReadsDepartedSpell.bit()
@@ -306,6 +310,12 @@ fn tally_capabilities(tally: Tally, span: Span) -> Capabilities {
     if span == Span::ThisGame {
         return Capability::SpellsCastThisGame.bit();
     }
+    if matches!(
+        tally,
+        Tally::SpellsCastFromHand | Tally::SpellsCastMatching(_)
+    ) {
+        return Capability::TracksSpellCasts.bit();
+    }
     if tally == Tally::CombatDamageTaken {
         return Capability::CombatDamageDealt.bit();
     }
@@ -376,14 +386,18 @@ pub(in crate::table) fn tallies_read(defs: &[&CardDef]) -> (Vec<(Count, Span)>, 
 /// attackers declared ([`Condition::AttackedWith`], [`Condition::AttackedWithThisCombat`]), of the sources that dealt a player combat
 /// damage ([`Condition::DealtCombatDamageBy`]), of the permanents that entered
 /// ([`Condition::EnteredThisTurnUnder`]) and of those sacrificed
-/// ([`Condition::SacrificedThisTurn`]), each once, in the order the cards name them.
-pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> HistoryFilters {
+/// ([`Condition::SacrificedThisTurn`]), each once, in the order the cards name them. What each
+/// face asks as its spell becomes cast ([`Condition::AsCast`]) is found with them.
+pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> Result<HistoryFilters, TableError> {
     fn add(filters: &mut Vec<&'static Filter>, filter: &'static Filter) {
         if !filters.contains(&filter) {
             filters.push(filter);
         }
     }
-    let mut found = HistoryFilters::default();
+    let mut found = HistoryFilters {
+        as_cast: conditions_as_cast(defs)?,
+        ..HistoryFilters::default()
+    };
     for def in defs {
         def.walk(&mut |node| match node {
             Node::Condition(&Condition::CastSpellThisTurn(_, filter)) => {
@@ -425,7 +439,39 @@ pub(in crate::table) fn history_filters(defs: &[&CardDef]) -> HistoryFilters {
             | Node::PlacedCounter(_) => {}
         });
     }
-    found
+    Ok(found)
+}
+
+/// Each condition a face of `defs` asks as its spell becomes cast ([`Condition::AsCast`]), once
+/// for each face. No game is played with a face that asks more than its spell has bits for
+/// ([`AS_CAST_CONDITIONS`]).
+fn conditions_as_cast(defs: &[&CardDef]) -> Result<Vec<AsCast>, TableError> {
+    let mut asked: Vec<AsCast> = Vec::new();
+    for (card, def) in defs.iter().enumerate() {
+        for (face, at) in def.faces.iter().zip(0..) {
+            let first = asked.len();
+            for ability in face.abilities {
+                ability.walk(&mut |node| {
+                    if let Node::Condition(&Condition::AsCast(condition)) = node
+                        && !(asked[first..].iter()).any(|other| other.condition == condition)
+                    {
+                        asked.push(AsCast {
+                            card,
+                            face: FaceIx::of_index(at),
+                            condition,
+                        });
+                    }
+                });
+            }
+            if asked.len() - first > AS_CAST_CONDITIONS {
+                return Err(TableError::Rule {
+                    card: def.name,
+                    unchecked: Unchecked::Rules,
+                });
+            }
+        }
+    }
+    Ok(asked)
 }
 
 /// Adds the count of this turn to `reads`, once.
@@ -436,7 +482,8 @@ fn read_this_turn(reads: &mut Vec<(Count, Span)>, count: Count) {
 }
 
 /// The filter of each trigger of the cards of `defs` on the nth spell it accepts that a player
-/// casts each turn ([`CastNumber::ByCasterMatching`]), each once. No game is played with more
+/// casts each turn ([`CastNumber::ByCasterMatching`]) and of each tally of the spells it accepts
+/// ([`Tally::SpellsCastMatching`]), each once. No game is played with more
 /// than there are places for ([`crate::trackers::CAST_FILTER_PLACES`]).
 pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, TableError> {
     let mut filters = Vec::new();
@@ -447,15 +494,22 @@ pub(in crate::table) fn counted_casts(defs: &[&CardDef]) -> Result<Vec<Filter>, 
                     && let Subject::A(filter) = trigger.subject
                     && !filters.contains(&filter)
                 {
-                    if filters.len() == crate::trackers::CAST_FILTER_PLACES {
-                        return Err(TableError::Rule {
-                            card: def.name,
-                            unchecked: Unchecked::Rules,
-                        });
-                    }
                     filters.push(filter);
                 }
             }
+        }
+        def.walk(&mut |node| {
+            if let Node::Amount(&Amount::Tally(_, Tally::SpellsCastMatching(filter), _)) = node
+                && !filters.contains(filter)
+            {
+                filters.push(*filter);
+            }
+        });
+        if filters.len() > crate::trackers::CAST_FILTER_PLACES {
+            return Err(TableError::Rule {
+                card: def.name,
+                unchecked: Unchecked::Rules,
+            });
         }
     }
     Ok(filters)

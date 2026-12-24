@@ -536,7 +536,7 @@ pub(super) fn finish<L: Layout>(
     // The spell is counted as it becomes cast, before its cast triggers anything (CR 601.2i),
     // so an ability that triggers on the cast and counts the spells cast this turn counts it.
     if t.can(Capability::TracksSpellCasts) {
-        count_spell(s, t)?;
+        count_spell(s, t, c.from)?;
     }
     if t.can(Capability::PlayedFromElsewhere)
         && let Some(spell) = top(s).object().filter(|_| top(s).spell().is_some())

@@ -127,6 +127,8 @@ class Exporter:
         self.plotted: set[str] = set()
         self.modes: list[tuple[str, int]] = []
         self.mode_max: int = 0
+        # How deep the stack was as those modes were asked for (`xmage_modes.answered`).
+        self.mode_depth: int = 0
         # XMage takes all five color amounts in one choice.
         self.mana_distribution: list[int] = []
         # Each player's payments, which XMage may pay with sources of its own choosing.

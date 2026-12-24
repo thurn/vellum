@@ -698,6 +698,7 @@ pub(crate) fn without_a_scene<L: Layout>(
         | Condition::EnteredThisTurnUnder { .. }
         | Condition::SacrificedThisTurn(..)
         | Condition::FirstCastThisTurn { .. }
+        | Condition::AsCast(_)
         | Condition::MeldPair(_)
         | Condition::Not(_)
         | Condition::All(_)

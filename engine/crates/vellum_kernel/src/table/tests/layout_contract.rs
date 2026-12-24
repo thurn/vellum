@@ -185,6 +185,7 @@ fn numbers() {
             56,
         ),
         (Memo::Doors(vellum_card::FaceIx::LOCKED), 57),
+        (Memo::HeldAsCast(1), 58),
     ];
     for (memo, number) in memos {
         assert_eq!(variant(&memo), number, "{memo:?}");
@@ -384,6 +385,7 @@ fn turn_trackers() {
         Count::SacrificedKinds,
         Count::SpellKindsCastAgain,
         Count::AttackerKindsThisCombat,
+        Count::SpellsCastFromHand,
     ];
     for (index, count) in counts.into_iter().enumerate() {
         assert_eq!(count as usize, index, "{count:?}");

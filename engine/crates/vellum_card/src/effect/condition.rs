@@ -7,8 +7,10 @@ use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
 use crate::mana::ManaCost;
 
+mod comparison;
 mod turn_point;
 
+pub use comparison::Comparison;
 pub use turn_point::{TurnPoint, during};
 
 /// Something true or false of the game: the "if" of an [`crate::Effect::If`], or the intervening
@@ -367,6 +369,15 @@ pub enum Condition {
         filters: &'static [Filter],
         besides_this: bool,
     },
+    /// "If [condition] as you cast this spell": whether the condition held as this spell became
+    /// cast ([CR 601.2i]): "the spell becomes cast." Its costs were paid by then, and nothing
+    /// that happens later changes the answer. A copy of the spell was never cast, so it answers
+    /// no ([CR 707.10]): "a copy of a spell isn't cast". Only a spell's own ability asks it.
+    /// Steer Clear asks it of "you controlled a Mount".
+    ///
+    /// [CR 601.2i]: https://yawgatog.com/resources/magic-rules/#R6012i
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    AsCast(&'static Condition),
 }
 
 impl Condition {
@@ -381,7 +392,8 @@ impl Condition {
             | Condition::WonFlip
             | Condition::WonClash
             | Condition::HasChosenName(_)
-            | Condition::FirstCastThisTurn { .. } => true,
+            | Condition::FirstCastThisTurn { .. }
+            | Condition::AsCast(_) => true,
             Condition::Paid(_)
             | Condition::SpentMana(_)
             | Condition::AbilityNotUsedThisTurn
@@ -503,7 +515,7 @@ impl Condition {
             | Condition::Paired(objects)
             | Condition::WasControlledBy(objects, _)
             | Condition::HasChosenName(objects) => objects.names_paid(),
-            Condition::Not(condition) => condition.names_paid(),
+            Condition::Not(condition) | Condition::AsCast(condition) => condition.names_paid(),
             Condition::All(conditions) | Condition::Any(conditions) => {
                 let mut i = 0;
                 while i < conditions.len() {
@@ -537,7 +549,7 @@ impl Condition {
     pub fn any(&self, test: &impl Fn(&Condition) -> bool) -> bool {
         test(self)
             || match *self {
-                Condition::Not(condition) => condition.any(test),
+                Condition::Not(condition) | Condition::AsCast(condition) => condition.any(test),
                 Condition::All(conditions) | Condition::Any(conditions) => {
                     conditions.iter().any(|condition| condition.any(test))
                 }
@@ -750,41 +762,5 @@ impl Condition {
             Comparison::AtLeast,
             Amount::Fixed(1),
         )
-    }
-}
-
-/// How one [`Amount`] is held against another.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Comparison {
-    /// "N or more", "at least", "greater than or equal to".
-    AtLeast,
-    /// "N or fewer", "N or less", "at most".
-    AtMost,
-    /// "Exactly", "equal to".
-    Equal,
-    /// "More than", "greater than".
-    MoreThan,
-    /// "Fewer than", "less than".
-    LessThan,
-}
-
-impl Comparison {
-    /// Whether `left` is this to `right`: 3 is [`Comparison::AtLeast`] 2. The amounts are as
-    /// wide as any the game counts, a life total among them.
-    #[inline]
-    pub const fn holds(self, left: i32, right: i32) -> bool {
-        self.holds_wide(left as i64, right as i64)
-    }
-
-    /// Compares evaluated quantities that can exceed a signed 32-bit integer.
-    #[inline]
-    pub const fn holds_wide(self, left: i64, right: i64) -> bool {
-        match self {
-            Comparison::AtLeast => left >= right,
-            Comparison::AtMost => left <= right,
-            Comparison::Equal => left == right,
-            Comparison::MoreThan => left > right,
-            Comparison::LessThan => left < right,
-        }
     }
 }

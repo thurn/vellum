@@ -157,6 +157,7 @@ impl<L: Layout> State<L> {
                 | Memo::AbilityUsedOnce(_)
                 | Memo::ModeChosen { .. }
                 | Memo::CastRank(..)
+                | Memo::HeldAsCast(_)
                 | Memo::FirstCast(..)
                 | Memo::FirstEntry(..)
                 | Memo::ModeChosenThisTurn { .. }

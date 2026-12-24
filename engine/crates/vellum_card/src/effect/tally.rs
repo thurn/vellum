@@ -102,6 +102,23 @@ pub enum Tally {
     /// The exhaust abilities the player began to activate, mana abilities included: Elvish
     /// Refueler's "as long as you haven't activated an exhaust ability this turn".
     ExhaustActivations,
+    /// The spells the player cast from their own hand, whatever became of them: Canyon Crab's "if
+    /// you haven't cast a spell from your hand this turn". Each is counted as it becomes cast, by
+    /// the zone it was in "before starting the process of casting" ([CR 601.2a]). So a spell cast
+    /// from exile, a graveyard or another player's hand is not counted, and neither is a copy of
+    /// a spell ([CR 707.10]): "a copy of a spell isn't cast".
+    ///
+    /// [CR 601.2a]: https://yawgatog.com/resources/magic-rules/#R6012a
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    SpellsCastFromHand,
+    /// The spells the filter accepts that the player cast: Magebane Lizard's "the number of
+    /// noncreature spells they've cast this turn". Each is judged as it becomes cast, for the
+    /// player who cast it, so one that was countered since still counts, and a copy of a spell
+    /// never does ([CR 707.10]): "a copy of a spell isn't cast". Kept for [`Span::ThisTurn`]
+    /// only.
+    ///
+    /// [CR 707.10]: https://yawgatog.com/resources/magic-rules/#R70710
+    SpellsCastMatching(&'static Filter),
 }
 
 /// When a [`Tally`] is counted over.
@@ -166,7 +183,12 @@ impl Tally {
             Span::ThisTurn => true,
             Span::LastTurn => {
                 !self.is_flag()
-                    && !matches!(self, Tally::ManaSpentOnSpells | Tally::EnteredMatching(_))
+                    && !matches!(
+                        self,
+                        Tally::ManaSpentOnSpells
+                            | Tally::EnteredMatching(_)
+                            | Tally::SpellsCastMatching(_)
+                    )
             }
             Span::ThisGame => matches!(self, Tally::SpellsCast),
         }

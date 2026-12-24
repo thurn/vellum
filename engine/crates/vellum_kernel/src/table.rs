@@ -471,7 +471,7 @@ impl GameTable {
             |c| capabilities.contains(c),
             &tally_reads,
             tally_layers,
-            capability::history_filters(&defs),
+            capability::history_filters(&defs)?,
             rule_changes.counting_spells(),
             capability::counted_casts(&defs)?,
             capability::entered_filters(&defs)?,

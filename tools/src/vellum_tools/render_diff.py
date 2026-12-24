@@ -77,10 +77,8 @@ def context_of(
         names.add(name)
         if ", " in name:
             names.add(name.split(", ")[0])
-        elif legendary:
-            first, epithet, _ = name.partition(" the ")
-            if epithet and first and " " not in first:
-                names.add(first)
+        elif legendary and (short := re.match(r"(\S+) (?:the|of) ", name)):
+            names.add(short[1])
     return Context(tuple(sorted(names, key=len, reverse=True)), spell)
 
 
@@ -113,11 +111,11 @@ SELF_WORDS: str = (
 
 
 def unify_self_reference(text: str, context: Context) -> str:
-    """Writes every way the card names itself as `~`. Oracle uses the card's name on older
-    cards and on legendary ones, and "this creature" (by type) on cards since 2024; the renderer
-    picks one by rule. "Exile Rift Wave." (on a card named Rift Wave) and "Exile this spell." both become "Exile ~." A
-    legendary card's short name counts too: "Ana" for "Ana, the Sky Sage". So does the name's
-    possessive, as "this creature's" does: "Tarmogoyf's power" becomes "~'s power"."""
+    """Writes every way the card names itself as `~`. Oracle uses the card's name on older cards
+    and on legendary ones, and "this creature" (by type) since 2024; the renderer picks one by
+    rule. "Exile Rift Wave." (on Rift Wave) and "Exile this spell." both become "Exile ~." So do a
+    legendary card's short name, "Ana" for "Ana, the Sky Sage" and "Riku" for "Riku of Many Paths",
+    and a possessive: "Tarmogoyf's power" becomes "~'s power"."""
     names = "|".join(re.escape(n) for n in context.names)
     pattern = (
         rf"\b(?:{names})(?!\w)(?!'(?!s\b))|\b{SELF_WORDS}\b" if names else SELF_WORDS

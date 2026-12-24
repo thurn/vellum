@@ -61,6 +61,7 @@ pub(super) fn own_amount<L: Layout>(s: &State<L>, you: Seat, amount: Amount) -> 
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
+        | Amount::ModesChosen
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::ColorsSpent

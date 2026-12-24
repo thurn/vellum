@@ -162,6 +162,26 @@ impl Scope<'_> {
                 }) => Ok(()),
                 _ => Err(Malformed::CastBefore),
             },
+            // How many modes "choose up to X" allows is all that asks it, of the spell cast.
+            Amount::ModesChosen => match (self.ability.trigger(), self.ability.modes()) {
+                (
+                    Some(Trigger {
+                        event: TriggerEvent::Casts,
+                        ..
+                    }),
+                    Some(crate::Modal {
+                        choose:
+                            crate::ModeCount {
+                                up_to: Some(Amount::ModesChosen),
+                                ..
+                            },
+                        ..
+                    }),
+                ) => Ok(()),
+                _ => Err(Malformed::NotYet(
+                    "Amount::ModesChosen outside the count of modes of a cast trigger",
+                )),
+            },
             Amount::TimesReplicated => match self.ability.trigger() {
                 Some(Trigger {
                     event: TriggerEvent::Casts,
@@ -192,11 +212,13 @@ impl Scope<'_> {
             | Amount::Speed(players)
             | Amount::StartingLife(players)
             | Amount::Party(players) => self.players(players),
-            // Each permanent is judged as it enters, when nothing resolves and no permanent reads
-            // the filter.
-            Amount::Tally(_, crate::Tally::EnteredMatching(filter), _)
-                if filter.needs_a_resolution() || filter.reads_source_power() =>
-            {
+            // Each permanent is judged as it enters, and each spell as it becomes cast, when
+            // nothing resolves and no permanent reads the filter.
+            Amount::Tally(
+                _,
+                crate::Tally::EnteredMatching(filter) | crate::Tally::SpellsCastMatching(filter),
+                _,
+            ) if filter.needs_a_resolution() || filter.reads_source_power() => {
                 Err(Malformed::Tally)
             }
             // A tally kept as yes or no is a number only inside a comparison with 0 or 1

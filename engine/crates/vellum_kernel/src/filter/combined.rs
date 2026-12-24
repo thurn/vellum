@@ -121,6 +121,8 @@ pub(super) fn combined<L: Layout>(
             .is_some_and(|value| has_chosen(s, t, slot, value)),
         Filter::Targets { what, only } => spell_targets(s, t, slot, what, only, you, words, x),
         Filter::HasFlashback => printed_flashback(s, t, slot),
+        // Only a spell is modal, never the permanent it becomes.
+        Filter::Modal => s.object(slot).zone == Zone::Stack && is_modal(s.definition(slot).face(t)),
         Filter::Modified => modified(s, t, slot),
         Filter::Equipped => attached(s, t, slot, Subtype::Equipment, false),
         Filter::Enchanted { ours } => attached(s, t, slot, Subtype::Aura, ours),
@@ -418,6 +420,7 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped
@@ -430,6 +433,17 @@ pub(crate) fn passes_so_far<L: Layout>(
         | Filter::Chosen(_)
         | Filter::SharesColorWithThis => filter.matches(s, t, slot, you, words),
     }
+}
+
+/// Whether a spell cast as `face` is modal (see [CR 700.2]): "A spell or ability is modal if it has
+/// two or more options in a bulleted list preceded by instructions for a player to choose a
+/// number of those options, such as “Choose one —.”"
+///
+/// [CR 700.2]: https://yawgatog.com/resources/magic-rules/#R7002
+pub(super) fn is_modal(face: &Face) -> bool {
+    (face.abilities.iter()).any(|ability| {
+        ability.kind() == vellum_card::AbilityKind::Spell && ability.modes().is_some()
+    })
 }
 
 /// Whether the permanent in `slot` is modified ([CR 700.9]): "A permanent is modified if it

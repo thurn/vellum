@@ -95,6 +95,23 @@ pub trait Evaluate {
     }
 }
 
+/// The layers' results for the object `o` in `slot`, if it is a permanent. Always inline: nearly
+/// every filter test asks it, and the compiler leaves it out of line as the filters grow, which
+/// cost the champion benchmark 1% of its instructions.
+#[allow(clippy::inline_always)]
+#[inline(always)]
+fn derived_of<'a, L: Layout>(
+    s: &'a State<L>,
+    o: &crate::object::Object<L>,
+    slot: L::Slot,
+) -> Option<&'a crate::state::Derived<L>> {
+    if o.on_battlefield() {
+        Some(s.derived(slot))
+    } else {
+        None
+    }
+}
+
 impl Evaluate for Filter {
     #[inline]
     fn matches_wide<L: Layout>(
@@ -123,7 +140,6 @@ impl Evaluate for Filter {
     ) -> bool {
         let o = s.object(slot);
         let face = || s.definition(slot).face(t);
-        let derived = || o.on_battlefield().then(|| s.derived(slot));
         // A permanent's characteristics are the layers' results. Anything else's are its
         // face's while no effect reaches other zones, and the kernel's reads of them
         // otherwise ([`crate::query::zone_characteristics`]), out of line.
@@ -133,19 +149,19 @@ impl Evaluate for Filter {
         };
         match *self {
             Filter::Any => true,
-            Filter::Types(types) => match derived() {
+            Filter::Types(types) => match derived_of(s, o, slot) {
                 Some(d) => d.types,
                 None => elsewhere().map_or_else(|| face().types, |c| c.types),
             }
             .intersects(types),
-            Filter::Supertypes(supertypes) => match derived() {
+            Filter::Supertypes(supertypes) => match derived_of(s, o, slot) {
                 Some(d) => d.supertypes,
                 None => elsewhere().map_or_else(|| face().supertypes, |c| c.supertypes),
             }
             .intersects(supertypes),
             Filter::SubtypeWord(word) => {
                 let subtype = word.read(words);
-                match derived() {
+                match derived_of(s, o, slot) {
                     Some(d) => d.subtypes.contains(t.subtypes(), subtype),
                     None => match elsewhere() {
                         Some(c) => c.subtypes.contains(t.subtypes(), subtype),
@@ -156,7 +172,7 @@ impl Evaluate for Filter {
                 }
             }
             Filter::Keywords(keywords) => s.keywords(t, slot).matches(keywords),
-            Filter::ColorWords(colors) => match derived() {
+            Filter::ColorWords(colors) => match derived_of(s, o, slot) {
                 Some(d) => d.colors,
                 None => elsewhere().map_or_else(|| face().colors, |c| c.colors),
             }
@@ -171,7 +187,7 @@ impl Evaluate for Filter {
             // owner" is used instead, which is what the query answers ([`State::controller`]).
             // A card in a shared library or graveyard has no owner and is each player's, as
             // for `Owned`. A permanent is in neither, so it is not asked.
-            Filter::Whose(players) => match derived() {
+            Filter::Whose(players) => match derived_of(s, o, slot) {
                 Some(d) => is_for_x(players, d.controller, you, x),
                 None => {
                     is_for_x(players, o.base_controller, you, x)
@@ -244,6 +260,7 @@ impl Evaluate for Filter {
             | Filter::Saddled
             | Filter::HasDealtDamage
             | Filter::HasFlashback
+            | Filter::Modal
             | Filter::CrewedByThisThisTurn
             | Filter::Modified
             | Filter::Equipped
@@ -415,6 +432,7 @@ fn matches_printed(
                 || back.is_some_and(|f| f.has_mana_cost && f.cost.x > 0)
         }
         Filter::HasFlashback => combined::prints_flashback(front),
+        Filter::Modal => combined::is_modal(front) || back.is_some_and(combined::is_modal),
         Filter::Named(name) => front.name == name || back.is_some_and(|f| f.name == name),
         Filter::Not(f) => !passes(f),
         Filter::All(fs) => fs.iter().all(passes),
@@ -641,6 +659,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::HasFlashback
+        | Filter::Modal
         | Filter::CrewedByThisThisTurn
         | Filter::Modified
         | Filter::Equipped

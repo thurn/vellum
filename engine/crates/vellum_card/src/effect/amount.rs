@@ -338,6 +338,16 @@ pub enum Amount {
     ///
     /// [CR 702.73a]: https://yawgatog.com/resources/magic-rules/#R70273a
     GreatestSharingCreatureType(&'static Objects),
+    /// "The number of times you chose a mode for that spell": how many modes were chosen for the
+    /// spell whose casting triggered this ability, kept as the ability triggers, so a spell that
+    /// has since left the stack changes nothing ([CR 700.2d]): "If a particular mode is chosen
+    /// multiple times, the spell is treated as if that mode appeared that many times in
+    /// sequence", so each time counts. Zero for a spell with no modes. Read only where the
+    /// ability says "choose up to X" by it ([`crate::ModeCount::up_to`]), as Riku of Many Paths
+    /// does.
+    ///
+    /// [CR 700.2d]: https://yawgatog.com/resources/magic-rules/#R7002d
+    ModesChosen,
 }
 
 impl Amount {
@@ -389,6 +399,7 @@ impl Amount {
             | Amount::ThoseOf(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::ModesChosen
             | Amount::ColorsSpent
             | Amount::Divided { .. }
             | Amount::ExcessDamage(_)
@@ -452,6 +463,7 @@ impl Amount {
             | Amount::Carried
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::ColorsSpent

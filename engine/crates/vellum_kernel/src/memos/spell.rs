@@ -39,6 +39,19 @@ impl<L: Layout> State<L> {
         self.memos.find(Kinds::CAST, slot, zone)
     }
 
+    /// Which of the conditions its face asks held as the spell in `slot` became cast
+    /// ([`Memo::HeldAsCast`]); none for a copy, which was not cast (see CR 707.10).
+    pub(crate) fn conditions_held_as_cast(&self, slot: L::Slot) -> u8 {
+        let held = |memo| {
+            if let Memo::HeldAsCast(held) = memo {
+                Some(held)
+            } else {
+                None
+            }
+        };
+        self.memos.find(Kinds::CAST, slot, held).unwrap_or(0)
+    }
+
     /// The number of times the multikicker cost of the spell in `slot` was paid, or of the
     /// spell that became the permanent in `slot` ([`Memo::Kicked`]; see CR 702.33c); 0 without
     /// one. A copy of the spell keeps the count (see CR 707.10).

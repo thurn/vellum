@@ -263,6 +263,7 @@ impl Ctx {
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::ColorsSpent
@@ -323,6 +324,7 @@ impl Ctx {
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::ColorsSpent
@@ -427,6 +429,7 @@ impl Ctx {
                         | Amount::Tally(..)
                         | Amount::TimesResolvedThisTurn
                         | Amount::SpellsCastBefore
+                        | Amount::ModesChosen
                         | Amount::TimesReplicated
                         | Amount::TimesKicked
                         | Amount::ColorsSpent
@@ -655,6 +658,7 @@ impl Ctx {
                 | Amount::Tally(..)
                 | Amount::TimesResolvedThisTurn
                 | Amount::SpellsCastBefore
+                | Amount::ModesChosen
                 | Amount::TimesReplicated
                 | Amount::TimesKicked
                 | Amount::ColorsSpent
@@ -734,6 +738,7 @@ fn instead_condition(terms: &[Term]) -> Option<crate::Condition> {
             | Amount::Tally(..)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::ColorsSpent

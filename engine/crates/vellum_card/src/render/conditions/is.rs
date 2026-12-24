@@ -219,8 +219,25 @@ impl Ctx {
         if filter == Filter::HasDealtDamage {
             return format!("{what} hasn't dealt damage yet");
         }
-        let noun = self.noun(filter, Kind::Card(None));
-        let noun = (noun.adjectives_only()).unwrap_or_else(|| noun.indefinite(Kind::Card(None)));
+        // "This creature doesn't have a flying counter on it".
+        if let Filter::WithCounter(kind) = filter
+            && !self.is_plural(objects)
+        {
+            let counters = kind.map_or_else(
+                || "counters".to_owned(),
+                |kind| with_article(&format!("{} counter", kind.name())),
+            );
+            return format!("{what} doesn't have {counters} on it");
+        }
+        // "This enchantment isn't a creature": a permanent's own ability, not a card's in a
+        // graveyard.
+        let kind = if objects == Objects::This && !self.in_graveyard {
+            Kind::Permanent
+        } else {
+            Kind::Card(None)
+        };
+        let noun = self.noun(filter, kind);
+        let noun = (noun.adjectives_only()).unwrap_or_else(|| noun.indefinite(kind));
         format!("{} {noun}", be(&what, self.is_plural(objects), false))
     }
 }

@@ -24,6 +24,21 @@ impl Ctx {
                 let cast = has_done(you, span, "cast", "cast");
                 format!("the number of spells {who}{cast} {when}")
             }
+            Tally::SpellsCastFromHand => {
+                let cast = has_done(you, span, "cast", "cast");
+                let whose = self.possessive(players);
+                format!("the number of spells {who}{cast} from {whose} hand {when}")
+            }
+            Tally::SpellsCastMatching(filter) => {
+                let spells = self.noun(*filter, Kind::Spell).some_of_each(Kind::Spell);
+                // The player an ability triggered on has been named: "they've cast".
+                let cast = if players == Players::ThatPlayer && span == Span::ThisTurn {
+                    "they've cast".to_owned()
+                } else {
+                    format!("{who}{}", has_done(you, span, "cast", "cast"))
+                };
+                format!("the number of {spells} {cast} {when}")
+            }
             Tally::CardsDrawn => {
                 let drew = has_done(you, span, "drew", "drawn");
                 format!("the number of cards {who}{drew} {when}")

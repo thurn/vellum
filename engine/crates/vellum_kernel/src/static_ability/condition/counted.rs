@@ -143,6 +143,7 @@ pub(super) fn counted(amount: &Amount) -> Option<Counted> {
         | Amount::Tally(..)
         | Amount::TimesResolvedThisTurn
         | Amount::SpellsCastBefore
+        | Amount::ModesChosen
         | Amount::TimesReplicated
         | Amount::TimesKicked
         | Amount::ColorsSpent

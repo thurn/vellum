@@ -432,9 +432,12 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             let tally_neighbour = match tally {
                 Tally::LifeGained => Some(Tally::LifeLost),
                 Tally::LifeLost => Some(Tally::LifeGained),
-                // A land that left, and a spell cast for its mana cost.
+                // A land that left, and a spell cast for its mana cost, from anywhere or of
+                // any kind.
                 Tally::NonlandsLeft => Some(Tally::PermanentsLeft),
-                Tally::SpellsWarped => Some(Tally::SpellsCast),
+                Tally::SpellsWarped | Tally::SpellsCastFromHand | Tally::SpellsCastMatching(_) => {
+                    Some(Tally::SpellsCast)
+                }
                 // A permanent card that arrived in the graveyard, and one that left it.
                 Tally::CardsLeftGraveyard => Some(Tally::Descended),
                 // A creature that was exiled, and one that died.
@@ -448,6 +451,16 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
                         (name, Amount::Tally(who, tally, span))
                     },
                 ));
+            }
+            if let Tally::SpellsCastMatching(filter) = tally {
+                out.extend(
+                    filters_in(*filter, Scope::Stack)
+                        .into_iter()
+                        .map(|(name, filter)| {
+                            let tally = Tally::SpellsCastMatching(leak(filter));
+                            (name, Amount::Tally(who, tally, span))
+                        }),
+                );
             }
             if let Some(other) = tally_neighbour {
                 out.push((format!("Tally::{other:?}"), Amount::Tally(who, other, span)));
@@ -555,6 +568,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
             "spells cast before + 1".to_owned(),
             Amount::Plus(1, &Amount::SpellsCastBefore),
         )],
+        Amount::ModesChosen => vec![("one mode".to_owned(), Amount::Fixed(1))],
         Amount::Divided {
             spec,
             total: DividedTotal::Fixed(n),

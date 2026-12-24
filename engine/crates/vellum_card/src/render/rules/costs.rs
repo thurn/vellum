@@ -377,6 +377,7 @@ impl Ctx {
             | Amount::GreatestSharingCreatureType(_)
             | Amount::TimesResolvedThisTurn
             | Amount::SpellsCastBefore
+            | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
             | Amount::ColorsSpent
