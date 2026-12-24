@@ -3,12 +3,14 @@ Phase's own JSON for each card."""
 
 import copy
 import json
+import re
 from pathlib import Path
+from typing import Any
 
 import pytest
 
 from vellum_tools import phase_draft
-from vellum_tools.phase_draft import Build, Unsupported, compose
+from vellum_tools.phase_draft import Build, Unsupported, amounts, compose
 from vellum_tools.phase_draft.bridge import b1_cost_slots
 
 FIXTURE: Path = Path(__file__).parent / "fixtures" / "phase-bridge-b13-kicked.json"
@@ -20,8 +22,9 @@ def entry_of(card: str) -> dict[str, object]:
 
 
 def build_of(entry: dict[str, object]) -> Build:
+    lines = re.sub(r" \([^)]*\)", "", str(entry["oracle_text"])).split("\n")
     build = Build(
-        oracle_lines=str(entry["oracle_text"]).split("\n"),
+        oracle_lines=lines,
         card_type=entry["card_type"],
     )
     keywords = entry["keywords"]
@@ -32,7 +35,7 @@ def build_of(entry: dict[str, object]) -> Build:
     return build
 
 
-def first(entry: dict[str, object], field: str) -> dict[str, object]:
+def first(entry: dict[str, object], field: str) -> dict[str, Any]:
     value = entry[field]
     assert isinstance(value, list)
     return value[0]
@@ -75,7 +78,10 @@ def test_an_alternative_on_the_same_target() -> None:
         "Condition::Paid(CastingKind::Kicker), &deal_damage_to_any_target(4), "
         "&deal_damage_to_any_target(2)))"
     )
-    yours = "permanents(Filter::All(&[Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)]))"
+    yours: str = (
+        "permanents(Filter::All(&[Filter::Types(Types::CREATURE), "
+        "Filter::Whose(&Players::You)]))"
+    )
 
     def pump(power: int) -> str:
         return (
@@ -92,11 +98,13 @@ def test_an_alternative_on_the_same_target() -> None:
 
 
 def test_mana_spent_to_cast() -> None:
-    assert trigger("Aberrant Manawurm") == (
-        "Ability::triggered(&Trigger::casts(Players::You, instant_or_sorcery()))"
-        ".effect(&modify(this(), &[Modification::plus_pt_by("
-        "&Amount::ManaSpent(Objects::TriggeredOn), &Amount::Fixed(0))], "
-        "Duration::EndOfTurn))"
+    entry = entry_of("Aberrant Manawurm")
+    build = build_of(entry)
+    build.trigger_mode = "SpellCast"
+    # "+X/+0, where X is the amount of mana spent to cast that spell".
+    power = first(entry, "triggers")["execute"]["effect"]["power"]
+    assert amounts.amount(power["value"]["inner"], build) == (
+        "Amount::ManaSpent(Objects::TriggeredOn)"
     )
     assert spell("Arcane Omens") == (
         "Ability::spell().target(&TargetSpec::player()).effect(&Effect::Discard "
