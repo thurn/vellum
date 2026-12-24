@@ -739,16 +739,7 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
         event::set_tapped(s, t, sink, permanent, true)?;
     }
     if ability.cost().discards_hand() {
-        let hand = s.zone(ZoneKey::Of(controller, Zone::Hand));
-        if !hand.is_empty() {
-            let count = hand.count();
-            let entry = event::Entry::default();
-            let reason = event::Reason::Discard;
-            event::move_batch_by(s, t, sink, controller, hand, Zone::Graveyard, reason, entry)?;
-            if t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
-                crate::stack::trigger::discard_batch(s, t, controller, count)?;
-            }
-        }
+        discard_hand(s, t, sink, controller)?;
     }
     if ability.consumes_permanent() {
         super::production::consume(s, t, sink, slot, ability)?;
@@ -772,6 +763,30 @@ fn activate_as<L: Layout, const RESTRICTED: bool>(
     }
     if tapped && t.listens_anywhere().hears(event::EventKind::TappedForMana) {
         crate::stack::trigger::tapped_for_mana(s, t, source, controller)?;
+    }
+    Ok(())
+}
+
+/// Pays "Discard your hand" for `player` ([`vellum_card::CostPart::DiscardHand`]): every card at
+/// once, and nothing for an empty hand (see CR 701.9a).
+#[cold]
+#[inline(never)]
+pub(crate) fn discard_hand<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    player: Seat,
+) -> Result<(), Full> {
+    let hand = s.zone(ZoneKey::Of(player, Zone::Hand));
+    if hand.is_empty() {
+        return Ok(());
+    }
+    let count = hand.count();
+    let entry = event::Entry::default();
+    let reason = event::Reason::Discard;
+    event::move_batch_by(s, t, sink, player, hand, Zone::Graveyard, reason, entry)?;
+    if t.listens_anywhere().hears(event::EventKind::DiscardBatch) {
+        crate::stack::trigger::discard_batch(s, t, player, count)?;
     }
     Ok(())
 }

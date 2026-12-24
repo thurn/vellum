@@ -52,9 +52,18 @@ fn aimed_among(t: &GameTable, rules: Rules) -> bool {
     })
 }
 
+/// Whether what `ability` targets may lower its cost: by a rule about equip abilities
+/// ([`any_aimed`]) or by its own words ([`Ability::aimed_cost_reduction`]).
+pub(crate) fn may_be_aimed(t: &GameTable, ability: &Ability) -> bool {
+    ability.aimed_cost_reduction().is_some() || (ability.is_equip() && any_aimed(t))
+}
+
 /// The generic mana that reductions read from the targets ([`vellum_card::AbilityCost::targeting`])
 /// take off activating `ability` of the object in `source` once `target` is chosen for it
-/// (see [CR 601.2f]): 0 for a target no filter accepts. [`reductions`] holds the others.
+/// (see [CR 601.2f]): 0 for a target no filter accepts. [`reductions`] holds the others. The
+/// ability's own reduction by its target is among them ("This ability costs {1} less to activate
+/// for each color of the creature it targets."); one too large to count takes off all of the
+/// generic mana.
 ///
 /// [CR 601.2f]: https://yawgatog.com/resources/magic-rules/#R6012f
 pub(crate) fn aimed_reduction<L: Layout>(
@@ -65,10 +74,14 @@ pub(crate) fn aimed_reduction<L: Layout>(
     ability: &Ability,
     target: L::Slot,
 ) -> u32 {
-    if !any_aimed(t) || !ability.is_equip() {
-        return 0;
+    let own = ability.aimed_cost_reduction().map_or(0, |amount| {
+        crate::interpret::amount_aimed(s, t, source, player, *amount, target).unwrap_or(u32::MAX)
+    });
+    if !ability.is_equip() || !any_aimed(t) {
+        return own;
     }
-    reductions_in_force(s, t, player, source, ability, Some(target)).less
+    let rules = reductions_in_force(s, t, player, source, ability, Some(target)).less;
+    own.saturating_add(rules)
 }
 
 /// What [`reductions`] finds: generic mana off, and the least mana left.

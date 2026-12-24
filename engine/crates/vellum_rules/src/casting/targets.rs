@@ -495,8 +495,8 @@ pub(super) fn targetable<L: Layout>(
     })
 }
 
-/// The permanents the equip ability `ability` of the object in `slot` may target for `you`.
-pub(super) fn equip_targets<L: Layout>(
+/// The objects `ability` of the object in `slot`, which has one target, may target for `you`.
+pub(super) fn sole_targets<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     you: Seat,

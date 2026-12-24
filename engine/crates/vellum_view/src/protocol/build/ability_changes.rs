@@ -25,7 +25,8 @@ const MARKS: [(MarkedAbility, Keywords); 17] = [
             .union(Keywords::HEXPROOF_FROM_BLUE)
             .union(Keywords::HEXPROOF_FROM_BLACK)
             .union(Keywords::HEXPROOF_FROM_RED)
-            .union(Keywords::HEXPROOF_FROM_GREEN),
+            .union(Keywords::HEXPROOF_FROM_GREEN)
+            .union(Keywords::HEXPROOF_FROM_MONOCOLORED),
     ),
     (MarkedAbility::Shroud, Keywords::SHROUD),
     (MarkedAbility::Indestructible, Keywords::INDESTRUCTIBLE),

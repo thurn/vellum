@@ -51,6 +51,7 @@ mod substitutes;
 
 use substitutes::substitute_options;
 mod player_counters;
+use player_counters::pay_with_player;
 mod removal;
 mod source;
 
@@ -69,7 +70,8 @@ use source::{pay_with_granter, pay_with_source, removes};
 
 pub(super) use moving::ordered_parts as ordered;
 pub(crate) use moving::pay_with_all;
-use paid::{keeps_paid, keyword_purpose, record_paid};
+use paid::keyword_purpose;
+pub(super) use paid::{keeps_paid, record_paid};
 
 /// The part at `index` of the cost of the spell or ability `entry`, counting its parts that
 /// are not mana from 0 in the order printed; at [`DELVE_PART`], delve's, and convoke's or
@@ -246,6 +248,7 @@ pub(super) fn substitute(
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
         | CostPart::LifeFor(_)
+        | CostPart::LifeX
         | CostPart::GenericFor(_)
         | CostPart::PayCounters(..)
         | CostPart::OneOf(_)
@@ -315,6 +318,7 @@ fn spell_parts_payable<L: Layout>(
             CostPart::This(_)
             | CostPart::Loyalty(_)
             | CostPart::LifeFor(_)
+            | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
@@ -403,6 +407,14 @@ pub fn mana_before_parts<L: Layout>(s: &State<L>, t: &GameTable) -> bool {
     {
         return true;
     }
+    // A card in the hand may make mana, so that mana comes before the hand is discarded.
+    if t.can(Capability::HandMana)
+        && top(s)
+            .ability_in(t)
+            .is_some_and(|ability| ability.cost().discards_hand())
+    {
+        return true;
+    }
     activation_payment::needs_planner(t)
         && top(s).ability_in(t).is_some_and(|ability| {
             let cost = ability.cost();
@@ -488,6 +500,12 @@ pub(super) fn pay<L: Layout>(
                     return Ok(());
                 }
             }
+            // The permanent was chosen as X was announced ([`super::x_from_cost`]).
+            CostPart::Chosen(CostAction::Sacrifice, ref chosen)
+                if t.can(Capability::XTargets) && super::x_from_cost::of_entry(t, top(s)) =>
+            {
+                super::x_from_cost::pay(s, t, sink, chosen)?;
+            }
             CostPart::Chosen(_, chosen) | CostPart::Materials(chosen) => match chosen.measure {
                 // A zero count needs no objects. Generic substitutions are paid with mana
                 // after the other parts ([`pay_substitutes`]). Harmonize's tap of up to one
@@ -519,17 +537,10 @@ pub(super) fn pay<L: Layout>(
                 ask_for_objects(s, c, index, 1);
                 return Ok(());
             }
-            CostPart::PayCounters(kind, n) => {
-                let player = top(s).controller();
-                pay_player_counters(s, sink, player, kind, n);
-            }
-            CostPart::Life(n) => {
-                // See CR 119.4: "If a player pays life, the payment is subtracted from their life
-                // total; in other words, the player loses that much life". The player who
-                // pays is the one casting the spell or activating the ability.
-                let player = top(s).controller();
-                life::lose(&mut Game::new(s, t, sink), player, L::Life::from(n))?;
-            }
+            CostPart::PayCounters(..)
+            | CostPart::Life(_)
+            | CostPart::LifeX
+            | CostPart::DiscardHand => pay_with_player(s, t, sink, part)?,
             // Paid after every other part, its mana too ([`mill::pay_last`]).
             CostPart::Mill(_) => {}
             // "Exile The Dominion Bracelet": the permanent that granted the ability, kept as
@@ -539,13 +550,8 @@ pub(super) fn pay<L: Layout>(
             CostPart::DiscardAtRandom(_) => {
                 unreachable!("the card table refuses a random discard as a casting cost")
             }
-            // Only a mana ability activated as an instant discards its controller's hand,
-            // and it never goes on the stack (`mana::activate` pays it).
-            // And only an effect asks for an amount of mana or life that it works out.
-            CostPart::OneOf(_)
-            | CostPart::DiscardHand
-            | CostPart::LifeFor(_)
-            | CostPart::GenericFor(_) => {
+            // Only an effect asks for an amount of mana or life that it works out.
+            CostPart::OneOf(_) | CostPart::LifeFor(_) | CostPart::GenericFor(_) => {
                 unreachable!("the card table refuses a cost the engine cannot pay")
             }
         }

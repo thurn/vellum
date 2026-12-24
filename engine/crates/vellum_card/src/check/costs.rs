@@ -210,6 +210,7 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::Loyalty(_)
             | CostPart::Life(_)
             | CostPart::LifeFor(_)
+            | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::DiscardHand
             | CostPart::PayCounters(..)
@@ -221,6 +222,52 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
         i += 1;
     }
     Ok(())
+}
+
+/// Whether an ability whose X its cost settles ([`crate::Ability::x_from_cost`]) has the cost
+/// that says it, and no other ability's cost compares a sacrificed permanent with an X it does
+/// not announce ([`Malformed::XFromCost`]).
+pub(super) const fn x_from_cost(ability: &crate::Ability) -> Checked {
+    let cost = ability.cost();
+    let mut settled = 0;
+    let mut chosen = 0;
+    let mut i = 0;
+    while i < cost.parts().len() {
+        let part = &cost.parts()[i];
+        if let CostPart::Chosen(
+            CostAction::Sacrifice,
+            Chosen {
+                zone: Zone::Battlefield,
+                measure: Measure::Count(1),
+                filter,
+                ..
+            },
+        ) = part
+            && filter.equal_to_x().is_some()
+        {
+            settled += 1;
+        }
+        if matches!(
+            part,
+            CostPart::Chosen(..)
+                | CostPart::Materials(_)
+                | CostPart::OneOf(_)
+                | CostPart::Choose(_)
+        ) {
+            chosen += 1;
+        }
+        i += 1;
+    }
+    let fits = if ability.takes_x_from_cost() {
+        settled == 1 && chosen == 1 && no_mana(cost) && !cost.pays_x_life()
+    } else {
+        settled == 0
+    };
+    if fits {
+        Ok(())
+    } else {
+        Err(Malformed::XFromCost)
+    }
 }
 
 /// [`generic_x`] of the costs a face lists: its additional cost, beside its mana cost, and each
@@ -314,6 +361,9 @@ impl Scope<'_> {
     ///
     /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
     const fn announces_x(self) -> bool {
-        self.face.cost.x > 0 || self.ability.cost().mana.x > 0
+        self.face.cost.x > 0
+            || self.ability.cost().mana.x > 0
+            || self.ability.cost().pays_x_life()
+            || self.ability.takes_x_from_cost()
     }
 }

@@ -399,6 +399,9 @@ pub(super) fn preserve(ability: &Ability, mut changed: Ability) -> Ability {
     if ability.least_x() > 0 && changed.cost().mana.x > 0 {
         changed = changed.x_not_zero();
     }
+    if ability.takes_x_from_cost() && changed.kind() == AbilityKind::Activated {
+        changed = changed.x_from_cost();
+    }
     if ability.refuses_copies()
         && matches!(
             changed.kind(),

@@ -25,6 +25,13 @@ impl Ctx {
                 let x = self.x.map_or_else(|| "X".to_owned(), |x| x.to_string());
                 number_phrase(cmp, &x)
             }
+            StatValue::XPlus(n) => {
+                let x = self.x.map_or_else(
+                    || format!("X plus {n}"),
+                    |x| (u64::from(x) + u64::from(n)).to_string(),
+                );
+                number_phrase(cmp, &x)
+            }
             // An attack trigger's Oracle text names X and says what it is at the end of the
             // sentence, as Guardian Scalelord's "return target nonland permanent card with
             // mana value X or less from your graveyard to the battlefield, where X is this
@@ -93,7 +100,11 @@ impl Ctx {
                 noun.suffix(format!("with mana value {} or greater", n + 1));
             }
             StatValue::Amount(amount) => noun.suffix(self.mana_value_above(*amount)),
-            StatValue::Number(_) | StatValue::X | StatValue::SourcePower | StatValue::OwnPower => {
+            StatValue::Number(_)
+            | StatValue::X
+            | StatValue::XPlus(_)
+            | StatValue::SourcePower
+            | StatValue::OwnPower => {
                 return false;
             }
         }

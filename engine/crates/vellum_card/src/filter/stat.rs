@@ -41,6 +41,9 @@ pub enum StatValue {
     /// Skydiver's and Repeal's "with mana value X or less" and "with mana value X". Only where
     /// that ability has an X.
     X,
+    /// [`StatValue::X`] and this many more: Sidisi, Regent of the Mire's "target creature card
+    /// with mana value X plus 1".
+    XPlus(u8),
     /// The power of the object the filter is printed on: Arcane Proxy's "with mana value less
     /// than or equal to this creature's power", mentor's "with power less than this creature's
     /// power" ([CR 702.134a]), Guardian Scalelord. The power is read whenever the filter is, so
@@ -94,7 +97,8 @@ impl Filter {
     pub const fn stat_values(&self) -> usize {
         match self {
             Filter::Stat {
-                value: StatValue::X | StatValue::SourcePower | StatValue::Amount(_),
+                value:
+                    StatValue::X | StatValue::XPlus(_) | StatValue::SourcePower | StatValue::Amount(_),
                 ..
             }
             | Filter::Targets { .. }
@@ -159,6 +163,29 @@ impl Filter {
         }
     }
 
+    /// The characteristic it says is equal to X, "with mana value X": what an object has of it
+    /// settles the X of a cost that takes the object ([`crate::Ability::x_from_cost`]).
+    pub const fn equal_to_x(&self) -> Option<Stat> {
+        if let Filter::Stat {
+            stat,
+            cmp: Comparison::Equal,
+            value: StatValue::X,
+        } = self
+        {
+            return Some(*stat);
+        }
+        if let Filter::All(filters) = self {
+            let mut i = 0;
+            while i < filters.len() {
+                if let Some(stat) = filters[i].equal_to_x() {
+                    return Some(stat);
+                }
+                i += 1;
+            }
+        }
+        None
+    }
+
     /// The comparison of this filter's stat, if it is a [`Filter::Stat`] of `stat` with a
     /// printed number: `Some((AtMost, 2))` for "with mana value 2 or less".
     pub const fn stat_number(&self, stat: Stat) -> Option<(Comparison, i8)> {
@@ -199,6 +226,11 @@ pub const fn mana_value_at_most_x() -> Filter {
 /// "With mana value X".
 pub const fn mana_value_is_x() -> Filter {
     Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::X)
+}
+
+/// "With mana value X plus N".
+pub const fn mana_value_is_x_plus(n: u8) -> Filter {
+    Filter::stat(Stat::ManaValue, Comparison::Equal, StatValue::XPlus(n))
 }
 
 /// "With power N or less".

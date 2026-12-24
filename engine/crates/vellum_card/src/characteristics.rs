@@ -281,6 +281,13 @@ bitset! {
         HEXPROOF_FROM_BLACK = 35,
         HEXPROOF_FROM_RED = 36,
         HEXPROOF_FROM_GREEN = 37,
+        /// Hexproof from sources of exactly one color ([CR 105.2a]): "A monocolored object is
+        /// exactly one of the five colors." Dragonfire Blade gives "hexproof from
+        /// monocolored" ([CR 702.11d]).
+        ///
+        /// [CR 105.2a]: https://yawgatog.com/resources/magic-rules/#R1052a
+        /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+        HEXPROOF_FROM_MONOCOLORED = 48,
         /// [CR 702.25a](https://yawgatog.com/resources/magic-rules/#R70225a): "'Flanking'
         /// means 'Whenever this creature becomes blocked by a creature without flanking, the
         /// blocking creature gets -1/-1 until end of turn.'" The bit answers "a creature
@@ -352,7 +359,7 @@ impl Keywords {
     pub fn matches(self, required: Keywords) -> bool {
         self.contains(required)
             || (required.contains(Self::HEXPROOF)
-                && !self.hexproof_colors().is_empty()
+                && self.hexproof_from_quality()
                 && self.contains(required.minus(Self::HEXPROOF)))
     }
 
@@ -361,10 +368,28 @@ impl Keywords {
         Keywords(((colors.0 & 0x1f) as u64) << 33)
     }
 
-    /// Hexproof and every "hexproof from [color]" ([`Keywords::HEXPROOF_FROM_WHITE`] to
-    /// [`Keywords::HEXPROOF_FROM_GREEN`], bits 33 to 37).
-    pub const HEXPROOF_FAMILY: Keywords =
-        Keywords::HEXPROOF.union(Keywords::hexproof_from(Colors(0x1f)));
+    /// Every "hexproof from [quality]": from each color ([`Keywords::HEXPROOF_FROM_WHITE`] to
+    /// [`Keywords::HEXPROOF_FROM_GREEN`], bits 33 to 37), and from monocolored.
+    const HEXPROOF_FROM: Keywords =
+        Keywords::hexproof_from(Colors(0x1f)).union(Keywords::HEXPROOF_FROM_MONOCOLORED);
+
+    /// Hexproof and every "hexproof from [quality]".
+    pub const HEXPROOF_FAMILY: Keywords = Keywords::HEXPROOF.union(Keywords::HEXPROOF_FROM);
+
+    /// Whether it has a "hexproof from [quality]", of a color or monocolored.
+    pub const fn hexproof_from_quality(self) -> bool {
+        self.0 & Keywords::HEXPROOF_FROM.0 != 0
+    }
+
+    /// Whether a "hexproof from [quality]" in it refuses a source of these colors
+    /// ([CR 702.11d]): "This permanent can’t be the target of [quality] spells your opponents
+    /// control or abilities your opponents control from [quality] sources."
+    ///
+    /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+    pub fn hexproof_from_source(self, colors: Colors) -> bool {
+        self.hexproof_colors().intersects(colors)
+            || (self.0 & Keywords::HEXPROOF_FROM_MONOCOLORED.0 != 0 && colors.0.is_power_of_two())
+    }
 
     /// The keywords an effect that removes `self` takes away: `self`, and with hexproof every
     /// "hexproof from" ([CR 702.11e]): "Any effect that causes an object to lose hexproof will

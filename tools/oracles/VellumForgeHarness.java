@@ -2322,6 +2322,10 @@ public final class VellumForgeHarness {
                     keywords.add("HEXPROOF");
                     continue;
                 }
+                if (original.startsWith("Hexproof:Card.MonoColor")) {
+                    keywords.add("HEXPROOF_FROM_MONOCOLORED");
+                    continue;
+                }
                 for (String color : List.of("White", "Blue", "Black", "Red", "Green")) {
                     if (original.equals("Hexproof:" + color)) {
                         keywords.add("HEXPROOF_FROM_" + color.toUpperCase(java.util.Locale.ROOT));

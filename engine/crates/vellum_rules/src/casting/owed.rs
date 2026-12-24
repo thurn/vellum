@@ -9,7 +9,7 @@
 //! ([`Capability::LifeOrUnlimitedMana`]).
 
 use crate::card::{Castings, Cost, CostPart, Face};
-use crate::layout::Layout;
+use crate::layout::{Layout, UnsignedNumber as _};
 use crate::mana::Paying;
 use crate::state::{Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
@@ -18,12 +18,14 @@ use super::cost_choice;
 use super::parts;
 use super::steps::top;
 
-fn life<'a>(parts: impl IntoIterator<Item = &'a CostPart>) -> u16 {
+fn life<'a>(parts: impl IntoIterator<Item = &'a CostPart>, x: u16) -> u16 {
     parts
         .into_iter()
         .map(|part| {
             if let CostPart::Life(n) = *part {
                 u16::from(n)
+            } else if matches!(part, CostPart::LifeX) {
+                x
             } else {
                 0
             }
@@ -31,13 +33,13 @@ fn life<'a>(parts: impl IntoIterator<Item = &'a CostPart>) -> u16 {
         .fold(0, u16::saturating_add)
 }
 
-/// The life the parts of `cost`, an ability's, take.
+/// The life the parts of `cost`, an ability's, take with `x` as its X.
 #[inline]
-pub(super) fn of_cost(t: &GameTable, cost: &Cost) -> u16 {
+pub(super) fn of_cost(t: &GameTable, cost: &Cost, x: u64) -> u16 {
     if !t.can(Capability::LifeOrUnlimitedMana) {
         return 0;
     }
-    life(cost.parts())
+    life(cost.parts(), u16::try_from(x).unwrap_or(u16::MAX))
 }
 
 /// The life the costs of casting `face` with the options `costs` take, Phyrexian symbols aside.
@@ -48,7 +50,7 @@ pub(super) fn of_face(t: &GameTable, face: &Face, costs: Castings) -> u16 {
     {
         return 0;
     }
-    life(face.cost_parts(costs, t.keyed_grants()))
+    life(face.cost_parts(costs, t.keyed_grants()), 0)
 }
 
 /// The life all the parts of the cost of the spell or ability `entry` take, paid already or not.
@@ -63,7 +65,9 @@ fn all<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> u16 {
         StackItem::Spell {
             card, face, costs, ..
         } => of_face(t, t.def(card).face(face), costs),
-        StackItem::Activated { .. } => entry.ability_in(t).map_or(0, |a| of_cost(t, a.cost())),
+        StackItem::Activated { .. } => entry
+            .ability_in(t)
+            .map_or(0, |a| of_cost(t, a.cost(), entry.x.to_u64())),
         StackItem::Triggered { .. } => 0,
     }
 }
@@ -89,7 +93,7 @@ fn mana_first<L: Layout>(s: &State<L>, t: &GameTable, entry: &StackEntry<L>) -> 
 fn chosen<L: Layout>(t: &GameTable, entry: &StackEntry<L>, c: &Casting<L>) -> u16 {
     let choice = (c.cost_choice())
         .and_then(|i| cost_choice::of_entry(t, entry).get(usize::from(i)))
-        .map_or(0, |cost| of_cost(t, cost));
+        .map_or(0, |cost| of_cost(t, cost, 0));
     choice.saturating_add(2 * u16::from(c.phyrexian_life))
 }
 

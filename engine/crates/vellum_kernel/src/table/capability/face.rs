@@ -556,7 +556,7 @@ fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
     if keywords.contains(Keywords::SHROUD) {
         found |= Capability::Shroud.bit();
     }
-    if keywords.contains(Keywords::HEXPROOF) || !keywords.hexproof_colors().is_empty() {
+    if keywords.contains(Keywords::HEXPROOF) || keywords.hexproof_from_quality() {
         found |= Capability::Hexproof.bit();
     }
     found

@@ -25,6 +25,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
             .targets()
             .iter()
             .any(vellum_card::TargetSpec::filled_by_x)
+        || ability.takes_x_from_cost()
     {
         found |= Capability::XTargets.bit();
     }

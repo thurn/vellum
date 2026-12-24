@@ -738,6 +738,7 @@ class Exporter:
         self.emit(
             activate_on_stack(self.at(p), who, f"{card}\t{text}", p.spell_on_top())
         )
+        xmage_costs.settled_x(self, who)
         if ability := self.cards.ability(card, how, index):
             instructions = cast("list[Json]", ability.get("instructions", []))
             xmage_division.queue(self, instructions, who, p)

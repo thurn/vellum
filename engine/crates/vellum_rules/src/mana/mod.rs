@@ -68,7 +68,7 @@ pub(crate) use outlet::{
 };
 pub use pay::activate;
 pub use pay::pay;
-pub(crate) use pay::pay_from_sources;
+pub(crate) use pay::{discard_hand, pay_from_sources};
 pub(crate) use pool::FreeSubstitutes;
 pub use pool::Funds;
 pub use pool::payable;

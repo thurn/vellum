@@ -555,6 +555,18 @@ fn stat_parts(stat: vellum_card::Stat, cmp: Comparison, value: StatValue) -> Nei
             value,
         },
     )];
+    if let StatValue::XPlus(n) = value {
+        let value = n.checked_sub(1).filter(|&n| n > 0);
+        for value in [
+            value.map_or(StatValue::X, StatValue::XPlus),
+            StatValue::XPlus(n.saturating_add(1)),
+        ] {
+            out.push((
+                format!("filter stat {value:?}"),
+                Filter::Stat { stat, cmp, value },
+            ));
+        }
+    }
     if let StatValue::Amount(amount) = value {
         out.extend(
             operands::amounts(*amount)

@@ -36,7 +36,7 @@ use crate::layout::Layout;
 use crate::replacement::event::Sink;
 use crate::resolution::Resolution;
 use crate::state::TriggeredAbility;
-use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State, Tracker, TriggerInfo};
+use crate::state::{AbilityRef, ObjectRef, PendingTrigger, State, Target, Tracker, TriggerInfo};
 use crate::table::GameTable;
 
 use own_amount::own_amount;
@@ -532,6 +532,42 @@ pub(crate) fn amount_for<L: Layout>(
 ) -> Result<u32, Full> {
     let subject = of_player(s, t, slot, player);
     without_resolution(s, t, &subject, None, |scene| scene.count_amount(amount))
+}
+
+/// [`amount_for`] with `target` as the one target of the ability whose cost it lowers: "for each
+/// color of the creature it targets", before the ability is on the stack or as its total cost is
+/// found (see CR 601.2f).
+#[cold]
+#[inline(never)]
+pub(crate) fn amount_aimed<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    player: Seat,
+    amount: Amount,
+    target: L::Slot,
+) -> Result<u32, Full> {
+    let subject = of_player(s, t, slot, player);
+    let targets = [Target::object(
+        vellum_card::SpecIx::new(0),
+        s.object_ref(target),
+    )];
+    let mut registers = Registers::default();
+    for (place, _) in crate::state::placed(&targets) {
+        registers.legal.insert(place);
+    }
+    Scene {
+        s,
+        t,
+        subject: &subject,
+        costs: None,
+        x: L::Count::default(),
+        targets: &targets,
+        registers: &registers,
+        words: crate::state::READ_NOW,
+        direct_words: None,
+    }
+    .count_amount(amount)
 }
 
 /// The value of `amount`, never below zero, read for the triggered ability `subject` as it is

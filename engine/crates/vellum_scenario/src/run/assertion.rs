@@ -191,6 +191,7 @@ impl<L: Layout> Runner<L> {
                     name,
                     spell,
                     controller,
+                    settled_x: item.and_then(|item| item.settled_x),
                 };
                 (format!("{item:?}"), format!("{:?}", Some(expected)))
             }

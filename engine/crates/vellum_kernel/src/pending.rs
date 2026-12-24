@@ -65,7 +65,8 @@ pub enum CastStep<L: Layout = Small> {
     Splice,
     /// Choosing the object whose sacrifice or tap pays the spell's emerge or harmonize cost,
     /// whose mana value or power reduces its total cost (see CR 702.119a and see CR 702.180a),
-    /// before the total is determined.
+    /// before the total is determined. Also choosing the permanent whose sacrifice settles the X
+    /// of an activated ability ([`vellum_card::Ability::x_from_cost`]), before its targets.
     Reduced,
     /// Choosing which alternative of a choice of costs to pay, as "blight 2 or pay {1}"
     /// offers, before the total cost is determined (see CR 601.2b and see CR 601.2f), in a game

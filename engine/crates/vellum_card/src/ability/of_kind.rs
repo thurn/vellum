@@ -273,7 +273,9 @@ impl Ability {
             );
             OfKind::CostLessBy(amount)
         };
-        Ability { of_kind, ..self }
+        // Settled as the definition compiles: the engine asks at every priority.
+        let aimed = amount.needs_a_resolution();
+        Ability { of_kind, ..self }.flagged(super::AIMED_REDUCTION, aimed)
     }
 
     /// The amount of generic mana this activation's cost is reduced by.

@@ -2,9 +2,9 @@
 //! targets, cost and body.
 
 use super::{
-    Ability, AbilityKind, Behavior, CANT_BE_COPIED, CONDITION_AT_TRIGGER_ONLY, Condition, Cost,
-    Effect, Interface, ManaSet, Modal, Players, RuleChange, SHARES_PARAGRAPH, TargetSpec, Term,
-    Timing, X_NOT_ZERO,
+    AIMED_REDUCTION, Ability, AbilityKind, Behavior, CANT_BE_COPIED, CONDITION_AT_TRIGGER_ONLY,
+    Condition, Cost, Effect, Interface, ManaSet, Modal, Players, RuleChange, SHARES_PARAGRAPH,
+    TargetSpec, Term, Timing, X_FROM_COST, X_NOT_ZERO,
 };
 
 /// What an ability is and says, for whoever reads a definition.
@@ -159,6 +159,23 @@ impl Ability {
     #[inline]
     pub const fn least_x(&self) -> u8 {
         (self.flags & X_NOT_ZERO != 0) as u8
+    }
+
+    /// Whether what its cost sacrifices settles its X ([`Ability::x_from_cost`]).
+    #[inline]
+    pub const fn takes_x_from_cost(&self) -> bool {
+        self.flags & X_FROM_COST != 0
+    }
+
+    /// The generic mana its cost is reduced by where that reads the ability's target, as "This
+    /// ability costs {1} less to activate for each color of the creature it targets." does
+    /// ([`Ability::costs_less_by`]).
+    #[inline]
+    pub const fn aimed_cost_reduction(&self) -> Option<&'static crate::Amount> {
+        if self.flags & AIMED_REDUCTION == 0 {
+            return None;
+        }
+        self.cost_reduction()
     }
 
     /// Whether it says that it can't be copied ([`Ability::cant_be_copied`]).

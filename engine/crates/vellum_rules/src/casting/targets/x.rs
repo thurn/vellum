@@ -64,12 +64,12 @@ impl<'a, L: Layout> XTargets<'a, L> {
     pub(in crate::casting) fn boundaries(&self, least: u64) -> Vec<u64> {
         let mut starts = vec![least];
         for spec in self.ability.targets() {
-            let Some(stat) = spec.required_x_stat() else {
+            let Some((stat, more)) = spec.required_x_stat() else {
                 continue;
             };
             let objects = domain(self.s, self.t, spec, self.player, self.itself, None).objects;
             for n in objects.sorted(|slot| self.s.filter_stat(self.t, slot, stat)) {
-                if let Ok(n) = u64::try_from(n)
+                if let Ok(n) = u64::try_from(n - i64::from(more))
                     && n >= least
                 {
                     starts.push(n);

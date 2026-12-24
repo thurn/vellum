@@ -40,6 +40,7 @@ pub(super) fn paid(cost: Cost) -> String {
             CostPart::PayCounters(kind, n) => counter_payment(kind, n),
             CostPart::This(_)
             | CostPart::LifeFor(_)
+            | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::Chosen(..)
             | CostPart::Loyalty(_)
@@ -142,8 +143,21 @@ impl Ctx {
 
     /// "This ability costs {X} less to activate, where ...", of an ability that has a cost
     /// reduction.
-    fn reduction_sentence(&mut self, ability: &Ability, text: &mut String) {
+    pub(super) fn reduction_sentence(&mut self, ability: &Ability, text: &mut String) {
         use std::fmt::Write as _;
+        if let Some(Amount::ColorsOf(Objects::Target(spec))) = ability.aimed_cost_reduction()
+            && let Some(target) = ability.targets().get(spec.index())
+        {
+            // "The creature it targets": whose it is goes without saying.
+            let phrase = self.target_phrase(*target);
+            let noun = phrase.strip_prefix("target ").unwrap_or(&phrase);
+            let noun = noun.strip_suffix(" you control").unwrap_or(noun);
+            let _ = write!(
+                text,
+                " This ability costs {{1}} less to activate for each color of the {noun} it targets."
+            );
+            return;
+        }
         if let Some(amount) = ability.cost_reduction() {
             let reduction = self.less_by(*amount, "activate");
             let _ = write!(text, " This ability costs {reduction}.");
@@ -435,6 +449,7 @@ impl Ctx {
             CostPart::Choose(objects) => format!("choose {}", self.choosable(*objects)?),
             CostPart::Loyalty(_) => return None,
             CostPart::Life(n) => format!("pay {n} life"),
+            CostPart::LifeX => "pay X life".to_owned(),
             CostPart::LifeFor(&amount) => format!("pay {}", self.quantity(amount, "life")),
             CostPart::GenericFor(&amount) => format!("pay {}", self.generic_for(amount)),
             CostPart::PayCounters(kind, n) => counter_payment(kind, n),
@@ -685,6 +700,7 @@ fn blight_chosen() -> Chosen {
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
         | CostPart::LifeFor(_)
+        | CostPart::LifeX
         | CostPart::GenericFor(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
@@ -719,6 +735,7 @@ pub(super) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
         | CostPart::LifeFor(_)
+        | CostPart::LifeX
         | CostPart::GenericFor(_)
         | CostPart::DiscardHand
         | CostPart::PayCounters(..)

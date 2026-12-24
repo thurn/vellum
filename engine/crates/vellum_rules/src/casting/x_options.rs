@@ -7,14 +7,14 @@
 
 use vellum_kernel::Number as _;
 
-use crate::card::{Cost, Face};
+use crate::card::{Cost, CostPart, Face};
 use crate::continuous::rule_change;
 use crate::continuous::spell_cost::SpellCosts;
 use crate::decision::{OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::layout::{Layout, Queue};
 use crate::mana;
-use crate::state::{Casting, StackItem, State};
+use crate::state::{Casting, StackEntry, StackItem, State};
 use crate::table::{Capability, GameTable};
 
 use super::costs::{Payability, spent_by_entry, total_cost, x_range_start};
@@ -52,7 +52,14 @@ pub(super) fn x_options<L: Layout>(
         }
     });
     let payability = Payability::of(s, t, entry);
+    let life = life_beside_x(t, entry);
     let pay_at = |x: u64, raise: i64| -> Result<bool, Full> {
+        if let Some(beside) = life
+            && !L::Life::try_from_u64(x.saturating_add(beside))
+                .is_some_and(|life| crate::game::life::can_pay_total(s, t, c.player, life))
+        {
+            return Ok(false);
+        }
         if c.from_graveyard_permission()
             && !graveyard::still_permits(s, t, c.player, entry, u8::try_from(x).unwrap_or(u8::MAX))
         {
@@ -124,6 +131,30 @@ pub(super) fn x_options<L: Layout>(
         return x_options_under_rules(s, t, c, t.def(card).face(face), least, can_pay);
     }
     affordable_x_options::<L>(least, can_pay)
+}
+
+/// The life the other parts of the activated ability `entry`'s cost take, where that cost takes X
+/// life too ([`CostPart::LifeX`]): X stops where the player's life does (see [CR 118.3]): "A
+/// player can't pay a cost without having the necessary resources to pay it fully."
+///
+/// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+#[inline]
+fn life_beside_x<L: Layout>(t: &GameTable, entry: &StackEntry<L>) -> Option<u64> {
+    if !matches!(entry.item, StackItem::Activated { .. }) {
+        return None;
+    }
+    let cost = entry.ability_in(t)?.cost();
+    cost.pays_x_life().then(|| {
+        (cost.parts().iter())
+            .map(|part| {
+                if let CostPart::Life(n) = part {
+                    u64::from(*n)
+                } else {
+                    0
+                }
+            })
+            .sum()
+    })
 }
 
 /// Find the payable prefix of each interval with the same legal targets. Keep

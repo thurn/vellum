@@ -145,6 +145,10 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             amount: Some(i16::from(n)),
             ..PartFacts::default()
         },
+        CostPart::LifeX => PartFacts {
+            action: "LifeX".to_owned(),
+            ..PartFacts::default()
+        },
         // Life or generic mana for an amount, whose value the instruction's own words say.
         CostPart::LifeFor(_) => PartFacts {
             action: "LifeFor".to_owned(),

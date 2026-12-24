@@ -175,6 +175,7 @@ pub(crate) fn parts_payable<L: Layout>(
         CostPart::This(_) => true,
         CostPart::Loyalty(_)
         | CostPart::LifeFor(_)
+        | CostPart::LifeX
         | CostPart::GenericFor(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand

@@ -600,6 +600,17 @@ impl<L: Layout> Runner<L> {
                 .unwrap_or_else(|| self.t.def(entry.card()).face_name(entry.face())),
             spell: entry.spell().is_some(),
             controller: entry.controller(),
+            settled_x: (entry.ability_in(&self.t))
+                .is_some_and(vellum_card::Ability::takes_x_from_cost)
+                // X is settled once the permanent is chosen.
+                .then_some(&entry.item)
+                .filter(|item| {
+                    matches!(
+                        item,
+                        vellum_engine::state::StackItem::Activated { paid: Some(_), .. }
+                    )
+                })
+                .map(|_| vellum_engine::UnsignedNumber::to_u64(entry.x)),
         })
     }
 

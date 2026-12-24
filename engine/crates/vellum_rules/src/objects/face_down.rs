@@ -495,6 +495,7 @@ fn other_parts_payable<L: Layout>(
         CostPart::This(_)
         | CostPart::Loyalty(_)
         | CostPart::LifeFor(_)
+        | CostPart::LifeX
         | CostPart::GenericFor(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
@@ -545,6 +546,7 @@ fn pay_other_parts<L: Layout>(
             CostPart::This(_)
             | CostPart::Loyalty(_)
             | CostPart::LifeFor(_)
+            | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand

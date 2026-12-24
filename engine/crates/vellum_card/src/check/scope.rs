@@ -96,7 +96,10 @@ impl Scope<'_> {
                     super::generic_x(self.ability.cost().mana, self.ability.cost().parts()),
                 ),
             ),
-            super::targets_filter::trigger_subject(self.ability),
+            both(
+                super::targets_filter::trigger_subject(self.ability),
+                super::costs::x_from_cost(self.ability),
+            ),
         ) {
             return Err(error);
         }

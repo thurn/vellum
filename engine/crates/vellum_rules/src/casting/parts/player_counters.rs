@@ -1,12 +1,16 @@
-//! Paying a cost with counters on the payer.
+//! Paying a cost with the payer's own resources: their counters, their life or their hand.
 //!
 //! Implements: CR 107.14
 
 use vellum_kernel::Number as _;
 
+use super::top;
 use crate::card::CostPart;
+use crate::fixed::Full;
+use crate::game::{Game, life};
 use crate::ids::Seat;
 use crate::layout::Layout;
+use crate::mana;
 use crate::replacement::event::{Event, Sink};
 use crate::state::{CounterKind, State};
 use crate::table::{Capability, GameTable};
@@ -88,4 +92,40 @@ pub(crate) fn pay_player_counter_count<L: Layout>(
             count,
         });
     }
+}
+
+/// Pays a part that takes the payer's own resources: their counters, their life or their hand.
+/// The player who pays is the one casting the spell or activating the ability.
+pub(super) fn pay_with_player<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    part: &CostPart,
+) -> Result<(), Full> {
+    let player = top(s).controller();
+    let life = match *part {
+        CostPart::PayCounters(kind, n) => {
+            pay_player_counters(s, sink, player, kind, n);
+            return Ok(());
+        }
+        CostPart::DiscardHand => return mana::discard_hand(s, t, sink, player),
+        CostPart::Life(n) => L::Life::from(n),
+        // X was announced as the ability was activated, and is no more than its controller's
+        // life ([`crate::casting::x_options`]).
+        CostPart::LifeX => top(s).x.to_layout().ok_or(Full::here())?,
+        CostPart::This(_)
+        | CostPart::Chosen(..)
+        | CostPart::Loyalty(_)
+        | CostPart::LifeFor(_)
+        | CostPart::GenericFor(_)
+        | CostPart::OneOf(_)
+        | CostPart::Choose(_)
+        | CostPart::Mill(_)
+        | CostPart::Materials(_)
+        | CostPart::DiscardAtRandom(_)
+        | CostPart::ExileGranter => unreachable!("a part its player pays with no object"),
+    };
+    // See CR 119.4: "If a player pays life, the payment is subtracted from their life total; in
+    // other words, the player loses that much life".
+    life::lose(&mut Game::new(s, t, sink), player, life)
 }

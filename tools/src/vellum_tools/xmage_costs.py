@@ -176,6 +176,24 @@ def crew_picks(exporter: Exporter, who: str, p: Position) -> None:
         )
 
 
+def settled_x(exporter: Exporter, who: str) -> None:
+    """The X of an ability whose cost settles it, as "Sacrifice a creature you control with mana
+    value X". Vellum asks for the creature, and XMage for the number first, unless 0 is the only
+    number. The trace says it at the next position where the creature is chosen."""
+    for position in exporter.trace[exporter.index + 1 :]:
+        if not position.stack:
+            return
+        x = position.stack[-1].get("settled_x")
+        if x is None:
+            continue
+        if x == 0:
+            at = exporter.at(position)
+            exporter.emit(f'setOptionalChoice({who}, {at}, "X=0");')
+        else:
+            exporter.emit(f'setChoice({who}, "X={x}");')
+        return
+
+
 def phyrexian_life(exporter: Exporter, who: str, cost: str) -> None:
     """A yes for each Phyrexian mana symbol Vellum paid with life (CR 107.4f: "a cost that
     can be paid either with one mana of its color or by paying 2 life"): as many as the mana

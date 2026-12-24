@@ -473,6 +473,22 @@ fn paid_what(
                 }
             })
         }
+        // "Sacrifice a creature.": the creature chosen settles X, and only those that may be
+        // chosen light up, so the title leaves out "another" and "with mana value X".
+        (Purpose::Sacrifice, CostAction::Sacrifice) if chosen.filter.equal_to_x().is_some() => {
+            let kind = if let Filter::All(parts) = chosen.filter {
+                (parts.iter().copied()).find(|part| matches!(part, Filter::Types(_)))
+            } else {
+                None
+            };
+            let filter = kind.unwrap_or(chosen.filter);
+            let plain = vellum_card::Chosen {
+                filter,
+                other: false,
+                ..left
+            };
+            render_cost_permanents(plain, words)
+        }
         (Purpose::Sacrifice, CostAction::Sacrifice) => render_cost_permanents(left, words),
         (Purpose::RemoveCountersAmong, CostAction::RemoveCounter(Some(kind))) => {
             render_counters_among(kind, left, words)

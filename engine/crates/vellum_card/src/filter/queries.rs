@@ -389,7 +389,7 @@ impl Filter {
                 objects.needs_a_resolution()
             }
             Filter::Stat { value, .. } => match value {
-                StatValue::X => true,
+                StatValue::X | StatValue::XPlus(_) => true,
                 StatValue::Amount(amount) => amount.needs_a_resolution(),
                 StatValue::Number(_) | StatValue::SourcePower | StatValue::OwnPower => false,
             },
