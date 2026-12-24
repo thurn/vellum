@@ -1409,9 +1409,7 @@
     ],
     "tools/tests/test_additions_merge.py": [
       ".gitattributes",
-      "rustfmt.toml",
-      "tools/src/vellum_tools/additions_merge.py",
-      "tools/src/vellum_tools/capability_merge.py"
+      "rustfmt.toml"
     ],
     "tools/tests/test_phase_bridge_b14_multi.py": [
       "data/catalogs.json",
@@ -1428,6 +1426,16 @@
       "data/card-store.tsv",
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b14-search.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_conds.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b14-conds.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_turncounts.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b14-turncounts.json"
     ]
   }
 }
