@@ -2,7 +2,7 @@
 //!
 //! Implements: CR 120, CR 120.3b, CR 120.3d, CR 702.2d, CR 702.2e, CR 702.15b, CR 702.15c, CR 702.15d, CR 702.15e, CR 702.54a, CR 702.80b, CR 702.80c, CR 702.90d, CR 702.90e, CR 702.164b, CR 702.164c
 
-use vellum_card::{Amount, Keywords, Objects, Players, Recipients, Types};
+use vellum_card::{Amount, Keywords, Objects, Recipients, Types};
 
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::stacks::TokenMultiplicity as _;
@@ -10,6 +10,7 @@ use vellum_kernel::{Number as _, UnsignedNumber as _};
 
 use super::stacks;
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::game::Game;
@@ -544,7 +545,7 @@ pub(crate) fn instruction<L: Layout>(
     if let Amount::Divided { spec, total } = amount {
         return divided(run, spec, total);
     }
-    let (players, permanents) = parts(to);
+    let (players, permanents) = parts(run, to)?;
     let amount = run.scene().amount(amount)?;
     let Some(source) = run.resolution().needed_source() else {
         return Ok(Outcome::NOTHING);
@@ -553,7 +554,7 @@ pub(crate) fn instruction<L: Layout>(
     let mut gain = OneGain::new(run.game());
     let mut to_players = false;
     if let Some(players) = players {
-        for player in run.in_turn_order(players) {
+        for player in run.state().players_in_turn_order(players) {
             let (damage, to) = gain.deal(run.game(), source, Recipient::Player(player), amount)?;
             to_players |= !damage.is_zero() && matches!(to, Recipient::Player(_));
             dealt = dealt
@@ -586,14 +587,21 @@ pub(crate) fn instruction<L: Layout>(
     })
 }
 
-/// The players and the permanents among `to`. A division of damage is dealt by
+/// The players and the permanents among `to`, the players those a condition holds for where
+/// `to` has one, before any of them is dealt damage. A division of damage is dealt by
 /// [`divided`] and never comes here.
-fn parts(to: Recipients) -> (Option<Players>, Option<Objects>) {
-    match to {
-        Recipients::Players(players) => (Some(players), None),
+fn parts<L: Layout>(
+    run: &Run<'_, '_, L>,
+    to: Recipients,
+) -> Result<(Option<PlayerSet>, Option<Objects>), Full> {
+    Ok(match to {
+        Recipients::Players(players) => (Some(run.scene().players(players)), None),
         Recipients::Permanents(objects) => (None, Some(objects)),
-        Recipients::Both(players, objects) => (Some(players), Some(objects)),
-    }
+        Recipients::Both(players, objects) => (Some(run.scene().players(players)), Some(objects)),
+        Recipients::PlayersWho(players, condition) => {
+            (Some(run.scene().players_who(players, condition)?), None)
+        }
+    })
 }
 
 /// Deals the announced shares. The share at an illegal target's place is lost (see [CR 608.2b]):

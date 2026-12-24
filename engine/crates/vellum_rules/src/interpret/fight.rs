@@ -131,7 +131,7 @@ pub(crate) fn deal_from<L: Layout>(
     use crate::layout::Queue;
     let to = match *to {
         Recipients::Permanents(objects) => objects,
-        Recipients::Players(_) | Recipients::Both(..) => {
+        Recipients::Players(_) | Recipients::Both(..) | Recipients::PlayersWho(..) => {
             return deal_from_to_any(run, from, *to, amount);
         }
     };
@@ -198,6 +198,9 @@ fn deal_from_to_any<L: Layout>(
         Recipients::Players(players) => (Some(players), None),
         Recipients::Permanents(objects) => (None, Some(objects)),
         Recipients::Both(players, objects) => (Some(players), Some(objects)),
+        Recipients::PlayersWho(..) => {
+            unreachable!("the definition check refuses a condition on these recipients")
+        }
     };
     let mut sources = L::Queue::<_, 8>::default();
     let mut present = run.permanents(from);

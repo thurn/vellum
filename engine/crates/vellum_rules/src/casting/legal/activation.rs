@@ -16,6 +16,7 @@ use crate::game::life;
 use crate::ids::{Seat, SlotId};
 use crate::layout::{Layout, Queue};
 use crate::mana;
+use crate::objects::designation;
 use crate::state::{State, Tracker, Zone, ZoneKey};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::memos::AbilityKey;
@@ -119,6 +120,10 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
     // those zones."
     if !a.zones().contains(o.zone()) {
         return Some(Failure::Zone);
+    }
+    // A max speed ability of a card in another zone, which no layer withholds (see CR 702.178b).
+    if t.can(Capability::DesignatedAbilities) && !designation::available(s, slot, a) {
+        return Some(Failure::Limit);
     }
     // CR 602.5b: "the restriction continues to apply to that object even if its
     // controller changes."

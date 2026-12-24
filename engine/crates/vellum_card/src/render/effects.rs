@@ -226,7 +226,10 @@ impl Ctx {
                 count,
                 distinct_types,
                 other,
-            } => self.sacrifice_chosen(player, filter, count, distinct_types, other),
+            } => {
+                self.sacrificers = Some(player);
+                self.sacrifice_chosen(player, filter, count, distinct_types, other)
+            }
             Effect::KeepByPowerSacrificeRest {
                 players,
                 among,

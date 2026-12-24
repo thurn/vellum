@@ -335,7 +335,10 @@ fn targeted_is<L: Layout>(
             Recipients::Permanents(Objects::All { zone, filter }) => {
                 s.object(object.slot).zone == *zone && filter.matches(s, t, object.slot, you, words)
             }
-            Recipients::Permanents(_) | Recipients::Players(_) | Recipients::Both(..) => false,
+            Recipients::Permanents(_)
+            | Recipients::Players(_)
+            | Recipients::Both(..)
+            | Recipients::PlayersWho(..) => false,
         };
     }
     match (target.as_player(), what) {

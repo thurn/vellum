@@ -158,6 +158,10 @@ impl Ability {
                 match matching.to {
                     Some(crate::Recipients::Players(players)) => players.walk(visit),
                     Some(crate::Recipients::Permanents(objects)) => objects.walk(visit),
+                    Some(crate::Recipients::PlayersWho(players, condition)) => {
+                        players.walk(visit);
+                        condition.walk(visit);
+                    }
                     Some(crate::Recipients::Both(players, objects)) => {
                         players.walk(visit);
                         objects.walk(visit);

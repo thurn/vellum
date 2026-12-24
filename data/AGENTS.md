@@ -140,8 +140,8 @@ This adds to the root `AGENTS.md`, whose rules all apply here.
   scenario requirements, reported by `vl oracle-candidates`. Each source names
   its pinned test and supporting files. An adaptation names its Vellum scenario
   and the assertions that carry the original test's observation.
-- `oracle-token-names.json`: the tokens an oracle names otherwise than the card
-  store does, which its exporter writes by the oracle's name.
+- `oracle-token-names.json`: the tokens and designations an oracle names
+  otherwise than Vellum does, which its exporter writes by the oracle's name.
 - `oracle-exporter-gaps.json`: scenarios that an oracle's exporter or harness
   can't express or misplaces, each with the gap, which are reported as
   unsupported (`oracles.py`). An optional `failure` matches the exact XMage

@@ -252,6 +252,7 @@ impl Ctx {
                     | Players::MostLife
                     | Players::ThatPlayer
                     | Players::SubgameNonwinners
+                    | Players::Unable
                     | Players::EachOther(_) => "their",
                 };
                 format!("{whose} {}", zone_name(zone))
@@ -305,6 +306,7 @@ impl Ctx {
             | Players::MostLife
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::EachOther(_)) => (self.player(other), true),
         }
     }

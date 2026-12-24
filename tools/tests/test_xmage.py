@@ -3580,6 +3580,13 @@ def test_printed_flashback_rejects_extra_casting_option_and_ability_stack() -> N
             "{1}",
             "{1}: Put a +1/+1",
         ),
+        # XMage's max speed ability grants the ability, whose rule text has no ability word.
+        (
+            "Made-Up Racer",
+            "Max speed — {3}: Draw a card.",
+            "{3}",
+            "{3}: Draw a card.",
+        ),
     ],
 )
 def test_ability_text_stops_before_card_self_reference(

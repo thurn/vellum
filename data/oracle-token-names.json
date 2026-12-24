@@ -1,4 +1,7 @@
 {
+  "forge": {
+    "Speed": "Start Your Engines!"
+  },
   "xmage": {
     "Human Citizen Token": "Human Token"
   }

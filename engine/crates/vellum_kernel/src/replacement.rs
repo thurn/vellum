@@ -57,6 +57,7 @@ fn damage_recipients(to: Option<Recipients>) -> Result<(), Unreplaced> {
     match to {
         None => Ok(()),
         Some(Recipients::Players(players)) => reads_players(players),
+        Some(Recipients::PlayersWho(..)) => Err(Unreplaced::Players),
         Some(Recipients::Permanents(objects)) => permanents(objects),
         Some(Recipients::Both(players, objects)) => {
             reads_players(players)?;
@@ -108,6 +109,7 @@ pub fn instead_of_drawing(ability: &Ability) -> Result<Instead, Unreplaced> {
         | Players::Chosen
         | Players::MostLife
         | Players::SubgameNonwinners
+        | Players::Unable
         | Players::EachOther(_) => Err(Unreplaced::Players),
     }
 }

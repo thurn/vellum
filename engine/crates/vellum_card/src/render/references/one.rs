@@ -27,6 +27,7 @@ impl Ctx {
             | Players::Chosen
             | Players::MostLife
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::EachOther(_)) => format!("{noun} {} controls", self.player(other)),
         }
     }

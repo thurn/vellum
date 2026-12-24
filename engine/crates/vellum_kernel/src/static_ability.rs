@@ -370,6 +370,9 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         // turn begins, and each change marks the results stale while a static ability reads
         // one ([`crate::trackers::Tallies::in_layers`], [`Inputs::TURN`]): Greven, Predator
         // Captain's "+X/+0, where X is the life you've lost this turn".
+        // Nor does a layer change the controller's speed, and a change of it marks the results
+        // stale ([`State::set_speed`](crate::State::set_speed)): Samut, the Driving Force's
+        // "+X/+0, where X is your speed".
         // Of each permanent the ability affects, no layer changes its mana value, and layer 4
         // has settled its creature types.
         Amount::Fixed(_)
@@ -377,6 +380,7 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
         | Amount::CreatureTypesOf(Objects::Those)
         | Amount::Counters(Objects::This, _)
         | Amount::Life(vellum_card::Players::You)
+        | Amount::Speed(vellum_card::Players::You)
         | Amount::Devotion {
             players: vellum_card::Players::You,
             ..

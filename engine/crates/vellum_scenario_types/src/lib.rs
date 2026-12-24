@@ -250,8 +250,9 @@ pub enum Assertion {
         available: bool,
     },
     /// Whether the player's priority decision offers activating an ability, other than a mana
-    /// ability, of a permanent named `card` they control: how a scenario shows that an ability
-    /// limited to once each turn, or once, is not offered again.
+    /// ability, of a permanent named `card` they control or of a card of that name in their
+    /// graveyard: how a scenario shows that an ability limited to once each turn, or once, is
+    /// not offered again.
     ActivationAvailable {
         player: Seat,
         card: &'static str,

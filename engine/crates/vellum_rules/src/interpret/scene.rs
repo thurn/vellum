@@ -23,6 +23,7 @@ use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::memos::LinkKind;
 use vellum_kernel::reference::Current;
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::card::Castings;
 use crate::casting;
@@ -119,6 +120,9 @@ pub(crate) struct Registers<L: Layout> {
     pub(crate) revealed: Option<PerPlayer<L, Bitboard<L::Slot>>>,
     /// What the last instruction to sacrifice anything sacrificed, until the resolution ends.
     pub(crate) sacrificed: Sacrificed<L>,
+    /// The players the last instruction to sacrifice permanents of their choice found nothing for
+    /// ([`Players::Unable`]).
+    pub(crate) unable: PlayerSet,
     /// The cards the destroy instructions of this resolution have put into a graveyard
     /// ([`Objects::DestroyedBySpell`]), kept in a game with a card that reads them.
     pub(crate) destroyed: Bitboard<L::Slot>,
@@ -142,6 +146,7 @@ impl<L: Layout> Default for Registers<L> {
             chosen: None,
             revealed: None,
             sacrificed: Sacrificed::default(),
+            unable: PlayerSet::NOBODY,
             destroyed: Bitboard::EMPTY,
             picked: Vec::new(),
         }
@@ -578,28 +583,6 @@ impl<L: Layout> Scene<'_, L> {
                 others
             }
         }
-    }
-    /// The permanents these players control, or the cards in their own zones.
-    ///
-    /// See [CR 110.2]: "Every permanent has a controller." The controller can differ
-    /// from the owner, so battlefield membership is read by controller.
-    ///
-    /// [CR 110.2]: https://yawgatog.com/resources/magic-rules/#R1102
-    #[inline]
-    fn zone_of(&self, players: Players, zone: Zone) -> Bitboard<L::Slot> {
-        let players = self.players(players);
-        if zone == Zone::Battlefield {
-            return self
-                .s
-                .permanents_with_derived()
-                .filter_map(|(slot, derived)| players.contains(derived.controller).then_some(slot))
-                .collect();
-        }
-        let mut within = Bitboard::EMPTY;
-        for player in players.in_seat_order() {
-            within |= self.s.zone(ZoneKey::Of(player, zone));
-        }
-        within
     }
 
     /// The controller of one of [`Objects::Those`]: of a permanent or a spell, its controller

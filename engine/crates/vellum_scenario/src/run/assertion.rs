@@ -260,7 +260,8 @@ impl<L: Layout> Runner<L> {
     }
 
     /// [`Assertion::ActivationAvailable`]: whether `player`'s priority offers an activated
-    /// ability, not a mana ability, of a permanent named `card` they control.
+    /// ability, not a mana ability, of a permanent named `card` they control or of a card of that
+    /// name in their graveyard.
     fn check_activation(
         &self,
         position: &Step<L>,
@@ -279,8 +280,7 @@ impl<L: Layout> Runner<L> {
         let offered = (0..d.len()).any(|i| {
             matches!(d.candidates.option(vellum_engine::Choice::at(i)),
             Some(vellum_engine::Opt::Activate { slot, ability })
-                if self.s.object(slot).zone() == vellum_engine::Zone::Battlefield
-                    && self.s.controller(slot) == player
+                if self.offers_from(slot, player)
                     && self.name(slot) == card
                     && self.s.abilities(&self.t, slot).any(|(id, a)| {
                         id == ability && a.kind() != vellum_card::AbilityKind::Mana
@@ -292,6 +292,26 @@ impl<L: Layout> Runner<L> {
             Err(format!(
                 "expected {card} activation available: {available}, found {offered}"
             ))
+        }
+    }
+
+    /// Whether the object in `slot` is a permanent `player` controls or a card in their
+    /// graveyard.
+    fn offers_from(&self, slot: L::Slot, player: Seat) -> bool {
+        match self.s.object(slot).zone() {
+            Zone::Battlefield => self.s.controller(slot) == player,
+            Zone::Graveyard => self
+                .s
+                .object(slot)
+                .owner()
+                .is_none_or(|owner| owner == player),
+            Zone::Library
+            | Zone::Hand
+            | Zone::Stack
+            | Zone::Exile
+            | Zone::Command
+            | Zone::Merged
+            | Zone::Nowhere => false,
         }
     }
 

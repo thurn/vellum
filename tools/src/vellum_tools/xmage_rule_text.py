@@ -24,6 +24,10 @@ Json = dict[str, object]
 # tell two abilities of one cost apart, but not past a sentence's end (XMage's reminders).
 EFFECT_WORDS = 3
 
+# XMage's max speed ability grants the ability printed after the word while its controller's
+# speed is 4, and the granted ability's own rule text has no word before its cost.
+GRANTING_WORD = "Max speed"
+
 
 def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
     """`Cards.ability_text` of the ability a scenario activates of `card` as `{how: index}`."""
@@ -73,7 +77,9 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
             return " ".join([f"{text}{rest}:", *first]).split(". ")[0]
         words = {word_prefix(p, oracle) for p in found if oracle in p}
         word = words.pop() if len(words) == 1 else None
-        return text if word is None else f"<i>{word}</i> &mdash; {text}"
+        return (
+            text if word in (None, GRANTING_WORD) else f"<i>{word}</i> &mdash; {text}"
+        )
     # A full cost ends at its colon, where another permanent's ability of the same cost
     # would match too, as a land's "{T}: Add" does an ability "{T}: Draw", or Teferi's
     # "+1:" does Jace's. XMage's rule text goes on as the ability's Oracle text does:
@@ -85,7 +91,8 @@ def rule_text(cards: Cards, card: str, how: str, index: int) -> str | None:
         elif word := word_prefix(p, f"{oracle} "):
             # XMage writes a flavor or ability word first: "<i>Search the Room</i> &mdash;".
             written.append(p[len(word) + len(" \u2014 ") :])
-            text = f"<i>{word}</i> &mdash; {text}"
+            if word != GRANTING_WORD:
+                text = f"<i>{word}</i> &mdash; {text}"
     if len(written) != 1:
         return None
     effect = SELF_REFERENCE.split(written[0][len(oracle) :], maxsplit=1)[0]

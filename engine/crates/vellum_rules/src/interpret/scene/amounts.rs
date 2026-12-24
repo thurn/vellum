@@ -7,6 +7,7 @@ use vellum_card::mana::devotion_symbols;
 use vellum_card::{Amount, Colors, CostAction, CounterKind, Objects, Players};
 use vellum_kernel::Number as _;
 
+use crate::PlayerSet;
 use crate::bitboard::Bitboard;
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -139,6 +140,24 @@ impl<L: Layout> Scene<'_, L> {
             direct_words: self.direct_words,
         };
         read(&theirs)
+    }
+
+    /// Those of `players` for whom `condition` holds, read with each as "you": "each player who
+    /// doesn't have max speed" ([`vellum_card::Recipients::PlayersWho`]).
+    #[cold]
+    #[inline(never)]
+    pub(crate) fn players_who(
+        &self,
+        players: Players,
+        condition: &vellum_card::Condition,
+    ) -> Result<PlayerSet, Full> {
+        let mut who = PlayerSet::NOBODY;
+        for player in self.players(players).in_seat_order() {
+            if self.as_player(player, |theirs| theirs.try_holds(condition))? {
+                who.insert(player);
+            }
+        }
+        Ok(who)
     }
 
     /// The value of `amount` before it is used, which may be below zero.

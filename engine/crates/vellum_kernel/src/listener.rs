@@ -330,6 +330,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         | Players::Chosen
         | Players::MostLife
         | Players::SubgameNonwinners
+        | Players::Unable
         | Players::EachOther(_) => Err(Unmatched::Whose),
     };
     subject.and(whose)?;

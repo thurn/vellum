@@ -9,11 +9,10 @@ import re
 import unicodedata
 from collections.abc import Callable, Iterable, Sequence
 from dataclasses import dataclass, field
-from functools import cache
 from pathlib import Path
 from typing import cast
 
-from . import paths, xmage_classes, xmage_commander
+from . import oracle_names, xmage_classes, xmage_commander
 from .oracle_counters import PT_COUNTERS, require_counter, xmage_counters
 from .card_store import named
 from .given_costs import given_keyed
@@ -264,21 +263,12 @@ def xmage_spelling(text: str) -> str:
     return "".join(c for c in folded if not unicodedata.combining(c))
 
 
-# The tokens XMage names otherwise than the card store does.
-TOKEN_NAMES: Path = paths.REPO / "data" / "oracle-token-names.json"
-
-
-@cache
-def xmage_token_names() -> dict[str, str]:
-    """XMage's name for each card store token that it names otherwise."""
-    return cast("dict[str, str]", json.loads(TOKEN_NAMES.read_text())["xmage"])
-
-
 def java_string(text: str) -> str:
     """`text` as a Java string literal, in XMage's spelling: every name the exporter writes
     goes through here, so an accented card is found by XMage."""
     return json.dumps(
-        xmage_spelling(xmage_token_names().get(text, text)), ensure_ascii=False
+        xmage_spelling(oracle_names.renamed("xmage").get(text, text)),
+        ensure_ascii=False,
     )
 
 

@@ -101,6 +101,7 @@ impl Ctx {
                 | Players::OwnerOf(_)
                 | Players::ThatPlayer
                 | Players::SubgameNonwinners
+                | Players::Unable
                 | Players::EachOther(_)
                 | Players::Enchanted
                 | Players::DefendingPlayer
@@ -178,6 +179,7 @@ impl Ctx {
             | Players::OwnerOf(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::EachOther(_)
             | Players::Enchanted
             | Players::DefendingPlayer

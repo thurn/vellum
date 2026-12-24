@@ -217,6 +217,9 @@ struct Ctx {
     /// What the instruction before did to the cards it acted on, when a condition after it
     /// may say "[a card] was [done] this way" of them: "milled".
     done_this_way: Option<&'static str>,
+    /// The players the last [`crate::Effect::SacrificeChosen`] named, among whom are those "who
+    /// can't" ([`Players::Unable`]).
+    sacrificers: Option<Players>,
     /// What an earlier "if this permanent is attached to a creature you control" called the
     /// permanent it is attached to ("creature"), so later text says "that creature".
     attached_said: Option<String>,
@@ -390,6 +393,7 @@ impl Ctx {
             carried_the_tokens: false,
             put_from_hand: None,
             done_this_way: None,
+            sacrificers: None,
             attached_said: None,
             paid_this_way: None,
             excess_named: false,
@@ -434,6 +438,7 @@ impl Ctx {
         self.exiled_one = false;
         self.linked_this_way = false;
         self.done_this_way = None;
+        self.sacrificers = None;
         self.paid_this_way = None;
         self.excess_named = false;
         self.put_for_colors = None;

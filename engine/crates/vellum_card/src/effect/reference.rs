@@ -326,6 +326,15 @@ pub enum Players {
     /// "Each player who doesn't win the subgame": the nonwinners recorded by the previous
     /// instruction, [`crate::Effect::Subgame`]. Every player is included when it ends in a draw.
     SubgameNonwinners,
+    /// "Each opponent who can't", "each player who can't", after an instruction that has them
+    /// sacrifice permanents of their choice ([`crate::Effect::SacrificeChosen`]): the players
+    /// among them who controlled none to sacrifice (see [CR 701.21a]): "A player can't
+    /// sacrifice something that isn't a permanent, or something that's a permanent they don't
+    /// control." Read for the last such instruction of the resolution, and nobody before one.
+    /// Momentum Breaker.
+    ///
+    /// [CR 701.21a]: https://yawgatog.com/resources/magic-rules/#R70121a
+    Unable,
     /// "Each player other than [players]", "each other player": everyone in the game (CR
     /// 102.1) but them.
     EachOther(&'static Players),
@@ -383,6 +392,15 @@ pub enum Recipients {
     /// [`Objects::Target`] of one spec, "to any target": the players and the permanents
     /// together. [`Recipients::target`] makes the second.
     Both(Players, Objects),
+    /// "To each player who [condition]": those of the players for whom the condition holds,
+    /// read with each of them as "you", as [`crate::Amount::PlayersWho`] counts them. "Each
+    /// player who doesn't have max speed" is [`Players::EachPlayer`] whose speed is less than 4
+    /// (see [CR 702.179e]): "A player has max speed if their speed is 4." Only an
+    /// [`crate::Effect::DealDamage`] of an amount that is not divided reads it. Outpace
+    /// Oblivion.
+    ///
+    /// [CR 702.179e]: https://yawgatog.com/resources/magic-rules/#R702179e
+    PlayersWho(Players, &'static crate::Condition),
 }
 
 impl Recipients {
@@ -392,6 +410,9 @@ impl Recipients {
             Recipients::Players(players) => players.names_paid(),
             Recipients::Permanents(objects) => objects.names_paid(),
             Recipients::Both(players, objects) => players.names_paid() || objects.names_paid(),
+            Recipients::PlayersWho(players, condition) => {
+                players.names_paid() || condition.names_paid()
+            }
         }
     }
 
@@ -465,6 +486,7 @@ impl Players {
             Players::Target(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::DefendingPlayer
             | Players::GiftRecipient => true,
             Players::ControllerOf(objects) | Players::OwnerOf(objects) => {
@@ -487,6 +509,7 @@ impl Players {
             | Players::Target(_)
             | Players::ThatPlayer
             | Players::SubgameNonwinners
+            | Players::Unable
             | Players::Enchanted
             | Players::DefendingPlayer
             | Players::GiftRecipient

@@ -245,7 +245,10 @@ impl Scope<'_> {
                     Recipients::Permanents(Objects::Target(a)) if a.index() == spec.index() => {
                         false
                     }
-                    Recipients::Players(_) | Recipients::Permanents(_) | Recipients::Both(..) => {
+                    Recipients::Players(_)
+                    | Recipients::Permanents(_)
+                    | Recipients::Both(..)
+                    | Recipients::PlayersWho(..) => {
                         return Err(Malformed::Target);
                     }
                 };
@@ -261,6 +264,7 @@ impl Scope<'_> {
                 }
                 self.divided_target(*spec, *total, false)
             }
+            _ if super::players_who::unread(effect) => Err(Malformed::PlayersWho),
             Effect::PreventDamage {
                 to,
                 side,
