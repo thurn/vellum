@@ -6,6 +6,7 @@
 //! Other Elf creatures you control get +1/+1.
 //! Whenever Dwynen attacks, you gain 1 life for each attacking Elf you control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

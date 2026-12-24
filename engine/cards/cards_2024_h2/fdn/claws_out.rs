@@ -5,6 +5,7 @@
 //! Affinity for Cats (This spell costs {1} less to cast for each Cat you control.)
 //! Creatures you control get +2/+2 until end of turn.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

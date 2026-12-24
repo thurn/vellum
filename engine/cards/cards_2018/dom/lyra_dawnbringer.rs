@@ -7,6 +7,7 @@
 //! Lifelink (Damage dealt by this creature also causes you to gain that much life.)
 //! Other Angels you control get +1/+1 and have lifelink.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -6,6 +6,7 @@
 //! token: Add one mana of any color.")
 //! Other Pirates you control get +1/+1.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::TREASURE;

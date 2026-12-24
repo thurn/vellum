@@ -6,6 +6,7 @@
 //! {R}: Until end of turn, another target Goblin you control gains flying and "When this creature
 //! deals combat damage, sacrifice it."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

@@ -4,6 +4,7 @@
 //!
 //! Kithkin spells and Soldier spells you cast cost {1} less to cast.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
