@@ -395,10 +395,7 @@ pub(super) fn battlefield_row(
                 pose,
                 place: place(object.zone),
                 visible: placed.visible,
-                copies: match permanents {
-                    Some(permanents) if face => permanents,
-                    _ => group.unwrap_or(placed.copies as u64),
-                },
+                copies: (permanents.filter(|_| face).or(group)).unwrap_or(placed.copies as u64),
                 overlapped: placed.overlapped && (shrunk || !face),
             },
         );

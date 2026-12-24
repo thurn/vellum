@@ -782,7 +782,7 @@ pub mod internal_tests {
             checked,
             found: Vec::new(),
             face_checks: Vec::new(),
-            permanents: Default::default(),
+            permanents: game_probe::agent::permanents::Permanents::default(),
             judged,
             naming,
             sampled,
