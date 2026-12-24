@@ -225,11 +225,8 @@ def test_filter_land_mana_drafts_all_three_combinations(
     first: str,
     second: str,
 ) -> None:
-    raw = at(phase[name], "abilities", 1)
-    with pytest.raises(Unsupported, match="mana cost.shards: unsupported shard"):
-        ability(raw)
     payment = f'Cost::of(mana("{pip}"), &[CostPart::TAP])'
-    assert read_product(raw, payment) == (
+    assert ability(at(phase[name], "abilities", 1)).expression() == (
         f"Ability::mana_of({payment}, &[Term::each_of("
         f"(1 << ManaColor::{first}.index()) | (1 << ManaColor::{second}.index()), 2)])"
     )
