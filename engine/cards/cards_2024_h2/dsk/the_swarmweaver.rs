@@ -26,7 +26,6 @@ pub static CARD: CardDef = Printed::TheSwarmweaver
                     Filter::Subtype(Subtype::Insect),
                     Filter::Subtype(Subtype::Spider),
                 ]),
-                Filter::Types(Types::CREATURE),
                 Filter::Whose(&Players::You),
             ])),
             condition: Some(DELIRIUM),
