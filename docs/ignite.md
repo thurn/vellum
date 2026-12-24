@@ -2573,8 +2573,8 @@ The fields:
   change that edited a profile and any allowance file force every check of that
   profile's windows, tens of thousands of checks per gate.
 - `rule_inputs` lists the files that hold the rules a `jsonl` family judges by,
-  for a family that applies the same rules to thousands of recorded cases. When a
-  change edits the code of one, its landing gate runs every listed check whose
+  for a family that applies the same rules to thousands of recorded cases. When
+  a change edits the code of one, its landing gate runs every listed check whose
   list line says `"rule_sample": true`, outside the budget and the gate's CPU
   limit, and builds what those checks need. Comments and `#[cfg(test)]` items do
   not count as code. The daemon remembers the rules the sample passed under, as
