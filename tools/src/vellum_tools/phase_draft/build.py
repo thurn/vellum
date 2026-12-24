@@ -304,6 +304,9 @@ class Build:
     # The `origin` and `destination` of the zone change the trigger being read listens
     # for, or None for any other trigger.
     zone_change: tuple[object, object] | None = None
+    # The number of links at which a `forward_result` move has been read, or 0: the links
+    # after it name what it moved.
+    forwarded: int = 0
     non_graveyard_cost: bool = False
     # What the effect being read acts on, so that an amount it reads can find its target.
     subject: Target | None = None
@@ -336,6 +339,7 @@ class Build:
         self.cost_types = []
         self.cost_has_x = False
         self.in_graveyard = False
+        self.forwarded = 0
         self.non_graveyard_cost = False
         self.subject = None
 

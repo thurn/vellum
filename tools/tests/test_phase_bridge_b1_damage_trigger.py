@@ -260,7 +260,7 @@ def test_a_parent_target_after_a_mass_effect_is_those() -> None:
 def test_a_parent_target_after_exiling_itself_is_those() -> None:
     assert chain("flickering spirit")[1] == (
         "put_onto_battlefield(&PutOnto { objects: those(), under: None, tapped: false, "
-        "linked: false, attacking: None, counters: None })"
+        "linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None })"
     )
 
 

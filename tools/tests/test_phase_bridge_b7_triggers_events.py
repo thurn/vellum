@@ -171,6 +171,15 @@ def test_fixture_reaches_inner_reader(
     assert message in str(rejected.value)
 
 
+def test_a_return_from_the_graveyard_drafts_in_the_graveyard(
+    cards: dict[str, Json],
+) -> None:
+    raw, build = fixture_trigger(cards, "forsaken miner", 0)
+    drafted = triggered(raw, build).expression()
+    assert "return_to_battlefield(this())" in drafted
+    assert build.in_graveyard
+
+
 @pytest.mark.parametrize(
     ("name", "index", "kind"),
     [

@@ -222,7 +222,7 @@ def from_hand(code: Node, build: Build) -> str:
         "Prompt::new(Purpose::Look).most(1).places(Place::Battlefield, Place::None)), "
         "put_onto_battlefield(&PutOnto { objects: those(), under: None, "
         f"tapped: {str(tapped).lower()}, linked: false, attacking: {entering}, "
-        "counters: None })])"
+        "counters: &[], changed: &[], attacking_if: None })])"
     )
 
 
