@@ -1,5 +1,5 @@
 //! Which cards outside the battlefield a static ability's count can read: those in graveyards,
-//! and those you own in exile.
+//! those in hands, and those you own in exile.
 //!
 //! Implements: none. Classifies the object sets supported by the layer evaluator.
 
@@ -98,6 +98,54 @@ pub fn graveyard_cards(objects: &Objects) -> Option<(GraveyardScope, Filter)> {
         return None;
     };
     reads_printed(filter).then_some((scope, filter))
+}
+
+/// The hands a static ability can count the cards in. How many cards a hand has is public, so
+/// the count asks nothing about them.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum HandScope {
+    /// "The total number of cards in all players' hands".
+    All,
+    /// "The number of cards in your hand".
+    Controller,
+    /// Those of every opponent of the ability's controller together: "the number of cards in
+    /// your opponents' hands".
+    Opponents,
+    /// "The number of cards in the chosen player's hand": the player the permanent with the
+    /// ability chose, so nobody's off the battlefield.
+    Chosen,
+}
+
+impl HandScope {
+    /// The hands `objects` names, if it is every card in them and the layers can count it.
+    pub const fn of(objects: &Objects) -> Option<Self> {
+        if let Objects::All {
+            zone: Zone::Hand,
+            filter: Filter::Any,
+        } = objects
+        {
+            return Some(Self::All);
+        }
+        let Objects::InZoneOf {
+            zone: Zone::Hand,
+            players,
+            filter: Filter::Any,
+        } = objects
+        else {
+            return None;
+        };
+        if matches!(players, Players::You) {
+            Some(Self::Controller)
+        } else if matches!(players, Players::EachOpponent) {
+            Some(Self::Opponents)
+        } else if matches!(players, Players::EachPlayer) {
+            Some(Self::All)
+        } else if matches!(players, Players::Chosen) {
+            Some(Self::Chosen)
+        } else {
+            None
+        }
+    }
 }
 
 /// Whether `objects` is "cards you own in exile", which a static ability can count. Cards exiled

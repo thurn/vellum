@@ -25,7 +25,7 @@ use crate::layout::Layout;
 use crate::object::Flag;
 use crate::player_set::PlayerSet;
 use crate::state::{ObjectRef, State, ZoneKey};
-use crate::static_ability::{GraveyardScope, exiled_you_own, graveyard_cards};
+use crate::static_ability::{GraveyardScope, HandScope, exiled_you_own, graveyard_cards};
 use crate::table::{Capability, GameTable};
 
 impl<L: Layout> State<L> {
@@ -261,6 +261,11 @@ impl<L: Layout> State<L> {
                 usize::try_from(greatest.unwrap_or(0)).unwrap_or(usize::MAX)
             }
             Amount::Count(objects) if exiled_you_own(objects) => self.cards_owned_in_exile(you),
+            // Its owner's hand counts the card itself while it is there. Only a permanent has
+            // chosen a player.
+            Amount::Count(objects) if let Some(scope) = HandScope::of(objects) => {
+                self.cards_in_hand_scope(scope, you, None)
+            }
             Amount::Count(objects) => {
                 let (scope, filter) =
                     graveyard_cards(objects).expect("card table checks graveyard amounts");
@@ -422,6 +427,28 @@ impl<L: Layout> State<L> {
                 !object.is_token() && !object.flags().has(Flag::Copy)
             })
             .count()
+    }
+
+    /// The number of cards in the hands `scope` names for `you`, the controller of the ability or
+    /// the owner of its card off the battlefield, where `chosen` is the player its permanent chose.
+    /// Nobody's cards for a player who isn't there.
+    #[cold]
+    #[inline(never)]
+    pub fn cards_in_hand_scope(
+        &self,
+        scope: HandScope,
+        you: Option<Seat>,
+        chosen: Option<Seat>,
+    ) -> usize {
+        let players = match scope {
+            HandScope::All => self.players(),
+            HandScope::Controller => you.map_or(PlayerSet::NOBODY, PlayerSet::only),
+            HandScope::Opponents => you.map_or(PlayerSet::NOBODY, |you| self.opponents_of(you)),
+            HandScope::Chosen => chosen.map_or(PlayerSet::NOBODY, PlayerSet::only),
+        };
+        (players.in_seat_order())
+            .map(|seat| usize::try_from(self.hand_size(seat)).unwrap_or(usize::MAX))
+            .fold(0, usize::saturating_add)
     }
 
     /// The players whose graveyards `scope` names for `you`, the controller of the ability or
@@ -727,7 +754,10 @@ fn depends_on_you(filter: Filter) -> bool {
 #[cfg(test)]
 mod tests {
     use vellum_card::definition::Shape;
-    use vellum_card::{Ability, Amount, CardDef, Face, LayerSpec, Objects, Types, Zone};
+    use vellum_card::{
+        Ability, Amount, CardDef, CounterKind, Face, Filter, LayerSpec, Modification, Objects,
+        Players, Types, Words, Zone,
+    };
 
     use crate::format::Format;
     use crate::ids::Seat;
@@ -769,5 +799,113 @@ mod tests {
         let expected = 255_i64.pow(4);
         assert!(expected > i64::from(i32::MAX));
         assert_eq!(s.power(&t, slot), expected);
+    }
+
+    /// Every kind of amount that a static ability may read. A definition is refused by the card
+    /// table or answered here: the amounts that pass the table are read without a panic for a card
+    /// off the battlefield.
+    #[test]
+    fn every_amount_the_table_admits_is_read_off_the_battlefield() {
+        const fn hand(players: &'static Players) -> Objects {
+            Objects::InZoneOf {
+                zone: Zone::Hand,
+                players,
+                filter: Filter::Any,
+            }
+        }
+        const fn all(zone: Zone) -> Objects {
+            Objects::All {
+                zone,
+                filter: Filter::Any,
+            }
+        }
+        static ALL_HANDS: Objects = all(Zone::Hand);
+        static YOUR_HAND: Objects = hand(&Players::You);
+        static OPPOSING_HANDS: Objects = hand(&Players::EachOpponent);
+        static EVERY_HAND: Objects = hand(&Players::EachPlayer);
+        static CHOSEN_HAND: Objects = hand(&Players::Chosen);
+        static THEIR_HAND: Objects = hand(&Players::ThatPlayer);
+        static CREATURES_IN_HAND: Objects = Objects::InZoneOf {
+            zone: Zone::Hand,
+            players: &Players::You,
+            filter: Filter::Types(Types::CREATURE),
+        };
+        static PERMANENTS: Objects = all(Zone::Battlefield);
+        static LIBRARIES: Objects = all(Zone::Library);
+        static GRAVEYARDS: Objects = all(Zone::Graveyard);
+        static EXILED: Objects = all(Zone::Exile);
+        static OWNED_IN_EXILE: Objects = Objects::All {
+            zone: Zone::Exile,
+            filter: Filter::Owned(&Players::You),
+        };
+        static CARDS: Amount = Amount::Count(&YOUR_HAND);
+        static SPEED: Amount = Amount::Speed(Players::You);
+        static COUNTERS: Amount = Amount::Counters(Objects::This, CounterKind::PlusOne);
+        // The cards each amount counts at the start of a game, when both players hold seven
+        // cards; `None` for an amount the table refuses.
+        let amounts = [
+            (Amount::Count(&YOUR_HAND), Some(7)),
+            (Amount::Count(&OPPOSING_HANDS), Some(7)),
+            (Amount::Count(&EVERY_HAND), Some(14)),
+            (Amount::Count(&ALL_HANDS), Some(14)),
+            // A card off the battlefield has chosen no player.
+            (Amount::Count(&CHOSEN_HAND), Some(0)),
+            (Amount::Times(2, &CARDS), Some(14)),
+            (Amount::Plus(1, &CARDS), Some(8)),
+            (Amount::Sum(&CARDS, &CARDS), Some(14)),
+            (Amount::AtMost(5, &CARDS), Some(5)),
+            (Amount::DividedBy { of: &CARDS, by: 2 }, Some(3)),
+            (
+                Amount::Half {
+                    of: &CARDS,
+                    round_up: true,
+                },
+                Some(4),
+            ),
+            (Amount::Count(&PERMANENTS), Some(0)),
+            (Amount::Count(&GRAVEYARDS), Some(0)),
+            (Amount::Count(&OWNED_IN_EXILE), Some(0)),
+            (Amount::CardTypesAmong(&GRAVEYARDS), Some(0)),
+            (Amount::Life(Players::You), Some(20)),
+            (Amount::Count(&THEIR_HAND), None),
+            (Amount::Count(&CREATURES_IN_HAND), None),
+            (Amount::Count(&LIBRARIES), None),
+            (Amount::Count(&EXILED), None),
+            (Amount::Life(Players::EachOpponent), None),
+            (Amount::Power(Objects::This), None),
+            // The layers read these two on a permanent, and nothing reads them elsewhere.
+            (Amount::Speed(Players::You), None),
+            (Amount::Times(2, &SPEED), None),
+            (Amount::Counters(Objects::This, CounterKind::PlusOne), None),
+            (Amount::Sum(&CARDS, &COUNTERS), None),
+        ];
+        let deck: &[(u8, &str)] = &[(60, "Test Huge Power")];
+        let t = GameTable::new(Format::CONSTRUCTED, &TABLE, [deck, deck]).unwrap();
+        let mut s = State::<Small>::new(&t, 1, Profile::EXACT).unwrap().widen();
+        for seat in [Seat::P0, Seat::P1] {
+            for _ in 0..7 {
+                let card = s.library(seat)[0];
+                s.board().place(card, Zone::Hand).unwrap();
+            }
+        }
+        let slot = s.library(Seat::P0)[0];
+        for (amount, expected) in amounts {
+            let amount: &'static Amount = Box::leak(Box::new(amount));
+            let parts: &'static [Modification] =
+                Box::leak(Box::new([vellum_card::phrases::power_is(amount)]));
+            let applied = crate::static_ability::applied(&LayerSpec {
+                affected: Objects::This,
+                condition: None,
+                modifications: parts,
+            });
+            let refused = expected
+                .is_none()
+                .then_some(crate::static_ability::Unapplied::Amount);
+            assert_eq!(applied.err(), refused, "{amount:?}");
+            if let Some(expected) = expected {
+                let read = s.defined(&t, slot, amount, Some(Seat::P0), &Words::default());
+                assert_eq!(read, expected, "{amount:?}");
+            }
+        }
     }
 }

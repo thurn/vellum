@@ -67,6 +67,16 @@ was not found and fixed in the same session. Newest first.
   (`XTargets` in `engine/crates/vellum_rules/src/casting/targets/x.rs`), and
   activated abilities now use the same search. Guard: the scenario "Rydia
   returns a Saga when only a larger X has a target".
+- **A card whose power is the number of cards in a hand stopped the game** as
+  soon as anything read that power outside the battlefield, such as Psychosis
+  Crawler in a hand or on the stack. The layers read the amount on a permanent
+  and the card table accepted it, but the query for a card that is no permanent
+  took every count for one of graveyards or exile. The query now counts hands
+  too, and both name them with one type, `HandScope`. The table also refuses two
+  amounts that only the layers read, a player's speed and the counters on the
+  permanent itself, when they define a power. Guard: the kernel test
+  `every_amount_the_table_admits_is_read_off_the_battlefield`, which gives each
+  kind of amount to the table and reads each one it accepts.
 
 - An ability that counts unspent mana ("as long as you have six or more unspent
   mana") made the layer results stale as each mana was added, and marking that

@@ -17,6 +17,7 @@ use crate::{CARDS, decks, names};
 mod breach_loop;
 mod companion;
 mod copies;
+mod defined_power;
 mod derive;
 mod equipment;
 mod face_down;

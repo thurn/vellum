@@ -38,7 +38,7 @@ pub use condition::{
     holds, reads_counters, reads_only_controller, reads_results, shared, state_condition, watched,
 };
 pub(crate) use emblems::{check_emblem, has_static as emblem_has_static};
-pub use graveyards::{GraveyardScope, exiled_you_own, graveyard_cards, reads_printed};
+pub use graveyards::{GraveyardScope, HandScope, exiled_you_own, graveyard_cards, reads_printed};
 pub use inputs::Inputs;
 pub use results::{LayerResults, NoResults};
 
@@ -69,10 +69,11 @@ pub enum Unapplied {
     /// apply: anything but a number, a count of permanents by their characteristics and
     /// controllers, the colors among such permanents or the counters of a kind on them, the
     /// cards or the card types in all graveyards, the controller's graveyard or those of the
-    /// controller's opponents, the cards the
+    /// controller's opponents, the cards in the hands a [`HandScope`] names, the cards the
     /// controller owns in exile, the counters
     /// of a kind on the permanent with the ability, and a multiple of one, one plus a number
-    /// or one with a maximum.
+    /// or one with a maximum. A characteristic-defining ability reads fewer
+    /// ([`read_off_the_battlefield`]).
     Amount,
     /// A static ability a card grants, or one of an emblem, reads which creatures are attacking:
     /// a change in that marks the layer results stale only for the abilities of the faces on the
@@ -273,10 +274,31 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
                     Settled::Keywords
                 };
                 read_as_the_layer_applies(amount, settled)?;
+                if defining && !read_off_the_battlefield(amount) {
+                    return Err(Unapplied::Amount);
+                }
             }
         }
     }
     Ok(())
+}
+
+/// Whether the power of a card off the battlefield can be `amount`, one the layers read on it: a
+/// characteristic-defining ability works in every zone (see [CR 604.3]), so its amount is also
+/// read where the card is no permanent (`crate::query::defined_power`). The counters on the
+/// permanent itself and its controller's speed are read only by the layers. The test
+/// `every_amount_the_table_admits_is_read_off_the_battlefield` holds the two lists together.
+///
+/// [CR 604.3]: https://yawgatog.com/resources/magic-rules/#R6043
+fn read_off_the_battlefield(amount: &Amount) -> bool {
+    let mut read = true;
+    amount.walk(&mut |node| {
+        read &= !matches!(
+            node,
+            vellum_card::Node::Amount(Amount::Counters(Objects::This, _) | Amount::Speed(_))
+        );
+    });
+    read
 }
 
 /// Refuses a "power is equal to" said by anything but a characteristic-defining ability: one
@@ -429,13 +451,6 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
             _,
             vellum_card::Span::ThisTurn,
         )
-        // Cards in your hand or the chosen player's hand: a move into or out of a hand marks
-        // the results stale while a permanent reads them ([`Inputs::HAND`]).
-        | Amount::Count(&Objects::InZoneOf {
-            zone: Zone::Hand,
-            players: vellum_card::Players::You | vellum_card::Players::Chosen,
-            filter: Filter::Any,
-        })
         // "The total power of the exiled cards used to craft it" and "the number of colors among"
         // them: a change to which cards those are marks the results stale while a permanent
         // reads them ([`Inputs::LINKED`]).
@@ -445,6 +460,9 @@ fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Un
         // A move into or out of a graveyard marks the results stale while a permanent
         // reads them ([`Inputs::GRAVEYARDS`]).
         Amount::Count(objects) if graveyard_cards(objects).is_some() => Ok(()),
+        // Cards in hands: a move into or out of a hand marks the results stale while a permanent
+        // reads them ([`Inputs::HAND`]).
+        Amount::Count(objects) if HandScope::of(objects).is_some() => Ok(()),
         // The cards you own in exile: a move into or out of exile marks the results stale while
         // a permanent counts them ([`Inputs::EXILE`]).
         Amount::Count(objects) if exiled_you_own(objects) => Ok(()),

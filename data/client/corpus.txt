@@ -6498,6 +6498,13 @@ psychic-frog/loses-flying-at-the-end-of-the-turn-0
 psychic-frog/loses-flying-at-the-end-of-the-turn-pass
 psychic-frog/stops-main
 psychic-frog/stops-their-end
+psychosis-crawler/generated-1-cast-from-hand
+psychosis-crawler/generated-2-draw-outside-the-draw-step-on-the-battlefield
+psychosis-crawler/generated-3-cast-from-hand-with-seven-cards-in-hand
+psychosis-crawler/generated-4-draw-two-cards-with-divination-on-the-battlefield
+psychosis-crawler/generated-5-draw-outside-the-draw-step-on-the-battlefield
+psychosis-crawler/generated-6-draw-outside-the-draw-step-on-the-battlefield
+psychosis-crawler/generated-7-draw-outside-the-draw-step-on-the-battlefield
 purphoros-god-of-the-forge/purphoros-at-devotion-4-is-no-creature-and-a-fifth-red-symbol-makes-it-attack
 purphoros-god-of-the-forge/purphoros-at-devotion-4-is-no-creature-and-a-fifth-red-symbol-makes-it-attack-pass
 purphoros-god-of-the-forge/purphoross-bonus-lasts-until-end-of-turn
