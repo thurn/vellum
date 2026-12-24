@@ -63,7 +63,7 @@ def test_counters_are_removed_as_the_permanent_is_sacrificed() -> None:
 
 def test_a_counter_of_the_cards_kind_is_removed_as_it_resolves() -> None:
     assert "remove_counters(this(), CounterKind::PlusOne, 1)" in read(
-        "clockwork hydra", "triggers"
+        "karstoderm", "triggers"
     )
 
 
