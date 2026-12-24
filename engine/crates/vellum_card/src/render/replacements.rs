@@ -281,10 +281,10 @@ impl Ctx {
                 }
                 return clauses;
             }
-            if let Some(clause) = self.worded_after(replaces, rewrite, condition)
-                && let Some(first) = clauses.first_mut()
+            if let Some(first) = clauses.first_mut()
+                && let Some(clause) = self.worded_after(replaces, rewrite, condition, first)
             {
-                *first = clause(first);
+                *first = clause;
                 return clauses;
             }
             let condition = self.condition(condition);
@@ -304,32 +304,27 @@ impl Ctx {
         replaces: Replaced,
         rewrite: Rewrite,
         condition: crate::Condition,
-    ) -> Option<Box<dyn FnOnce(&str) -> String>> {
+        first: &str,
+    ) -> Option<String> {
         if replaces != Replaced::ThisEnters {
             return None;
         }
-        let this = self.this.clone();
         match (rewrite, condition) {
             (Rewrite::EntersTapped, crate::Condition::Not(&inner))
                 if matches!(inner, crate::Condition::Compare(..)) =>
             {
-                let test = self.condition(inner);
-                Some(Box::new(move |first| format!("{first} unless {test}")))
+                Some(format!("{first} unless {}", self.condition(inner)))
             }
             (Rewrite::EntersWithCounters(..), crate::Condition::Paid(CastingKind::Escape)) => {
-                Some(Box::new(|first| {
-                    first.replacen(" enters with ", " escapes with ", 1)
-                }))
+                Some(first.replacen(" enters with ", " escapes with ", 1))
             }
             (Rewrite::EntersWithCounters(..), crate::Condition::Paid(_)) => {
                 let test = self.condition(condition);
-                Some(Box::new(move |first| {
-                    format!("if {test}, {}", first.replacen(&this, "it", 1))
-                }))
+                let first = first.replacen(&self.this, "it", 1);
+                Some(format!("if {test}, {first}"))
             }
             (Rewrite::EntersWithCounters(..), _) => {
-                let test = self.condition(condition);
-                Some(Box::new(move |first| format!("{first} if {test}")))
+                Some(format!("{first} if {}", self.condition(condition)))
             }
             _ => None,
         }

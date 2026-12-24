@@ -291,19 +291,15 @@ impl Ctx {
 
 /// Whether `filter` asks for creatures, whose damage a card says without "sources".
 fn asks_for_creatures(filter: Filter) -> bool {
-    match filter {
-        Filter::Types(types) => types == Types::CREATURE,
-        // "By creatures with first strike": creatures and no other type.
-        Filter::All(each) => {
-            each.contains(&Filter::Types(Types::CREATURE))
-                && each
-                    .iter()
-                    .filter(|one| matches!(one, Filter::Types(_)))
-                    .count()
-                    == 1
-        }
-        _ => false,
-    }
+    let creatures = Filter::Types(Types::CREATURE);
+    // "By creatures with first strike": creatures and no other type.
+    filter == creatures
+        || matches!(filter, Filter::All(each) if each.contains(&creatures)
+            && each
+                .iter()
+                .filter(|one| matches!(one, Filter::Types(_)))
+                .count()
+                == 1)
 }
 
 /// "Damage", "combat damage" or "noncombat damage", as [`DamageMatch::combat`] says.
