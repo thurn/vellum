@@ -13,8 +13,25 @@ from vellum_tools import progress
 from vellum_tools.client import corpus, pack
 from vellum_tools.ignite import client as adapter
 from vellum_tools.ignite import client_corpus, recording_references
-from vellum_tools.system import file_lock
+from vellum_tools.system import exe, file_lock
 from .test_client_pack import encode
+
+
+def list_sources(program: Path, source: Path) -> None:
+    """Write the `.d` file Cargo leaves beside a program it builds."""
+    escaped = str(source).replace(" ", "\\ ")
+    program.with_suffix(".d").write_text(f"{program}: {escaped}\n", encoding="utf-8")
+
+
+def a_built_inspector(folder: Path) -> Path:
+    """A stand-in inspector that is newer than the source it lists."""
+    source: Path = folder / "inspector.rs"
+    source.write_text("", encoding="utf-8")
+    os.utime(source, (0, 0))
+    program: Path = folder / "client"
+    program.write_bytes(b"inspector-v1")
+    list_sources(program, source)
+    return program
 
 
 def test_a_renamed_scenario_requires_a_corpus_update(
@@ -318,8 +335,7 @@ def test_a_prune_during_a_sweep_does_not_remove_its_baseline(
     cache.mkdir()
     selected = tmp_path / "pack.bin"
     selected.write_bytes(encode([("card/cast", 0, "[]")]))
-    inspector = tmp_path / "client"
-    inspector.write_bytes(b"inspector")
+    inspector = a_built_inspector(tmp_path)
     monkeypatch.setenv("VELLUM_CLIENT_DATA", str(tmp_path))
     against: list[Path] = []
 
@@ -354,8 +370,7 @@ def test_sweep_reuses_cached_baseline_snapshot_across_invocations(
     baseline_pack.write_bytes(encode([("opening", 0, "[]")]))
     card_pack = tmp_path / "part.bin"
     card_pack.write_bytes(encode([("card/cast", 0, "[]")]))
-    inspector = tmp_path / "client"
-    inspector.write_bytes(b"inspector-v1")
+    inspector = a_built_inspector(tmp_path)
     monkeypatch.setenv("VELLUM_CLIENT_DATA", str(tmp_path))
     profile = tmp_path / "profiles/phone.json"
     profile.parent.mkdir()
@@ -786,3 +801,44 @@ def test_interrupted_sweep_reuses_only_matching_chunks(
         "client:bear-cub/cast/you/1x1: fault",
         "client:z-draft-11/cast/you/1x1: fault",
     ]
+
+
+@pytest.mark.parametrize("old", ["client", "record"])
+def test_a_program_older_than_its_sources_stops_the_sweep(
+    old: str,
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    capsys: pytest.CaptureFixture[str],
+) -> None:
+    source: Path = tmp_path / "a source.rs"
+    source.write_text("fn main() {}", encoding="utf-8")
+    os.utime(source, (2000, 2000))
+    for name in ("client", "record"):
+        program = exe(tmp_path / name)
+        program.write_bytes(b"program")
+        os.utime(program, (1000, 1000) if name == old else (3000, 3000))
+        list_sources(program, source)
+    monkeypatch.setattr(corpus.client_paths, "cache", lambda: tmp_path)
+    monkeypatch.setattr(corpus, "parts", lambda _: [corpus.Part("cards_a", "digest")])
+    monkeypatch.setattr(corpus, "cards_by_crate", lambda: corpus.Cards({}, {}, set()))
+    monkeypatch.setattr(corpus, "baseline", lambda *_, **__: tmp_path / "signatures")
+    monkeypatch.setattr(pack, "record", lambda *_: tmp_path / "pack")
+    monkeypatch.setattr(
+        corpus,
+        "inspect",
+        lambda *_: subprocess.CompletedProcess(
+            [], 0, json.dumps({"missing": [], "faults": [], "tests": 0}), ""
+        ),
+    )
+    run = ["run", "client-corpus:cards_a"]
+
+    assert client_corpus.main(run, tmp_path) == 1
+    assert capsys.readouterr().err.splitlines() == [
+        f"client-corpus: {exe(tmp_path / old).name} is older than the sources it is built "
+        "from; run `ignite test client-corpus:cards_a`, which builds first"
+    ]
+    assert not (tmp_path / "corpus-digest.json").exists()
+
+    os.utime(exe(tmp_path / old), (3000, 3000))
+    assert client_corpus.main(run, tmp_path) == 0
+    assert (tmp_path / "corpus-digest.json").exists()
