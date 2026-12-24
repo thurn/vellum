@@ -238,6 +238,20 @@ impl Ctx {
         if filter == Filter::HasDealtDamage {
             return format!("{what} hasn't dealt damage yet");
         }
+        // "When this creature dies, if it had no counters on it": what the object that left
+        // was.
+        if let (Objects::TriggeredOn, Filter::WithCounter(kind)) = (objects, filter)
+            && matches!(
+                self.trigger.map(|trigger| trigger.event),
+                Some(TriggerEvent::Dies | TriggerEvent::Leaves)
+            )
+        {
+            let counters = kind.map_or_else(
+                || "counters".to_owned(),
+                |kind| format!("{} counters", kind.name()),
+            );
+            return format!("it had no {counters} on it");
+        }
         // "This creature doesn't have a flying counter on it".
         if let Filter::WithCounter(kind) = filter
             && !self.is_plural(objects)

@@ -372,3 +372,27 @@ def test_another_spell_this_turn_is_a_spell_for_a_spells_own_cost() -> None:
     assert card_text.problems(
         {"Bear": compared(drawn % "another", drawn % "a")}, {}, {}, ()
     )
+
+
+@pytest.mark.parametrize(
+    ("oracle", "rendered"),
+    [
+        (
+            "Whenever ~ attacks, they lose half their life, rounded up.",
+            "Whenever ~ attacks, that player loses half their life, rounded up.",
+        ),
+        (
+            "Exile it. You may play that card from exile this turn.",
+            "Exile it. You may play that card this turn.",
+        ),
+        (
+            "Whenever a creature dies, return that card under your control.",
+            "Whenever a creature dies, return that creature to the battlefield under your"
+            " control.",
+        ),
+    ],
+)
+def test_phrases_that_oracle_text_uses_for_one_another(
+    oracle: str, rendered: str
+) -> None:
+    assert card_text.problems({"Bear": compared(oracle, rendered)}, {}, {}, ()) == []

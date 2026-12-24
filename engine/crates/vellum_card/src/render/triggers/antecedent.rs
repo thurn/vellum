@@ -5,6 +5,21 @@ use crate::effect::{Amount, Effect, Objects, Players, PutOnto};
 use crate::ids::Zone;
 use crate::trigger::{Dealing, DealtTo, Subject, Trigger, TriggerEvent};
 
+/// Whether the ability destroys an Aura's creature for being dealt damage: "When enchanted
+/// creature is dealt damage, destroy it."
+pub(in crate::render) fn destroys_damaged_host(trigger: &Trigger, body: &crate::Behavior) -> bool {
+    matches!(
+        (trigger.event, trigger.subject),
+        (TriggerEvent::IsDealtDamage { .. }, Subject::AttachedTo)
+    ) && matches!(
+        body,
+        crate::Behavior::Data(Effect::Destroy {
+            objects: Objects::TriggeredOn | Objects::AttachedTo,
+            ..
+        })
+    )
+}
+
 /// Whether the trigger supplies the antecedent of "it" in its first instruction.
 pub(in crate::render) fn names_itself_again(
     trigger: &Trigger,

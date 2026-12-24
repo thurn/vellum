@@ -8,7 +8,7 @@ mod damage;
 mod objects;
 mod parts;
 mod steps_player;
-pub(super) use antecedent::names_itself_again;
+pub(super) use antecedent::{destroys_damaged_host, names_itself_again};
 pub(super) use parts::drawn_card;
 pub(super) use steps_player::names_the_steps_player;
 
@@ -415,6 +415,8 @@ impl Ctx {
             {
                 "it"
             }
+            // "When enchanted creature is dealt damage, destroy it."
+            TriggerEvent::IsDealtDamage { .. } if matches!(trigger.subject, Subject::AttachedTo) => "it",
             TriggerEvent::AbilityTriggers { .. } => "that ability",
             TriggerEvent::Enters if self.names_equipment(trigger.subject) => "that Equipment",
             TriggerEvent::Casts if trigger.this_turn => "it",
