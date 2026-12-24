@@ -9,6 +9,7 @@
 //! III — Create a Spellgorger Weird token. (It's a {2}{R} 2/2 Weird creature with "Whenever you
 //! cast a noncreature spell, put a +1/+1 counter on Spellgorger Weird.")
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

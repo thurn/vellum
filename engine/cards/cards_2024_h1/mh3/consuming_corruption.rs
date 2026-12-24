@@ -5,6 +5,7 @@
 //! Consuming Corruption deals X damage to target creature or planeswalker and you gain X life,
 //! where X is the number of Swamps you control.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

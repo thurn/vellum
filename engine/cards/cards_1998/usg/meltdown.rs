@@ -4,6 +4,7 @@
 //!
 //! Destroy each artifact with mana value X or less.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

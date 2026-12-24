@@ -7,6 +7,7 @@
 //! Equipped creature gets +X/+1, where X is the number of artifacts you control.
 //! Equip {2}
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use crate::tokens::{PHYREXIAN_GERM, living_weapon};

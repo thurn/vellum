@@ -7,6 +7,7 @@
 //! onto the battlefield tapped, then shuffle.
 //! Cycling {B}{G}{U} ({B}{G}{U}, Discard this card: Draw a card.)
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

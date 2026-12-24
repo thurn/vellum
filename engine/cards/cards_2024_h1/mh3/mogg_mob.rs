@@ -5,6 +5,7 @@
 //! Sacrifice this creature: It deals 3 damage divided as you choose among one, two, or three
 //! targets.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
