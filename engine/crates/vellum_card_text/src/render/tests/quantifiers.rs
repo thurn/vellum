@@ -5,7 +5,8 @@ use super::render_ability;
 use crate::effect::build::{add_counters, destroy, modify, permanents, target};
 use crate::target::TargetKind;
 use crate::{
-    Ability, CounterKind, Duration, Filter, Keywords, Modification, Objects, TargetSpec, Types,
+    Ability, AlsoPays, CounterKind, Duration, Filter, Keywords, ManaRestriction, ManaSet,
+    Modification, Objects, Subtype, TargetSpec, Types,
 };
 
 const CREATURES: Filter = Filter::Types(Types::CREATURE);
@@ -53,5 +54,23 @@ fn an_effect_for_the_turn_names_all_of_an_unowned_group() {
     assert_eq!(
         render_ability(&Ability::spell().effect(&SHRINK)),
         "All other creatures get -1/-1 until end of turn."
+    );
+}
+
+#[test]
+fn mana_made_two_at_a_time_is_spent_on_several_spells() {
+    static DRAGONS: ManaRestriction = ManaRestriction {
+        cast: Filter::Subtype(Subtype::Dragon),
+        from: crate::ZoneSet::ALL,
+        also: AlsoPays::Nothing,
+        rider: None,
+    };
+    let two = ManaSet {
+        colors: 1 << 5,
+        amount: 2,
+    };
+    assert_eq!(
+        render_ability(&Ability::tap_for_mana(two).spent_only(&DRAGONS)),
+        "{T}: Add {C}{C}. Spend this mana only to cast Dragon spells."
     );
 }

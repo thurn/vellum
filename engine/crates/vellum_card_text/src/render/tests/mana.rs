@@ -88,7 +88,7 @@ fn restricted_mana_for_spells_and_abilities_renders_as_its_oracle_text() {
     );
     assert_eq!(
         render_ability(&Ability::tap_for_mana(two).spent_only(&COLORED)),
-        "{T}: Add {C}{C}. Spend this mana only to cast a colored spell."
+        "{T}: Add {C}{C}. Spend this mana only to cast colored spells."
     );
     assert_eq!(
         render_ability(&Ability::tap_for_mana(two).spent_only(&NOT_NONARTIFACT)),

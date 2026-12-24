@@ -37,7 +37,7 @@ impl Ctx {
             }
         };
         if let Some(restriction) = terms.spent_only {
-            let sentence = self.spend_only(restriction);
+            let sentence = self.spend_only(restriction, &clauses.join(". "));
             let clause = sentence.strip_suffix('.').unwrap_or(&sentence);
             clauses.push(super::words::uncapitalized(clause));
         }

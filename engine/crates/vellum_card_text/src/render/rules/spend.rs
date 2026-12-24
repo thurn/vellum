@@ -19,6 +19,7 @@ impl Ctx {
     pub(in crate::render) fn spend_only(
         &mut self,
         restriction: &'static ManaRestriction,
+        made: &str,
     ) -> String {
         let named = match restriction.rider {
             Some(Rider::Gains {
@@ -184,6 +185,20 @@ impl Ctx {
             let zones = super::super::words::list(&zones, "or");
             return format!("Spend this mana only to cast {spells} from {zones}{rider}.");
         }
+        // "Spend this mana only to cast Dragon spells": mana made two or more at a time may
+        // pay for several.
+        if rider.is_empty() && adds_several(made) {
+            let spells = self.noun(restriction.cast, Kind::Spell).plural(Kind::Spell);
+            return format!("Spend this mana only to cast {spells}.");
+        }
         format!("Spend this mana only to cast {spell}{rider}.")
     }
+}
+
+/// Whether the text that adds the mana adds two or more: "Add {C}{C}" or "add three mana".
+fn adds_several(made: &str) -> bool {
+    made.split_once("dd ").is_some_and(|(_, what)| {
+        let what = what.split('.').next().unwrap_or(what);
+        what.contains("}{") || what.starts_with("two mana") || what.starts_with("three mana")
+    })
 }
