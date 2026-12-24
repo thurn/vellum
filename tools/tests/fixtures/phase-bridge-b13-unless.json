@@ -1,0 +1,1244 @@
+{
+ "Apocalypse Demon": {
+  "name": "Apocalypse Demon",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 4
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Demon"
+   ]
+  },
+  "oracle_text": "Flying\nApocalypse Demon's power and toughness are each equal to the number of cards in your graveyard.\nAt the beginning of your upkeep, tap this creature unless you sacrifice another creature.",
+  "keywords": [
+   "Flying"
+  ],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "SelfRef"
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, tap ~ unless you sacrifice another creature.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "unless_pay": {
+     "cost": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      },
+      "count": 1
+     },
+     "payer": {
+      "type": "Controller"
+     }
+    },
+    "batched": false
+   }
+  ],
+  "abilities": []
+ },
+ "Balduvian Horde": {
+  "name": "Balduvian Horde",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Barbarian"
+   ]
+  },
+  "oracle_text": "When this creature enters, sacrifice it unless you discard a card at random.",
+  "keywords": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "SelfRef"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, sacrifice it unless you discard a card at random.",
+    "constraint": null,
+    "condition": null,
+    "unless_pay": {
+     "cost": {
+      "type": "Discard",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "filter": null,
+      "random": true,
+      "self_ref": false
+     },
+     "payer": {
+      "type": "Controller"
+     }
+    },
+    "batched": false
+   }
+  ],
+  "abilities": []
+ },
+ "Carnophage": {
+  "name": "Carnophage",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Zombie"
+   ]
+  },
+  "oracle_text": "At the beginning of your upkeep, tap this creature unless you pay 1 life.",
+  "keywords": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SetTapState",
+      "target": {
+       "type": "SelfRef"
+      },
+      "scope": {
+       "type": "Single"
+      },
+      "state": {
+       "type": "Tap"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, tap ~ unless you pay 1 life.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "unless_pay": {
+     "cost": {
+      "type": "PayLife",
+      "amount": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "payer": {
+      "type": "Controller"
+     }
+    },
+    "batched": false
+   }
+  ],
+  "abilities": []
+ },
+ "Circular Logic": {
+  "name": "Circular Logic",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "oracle_text": "Counter target spell unless its controller pays {1} for each card in your graveyard.\nMadness {U} (If you discard this card, discard it into exile. When you do, cast it for its madness cost or put it into your graveyard.)",
+  "keywords": [
+   {
+    "Madness": {
+     "type": "Cost",
+     "shards": [
+      "Blue"
+     ],
+     "generic": 0
+    }
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "Discarded",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "MadnessCast",
+      "cost": {
+       "type": "Cost",
+       "shards": [
+        "Blue"
+       ],
+       "generic": 0
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Exile"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "CR 702.35a: When this card is exiled this way, its owner may cast it for its madness cost or put it into their graveyard.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Counter",
+     "target": {
+      "type": "StackSpell"
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Counter target spell unless its controller pays {1} for each card in your graveyard.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "unless_pay": {
+     "cost": {
+      "type": "ManaDynamic",
+      "quantity": {
+       "type": "Ref",
+       "qty": {
+        "type": "ZoneCardCount",
+        "zone": "Graveyard",
+        "card_types": [],
+        "scope": "Controller"
+       }
+      }
+     },
+     "payer": {
+      "type": "ParentTargetController"
+     }
+    },
+    "forward_result": false
+   }
+  ]
+ },
+ "Command Bridge": {
+  "name": "Command Bridge",
+  "mana_cost": {
+   "type": "NoCost"
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Land"
+   ],
+   "subtypes": []
+  },
+  "oracle_text": "This land enters tapped.\nWhen this land enters, sacrifice it unless you tap an untapped permanent you control.\n{T}: Add one mana of any color.",
+  "keywords": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "SelfRef"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, sacrifice it unless you tap an untapped permanent you control.",
+    "constraint": null,
+    "condition": null,
+    "unless_pay": {
+     "cost": {
+      "type": "TapCreatures",
+      "requirement": {
+       "requirement": "count",
+       "count": 1
+      },
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Permanent"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Untapped"
+        }
+       ]
+      }
+     },
+     "payer": {
+      "type": "Controller"
+     }
+    },
+    "batched": false
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "AnyOneColor",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "color_options": [
+       "White",
+       "Blue",
+       "Black",
+       "Red",
+       "Green"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}: Add one mana of any color.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   }
+  ]
+ },
+ "Cosmic Larva": {
+  "name": "Cosmic Larva",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ]
+  },
+  "oracle_text": "Trample\nAt the beginning of your upkeep, sacrifice this creature unless you sacrifice two lands.",
+  "keywords": [
+   "Trample"
+  ],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "SelfRef"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, sacrifice ~ unless you sacrifice two lands.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "unless_pay": {
+     "cost": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Land"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "count": 2
+     },
+     "payer": {
+      "type": "Controller"
+     }
+    },
+    "batched": false
+   }
+  ],
+  "abilities": []
+ },
+ "Demanding Dragon": {
+  "name": "Demanding Dragon",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Dragon"
+   ]
+  },
+  "oracle_text": "Flying\nWhen this creature enters, it deals 5 damage to target opponent unless that player sacrifices a creature of their choice.",
+  "keywords": [
+   "Flying"
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Fixed",
+       "value": 5
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [],
+       "controller": "Opponent",
+       "properties": []
+      }
+     },
+     "declares_chosen_group": 2147483648,
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": null,
+    "description": "When ~ enters, it deals 5 damage to target opponent unless that player sacrifices a creature of their choice.",
+    "constraint": null,
+    "condition": null,
+    "unless_pay": {
+     "cost": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": []
+      },
+      "count": 1
+     },
+     "payer": {
+      "type": "Player"
+     }
+    },
+    "batched": false
+   }
+  ],
+  "abilities": []
+ },
+ "Dromar's Cavern": {
+  "name": "Dromar's Cavern",
+  "mana_cost": {
+   "type": "NoCost"
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Land"
+   ],
+   "subtypes": [
+    "Lair"
+   ]
+  },
+  "oracle_text": "When this land enters, sacrifice it unless you return a non-Lair land you control to its owner's hand.\n{T}: Add {W}, {U}, or {B}.",
+  "keywords": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "SelfRef"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, sacrifice it unless you return a non-Lair land you control to its owner's hand.",
+    "constraint": null,
+    "condition": null,
+    "unless_pay": {
+     "cost": {
+      "type": "ReturnToHand",
+      "count": 1,
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Land",
+        {
+         "Non": {
+          "Subtype": "Lair"
+         }
+        }
+       ],
+       "controller": "You",
+       "properties": []
+      }
+     },
+     "payer": {
+      "type": "Controller"
+     }
+    },
+    "batched": false
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Mana",
+     "produced": {
+      "type": "AnyOneColor",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "color_options": [
+       "White",
+       "Blue",
+       "Black"
+      ]
+     }
+    },
+    "cost": {
+     "type": "Tap"
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{T}: Add {W}, {U}, or {B}.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false,
+    "is_mana_ability": true
+   }
+  ]
+ },
+ "Mausoleum Wanderer": {
+  "name": "Mausoleum Wanderer",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Spirit"
+   ]
+  },
+  "oracle_text": "Flying\nWhenever another Spirit you control enters, this creature gets +1/+1 until end of turn.\nSacrifice this creature: Counter target instant or sorcery spell unless its controller pays {X}, where X is this creature's power.",
+  "keywords": [
+   "Flying"
+  ],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Pump",
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilEndOfTurn",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Spirit"
+      }
+     ],
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ]
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "Whenever another Spirit you control enters, ~ gets +1/+1 until end of turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Counter",
+     "target": {
+      "type": "Or",
+      "filters": [
+       {
+        "type": "And",
+        "filters": [
+         {
+          "type": "StackSpell"
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Instant"
+          ],
+          "controller": null,
+          "properties": []
+         }
+        ]
+       },
+       {
+        "type": "And",
+        "filters": [
+         {
+          "type": "StackSpell"
+         },
+         {
+          "type": "Typed",
+          "type_filters": [
+           "Sorcery"
+          ],
+          "controller": null,
+          "properties": []
+         }
+        ]
+       }
+      ]
+     }
+    },
+    "cost": {
+     "type": "Sacrifice",
+     "target": {
+      "type": "SelfRef"
+     },
+     "count": 1
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Sacrifice ~: Counter target instant or sorcery spell unless its controller pays {X}, where X is ~'s power.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "unless_pay": {
+     "cost": {
+      "type": "ManaDynamic",
+      "quantity": {
+       "type": "Ref",
+       "qty": {
+        "type": "Power",
+        "scope": {
+         "type": "Source"
+        }
+       }
+      }
+     },
+     "payer": {
+      "type": "ParentTargetController"
+     }
+    },
+    "forward_result": false
+   }
+  ]
+ },
+ "Nakaya Shade": {
+  "name": "Nakaya Shade",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Shade"
+   ]
+  },
+  "oracle_text": "{B}: This creature gets +1/+1 until end of turn unless any player pays {2}.",
+  "keywords": [],
+  "triggers": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Pump",
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Black"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": "UntilEndOfTurn",
+    "description": "{B}: ~ gets +1/+1 until end of turn unless any player pays {2}.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "unless_pay": {
+     "cost": {
+      "type": "Mana",
+      "cost": {
+       "type": "Cost",
+       "shards": [],
+       "generic": 2
+      }
+     },
+     "payer": {
+      "type": "AllPlayers"
+     }
+    },
+    "forward_result": false
+   }
+  ]
+ },
+ "Rhystic Deluge": {
+  "name": "Rhystic Deluge",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "oracle_text": "{U}: Tap target creature unless its controller pays {1}.",
+  "keywords": [],
+  "triggers": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "SetTapState",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "scope": {
+      "type": "Single"
+     },
+     "state": {
+      "type": "Tap"
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Blue"
+      ],
+      "generic": 0
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{U}: Tap target creature unless its controller pays {1}.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "unless_pay": {
+     "cost": {
+      "type": "Mana",
+      "cost": {
+       "type": "Cost",
+       "shards": [],
+       "generic": 1
+      }
+     },
+     "payer": {
+      "type": "ParentTargetController"
+     }
+    },
+    "forward_result": false
+   }
+  ]
+ },
+ "Vulshok War Boar": {
+  "name": "Vulshok War Boar",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Boar",
+    "Beast"
+   ]
+  },
+  "oracle_text": "When this creature enters, sacrifice it unless you sacrifice an artifact.",
+  "keywords": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "SelfRef"
+      },
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, sacrifice it unless you sacrifice an artifact.",
+    "constraint": null,
+    "condition": null,
+    "unless_pay": {
+     "cost": {
+      "type": "Sacrifice",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Artifact"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "count": 1
+     },
+     "payer": {
+      "type": "Controller"
+     }
+    },
+    "batched": false
+   }
+  ],
+  "abilities": []
+ },
+ "Wrench Mind": {
+  "name": "Wrench Mind",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "oracle_text": "Target player discards two cards unless they discard an artifact card.",
+  "keywords": [],
+  "triggers": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Discard",
+     "count": {
+      "type": "Fixed",
+      "value": 2
+     },
+     "target": {
+      "type": "Player"
+     }
+    },
+    "declares_chosen_group": 2147483648,
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Target player discards two cards unless they discard an artifact card.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "unless_pay": {
+     "cost": {
+      "type": "Discard",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Artifact"
+       ],
+       "controller": null,
+       "properties": []
+      },
+      "random": false,
+      "self_ref": false
+     },
+     "payer": {
+      "type": "Player"
+     }
+    },
+    "forward_result": false
+   }
+  ]
+ }
+}

@@ -642,6 +642,10 @@
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-scope.json"
     ],
+    "tools/tests/test_phase_bridge_b13_unless.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-unless.json"
+    ],
     "tools/tests/test_phase_bridge_b1_any_counter.py": [
       "tools/tests/fixtures/phase-bridge-b1-any-counter.json"
     ],

@@ -138,6 +138,13 @@ TokenAbilities = tuple[list[str], Callable[[dict[str, object]], None]]
 TokenAbilityReader = Callable[[Node, Build], TokenAbilities | None]
 
 
+# A trigger node with a field of its own, its `execute` and the ability's build: the
+# `execute` to read in its place, and the `Build.unless_pay` mark while it is read.
+TriggerFieldReader = Callable[
+    [Node, dict[str, object], Build], tuple[dict[str, object], str]
+]
+
+
 class TriggerRegistry(Registry[TriggerReader]):
     """Trigger readers can validate their node before common modifiers are consumed."""
 
@@ -246,6 +253,10 @@ PERMISSION_DURATIONS: Registry[DurationReader] = Registry(
     "duration", "permission_duration", bridge_only=True
 )
 TRIGGERS = TriggerRegistry()
+# Keyed by a field of a trigger node that changes how its `execute` is read.
+TRIGGER_FIELDS: Registry[TriggerFieldReader] = Registry(
+    "trigger", "trigger_field", bridge_only=True
+)
 # `OncePerTurn` is keyed by its wording: `OncePerTurn:only-once`,
 # `OncePerTurn:first-time` or `OncePerTurn:do-once` (see `triggers.constraint_key`).
 CONSTRAINTS: Registry[Modifier] = Registry("constraint", bridge_only=True)
