@@ -74,9 +74,10 @@ means a general abstraction is missing, so add the abstraction.
 - Don't write procedural macros. Use `macro_rules!` only where a `const fn`
   can't remove the repetition.
 
-The `source` checks hold the mechanical rules, such as the 800-line limit on a
-source file, and each explains itself when it fails. `engine/AGENTS.md` lists
-the ones for engine code.
+The `source` checks hold the mechanical rules, and each explains itself when it
+fails. Write source files under 800 lines. A landing is refused above 860, and a
+file someone else is editing should not be split in passing. `engine/AGENTS.md`
+lists the checks for engine code.
 
 ## Testing your work
 

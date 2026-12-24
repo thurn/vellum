@@ -60,8 +60,9 @@ heavy command.
 
 Each of these checks explains itself when it fails.
 
-- `file-length`: no source file is over 800 lines, with exceptions in
-  `data/file-length-allowlist.json`.
+- `file-length`: write source files under 800 lines. A landing is refused above
+  860, with exceptions in `data/file-length-allowlist.json`. Don't split a file
+  someone else is editing in passing.
 - `rule-ownership`: each kernel and rules module declares the rules it
   implements in an `Implements:` header (`//! Implements: CR 601, CR 602.2`, or
   `none.` with the reason), cites only those or its parent module's, and marks a

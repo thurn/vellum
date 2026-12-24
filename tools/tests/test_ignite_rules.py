@@ -161,7 +161,7 @@ def test_file_length_holds_a_tree_to_its_allowlist(tmp_path: Path) -> None:
     write(root, "data/file-length-allowlist.json", "{}")
     write(root, "tools/src/a.py", "x\n" * 800)
     assert passes("file-length", root)
-    write(root, "tools/src/b.py", "x\n" * 801)
+    write(root, "tools/src/b.py", "x\n" * 861)
     assert outcome("file-length", root)["outcome"] == "fail"
 
 
