@@ -7,6 +7,7 @@
 //! When you cycle this card, you may pay {X}. If you do, create X 1/1 white Soldier creature
 //! tokens.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 // Token printings as made by: Decree of Justice

@@ -8,6 +8,7 @@
 //! of your library. If you reveal a creature card this way, put it onto the battlefield. Activate
 //! only during your turn.
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
