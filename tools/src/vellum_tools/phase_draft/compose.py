@@ -124,7 +124,7 @@ def ability(
         build.description = description
     elif not parent and not trigger:
         build.description = ""
-    players = acting_players(scope, effect_type, child, value, build.description)
+    players = acting_players(scope, effect_type, child, value, build)
     if drops_rider(body, child, build.description):
         child = None
     child = merged_shuffle(body, child)

@@ -253,6 +253,8 @@ def side(value: object, build: Build) -> str:
     yours = "Amount::Life(Players::You)" if kind == "LifeTotal" else YOUR_HAND
     if player == YOU:
         return yours
+    if player == THEM:
+        return amount(value, build)
     theirs = Node(player, "qty.player")
     theirs.expect("type", "Opponent", required=True)
     over = theirs.take("aggregate")

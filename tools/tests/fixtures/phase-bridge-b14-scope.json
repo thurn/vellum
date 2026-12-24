@@ -1,0 +1,1134 @@
+{
+ "acidic soil": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "~ deals damage to each player equal to the number of lands they control.",
+    "duration": null,
+    "effect": {
+     "amount": {
+      "qty": {
+       "filter": {
+        "controller": "ScopedPlayer",
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Land"
+        ]
+       },
+       "type": "ObjectCount"
+      },
+      "type": "Ref"
+     },
+     "player_filter": {
+      "type": "All"
+     },
+     "type": "DamageEachPlayer"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "b2c34caf-edb4-49cf-b274-ef6075d6f4df"
+   ]
+  },
+  "name": "Acidic Soil",
+  "non_ability_text": null,
+  "oracle_text": "Acidic Soil deals damage to each player equal to the number of lands they control.",
+  "power": null,
+  "printings": [
+   "PLST",
+   "USG"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "This counts the lands on resolution."
+   }
+  ],
+  "scryfall_oracle_id": "4ccc1ac5-db90-4fc9-9795-7afaf7466c3e",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "ebony owl netsuke": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [],
+   "type": "Cost"
+  },
+  "name": "Ebony Owl Netsuke",
+  "non_ability_text": null,
+  "oracle_text": "At the beginning of each opponent's upkeep, if that player has seven or more cards in hand, this artifact deals 4 damage to that player.",
+  "power": null,
+  "printings": [
+   "SOK"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "dcacb717-4ca4-47c0-9b23-26e4eb4ffdc8",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "comparator": "GE",
+     "lhs": {
+      "qty": {
+       "player": {
+        "type": "ScopedPlayer"
+       },
+       "type": "HandSize"
+      },
+      "type": "Ref"
+     },
+     "rhs": {
+      "type": "Fixed",
+      "value": 7
+     },
+     "type": "QuantityComparison"
+    },
+    "constraint": {
+     "type": "OnlyDuringOpponentsTurn"
+    },
+    "damage_kind": "Any",
+    "description": "At the beginning of each opponent's upkeep, if that player has seven or more cards in hand, ~ deals 4 damage to that player.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "type": "Fixed",
+       "value": 4
+      },
+      "target": {
+       "type": "ScopedPlayer"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Opponent"
+    }
+   }
+  ]
+ },
+ "fateful absence": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Destroy target creature or planeswalker. Its controller investigates.",
+    "duration": null,
+    "effect": {
+     "cant_regenerate": false,
+     "target": {
+      "filters": [
+       {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Planeswalker"
+        ]
+       }
+      ],
+      "type": "Or"
+     },
+     "type": "Destroy"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "type": "Investigate"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "player_scope": {
+      "type": "ParentObjectTargetController"
+     },
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "57ae50b3-6f72-5a02-b3f4-49da0022bfc9",
+    "98e50d1a-10e5-558f-8c11-78ff144f8c6b"
+   ],
+   "source_printing_ids": [
+    "168a41be-fa21-4d09-baf8-af3afd516d9b",
+    "25bf1ab2-4d6b-4e81-b537-82889aab767d",
+    "eca8d6f8-c6f1-437c-99e2-4281eae14a6f"
+   ]
+  },
+  "name": "Fateful Absence",
+  "non_ability_text": null,
+  "oracle_text": "Destroy target creature or planeswalker. Its controller investigates. (They create a Clue token. It's an artifact with \"{2}, Sacrifice this token: Draw a card.\")",
+  "power": null,
+  "printings": [
+   "DBL",
+   "FDC",
+   "MID",
+   "PMID",
+   "PRM",
+   "PW22"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "35bba442-1aec-4d33-b502-4c580d61644b",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "grave pact": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black",
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "2b9d2a9b-daf2-4ebe-bb8c-0b1d4dfa9e35",
+    "3c648c1f-23d9-4a23-90ed-cc0be764f6af",
+    "b88471f6-ccb3-4129-b7a4-62cee65605ef",
+    "bfd23186-6796-4430-86c5-f0d5337bbc91",
+    "f32a394c-aa7e-40a7-958d-ed89e82bd473",
+    "f5a4970b-2ba6-4c91-a301-369369cdf360"
+   ]
+  },
+  "name": "Grave Pact",
+  "non_ability_text": null,
+  "oracle_text": "Whenever a creature you control dies, each other player sacrifices a creature of their choice.",
+  "power": null,
+  "printings": [
+   "10E",
+   "8ED",
+   "9ED",
+   "CM2",
+   "CMD",
+   "CMM",
+   "HOP",
+   "SLD",
+   "STH",
+   "WOT"
+  ],
+  "rarities": [
+   "rare",
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2023-09-01",
+    "text": "If multiple creatures you control die at the same time, Grave Pact's ability will trigger that many times."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "If two players each control a Grave Pact and a creature controlled by one of those players dies, a chain reaction happens. First the ability of that player's Grave Pact will trigger, causing each other player to sacrifice a creature. That sacrifice causes the ability of the other player's Grave Pact to trigger, and so on."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "If you control more than one Grave Pact and a creature you control dies, each of the triggered abilities will trigger. Each other player will sacrifice a creature each time one of those abilities resolves."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "In a Two-Headed Giant game, when a creature you control dies, Grave Pact's triggered ability will cause each other player, including your teammate, to sacrifice a creature. Grave Pact's ability won't trigger when a creature your teammate controls dies."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "None of the players are targeted. A player with hexproof would still sacrifice a creature."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "When the triggered ability resolves, first the player whose turn it is (if it isn't your turn) chooses which creature they will sacrifice, then each other player in turn order does the same, then all chosen creatures are sacrificed at the same time."
+   }
+  ],
+  "scryfall_oracle_id": "6f4ac4a4-53ec-4bc9-8f5c-d4b801d867b2",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a creature you control dies, each other player sacrifices a creature of their choice.",
+    "destination": "Graveyard",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "Sacrifice"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "player_scope": {
+      "exclude": {
+       "type": "Controller"
+      },
+      "type": "AllExcept"
+     },
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": "Battlefield",
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "ichor rats": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Phyrexian",
+    "Rat"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Infect"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Black",
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "2013aed6-7415-4bf0-a3bb-46d6beecbaff",
+    "387e4be7-7e3d-4623-afe6-229f8a9bacd4"
+   ]
+  },
+  "name": "Ichor Rats",
+  "non_ability_text": null,
+  "oracle_text": "Infect (This creature deals damage to creatures in the form of -1/-1 counters and to players in the form of poison counters.)\nWhen this creature enters, each player gets a poison counter.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "ONC",
+   "SOM"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2011-01-01",
+    "text": "A player who has ten or more poison counters loses the game. This is a state-based action."
+   },
+   {
+    "date": "2011-01-01",
+    "text": "Damage from a source with infect affects planeswalkers normally."
+   },
+   {
+    "date": "2011-01-01",
+    "text": "Damage from a source with infect is damage in all respects. If the source with infect also has lifelink, damage dealt by that source also causes its controller to gain that much life. Damage from a source with infect can be prevented or redirected. Abilities that trigger on damage being dealt will trigger if a source with infect deals damage, if appropriate."
+   },
+   {
+    "date": "2011-01-01",
+    "text": "If Ichor Rats's last ability causes each player to have ten poison counters, the game is a draw."
+   },
+   {
+    "date": "2011-01-01",
+    "text": "If damage from a source with infect that would be dealt to a player is prevented, that player doesn't get poison counters. If damage from a source with infect that would be dealt to a creature is prevented, that creature doesn't get -1/-1 counters."
+   },
+   {
+    "date": "2011-01-01",
+    "text": "Infect's effect applies to any damage, not just combat damage."
+   },
+   {
+    "date": "2011-01-01",
+    "text": "The -1/-1 counters remain on the creature indefinitely. They're not removed if the creature regenerates or the turn ends."
+   }
+  ],
+  "scryfall_oracle_id": "f8148664-49c0-421f-93a5-cd59e4e9ea36",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, each player gets a poison counter.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_kind": "Poison",
+      "target": {
+       "type": "Controller"
+      },
+      "type": "GivePlayerCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "player_scope": {
+      "type": "All"
+     },
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "karma": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "White",
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "16bb2840-a763-4695-99de-de448cd65adf",
+    "1ac48d2b-fee0-4e75-a9fa-b00187a89c04",
+    "51e5d628-8709-4ca8-9919-d249b08bdbbe",
+    "c9b8d4fc-9654-47ac-a7e5-c17d86105796"
+   ]
+  },
+  "name": "Karma",
+  "non_ability_text": null,
+  "oracle_text": "At the beginning of each player's upkeep, this enchantment deals damage to that player equal to the number of Swamps they control.",
+  "power": null,
+  "printings": [
+   "2ED",
+   "30A",
+   "3ED",
+   "4BB",
+   "4ED",
+   "5ED",
+   "8ED",
+   "CED",
+   "CEI",
+   "FBB",
+   "LEA",
+   "LEB",
+   "PTC",
+   "SUM"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "Amount of damage is determined when the ability resolves and not when it is placed on the stack."
+   }
+  ],
+  "scryfall_oracle_id": "fac4da47-f0b2-4b57-9703-e0ed100d3499",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of each player's upkeep, ~ deals damage to that player equal to the number of Swamps they control.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "amount": {
+       "qty": {
+        "filter": {
+         "controller": "ScopedPlayer",
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          {
+           "Subtype": "Swamp"
+          }
+         ]
+        },
+        "type": "ObjectCount"
+       },
+       "type": "Ref"
+      },
+      "target": {
+       "type": "ScopedPlayer"
+      },
+      "type": "DealDamage"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "magus of the vineyard": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Wizard"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "51e6f0ec-7b25-472a-99d0-c451d57153a0"
+   ]
+  },
+  "name": "Magus of the Vineyard",
+  "non_ability_text": null,
+  "oracle_text": "At the beginning of each player's first main phase, that player adds {G}{G}.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "CMD",
+   "FUT",
+   "PLST"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2007-05-01",
+    "text": "This ability is not optional."
+   }
+  ],
+  "scryfall_oracle_id": "e6788809-6b34-4701-89af-b422ba35efb2",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of each player's first main phase, that player adds {G}{G}.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "produced": {
+       "colors": [
+        "Green",
+        "Green"
+       ],
+       "type": "Fixed"
+      },
+      "target": {
+       "recipient": {
+        "type": "ScopedPlayer"
+       },
+       "role": "Recipient"
+      },
+      "type": "Mana"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "player_scope": {
+      "type": "TriggeringPlayer"
+     },
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "PreCombatMain",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ },
+ "mtenda lion": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Cat"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green",
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Mtenda Lion",
+  "non_ability_text": null,
+  "oracle_text": "Whenever this creature attacks, defending player may pay {U}. If that player does, prevent all combat damage that would be dealt by this creature this turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "MIR"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "af029853-cfb0-403b-af51-141ba02ae2e4",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, defending player may pay {U}. If that player does, prevent all combat damage that would be dealt by ~ this turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "cost": {
+       "cost": {
+        "generic": 0,
+        "shards": [
+         "Blue"
+        ],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      "payer": {
+       "type": "Controller"
+      },
+      "type": "PayCost"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": true,
+     "optional_targeting": false,
+     "player_scope": {
+      "type": "DefendingPlayer"
+     },
+     "sub_ability": {
+      "condition": {
+       "signal": "OptionalEffectPerformed",
+       "type": "EffectOutcome"
+      },
+      "cost": null,
+      "description": null,
+      "duration": "UntilEndOfTurn",
+      "effect": {
+       "amount": "All",
+       "damage_source_filter": {
+        "type": "SelfRef"
+       },
+       "recipient_scope": {
+        "type": "Single"
+       },
+       "scope": "CombatDamage",
+       "target": {
+        "type": "Any"
+       },
+       "type": "PreventDamage"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "shizuko, caller of autumn": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Snake",
+    "Shaman"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Green",
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Shizuko, Caller of Autumn",
+  "non_ability_text": null,
+  "oracle_text": "At the beginning of each player's upkeep, that player adds {G}{G}{G}. Until end of turn, they don't lose this mana as steps and phases end.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "BOK"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "c4984e18-9caf-4dd0-9c24-e60ccb27e2a0",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "At the beginning of each player's upkeep, that player adds {G}{G}{G}. Until end of turn, they don't lose this mana as steps and phases end.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "expiry": "EndOfTurn",
+      "produced": {
+       "colors": [
+        "Green",
+        "Green",
+        "Green"
+       ],
+       "type": "Fixed"
+      },
+      "target": {
+       "recipient": {
+        "type": "ScopedPlayer"
+       },
+       "role": "Recipient"
+      },
+      "type": "Mana"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "player_scope": {
+      "type": "TriggeringPlayer"
+     },
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Phase",
+    "optional": false,
+    "origin": null,
+    "phase": "Upkeep",
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "type": "Player"
+    }
+   }
+  ]
+ }
+}

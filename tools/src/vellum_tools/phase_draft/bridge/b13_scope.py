@@ -35,7 +35,8 @@ CONTROLLERS = {
     "Scry": "scry",
     "Surveil": "surveil",
 }
-WORDS = {"each_opponent()": "opponent", "each_player()": "player"}
+# Each `Players` expression, and the words that name it as the subject of a verb.
+SUBJECTS = {"each_opponent()": "each opponent", "each_player()": "each player"}
 # Ability fields that would apply to each player in turn, which no reader here says.
 PER_PLAYER = (
     "duration",
@@ -103,8 +104,9 @@ def said(build: Build, players: str) -> None:
     """Rejects a scope that the Oracle text does not name as the subject of a verb, such
     as "each opponent who controls no creatures"."""
     subject = (
-        rf"\beach {WORDS[players]} (?:also )?"
-        r"(?:loses|gains|draws|discards|mills|sacrifices|creates)\b"
+        rf"\b{SUBJECTS[players]} (?:also )?"
+        r"(?:loses|gains|draws|discards|mills|sacrifices|creates|investigates"
+        r"|gets|adds)\b"
     )
     if not re.search(subject, build.description, re.IGNORECASE):
         raise refused("ability.player_scope@wording", "the text does not name them")

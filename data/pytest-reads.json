@@ -1401,6 +1401,10 @@
     ],
     "tools/tests/test_phase_draft_compile.py": [
       "data/set-groups.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_scope.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b14-scope.json"
     ]
   }
 }
