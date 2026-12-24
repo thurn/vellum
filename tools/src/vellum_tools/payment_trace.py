@@ -14,6 +14,23 @@ Json = dict[str, object]
 CAST_CHOICES = ("X", "Mode", "Target", "TargetCount", "ChooseUpTo")
 
 
+# The purposes of the picks of creatures tapped as the cost of an ability, rather than for mana.
+TAPPED_AS_COST = ("crew", "saddle", "station")
+
+
+def mana_taps(position: Json) -> list[str]:
+    """The permanents tapped for mana by the action before a trace's position. The trace's taps
+    include a creature that Vellum tapped for crew, saddle or station without asking, as the
+    only one that could be. If it has a mana ability, an exporter would tap it for mana, and
+    then it couldn't be tapped for the cost."""
+    taps = list(cast(list[str], position["taps"]))
+    for answer in cast(list[Json], position.get("forced", [])):
+        name = cast(Json, answer["pick"]).get("card")
+        if answer.get("purpose") in TAPPED_AS_COST and name in taps:
+            taps.remove(name)
+    return taps
+
+
 def payment_position(
     actions: Sequence[Json], taps: Sequence[Sequence[str]], index: int
 ) -> int | None:

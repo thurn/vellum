@@ -14,6 +14,7 @@ from .card_facts import (
     Unsupported,
 )
 from .mana_symbols import SELF_REFERENCE, has_variable_mana_tap, made_for_taps
+from .payment_trace import TAPPED_AS_COST
 
 JsonObject = dict[str, object]
 
@@ -325,9 +326,9 @@ def record_payment_pick(
     else:
         key = str(purpose)
     picks = cast(list[JsonObject], paying.setdefault(key, []))
-    if purpose in ("crew", "saddle"):
-        # The trace's taps include the creatures that crewed or saddled, and one with a mana
-        # ability is not to be tapped for mana first.
+    if purpose in TAPPED_AS_COST:
+        # The trace's taps include the creatures that crewed, saddled or stationed, and one
+        # with a mana ability is not to be tapped for mana first.
         tapped = cast(list[object], paying.get("taps", []))
         if pick.get("card") in tapped:
             tapped.remove(pick.get("card"))

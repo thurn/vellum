@@ -1251,6 +1251,15 @@ def test_station_pick_is_attached_to_the_activation() -> None:
     assert paying["station"] == [pick]
 
 
+def test_a_stationing_mana_creature_is_not_tapped_for_mana() -> None:
+    pick = {"pick": "Card", "card": "Greenhouse Propagator"}
+    answer: Json = {"action": "Answer", "player": 0, "pick": pick}
+    taps = ["Greenhouse Propagator", "Forest"]
+    paying: Json = {"op": "activate", "player": 0, "taps": taps}
+    assert record_payment_pick(paying, answer, "station")
+    assert paying["taps"] == ["Forest"]
+
+
 def test_convoke_does_not_float_the_chosen_mana_source() -> None:
     entry = dumped()[0]
     cards = Cards(cast(Json, entry["cards"]))

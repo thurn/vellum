@@ -350,9 +350,9 @@ class Exporter:
         self.emit(f"mage.util.RandomUtil.setSeed({cast(int, self.setup['seed'])}L);")
         start = cast(str, self.setup["step"])
         self.export.seats = xmage_commander.seats_annotation(self.setup)
-        # XMage runs the opening main phase's turn-based action before giving priority.
+        # XMage runs the opening main phase's turn-based action and triggers before giving priority.
         if ORDER.index(start) >= ORDER.index("PrecombatMain"):
-            self.emit("skipOpeningMainLore();")
+            self.emit("skipOpeningMainStart();")
         self.lines += xmage_commander.first_draw_lines(self.setup)
         # XMage's duel skips its first draw (CR 103.8a). A later Vellum upkeep still has a draw.
         if self.restore_first_draw:

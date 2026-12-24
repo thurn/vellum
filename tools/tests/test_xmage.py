@@ -18,7 +18,9 @@ from vellum_tools import (
     oracle_pack,
     oracle_runner,
     xmage,
+    payment_trace,
     xmage_answer,
+    xmage_classes,
     xmage_costs,
     xmage_devour,
     card_facts,
@@ -281,7 +283,7 @@ def test_xmage_skips_opening_main_lore_only_when_the_setup_has_reached_main(
     faces = fixture_faces()
     export = xmage_java.Export(entry["card"], entry["name"], "opening_main")
     xmage.Exporter(entry, faces, export).arrange()
-    assert ("skipOpeningMainLore();" in export.body) is skips_lore
+    assert ("skipOpeningMainStart();" in export.body) is skips_lore
 
 
 def test_a_command_after_the_opponents_spell_passes_priority_first() -> None:
@@ -3996,6 +3998,64 @@ def test_phyrexian_symbols_the_mana_did_not_pay_are_paid_with_life(
     )
     xmage_costs.phyrexian_life(cast(Any, exporter), "playerA", "{1}{B/P}{B/P}")
     assert lines == ["setChoice(playerA, true);"] * with_life
+
+
+def test_a_creature_tapped_for_station_is_not_a_mana_source() -> None:
+    station: card_facts.Json = {
+        "purpose": "station",
+        "pick": {"pick": "Card", "card": "Greenhouse Propagator"},
+    }
+    position: card_facts.Json = {
+        "taps": ["Greenhouse Propagator", "Greenhouse Propagator", "Forest"],
+        "forced": [station],
+    }
+    # One of the two was tapped for mana.
+    assert payment_trace.mana_taps(position) == ["Greenhouse Propagator", "Forest"]
+
+
+@pytest.mark.parametrize(
+    ("instruction", "targets"),
+    [
+        ({"kind": "SearchZones", "player": "You", "others": "You"}, True),
+        # Surgical Extraction's search of another player's zones is a choice.
+        ({"kind": "SearchZones", "player": "You", "others": "TargetPlayer"}, False),
+    ],
+)
+def test_a_search_of_your_own_library_takes_targets(
+    instruction: card_facts.Json, targets: bool
+) -> None:
+    abilities: list[card_facts.Json] = [{"instructions": [instruction]}]
+    faces: list[card_facts.Json] = [{"name": "Searcher", "abilities": abilities}]
+    cards = card_facts.Cards({"Searcher": {"shape": "Single", "faces": faces}})
+    assert cards.choices_as_targets("Searcher") is targets
+
+
+@pytest.mark.parametrize(
+    ("asks", "card", "lines"),
+    [
+        (False, None, ["setChoice(playerA, TestPlayer.CHOICE_SKIP);"]),
+        (False, "Ox", ['setChoice(playerA, "Ox");']),
+        (True, None, ["setChoice(playerA, false);"]),
+        (True, "Ox", ["setChoice(playerA, true);", 'setChoice(playerA, "Ox");']),
+    ],
+)
+def test_a_granted_put_from_hand_asks_as_its_effect_does(
+    asks: bool, card: str | None, lines: list[str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    granted: card_facts.Json = {"instructions": [{"kind": "Choose", "hidden": True}]}
+    faces: list[card_facts.Json] = [{"name": "Grimoire", "grants": [granted]}]
+    cards = card_facts.Cards({"Grimoire": {"shape": "Single", "faces": faces}})
+    assert xmage_optional.granted_hand_put(cards, "Grizzly Bears") == "Grimoire"
+    monkeypatch.setattr(xmage_classes, "uses", lambda *_: asks)
+    emitted: list[str] = []
+    xmage_optional.pick_hand_put(
+        cast(Any, SimpleNamespace(emit=emitted.append)),
+        "playerA",
+        cast(Any, SimpleNamespace(object_name=str)),
+        card,
+        "Grimoire",
+    )
+    assert emitted == lines
 
 
 def test_crewing_ends_with_an_optional_skip() -> None:

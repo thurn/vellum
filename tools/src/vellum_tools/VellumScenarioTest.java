@@ -1483,32 +1483,41 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         }
     }
 
-    /** The scenario starts with the opening main phase's turn-based lore action already done. */
-    protected void skipOpeningMainLore() {
-        currentGame.getState().addAbility(new SimpleStaticAbility(Zone.ALL, new OpeningMainLore()), null);
+    /**
+     * The scenario starts in the opening main phase, with the phase's turn-based lore action and
+     * its "at the beginning of your first main phase" triggers already done.
+     */
+    protected void skipOpeningMainStart() {
+        currentGame.getState().addAbility(new SimpleStaticAbility(Zone.ALL, new OpeningMainStart()), null);
     }
 
-    private static final class OpeningMainLore extends ContinuousRuleModifyingEffectImpl {
-        OpeningMainLore() {
+    private static final class OpeningMainStart extends ContinuousRuleModifyingEffectImpl {
+        OpeningMainStart() {
             super(Duration.EndOfTurn, Outcome.Neutral, false, false);
         }
 
-        private OpeningMainLore(OpeningMainLore effect) {
+        private OpeningMainStart(OpeningMainStart effect) {
             super(effect);
         }
 
         @Override
-        public OpeningMainLore copy() {
-            return new OpeningMainLore(this);
+        public OpeningMainStart copy() {
+            return new OpeningMainStart(this);
         }
 
         @Override
         public boolean checksEventType(GameEvent event, Game game) {
-            return event.getType() == GameEvent.EventType.ADD_COUNTERS;
+            return event.getType() == GameEvent.EventType.ADD_COUNTERS
+                    || event.getType() == GameEvent.EventType.PRECOMBAT_MAIN_PHASE_PRE;
         }
 
         @Override
         public boolean applies(GameEvent event, Ability source, Game game) {
+            if (event.getType() == GameEvent.EventType.PRECOMBAT_MAIN_PHASE_PRE) {
+                // XMage asks this of each ability the event would trigger
+                // (`ContinuousEffects.preventedByRuleModification`).
+                return game.getTurnNum() == 1;
+            }
             return event.getSourceId() == null
                     && CounterType.LORE.getName().equals(event.getData())
                     && game.getTurnNum() == 1

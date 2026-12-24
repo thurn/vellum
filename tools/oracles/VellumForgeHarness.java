@@ -3713,6 +3713,15 @@ public final class VellumForgeHarness {
                 run.take(player, Set.of("ChooseUpTo"), "optional trigger " + wrapper);
                 return false;
             }
+            // "You may put a creature card from your hand onto the battlefield": Forge asks whether
+            // to and then which card, and Vellum only which, so ending with none is the no.
+            SpellAbility effect = wrapper.getWrappedAbility();
+            if (anyNumberNext("look") && effect.getApi() == ApiType.ChooseCard
+                    && "Hand".equals(effect.getParam("ChoiceZone"))
+                    && run.peekPastAsserts().getAsJsonObject("pick").get("pick").getAsString().equals("Done")) {
+                run.take(player, Set.of("ChooseUpTo"), "optional trigger " + wrapper);
+                return false;
+            }
             return yes(YES_NO, "optional trigger " + wrapper, true);
         }
 

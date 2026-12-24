@@ -6,6 +6,7 @@ from __future__ import annotations
 from itertools import pairwise
 from typing import TYPE_CHECKING, cast
 
+from . import xmage_classes
 from .card_facts import Cards, Json
 from .xmage_java import java_string
 from .xmage_trace import Position
@@ -73,3 +74,38 @@ def optional_pick(exporter: Exporter, card: str) -> tuple[bool, str] | None:
                 # target queue without treating it as a target of the ability.
                 return (True, "addTarget")
     return exporter.cards.may_choose(card)
+
+
+def granted_hand_put(cards: Cards, source: str) -> str | None:
+    """The card that gave `source` the ability to put a card from its controller's hand onto
+    the battlefield, as Summoner's Grimoire gives the equipped creature, or None where
+    `source` looks at cards with an ability of its own."""
+    if cards.instruction(source, "Dig") is not None:
+        return None
+    return next(
+        (
+            name
+            for name, granted in cards.grants
+            for ability in granted
+            if any(
+                i["kind"] == "Choose" and i.get("hidden")
+                for i in cast(list[Json], ability.get("instructions", []))
+            )
+        ),
+        None,
+    )
+
+
+def pick_hand_put(
+    exporter: Exporter, who: str, p: Position, card: str | None, granter: str
+) -> None:
+    """The pick of a card from hand to put onto the battlefield, or of none, for an ability
+    `granter` gives. XMage's `PutCardFromHandOntoBattlefieldEffect` asks whether to and then
+    which card; an effect of the card's own asks once, for up to one card."""
+    asks = xmage_classes.uses(granter, "PutCardFromHandOntoBattlefieldEffect")
+    if asks:
+        exporter.emit(f"setChoice({who}, {'false' if card is None else 'true'});")
+    if card is not None:
+        exporter.emit(f"setChoice({who}, {java_string(p.object_name(card))});")
+    elif not asks:
+        exporter.emit(f"setChoice({who}, TestPlayer.CHOICE_SKIP);")

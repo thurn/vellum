@@ -14,6 +14,7 @@ from . import xmage_commander
 from .xmage_commander import PLAYERS
 from .xmage_automatic import AutomaticTake
 from .casting_facts import GRANTED_HARMONIZE
+from .payment_trace import mana_taps
 from .xmage_java import REPEATED, Faces, java_string
 from .xmage_trample import blocking_name, division_amounts, queued_amount
 
@@ -264,7 +265,7 @@ class Position:
             stack=cast(list[Json], t["stack"]),
             flips=cast(list[Json], t["flips"]),
             rolls=cast(list[Json], t.get("rolls", [])),
-            taps=cast(list[str], t["taps"]),
+            taps=mana_taps(t),
             mana=priced_mana(t),
             forced=[
                 as_their_own(f, f.get("decides_for"))

@@ -654,10 +654,14 @@ class Cards:
     def choices_as_targets(self, card: str) -> bool:
         """Whether XMage takes the choices resolving `card` from the target queue.
 
-        A mandatory choice of a card to exile from hand uses the target queue.
+        A mandatory choice of a card to exile from hand uses the target queue, as does a
+        search of only the player's own library.
         """
         return any(
-            i["kind"] in CHOICES_AS_TARGETS for i in self.instructions(card)
+            i["kind"] in CHOICES_AS_TARGETS
+            or i["kind"] == "SearchZones"
+            and i.get("player") == i.get("others") == "You"
+            for i in self.instructions(card)
         ) or any(not i.get("optional") for i in self.hand_exile_choices(card))
 
     def keep_by_type_as_targets(self, source: str) -> bool:

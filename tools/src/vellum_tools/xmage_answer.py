@@ -31,9 +31,11 @@ from . import (
 from .xmage_choices import choose_keyword, choose_player, color_choice
 from .xmage_optional import (
     forced_to_discard_next,
+    granted_hand_put,
     may_discard,
     optional_answer,
     optional_pick,
+    pick_hand_put,
 )
 from .xmage_order import order_by_card
 from .xmage_retarget import ability_target, retargets, unchanged_targets
@@ -444,6 +446,9 @@ def queue_answer(
         exporter.emit(f"{exporter.may_choose}({who}, {java_string(card)});")
         exporter.may_choose = None
     elif kind == "ChooseUpTo" and action.get("purpose", p.purpose) == "look":
+        if granter := granted_hand_put(exporter.cards, resolving):
+            pick_hand_put(exporter, who, p, card, granter)
+            return
         look_take(exporter, who, p, card, source)
         return
     elif (
