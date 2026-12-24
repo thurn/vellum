@@ -7,7 +7,7 @@ import pytest
 
 from vellum_tools import render_diff
 
-PERMANENT = render_diff.context_of("Some Card", ["Some Card"])
+PERMANENT: render_diff.Context = render_diff.context_of("Some Card", ["Some Card"])
 
 
 def normal(text: str) -> str:
