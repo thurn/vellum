@@ -2,10 +2,11 @@
 
 use vellum_card::words::Words;
 use vellum_card::{CardDef, Filter, Node, Objects, Subtype, TargetKind, Zone};
-use vellum_scenario::Permanent;
+use vellum_scenario::{P1, Permanent};
 use vellum_scenario_types::{ME, Resolve, THEM};
 
 use super::Witness;
+use crate::derive::position::partners::sides;
 use crate::{names, props};
 
 /// A spell that targets an Aura needs one cast onto a creature. A loose Aura on the starting
@@ -34,10 +35,13 @@ pub(in crate::derive) fn requires_aura(filter: Filter) -> bool {
     }
 }
 
-/// A group effect can distinguish Auras by controller. The opponent casts an Aura
+/// A group effect or a target can tell Auras apart by controller. The opponent casts an Aura
 /// with flash using the two Islands in the starting position.
 const BOTH_AURAS: Witness = Witness {
     words: "with an Aura controlled by each player",
+    // With an instant in hand player 0 receives priority over the opponent's Aura, which
+    // would otherwise resolve before the script's `Resolve`.
+    hand: &[names::HOLY_STRENGTH, props::INSTANT.card],
     prelude: &[
         ME.casts(names::HOLY_STRENGTH),
         ME.targets(props::THIEF.card),
@@ -71,10 +75,20 @@ pub(super) fn witness(def: &CardDef) -> Option<&'static Witness> {
     if group {
         return Some(&BOTH_AURAS);
     }
-    def.faces
+    let targeted: Vec<Filter> = def
+        .faces
         .iter()
         .flat_map(|face| face.abilities.iter().chain(face.grants))
         .flat_map(vellum_card::Ability::targets)
-        .any(|t| t.kind == TargetKind::Permanent && requires_aura(t.filter))
-        .then_some(&ATTACHED_AURA)
+        .filter(|t| t.kind == TargetKind::Permanent && requires_aura(t.filter))
+        .map(|t| t.filter)
+        .collect();
+    // "Target Aura" may be the opponent's, so they get one too.
+    if targeted
+        .iter()
+        .any(|&filter| sides(filter).any(|seat| seat == P1))
+    {
+        return Some(&BOTH_AURAS);
+    }
+    (!targeted.is_empty()).then_some(&ATTACHED_AURA)
 }
