@@ -49,6 +49,14 @@ impl PartialEq for TriggerEvent {
             TriggerEvent::ControlChanges { from: a } => {
                 matches!(other, TriggerEvent::ControlChanges { from: b } if a == b)
             }
+            TriggerEvent::BecomesAttached {
+                to,
+                no_greater_mana_value,
+            } => matches!(
+                other,
+                TriggerEvent::BecomesAttached { to: t, no_greater_mana_value: n }
+                    if to == t && no_greater_mana_value == n
+            ),
             TriggerEvent::Takes(a) => matches!(other, TriggerEvent::Takes(b) if a == b),
             TriggerEvent::Room(a) => matches!(other, TriggerEvent::Room(b) if a == b),
             TriggerEvent::PutIntoGraveyard { from: a } => {
@@ -154,6 +162,10 @@ impl std::hash::Hash for TriggerEvent {
             TriggerEvent::Chapter { first, last } => (first, last).hash(h),
             TriggerEvent::PutIntoGraveyard { from } => from.hash(h),
             TriggerEvent::ControlChanges { from } => from.hash(h),
+            TriggerEvent::BecomesAttached {
+                to,
+                no_greater_mana_value,
+            } => (to, no_greater_mana_value).hash(h),
             TriggerEvent::PutIntoExile { from } => from.hash(h),
             TriggerEvent::Blocks { what: by }
             | TriggerEvent::BecomesBlocked { by }

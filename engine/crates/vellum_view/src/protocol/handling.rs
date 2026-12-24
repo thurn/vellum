@@ -11,9 +11,13 @@ use super::{CardHandling, side};
 /// offers. The cards shown share an owner and a zone, so the first in candidate order says
 /// whose they are and where they lie.
 pub fn shown<L: Layout>(d: &Decision<L>) -> Option<L::Slot> {
-    // For a copy choice or an Aura's choice of what it enchants, the object set names the
-    // entering card. The cards to show are the candidates.
-    let about = (!matches!(d.prompt.purpose, Purpose::EnterAsCopy | Purpose::Enchant))
+    // For a copy choice or the choice of what an Aura or Equipment is attached to, the object
+    // set names the entering card. The cards to show are the candidates.
+    let names_the_card = matches!(
+        d.prompt.purpose,
+        Purpose::EnterAsCopy | Purpose::Enchant | Purpose::AttachTo
+    );
+    let about = (!names_the_card)
         .then(|| d.about.min(|slot| slot))
         .flatten();
     about.or_else(|| match &d.candidates {

@@ -211,10 +211,11 @@ pub(super) fn modify_neighbours(
         // "Until end of combat" lasting the turn shows in the second main phase.
         Duration::EndOfCombat => &[Duration::EndOfTurn],
         // A duration bound to the source lasting for good shows once the source leaves, and
-        // one until another card is exiled as that card is. One that a counter keeps going shows
-        // once the counter is gone.
+        // one until another card is exiled as that card is. One that a counter or an
+        // attachment keeps going shows once the counter is gone or the attachment moves.
         Duration::WhileSource(_)
         | Duration::WhileAffectedHas(_)
+        | Duration::WhileAttachedToIt(_)
         | Duration::UntilAnotherExiledWithThis => &[Duration::Indefinite],
         Duration::UntilYourNextTurn
         | Duration::UntilYourNextEndStep

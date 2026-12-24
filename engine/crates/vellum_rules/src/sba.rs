@@ -245,6 +245,7 @@ fn perform<L: Layout>(
     while let Some(attached) = s.next_permanent(&mut loose) {
         // A bestowed Aura is the only Aura here (see CR 702.103f).
         if s.bestowed(t, attached.slot()) {
+            attach::end_while_attached(s, attached);
             s.cease_bestowed(attached);
         } else {
             attach::unattach(s, attached);

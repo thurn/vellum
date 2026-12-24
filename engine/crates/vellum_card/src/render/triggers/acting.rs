@@ -44,6 +44,7 @@ impl Ctx {
                         | TriggerEvent::IsDealtDamage { .. }
                         | TriggerEvent::BecomesTapped
                         | TriggerEvent::BecomesUntapped
+                        | TriggerEvent::BecomesAttached { .. }
                         | TriggerEvent::Transforms
                         | TriggerEvent::EntersOrTransformsInto
                         | TriggerEvent::Acts(_)

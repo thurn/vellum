@@ -403,7 +403,11 @@ impl Scope<'_> {
             Objects::Carried | Objects::CarriedYouControl => match self.ability.trigger() {
                 Some(trigger)
                     if trigger.delayed
-                        || matches!(trigger.event, crate::TriggerEvent::PlayerAttacks(_)) =>
+                        || matches!(
+                            trigger.event,
+                            crate::TriggerEvent::PlayerAttacks(_)
+                                | crate::TriggerEvent::BecomesAttached { .. }
+                        ) =>
                 {
                     Ok(())
                 }

@@ -133,6 +133,34 @@ fn a_permanent_phases_in_for_who_controlled_it_as_it_phased_out() {
     assert!(g.s.memos(bear).iter().next().is_none());
 }
 
+/// The rule [CR 702.26f]: "effects with “for as long as” durations that track that permanent (see
+/// rule 611.2b) end when that permanent phases out because they can no longer see it." P0's
+/// creature holds an effect that gives P0 the artifact P1 controls. The artifact goes back as
+/// the creature phases out, and stays there once the creature phases in.
+///
+/// [CR 702.26f]: https://yawgatog.com/resources/magic-rules/#R70226f
+#[test]
+fn an_effect_bound_to_a_permanent_ends_as_that_permanent_phases_out() {
+    let mut g = Game::new(Profile::EXACT);
+    let bear = g.give(g.me, "Test Bear", Zone::Battlefield);
+    let crypt = g.give(g.them, "Test Crypt", Zone::Battlefield);
+    let holder = g.s.permanent_at(bear).unwrap();
+    let taken = Continuous::Layer(g.s.permanent_at(crypt).unwrap(), LayerChange::Control(g.me));
+    g.s.start_bound(holder, CardIx::FIRST, taken, Duration::WhileSourceHere)
+        .unwrap();
+    settled(&mut g);
+    assert_eq!(g.s.controller(crypt), g.me);
+
+    g.s.phase_out(&g.t, g.s.permanents_in(Bitboard::single(bear)))
+        .unwrap();
+    settled(&mut g);
+    assert_eq!(g.s.controller(crypt), g.them);
+
+    g.s.phase_in(g.s.phasing_in_for(g.me)).unwrap();
+    settled(&mut g);
+    assert_eq!(g.s.controller(crypt), g.them);
+}
+
 /// See [CR 514.2]: "all damage marked on permanents (including phased-out permanents) is removed".
 ///
 /// [CR 514.2]: https://yawgatog.com/resources/magic-rules/#R5142

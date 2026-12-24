@@ -31,6 +31,10 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::PutIntoGraveyard(objects)
         | Effect::ReturnToBattlefield(objects)
         | Effect::PutOntoBattlefield(PutOnto { objects, .. })
+        | Effect::PutOntoAttached {
+            put: PutOnto { objects, .. },
+            ..
+        }
         | Effect::ReturnTransformed { cards: objects, .. }
         | Effect::PutIntoLibrary { objects, .. }
         | Effect::Manifest(crate::Manifest { cards: objects, .. })
@@ -528,4 +532,24 @@ pub(super) const fn misrestricted(targets: &[TargetSpec], i: usize) -> bool {
                 && matches!(targets[owner].kind, TargetKind::Player)
                 && targets[owner].count == 1
                 && !targets[owner].optional))
+}
+
+/// Whether [`Effect::PutOntoAttached`] can carry out `put`, which names one card: the player
+/// chooses one host, for that card, before it moves. An attachment is never attacking.
+pub(super) const fn attaches_one(put: &PutOnto, ability: &crate::Ability) -> bool {
+    let one = if let Objects::Target(spec) = put.objects {
+        let targets = ability.targets();
+        spec.index() >= targets.len() || !targets[spec.index()].several()
+    } else {
+        matches!(
+            put.objects,
+            Objects::This
+                | Objects::ThisIn(_)
+                | Objects::TriggeredOn
+                | Objects::TriggeredOnIn(_)
+                | Objects::Each
+                | Objects::LastOfThose
+        )
+    };
+    one && put.attacking.is_none() && put.attacking_if.is_none()
 }

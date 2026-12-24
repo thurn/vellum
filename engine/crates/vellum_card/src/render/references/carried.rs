@@ -8,6 +8,9 @@ impl Ctx {
     /// How a carried object is named once the carried tokens are known: "it", "them",
     /// "that creature" or "that card".
     pub(super) fn carried_reference(&self) -> String {
+        if let Some(attached) = self.attached_noun() {
+            return attached.to_owned();
+        }
         // "Exile those tokens when this creature leaves the battlefield."
         let leaves = (self.trigger).is_some_and(|trigger| trigger.event == TriggerEvent::Leaves);
         match self.carried_tokens_plural {

@@ -300,10 +300,7 @@ impl<L: Layout> State<L> {
             info.object = Some(self.object_ref(slot));
             return Ok(info);
         }
-        let group = (L::Slot::PLAYERS..stack_ref::<L>())
-            .map(index::<L>)
-            .find(|&group| !self.carried_objects.iter().any(|row| row.group == group))
-            .ok_or(Full::here())?;
+        let group = self.free_group()?;
         info.subject = group;
         let previous_len = self.carried_objects.len();
         let added = objects.iter().try_for_each(|slot| {
@@ -318,6 +315,33 @@ impl<L: Layout> State<L> {
             }
         }
         added.map(|()| info)
+    }
+
+    /// `info`, whose object is what its event happened to, naming `beside` too, the other object
+    /// of the event: the Aura or Equipment that became attached to that object. It is carried as
+    /// a group of its own, even alone, because the info holds one object.
+    #[cold]
+    #[inline(never)]
+    pub fn carry_beside(
+        &mut self,
+        mut info: TriggerInfo<L>,
+        beside: ObjectRef<L>,
+    ) -> Result<TriggerInfo<L>, Full> {
+        let group = self.free_group()?;
+        info.subject = group;
+        self.carried_objects.push(CarriedObject {
+            group,
+            object: beside,
+        })?;
+        Ok(info)
+    }
+
+    /// The handle of a group that no row uses.
+    fn free_group(&self) -> Result<L::Index, Full> {
+        (L::Slot::PLAYERS..stack_ref::<L>())
+            .map(index::<L>)
+            .find(|&group| !self.carried_objects.iter().any(|row| row.group == group))
+            .ok_or(Full::here())
     }
 
     /// Has each group that holds the token stack `from` hold `to` too, tokens that have just

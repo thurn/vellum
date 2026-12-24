@@ -1,8 +1,9 @@
 //! Neighbouring values of instructions that put objects onto the battlefield.
 
-use vellum_card::{CounterKind, Effect, Players, PutOnto};
+use vellum_card::{CounterKind, Effect, Filter, Players, PutOnto};
 
 use super::super::super::operands::{counters, single_in};
+use super::super::super::targets::{Scope, filters_in};
 use super::{Kind, LINKED, leak, objects_in};
 
 pub(super) fn put_onto(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String, Effect)) {
@@ -117,6 +118,30 @@ fn controllers(onto: &'static PutOnto, add: &mut impl FnMut(Kind, String, Effect
             })),
         ),
     }
+}
+
+/// The neighbours of `put`, still attached to a permanent `host` accepts, those of `host`, and
+/// the card entering attached to nothing the effect says.
+pub(super) fn put_attached(
+    put: &'static PutOnto,
+    host: &'static Filter,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    put_onto(put, &mut |kind, name, changed| {
+        if let Effect::PutOntoBattlefield(put) = changed {
+            add(kind, name, Effect::PutOntoAttached { put, host });
+        }
+    });
+    for (name, changed) in filters_in(*host, Scope::Battlefield) {
+        let host = leak(changed);
+        add(
+            Kind::PutLink,
+            format!("attached to {name}"),
+            Effect::PutOntoAttached { put, host },
+        );
+    }
+    let name = "attached to nothing it says".to_owned();
+    add(Kind::PutLink, name, Effect::PutOntoBattlefield(put));
 }
 
 /// `onto` with `counters` in the place of its own.

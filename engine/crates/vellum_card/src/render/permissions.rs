@@ -132,6 +132,12 @@ impl Ctx {
             Duration::WhileSource(bound) => {
                 format!("{}, ", super::words::source_bound(bound, &self.this))
             }
+            Duration::WhileAttachedToIt(attachment) => {
+                format!(
+                    "{}, ",
+                    super::while_attached::kept_by(*attachment, &self.this)
+                )
+            }
             Duration::Indefinite => String::new(),
         }
     }
@@ -578,7 +584,10 @@ impl Ctx {
                     String::new(),
                 )
             }
-            Duration::EndOfCombat | Duration::WhileSource(_) | Duration::WhileAffectedHas(_) => {
+            Duration::EndOfCombat
+            | Duration::WhileSource(_)
+            | Duration::WhileAffectedHas(_)
+            | Duration::WhileAttachedToIt(_) => {
                 (self.duration_prefix(duration), what, String::new())
             }
         }

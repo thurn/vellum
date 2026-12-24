@@ -188,15 +188,40 @@ pub const fn put_into_graveyard(objects: Objects) -> Effect {
 }
 
 /// [`Effect::ReturnToBattlefield`]: "return [cards] to the battlefield under their owners'
-/// control".
+/// control", from whatever zone each is in
+/// ([CR 110.2a](https://yawgatog.com/resources/magic-rules/#R1102a)): "If an effect instructs a
+/// player to put an object onto the battlefield, that object enters the battlefield under that
+/// player's control unless the effect states otherwise." Each enters untapped as a new object
+/// (CR 400.7).
 pub const fn return_to_battlefield(cards: Objects) -> Effect {
     Effect::ReturnToBattlefield(cards)
 }
 
 /// [`Effect::PutOntoBattlefield`]: "return [objects] to the battlefield under [player]'s
-/// control", untapped and not linked: [`PutOnto`] says the rest.
+/// control", tapped or not, remembered by the ability's source or not, as [`PutOnto`] says. An
+/// instant or sorcery card stays where it is
+/// ([CR 400.4a](https://yawgatog.com/resources/magic-rules/#R4004a)): "If an instant or sorcery
+/// card would enter the battlefield, it remains in its previous zone."
 pub const fn put_onto_battlefield(onto: &'static PutOnto) -> Effect {
     Effect::PutOntoBattlefield(onto)
+}
+
+/// [`Effect::PutOntoAttached`]: "return target Aura or Equipment card from your graveyard to the
+/// battlefield attached to a creature you control" (One Last Job). `put` names the one card, and
+/// `host` what the player who puts it there chooses among as the effect is applied: a choice and
+/// no target. Only a permanent the card can legally be attached to may be chosen, and the player
+/// may not decline. With none, an Aura stays where it is ([CR 303.4i]): "If an effect attempts to
+/// put an Aura onto the battlefield attached to either an object or player it can't legally
+/// enchant or an object or player that is undefined, the Aura remains in its current zone". An
+/// Equipment enters all the same ([CR 301.5e]): "If an effect attempts to put an Equipment that
+/// isn’t also an Aura (see rule 303.4i) onto the battlefield attached to either an object it can’t
+/// legally equip or an object that is undefined, the Equipment enters the battlefield
+/// unattached."
+///
+/// [CR 303.4i]: https://yawgatog.com/resources/magic-rules/#R3034i
+/// [CR 301.5e]: https://yawgatog.com/resources/magic-rules/#R3015e
+pub const fn put_onto_attached(put: &'static PutOnto, host: &'static Filter) -> Effect {
+    Effect::PutOntoAttached { put, host }
 }
 
 /// "Return [objects] to the battlefield under [player]'s control": a [`PutOnto`] for

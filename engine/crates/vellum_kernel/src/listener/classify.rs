@@ -235,12 +235,19 @@ pub enum ClassifiedTrigger {
     ControlChanged {
         from: Players,
     },
+    /// An Aura or Equipment becomes attached to a permanent the filter accepts
+    /// ([`TriggerEvent::BecomesAttached`]).
+    BecomesAttached {
+        to: &'static Filter,
+        no_greater_mana_value: bool,
+    },
 }
 
 impl ClassifiedTrigger {
     /// Classifies `event` under the [`EventKind`] that indexes it, or returns the
     /// [`EventlessTrigger`] kind for triggers invoked directly without an event listener.
     #[inline]
+    #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per event.
     pub const fn classify(event: TriggerEvent) -> Result<Self, EventlessTrigger> {
         Ok(match event {
             TriggerEvent::EntersFrom(zone) => Self::Enters(EntersTrigger::EntersFrom(zone)),
@@ -339,6 +346,13 @@ impl ClassifiedTrigger {
             TriggerEvent::Expends(n) => Self::Expended(n),
             TriggerEvent::TappedForMana => Self::TappedForMana,
             TriggerEvent::ControlChanges { from } => Self::ControlChanged { from },
+            TriggerEvent::BecomesAttached {
+                to,
+                no_greater_mana_value,
+            } => Self::BecomesAttached {
+                to,
+                no_greater_mana_value,
+            },
         })
     }
 
@@ -391,6 +405,7 @@ impl ClassifiedTrigger {
             Self::Acted(_) | Self::Expended(_) => EventKind::Acted,
             Self::TappedForMana => EventKind::TappedForMana,
             Self::ControlChanged { .. } => EventKind::ControlChanged,
+            Self::BecomesAttached { .. } => EventKind::BecomesAttached,
         }
     }
 }

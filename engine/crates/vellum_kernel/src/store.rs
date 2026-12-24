@@ -81,6 +81,11 @@ pub enum Duration {
     /// ([`State::end_without_counters`]). The kind is the one the effect's source card names
     /// ([`GameTable::kept_by_counter`]), which has no room in this byte.
     WhileCounter,
+    /// "For as long as [an attachment] is attached to it" (see CR 611.2b): the Aura or Equipment
+    /// holds the effect on its host, as a source holds one bound to it ([`State::start_bound`]).
+    /// It ends as the attachment becomes unattached or attached to something else
+    /// ([`State::end_while_attached`]), leaves the battlefield or phases out.
+    WhileHolderAttached,
 }
 
 const _: () = assert!(size_of::<Duration>() == 1);
@@ -118,14 +123,17 @@ impl Duration {
         }
     }
 
-    /// Whether the duration is bound to the effect's source, which holds the effect
-    /// ([`crate::memos::Memo::Holds`]) and ends it as it leaves the battlefield, untaps or
-    /// changes controller, as its kind says ([`State::start_bound`]).
+    /// Whether the duration is bound to the effect's source, or to the attachment it names,
+    /// which holds the effect ([`crate::memos::Memo::Holds`]) and ends it as it leaves the
+    /// battlefield, untaps, changes controller or becomes unattached, as its kind says
+    /// ([`State::start_bound`]).
     #[inline]
     #[must_use]
     pub const fn bound_to_source(self) -> bool {
         match self {
-            Duration::WhileSourceHere | Duration::WhileSourceTapped => true,
+            Duration::WhileSourceHere
+            | Duration::WhileSourceTapped
+            | Duration::WhileHolderAttached => true,
             Duration::Seated(bound) => matches!(
                 bound.kind(),
                 SeatBoundKind::YouControlSource | SeatBoundKind::YouControlSourceTapped
@@ -162,6 +170,7 @@ impl Duration {
             Duration::WhileSourceTapped => 7,
             Duration::UntilAnotherExiled => 8,
             Duration::WhileCounter => 9,
+            Duration::WhileHolderAttached => 10,
         }
     }
 
@@ -193,6 +202,7 @@ impl Duration {
             Duration::WhileSourceTapped => "while its source stays tapped".to_owned(),
             Duration::UntilAnotherExiled => "until its source exiles another card".to_owned(),
             Duration::WhileCounter => "while it has a counter of the source's kind".to_owned(),
+            Duration::WhileHolderAttached => "while its holder stays attached to it".to_owned(),
         }
     }
 }

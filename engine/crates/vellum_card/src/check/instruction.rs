@@ -81,7 +81,7 @@ impl Scope<'_> {
             super::counters::placed_by(self.face, effect),
             both(
                 super::prevention::rider(self.face, effect),
-                super::costs::restricted_mana(effect),
+                both(super::costs::restricted_mana(effect), self.followed(effect)),
             ),
         ) {
             return Err(malformed);
@@ -192,28 +192,6 @@ impl Scope<'_> {
                 duration: Duration::WhileControlled | Duration::WhileAttached,
                 ..
             } => Err(Malformed::WhileControlled),
-            // "For as long as [it] has a [kind] counter on it" follows the counters of the
-            // permanent a layer change affects.
-            Effect::ChangeRule {
-                duration: Duration::WhileAffectedHas(_),
-                ..
-            }
-            | Effect::ChangeMana {
-                duration: Duration::WhileAffectedHas(_),
-                ..
-            }
-            | Effect::ChangeText {
-                duration: Duration::WhileAffectedHas(_),
-                ..
-            }
-            | Effect::BecomeCopy {
-                duration: Duration::WhileAffectedHas(_),
-                ..
-            }
-            | Effect::PermitCast {
-                duration: Duration::WhileAffectedHas(_),
-                ..
-            } => Err(Malformed::WhileAffectedHas),
             _ if super::movement::keeps_mana_too_long(effect) => Err(Malformed::KeptMana),
             _ if super::movement::outlasts_no_exile(effect) => Err(Malformed::UntilAnotherExiled),
             Effect::ChangeRule { rule, .. } => self.rule(rule),
@@ -404,6 +382,12 @@ impl Scope<'_> {
                 under: Some(Players::EachPlayer | Players::EachOpponent | Players::EachOther(_)),
                 ..
             } => Err(Malformed::Under),
+            Effect::PutOntoAttached { put, .. }
+                if super::movement::attaches_one(put, self.ability) =>
+            {
+                self.instruction(&Effect::PutOntoBattlefield(put))
+            }
+            Effect::PutOntoAttached { .. } => Err(Malformed::PutOntoAttached),
             Effect::Dig { .. } => super::movement::dig(effect),
             Effect::Fateseal {
                 count: Amount::Fixed(1),

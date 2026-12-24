@@ -58,7 +58,9 @@ pub(super) fn bound_source<L: Layout>(
         | Duration::WhileAttached
         | Duration::EndOfCombat
         | Duration::UntilAnotherExiled
-        | Duration::WhileCounter => false,
+        | Duration::WhileCounter
+        // The attachment holds it, not the source ([`attachment`]).
+        | Duration::WhileHolderAttached => false,
     };
     holds.then_some(permanent)
 }
@@ -77,22 +79,41 @@ pub(super) fn start_bound<L: Layout>(
     let Some(source) = bound_source(game, resolution, duration) else {
         return Ok(());
     };
-    (game.state).start_bound(source, resolution.entry.card(), effect, duration)?;
+    start_held(game, resolution, source, effect, duration)
+}
+
+/// [`start_bound`] for an effect that `holder` holds, whose duration the caller has found to
+/// begin.
+#[cold]
+#[inline(never)]
+pub(super) fn start_held<L: Layout>(
+    game: &mut Game<'_, L>,
+    resolution: &Resolution<'_, L>,
+    holder: Permanent<L>,
+    effect: Continuous<L>,
+    duration: Duration,
+) -> Result<(), Full> {
+    (game.state).start_bound(holder, resolution.entry.card(), effect, duration)?;
     layers::refresh(game.state, game.table, game.sink)?;
     crate::game::designations::check_permanents(game.state, game.table, game.sink)
 }
 
 /// Those of `permanents` for which `duration` begins now (see CR 611.2b at [`bound_source`]),
 /// asked before the instruction does anything, out of line: all or none for a duration bound to
-/// the source, and for one that a counter keeps going ([`Duration::WhileCounter`]) each that
-/// has such a counter.
+/// the source, for one that a counter keeps going ([`Duration::WhileCounter`]) each that has such
+/// a counter, and for one that an attachment, `holder`, keeps going
+/// ([`Duration::WhileHolderAttached`]) the permanent it is attached to.
 #[cold]
 #[inline(never)]
 pub(super) fn beginning_for<L: Layout>(
     run: &mut Run<'_, '_, L>,
     duration: Duration,
+    holder: Option<Permanent<L>>,
     permanents: Permanents<L>,
 ) -> Permanents<L> {
+    if duration == Duration::WhileHolderAttached {
+        return hosts_of(run, holder, permanents);
+    }
     if duration != Duration::WhileCounter {
         return if bound_source_begins(run, duration) {
             permanents
@@ -113,4 +134,32 @@ pub(super) fn beginning_for<L: Layout>(
 pub(super) fn bound_source_begins<L: Layout>(run: &mut Run<'_, '_, L>, duration: Duration) -> bool {
     let (game, resolution) = run.resolving();
     bound_source(game, resolution, duration).is_some()
+}
+
+/// The Aura or Equipment that keeps an effect of `duration` going, "for as long as that Aura is
+/// attached to it" ([`vellum_card::Duration::WhileAttachedToIt`]), while it is the same permanent.
+/// `None` for any other duration.
+#[inline]
+pub(super) fn attachment<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    duration: vellum_card::Duration,
+) -> Option<Permanent<L>> {
+    let vellum_card::Duration::WhileAttachedToIt(objects) = duration else {
+        return None;
+    };
+    let slot = run.permanents(*objects).slots().sole()?;
+    run.state().permanent_at(slot)
+}
+
+/// Those of `permanents` that `holder` is attached to now: one, or none if the attachment has
+/// moved or left, whose duration then never starts (see CR 611.2b at [`bound_source`]).
+#[cold]
+#[inline(never)]
+pub(super) fn hosts_of<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    holder: Option<Permanent<L>>,
+    permanents: Permanents<L>,
+) -> Permanents<L> {
+    let host = holder.and_then(|holder| run.state().object(holder.slot()).attached_to());
+    permanents.filter(|slot| Some(slot) == host)
 }

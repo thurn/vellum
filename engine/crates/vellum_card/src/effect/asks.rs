@@ -37,6 +37,8 @@ impl Effect {
                 attacking: Some(super::Attacking::Players(_)),
                 ..
             })
+            // What the card is attached to is chosen as it is put there.
+            | Effect::PutOntoAttached { .. }
             | Effect::May { .. }
             | Effect::Unless { .. }
             | Effect::LoseLifeUnlessEach { .. }
@@ -323,6 +325,7 @@ impl Effect {
             | Effect::PutIntoGraveyard(_)
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
+            | Effect::PutOntoAttached { .. }
             | Effect::ReturnTransformed { .. }
             | Effect::Transform(_)
             | Effect::Meld(_)

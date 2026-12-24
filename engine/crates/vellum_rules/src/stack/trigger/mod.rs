@@ -39,6 +39,7 @@ mod graveyard;
 mod look_back;
 mod mana;
 mod other_zones;
+mod permanents;
 mod secondary;
 mod state;
 mod step;
@@ -58,6 +59,7 @@ use fires::fires;
 pub(crate) use look_back::match_look_back;
 use look_back::{Departure, keep_last_known, look_back, look_back_kinds};
 pub(crate) use mana::tapped_for_mana;
+pub(crate) use permanents::attached;
 pub(crate) use secondary::life_lost;
 pub(crate) use state::match_states;
 pub(super) use step::begins;
@@ -277,12 +279,13 @@ fn match_delayed_event<L: Layout>(
 
 /// The kinds an event is also matched as, besides its own: a card put into a graveyard, for
 /// a discard, damage seen from its recipient, for damage, a spell cast or copied, for a
-/// cast, and an entry, for a transform.
+/// cast, an entry, for a transform, and an attachment's arrival, for its entry.
 const ALSO_MATCHED: Listens = Listens::event(EventKind::PutIntoGraveyard)
     .union(Listens::event(EventKind::DealtDamage))
     .union(Listens::event(EventKind::SpellCopied))
     .union(Listens::event(EventKind::Played))
-    .union(Listens::event(EventKind::Transformed));
+    .union(Listens::event(EventKind::Transformed))
+    .union(Listens::event(EventKind::BecomesAttached));
 
 /// [`match_event`] for an event that is also of another kind: out of line, since only a game
 /// with an ability that triggers on a card put into a graveyard, on being dealt damage or on a
@@ -321,6 +324,13 @@ fn match_also<L: Layout>(
         && let Some(played) = e.as_played()
     {
         match_kind(s, t, &played)?;
+    }
+    // An Aura or Equipment that enters attached becomes attached as it enters.
+    if heard.hears(EventKind::BecomesAttached)
+        && k == EventKind::Enters
+        && let &Event::ZoneChange { object, .. } = e
+    {
+        permanents::entered_attached(s, t, object.slot)?;
     }
     // See CR 701.27a. "To transform a permanent, turn it over so that its other face
     // is up." It stays on the battlefield. Of the abilities indexed under entries,
@@ -513,6 +523,8 @@ pub(super) fn fire_through<L: Layout>(
         if crate::interpret::condition_holds_through(s, t, &pending, a, words) {
             if let TriggerEvent::PlayerAttacks(declared) = trigger.event {
                 attack::carry_attackers(s, t, (trigger, declared), &mut pending, e, words)?;
+            } else if let TriggerEvent::BecomesAttached { .. } = trigger.event {
+                permanents::carry_attachment(s, &mut pending, e)?;
             }
             // "This ability triggers only once each turn": once it has triggered this turn, no
             // later event and no further occurrence in this one triggers it.

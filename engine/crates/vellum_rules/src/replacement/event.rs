@@ -15,9 +15,7 @@ pub use vellum_kernel::event::{
 };
 
 pub use crate::zones::tokens::TokenEntry;
-use vellum_kernel::Attachment;
-use vellum_kernel::mutate::Arrival;
-use vellum_kernel::reference::Permanent;
+use vellum_kernel::{Attachment, mutate::Arrival, reference::Permanent};
 
 use crate::bitboard::Bitboard;
 use crate::card::{CastingKinds, FaceIx, Keywords, Subtype};
@@ -168,6 +166,9 @@ pub(crate) fn arrive<L: Layout>(
         attach: entry.attach,
     };
     s.arrive(permanent, arrival)?;
+    if entry.attach.is_some() && t.subtypes().has(Subtype::Equipment).possible() {
+        crate::actions::attach::stop_being_a_creature(s, t, permanent)?;
+    }
     if !entry.changed.is_empty() {
         super::entry_choice::changed_as_entered(s, t, permanent, entry.changed)?;
     }

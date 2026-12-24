@@ -134,6 +134,7 @@ impl Ctx {
             | TriggerEvent::AttacksAndIsntBlocked
             | TriggerEvent::BecomesTapped
             | TriggerEvent::BecomesUntapped
+            | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::IsDealtDamage {
                 to: DamageTaker::Permanent,
                 ..
@@ -431,7 +432,13 @@ impl Ctx {
             TriggerEvent::CreatesTokens => "those tokens",
             TriggerEvent::Exploits => "the exploited creature",
             TriggerEvent::PlaysLand => "that land",
+            TriggerEvent::BecomesAttached { to, .. }
+                if super::enchanted_type(*to) == Some(crate::Types::CREATURE) =>
+            {
+                "that creature"
+            }
             TriggerEvent::Leaves
+            | TriggerEvent::BecomesAttached { .. }
             | TriggerEvent::ControlChanges { .. }
             | TriggerEvent::LeavesWithoutDying
             | TriggerEvent::BecomesTarget
@@ -581,6 +588,10 @@ impl Ctx {
             }
             TriggerEvent::Mutates => "mutates".to_owned(),
             TriggerEvent::BecomesTapped => "becomes tapped".to_owned(),
+            TriggerEvent::BecomesAttached {
+                to,
+                no_greater_mana_value,
+            } => self.becomes_attached(*to, no_greater_mana_value),
             TriggerEvent::BecomesUntapped => "becomes untapped".to_owned(),
             TriggerEvent::Sacrifices => "is sacrificed".to_owned(),
             TriggerEvent::Cycles => "is cycled".to_owned(),

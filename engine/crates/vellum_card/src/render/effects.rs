@@ -264,6 +264,7 @@ impl Ctx {
             Effect::Wish { filter } => self.wish(filter),
             // Moves by where an object goes, and looks at hidden cards.
             Effect::PutOntoBattlefield(onto) => vec![self.put_onto(onto)],
+            Effect::PutOntoAttached { put, host } => vec![self.put_onto_attached(put, host)],
             Effect::PutIntoLibrary { objects, position } => {
                 self.put_into_library(objects, position)
             }
@@ -656,7 +657,7 @@ impl Ctx {
                 if let Some(text) = super::combined::leading_duration(&text, duration) {
                     return vec![text];
                 }
-                let after = duration_suffix(duration, &self.this);
+                let after = self.duration_after(duration);
                 vec![super::modify::with_duration(
                     &text,
                     modifications,

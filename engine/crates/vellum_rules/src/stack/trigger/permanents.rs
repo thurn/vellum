@@ -1,0 +1,131 @@
+//! Matching what happens to a permanent that stays on the battlefield: it becomes tapped or
+//! untapped, or an Aura or Equipment becomes attached to it.
+//!
+//! Implements: none. The trigger module declares the rules of trigger events (see CR 603.2).
+
+use vellum_kernel::Number as _;
+use vellum_kernel::listener::ClassifiedTrigger;
+
+use super::subject::MatchSubject;
+use crate::card::Words;
+use crate::continuous::layers;
+use crate::filter::Evaluate;
+use crate::fixed::Full;
+use crate::game::Game;
+use crate::layout::Layout;
+use crate::replacement::event::MatchedEvent;
+use crate::state::{ObjectRef, PendingTrigger, State, TriggerInfo};
+use crate::table::GameTable;
+
+/// Whether a "becomes tapped" or "becomes untapped" trigger fires on `object`, which turned. It
+/// is a permanent the subject accepts as it is now, just after it turned: a creature that
+/// stopped being a Dwarf before it became tapped does not trigger "whenever a Dwarf you control
+/// becomes tapped". The player is its controller.
+pub(super) fn turned<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    classified: &ClassifiedTrigger,
+    e: &MatchedEvent<L>,
+    object: ObjectRef<L>,
+    words: impl FnOnce() -> Words,
+) -> Option<TriggerInfo<L>> {
+    let ((ClassifiedTrigger::Tapped, MatchedEvent::Tapped { .. })
+    | (ClassifiedTrigger::Untapped, MatchedEvent::Untapped { .. })) = (classified, e)
+    else {
+        return None;
+    };
+    let controller = subject.state.controller(object.slot);
+    subject
+        .matches(object, words)
+        .then(|| TriggerInfo::new(Some(object), controller, L::Count::ZERO))
+}
+
+/// Whether a "becomes attached" trigger fires as `attachment` becomes attached to `host`
+/// ([CR 603.2e]): "Some trigger events use the word “becomes” (for example, “becomes attached” or
+/// “becomes blocked”). These trigger only at the time the named event happens—they don’t trigger
+/// if that state already exists or retrigger if it persists." So the two mana values are compared
+/// now, and never again. The trigger's object is the host, and its player who controls that.
+///
+/// [CR 603.2e]: https://yawgatog.com/resources/magic-rules/#R6032e
+#[cold]
+#[inline(never)]
+pub(super) fn became_attached<L: Layout>(
+    subject: &MatchSubject<'_, L>,
+    classified: &ClassifiedTrigger,
+    attachment: ObjectRef<L>,
+    host: ObjectRef<L>,
+    words: impl FnOnce() -> Words,
+) -> Option<TriggerInfo<L>> {
+    let &ClassifiedTrigger::BecomesAttached {
+        to,
+        no_greater_mana_value,
+    } = classified
+    else {
+        return None;
+    };
+    let (s, t) = (subject.state, subject.table);
+    let words = words();
+    let fires = subject.matches(attachment, || words)
+        && to.matches(s, t, host.slot, subject.controller, &words)
+        && (!no_greater_mana_value
+            || s.mana_value(t, host.slot) <= s.mana_value(t, attachment.slot));
+    fires.then(|| TriggerInfo::new(Some(host), s.controller(host.slot), L::Count::ZERO))
+}
+
+/// Has `pending`, an ability that triggered as `e` attached an Aura or Equipment, carry that
+/// attachment beside the permanent it is on: "for as long as that Aura is attached to it"
+/// ([`vellum_card::Objects::Carried`]).
+#[cold]
+#[inline(never)]
+pub(super) fn carry_attachment<L: Layout>(
+    s: &mut State<L>,
+    pending: &mut PendingTrigger<L>,
+    e: &MatchedEvent<L>,
+) -> Result<(), Full> {
+    if let &MatchedEvent::BecomesAttached { attachment, .. } = e {
+        pending.info = s.carry_beside(pending.info, attachment)?;
+    }
+    Ok(())
+}
+
+/// Matches the abilities that trigger as the permanent in `attachment`, just attached by an
+/// effect, becomes attached to the one in `host`, with the layer results brought up to date:
+/// what the attachment changes about its host is already so.
+#[cold]
+#[inline(never)]
+pub(crate) fn attached<L: Layout>(
+    game: &mut Game<'_, L>,
+    attachment: L::Slot,
+    host: L::Slot,
+) -> Result<(), Full> {
+    layers::refresh(game.state, game.table, game.sink)?;
+    match_attached(game.state, game.table, attachment, host)
+}
+
+/// Matches the abilities that trigger as the permanent in `attachment`, which just entered,
+/// becomes attached to what it entered attached to, if that is a permanent. An Aura may also
+/// enter attached to a player or to a card in a graveyard.
+#[cold]
+#[inline(never)]
+pub(super) fn entered_attached<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    attachment: L::Slot,
+) -> Result<(), Full> {
+    match s.object(attachment).attached_to() {
+        Some(host) if s.permanent_at(host).is_some() => match_attached(s, t, attachment, host),
+        _ => Ok(()),
+    }
+}
+
+fn match_attached<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    attachment: L::Slot,
+    host: L::Slot,
+) -> Result<(), Full> {
+    let e = MatchedEvent::BecomesAttached {
+        attachment: s.object_ref(attachment),
+        host: s.object_ref(host),
+    };
+    super::match_built(s, t, &e)
+}

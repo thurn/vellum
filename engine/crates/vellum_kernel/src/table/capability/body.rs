@@ -250,6 +250,7 @@ fn walked_capabilities(effect: &Effect) -> Capabilities {
                 vellum_card::Duration::WhileControlled
                     | vellum_card::Duration::WhileSource(_)
                     | vellum_card::Duration::WhileAffectedHas(_)
+                    | vellum_card::Duration::WhileAttachedToIt(_)
                     | vellum_card::Duration::EndOfCombat
             )
         {

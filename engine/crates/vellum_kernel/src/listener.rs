@@ -147,6 +147,8 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
         // The permanent tapped or untapped, any player's.
         | ClassifiedTrigger::Tapped
         | ClassifiedTrigger::Untapped
+        // The attachment: "this Equipment", or one the filter accepts.
+        | ClassifiedTrigger::BecomesAttached { .. }
         // Each blocking pair is an event of its own, so a filter may say which attacker.
         | ClassifiedTrigger::Blocked(_) => (About::Either, false),
         // The player who controls the permanent as it leaves: of "one or more" of them, and of the
@@ -463,6 +465,7 @@ fn delayed(trigger: &Trigger, kind: EventKind) -> Result<Option<EventKind>, Unma
         | EventKind::DealtTotal
         | EventKind::DiscardBatch
         | EventKind::ControlChanged
+        | EventKind::BecomesAttached
         | EventKind::Played => Err(Unmatched::Delayed),
     }
 }
@@ -706,6 +709,7 @@ pub fn granted_kind(ability: &Ability) -> Option<EventKind> {
             | EventKind::DiscardBatch
             | EventKind::TappedForMana
             | EventKind::ControlChanged
+            | EventKind::BecomesAttached
             | EventKind::Played),
         )) => Some(kind),
         Ok(Some(kind @ (EventKind::Dies | EventKind::Leaves))) if !trigger.batched => Some(kind),

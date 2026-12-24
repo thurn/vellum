@@ -207,3 +207,43 @@ pub(crate) fn may_enter_enchanting<L: Layout>(
     })?;
     Ok(found.unwrap_or(true))
 }
+
+/// What an object put onto the battlefield attached to something is.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Attaches {
+    Aura,
+    Equipment,
+    /// Neither, so it is attached to nothing.
+    Neither,
+}
+
+/// What the object in `slot` is, entering the battlefield as `entry` says, and which of the
+/// permanents `among` it may be attached to, asked of it as it would exist on the battlefield
+/// ([`layers::entered`]): those its enchant abilities allow for an Aura, and those it may equip
+/// for an Equipment. Protection forbids both (see CR 702.16c).
+///
+/// [`Full`] if the copy ran out of room.
+#[cold]
+#[inline(never)]
+pub(crate) fn may_enter_attached<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    sink: &Sink<L>,
+    slot: L::Slot,
+    entry: Entry<L>,
+    among: Bitboard<L::Slot>,
+) -> Result<(Attaches, Bitboard<L::Slot>), Full> {
+    let copied = selected_copy(sink, slot);
+    layers::entered(s, t, slot, entry, copied, |copy| {
+        let is = |subtype| t.subtypes().has(subtype).of(copy.derived(slot).subtypes);
+        if is(Subtype::Aura) {
+            let hosts = among.filter(|host| attach::may_enchant(copy, t, slot, host));
+            (Attaches::Aura, hosts)
+        } else if is(Subtype::Equipment) {
+            let hosts = among.filter(|host| attach::may_equip_in(copy, t, slot, host));
+            (Attaches::Equipment, hosts)
+        } else {
+            (Attaches::Neither, Bitboard::EMPTY)
+        }
+    })
+}

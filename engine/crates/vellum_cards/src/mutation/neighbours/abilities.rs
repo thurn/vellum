@@ -14,7 +14,7 @@ use super::{Kind, at as at_node, continuous, costs, effects, leak, leak_slice, o
 mod events;
 mod modes;
 mod same;
-use events::neighbour_event;
+use events::{event_filter_flips, neighbour_event};
 use modes::mode_neighbours;
 
 /// Check an ability in its original position. The error distinguishes a required
@@ -533,6 +533,7 @@ fn duration(trigger: &Trigger) -> Option<(&'static str, Kind, String, Trigger)> 
         | Duration::EndOfCombat
         | Duration::UntilAnotherExiledWithThis
         | Duration::WhileAffectedHas(_)
+        | Duration::WhileAttachedToIt(_)
         | Duration::WhileSource(_) => return None,
     };
     Some((
@@ -648,7 +649,7 @@ fn trigger_neighbours(
             changed,
         ));
     }
-    for (name, changed) in super::targets::attacks_with_other_flips(trigger, at) {
+    for (name, changed) in event_filter_flips(trigger, at) {
         out.push(("trigger event filter", Kind::TriggerEvent, name, changed));
     }
     if trigger.batched {

@@ -8,7 +8,7 @@ use vellum_kernel::listener::{CastTrigger, ClassifiedTrigger, EntersTrigger, Tar
 
 use super::entered::entered_amount;
 use super::subject::MatchSubject;
-use super::{attack, begins, blocked, cast_number, counters, damage, doors, graveyard};
+use super::{attack, begins, blocked, cast_number, counters, damage, doors, graveyard, permanents};
 use crate::card::{Act, CastingKinds, Castings, Trigger, Words};
 use crate::filter::is_for;
 use crate::fixed::Full;
@@ -474,18 +474,11 @@ pub(super) fn fires<L: Layout>(
             };
             blocked::last_counter(&subject, wanted, object, kind, words)
         }
-        // A permanent the subject accepts as it is now, just after it turned: a creature that
-        // stopped being a Dwarf before it became tapped does not trigger "whenever a Dwarf you
-        // control becomes tapped". The player is its controller.
         MatchedEvent::Tapped { object } | MatchedEvent::Untapped { object } => {
-            let ((ClassifiedTrigger::Tapped, MatchedEvent::Tapped { .. })
-            | (ClassifiedTrigger::Untapped, MatchedEvent::Untapped { .. })) = (classified, e)
-            else {
-                return Ok(None);
-            };
-            subject
-                .matches(object, words)
-                .then(|| info(Some(object), s.controller(object.slot), L::Count::ZERO))
+            permanents::turned(&subject, &classified, e, object, words)
+        }
+        MatchedEvent::BecomesAttached { attachment, host } => {
+            permanents::became_attached(&subject, &classified, attachment, host, words)
         }
         MatchedEvent::Crime { player } => {
             let ClassifiedTrigger::Crime = classified else {

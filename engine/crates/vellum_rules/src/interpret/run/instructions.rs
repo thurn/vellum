@@ -245,7 +245,10 @@ impl<L: Layout> Run<'_, '_, L> {
                 zones::put_into_graveyard_instruction(self, objects)?
             }
             Effect::ReturnToBattlefield(cards) => zones::return_instruction(self, cards)?,
-            Effect::PutOntoBattlefield(onto) => zones::put_onto_instruction(self, onto)?,
+            Effect::PutOntoBattlefield(onto) => zones::put_onto_instruction(self, onto, None)?,
+            Effect::PutOntoAttached { put, host } => {
+                zones::put_onto_instruction(self, put, Some(host))?
+            }
             Effect::Reveal(cards) => crate::actions::reveal::instruction(self, cards)?,
             Effect::RevealUntil {
                 player,
@@ -626,6 +629,7 @@ pub(super) fn at_once(effect: &Effect) -> bool {
             | Effect::PutIntoGraveyard(_)
             | Effect::ReturnToBattlefield(_)
             | Effect::PutOntoBattlefield(_)
+            | Effect::PutOntoAttached { .. }
             | Effect::PutIntoLibrary { .. }
             | Effect::Shuffle { .. }
             | Effect::ShuffleInto { .. }

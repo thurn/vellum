@@ -23,6 +23,11 @@
 //! state-based check once the source untaps or its controller changes, as the duration asks
 //! ([`State::end_unbound`]).
 //!
+//! "For as long as that Aura is attached to it" binds an effect the same way to the attachment,
+//! not to the source of the ability: an effect of [`Duration::WhileHolderAttached`] ends as the
+//! attachment moves or leaves ([`State::end_while_attached`]). Every effect bound to a permanent
+//! ends as that permanent phases out (`State::end_held_by_phasing`).
+//!
 //! "For as long as that land has a blight counter on it" binds an effect to the counters of what
 //! it affects (see CR 611.2b): an effect of [`Duration::WhileCounter`] ends at a state-based
 //! check once that permanent has none ([`State::end_without_counters`]).
@@ -105,11 +110,15 @@ impl<L: Layout> State<L> {
     }
 
     /// Ends each effect of [`Duration::WhileAttached`] on `permanent`, which is becoming
-    /// unattached or attached to something else. Out of line: only the rare paths that move
-    /// an attachment call it.
+    /// unattached or attached to something else, and each effect it holds on its host of
+    /// [`Duration::WhileHolderAttached`]. Out of line: only the rare paths that move an
+    /// attachment call it.
     #[cold]
     #[inline(never)]
     pub fn end_while_attached(&mut self, permanent: Permanent<L>) {
+        self.end_held(|slot, duration| {
+            slot == permanent.slot() && duration == Duration::WhileHolderAttached
+        });
         let affected = Affects::object(ObjectRef::from(permanent));
         let ends = |e: &ContinuousEffect<L>| {
             e.duration == Duration::WhileAttached && e.affected == affected
@@ -118,6 +127,39 @@ impl<L: Layout> State<L> {
             return;
         }
         let done = self.effects.end(|e| !ends(e));
+        self.settle_ended(done);
+    }
+
+    /// Ends each effect bound to a permanent of `phasing`, which is phasing out
+    /// (see [CR 702.26f]): "effects with “for as long as” durations that track that permanent
+    /// (see rule 611.2b) end when that permanent phases out because they can no longer see it."
+    ///
+    /// [CR 702.26f]: https://yawgatog.com/resources/magic-rules/#R70226f
+    pub(crate) fn end_held_by_phasing(&mut self, phasing: Bitboard<L::Slot>) {
+        self.end_held(|slot, _| phasing.contains(slot));
+    }
+
+    /// Ends each held effect that `ends` says ends, by the slot of the permanent that holds it
+    /// and its duration, and the memo that names it.
+    fn end_held(&mut self, ends: impl Fn(L::Slot, Duration) -> bool) {
+        if !self.memos.any_holds() {
+            return;
+        }
+        let entries = &self.effects.entries;
+        let ended: Vec<u16> = (self.memos.held())
+            .filter(|&(slot, timestamp)| {
+                entries
+                    .iter()
+                    .any(|e| e.timestamp == timestamp && ends(slot, e.duration))
+            })
+            .map(|(_, timestamp)| timestamp)
+            .collect();
+        if ended.is_empty() {
+            return;
+        }
+        let done = (self.effects)
+            .end(|e| !(e.duration.bound_to_source() && ended.contains(&e.timestamp)))
+            .and(self.memos.end_holds(|timestamp| ended.contains(&timestamp)));
         self.settle_ended(done);
     }
 
@@ -247,7 +289,8 @@ impl<L: Layout> State<L> {
                             | Duration::EndOfCombat
                             | Duration::WhileSourceHere
                             | Duration::UntilAnotherExiled
-                            | Duration::WhileCounter => false,
+                            | Duration::WhileCounter
+                            | Duration::WhileHolderAttached => false,
                         }
                 })
             })

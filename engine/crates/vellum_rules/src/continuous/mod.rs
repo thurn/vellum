@@ -185,6 +185,7 @@ pub(crate) fn instruction<L: Layout>(
 ) -> Result<Outcome<L>, Stop> {
     // "You" in what it says is the ability's controller as it resolves.
     let you = run.resolution().entry.controller();
+    let holder = bound::attachment(run, duration);
     let duration = lasting(duration, you);
     // An effect on a permanent spell also applies to the permanent it becomes: see CR 400.7a.
     // One until end of turn names a spell as the one that was cast ("When you next cast a
@@ -199,14 +200,14 @@ pub(crate) fn instruction<L: Layout>(
     // A duration that never begins: the effect does nothing (see CR 611.2b at
     // `bound_source`), so no control changes and nothing is acted on.
     if duration.may_not_begin() {
-        permanents = bound::beginning_for(run, duration, permanents);
+        permanents = bound::beginning_for(run, duration, holder, permanents);
         if permanents.is_empty() {
             return Ok(Outcome::NOTHING);
         }
     }
     // "Gain control of": each permanent's own effect, which says it has a new controller
     // (see CR 302.6).
-    if !control::change_control(run, permanents, modifications, duration)? {
+    if !control::change_control(run, permanents, modifications, (duration, holder))? {
         return Ok(Outcome::NOTHING);
     }
     // Each permanent's power and toughness change by its own numbers.
@@ -458,6 +459,8 @@ pub(crate) fn lasting(duration: vellum_card::Duration, you: Seat) -> Duration {
         // checks end it once the permanent has none.
         vellum_card::Duration::WhileAffectedHas(_) => Duration::WhileCounter,
         vellum_card::Duration::UntilAnotherExiledWithThis => Duration::UntilAnotherExiled,
+        // "For as long as that Aura is attached to it" (see CR 611.2b): the attachment holds it.
+        vellum_card::Duration::WhileAttachedToIt(_) => Duration::WhileHolderAttached,
         // "For as long as [this permanent] ..." (see CR 611.2b): the source holds it, and a
         // duration that asks for control names the player who controls the ability now.
         vellum_card::Duration::WhileSource(bound) => {
@@ -650,8 +653,11 @@ pub(crate) fn become_copy_instruction<L: Layout>(
     let Some(original) = run.state().next_permanent(&mut originals) else {
         return Ok(Outcome::NOTHING);
     };
+    let attachment = bound::attachment(run, duration);
     let duration = lasting(duration, run.resolution().entry.controller());
-    let holder = if duration.bound_to_source() {
+    let holder = if duration == Duration::WhileHolderAttached {
+        attachment
+    } else if duration.bound_to_source() {
         let (game, resolution) = run.resolving();
         let Some(source) = bound::bound_source(game, resolution, duration) else {
             return Ok(Outcome::NOTHING);
@@ -673,6 +679,10 @@ pub(crate) fn become_copy_instruction<L: Layout>(
         values = values.with_addition_read(addition, run.game().table, &words)?;
     }
     let mut copies = run.permanents(objects);
+    // An attachment keeps only what it is attached to a copy (see CR 611.2b).
+    if duration == Duration::WhileHolderAttached {
+        copies = bound::hosts_of(run, holder, copies);
+    }
     let mut became = Bitboard::EMPTY;
     while let Some(copy) = run.state().next_permanent(&mut copies) {
         let game = run.game();

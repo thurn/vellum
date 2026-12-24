@@ -27,6 +27,7 @@ mod alternative_cost_rule;
 mod amass;
 mod any_counters;
 mod any_target;
+mod attached_durations;
 mod attack_keywords;
 mod attackers_count;
 mod banned;

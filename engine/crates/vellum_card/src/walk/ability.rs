@@ -103,7 +103,9 @@ impl Ability {
             if let crate::TriggerEvent::ControlChanges { from } = trigger.event {
                 from.walk(visit);
             }
-            if let crate::TriggerEvent::AttacksWithOther(filter) = trigger.event {
+            if let crate::TriggerEvent::AttacksWithOther(filter)
+            | crate::TriggerEvent::BecomesAttached { to: filter, .. } = trigger.event
+            {
                 filter.walk(visit);
             }
             trigger.whose.walk(visit);

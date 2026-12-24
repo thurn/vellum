@@ -4,6 +4,8 @@ use vellum_card::{
     Condition, Dealing, DealtTo, Players, Subject, Trigger, TriggerEvent, TurnStep, ZoneSet,
 };
 
+use super::super::targets::{Scope, filters_in};
+use super::super::{Neighbours, at};
 use super::leak;
 
 /// Vary who was dealt the damage or whether it was combat damage, or for "deals N or more
@@ -165,6 +167,15 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
             from: Players::EachOpponent,
         },
         Event::ControlChanges { .. } => Event::ControlChanges { from: Players::You },
+        // Whatever the two mana values are, or as the attachment enters, attached or not.
+        Event::BecomesAttached {
+            to,
+            no_greater_mana_value: true,
+        } => Event::BecomesAttached {
+            to,
+            no_greater_mana_value: false,
+        },
+        Event::BecomesAttached { .. } => Event::Enters,
         Event::MainPhase => Event::Step(TurnStep::PrecombatMain),
         Event::ClassLevel(level) => Event::ClassLevel(if level == u8::MAX {
             level - 1
@@ -190,4 +201,37 @@ pub(super) fn neighbour_event(trigger: &Trigger) -> Option<TriggerEvent> {
         Event::DiesOrExiled if !trigger.delayed => Event::Dies,
         Event::Room(_) | Event::DiesOrExiled => return None,
     })
+}
+
+/// `trigger` with one part of the filter its event holds (`AttacksWithOther`, or what
+/// `BecomesAttached` attaches to) substituted at a time.
+pub(super) fn event_filter_flips(trigger: &Trigger, node: &str) -> Neighbours<Trigger> {
+    let (TriggerEvent::AttacksWithOther(filter) | TriggerEvent::BecomesAttached { to: filter, .. }) =
+        trigger.event
+    else {
+        return Vec::new();
+    };
+    let with = |changed| match trigger.event {
+        TriggerEvent::BecomesAttached {
+            no_greater_mana_value,
+            ..
+        } => TriggerEvent::BecomesAttached {
+            to: changed,
+            no_greater_mana_value,
+        },
+        _ => TriggerEvent::AttacksWithOther(changed),
+    };
+    let event_node = format!("{node}, trigger event filter");
+    at(&event_node, || filters_in(*filter, Scope::Battlefield))
+        .into_iter()
+        .map(|(name, changed)| {
+            (
+                name,
+                Trigger {
+                    event: with(leak(changed)),
+                    ..*trigger
+                },
+            )
+        })
+        .collect()
 }

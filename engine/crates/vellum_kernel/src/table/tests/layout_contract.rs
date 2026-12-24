@@ -102,6 +102,7 @@ fn numbers() {
         (EventKind::PlayerLost, 41),
         (EventKind::ControlChanged, 42),
         (EventKind::DoorUnlocked, 44),
+        (EventKind::BecomesAttached, 45),
     ];
     for (kind, bit) in kinds {
         assert_eq!(kind as u8, bit, "{kind:?}");
@@ -417,6 +418,7 @@ fn durations() {
         (Duration::WhileSourceTapped, 7),
         (Duration::UntilAnotherExiled, 8),
         (Duration::WhileCounter, 9),
+        (Duration::WhileHolderAttached, 10),
     ];
     for (duration, number) in durations {
         assert_eq!(variant(&duration), number, "{duration:?}");
