@@ -42,6 +42,19 @@ static CREATE_SPAWN: CardDef = CardDef {
     )
 };
 
+static CREATE_SPAWNS: CardDef = CardDef {
+    tokens: &[&SPAWN],
+    ..vellum_card::definition::card(
+        "Test Create Spawns",
+        &[Face {
+            types: Types::SORCERY,
+            abilities: &[Ability::spell().effect(&create_tokens(you(), &SPAWN, 2))],
+            has_mana_cost: true,
+            ..Face::EMPTY
+        }],
+    )
+};
+
 static PAY_COLORLESS: CardDef = vellum_card::definition::card(
     "Test Pay Colorless",
     &[Face {
@@ -363,4 +376,48 @@ fn priced_sacrifice_manual_payment_keeps_the_activated_source_excluded() {
     assert_eq!(g.s.object(filter).zone(), Zone::Graveyard);
     assert_eq!(g.s.object(source).zone(), Zone::Graveyard);
     assert_eq!(g.s.player(g.me).mana()[ManaColor::Red], 1);
+}
+
+/// "{1}, {T}: Add {C} for each creature you control."
+static COUNTED_PRICE: CardDef = vellum_card::definition::card(
+    "Test Counted Price",
+    &[Face {
+        types: Types::ARTIFACT,
+        abilities: &[Ability::mana_of(
+            Cost::of(vellum_card::ManaCost::generic(1), &[CostPart::TAP]),
+            &[vellum_card::Term::counted(
+                ManaColor::Colorless,
+                vellum_card::Amount::Count(&vellum_card::Objects::All {
+                    zone: Zone::Battlefield,
+                    filter: vellum_card::Filter::Types(Types::CREATURE),
+                }),
+            )],
+        )],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+);
+
+/// Each token of a stack is sacrificed for mana on its own (see [CR 111.4]), also where a
+/// priced mana ability that counts them makes the reference tell its sources apart.
+///
+/// [CR 111.4]: https://yawgatog.com/resources/magic-rules/#R1114
+#[test]
+fn the_sequence_reference_sacrifices_each_token_of_a_stack() {
+    static CARDS: CardTable = CardTable::new(&[&LAND, &CREATE_SPAWNS, &COUNTED_PRICE]);
+    let deck = &[
+        (36, LAND.name),
+        (1, CREATE_SPAWNS.name),
+        (1, COUNTED_PRICE.name),
+    ];
+    let mut g = Game::with(&CARDS, deck, Profile::EXACT);
+    g.give(g.me, COUNTED_PRICE.name, Zone::Battlefield);
+    let maker = g.give(g.me, CREATE_SPAWNS.name, Zone::Hand);
+    g.pick(cast(maker));
+    g.pass_both();
+    let pays = |g: &Game, cost| {
+        crate::facade::reference::reference_sequences(&g.s, &g.t, g.me, vellum_card::mana(cost))
+    };
+    assert_eq!(pays(&g, "{C}{C}"), Some(true));
+    assert_eq!(pays(&g, "{C}{C}{C}{C}"), Some(false));
 }

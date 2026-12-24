@@ -391,7 +391,22 @@ fn activations<L: Layout>(
                 return None;
             }
             for _ in 1..copies {
-                permanents.push(options.clone());
+                // Each is a source of its own: sacrificing one leaves the others.
+                let copy = u8::try_from(permanents.len() + 1).ok()?;
+                let mut each = options.clone();
+                if counting {
+                    each.iter_mut()
+                        .for_each(|activation| activation.source = copy);
+                    if gone.iter().any(|&(of, _)| of == source) {
+                        gone.push((copy, slot));
+                    }
+                    let same: Vec<_> = (counted.iter())
+                        .filter(|&&(of, ..)| of == source)
+                        .map(|&(_, slot, ability, amount)| (copy, slot, ability, amount))
+                        .collect();
+                    counted.extend(same);
+                }
+                permanents.push(each);
             }
             permanents.push(options);
         }
