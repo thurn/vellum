@@ -123,12 +123,13 @@ inputs = [
   "tools/src/vellum_tools/**",
 ]
 
-# The readers write Rust as strings, so this compiles the drafts of the cards of
-# data/phase-draft-compile.json, a small set that holds every struct literal and `use` line they
-# write, in their card crates (tools/src/vellum_tools/draft_compile.py). Without it, a new field
-# of an engine struct fails a whole batch at ingest's first step: 138 drafts on 2026-12-23.
-# It runs when the vocabulary or the translator changes. On a 4-core container, 32 cards took
-# 48 s and 165 CPU-seconds with cold card crates, and 14 s with warm ones. A machine without the
+# The readers write Rust as strings, so this drafts every card and compiles, in their card
+# crates, a small set of drafts that holds every struct literal and `use` line of them all
+# (tools/src/vellum_tools/draft_compile.py). Without it, a new field of an engine struct fails a
+# whole batch at ingest's first step: 138 drafts on 2026-12-23. It runs when the vocabulary or
+# the translator changes. On 2026-12-24 drafting took 30 CPU-seconds. On a 4-core container,
+# compiling 32 cards took 48 s and 165 CPU-seconds with cold card crates, and 14 s with warm
+# ones. A machine without the
 # pinned Phase JSON downloads it, and reports incomplete when it cannot.
 [family.phase-drafts-compile]
 stage = "gate"
@@ -141,7 +142,6 @@ needs = ["python-env"]
 list_needs = ["python-env"]
 always = true
 always_when = [
-  "data/phase-draft-compile.json",
   "data/phase-data.json",
   "engine/crates/vellum_card/src/**",
   "tools/src/vellum_tools/draft.py",

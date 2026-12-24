@@ -263,7 +263,8 @@ def delayed_on_moved(previous: Reader) -> Reader:
         code.fields["uses_tracked_set"] = False
         timing = worded_timing(code, build)
         code.take("effect")
-        build.uses.add("use vellum_card::Objects;")
+        if "Objects::" in expression:
+            build.uses.add("use vellum_card::Objects;")
         delayed = hoist(timing, Ability("", (expression,), ()), build)
         index = delayed.removeprefix("delay(").removesuffix(")")
         assert index.startswith(PLACEHOLDER)
