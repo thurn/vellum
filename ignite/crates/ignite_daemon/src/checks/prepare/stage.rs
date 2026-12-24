@@ -70,8 +70,8 @@ impl Checks {
                     changed.as_slice()
                 }
                 None if one.kept.is_none() => match one.scope.as_deref() {
-                    Some(scope) => scope,
-                    None => continue,
+                    Some(scope) if !one.family.lists_none_of(scope) => scope,
+                    _ => continue,
                 },
                 Some(Reuse::Whole(_)) | None => continue,
             };

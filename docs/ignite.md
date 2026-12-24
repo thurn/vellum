@@ -2590,6 +2590,10 @@ The fields:
   or through others. A workspace that keeps a library's tests in a separate test
   package uses it: without it, a change to the library builds only the library,
   and every test of it is left to the tip.
+- `listing_excludes` names the packages whose tests a nextest family's filterset
+  never selects. When the landing gate's scope for the family holds only these,
+  it neither builds nor lists for the family, since the listing would compile
+  them and list no test.
 - `digest_changes_run_in_gate = true` runs a check in the landing gate, outside
   the budget, when its `digest` differs from the base commit's listing
   (requiring `adapter = "jsonl"` and non-empty `digest_inputs`). The landing

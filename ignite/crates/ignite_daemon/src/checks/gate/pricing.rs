@@ -318,7 +318,10 @@ impl Prices {
                     .filter(|p| !declared.exclude.contains(&p.name))
                     .collect();
                 let touched = scoped_packages(&members, &edited, family, &tree.graph);
-                if !touched.is_empty() {
+                if family.lists_none_of(&touched) {
+                    // Kept in scope so the family is not listed whole, but nothing is built.
+                    scopes.insert(name.to_owned(), touched);
+                } else if !touched.is_empty() {
                     let selected = ctx.builds.selected(&tree.id, product, &touched);
                     if selected.is_empty() {
                         whole.extend(listing.iter().cloned());

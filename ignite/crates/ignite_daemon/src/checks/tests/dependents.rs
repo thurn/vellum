@@ -185,6 +185,35 @@ fn without_scope_dependents_a_library_change_leaves_its_tests_cold() {
     );
 }
 
+#[test]
+fn a_change_to_packages_the_filterset_leaves_out_builds_and_lists_nothing() {
+    let manifest = MANIFEST.replace(
+        "scope_dependents = [\"*_tests\"]\n",
+        "listing_excludes = [\"menu\"]\n",
+    );
+    let (world, gated) = gate(&manifest);
+
+    assert!(gated.run.passed(), "{gated:?}");
+    assert!(gated.run.cold_families.is_empty(), "{gated:?}");
+    assert!(built(&world).is_empty(), "{gated:?}");
+    assert!(world.launcher.commands("cargo").is_empty(), "{gated:?}");
+}
+
+#[test]
+fn a_scope_holding_any_package_the_filterset_keeps_is_still_listed() {
+    let manifest = MANIFEST.replace(
+        "scope_dependents",
+        "listing_excludes = [\"menu\"]\nscope_dependents",
+    );
+    let (world, gated) = gate(&manifest);
+
+    assert!(!world.launcher.commands("cargo").is_empty(), "{gated:?}");
+    assert!(
+        ran(&gated).contains(&"rust:menu_tests::the_exit_quits_once"),
+        "{gated:?}"
+    );
+}
+
 const ROOM: &str = "rust/crates/menu/src/screens/start/room.rs";
 const VIEW: &str = "rust/crates/menu/src/screens/start/view/menu/room.rs";
 const HOST: &str = "rust:menu_tests::all::screens::room::host";

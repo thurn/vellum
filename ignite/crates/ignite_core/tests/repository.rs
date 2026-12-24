@@ -96,3 +96,20 @@ fn every_build_family_is_required_by_the_candidate_and_skipped_only_when_another
         }
     }
 }
+
+/// `listing_excludes` lets a gate skip a listing without running its filterset, so the two must
+/// name the same packages: a filterset that leaves whole packages out writes them first, as
+/// `!(package(a)|package(b))`.
+#[test]
+fn listing_excludes_names_the_packages_each_filterset_leaves_out() {
+    for (name, declared) in &manifests().families {
+        let family = &declared.family;
+        let list = family.list.as_deref().unwrap_or_default();
+        let left_out: Vec<&str> = list
+            .split_once(" -E !(package(")
+            .and_then(|(_, rest)| rest.split_once("))"))
+            .map(|(group, _)| group.split(")|package(").collect())
+            .unwrap_or_default();
+        assert_eq!(family.listing_excludes, left_out, "{name}");
+    }
+}
