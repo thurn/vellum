@@ -17,7 +17,7 @@ from .ability_conditions import (
 from .ability_fields import read_fields
 from .amounts import cost_facts
 from .build import Ability, Build, Link
-from .chains import fold, without_if_you_do
+from .chains import fold, split, without_if_you_do
 from .costs import cost, restrictions
 from .effects import effect
 from .heads import read_head
@@ -27,7 +27,14 @@ from .library_shuffle import merged_shuffle
 from .mana_abilities import mana_ability, refuse
 from .node import Json, Node, Unsupported, items, node_kind, tag
 from .player_scopes import acting_players
-from .registry import EFFECTS, JOINS, MODAL_ABILITIES, REPLACEMENTS, TARGET_HEADS
+from .registry import (
+    CHAIN_SPANS,
+    EFFECTS,
+    JOINS,
+    MODAL_ABILITIES,
+    REPLACEMENTS,
+    TARGET_HEADS,
+)
 from .rider import drops_rider
 from .target_counts import TargetCounts, target_counts
 from .target_numbers import later_target, named_targets
@@ -267,21 +274,37 @@ def ability(
         if parent and targets_before and len(build.targets) > targets_before:
             expression = later_target(value, expression, targets_before, build)
         expression = wrappers.around(expression)
+        test = conditions.test
+        span = 0
         if optional:
             says_you_may(build)
-            if not build.chose_itself:
-                covers_one_link(child)
-                expression = f"may(you(), &{expression})"
-        paid = PAID_TEST.fullmatch(conditions.test)
+        if optional and not build.chose_itself and child is not None:
+            if tag(cast(Json, child).get("condition")) not in SUB_CONDITIONS:
+                if test:
+                    raise Unsupported(
+                        "ability.optional: a condition and a chain",
+                        "ability.optional@chain",
+                    )
+                span = CHAIN_SPANS.reader("optional")(build.description, child)
+        elif test and child is not None and not conditions.follows:
+            spans = CHAIN_SPANS.reader("condition")
+            span = spans(build.description, conditions.raw, child)
+        covered, child = split(child, span, conditions.raw)
+        if covered is not None:
+            parts = joined(expression, effect_type, covered, build)
+            expression = sequence(parts)
+        if optional and not build.chose_itself:
+            expression = f"may(you(), &{expression})"
+        paid = PAID_TEST.fullmatch(test)
         if paid and otherwise is None and build.of_spell:
             build.pay_for_targets(targets_before, paid["kind"])
-        if conditions.test:
+        if test:
             alternative = (
                 ability(otherwise, build, parent=True)
                 if otherwise is not None
                 else None
             )
-            expression = tested(conditions.test, expression, alternative)
+            expression = tested(test, expression, alternative)
         effects = (expression,)
         if child is not None:
             effects = joined(expression, effect_type, child, build)
@@ -317,20 +340,6 @@ def takes_up_to(added: list[str]) -> None:
         raise Unsupported(
             "ability.optional_targeting: the effect has no optional target",
             "ability.optional_targeting",
-        )
-
-
-def covers_one_link(child: object) -> None:
-    """Rejects an optional effect with a chain after it, unless the chain follows from it.
-    Phase marks the first link optional however much of the chain the "you may" covers, so
-    only "You may X. If you do, Y." is certain."""
-    if (
-        child is not None
-        and tag(cast(Json, child).get("condition")) not in SUB_CONDITIONS
-    ):
-        raise Unsupported(
-            "ability.optional: the chain after an optional effect",
-            "ability.optional@chain",
         )
 
 

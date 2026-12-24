@@ -285,6 +285,11 @@ TRIGGERS = TriggerRegistry()
 TRIGGER_FIELDS: Registry[TriggerFieldReader] = Registry(
     "trigger", "trigger_field", bridge_only=True
 )
+# How many links of the chain after a link its condition (`condition`) or its "you may"
+# (`optional`) covers: from the Oracle text, the raw condition and the chain.
+CHAIN_SPANS: Registry[Callable[..., int]] = Registry(
+    "sub_ability", "chain_span", bridge_only=True
+)
 # Writes a link and the next, joined by the next's `instruction_join`, keyed by its value.
 JOINS: Registry[Callable[..., tuple[str, ...]]] = Registry(
     "sub_ability", "ability.instruction_join", bridge_only=True
@@ -402,6 +407,7 @@ ALL: dict[str, Listed] = {
     "DURATIONS": DURATIONS,
     "PERMISSION_DURATIONS": PERMISSION_DURATIONS,
     "TRIGGERS": TRIGGERS,
+    "CHAIN_SPANS": CHAIN_SPANS,
     "JOINS": JOINS,
     "CONSTRAINTS": CONSTRAINTS,
     "TRIGGER_QUALIFIERS": TRIGGER_QUALIFIERS,
