@@ -325,6 +325,7 @@ prompt-attach-which =
     .title = Attach { $what }.
 # Composed: as `prompt-attach-which`, where the filter is unknown.
 prompt-attach-which-unnamed = Attach an Equipment.
+# Composed: as `prompt-attach-which`, asked next, of what the Equipment goes on.
 prompt-attach-to =
     .title = Attach { $name } to { $what }.
 # Composed: as `prompt-attach-to`, where the Equipment or the filter is unknown.
