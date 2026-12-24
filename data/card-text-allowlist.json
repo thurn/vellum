@@ -464,13 +464,6 @@
       "graveyard"
     ]
   },
-  "Otter-Penguin": {
-    "reason": "wording",
-    "note": "Oracle joins the pump and \"can't be blocked this turn\" with \"and\"; the renderer says them as two sentences naming ~. Both apply to the same creature as the trigger resolves.",
-    "diff": [
-      "Otter-Penguin: whenever you draw your second card each turn , ~ gets +1/+2 until end of turn [-and-] {+. ~+} can't be blocked this turn ."
-    ]
-  },
   "Raven Eagle": {
     "reason": "wording",
     "note": "Oracle says \"If a creature card is exiled this way\"; the renderer says \"if it was a creature card\" of the card just exiled. With no card exiled both are false.",
@@ -511,13 +504,6 @@
     "note": "Oracle says \"it deals 5 damage to that creature instead\"; the renderer says \"instead ~ deals 5 damage to it\". Same source, amount, target and replacement of the 2 damage.",
     "diff": [
       "Firebending Lesson: ~ deals 2 damage to target creature . if ~ was kicked , [-it-] {+instead ~+} deals 5 damage to [-that creature instead-] {+it+} ."
-    ]
-  },
-  "Ran and Shaw": {
-    "reason": "wording",
-    "note": "The renderer agrees \"enters\" and \"it\" with one object where the two-character name takes \"enter\" and \"them\", says \"or\" for \"and/or\", which count the same cards, and \"it isn't\" for \"it's not\".",
-    "diff": [
-      "Ran and Shaw: when ~ [-enter-] {+enters+} , if you cast [-them-] {+it+} and there are three or more Dragon [-and/or-] {+or+} Lesson cards in your graveyard , create a token that's a copy of ~ , except [-it's not-] {+it isn't+} legendary ."
     ]
   },
   "Rough Rhino Cavalry": {
@@ -612,13 +598,6 @@
       "Iron Spider, Stark Upgrade: {T} : put a +1/+1 counter on each {+creature+} artifact [-creature and/or-] {+or+} Vehicle you control ."
     ]
   },
-  "Spider-Man Noir": {
-    "reason": "wording",
-    "note": "\"That creature\" is the attacker Oracle calls \"it\", and the surveil takes the number of counters on it directly rather than through X. Both read the count after the counter is put.",
-    "diff": [
-      "Spider-Man Noir: whenever a creature you control attacks alone , put a +1/+1 counter on [-it-] {+that creature+} . [-then-] surveil [-X , where X is-] the number of counters on [-it-] {+that creature+} ."
-    ]
-  },
   "Miles Morales // Ultimate Spider-Man": {
     "reason": "wording",
     "note": "The renderer leaves out \"each of\" before the targeted creatures, names the source again where Oracle says \"he\", and joins the two kinds of permanent with \"or\" where Oracle says \"each Spider and legendary creature\". Each permanent of either kind is doubled once either way.",
@@ -702,14 +681,6 @@
     ],
     "extra": []
   },
-  "The Earth King": {
-    "reason": "wording",
-    "note": "\"Whenever one or more creatures you control with power 4 or greater attack\" and \"whenever you attack with one or more creatures with power 4 or greater\" are the same trigger (CR 508.3d).",
-    "missing": [
-      "control"
-    ],
-    "extra": []
-  },
   "Toph, Hardheaded Teacher": {
     "reason": "wording",
     "note": "The renderer calls the Lesson spell a \"Lesson card\", and says the second +1/+1 counter goes on \"it\", which is the earthbent land.",
@@ -742,14 +713,6 @@
       "any",
       "battlefield"
     ]
-  },
-  "Focus Fire": {
-    "reason": "wording",
-    "note": "\"Creatures or Spacecrafts you control\" counts each permanent that is either or both once, as \"creatures and/or Spacecraft\" does.",
-    "missing": [
-      "and/or"
-    ],
-    "extra": []
   },
   "Faller's Faithful": {
     "reason": "wording",
@@ -1054,14 +1017,6 @@
       "and/or"
     ]
   },
-  "Choco, Seeker of Paradise": {
-    "reason": "wording",
-    "note": "\"Whenever one or more Birds you control attack\" and \"whenever you attack with one or more Birds\" are the same trigger (CR 508.3d).",
-    "missing": [
-      "control"
-    ],
-    "extra": []
-  },
   "Swallowed by Leviathan": {
     "reason": "wording",
     "note": "\"Choose target spell\" only names the target first. The renderer names it where it is countered, after the surveil.",
@@ -1105,14 +1060,6 @@
       "control",
       "owner"
     ]
-  },
-  "Vaan, Street Thief": {
-    "reason": "wording",
-    "note": "The renderer says \"or\" for \"and/or\" and for the \"and\" of \"each Scout, Pirate, and Rogue\". Each names a creature of any of the three types, once.",
-    "missing": [
-      "and/or"
-    ],
-    "extra": []
   },
   "Consumed by Greed": {
     "reason": "wording",
@@ -1212,18 +1159,6 @@
       "otherwise"
     ],
     "order": "mill 5, create, sacrifice, add, exile -> mill 5, create, sacrifice, sacrifice, add, add, add, add, add, exile"
-  },
-  "Armament Dragon": {
-    "reason": "wording",
-    "note": "Each target must receive at least one of the three counters, so \"any number of\" targets allows exactly one, two, or three.",
-    "missing": [
-      "1",
-      "2",
-      "3"
-    ],
-    "extra": [
-      "any"
-    ]
   },
   "Kishla Trawlers": {
     "reason": "wording",
