@@ -1,0 +1,519 @@
+{
+ "elgaud shieldmate": {
+  "oracle_text": "Soulbond (You may pair this creature with another unpaired creature when either enters. They remain paired for as long as you control both of them.)\nAs long as this creature is paired with another creature, both creatures have hexproof. (They can't be the targets of spells or abilities your opponents control.)",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Soldier"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "SourceOrPaired"
+    },
+    "modifications": [
+     {
+      "type": "AddKeyword",
+      "keyword": "Hexproof"
+     }
+    ],
+    "condition": {
+     "type": "SourceIsPaired"
+    },
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "As long as ~ is paired with another creature, both creatures have hexproof."
+   }
+  ]
+ },
+ "howlpack resurgence": {
+  "oracle_text": "Flash\nEach creature you control that's a Wolf or a Werewolf gets +1/+1 and has trample.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature",
+        {
+         "Subtype": "Wolf"
+        }
+       ],
+       "controller": "You",
+       "properties": []
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature",
+        {
+         "Subtype": "Werewolf"
+        }
+       ],
+       "controller": "You",
+       "properties": []
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 1
+     },
+     {
+      "type": "AddKeyword",
+      "keyword": "Trample"
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Each creature you control that's a Wolf or a Werewolf gets +1/+1 and has trample."
+   }
+  ]
+ },
+ "arcane adaptation": {
+  "oracle_text": "As this enchantment enters, choose a creature type.\nCreatures you control are the chosen type in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Battlefield"
+        }
+       ]
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Stack"
+        }
+       ]
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Owned",
+         "controller": "You"
+        },
+        {
+         "type": "RepresentedByCard"
+        },
+        {
+         "type": "InAnyZone",
+         "zones": [
+          "Library",
+          "Hand",
+          "Graveyard",
+          "Stack",
+          "Exile",
+          "Command"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddChosenSubtype",
+      "kind": "CreatureType"
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Creatures you control are the chosen type in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield."
+   }
+  ]
+ },
+ "shalai, voice of plenty": {
+  "oracle_text": "Flying\nYou, planeswalkers you control, and other creatures you control have hexproof.\n{4}{G}{G}: Put a +1/+1 counter on each creature you control.",
+  "card_type": {
+   "supertypes": [
+    "Legendary"
+   ],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Angel"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Planeswalker"
+       ],
+       "controller": "You",
+       "properties": []
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ]
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddKeyword",
+      "keyword": "Hexproof"
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "You, planeswalkers you control, and other creatures you control have hexproof."
+   },
+   {
+    "mode": "Hexproof",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [],
+     "controller": "You",
+     "properties": []
+    },
+    "modifications": [],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "You, planeswalkers you control, and other creatures you control have hexproof."
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "PutCounterAll",
+     "counter_type": "P1P1",
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [
+       "Green",
+       "Green"
+      ],
+      "generic": 4
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{4}{G}{G}: Put a +1/+1 counter on each creature you control.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "bladed bracers": {
+  "oracle_text": "Equipped creature gets +1/+1.\nAs long as equipped creature is a Human or an Angel, it has vigilance.\nEquip {2} ({2}: Attach to target creature you control. Equip only as a sorcery.)",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [
+    "Equipment"
+   ]
+  },
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ],
+     "controller": null,
+     "properties": [
+      {
+       "type": "EquippedBy"
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 1
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Equipped creature gets +1/+1."
+   },
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature",
+        {
+         "Subtype": "Human"
+        }
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "EquippedBy"
+        }
+       ]
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature",
+        {
+         "Subtype": "Angel"
+        }
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "EquippedBy"
+        }
+       ]
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddKeyword",
+      "keyword": "Vigilance"
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "As long as equipped creature is a Human or an Angel, it has vigilance."
+   }
+  ],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Attach",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": []
+     },
+     "selection": {
+      "at_resolution": {}
+     }
+    },
+    "cost": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 2
+     }
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "Equip {2}",
+    "target_prompt": null,
+    "activation_restrictions": [
+     {
+      "type": "AsSorcery"
+     }
+    ],
+    "ability_tag": {
+     "type": "Equip"
+    },
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ]
+ },
+ "biotransference": {
+  "oracle_text": "Creatures you control are artifacts in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield.\nWhenever you cast an artifact spell, you lose 1 life and create a 2/2 black Necron Warrior artifact creature token.",
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "Or",
+     "filters": [
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Battlefield"
+        }
+       ]
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": "You",
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Stack"
+        }
+       ]
+      },
+      {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Owned",
+         "controller": "You"
+        },
+        {
+         "type": "RepresentedByCard"
+        },
+        {
+         "type": "InAnyZone",
+         "zones": [
+          "Library",
+          "Hand",
+          "Graveyard",
+          "Stack",
+          "Exile",
+          "Command"
+         ]
+        }
+       ]
+      }
+     ]
+    },
+    "modifications": [
+     {
+      "type": "AddType",
+      "core_type": "Artifact"
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "Creatures you control are artifacts in addition to their other types. The same is true for creature spells you control and creature cards you own that aren't on the battlefield."
+   }
+  ]
+ }
+}
