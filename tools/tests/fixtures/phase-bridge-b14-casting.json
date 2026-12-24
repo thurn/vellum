@@ -1,0 +1,2263 @@
+{
+ "aethertow": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Put target attacking or blocking creature on top of its owner's library.",
+    "duration": null,
+    "effect": {
+     "count": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "position": {
+      "type": "Top"
+     },
+     "target": {
+      "filters": [
+       {
+        "controller": null,
+        "properties": [
+         {
+          "type": "Attacking"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       {
+        "controller": null,
+        "properties": [
+         {
+          "type": "Blocking"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       }
+      ],
+      "type": "Or"
+     },
+     "type": "PutAtLibraryPosition"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "additional_cost": {
+   "data": {
+    "cost": {
+     "filter": {
+      "controller": "You",
+      "properties": [
+       {
+        "quality": "Color",
+        "reference": {
+         "type": "SelfRef"
+        },
+        "type": "SharesQuality"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ]
+     },
+     "requirement": {
+      "count": 2,
+      "requirement": "count"
+     },
+     "type": "TapCreatures"
+    }
+   },
+   "type": "Optional"
+  },
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue",
+   "White"
+  ],
+  "color_override": [
+   "Blue",
+   "White"
+  ],
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Conspire"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "WhiteBlue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "72a656e7-9c1c-40b6-91fe-0098f72d8384",
+    "c0b34ecd-6dd4-49b0-ab49-3c11f70e0c4a"
+   ]
+  },
+  "name": "Aethertow",
+  "non_ability_text": null,
+  "oracle_text": "Put target attacking or blocking creature on top of its owner's library.\nConspire (As you cast this spell, you may tap two untapped creatures you control that share a color with it. When you do, copy it and you may choose a new target for the copy.)",
+  "power": null,
+  "printings": [
+   "MM3",
+   "SHM"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "dd0cac88-0a78-408f-8eb0-080f79150180",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "origin": "Conspire",
+     "origin_ordinal": 0,
+     "source": "NonKicker",
+     "type": "AdditionalCostPaid"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "CR 702.78a: Conspire \u2014 when you cast this spell, if its conspire cost was paid, copy it; you may choose new targets for the copy.",
+    "destination": null,
+    "execute": {
+     "condition": {
+      "type": "AdditionalCostPaid"
+     },
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "retarget": {
+       "type": "MayChooseNewTargets"
+      },
+      "starting_loyalty_from_casualty_sacrifice": false,
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "CopySpell"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Stack"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "centaur omenreader": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Centaur",
+    "Shaman"
+   ],
+   "supertypes": [
+    "Snow"
+   ]
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "name": "Centaur Omenreader",
+  "non_ability_text": null,
+  "oracle_text": "As long as this creature is tapped, creature spells you cast cost {2} less to cast.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "FUT"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "76b65b2a-9905-4857-806a-6dbcf195fc81",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "type": "SourceIsTapped"
+    },
+    "description": "As long as ~ is tapped, creature spells you cast cost {2} less to cast.",
+    "effect_zone": null,
+    "mode": {
+     "ModifyCost": {
+      "amount": {
+       "generic": 2,
+       "shards": [],
+       "type": "Cost"
+      },
+      "mode": "Reduce",
+      "spell_filter": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      }
+     }
+    },
+    "modifications": []
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": []
+ },
+ "death-rattle oni": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Demon",
+    "Spirit"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flash"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 6,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Death-Rattle Oni",
+  "non_ability_text": null,
+  "oracle_text": "Flash\nThis spell costs {2} less to cast for each creature that died this turn.\nWhen this creature enters, destroy all other creatures that were dealt damage this turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 5
+  },
+  "printings": [
+   "MAT"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2023-05-12",
+    "text": "Count any creature that died during the turn, including token creatures, when calculating the cost reduction. For nontoken creatures that died, it doesn't matter what happened to the creature cards after they died."
+   },
+   {
+    "date": "2023-05-12",
+    "text": "The cost-reduction ability of Death-Rattle Oni doesn't change its mana cost or mana value, only the total cost you pay. Specifically, Death-Rattle Oni's mana value is always 7."
+   }
+  ],
+  "scryfall_oracle_id": "bea40c67-73ca-4b5e-b902-5de07f21585c",
+  "static_abilities": [
+   {
+    "active_zones": [
+     "Hand",
+     "Stack",
+     "Command",
+     "Graveyard",
+     "Exile",
+     "Library"
+    ],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "This spell costs {2} less to cast for each creature that died this turn.",
+    "effect_zone": null,
+    "mode": {
+     "ModifyCost": {
+      "amount": {
+       "generic": 2,
+       "shards": [],
+       "type": "Cost"
+      },
+      "dynamic_count": {
+       "filter": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "from": "Battlefield",
+       "to": "Graveyard",
+       "type": "ZoneChangeCountThisTurn"
+      },
+      "mode": "Reduce",
+      "spell_filter": null
+     }
+    },
+    "modifications": []
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, destroy all other creatures that were dealt damage this turn.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "cant_regenerate": false,
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        },
+        {
+         "type": "WasDealtDamageThisTurn"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "DestroyAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "fervent champion": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Knight"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "FirstStrike",
+   "Haste"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "5e66e70e-354e-4c3c-9d5d-90f0bf1b857d",
+    "c52d66db-5570-48a1-99cf-e0417517747b"
+   ]
+  },
+  "name": "Fervent Champion",
+  "non_ability_text": null,
+  "oracle_text": "First strike, haste\nWhenever this creature attacks, another target attacking Knight you control gets +1/+0 until end of turn.\nEquip abilities you activate that target this creature cost {3} less to activate.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "ELD",
+   "PELD"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2019-10-04",
+    "text": "Fervent Champion's last ability reduces only the generic mana in equip abilities. If those costs are only {3}, {2}, or {1}, that equip ability will be free to activate if it targets Fervent Champion."
+   }
+  ],
+  "scryfall_oracle_id": "8de50bda-1ef6-4ccf-9efc-fab10b7eb2e5",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": null,
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Equip abilities you activate that target ~ cost {3} less to activate.",
+    "effect_zone": null,
+    "mode": {
+     "ReduceAbilityCost": {
+      "activator": {
+       "type": "Controller"
+      },
+      "amount": 3,
+      "exemption": "None",
+      "keyword": "equip",
+      "mode": "Reduce",
+      "targets": {
+       "type": "SelfRef"
+      }
+     }
+    },
+    "modifications": []
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, another target attacking Knight you control gets +1/+0 until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "controller": "You",
+       "properties": [
+        {
+         "type": "Attacking"
+        },
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        {
+         "Subtype": "Knight"
+        }
+       ]
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "Pump"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "gala greeters": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Elf",
+    "Druid"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "02eda719-658b-52e3-8f94-b66dda715865",
+    "721a8674-7c7d-53be-bafa-0b9f178bd0b0",
+    "fee4e6ab-88d5-5446-b669-1babab4e1981"
+   ],
+   "source_printing_ids": [
+    "192e737a-57c9-4142-9613-cb19bbbbf2af",
+    "2daa0323-ec90-4f10-aaeb-f26033c1a7ea",
+    "3c1baaa2-bd0b-4627-b93a-0753e0acd0f2",
+    "460db3d4-5c50-4c2c-a066-a4e264ecbb1e",
+    "476c0f4b-7b16-47a6-946e-b658d7c26bfa",
+    "5475a6ab-7cab-4381-8814-257789fd5791",
+    "61760019-a7c7-4c11-871b-d72186b1d220",
+    "9746b45a-abd8-4a60-9139-48c1522bfd4b",
+    "9d4440f3-bf89-4493-bb50-ebf84902e4d0",
+    "c5f7c23b-3091-4b13-9209-0d8d23301027",
+    "da271d69-f086-4267-b044-5dbc01e5c6de",
+    "f723ae1e-be60-4cd6-9485-7f07fa1f8fe7",
+    "fc9fed5b-95ca-4ffa-8754-6b4e43b9e494"
+   ]
+  },
+  "name": "Gala Greeters",
+  "non_ability_text": null,
+  "oracle_text": "Alliance \u2014 Whenever another creature you control enters, choose one that hasn't been chosen this turn \u2014\n\u2022 Put a +1/+1 counter on this creature.\n\u2022 Create a tapped Treasure token.\n\u2022 You gain 2 life.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "PRM",
+   "PSNC",
+   "SNC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-04-29",
+    "text": "If multiple creatures enter the battlefield simultaneously, you must still choose different modes for each instance of the triggered ability that's put onto the stack. If more than three creatures enter the battlefield simultaneously, that choice is made only for the first three."
+   }
+  ],
+  "scryfall_oracle_id": "cce081eb-8820-415a-a7b2-3c5b9d4a2601",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever another creature you control enters",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "duration": null,
+      "static_abilities": [],
+      "target": null,
+      "type": "GenericEffect"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "modal": {
+      "allow_repeat_modes": false,
+      "chooser": {
+       "type": "Controller"
+      },
+      "constraints": [
+       {
+        "type": "NoRepeatThisTurn"
+       }
+      ],
+      "max_choices": 1,
+      "min_choices": 1,
+      "mode_count": 3,
+      "mode_descriptions": [
+       "Put a +1/+1 counter on ~.",
+       "Create a tapped Treasure token.",
+       "You gain 2 life."
+      ]
+     },
+     "mode_abilities": [
+      {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "counter_type": "P1P1",
+        "target": {
+         "type": "SelfRef"
+        },
+        "type": "PutCounter"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "colors": [],
+        "count": {
+         "type": "Fixed",
+         "value": 1
+        },
+        "enters_attacking": false,
+        "keywords": [],
+        "name": "Treasure",
+        "owner": {
+         "type": "Controller"
+        },
+        "power": {
+         "type": "Fixed",
+         "value": 0
+        },
+        "tapped": true,
+        "toughness": {
+         "type": "Fixed",
+         "value": 0
+        },
+        "type": "Token",
+        "types": [
+         "Artifact",
+         "Treasure"
+        ]
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "amount": {
+         "type": "Fixed",
+         "value": 2
+        },
+        "type": "GainLife"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      }
+     ],
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "controller": "You",
+     "properties": [
+      {
+       "type": "Another"
+      }
+     ],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "gary clone": {
+  "abilities": [],
+  "additional_cost": {
+   "data": {
+    "cost": {
+     "cost": {
+      "generic": 2,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "repeatable": true
+   },
+   "type": "Optional"
+  },
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Citizen"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Squad": {
+     "generic": 2,
+     "shards": [],
+     "type": "Cost"
+    }
+   }
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "79c46733-682f-5be1-b347-386901478499"
+   ],
+   "source_printing_ids": [
+    "a45346ac-54a9-4fda-bde7-92ff75ac34f7",
+    "c1d130be-bda5-4ceb-b434-73d1aae9dcb0"
+   ]
+  },
+  "name": "Gary Clone",
+  "non_ability_text": null,
+  "oracle_text": "Squad {2} (As an additional cost to cast this spell, you may pay {2} any number of times. When this creature enters, create that many tokens that are copies of it.)\nWhenever this creature attacks, each creature you control named Gary Clone gets +1/+0 until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "PIP"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2024-03-08",
+    "text": "If the spell is countered, the squad ability will not trigger, and no tokens will be created."
+   },
+   {
+    "date": "2024-03-08",
+    "text": "If the spell resolves but the creature with squad leaves the battlefield before its squad ability resolves, you'll still create the token copies."
+   },
+   {
+    "date": "2024-03-08",
+    "text": "If, for some reason, the creature doesn't have the squad ability when it's on the battlefield, the ability won't trigger, even if you've paid the squad cost one or more times."
+   },
+   {
+    "date": "2024-03-08",
+    "text": "The tokens created by the squad ability aren't \"cast,\" so any abilities that trigger when a spell is cast won't trigger for the copies."
+   },
+   {
+    "date": "2024-03-08",
+    "text": "You may pay the squad cost any number of times. You will create a token that is a copy of that permanent for each time you paid the squad cost. If you paid the squad cost multiple times, the tokens will all enter the battlefield simultaneously."
+   }
+  ],
+  "scryfall_oracle_id": "d9af0da0-5e10-40c5-afb2-3f44c016b927",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, each creature you control named Gary Clone gets +1/+0 until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "controller": "You",
+       "properties": [
+        {
+         "name": "Gary Clone",
+         "type": "Named"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "toughness": {
+       "type": "Fixed",
+       "value": 0
+      },
+      "type": "PumpAll"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   },
+   {
+    "batched": false,
+    "condition": {
+     "origin": "Squad",
+     "origin_ordinal": 0,
+     "source": "NonKicker",
+     "type": "AdditionalCostPaid"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "CR 702.157a + CR 702.157b: When this permanent enters, create a token that's a copy of it for each time its squad cost was paid.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "qty": {
+        "origin": "Squad",
+        "origin_ordinal": 0,
+        "type": "AdditionalCostPaymentCountFor"
+       },
+       "type": "Ref"
+      },
+      "enters_attacking": false,
+      "owner": {
+       "type": "Controller"
+      },
+      "tapped": false,
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "CopyTokenOf"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "geyser drake": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Drake"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "b270377b-33eb-4e5e-9d14-0da2876da74f"
+   ]
+  },
+  "name": "Geyser Drake",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nDuring turns other than yours, spells you cast cost {1} less to cast.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "OTJ"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2024-04-12",
+    "text": "Geyser Drake\u2019s last ability can\u2019t reduce the amount of colored mana you pay for a spell. It reduces only the generic mana component of that spell\u2019s cost."
+   },
+   {
+    "date": "2024-04-12",
+    "text": "Geyser Drake\u2019s last ability doesn\u2019t change the mana cost or mana value of any spell. It changes only the total cost you pay to cast spells."
+   }
+  ],
+  "scryfall_oracle_id": "411b9158-e427-4099-bd30-3fbb22edb553",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "condition": {
+      "type": "DuringYourTurn"
+     },
+     "type": "Not"
+    },
+    "description": "During turns other than yours, spells you cast cost {1} less to cast.",
+    "effect_zone": null,
+    "mode": {
+     "ModifyCost": {
+      "amount": {
+       "generic": 1,
+       "shards": [],
+       "type": "Cost"
+      },
+      "mode": "Reduce",
+      "spell_filter": null
+     }
+    },
+    "modifications": []
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": []
+ },
+ "gravebreaker lamia": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Enchantment",
+    "Creature"
+   ],
+   "subtypes": [
+    "Snake",
+    "Lamia"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Lifelink"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 4,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "408a2073-d068-44bc-b596-5a3a3a446ee1",
+    "814dd29f-439b-4e0b-94a8-b57a1f9ef251",
+    "a1f75fdb-1559-4f4e-b14b-0dfb7305f55b",
+    "f2ba5374-5d70-4300-9f4f-bedac5150cd7"
+   ]
+  },
+  "name": "Gravebreaker Lamia",
+  "non_ability_text": null,
+  "oracle_text": "Lifelink\nWhen this creature enters, search your library for a card, put it into your graveyard, then shuffle.\nSpells you cast from your graveyard cost {1} less to cast.",
+  "power": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "printings": [
+   "PRM",
+   "PTHB",
+   "SLD",
+   "THB"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2020-01-24",
+    "text": "Gravebreaker Lamia\u2019s last ability doesn\u2019t give you permission to cast cards from your graveyard. You need something else allowing you to do so, such as the escape keyword ability."
+   }
+  ],
+  "scryfall_oracle_id": "2c1d288a-22ea-482c-947e-f3ab04172da0",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Card"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Spells you cast from your graveyard cost {1} less to cast.",
+    "effect_zone": null,
+    "mode": {
+     "ModifyCost": {
+      "amount": {
+       "generic": 1,
+       "shards": [],
+       "type": "Cost"
+      },
+      "mode": "Reduce",
+      "spell_filter": {
+       "controller": null,
+       "properties": [
+        {
+         "type": "InZone",
+         "zone": "Graveyard"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ]
+      }
+     }
+    },
+    "modifications": []
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ enters, search your library for a card, put it into your graveyard, then shuffle.",
+    "destination": "Battlefield",
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "filter": {
+       "controller": null,
+       "properties": [],
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ]
+      },
+      "reveal": false,
+      "type": "SearchLibrary"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "destination": "Graveyard",
+       "enter_tapped": false,
+       "enter_transformed": false,
+       "enters_attacking": false,
+       "origin": "Library",
+       "owner_library": false,
+       "target": {
+        "type": "Any"
+       },
+       "type": "ChangeZone"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": null,
+       "effect": {
+        "target": {
+         "type": "Controller"
+        },
+        "type": "Shuffle"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "target_prompt": null
+      },
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "ChangesZone",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "heartstone": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "5139d090-fcf1-419f-8ce7-0d544c8e1217",
+    "bd87e7b3-ec8e-4201-8f15-763da210e081"
+   ]
+  },
+  "name": "Heartstone",
+  "non_ability_text": null,
+  "oracle_text": "Activated abilities of creatures cost {1} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+  "power": null,
+  "printings": [
+   "H09",
+   "PLST",
+   "STH"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "It will never reduce any colored mana portion of an activation cost."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "It will not add a {1} to abilities with no generic mana in their activation cost."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "The cost reduction can be applied to additional costs."
+   },
+   {
+    "date": "2006-07-15",
+    "text": "Can\u2019t reduce Snow mana costs."
+   },
+   {
+    "date": "2016-06-08",
+    "text": "Activated abilities contain a colon. They\u2019re generally written \u201c[Cost]: [Effect].\u201d Some keywords are activated abilities and will have colons in their reminder text."
+   }
+  ],
+  "scryfall_oracle_id": "8f8ebf49-37c5-4da0-9cee-84ad22ab5d37",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      "Creature"
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Activated abilities of creatures cost {1} less to activate. This effect can't reduce the mana in that cost to less than one mana.",
+    "effect_zone": null,
+    "mode": {
+     "ReduceAbilityCost": {
+      "amount": 1,
+      "exemption": "None",
+      "keyword": "activated",
+      "minimum_mana": 1,
+      "mode": "Reduce"
+     }
+    },
+    "modifications": []
+   }
+  ],
+  "toughness": null,
+  "triggers": []
+ },
+ "ice out": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Counter target spell.",
+    "duration": null,
+    "effect": {
+     "target": {
+      "type": "StackSpell"
+     },
+     "type": "Counter"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "additional_cost": {
+   "data": {
+    "cost": {
+     "count": 1,
+     "target": {
+      "filters": [
+       {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Artifact"
+        ]
+       },
+       {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Enchantment"
+        ]
+       },
+       {
+        "controller": null,
+        "properties": [
+         {
+          "type": "Token"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Permanent"
+        ]
+       }
+      ],
+      "type": "Or"
+     },
+     "type": "Sacrifice"
+    }
+   },
+   "type": "Optional"
+  },
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Blue"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Bargain"
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "88ffafda-c852-497a-8156-4f759cdf3693"
+   ]
+  },
+  "name": "Ice Out",
+  "non_ability_text": null,
+  "oracle_text": "Bargain (You may sacrifice an artifact, enchantment, or token as you cast this spell.)\nThis spell costs {1} less to cast if it's bargained.\nCounter target spell.",
+  "power": null,
+  "printings": [
+   "PW23",
+   "WOE"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2023-09-01",
+    "text": "Bargain means \u201cAs an additional cost to cast this spell, you may sacrifice an artifact, enchantment, or token.\u201d"
+   },
+   {
+    "date": "2023-09-01",
+    "text": "Bargain represents an optional additional cost. A spell cast with that additional cost paid is \u201cbargained.\u201d"
+   },
+   {
+    "date": "2023-09-01",
+    "text": "If you copy a bargained spell, the copy is also bargained. If a card or token enters the battlefield as a copy of a permanent that\u2019s already on the battlefield, the new permanent isn\u2019t bargained, even if the original was."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "Some instant and sorcery spells require additional targets if they\u2019re bargained. You ignore those targeting requirements if those spells aren\u2019t bargained, and you can\u2019t bargain those spells unless you can choose the appropriate targets. On the other hand, you can bargain a permanent spell even if you won\u2019t be able to choose targets for an enters-the-battlefield ability of that permanent once the spell resolves."
+   },
+   {
+    "date": "2023-09-01",
+    "text": "You may sacrifice only one artifact, enchantment, or token to pay a spell\u2019s bargain cost."
+   }
+  ],
+  "scryfall_oracle_id": "fed3bc35-4269-48f0-9133-a595ce49c2d1",
+  "static_abilities": [
+   {
+    "active_zones": [
+     "Hand",
+     "Stack",
+     "Command",
+     "Graveyard",
+     "Exile",
+     "Library"
+    ],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": {
+     "type": "AdditionalCostPaid"
+    },
+    "description": "This spell costs {1} less to cast if it's bargained.",
+    "effect_zone": null,
+    "mode": {
+     "ModifyCost": {
+      "amount": {
+       "generic": 1,
+       "shards": [],
+       "type": "Cost"
+      },
+      "mode": "Reduce",
+      "spell_filter": null
+     }
+    },
+    "modifications": []
+   }
+  ],
+  "toughness": null,
+  "triggers": []
+ },
+ "kargan intimidator": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 1,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": null,
+    "duration": null,
+    "effect": {
+     "duration": null,
+     "static_abilities": [],
+     "target": null,
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "modal": {
+     "allow_repeat_modes": false,
+     "chooser": {
+      "type": "Controller"
+     },
+     "constraints": [
+      {
+       "type": "NoRepeatThisTurn"
+      }
+     ],
+     "max_choices": 1,
+     "min_choices": 1,
+     "mode_count": 3,
+     "mode_descriptions": [
+      "~ gets +1/+1 until end of turn.",
+      "Target creature becomes a Coward until end of turn.",
+      "Target Warrior gains trample until end of turn."
+     ]
+    },
+    "mode_abilities": [
+     {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": "UntilEndOfTurn",
+      "effect": {
+       "power": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "SelfRef"
+       },
+       "toughness": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "type": "Pump"
+      },
+      "forward_result": false,
+      "kind": "Activated",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": "UntilEndOfTurn",
+      "effect": {
+       "duration": "UntilEndOfTurn",
+       "static_abilities": [
+        {
+         "active_zones": [],
+         "affected": {
+          "type": "ParentTarget"
+         },
+         "affected_zone": null,
+         "characteristic_defining": false,
+         "condition": null,
+         "description": "become a Coward",
+         "effect_zone": null,
+         "mode": "Continuous",
+         "modifications": [
+          {
+           "set": "Creature",
+           "type": "RemoveAllSubtypes"
+          },
+          {
+           "subtype": "Coward",
+           "type": "AddSubtype"
+          }
+         ]
+        }
+       ],
+       "target": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "type": "GenericEffect"
+      },
+      "forward_result": false,
+      "kind": "Activated",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": "UntilEndOfTurn",
+      "effect": {
+       "duration": "UntilEndOfTurn",
+       "static_abilities": [
+        {
+         "active_zones": [],
+         "affected": {
+          "type": "ParentTarget"
+         },
+         "affected_zone": null,
+         "characteristic_defining": false,
+         "condition": null,
+         "description": "gain trample",
+         "effect_zone": null,
+         "mode": "Continuous",
+         "modifications": [
+          {
+           "keyword": "Trample",
+           "type": "AddKeyword"
+          }
+         ]
+        }
+       ],
+       "target": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Warrior"
+         }
+        ]
+       },
+       "type": "GenericEffect"
+      },
+      "forward_result": false,
+      "kind": "Activated",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     }
+    ],
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Warrior"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "0885acdc-9b4c-4e28-8785-9e721a27e81e",
+    "18442d4e-931f-4a41-b8c1-51ab3ea696df"
+   ]
+  },
+  "name": "Kargan Intimidator",
+  "non_ability_text": null,
+  "oracle_text": "Cowards can't block Warriors.\n{1}: Choose one that hasn't been chosen this turn \u2014\n\u2022 This creature gets +1/+1 until end of turn.\n\u2022 Target creature becomes a Coward until end of turn.\n\u2022 Target Warrior gains trample until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "J25",
+   "PRM",
+   "PZNR",
+   "ZNR"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2020-09-25",
+    "text": "If you control two or more Kargan Intimidators, track which modes have been chosen each turn for each one's ability separately."
+   },
+   {
+    "date": "2020-09-25",
+    "text": "Once a creature has blocked a Warrior, turning that creature into a Coward won't remove it from combat or cause the Warrior to become unblocked."
+   }
+  ],
+  "scryfall_oracle_id": "045bf1fd-f375-47a0-9983-7e2ebfed7854",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "controller": null,
+     "properties": [],
+     "type": "Typed",
+     "type_filters": [
+      {
+       "Subtype": "Coward"
+      }
+     ]
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Cowards can't block Warriors.",
+    "effect_zone": null,
+    "mode": {
+     "BlockRestriction": {
+      "filter": {
+       "filter": {
+        "controller": null,
+        "properties": [],
+        "type": "Typed",
+        "type_filters": [
+         {
+          "Subtype": "Warrior"
+         }
+        ]
+       },
+       "type": "Not"
+      }
+     }
+    },
+    "modifications": []
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": []
+ },
+ "khalni hydra": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Hydra"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Trample"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Green",
+    "Green",
+    "Green",
+    "Green",
+    "Green",
+    "Green",
+    "Green",
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "06d17713-a67e-471f-89ed-4866acb52ba4",
+    "7d27a00e-4402-4410-bab7-ccb34a0de72f"
+   ]
+  },
+  "name": "Khalni Hydra",
+  "non_ability_text": null,
+  "oracle_text": "This spell costs {G} less to cast for each green creature you control.\nTrample",
+  "power": {
+   "type": "Fixed",
+   "value": 8
+  },
+  "printings": [
+   "PLST",
+   "ROE"
+  ],
+  "rarities": [
+   "mythic"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2010-06-15",
+    "text": "For the purpose of determining the cost reduction, the number of green creatures you control is checked as you cast Khalni Hydra, before your last chance to activate mana abilities to pay for it. For example, if you control Wild Cantor (a red and green creature with the ability \"Sacrifice Wild Cantor: Add one mana of any color.\") as you cast Khalni Hydra, first the cost to cast Khalni Hydra is reduced by {G}, then you could sacrifice Wild Cantor for mana to help pay for it."
+   },
+   {
+    "date": "2010-06-15",
+    "text": "If an effect (such as the one from Lodestone Golem) imposes an additional generic mana cost to casting Khalni Hydra, the Hydra's ability will reduce it too. It'll reduce the amount of green mana you need to spend first, though."
+   },
+   {
+    "date": "2010-06-15",
+    "text": "Khalni Hydra's cost reduction effect doesn't change its mana cost or mana value."
+   }
+  ],
+  "scryfall_oracle_id": "d4649dd8-9a30-4f7e-8b9d-8edee8b2dbd7",
+  "static_abilities": [
+   {
+    "active_zones": [
+     "Hand",
+     "Stack",
+     "Command",
+     "Graveyard",
+     "Exile",
+     "Library"
+    ],
+    "affected": {
+     "type": "SelfRef"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "This spell costs {G} less to cast for each green creature you control.",
+    "effect_zone": null,
+    "mode": {
+     "ModifyCost": {
+      "amount": {
+       "generic": 0,
+       "shards": [
+        "Green"
+       ],
+       "type": "Cost"
+      },
+      "dynamic_count": {
+       "filter": {
+        "controller": "You",
+        "properties": [
+         {
+          "color": "Green",
+          "type": "HasColor"
+         }
+        ],
+        "type": "Typed",
+        "type_filters": [
+         "Creature"
+        ]
+       },
+       "type": "ObjectCount"
+      },
+      "mode": "Reduce",
+      "spell_filter": null
+     }
+    },
+    "modifications": []
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 8
+  },
+  "triggers": []
+ },
+ "sporecrown thallid": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Fungus"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "658b93b5-e16a-4a1a-bd26-74a9f25caffe"
+   ]
+  },
+  "name": "Sporecrown Thallid",
+  "non_ability_text": null,
+  "oracle_text": "Each other creature you control that's a Fungus or Saproling gets +1/+1.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "DOM",
+   "J25"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2018-04-27",
+    "text": "Because damage remains marked on a creature until it's removed as the turn ends, nonlethal damage dealt to a Fungus or Saproling creature you control may become lethal if Sporecrown Thallid leaves the battlefield during that turn."
+   },
+   {
+    "date": "2018-04-27",
+    "text": "If a creature is somehow both a Fungus and a Saproling, Sporecrown Thallid's ability gives it only +1/+1."
+   }
+  ],
+  "scryfall_oracle_id": "d0c2ca8a-c5d4-4684-bacb-46c04f47c276",
+  "static_abilities": [
+   {
+    "active_zones": [],
+    "affected": {
+     "filters": [
+      {
+       "filters": [
+        {
+         "controller": "You",
+         "properties": [],
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ]
+        },
+        {
+         "filters": [
+          {
+           "controller": null,
+           "properties": [],
+           "type": "Typed",
+           "type_filters": [
+            "Creature",
+            {
+             "Subtype": "Fungus"
+            }
+           ]
+          },
+          {
+           "controller": null,
+           "properties": [],
+           "type": "Typed",
+           "type_filters": [
+            "Creature",
+            {
+             "Subtype": "Saproling"
+            }
+           ]
+          }
+         ],
+         "type": "Or"
+        }
+       ],
+       "type": "And"
+      },
+      {
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": []
+      }
+     ],
+     "type": "And"
+    },
+    "affected_zone": null,
+    "characteristic_defining": false,
+    "condition": null,
+    "description": "Each other creature you control that's a Fungus or Saproling gets +1/+1.",
+    "effect_zone": null,
+    "mode": "Continuous",
+    "modifications": [
+     {
+      "type": "AddPower",
+      "value": 1
+     },
+     {
+      "type": "AddToughness",
+      "value": 1
+     }
+    ]
+   }
+  ],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": []
+ }
+}
