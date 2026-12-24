@@ -13,13 +13,11 @@ trigger's description exactly and rejects the trigger when it says more than the
 from __future__ import annotations
 
 import re
-from dataclasses import replace
 
 from .build import Ability, Build
 from .compose import ability
-from .costs import mana_cost
 from .node import Json, Node, Unsupported, items, node_kind, tag
-from .registry import TRIGGERS, TriggerReader
+from .registry import TRIGGER_FIELDS, TRIGGERS, TriggerReader
 from .targets import filter_of
 
 SELF: Json = {"type": "SelfRef"}
@@ -266,53 +264,12 @@ def finish(node: Node, build: Build, head: str, *, after: str = "") -> list[Abil
         raise Unsupported(
             "trigger.optional: differs from its effect", "trigger.optional"
         )
-    cost = unless_cost(node, build)
-    build.unless_pay = cost
+    read_payment = TRIGGER_FIELDS.reader("unless_pay")
+    execute, build.unless_pay = read_payment(node, dict(execute), build)
     try:
-        drafted = ability(dict(execute), build, head + after)
+        return [ability(execute, build, head + after)]
     finally:
         build.unless_pay = ""
-    if not cost:
-        return [drafted]
-    if drafted.effects != ("sacrifice(this())",):
-        raise Unsupported(
-            "trigger.unless_pay: only a sacrifice of this permanent",
-            "trigger.unless_pay",
-        )
-    sacrifice = "&sacrifice(this())"
-    return [replace(drafted, effects=(f"unless_pays({sacrifice}, you(), {cost})",))]
-
-
-# "When this land enters, sacrifice it unless you pay {1}." Only a self-entering permanent
-# makes "it" the permanent with the ability.
-UNLESS_PAY_SELF: re.Pattern[str] = re.compile(
-    r"^When this [\w -]+ enters, sacrifice it unless you pay \{"
-)
-
-
-def unless_cost(node: Node, build: Build) -> str:
-    """The mana cost of the trigger's `unless_pay`, or "" when it has none. Phase carries the
-    field only when the cost is a mana payment by the controller."""
-    value = node.take("unless_pay")
-    if value is None:
-        return ""
-    if not UNLESS_PAY_SELF.match(build.description):
-        raise Unsupported(
-            "trigger.unless_pay: unsupported wording", "trigger.unless_pay"
-        )
-    paid = Node(value, "unless_pay")
-    payer = paid.take("payer")
-    if payer != {"type": "Controller"}:
-        raise Unsupported("trigger.unless_pay: unsupported payer", "unless_pay.payer")
-    cost = Node(paid.take("cost"), "unless_pay.cost")
-    if cost.fields.get("type") == "Mana":
-        cost.take("type")
-    else:
-        cost.expect("type", "Fixed", required=True)
-    mana = mana_cost(cost.take("cost"))
-    cost.finish()
-    paid.finish()
-    return mana
 
 
 def constructed(event: str, who: str, batched: bool) -> str:
