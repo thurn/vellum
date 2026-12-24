@@ -764,6 +764,11 @@
     "tools/tests/test_phase_bridge_b7_filters_mana.py": [
       "tools/tests/fixtures/phase-bridge-b7-filters-mana.json"
     ],
+    "tools/tests/test_phase_bridge_b13_keywords.py": [
+      "data/card-store.tsv",
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-keywords.json"
+    ],
     "tools/tests/test_phase_bridge_b13_nodesc.py": [
       "data/card-store.tsv",
       "data/catalogs.json",
