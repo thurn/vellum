@@ -36,9 +36,9 @@ was not found and fixed in the same session. Newest first.
   scenarios in `vellum_cards/src/library/summons.rs`.
 - **Neriv did not double the damage of a creature that had left.** With Neriv,
   Heart of the Storm on the battlefield, a Perilous Myr that entered this turn
-  and died dealt 2 damage rather than 4. The `EnteredThisTurn` tracker ends as
-  a permanent leaves, and the damage modifiers read a departed source where it
-  is now, though CR 608.2h asks for last known information. A row of last-known
+  and died dealt 2 damage rather than 4. The `EnteredThisTurn` tracker ends as a
+  permanent leaves, and the damage modifiers read a departed source where it is
+  now, though CR 608.2h asks for last known information. A row of last-known
   information now keeps whether the permanent entered this turn
   (`KnownFlags::ENTERED_THIS_TURN`), one is recorded for each such departing
   permanent in a game that asks, and `departed` in

@@ -159,7 +159,7 @@ fn departed<L: Layout>(
         Filter::Not(filter) => !each(filter),
         Filter::EnteredThisTurn => row.entered_this_turn(),
         Filter::Token => row.is_token(),
-        Filter::Whose(players) => crate::filter::is_for(&players, known.controller, you),
+        Filter::Whose(players) => crate::filter::is_for(players, known.controller, you),
         Filter::Types(types) => known.types.intersects(types),
         Filter::Supertypes(supertypes) => known.supertypes.intersects(supertypes),
         Filter::SubtypeWord(word) => known.subtypes.contains(t.subtypes(), word.read(words)),
@@ -168,7 +168,39 @@ fn departed<L: Layout>(
         Filter::Colorless => known.colors.is_empty(),
         Filter::Colored => !known.colors.is_empty(),
         Filter::Multicolored => known.colors.is_multicolored(),
-        _ => filter.matches(s, t, slot, you, words),
+        Filter::Any
+        | Filter::Owned(_)
+        | Filter::Tapped
+        | Filter::AttackedThisTurn
+        | Filter::DealtDamageThisTurn
+        | Filter::WithCounter(_)
+        | Filter::Commander
+        | Filter::Named(_)
+        | Filter::SameNameAs(_)
+        | Filter::OneOf(_)
+        | Filter::AttachedTo(_)
+        | Filter::GreatestOfController(_)
+        | Filter::Stat { .. }
+        | Filter::ManaCostIs(_)
+        | Filter::InZone(_)
+        | Filter::Attacking
+        | Filter::Unblocked
+        | Filter::Renowned
+        | Filter::Unpaired
+        | Filter::RingBearer(_)
+        | Filter::FaceDown
+        | Filter::Saddled
+        | Filter::CrewedByThisThisTurn
+        | Filter::Blocking
+        | Filter::Blocked
+        | Filter::Chosen(_)
+        | Filter::Targets { .. }
+        | Filter::HasFlashback
+        | Filter::Modified
+        | Filter::Equipped
+        | Filter::Enchanted { .. }
+        | Filter::SharesColorWithThis
+        | Filter::SharesCreatureTypeWithThis => filter.matches(s, t, slot, you, words),
     }
 }
 

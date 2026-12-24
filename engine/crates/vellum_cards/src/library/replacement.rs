@@ -503,5 +503,8 @@ pub(crate) static BY_CARD: &[(&str, &[Scenario])] = &[
     (names::HARDENED_SCALES, PLUS_ONE_COUNTER),
     (names::FIERY_EMANCIPATION, TRIPLED_DAMAGE),
     (names::LAVA_COIL, EXILED_INSTEAD_OF_DYING),
-    (names::NERIV_HEART_OF_THE_STORM, DEPARTED_SOURCE_ENTERED_THIS_TURN),
+    (
+        names::NERIV_HEART_OF_THE_STORM,
+        DEPARTED_SOURCE_ENTERED_THIS_TURN,
+    ),
 ];
