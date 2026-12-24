@@ -62,7 +62,7 @@ def read(raw: Json, build: Build) -> str:
         (
             spell("stomp"),
             "change_rule(&RuleChange { players: Players::EachPlayer, "
-            "what: Governed::PreventDamage, when: When::Never }, Duration::EndOfTurn)",
+            "what: Governed::PreventDamage { combat_only: false }, when: When::Never }, Duration::EndOfTurn)",
         ),
         (
             spell("silence"),

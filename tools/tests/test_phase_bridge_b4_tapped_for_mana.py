@@ -29,8 +29,8 @@ def test_utopia_sprawl_reads_as_chosen_color_mana_change() -> None:
     node, build = trigger("utopia sprawl")
     (drafted,) = triggers.abilities(node, build)
     assert drafted.builder == (
-        "Ability::mana_change(&ManaChange::Adds "
-        "{ tapped: Tapped::AttachedTo, added: Added::ChosenColor })"
+        "Ability::mana_change(&ManaChange::adds("
+        "Tapped::AttachedTo, Added::ChosenColor))"
     )
     assert drafted.effects == ()
 
@@ -39,8 +39,8 @@ def test_fertile_ground_reads_as_any_color_mana_change() -> None:
     node, build = trigger("fertile ground")
     (drafted,) = triggers.abilities(node, build)
     assert drafted.builder == (
-        "Ability::mana_change(&ManaChange::Adds "
-        "{ tapped: Tapped::AttachedTo, added: Added::AnyColor(1) })"
+        "Ability::mana_change(&ManaChange::adds("
+        "Tapped::AttachedTo, Added::AnyColor(1)))"
     )
     assert drafted.effects == ()
 
@@ -49,8 +49,8 @@ def test_overgrowth_reads_as_fixed_mana_change() -> None:
     node, build = trigger("overgrowth")
     (drafted,) = triggers.abilities(node, build)
     assert drafted.builder == (
-        "Ability::mana_change(&ManaChange::Adds "
-        "{ tapped: Tapped::AttachedTo, added: Added::Of(ManaSet::of(ManaColor::Green, 2)) })"
+        "Ability::mana_change(&ManaChange::adds("
+        "Tapped::AttachedTo, Added::Of(ManaSet::of(ManaColor::Green, 2))))"
     )
     assert drafted.effects == ()
 
@@ -59,8 +59,8 @@ def test_market_festival_reads_as_two_any_color_mana_change() -> None:
     node, build = trigger("market festival")
     (drafted,) = triggers.abilities(node, build)
     assert drafted.builder == (
-        "Ability::mana_change(&ManaChange::Adds "
-        "{ tapped: Tapped::AttachedTo, added: Added::AnyColor(2) })"
+        "Ability::mana_change(&ManaChange::adds("
+        "Tapped::AttachedTo, Added::AnyColor(2)))"
     )
     assert drafted.effects == ()
 
@@ -69,8 +69,8 @@ def test_mana_flare_reads_as_type_produced_mana_change() -> None:
     node, build = trigger("mana flare")
     (drafted,) = triggers.abilities(node, build)
     assert drafted.builder == (
-        "Ability::mana_change(&ManaChange::Adds "
-        "{ tapped: Tapped::A(land()), added: Added::TypeProduced })"
+        "Ability::mana_change(&ManaChange::adds("
+        "Tapped::A(land()), Added::TypeProduced))"
     )
     assert drafted.effects == ()
 

@@ -266,8 +266,8 @@ def test_a_target_creature_deals_damage_equal_to_its_power() -> None:
         "Filter::Types(Types::CREATURE), Filter::Whose(&Players::You)])), "
         "TargetSpec::one(TargetKind::Permanent, Filter::All(&["
         "Filter::Types(Types::CREATURE), Filter::Keywords(Keywords::FLYING)]))])"
-        ".effect(&Effect::DealDamageFrom { from: target(), to: nth_target(1), "
-        "amount: Amount::Power(target()) })"
+        ".effect(&damage_from(target(), &Recipients::Permanents(nth_target(1)), "
+        "Amount::Power(target())))"
     )
 
 

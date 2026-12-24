@@ -57,7 +57,7 @@ BITES_BACK: re.Pattern[str] = re.compile(
 )
 
 
-def target_of(ix: int) -> str:
+def target_of(ix: int, build: Build) -> str:
     build.uses.add("use vellum_card::SpecIx;")
     return f"Objects::Target(SpecIx::new({ix}))"
 
@@ -72,7 +72,7 @@ def source(build: Build) -> str | None:
 def target(build: Build) -> str | None:
     paid = any(cost in PAID for cost in build.cost_types)
     targets = object_targets(build, pending_counts=not paid)
-    return target_of(targets[0]) if len(targets) == 1 else None
+    return target_of(targets[0], build) if len(targets) == 1 else None
 
 
 def demonstrative(build: Build) -> str | None:
@@ -104,7 +104,7 @@ def anaphoric(build: Build) -> str | None:
         )
     if mode not in NO_OBJECT_EVENTS or len(targets) > 1:
         return None
-    return target_of(targets[0]) if targets else source(build)
+    return target_of(targets[0], build) if targets else source(build)
 
 
 SCOPES = {

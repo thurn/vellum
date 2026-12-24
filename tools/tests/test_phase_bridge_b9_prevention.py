@@ -42,46 +42,40 @@ def rejected(card: str) -> str:
 )
 def test_the_next_time_is_a_chosen_source(card: str, players: str, source: str) -> None:
     assert draft(card).endswith(
-        f".effect(&Effect::PreventDamage {{ to: Recipients::Players({players}), "
-        f"prevention: Prevention::NextTime, from: Some(&Filter::{source}), "
-        "side: PreventSide::To, combat_only: false })"
+        f".effect(&prevent_damage(Recipients::Players({players}), "
+        f"Prevention::NextTime, Some(&Filter::{source}), PreventSide::To, false))"
     )
 
 
 def test_a_chosen_source_against_a_target_creature() -> None:
     assert draft("charm peddler").endswith(
-        ".target(&TargetSpec::creature()).effect(&Effect::PreventDamage { to: "
-        "Recipients::Permanents(target()), prevention: Prevention::NextTime, from: "
-        "Some(&Filter::Any), side: PreventSide::To, combat_only: false })"
+        ".target(&TargetSpec::creature()).effect(&prevent_damage("
+        "Recipients::Permanents(target()), Prevention::NextTime, "
+        "Some(&Filter::Any), PreventSide::To, false))"
     )
 
 
 def test_all_combat_damage_to_the_creature_itself() -> None:
     assert draft("oketra's avenger", "triggers").endswith(
-        ".effect(&Effect::PreventDamage { to: Recipients::Permanents(this()), "
-        "prevention: Prevention::All, from: None, side: PreventSide::To, "
-        "combat_only: true })"
+        ".effect(&prevent_damage(Recipients::Permanents(this()), "
+        "Prevention::All, None, PreventSide::To, true))"
     )
 
 
 def test_damage_dealt_by_a_target_creature() -> None:
     assert draft("kor haven", index=1).endswith(
-        ".effect(&Effect::PreventDamage { to: Recipients::Permanents(target()), "
-        "prevention: Prevention::All, from: None, side: PreventSide::By, "
-        "combat_only: true })"
+        ".effect(&prevent_damage(Recipients::Permanents(target()), "
+        "Prevention::All, None, PreventSide::By, true))"
     )
 
 
 def test_to_and_by_is_one_shield() -> None:
-    shield = (
-        "prevention: Prevention::All, from: None, side: PreventSide::ToAndBy, "
-        "combat_only: true }"
-    )
+    shield = "Prevention::All, None, PreventSide::ToAndBy, true)"
     assert draft("deftblade elite").endswith(
-        f"Effect::PreventDamage {{ to: Recipients::Permanents(this()), {shield})"
+        f"prevent_damage(Recipients::Permanents(this()), {shield})"
     )
     assert draft("maze of ith").endswith(
-        ".effect(&sequence(&[Effect::Untap(target()), Effect::PreventDamage { to: "
+        ".effect(&sequence(&[Effect::Untap(target()), prevent_damage("
         f"Recipients::Permanents(target()), {shield}]))"
     )
 

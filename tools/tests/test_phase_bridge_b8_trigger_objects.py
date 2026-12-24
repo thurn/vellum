@@ -178,8 +178,7 @@ def effect(cards: dict[str, Json], name: str, index: int = 0) -> str:
         (
             "abduction",
             1,
-            "put_onto_battlefield(&PutOnto { objects: that_card(), under: None, "
-            "tapped: false, linked: false, attacking: None, counters: &[], changed: &[], attacking_if: None })",
+            "put_onto_battlefield(&onto_battlefield(that_card()))",
         ),
         ("cyclopean mummy", 0, "exile(Objects::TriggeredOnIn(Zone::Graveyard))"),
     ],
