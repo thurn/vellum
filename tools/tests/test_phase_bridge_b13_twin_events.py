@@ -3,6 +3,7 @@ JSON for each card."""
 
 import copy
 import json
+import re
 from pathlib import Path
 from typing import cast
 
@@ -74,5 +75,6 @@ def test_an_event_with_its_own_condition_is_refused() -> None:
 def test_the_second_event_keeps_the_const_its_trigger_head_was_moved_into() -> None:
     result = drafted("Staff of the Sun Magus")
     assert not result.unresolved
-    assert "const TRIGGER_0: Trigger = " in result.preamble
-    assert "Ability::triggered(&TRIGGER_0)" in result.expression
+    found = re.search(r"const (\w+): Trigger = ", result.preamble)
+    assert found
+    assert f"Ability::triggered(&{found[1]})" in result.expression
