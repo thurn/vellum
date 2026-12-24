@@ -645,6 +645,7 @@ fn within_limit<L: Layout>(
         | crate::card::Limit::Boast
         | crate::card::Limit::Exhaust
         | crate::card::Limit::PowerUp
+        | crate::card::Limit::Once
         | crate::card::Limit::FirstTimeEachTurn => Ok(true),
     }
 }

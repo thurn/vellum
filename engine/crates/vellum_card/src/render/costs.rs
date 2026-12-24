@@ -126,10 +126,15 @@ impl Ctx {
         match (ability.condition(), ability.limit()) {
             // "Activate only during your upkeep and only once each turn."
             (Some(_), limit) if let Some(when) = when => {
-                let once = if limit == Limit::OnceEachTurn {
-                    " and only once each turn"
-                } else {
-                    ""
+                let once = match limit {
+                    Limit::OnceEachTurn => " and only once each turn",
+                    Limit::Once => " and only once",
+                    Limit::None
+                    | Limit::Boast
+                    | Limit::Exhaust
+                    | Limit::PowerUp
+                    | Limit::FirstTimeEachTurn
+                    | Limit::DoOnceEachTurn => "",
                 };
                 let _ = write!(text, " Activate only {when}{once}.");
             }
@@ -140,11 +145,16 @@ impl Ctx {
                     " Activate only if {condition} and only once each turn."
                 );
             }
+            (Some(&condition), Limit::Once) => {
+                let condition = self.condition(condition);
+                let _ = write!(text, " Activate only if {condition} and only once.");
+            }
             (Some(&condition), _) => {
                 let condition = self.condition(condition);
                 let _ = write!(text, " Activate only if {condition}.");
             }
             (None, Limit::OnceEachTurn) => text.push_str(" Activate only once each turn."),
+            (None, Limit::Once) => text.push_str(" Activate only once."),
             (None, _) => {}
         }
         if !reduced_first {
@@ -230,7 +240,8 @@ impl Ctx {
             Limit::None
             | Limit::OnceEachTurn
             | Limit::FirstTimeEachTurn
-            | Limit::DoOnceEachTurn => return,
+            | Limit::DoOnceEachTurn
+            | Limit::Once => return,
         };
         // An ability rendered on its own, not from its place on a face, has its reminder.
         let first = self.face.is_none_or(|face| {

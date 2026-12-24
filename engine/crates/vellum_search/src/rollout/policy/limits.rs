@@ -43,7 +43,8 @@ impl<L: Layout> Policy<'_, L> {
             | Limit::FirstTimeEachTurn
             | Limit::DoOnceEachTurn
             | Limit::Exhaust
-            | Limit::PowerUp => None,
+            | Limit::PowerUp
+            | Limit::Once => None,
         }
     }
 }

@@ -15,6 +15,7 @@ use crate::facade::state::{Duration, Tracker};
 use crate::facade::zone::Place;
 use crate::facade::{CardTable, Choice, DecisionKind, Opt, Profile};
 use vellum_card::FaceIx;
+use vellum_kernel::mana_memory::Keeps;
 use vellum_kernel::memos::AbilityKey;
 
 static RED_LAND: CardDef = card(
@@ -90,6 +91,22 @@ static ONLY_IF: CardDef = card(
             ))])],
 );
 
+/// "{1}: You gain 1 life. Activate only if you have 20 or more life and only once."
+static ONLY_ONCE: CardDef = card(
+    "Test Only Once",
+    &[Face::EMPTY
+        .cost(vellum_card::ManaCost::NONE)
+        .types(Types::ENCHANTMENT)
+        .abilities(&[Ability::activated(Cost::mana(mana("{1}")))
+            .effect(&gain_life(you(), 1))
+            .only_if(&Condition::Compare(
+                Amount::Life(Players::You),
+                Comparison::AtLeast,
+                Amount::Fixed(20),
+            ))
+            .activate_only_once()])],
+);
+
 /// A creature card with "Exhaust — {T}: Add {W}{W}{W}.", lent from a graveyard.
 static EXHAUST_DONOR: CardDef = card(
     "Test Exhaust Donor",
@@ -159,6 +176,7 @@ static CARDS: CardTable = CardTable::new(&[
     &POWER_UP,
     &OFF_COLOR,
     &ONLY_IF,
+    &ONLY_ONCE,
     &EXHAUST_DONOR,
     &BORROWER,
     &ONCE_A,
@@ -172,6 +190,7 @@ const DECK: &[(u8, &str)] = &[
     (2, POWER_UP.name),
     (1, OFF_COLOR.name),
     (1, ONLY_IF.name),
+    (2, ONLY_ONCE.name),
     (1, EXHAUST_DONOR.name),
     (1, BORROWER.name),
     (1, ONCE_A.name),
@@ -387,7 +406,7 @@ fn the_solver_keeps_an_exhaust_mana_ability_until_nothing_else_pays() {
     let land = g.s.battlefield()[0];
     g.s.board().set_tapped(land, true);
     // The mana left over from the exhaust mana ability empties.
-    g.s.empty_mana_pools(false);
+    g.s.empty_mana_pools(Keeps::default());
     assert!(!offers(&mut g, only_if), "the exhaust mana ability is gone");
 }
 
@@ -506,7 +525,7 @@ fn a_lent_exhaust_mana_ability_pays_once() {
     g.s.begin_turn(&g.t).unwrap();
     g.main(g.me);
     g.s.board().set_tapped(borrower, false);
-    g.s.empty_mana_pools(false);
+    g.s.empty_mana_pools(Keeps::default());
     assert!(!offers(&mut g, only_if), "the exhaust mana ability is gone");
 }
 
@@ -551,4 +570,27 @@ fn a_merged_permanent_uses_each_cards_once_each_turn_ability_once() {
     assert_eq!(life(&g), 23, "the under card's ability");
     assert!(!offers_ability(&mut g, under, merged), "once each turn");
     assert!(!offers_ability(&mut g, under, own));
+}
+
+#[test]
+fn an_ability_activated_only_once_is_used_up_as_it_is_activated() {
+    let mut g = game();
+    lands(&mut g, 4, 0);
+    let first = g.give(g.me, ONLY_ONCE.name, Zone::Battlefield);
+    let second = g.give(g.me, ONLY_ONCE.name, Zone::Battlefield);
+    g.main(g.me);
+    // Two of the same permanent are offered as one of them.
+    assert!(offers(&mut g, first));
+    g.pick(activate(first));
+    assert!(!offers(&mut g, first), "not in response to itself");
+    assert!(offers(&mut g, second), "each permanent has its own use");
+    g.pass_both();
+    assert_eq!(life(&g), 21);
+    assert!(!offers(&mut g, first), "not after it resolved");
+    g.s.begin_turn(&g.t).unwrap();
+    g.main(g.me);
+    assert!(!offers(&mut g, first), "nor in a later turn");
+    move_to(&mut g, first, Zone::Hand);
+    move_to(&mut g, first, Zone::Battlefield);
+    assert!(offers(&mut g, first), "a new object may use it");
 }

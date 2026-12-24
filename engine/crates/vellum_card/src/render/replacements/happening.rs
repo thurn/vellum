@@ -88,7 +88,7 @@ impl Ctx {
 }
 
 /// What a replacement does when it changes where an object goes.
-pub(super) fn replacement_destination(zone: Zone) -> String {
+pub(in crate::render) fn replacement_destination(zone: Zone) -> String {
     match zone {
         Zone::Exile => "exile it instead".to_owned(),
         zone @ (Zone::Library
