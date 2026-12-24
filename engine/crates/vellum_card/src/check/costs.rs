@@ -63,7 +63,7 @@ pub(super) const fn no_mana(cost: &Cost) -> bool {
 
 /// Whether an [`crate::Effect::MayPay`] offers a cost the engine can ask for as it resolves
 /// ([`Malformed::MayPayCost`]): mana alone, which may have {X} in it, N life alone or with mana,
-/// N of the payer's own counters, collecting evidence N, foraging, or tapping or sacrificing N
+/// N of the payer's own counters or an amount of them, collecting evidence N, foraging, or tapping or sacrificing N
 /// permanents, each with no mana, or exiling N cards from the payer's graveyard, alone or with
 /// mana.
 pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
@@ -72,6 +72,8 @@ pub(super) const fn may_pay_cost(cost: &crate::Cost) -> Result<(), Malformed> {
         [] => Ok(()),
         [CostPart::Life(n)] if *n > 0 && cost.mana.x == 0 => Ok(()),
         [CostPart::PayCounters(_, n)] if *n > 0 && no_mana => Ok(()),
+        // The amount is read as the instruction's operand is ([`crate::Effect::operands`]).
+        [CostPart::PayCountersFor(..)] if no_mana => Ok(()),
         [part] if no_mana && matches!(part.evidence(), Some(1..)) => Ok(()),
         [part] if no_mana && part.is_forage() => Ok(()),
         [
@@ -260,6 +262,8 @@ pub(super) const fn generic_x(mana: ManaCost, parts: &[CostPart]) -> Checked {
             | CostPart::GenericFor(_)
             | CostPart::DiscardHand
             | CostPart::PayCounters(..)
+            | CostPart::PayCountersFor(..)
+            | CostPart::PayCountersX(_)
             | CostPart::Mill(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
@@ -306,7 +310,11 @@ pub(super) const fn x_from_cost(ability: &crate::Ability) -> Checked {
         i += 1;
     }
     let fits = if ability.takes_x_from_cost() {
-        settled == 1 && chosen == 1 && no_mana(cost) && !cost.pays_x_life()
+        settled == 1
+            && chosen == 1
+            && no_mana(cost)
+            && !cost.pays_x_life()
+            && cost.pays_x_counters().is_none()
     } else {
         settled == 0
     };
@@ -376,7 +384,7 @@ pub(super) const fn valid_rule(rule: Option<&crate::RuleChange>) -> bool {
 
 impl Scope<'_> {
     /// A cost paid as an effect resolves ([`crate::Effect::Unless`]): mana alone, an amount of life
-    /// alone, generic mana for an amount alone, a discard from hand, a sacrifice from the
+    /// alone, generic mana for an amount alone, some of the payer's own counters alone, a discard from hand, a sacrifice from the
     /// battlefield, tapping an untapped permanent, or waterbending ([`Cost::waterbends`]). A
     /// discard, sacrifice or tap takes one item accepted by its filter. Mana with {X} is the X announced for the spell or ability,
     /// so it is legal only where that has {X} in its own cost ([`Malformed::UnlessX`]).
@@ -385,8 +393,8 @@ impl Scope<'_> {
             [] if cost.mana.x > 0 && !self.announces_x() => Err(Malformed::UnlessX),
             [] => Ok(()),
             // The amount is read as the instruction's operand is ([`Effect::operands`]).
-            [CostPart::GenericFor(_)] if no_mana(cost) => Ok(()),
-            [CostPart::Life(n)] if *n > 0 && no_mana(cost) => Ok(()),
+            [CostPart::GenericFor(_) | CostPart::PayCountersFor(..)] if no_mana(cost) => Ok(()),
+            [CostPart::Life(n) | CostPart::PayCounters(_, n)] if *n > 0 && no_mana(cost) => Ok(()),
             [
                 CostPart::Chosen(
                     action,
@@ -477,6 +485,7 @@ impl Scope<'_> {
         self.face.cost.x > 0
             || self.ability.cost().mana.x > 0
             || self.ability.cost().pays_x_life()
+            || self.ability.cost().pays_x_counters().is_some()
             || self.ability.takes_x_from_cost()
     }
 }

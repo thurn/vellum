@@ -1,32 +1,45 @@
-//! Required spell targets that X counts or that compare a characteristic with X. The same
-//! value must leave every required target available and the spell payable (see [CR 601.2c]):
+//! Required targets of a spell or activated ability that X counts or that compare a
+//! characteristic with X. The same value must leave every required target available and the
+//! spell or ability payable (see [CR 601.2c], which [CR 602.2b] applies to an ability):
 //! "The player announces their choice of an appropriate object or player for each
 //! target the spell requires".
 //!
 //! Implements: none. Searches the choices allowed by the casting rules.
 //!
 //! [CR 601.2c]: https://yawgatog.com/resources/magic-rules/#R6012c
+//! [CR 602.2b]: https://yawgatog.com/resources/magic-rules/#R6022b
 
-use crate::card::{Ability, Castings, Face, TargetSpec};
+use crate::card::{Ability, Castings, Face, TargetSpec, Words};
 use crate::continuous::rule_change::{self, CastProbe, SpellCosts};
 use crate::decision::Refusal;
 use crate::fixed::Full;
 use crate::ids::Seat;
 use crate::layout::Layout;
-use crate::state::State;
+use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::Number as _;
 
-use super::{Itself, costs, domain, targetable};
+use super::{Itself, costs, domain, targetable, targetable_through};
 
 pub(in crate::casting) struct XTargets<'a, L: Layout> {
     s: &'a State<L>,
     t: &'a GameTable,
-    face: &'a Face,
+    of: Of<'a>,
     ability: &'a Ability,
     player: Seat,
     itself: Itself<L>,
+    /// The object an activated ability is of; none for a spell.
+    source: Option<ObjectRef<L>>,
     priced: bool,
+}
+
+/// Whose targets they are.
+#[derive(Clone, Copy)]
+enum Of<'a> {
+    /// A spell, cast as this face.
+    Spell(&'a Face),
+    /// An activated ability, whose text is read with these words.
+    Ability(Words),
 }
 
 impl<'a, L: Layout> XTargets<'a, L> {
@@ -48,11 +61,41 @@ impl<'a, L: Layout> XTargets<'a, L> {
             .then(|| Self {
                 s,
                 t,
-                face,
+                of: Of::Spell(face),
                 ability,
                 player,
                 itself,
+                source: None,
                 priced: costs::priced(t),
+            })
+    }
+
+    /// [`XTargets::of`] for the activated ability `ability` of `source`, whose cost no rule
+    /// prices by the whole set of its targets.
+    #[cold]
+    #[inline(never)]
+    pub(in crate::casting) fn of_ability(
+        s: &'a State<L>,
+        t: &'a GameTable,
+        ability: &'a Ability,
+        player: Seat,
+        itself: Itself<L>,
+        source: Option<ObjectRef<L>>,
+        words: Words,
+    ) -> Option<Self> {
+        ability
+            .targets()
+            .iter()
+            .any(TargetSpec::filled_by_x)
+            .then_some(Self {
+                s,
+                t,
+                of: Of::Ability(words),
+                ability,
+                player,
+                itself,
+                source,
+                priced: false,
             })
     }
 
@@ -67,7 +110,8 @@ impl<'a, L: Layout> XTargets<'a, L> {
             let Some((stat, more)) = spec.required_x_stat() else {
                 continue;
             };
-            let objects = domain(self.s, self.t, spec, self.player, self.itself, None).objects;
+            let (player, itself) = (self.player, self.itself);
+            let objects = domain(self.s, self.t, spec, player, itself, self.source).objects;
             for n in objects.sorted(|slot| self.s.filter_stat(self.t, slot, stat)) {
                 if let Ok(n) = u64::try_from(n - i64::from(more))
                     && n >= least
@@ -80,8 +124,9 @@ impl<'a, L: Layout> XTargets<'a, L> {
             }
         }
         if self.t.rules_can_change_x_options()
+            && let Of::Spell(face) = self.of
             && let Some(last) =
-                SpellCosts::of(self.s, self.t, self.player).last_x_cost_drop(self.t, self.face)
+                SpellCosts::of(self.s, self.t, self.player).last_x_cost_drop(self.t, face)
         {
             starts.extend(least + 1..=last);
         }
@@ -131,11 +176,21 @@ impl<'a, L: Layout> XTargets<'a, L> {
             s,
             t,
             player,
-            face,
+            of,
             ability,
             itself,
+            source,
             ..
         } = *self;
+        let face = match of {
+            Of::Spell(face) => face,
+            Of::Ability(words) => {
+                let words = || words;
+                let ability = Some(ability);
+                let aimed = targetable_through(s, t, ability, player, itself, x, source, words);
+                return Ok(aimed && pays(0)?);
+            }
+        };
         if (t.can(Capability::DynamicCastLimit)
             && rule_change::prohibits_cast_at_x(s, t, player, face, x, probe))
             || !targetable(s, t, Some(ability), player, itself, x, None)

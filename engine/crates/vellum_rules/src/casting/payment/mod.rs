@@ -45,7 +45,7 @@ pub(crate) use optional::{may_collect_evidence_x, may_exile_and_collect_evidence
 pub(crate) use optional::{may_pay_any_counters, may_pay_instruction};
 use together::unless_sacrifices;
 pub(crate) use together::{Given, choose_consequence};
-use unless_amounts::{unless_generic, unless_life_for};
+use unless_amounts::{unless_counters, unless_generic, unless_life_for};
 
 /// Whether `player` has left the game, so that a cost they would pay is not paid (see
 /// [CR 800.4f]): "If an object requires a player who has left the game to pay a cost or choose
@@ -260,7 +260,7 @@ pub(crate) const UNLESS: Prompt = Prompt::new(Purpose::UnlessPays);
 /// paid ([`vellum_card::Condition::Did`]).
 ///
 /// The cost is mana, life, mana and life together, generic mana or life for an amount that is
-/// read now, the discard of one card, the sacrifice
+/// read now, some of the player's own counters, the discard of one card, the sacrifice
 /// of one or more permanents, tapping permanents, or waterbending ([`Cost::waterbends`]). A filter describes what a player can discard, sacrifice or tap.
 pub(crate) fn unless_instruction<L: Layout>(
     run: &mut Run<'_, '_, L>,
@@ -302,6 +302,10 @@ pub(crate) fn unless_instruction<L: Layout>(
             let about = unless_about(run, effect);
             let (game, resolution) = run.resolving();
             may_pay_mana_and_life(game, resolution, player, cost.mana, *n, about)?
+        }
+        // "Unless you pay {E}{E}", and "unless you pay an amount of {E} equal to its mana value".
+        (Some(player), [part @ (CostPart::PayCounters(..) | CostPart::PayCountersFor(..))]) => {
+            unless_counters(run, effect, player, part)?
         }
         (
             Some(player),
@@ -370,8 +374,8 @@ pub(crate) fn unless_instruction<L: Layout>(
     Ok(())
 }
 
-/// The objects an [`Effect::Unless`] question for mana is about: the permanents that a no would
-/// destroy, sacrifice, exile or return to their owner's hand, as the Tabernacle at Pendrell
+/// The objects an [`Effect::Unless`] question for mana or counters is about: the permanents that
+/// a no would tap, destroy, sacrifice, exile or return to their owner's hand, as the Tabernacle at Pendrell
 /// Vale's "destroy this creature unless you pay {1}" is about the creature that carries the
 /// ability, or the spell that targeted a permanent which a no would counter, as ward's question
 /// is. A counterspell's own question, "unless its controller pays {3}", stays about nothing. The player sees which permanent the payment keeps when several are asked in turn.
@@ -380,6 +384,7 @@ fn unless_about<L: Layout>(run: &Run<'_, '_, L>, effect: &'static Effect) -> Bit
     let (Effect::Destroy { objects, .. }
     | Effect::Sacrifice(objects)
     | Effect::Exile(objects)
+    | Effect::Tap(objects)
     | Effect::Airbend(objects)
     | Effect::ReturnToHand(objects)
     | Effect::Counter(objects @ Objects::TriggeredOn)) = *effect

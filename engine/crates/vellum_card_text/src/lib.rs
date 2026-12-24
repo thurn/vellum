@@ -6,7 +6,7 @@ mod render;
 
 pub use render::{
     counter_payment, mana_text, mana_text_in_pair_order, mobilize_trigger_label,
-    opponents_exiled_counter_card, render, render_ability, render_ability_of,
+    opponents_exiled_counter_card, own_counters_paid, render, render_ability, render_ability_of,
     render_ability_of_read, render_ability_read, render_activation_of, render_anchor,
     render_any_number, render_beheld, render_card_filter, render_card_filter_plural,
     render_card_filter_with_x, render_cast_choice, render_cast_condition, render_casting_option,

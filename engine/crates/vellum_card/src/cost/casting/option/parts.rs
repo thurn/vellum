@@ -133,7 +133,7 @@ impl CastingOption {
         match self {
             CastingOption::Kicker { cost, .. }
             | CastingOption::Offspring(cost)
-            | CastingOption::Replicate(cost)
+            | CastingOption::Replicate { cost, .. }
             | CastingOption::Impending { cost, .. }
             | CastingOption::Rewritten { cost, .. }
             | CastingOption::Evoke { cost, .. }
@@ -176,6 +176,15 @@ impl CastingOption {
     }
 
     /// The parts of its cost that are not mana.
+    ///
+    /// Replicate's are one payment of its cost, which its caster makes any number of times
+    /// ([CR 702.56a]): "you may pay [cost] any number of times". They are listed here so that
+    /// whatever asks what a card's costs can take sees them, but they are no part of a cost
+    /// paid once: a cast records replicate among its paid options only after every other cost
+    /// is paid, so [`crate::Face::cost_parts`] never has them while costs are checked or paid,
+    /// and the replicate step pays them by the count announced.
+    ///
+    /// [CR 702.56a]: https://yawgatog.com/resources/magic-rules/#R70256a
     pub fn parts(self) -> &'static [CostPart] {
         match self {
             CastingOption::Evoke { parts, .. }
@@ -189,7 +198,8 @@ impl CastingOption {
             | CastingOption::Additional { parts, .. }
             | CastingOption::AdditionalForFlash { parts }
             | CastingOption::FromGraveyard { parts, .. }
-            | CastingOption::Kicker { parts, .. } => parts,
+            | CastingOption::Kicker { parts, .. }
+            | CastingOption::Replicate { parts, .. } => parts,
             CastingOption::Retrace => &RETRACE_PARTS,
             CastingOption::Keyed { keyword, .. } => keyword.parts(),
             CastingOption::Bargain => &BARGAIN_PARTS,
@@ -200,7 +210,6 @@ impl CastingOption {
                 .and_then(|i| CASUALTY_PARTS.get(i))
                 .map_or(&[], |parts| parts.as_slice()),
             CastingOption::Offspring(_)
-            | CastingOption::Replicate(_)
             | CastingOption::Impending { .. }
             | CastingOption::Rewritten { .. }
             | CastingOption::Dash(_)

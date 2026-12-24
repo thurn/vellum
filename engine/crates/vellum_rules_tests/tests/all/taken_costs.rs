@@ -103,6 +103,20 @@ static PYRE: CardDef = card(
     }],
 );
 
+/// "Sacrifice a creature, Return this permanent to its owner's hand: You gain 1 life", on a
+/// permanent that is a creature itself.
+static REVENANT: CardDef = card(
+    "Test Revenant",
+    &[Face {
+        abilities: &[Ability::activated(Cost::of_parts(&[
+            SACRIFICE_A_CREATURE,
+            CostPart::RETURN_THIS,
+        ]))
+        .effect(&gain_life(you(), 1))],
+        ..body(Types::CREATURE.union(Types::ENCHANTMENT), 2)
+    }],
+);
+
 /// A creature of `types` with this generic mana cost.
 const fn body(types: Types, generic: u8) -> Face {
     Face {
@@ -123,7 +137,7 @@ static ROBOT: CardDef = card(
 );
 
 static CARDS: CardTable = CardTable::new(&[
-    &LAND, &EXERTER, &RITE, &ECHO, &SEEKER, &PYRE, &TWO, &THREE, &ROBOT,
+    &LAND, &EXERTER, &RITE, &ECHO, &SEEKER, &PYRE, &TWO, &THREE, &ROBOT, &REVENANT,
 ]);
 const DECK: &Decklist = &[
     (20, "Test Land"),
@@ -135,6 +149,7 @@ const DECK: &Decklist = &[
     (4, "Test Two"),
     (2, "Test Three"),
     (2, "Test Robot"),
+    (2, "Test Revenant"),
 ];
 
 fn game() -> Game {
@@ -313,4 +328,38 @@ fn a_cost_of_any_number_counts_each_of_several_alike() {
     }
     g.pass_both();
     assert_eq!(g.s.player(me).life(), 24);
+}
+
+/// A permanent that its own cost returns to a hand can't also be the creature that cost sacrifices
+/// (see CR 118.3), so alone it can't be activated, and beside another creature only the other one
+/// is sacrificed.
+#[test]
+fn a_permanent_returned_by_its_cost_is_not_the_creature_sacrificed() {
+    let offers = |g: &mut Game, revenant| {
+        let wanted = Opt::Activate {
+            slot: revenant,
+            ability: ObjectAbility::own(0),
+        };
+        let d = g.decide();
+        d.candidates.options().any(|option| option == wanted)
+    };
+    let mut alone = game();
+    let revenant = alone.give(alone.me, REVENANT.name, Zone::Battlefield);
+    assert!(!offers(&mut alone, revenant));
+
+    let mut g = game();
+    let revenant = g.give(g.me, REVENANT.name, Zone::Battlefield);
+    let two = g.give(g.me, TWO.name, Zone::Battlefield);
+    let three = g.give(g.me, THREE.name, Zone::Battlefield);
+    assert!(offers(&mut g, revenant));
+    activate(&mut g, revenant);
+    let d = g.current();
+    assert_eq!(d.kind, DecisionKind::ChooseObject, "{d:?}");
+    assert!(object_index(&d, two).is_some() && object_index(&d, three).is_some());
+    assert!(object_index(&d, revenant).is_none());
+    g.pick_object(two);
+    assert_eq!(g.s.object(two).zone(), Zone::Graveyard);
+    assert_eq!(g.s.object(revenant).zone(), Zone::Hand);
+    g.pass_both();
+    assert_eq!(g.s.player(g.me).life(), 21);
 }

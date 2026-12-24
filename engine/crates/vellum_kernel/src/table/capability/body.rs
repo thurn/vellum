@@ -83,10 +83,8 @@ pub(super) fn body_capabilities(body: Behavior) -> Capabilities {
                     Effect::AddPlayerCounters { .. }
                         | Effect::Proliferate
                         | Effect::MayPayAnyCounters { .. }
-                ) || matches!(instruction, Effect::MayPay { cost, .. } if cost
-                    .parts()
-                    .iter()
-                    .any(|part| matches!(part, vellum_card::CostPart::PayCounters(..))))
+                ) || matches!(instruction, Effect::MayPay { cost, .. } | Effect::Unless { cost, .. }
+                    if cost.parts().iter().any(super::facts::is_counter_payment))
             }) {
                 found |= Capability::PlayerCounters.bit();
             }

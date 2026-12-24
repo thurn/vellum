@@ -2011,6 +2011,12 @@ public abstract class VellumScenarioTest extends CardTestPlayerBase {
         Set<String> actualKeywords = SNAPSHOT_KEYWORDS.entrySet().stream()
                 .filter(entry -> permanent.getAbilities(currentGame).stream().anyMatch(entry.getValue()::isInstance))
                 .map(Map.Entry::getKey).collect(Collectors.toSet());
+        // XMage's class for this ability is private to the card, so it is known by its text.
+        if (permanent.getAbilities(currentGame).stream().anyMatch(ability ->
+                ability instanceof mage.abilities.keyword.HexproofBaseAbility
+                        && ability.getRule().equals("hexproof from activated and triggered abilities"))) {
+            actualKeywords.add("HEXPROOF_FROM_ABILITIES");
+        }
         Assert.assertEquals("keywords of " + name, snapshotNames(keywords), actualKeywords);
         Assert.assertEquals("damage marked on " + name, damage, permanent.getDamage());
         Assert.assertEquals("attachment on " + name, host, permanent.getAttachedTo());

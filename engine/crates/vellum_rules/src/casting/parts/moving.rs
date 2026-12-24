@@ -314,6 +314,8 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::LifeFor(_)
                 | CostPart::LifeX
                 | CostPart::GenericFor(_)
+                | CostPart::PayCountersFor(..)
+                | CostPart::PayCountersX(_)
                 | CostPart::DiscardHand
                 | CostPart::Mill(_)
                 | CostPart::Materials(_)

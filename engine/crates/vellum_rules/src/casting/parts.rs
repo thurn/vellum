@@ -270,6 +270,8 @@ fn spell_parts_payable<L: Layout>(
             | CostPart::LifeFor(_)
             | CostPart::LifeX
             | CostPart::GenericFor(_)
+            | CostPart::PayCountersFor(..)
+            | CostPart::PayCountersX(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
             | CostPart::Materials(_)
@@ -507,6 +509,7 @@ pub(super) fn pay<L: Layout>(
                 return Ok(());
             }
             CostPart::PayCounters(..)
+            | CostPart::PayCountersX(_)
             | CostPart::Life(_)
             | CostPart::LifeX
             | CostPart::DiscardHand => pay_with_player(s, t, sink, part)?,
@@ -519,8 +522,11 @@ pub(super) fn pay<L: Layout>(
             CostPart::DiscardAtRandom(_) => {
                 unreachable!("the card table refuses a random discard as a casting cost")
             }
-            // Only an effect asks for an amount of mana or life that it works out.
-            CostPart::OneOf(_) | CostPart::LifeFor(_) | CostPart::GenericFor(_) => {
+            // Only an effect asks for an amount of mana, life or counters that it works out.
+            CostPart::OneOf(_)
+            | CostPart::LifeFor(_)
+            | CostPart::GenericFor(_)
+            | CostPart::PayCountersFor(..) => {
                 unreachable!("the card table refuses a cost the engine cannot pay")
             }
         }

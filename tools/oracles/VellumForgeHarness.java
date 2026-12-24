@@ -2536,6 +2536,12 @@ public final class VellumForgeHarness {
                     keywords.add("HEXPROOF_FROM_INSTANTS");
                     continue;
                 }
+                // Forge scripts "from activated and triggered abilities" as one keyword for each.
+                if (original.startsWith("Hexproof:Activated")
+                        || original.startsWith("Hexproof:Triggered")) {
+                    keywords.add("HEXPROOF_FROM_ABILITIES");
+                    continue;
+                }
                 for (String color : List.of("White", "Blue", "Black", "Red", "Green")) {
                     if (original.equals("Hexproof:" + color)) {
                         keywords.add("HEXPROOF_FROM_" + color.toUpperCase(java.util.Locale.ROOT));
@@ -4394,6 +4400,18 @@ public final class VellumForgeHarness {
             return picks;
         }
 
+        /**
+         * What a cost says. Forge fails to print a payment of energy whose amount is a script
+         * variable other than X, such as Volatile Stormdrake's.
+         */
+        private static String words(Cost cost) {
+            try {
+                return cost.toString();
+            } catch (NumberFormatException named) {
+                return "an amount of energy";
+            }
+        }
+
         @Override
         public boolean payCostToPreventEffect(Cost cost, SpellAbility sa, boolean alreadyPaid, FCollectionView<Player> allPayers) {
             if (payingChosenEnergy && cost.getCostParts().stream().allMatch(part -> part instanceof CostPayEnergy)) {
@@ -4416,7 +4434,7 @@ public final class VellumForgeHarness {
                     return paid.get();
                 }
             }
-            JsonObject pick = run.take(player, YES_NO, "pay " + cost + " for " + sa);
+            JsonObject pick = run.take(player, YES_NO, "pay " + words(cost) + " for " + sa);
             if (pick == null) {
                 return super.payCostToPreventEffect(cost, sa, alreadyPaid, allPayers);
             }

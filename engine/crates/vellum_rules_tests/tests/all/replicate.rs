@@ -68,7 +68,10 @@ static PING: CardDef = CardDef {
     faces: &[Face {
         cost: mana("{R}"),
         types: Types::INSTANT,
-        casting: &[CastingOption::Replicate(ManaCost::generic(1))],
+        casting: &[CastingOption::Replicate {
+            cost: ManaCost::generic(1),
+            parts: &[],
+        }],
         abilities: &[
             Ability::replicate(),
             Ability::spell()
@@ -88,7 +91,10 @@ static CONSIGN: CardDef = CardDef {
     faces: &[Face {
         cost: mana("{U}"),
         types: Types::INSTANT,
-        casting: &[CastingOption::Replicate(ManaCost::generic(1))],
+        casting: &[CastingOption::Replicate {
+            cost: ManaCost::generic(1),
+            parts: &[],
+        }],
         abilities: &[
             Ability::replicate(),
             Ability::spell()
@@ -153,7 +159,10 @@ static RED_REPLICATE: CardDef = vellum_card::card(
     &[Face {
         cost: mana("{R}"),
         types: Types::INSTANT,
-        casting: &[CastingOption::Replicate(mana("{R}"))],
+        casting: &[CastingOption::Replicate {
+            cost: mana("{R}"),
+            parts: &[],
+        }],
         abilities: &[
             Ability::replicate(),
             Ability::spell().effect(&gain_life(you(), 1)),
@@ -168,7 +177,10 @@ static HYBRID_REPLICATE: CardDef = vellum_card::card(
     &[Face {
         cost: mana("{R/G}"),
         types: Types::INSTANT,
-        casting: &[CastingOption::Replicate(mana("{R/G}"))],
+        casting: &[CastingOption::Replicate {
+            cost: mana("{R/G}"),
+            parts: &[],
+        }],
         abilities: &[
             Ability::replicate(),
             Ability::spell().effect(&gain_life(you(), 1)),

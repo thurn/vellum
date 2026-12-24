@@ -22,7 +22,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
         let mut paid = vec![PaidCost::Flashback];
         if e.costs()
             .listed(face)
-            .any(|option| matches!(option, CastingOption::Replicate(_)))
+            .any(|option| matches!(option, CastingOption::Replicate { .. }))
         {
             paid.push(PaidCost::Replicate);
         }
@@ -44,7 +44,7 @@ fn paid_costs<L: Layout>(t: &GameTable, e: &StackEntry<L>, flashback: bool) -> V
                 RewritingKeyword::Cleave => PaidCost::Cleave,
             }),
             CastingOption::Evoke { .. } => Some(PaidCost::Evoke),
-            CastingOption::Replicate(_) => Some(PaidCost::Replicate),
+            CastingOption::Replicate { .. } => Some(PaidCost::Replicate),
             CastingOption::Squad(_) => Some(PaidCost::Squad),
             CastingOption::Gift => Some(PaidCost::Gift),
             CastingOption::Conspire => Some(PaidCost::Conspire),
@@ -424,7 +424,7 @@ fn replicate_text(
         .iter()
         .copied()
         .find_map(|option| match option {
-            CastingOption::Replicate(_) => {
+            CastingOption::Replicate { .. } => {
                 vellum_card_text::render_casting_option(def, face_ix, option)
             }
             _ => None,

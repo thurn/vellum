@@ -28,6 +28,8 @@ pub(super) fn removes<L: Layout>(t: &GameTable, entry: &StackEntry<L>, index: u8
         | CostPart::LifeX
         | CostPart::GenericFor(_)
         | CostPart::PayCounters(..)
+        | CostPart::PayCountersFor(..)
+        | CostPart::PayCountersX(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::Mill(_)

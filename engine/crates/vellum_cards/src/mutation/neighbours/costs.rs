@@ -148,6 +148,27 @@ fn for_amount(
         .collect()
 }
 
+/// A payment of the payer's own counters: another number of them, or another amount.
+fn own_counters(part: CostPart) -> Neighbours<CostPart> {
+    if let CostPart::PayCounters(kind, n) = part {
+        unsigned(n)
+            .map(|n| (n.to_string(), CostPart::PayCounters(kind, n)))
+            .collect()
+    } else if let CostPart::PayCountersFor(kind, &amount) = part {
+        operands::amounts(amount)
+            .into_iter()
+            .map(|(name, amount)| {
+                let amount = super::leak(amount);
+                (name, CostPart::PayCountersFor(kind, amount))
+            })
+            .collect()
+    } else if let CostPart::PayCountersX(kind) = part {
+        vec![("1 counter".to_owned(), CostPart::PayCounters(kind, 1))]
+    } else {
+        unreachable!("only a payment of the payer's own counters");
+    }
+}
+
 fn changes(part: CostPart) -> Neighbours<CostPart> {
     let number = |n, build: fn(u8) -> CostPart| {
         unsigned(n)
@@ -183,9 +204,9 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
         CostPart::LifeX => vec![("1 life".to_owned(), CostPart::Life(1))],
         CostPart::LifeFor(&amount) => for_amount(amount, CostPart::LifeFor),
         CostPart::GenericFor(&amount) => for_amount(amount, CostPart::GenericFor),
-        CostPart::PayCounters(kind, n) => unsigned(n)
-            .map(|n| (n.to_string(), CostPart::PayCounters(kind, n)))
-            .collect(),
+        CostPart::PayCounters(..) | CostPart::PayCountersFor(..) | CostPart::PayCountersX(_) => {
+            own_counters(part)
+        }
         CostPart::Loyalty(n) => signed(n)
             .map(|value| (value.to_string(), CostPart::Loyalty(value)))
             .collect(),

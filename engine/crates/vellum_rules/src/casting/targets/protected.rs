@@ -21,8 +21,12 @@ use super::{Itself, SpellPreview, player_matches};
 /// permanent's controller ([CR 702.11b]): "“Hexproof” on a permanent means “This permanent
 /// can’t be the target of spells or abilities your opponents control.”"
 ///
-/// For a variant that names a quality, a color, "monocolored" or "instants" ([CR 702.11d]), "This permanent can’t be the target of [quality]
-/// spells your opponents control or abilities your opponents control from [quality] sources."
+/// For a variant that names a quality, a color, "monocolored" or "instants" ([CR 702.11d]):
+/// "This permanent can’t be the target of [quality] spells your opponents control or abilities
+/// your opponents control from [quality] sources." In "hexproof from activated and triggered
+/// abilities" the quality is that of being an ability: an opponent's spells, Auras included, may
+/// target the permanent, and so may a copy of a spell, but no ability of an opponent or copy of
+/// one may ([CR 702.11d]): "A “hexproof from [quality]” ability is a hexproof ability."
 /// Shroud and ordinary hexproof apply even when the source is unavailable. An effect may let `you`
 /// ignore hexproof ([`rule_change::ignores_hexproof`]), but not shroud or protection.
 ///
@@ -41,7 +45,7 @@ pub(super) fn targetable_objects<L: Layout>(
 ) -> Bitboard<L::Slot> {
     let cast_face = match itself.preview {
         Some(SpellPreview::Cast(face)) => Some(face),
-        Some(SpellPreview::Copy(..)) | None => None,
+        Some(SpellPreview::Copy(_)) | None => None,
     };
     let objects = protection::targetable_by(s, t, objects, source, itself.spell, cast_face);
     let shroud = t.can(Capability::Shroud);
@@ -84,6 +88,10 @@ fn quality_refuses<L: Layout>(
     itself: &Itself<L>,
     keywords: Keywords,
 ) -> bool {
+    // An ability is refused for being one, whatever its source and whether it is known.
+    if keywords.contains(Keywords::HEXPROOF_FROM_ABILITIES) && itself.is_ability() {
+        return true;
+    }
     let (colors, types) = source_qualities(s, t, source, *itself);
     keywords.hexproof_from_source(colors, types)
 }
@@ -156,7 +164,9 @@ fn source_qualities<L: Layout>(
         };
     }
     match (itself.preview, itself.spell) {
-        (Some(SpellPreview::Copy(colors, types)), _) => (colors, types),
+        (Some(SpellPreview::Copy(qualities)), _) => {
+            qualities.unwrap_or((Colors::NONE, Types::NONE))
+        }
         (Some(SpellPreview::Cast(face)), Some(slot)) => {
             let spell = s.spell_characteristics(t, slot, face);
             (spell.colors, spell.types)

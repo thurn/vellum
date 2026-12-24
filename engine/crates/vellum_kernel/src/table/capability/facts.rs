@@ -789,5 +789,8 @@ pub(super) fn facts_read_by_rule(rule: &RuleChange) -> Capabilities {
 }
 
 pub(super) fn is_counter_payment(part: &CostPart) -> bool {
-    matches!(part, CostPart::PayCounters(..))
+    matches!(
+        part,
+        CostPart::PayCounters(..) | CostPart::PayCountersFor(..) | CostPart::PayCountersX(_)
+    )
 }

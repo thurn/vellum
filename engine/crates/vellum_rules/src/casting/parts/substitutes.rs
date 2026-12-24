@@ -48,6 +48,8 @@ pub(in crate::casting) fn substitute(
         | CostPart::LifeX
         | CostPart::GenericFor(_)
         | CostPart::PayCounters(..)
+        | CostPart::PayCountersFor(..)
+        | CostPart::PayCountersX(_)
         | CostPart::OneOf(_)
         | CostPart::DiscardHand
         | CostPart::Mill(_)

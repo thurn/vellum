@@ -1,7 +1,7 @@
 //! What the check asks of a face's casting options and the conditions on them.
 
 use super::{Checked, Malformed, Moved, Scope, Source};
-use crate::{Ability, CastFace, CastingOption, Effect, Face};
+use crate::{Ability, CastFace, CastingOption, Cost, CostPart, Effect, Face};
 
 /// A face's restriction, its permission to be cast as though it had flash and its alternative
 /// costs may refer only to facts available when casting begins (see CR 601.3). The
@@ -90,6 +90,18 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         {
             return Err(Malformed::FlashCost);
         }
+        // A replicate cost is mana, or one payment of counters and no mana: the casting steps
+        // bound how often it is paid by one or the other, and nothing else is paid by the
+        // time. A choice of costs could spend the same counters after the count is
+        // announced, so no face has both.
+        if let CastingOption::Replicate { cost, parts } = face.casting[i] {
+            let free = super::costs::no_mana(&Cost::mana(cost));
+            match parts {
+                [] if !free => {}
+                [CostPart::PayCounters(_, 1..)] if free && !has_choice(face.additional_cost) => {}
+                _ => return Err(Malformed::Cost),
+            }
+        }
         if matches!(face.casting[i], CastingOption::Kicker { .. }) {
             kickers += 1;
             if kickers > 2 {
@@ -99,6 +111,18 @@ pub(super) const fn check_casting(face: &Face) -> Checked {
         i += 1;
     }
     Ok(())
+}
+
+/// Whether `parts` has a choice of costs.
+const fn has_choice(parts: &[CostPart]) -> bool {
+    let mut i = 0;
+    while i < parts.len() {
+        if matches!(parts[i], CostPart::OneOf(_)) {
+            return true;
+        }
+        i += 1;
+    }
+    false
 }
 
 /// Whether `effect` offers a cast for a substitute for its mana cost together with something the

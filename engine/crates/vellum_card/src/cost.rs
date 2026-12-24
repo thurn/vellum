@@ -10,6 +10,7 @@ use crate::mana::ManaCost;
 mod casting;
 mod counter_parts;
 mod parts;
+mod x;
 pub use casting::{
     BARGAIN_PARTS, CASUALTY_PARTS, CONSPIRE_PARTS, COPY_ON_CAST, CastWindow, CastingKind,
     CastingKinds, CastingOption, Castings, CostKeyword, ESCAPE_EXILES, GrantedKeyword,
@@ -110,6 +111,26 @@ pub enum CostPart {
     DiscardHand,
     /// Pay by removing this many counters of the given kind from the payer.
     PayCounters(CounterKind, u8),
+    /// "Pay an amount of {E} equal to [amount]": as many of the payer's own counters of the kind
+    /// as the amount says when the cost is asked for. "To pay {E}, a player removes one energy
+    /// counter from themselves" ([CR 107.14]). Only an effect asks for it, as it resolves
+    /// ([CR 118.12]), so an optional payment and an [`crate::Effect::Unless`] take it, and no
+    /// spell or activated ability does. An amount of 0 is still asked for ([CR 118.5]): "The
+    /// action necessary for a player to pay such a cost is the player's acknowledgment that they
+    /// are paying it."
+    ///
+    /// [CR 107.14]: https://yawgatog.com/resources/magic-rules/#R10714
+    /// [CR 118.12]: https://yawgatog.com/resources/magic-rules/#R11812
+    /// [CR 118.5]: https://yawgatog.com/resources/magic-rules/#R1185
+    PayCountersFor(CounterKind, &'static Amount),
+    /// "Pay X {E}", for the one X of the activated ability it is in, which its controller
+    /// announces as they activate it ([CR 107.3a]). X is at most the number of these counters the
+    /// player has ([CR 118.3]): "A player can't pay a cost without having the necessary resources
+    /// to pay it fully." It is a cost of an activated ability alone.
+    ///
+    /// [CR 107.3a]: https://yawgatog.com/resources/magic-rules/#R1073a
+    /// [CR 118.3]: https://yawgatog.com/resources/magic-rules/#R1183
+    PayCountersX(CounterKind),
     /// "Mill N cards" as a cost: the top N cards of the payer's library put into their
     /// graveyard ([CR 701.17a]): "For a player to mill a number of cards, that player puts that
     /// many cards from the top of their library into their graveyard." It can't be paid with
@@ -386,6 +407,8 @@ impl Cost {
                 | CostPart::LifeX
                 | CostPart::GenericFor(_)
                 | CostPart::PayCounters(..)
+                | CostPart::PayCountersFor(..)
+                | CostPart::PayCountersX(_)
                 | CostPart::OneOf(_)
                 | CostPart::Mill(_)
                 | CostPart::DiscardAtRandom(_)
@@ -456,61 +479,6 @@ impl Cost {
     /// Station's cost (CR 702.184a), as Warmaker Gunship and Adagia, Windswept Bastion have.
     pub const fn station() -> Cost {
         Cost::of_parts(&STATION)
-    }
-
-    /// Whether an ability with this cost has its controller announce X: an {X} in its mana,
-    /// "Pay X life" ([`CostPart::LifeX`]), or a part paid with exactly X objects
-    /// ([`Measure::ExactlyX`]). An X that a chosen object settles is the ability's to say
-    /// ([`crate::Ability::x_from_cost`]).
-    #[inline]
-    pub fn announces_x(&self) -> bool {
-        self.mana.x > 0 || self.pays_x_life() || self.exactly_x().is_some()
-    }
-
-    /// Whether a part is "Pay X life" ([`CostPart::LifeX`]).
-    #[inline]
-    pub const fn pays_x_life(&self) -> bool {
-        self.kinds & kinds::OTHER != 0 && self.has_life_x()
-    }
-
-    const fn has_life_x(&self) -> bool {
-        let mut i = 0;
-        while i < self.parts.len() {
-            if matches!(self.parts[i], CostPart::LifeX) {
-                return true;
-            }
-            i += 1;
-        }
-        false
-    }
-
-    /// The part paid with exactly X objects ([`Measure::ExactlyX`]), if it has one.
-    #[inline]
-    pub fn exactly_x(&self) -> Option<(CostAction, &'static Chosen)> {
-        if !self.chooses() {
-            return None;
-        }
-        self.parts.iter().find_map(|part| match part {
-            CostPart::Chosen(action, chosen) if chosen.measure == Measure::ExactlyX => {
-                Some((*action, chosen))
-            }
-            CostPart::This(_)
-            | CostPart::Chosen(..)
-            | CostPart::Loyalty(_)
-            | CostPart::Life(_)
-            | CostPart::LifeFor(_)
-            | CostPart::LifeX
-            | CostPart::GenericFor(_)
-            | CostPart::OneOf(_)
-            | CostPart::DiscardHand
-            | CostPart::PayCounters(..)
-            | CostPart::Mill(_)
-            | CostPart::Choose(_)
-            | CostPart::Materials(_)
-            | CostPart::DiscardAtRandom(_)
-            | CostPart::Granter(_)
-            | CostPart::Behold(_) => None,
-        })
     }
 
     /// Whether a part exiles or taps the permanent that granted the ability
@@ -662,6 +630,8 @@ impl Cost {
                 | CostPart::Loyalty(_)
                 | CostPart::Life(_)
                 | CostPart::PayCounters(..)
+                | CostPart::PayCountersFor(..)
+                | CostPart::PayCountersX(_)
                 | CostPart::DiscardHand
                 | CostPart::Mill(_)
                 | CostPart::LifeFor(_)
@@ -729,6 +699,8 @@ impl Cost {
             | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::PayCounters(..)
+            | CostPart::PayCountersFor(..)
+            | CostPart::PayCountersX(_)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
@@ -758,6 +730,8 @@ impl Cost {
             | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::PayCounters(..)
+            | CostPart::PayCountersFor(..)
+            | CostPart::PayCountersX(_)
             | CostPart::OneOf(_)
             | CostPart::DiscardHand
             | CostPart::Mill(_)
@@ -786,6 +760,8 @@ impl Cost {
             | CostPart::LifeX
             | CostPart::GenericFor(_)
             | CostPart::PayCounters(..)
+            | CostPart::PayCountersFor(..)
+            | CostPart::PayCountersX(_)
             | CostPart::OneOf(_)
             | CostPart::Mill(_)
             | CostPart::DiscardHand

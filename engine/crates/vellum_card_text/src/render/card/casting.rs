@@ -50,7 +50,13 @@ pub(super) fn casting_line(
             (true, line)
         }
         CastingOption::Offspring(cost) => (true, format!("Offspring {}", mana_text(cost))),
-        CastingOption::Replicate(cost) => {
+        // A replicate cost that is not mana is written after a dash, as a kicker's is:
+        // "Replicate—Pay {E}{E}{E}."
+        CastingOption::Replicate { cost, parts } if !parts.is_empty() => (
+            true,
+            format!("Replicate\u{2014}{}.", dashed_cost(ctx, cost, parts)),
+        ),
+        CastingOption::Replicate { cost, .. } => {
             let cost = mana_text(cost);
             (true, format!("Replicate {cost}"))
         }

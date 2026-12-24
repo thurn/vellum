@@ -52,7 +52,7 @@ fn x_range_with_costs(
             let least = match o {
                 CastingOption::Kicker { min_x, .. } => min_x,
                 CastingOption::Offspring(_)
-                | CastingOption::Replicate(_)
+                | CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::Impending { .. }
                 | CastingOption::Rewritten { .. }

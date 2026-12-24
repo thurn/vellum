@@ -10,7 +10,10 @@
 use crate::prelude::*;
 
 pub static CARD: CardDef = Printed::ShatteringSpree
-    .casting(&[CastingOption::Replicate(mana("{R}"))])
+    .casting(&[CastingOption::Replicate {
+        cost: mana("{R}"),
+        parts: &[],
+    }])
     .abilities(&[
         Ability::replicate(),
         Ability::spell()

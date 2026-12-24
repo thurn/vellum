@@ -71,7 +71,7 @@ impl CastingOption {
             CastingOption::Warp { .. } => OptionKind::Warp,
             CastingOption::Miracle(_) => OptionKind::Miracle,
             CastingOption::Flashback { .. } => OptionKind::Flashback,
-            CastingOption::Replicate(_) => OptionKind::Replicate,
+            CastingOption::Replicate { .. } => OptionKind::Replicate,
             CastingOption::Madness(_) => OptionKind::Madness,
             CastingOption::Foretell(_) => OptionKind::Foretell,
             CastingOption::Blitz { .. } => OptionKind::Blitz,

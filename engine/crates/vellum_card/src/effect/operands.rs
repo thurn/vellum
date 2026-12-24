@@ -283,7 +283,9 @@ impl Effect {
             } => {
                 let operands = Operands::of_players(player).filter(chosen_for(cost));
                 match cost.parts() {
-                    [CostPart::GenericFor(amount)] => operands.amount(amount),
+                    [CostPart::GenericFor(amount) | CostPart::PayCountersFor(_, amount)] => {
+                        operands.amount(amount)
+                    }
                     _ => operands,
                 }
             }

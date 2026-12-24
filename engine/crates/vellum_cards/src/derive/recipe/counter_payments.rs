@@ -2,7 +2,7 @@
 
 use std::cell::RefCell;
 
-use vellum_card::{Behavior, CardDef, Effect};
+use vellum_card::{Behavior, CardDef, CostPart, Effect};
 use vellum_scenario::Counters;
 
 use super::players;
@@ -10,7 +10,8 @@ use super::players;
 /// The counters each possible payer starts with for a payment of any amount of them.
 const ANY_AMOUNT_SETUP: u8 = 3;
 
-/// Give each possible payer enough of each kind for the largest optional payment
+/// Give each possible payer enough of each kind for the largest payment that an effect offers,
+/// whether optional or in place of what it would do ("unless you pay"), that
 /// the card can ask for. Other openings start with no counters, so a card that
 /// earns counters or skips an unaffordable payment can also show that path.
 pub(in crate::derive) fn counter_payment_setup(def: &CardDef) -> [&'static [Counters]; 2] {
@@ -23,12 +24,16 @@ pub(in crate::derive) fn counter_payment_setup(def: &CardDef) -> [&'static [Coun
         if let Behavior::Data(effect) = ability.body() {
             effect.any(&|instruction| {
                 let payment = match *instruction {
-                    Effect::MayPay { player, cost } => match *cost.parts() {
-                        [vellum_card::CostPart::PayCounters(kind, count)] => {
-                            Some((player, kind, count))
+                    Effect::MayPay { player, cost } | Effect::Unless { player, cost, .. } => {
+                        match *cost.parts() {
+                            [CostPart::PayCounters(kind, count)] => Some((player, kind, count)),
+                            // Enough for a small mana value, the amount a card asks for.
+                            [CostPart::PayCountersFor(kind, _)] => {
+                                Some((player, kind, ANY_AMOUNT_SETUP))
+                            }
+                            _ => None,
                         }
-                        _ => None,
-                    },
+                    }
                     // Enough for a choice among several amounts, short of every mana value.
                     Effect::MayPayAnyCounters { player, kind } => {
                         Some((player, kind, ANY_AMOUNT_SETUP))

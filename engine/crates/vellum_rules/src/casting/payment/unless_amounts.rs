@@ -1,12 +1,14 @@
-//! The amounts an [`Effect::Unless`] reads only as it resolves: generic mana and life.
+//! The amounts an [`Effect::Unless`] reads only as it resolves: generic mana, life and the
+//! payer's own counters.
 //!
 //! CR 118.12 belongs to the parent module.
 //!
 //! Implements: none. The amounts are those of the parent module's instruction.
 
-use vellum_card::{Amount, Cost};
+use vellum_card::{Amount, Cost, CostPart};
 use vellum_kernel::Number as _;
 
+use super::optional::{may_pay_counters, may_pay_counters_for};
 use super::{UNLESS, may_pay, may_pay_life, unless_about, unless_life_about};
 use crate::card::{ManaCost, Stop};
 use crate::ids::Seat;
@@ -65,4 +67,26 @@ pub(super) fn unless_life_for<L: Layout>(
     let (prompt, about) = unless_life_about(run, effect);
     let (game, resolution) = run.resolving();
     may_pay_life(game, resolution, player, life, prompt, about)
+}
+
+/// The counters of an [`Effect::Unless`]: "unless you pay {E}{E}", or "unless you pay an amount of
+/// {E} equal to its mana value", whose amount is read as the ability resolves. The question is about
+/// the permanent that a no would tap or sacrifice. Returns whether `player` paid.
+#[cold]
+#[inline(never)]
+pub(super) fn unless_counters<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    effect: &'static Effect,
+    player: Seat,
+    part: &CostPart,
+) -> Result<bool, Stop> {
+    let about = unless_about(run, effect);
+    let outcome = if let CostPart::PayCounters(kind, n) = *part {
+        may_pay_counters(run, player, kind, n, about)?
+    } else if let CostPart::PayCountersFor(kind, amount) = *part {
+        may_pay_counters_for(run, player, kind, *amount, about)?
+    } else {
+        unreachable!("the instruction asks only for a payment of counters");
+    };
+    Ok(outcome.did)
 }

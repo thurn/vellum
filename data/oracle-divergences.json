@@ -1503,5 +1503,12 @@
     "scenario": "generated 86: discard to maximum hand size at 1 cleanup on the battlefield transformed",
     "cr": "CR 709.5 (https://yawgatog.com/resources/magic-rules/#R7095): \"Some split cards are permanent cards with a single shared type line. A shared type line on such an object represents two static abilities that function on the battlefield. These are 'As long as this permanent doesn't have the 'left half unlocked' designation, it doesn't have the name, mana cost, or rules text of this object's left half' and 'As long as this permanent doesn't have the 'right half unlocked' designation, it doesn't have the name, mana cost, or rules text of this object's right half.' These abilities, as well as which half of that permanent a characteristic is in, are part of that object's copiable values.\"",
     "reason": "XMage gives the Room both halves' colors while only one door is unlocked"
+  },
+  {
+    "oracle": "xmage",
+    "card": "Chthonian Nightmare",
+    "scenario": "With too little energy for any creature card, the ability is not offered",
+    "cr": "CR 118.3 (https://yawgatog.com/resources/magic-rules/#R1183): \"A player can't pay a cost without having the necessary resources to pay it fully. For example, a player with only 1 life can't pay a cost of 2 life, and a permanent that's already tapped can't be tapped to pay a cost. See rule 202, 'Mana Cost and Color,' and rule 602, 'Activating Activated Abilities.'\"",
+    "reason": "XMage reports the ability available to a player with two energy whose graveyard has only a creature card of mana value 3, though no X that player can pay has a target (Forge and Vellum agree)."
   }
 ]

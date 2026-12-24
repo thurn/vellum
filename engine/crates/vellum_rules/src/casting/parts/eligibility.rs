@@ -103,13 +103,27 @@ fn this_colors<L: Layout>(s: &State<L>, t: &GameTable, itself: L::Slot, chosen: 
 /// source is not one of them, as though the part said "another". See
 /// [CR 118.3](https://yawgatog.com/resources/magic-rules/#R1183): "a permanent that's already
 /// tapped can't be tapped to pay a cost". The source can't be tapped for both parts, so a land
-/// that is a Gate and costs "{T}, Tap an untapped Gate you control" needs a second Gate.
+/// that is a Gate and costs "{T}, Tap an untapped Gate you control" needs a second Gate. In the same
+/// way a permanent that has become a creature and costs "Sacrifice a creature, Return this
+/// enchantment to its owner's hand" can't be the creature: it is not there to return once it is
+/// sacrificed.
 pub(crate) fn beside_source(action: CostAction, chosen: &Chosen, parts: &[CostPart]) -> Chosen {
-    let taps_source = parts
-        .iter()
-        .any(|part| matches!(part, CostPart::This(CostAction::Tap)));
+    let source_pays = match action {
+        CostAction::Tap => parts.contains(&CostPart::TAP),
+        CostAction::Sacrifice => parts.contains(&CostPart::RETURN_THIS),
+        CostAction::Untap
+        | CostAction::Discard
+        | CostAction::Exile
+        | CostAction::Reveal
+        | CostAction::RemoveCounter(_)
+        | CostAction::ReturnToHand
+        | CostAction::RemoveCounters(..)
+        | CostAction::PutCounters(..)
+        | CostAction::Choose
+        | CostAction::Exert => false,
+    };
     Chosen {
-        other: chosen.other || (action == CostAction::Tap && taps_source),
+        other: chosen.other || source_pays,
         ..*chosen
     }
 }

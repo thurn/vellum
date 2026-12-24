@@ -157,7 +157,7 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             action: "LifeX".to_owned(),
             ..PartFacts::default()
         },
-        // Life or generic mana for an amount, whose value the instruction's own words say.
+        // Life, generic mana or counters for an amount, whose value the instruction's own words say.
         CostPart::LifeFor(_) => PartFacts {
             action: "LifeFor".to_owned(),
             ..PartFacts::default()
@@ -170,6 +170,16 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             action: "PayCounters".to_owned(),
             counter: Some(variant(&kind)),
             count: Some(n),
+            ..PartFacts::default()
+        },
+        CostPart::PayCountersFor(kind, _) => PartFacts {
+            action: "PayCountersFor".to_owned(),
+            counter: Some(variant(&kind)),
+            ..PartFacts::default()
+        },
+        CostPart::PayCountersX(kind) => PartFacts {
+            action: "PayCountersX".to_owned(),
+            counter: Some(variant(&kind)),
             ..PartFacts::default()
         },
         // "Mill N cards": how many.

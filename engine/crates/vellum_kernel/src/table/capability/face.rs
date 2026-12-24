@@ -666,7 +666,7 @@ fn casting_capabilities(face: &Face) -> Capabilities {
                     Capability::Miracle.bit() | Capability::CardsDrawn.bit()
                 }
                 // Multikicker and squad are paid any number of times, counted as replicate's is.
-                CastingOption::Replicate(_)
+                CastingOption::Replicate { .. }
                 | CastingOption::Multikicker(_)
                 | CastingOption::Squad(_) => Capability::Replicate.bit(),
                 // Emerge sacrifices a permanent as part of the spell's cost, and harmonize taps

@@ -51,7 +51,7 @@ pub(in crate::casting) fn only_sets(
                 | CastingOption::Disguise(_)
                 | CastingOption::Fuse
                 | CastingOption::Prototype { .. }
-                | CastingOption::Replicate(_)
+                | CastingOption::Replicate { .. }
                 | CastingOption::ReducingSacrifice { .. }
                 | CastingOption::Madness(_)
                 | CastingOption::Foretell(_)

@@ -73,7 +73,7 @@ impl From<CastingOption> for CastingName {
         match option {
             CastingOption::Kicker { .. } => CastingName::Kicker,
             CastingOption::Offspring(_) => CastingName::Offspring,
-            CastingOption::Replicate(_) => CastingName::Replicate,
+            CastingOption::Replicate { .. } => CastingName::Replicate,
             // Chosen during the cast, so no offer of a cast lists it.
             CastingOption::Impending { .. } => CastingName::Impending,
             CastingOption::Rewritten { keyword, .. } => match keyword {

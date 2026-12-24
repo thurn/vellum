@@ -297,6 +297,13 @@ bitset! {
         ///
         /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
         HEXPROOF_FROM_INSTANTS = 49,
+        /// Hexproof from activated and triggered abilities ([CR 702.11d]): "A “hexproof from
+        /// [quality]” ability is a hexproof ability." An opponent's ability can't target the
+        /// permanent, whatever its source, and an opponent's spell can. Volatile Stormdrake
+        /// has it.
+        ///
+        /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
+        HEXPROOF_FROM_ABILITIES = 50,
         /// [CR 702.25a](https://yawgatog.com/resources/magic-rules/#R70225a): "'Flanking'
         /// means 'Whenever this creature becomes blocked by a creature without flanking, the
         /// blocking creature gets -1/-1 until end of turn.'" The bit answers "a creature
@@ -378,22 +385,27 @@ impl Keywords {
     }
 
     /// Every "hexproof from [quality]": from each color ([`Keywords::HEXPROOF_FROM_WHITE`] to
-    /// [`Keywords::HEXPROOF_FROM_GREEN`], bits 33 to 37), from monocolored and from instants.
+    /// [`Keywords::HEXPROOF_FROM_GREEN`], bits 33 to 37), from monocolored, from instants and
+    /// from activated and triggered abilities.
     const HEXPROOF_FROM: Keywords = Keywords::hexproof_from(Colors(0x1f))
         .union(Keywords::HEXPROOF_FROM_MONOCOLORED)
-        .union(Keywords::HEXPROOF_FROM_INSTANTS);
+        .union(Keywords::HEXPROOF_FROM_INSTANTS)
+        .union(Keywords::HEXPROOF_FROM_ABILITIES);
 
     /// Hexproof and every "hexproof from [quality]".
     pub const HEXPROOF_FAMILY: Keywords = Keywords::HEXPROOF.union(Keywords::HEXPROOF_FROM);
 
-    /// Whether it has a "hexproof from [quality]", of a color, monocolored or instants.
+    /// Whether it has a "hexproof from [quality]": of a color, monocolored, instants or
+    /// activated and triggered abilities.
     pub const fn hexproof_from_quality(self) -> bool {
         self.0 & Keywords::HEXPROOF_FROM.0 != 0
     }
 
-    /// Whether a "hexproof from [quality]" in it refuses a source of these colors and card types
+    /// Whether a "hexproof from [quality]" in it refuses a source of these colors and card types.
     /// ([CR 702.11d]): "This permanent can’t be the target of [quality] spells your opponents
     /// control or abilities your opponents control from [quality] sources."
+    /// [`Keywords::HEXPROOF_FROM_ABILITIES`] reads neither colors nor types, so the targeting
+    /// rules ask about it apart.
     ///
     /// [CR 702.11d]: https://yawgatog.com/resources/magic-rules/#R70211d
     pub fn hexproof_from_source(self, colors: Colors, types: Types) -> bool {
