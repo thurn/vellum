@@ -11,6 +11,7 @@ use vellum_card::{
     Protection, RuleChange, Types,
 };
 use vellum_kernel::chosen::ChosenValue;
+use vellum_kernel::protection::Protections;
 use vellum_kernel::reference::{Permanent, Permanents};
 
 pub(crate) mod ability_cost;
@@ -261,7 +262,7 @@ pub(crate) fn instruction<L: Layout>(
                 else {
                     unreachable!("a color is chosen as a color")
                 };
-                LayerChange::AddProtection(color)
+                LayerChange::AddProtection(Protections::from_colors(color))
             }
             // The card table refuses an effect that sets a power alone to an amount.
             modification @ (Modification::AddTypes(_)

@@ -368,23 +368,108 @@ static GOBLIN_SHELTER: CardDef = CardDef {
 
 static GIVERS: CardTable = CardTable::new(&[&LAND, &SHELTER, &BANNER, &GOBLIN_SHELTER]);
 
-/// The layer results have no room for a class of protection, so the rules read it from the
-/// face that prints it, and the card table refuses one given to anything else. Protection
-/// from a creature type, as Warren-Scourge Elf prints, is such a class.
+/// The layer results have no room for protection from a creature type, as Warren-Scourge Elf
+/// prints, so the rules read it from the face that prints it, and the card table refuses it
+/// given to anything else.
 #[test]
-fn a_table_refuses_a_granted_class_protection() {
-    for card in [SHELTER.name, BANNER.name, GOBLIN_SHELTER.name] {
-        let table = GameTable::new(
-            Format::CONSTRUCTED,
-            &GIVERS,
-            [&[(1, card)], &[(1, LAND.name)]],
-        );
-        assert_eq!(
-            table.err(),
-            Some(TableError::Static {
-                card,
-                unapplied: Unapplied::ClassProtection
-            })
-        );
+fn a_table_refuses_a_granted_subtype_protection() {
+    let card = GOBLIN_SHELTER.name;
+    let table = GameTable::new(
+        Format::CONSTRUCTED,
+        &GIVERS,
+        [&[(1, card)], &[(1, LAND.name)]],
+    );
+    assert_eq!(
+        table.err(),
+        Some(TableError::Static {
+            card,
+            unapplied: Unapplied::ClassProtection
+        })
+    );
+}
+
+/// "Target creature loses all abilities until end of turn."
+static HUSH: CardDef = CardDef {
+    name: "Test Hush",
+    shape: vellum_card::definition::Shape::Single,
+    faces: &[Face {
+        types: Types::INSTANT,
+        abilities: &[Ability::spell().targeting(ANY_CREATURE).effect(&modify(
+            target(),
+            &[Modification::LoseAllAbilities],
+            Duration::EndOfTurn,
+        ))],
+        has_mana_cost: true,
+        ..Face::EMPTY
+    }],
+    tokens: &[],
+};
+
+static GRANTS: CardTable = CardTable::new(&[&LAND, &SHELTER, &BANNER, &HUSH, &PINGER]);
+
+fn granting_game() -> Game {
+    Game::with(
+        &GRANTS,
+        &[
+            (4, SHELTER.name),
+            (1, BANNER.name),
+            (1, HUSH.name),
+            (3, PINGER.name),
+        ],
+        Profile::EXACT,
+    )
+}
+
+/// Whether `blocker` could block `attacker`, with the layer results current.
+fn blockable(g: &mut Game, attacker: Slot, blocker: Slot) -> bool {
+    crate::facade::continuous::layers::refresh(&mut g.s, &g.t, &mut g.x.events).unwrap();
+    crate::facade::combat::can_block(&g.s, &g.t, blocker, attacker)
+}
+
+/// A spell and another permanent's static ability each give protection from creatures, to what
+/// they affect alone.
+#[test]
+fn protection_from_creatures_is_given_by_a_spell_and_by_another_permanent() {
+    let mut g = granting_game();
+    let mine = g.give(g.me, PINGER.name, Zone::Battlefield);
+    let theirs = g.give(g.them, PINGER.name, Zone::Battlefield);
+    let other = g.give(g.me, PINGER.name, Zone::Battlefield);
+    let shelter = g.give(g.me, SHELTER.name, Zone::Hand);
+    for attacker in [mine, other] {
+        g.s.declare_attacker(g.s.permanent_at(attacker).unwrap(), g.them);
+    }
+    assert!(blockable(&mut g, mine, theirs));
+    g.pick(cast(shelter));
+    choose_target(&mut g, mine);
+    resolve(&mut g);
+    assert!(!blockable(&mut g, mine, theirs));
+    assert!(blockable(&mut g, other, theirs), "only the target has it");
+
+    let mut g = granting_game();
+    let mine = g.give(g.me, PINGER.name, Zone::Battlefield);
+    let theirs = g.give(g.them, PINGER.name, Zone::Battlefield);
+    g.s.declare_attacker(g.s.permanent_at(mine).unwrap(), g.them);
+    g.give(g.me, BANNER.name, Zone::Battlefield);
+    assert!(!blockable(&mut g, mine, theirs));
+}
+
+/// An ability-removing effect takes away the protection given before it, and not the protection
+/// given after it (see CR 613.7).
+#[test]
+fn losing_all_abilities_loses_only_the_protection_given_before() {
+    let mut g = granting_game();
+    let mine = g.give(g.me, PINGER.name, Zone::Battlefield);
+    let theirs = g.give(g.them, PINGER.name, Zone::Battlefield);
+    g.s.declare_attacker(g.s.permanent_at(mine).unwrap(), g.them);
+    for (spell, safe) in [
+        (SHELTER.name, true),
+        (HUSH.name, false),
+        (SHELTER.name, true),
+    ] {
+        let spell = g.give(g.me, spell, Zone::Hand);
+        g.pick(cast(spell));
+        choose_target(&mut g, mine);
+        resolve(&mut g);
+        assert_eq!(!blockable(&mut g, mine, theirs), safe);
     }
 }

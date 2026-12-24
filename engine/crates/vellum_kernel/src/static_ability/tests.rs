@@ -184,6 +184,32 @@ fn only_a_power_and_toughness_change_finds_its_set_by_a_keyword() {
     assert_eq!(applied(&of(powerful, &[BIGGER])), Err(Unapplied::Affected));
 }
 
+/// "+1/+1 for each other creature you control with flying" is read in layer 7, after every
+/// keyword is settled. A characteristic-defining amount is also read off the battlefield, where
+/// no layer gives keywords.
+#[test]
+fn an_amount_counts_by_a_keyword_unless_it_defines_a_characteristic() {
+    static FLIERS: Amount = Amount::Count(&Objects::All {
+        zone: Zone::Battlefield,
+        filter: Filter::Keywords(Keywords::FLYING),
+    });
+    static GROWS: [Modification; 1] = [Modification::pt_by(
+        &FLIERS,
+        &FLIERS,
+        vellum_card::PtSigns::Plus,
+    )];
+    static DEFINES: [Modification; 1] = [vellum_card::phrases::power_is(&FLIERS)];
+    let of = |modification: &'static [Modification]| LayerSpec {
+        affected: Objects::This,
+        condition: None,
+        modifications: modification,
+    };
+    let grows = of(&GROWS);
+    assert_eq!(applied(&grows), Ok(()));
+    let defines = of(&DEFINES);
+    assert_eq!(applied(&defines), Err(Unapplied::Amount));
+}
+
 /// A static ability has no resolution, so nothing was done before it, nothing was
 /// targeted and no X was announced.
 #[test]

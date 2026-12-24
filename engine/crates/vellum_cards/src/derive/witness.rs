@@ -36,6 +36,7 @@ mod entry;
 mod evidence;
 pub(in crate::derive) mod expiry;
 pub(in crate::derive) mod followed;
+pub(in crate::derive) mod granted;
 mod keyed;
 pub(in crate::derive) mod keywords;
 pub(in crate::derive) mod library;

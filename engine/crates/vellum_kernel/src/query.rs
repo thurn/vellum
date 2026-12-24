@@ -17,7 +17,6 @@ use crate::bitboard::Bitboard;
 use crate::ids::Seat;
 use crate::layout::{Layout, UnsignedNumber};
 use crate::object::{AbilityMask, CombatRole, Flag};
-use crate::reference::Permanent;
 use crate::state::{StackEntry, State};
 use crate::table::{Capability, GameTable};
 
@@ -650,27 +649,6 @@ impl<L: Layout> State<L> {
         } else {
             self.definition(slot).face(t).keywords
         }
-    }
-
-    /// Whether an effect that gives protection applied in the last run of the layers
-    /// ([`crate::event::Replaces::PROTECTION`]), so that a permanent may have protection: the
-    /// gate of every test of protection. One AND, with no test of whether the layer results
-    /// are current, since protection is read from those results.
-    #[inline]
-    pub fn may_protect(&self) -> bool {
-        self.replacing.protects()
-    }
-
-    /// The colors this permanent has protection from (see [CR 702.16a]). While no effect
-    /// gives protection, this reads only [`crate::event::Replaces::PROTECTION`].
-    ///
-    /// [CR 702.16a]: https://yawgatog.com/resources/magic-rules/#R70216a
-    #[inline]
-    pub fn protection(&self, permanent: Permanent<L>) -> Colors {
-        if !self.may_protect() {
-            return Colors::NONE;
-        }
-        self.derived(permanent.slot()).protection
     }
 
     /// [`State::power`] for toughness.

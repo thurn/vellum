@@ -1,9 +1,9 @@
 //! Protection (see [CR 702.16]): what a permanent with protection from a quality is safe from.
 //!
-//! A permanent's protection is part of its layer results (`Derived::protection`), given in
-//! layer 6 by the effects that grant it. A class of source, such as creatures, is read from
-//! the permanent's own face instead ([`vellum_card::Protection`]). Each of the four parts of the ability is read where the rule
-//! it changes is:
+//! A permanent's protection is part of its layer results (`Derived::protection`), given in layer 6
+//! by the effects that grant it. A class of source the results have no room for, such as Goblins,
+//! is read from the permanent's own face instead ([`Protections::from_class`]). Each of the four
+//! parts of the ability is read where the rule it changes is:
 //!
 //! - damage (see [CR 702.16e]), a prevention effect applied to the damage proposal
 //!   ([`crate::replacement::damage`]);
@@ -32,6 +32,7 @@ use crate::bitboard::Bitboard;
 use crate::layout::Layout;
 use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
+use vellum_kernel::protection::Protections;
 use vellum_kernel::reference::Permanent;
 use vellum_kernel::trackers::Tracker;
 
@@ -175,12 +176,17 @@ fn protected_from<L: Layout>(
     source: Source<L>,
 ) -> bool {
     let protection = s.protection(permanent);
-    (protection != Colors::NONE && protection.intersects(source.colors(s, t)))
-        || (t.can(Capability::ClassProtection) && protected_by_class(s, t, permanent, source))
+    (protection.colors() != Colors::NONE && protection.colors().intersects(source.colors(s, t)))
+        || (t.can(Capability::ClassProtection)
+            && (protection
+                .classes()
+                .any(|class| in_class(s, t, source, class))
+                || protected_by_class(s, t, permanent, source)))
 }
 
 /// Whether `permanent` has protection from a class of source ([`Protection::From`]) that
-/// `source` is in. The layer results have no room for a class, so it is read from the static
+/// `source` is in and the layer results have no room for
+/// ([`Protections::from_class`]), so that it is read from the static
 /// abilities of the permanent's face that give the permanent protection and that it has not
 /// lost ([`State::has_ability`]); the card table refuses a class of protection said anywhere
 /// else.
@@ -203,7 +209,9 @@ fn protected_by_class<L: Layout>(
             return false;
         };
         let mut classes = spec.modifications.iter().filter_map(|m| {
-            if let Modification::AddProtection(Protection::From(class)) = m {
+            if let Modification::AddProtection(Protection::From(class)) = m
+                && Protections::from_class(*class).is_none()
+            {
                 Some(*class)
             } else {
                 None

@@ -8,6 +8,7 @@ use vellum_card::{
 };
 
 use super::Unapplied;
+use crate::protection::Protections;
 
 /// Whether an instruction, or one inside it, sets a power to an amount.
 pub(super) fn sets_power(effect: &Effect) -> bool {
@@ -19,11 +20,11 @@ pub(super) fn sets_power(effect: &Effect) -> bool {
     })
 }
 
-/// Refuses protection from a class of source ([`Protection::From`]) said by anything but a
-/// static ability of a face that gives it to the permanent with that face, with no "as long
+/// Refuses protection from a class of source ([`Protection::From`]) the layer results have no
+/// room for ([`Protections::from_class`]), such as from Goblins, said by anything but a static
+/// ability of a face that gives it to the permanent with that face, with no "as long
 /// as": by a resolving spell or ability, by an ability a permanent grants, by an emblem, or
-/// by an effect on other permanents. The rules read a class of protection from the
-/// permanent's own face, since the layer results have no room for it
+/// by an effect on other permanents. The rules read such a class from the permanent's own face
 /// (`vellum_rules`' `replacement::protection`).
 pub(super) fn class_protection(def: &CardDef) -> Result<(), Unapplied> {
     let printed = |ability: &Ability| {
@@ -44,13 +45,14 @@ pub(super) fn class_protection(def: &CardDef) -> Result<(), Unapplied> {
     }
 }
 
-/// Whether `ability` gives protection from a class of source, in a continuous effect it
-/// makes or in one of its instructions.
+/// Whether `ability` gives protection from a class the layer results have no room for, in a
+/// continuous effect it makes or in one of its instructions.
 fn gives_class_protection(ability: &Ability) -> bool {
     let gives = |modifications: &[Modification]| {
-        modifications
-            .iter()
-            .any(|m| matches!(m, Modification::AddProtection(Protection::From(_))))
+        modifications.iter().any(|m| {
+            matches!(m, Modification::AddProtection(Protection::From(class))
+                if Protections::from_class(*class).is_none())
+        })
     };
     ability
         .layer()

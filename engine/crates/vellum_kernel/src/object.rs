@@ -4,8 +4,7 @@
 //! Implements: none. Holds the fields of an object and exposes their stored values.
 //!
 //! Only the kernel writes an object: through [`State`](crate::State)'s mutators, the zone and
-//! chance chokepoints and the board door. No `&mut Object` leaves the
-//! crate. Other crates read an object through the getters below.
+//! chance chokepoints and the board door. No `&mut Object` leaves the crate. Others use the getters.
 
 use std::fmt::Debug;
 use std::hash::Hash;
@@ -15,6 +14,7 @@ use vellum_card::{Colors, FaceIx, Keywords, Supertypes, Types, Zone};
 use crate::counters::Counters;
 use crate::ids::{CardId, CardIx, Seat, Slot, SlotId};
 use crate::layout::{Layout, Number, Small};
+use crate::protection::Protections;
 use crate::stacks::TokenMultiplicity;
 
 mod ability_mask;
@@ -775,8 +775,8 @@ pub struct Derived<L: Layout = Small> {
     pub supertypes: Supertypes,
     pub colors: Colors,
     pub controller: Seat,
-    /// The colors it has protection from.
-    pub protection: Colors,
+    /// The colors and classes of source it has protection from.
+    pub protection: Protections,
     pub keywords: Keywords,
     /// By the game's numbers: read them through [`crate::GameTable::subtypes`].
     pub subtypes: crate::subtypes::GameSubtypes,

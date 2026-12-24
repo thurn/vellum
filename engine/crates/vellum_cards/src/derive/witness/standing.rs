@@ -506,7 +506,7 @@ fn attack(opening: &mut Opening) {
 }
 
 /// Leave player 1 with `blocker` as their only creature.
-fn only_untapped_blocker(def: &CardDef, opening: &mut Opening, blocker: Permanent) {
+pub(super) fn only_untapped_blocker(def: &CardDef, opening: &mut Opening, blocker: Permanent) {
     let setup = &mut opening.start.setup.players[P1.index()];
     let mut permanents: Vec<Permanent> = setup
         .permanents

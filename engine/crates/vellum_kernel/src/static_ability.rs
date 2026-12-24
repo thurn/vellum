@@ -98,8 +98,9 @@ pub enum Unapplied {
     /// An emblem has an ability nothing reads from the command zone: a replacement effect,
     /// or a rule change that is not for players ([`check_emblem`]).
     EmblemAbility,
-    /// Protection from a class of source, such as from creatures, given by anything but a
-    /// static ability of the face of the permanent it protects ([`refusals::class_protection`]).
+    /// Protection from a class of source the layer results have no room for, such as from
+    /// Goblins, given by anything but a static ability of the face of the permanent it protects
+    /// ([`refusals::class_protection`]).
     ClassProtection,
 }
 
@@ -248,7 +249,16 @@ pub fn read_amounts(spec: &LayerSpec) -> Result<(), Unapplied> {
                 return Err(Unapplied::Amount);
             }
             if !its_x {
-                read_as_the_layer_applies(amount)?;
+                // Layer 7 reads the amount, so it can count creatures with flying: layer 6 has
+                // given and taken every keyword by then (see CR 613.1f). A
+                // characteristic-defining amount is also read outside the battlefield, where
+                // there are no layer results.
+                let settled = if defining {
+                    Settled::Some
+                } else {
+                    Settled::Keywords
+                };
+                read_as_the_layer_applies(amount, settled)?;
             }
         }
     }
@@ -321,15 +331,16 @@ fn reads_member(amount: &Amount) -> bool {
 /// characteristics and controller as the layers before left them, and the card types of the
 /// cards in graveyards, which no layer changes.
 #[allow(clippy::too_many_lines, reason = "one arm per amount")]
-fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
+fn read_as_the_layer_applies(amount: &Amount, settled: Settled) -> Result<(), Unapplied> {
     match *amount {
         Amount::Times(_, amount)
         | Amount::Plus(_, amount)
         | Amount::AtMost(_, amount)
         | Amount::DividedBy { of: amount, .. }
-        | Amount::Half { of: amount, .. } => read_as_the_layer_applies(amount),
+        | Amount::Half { of: amount, .. } => read_as_the_layer_applies(amount, settled),
         Amount::Sum(a, b) => {
-            read_as_the_layer_applies(a).and_then(|()| read_as_the_layer_applies(b))
+            read_as_the_layer_applies(a, settled)
+                .and_then(|()| read_as_the_layer_applies(b, settled))
         }
         // The permanents a filter accepts, the colors among them and the counters on them: a
         // counter's change marks the results stale while an amount counts them
@@ -371,7 +382,7 @@ fn read_as_the_layer_applies(amount: &Amount) -> Result<(), Unapplied> {
                 zone: Zone::Battlefield,
                 filter,
             })),
-        ) if read_by_the_layers(filter) => Ok(()),
+        ) if read_when(filter, settled) => Ok(()),
         // A devotion counts the mana costs of the permanents the controller controls: copy
         // effects, the only ones that change a mana cost, apply before every layer. The
         // counters on the permanent with the ability ("for each +1/+1 counter on this
@@ -516,6 +527,8 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         // A creature that becomes an attacking creature or stops being one marks the results
         // stale while a permanent's ability asks ([`Inputs::ATTACKERS`]).
         | Filter::Attacking
+        // Turning a permanent face up or face down marks the results stale (see CR 110.5).
+        | Filter::FaceDown
         // The mark of a permanent that has dealt damage marks the results stale as it is made
         // ([`crate::memos::ObjectMarks::LAYER_INPUTS`]).
         | Filter::HasDealtDamage
@@ -536,7 +549,6 @@ fn read_when(filter: Filter, settled: Settled) -> bool {
         | Filter::Renowned
         | Filter::GreatestOfController(_)
         | Filter::Unpaired
-        | Filter::FaceDown
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
         | Filter::SharesCreatureTypeWithThis
