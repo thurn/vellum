@@ -293,6 +293,10 @@ TRIGGER_FIELDS: Registry[TriggerFieldReader] = Registry(
     "trigger", "trigger_field", bridge_only=True
 )
 TRIGGER_WRAPPERS: Ordered[TriggerWrapper] = Ordered("trigger_wrapper", bridge_only=True)
+# Writes a link and the next, joined by the next's `instruction_join`, keyed by its value.
+JOINS: Registry[Callable[..., tuple[str, ...]]] = Registry(
+    "sub_ability", "ability.instruction_join", bridge_only=True
+)
 # `OncePerTurn` is keyed by its wording: `OncePerTurn:only-once`,
 # `OncePerTurn:first-time` or `OncePerTurn:do-once` (see `triggers.constraint_key`).
 CONSTRAINTS: Registry[Modifier] = Registry("constraint", bridge_only=True)
@@ -414,6 +418,7 @@ ALL: dict[str, Listed] = {
     "DURATIONS": DURATIONS,
     "PERMISSION_DURATIONS": PERMISSION_DURATIONS,
     "TRIGGERS": TRIGGERS,
+    "JOINS": JOINS,
     "CONSTRAINTS": CONSTRAINTS,
     "TRIGGER_QUALIFIERS": TRIGGER_QUALIFIERS,
     "REPLACEMENTS": REPLACEMENTS,
