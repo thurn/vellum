@@ -728,7 +728,13 @@ def export(
                 scenario["ring"] = ring
             if "final" in entry:
                 scenario["final"] = entry["final"]
-            if trace and trace[0].get("kind") == "Priority" and steps:
+            if steps and steps[0]["op"] == "resolve":
+                # Vellum opened with something on the stack, which a GameState can cause
+                # only by a trigger of loading it, as when an unattached Aura goes to the
+                # graveyard. The harness reports the scenario unsupported if Forge puts no
+                # such trigger on its stack.
+                scenario["opening_stack"] = 1
+            elif trace and trace[0].get("kind") == "Priority" and steps:
                 opening_stack = cast("list[JsonObject] | None", trace[0].get("stack"))
                 if opening_stack and steps[0].get("kind") == "Priority":
                     scenario["opening_stack"] = len(opening_stack)

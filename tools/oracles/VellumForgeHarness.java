@@ -1349,6 +1349,20 @@ public final class VellumForgeHarness {
         }
 
         boolean hasTargets(SpellAbility sa) {
+            if (sa.getApi() == ApiType.Charm) {
+                // A modal spell's targets are on its modes, and it can be cast while enough of
+                // them have legal ones (CR 601.2b, 601.2c).
+                int num = AbilityUtils.calculateAmount(sa.getHostCard(), sa.getParamOrDefault("CharmNum", "1"), sa);
+                int min = sa.hasParam("MinCharmNum")
+                        ? AbilityUtils.calculateAmount(sa.getHostCard(), sa.getParam("MinCharmNum"), sa) : num;
+                long open = CharmEffect.makePossibleOptions(sa).stream().filter(mode -> {
+                    mode.setActivatingPlayer(sa.getActivatingPlayer());
+                    return hasTargets(mode);
+                }).count();
+                if (open < min) {
+                    return false;
+                }
+            }
             for (SpellAbility part = sa; part != null; part = part.getSubAbility()) {
                 if (part.usesTargeting()) {
                     TargetRestrictions tr = part.getTargetRestrictions();
