@@ -6,7 +6,7 @@
 //! Whenever you cast your second spell each turn, look at the top three cards of your library. Put
 //! one of them into your hand and the rest into your graveyard.
 // End of the generated card header.
-// Provisional (unread dc03adb455a0, proof, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -23,6 +23,7 @@ pub static CARD: CardDef = Printed::FirjaJudgeOfValor
             up_to: false,
             filter: Filter::Any,
             to: PutTo::Hand { reveal: false },
+            different: None,
         },
         LibraryRest::Graveyard,
     ))])

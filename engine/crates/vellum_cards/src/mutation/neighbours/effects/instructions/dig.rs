@@ -141,6 +141,7 @@ fn one_of_each(
         up_to: true,
         filter,
         to,
+        different: None,
     })));
     add(Kind::Amount, "one card of any kind".to_owned(), one);
 }

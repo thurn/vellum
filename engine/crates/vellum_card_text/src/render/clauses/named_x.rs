@@ -37,6 +37,7 @@ impl Ctx {
             Comparison::Equal => n,
             Comparison::LessThan => format!("less than {n}"),
             Comparison::MoreThan => format!("more than {n}"),
+            Comparison::Prime => "a prime number".to_owned(),
         };
         let put = self.clause(Players::You, ("put", "puts"), |c| {
             let on = c.each_of(*objects);

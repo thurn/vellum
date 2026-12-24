@@ -2,8 +2,11 @@
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
+import json
+from pathlib import Path
+from typing import TYPE_CHECKING, cast
 
+from .card_facts import Json
 from .keyword_bits import CHOSEN_KEYWORDS
 from .xmage_java import COLORS, java_string
 
@@ -15,6 +18,32 @@ if TYPE_CHECKING:
 def choose_keyword(exporter: Exporter, who: str, bit: int) -> None:
     """XMage's `GainsChoiceOfAbilitiesEffect` offers each ability by its rules text."""
     exporter.emit(f"setChoice({who}, {java_string(CHOSEN_KEYWORDS[bit])});")
+
+
+def counter_kind_name(kind: int) -> str:
+    """The name of the counter at place `kind` of `CounterKind::ALL`, which is the catalog's
+    kinds in the order of their names."""
+    catalogs = Path(__file__).resolve().parents[3] / "data" / "catalogs.json"
+    return sorted(json.loads(catalogs.read_text("utf-8"))["counter_kinds"])[kind]
+
+
+def add_counter_kind(exporter: Exporter, who: str, kind: int) -> None:
+    """XMage's `AddCounterChoiceSourceEffect` offers each kind of counter by its name,
+    capitalized. `kind` is its place in Vellum's `CounterKind::ALL`."""
+    name = counter_kind_name(kind)
+    exporter.emit(f"setChoice({who}, {java_string(name[:1].upper() + name[1:])});")
+
+
+def named_choice(exporter: Exporter, who: str, purpose: object, pick: Json) -> bool:
+    """Answers a choice XMage offers by name, a kind of counter or a keyword. Returns
+    whether `purpose` is one of them."""
+    if purpose == "add-counter-kind":
+        add_counter_kind(exporter, who, cast(int, pick["n"]))
+    elif purpose == "choose-keyword":
+        choose_keyword(exporter, who, cast(int, pick["n"]))
+    else:
+        return False
+    return True
 
 
 def choose_player(exporter: Exporter, who: str, player: object) -> None:

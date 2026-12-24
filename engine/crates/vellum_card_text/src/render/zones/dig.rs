@@ -131,6 +131,7 @@ impl Ctx {
                 count: 1,
                 up_to: true,
                 to: PutTo::Hand { reveal: true },
+                different: None,
             }) => {
                 self.may = true;
                 self.clause(player, ("reveal", "reveals"), |c| {

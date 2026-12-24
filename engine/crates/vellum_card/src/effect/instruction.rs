@@ -375,8 +375,7 @@ pub enum Effect {
     /// creature with haste, gets `count` +1/+1 counters, and a delayed triggered ability
     /// ([`crate::EARTHBEND_RETURN`]) returns it tapped when it dies or is put into exile.
     Earthbend { target: Objects, count: Amount },
-    /// "[Player] flips a coin" (see CR 705.2): they call it, and [`Condition::WonFlip`] then
-    /// reads whether they won.
+    /// "[Player] flips a coin" and calls it (CR 705.2). [`Condition::WonFlip`] reads the flip.
     FlipCoin(Players),
     /// "Players play a Magic subgame, using their libraries as their decks." The players who did
     /// not win are available to the next instruction as [`Players::SubgameNonwinners`]. Under
@@ -463,6 +462,12 @@ pub enum Effect {
     /// A mutating creature spell merges with [objects], its target (see CR 702.140c): the spell
     /// ability only a cast for [`crate::CastingOption::Mutate`] has.
     Mutate(Objects),
+    /// "Put a [kind], [kind], or [kind] counter on [objects]": its controller chooses one of
+    /// `kinds` as it resolves (CR 608.2d).
+    AddCounterOfChoice {
+        objects: Objects,
+        kinds: &'static [CounterKind],
+    },
     /// "Put [count] [kind] counters on [objects]" ([`super::build::add_counters`]).
     AddCounters {
         objects: Objects,
@@ -535,13 +540,11 @@ pub enum Effect {
     /// "[Player] adds [the mana ability's product]": the effect of a mana ability whose product is
     /// more than one fixed amount of one kind or one color ([`crate::Ability::mana_of`]), as "Add
     /// {B} for each Swamp you control." (see CR 106.3). The terms are the ability's
-    /// ([`crate::Ability::product`]), because a `const fn` cannot make a reference to an effect
-    /// that holds its argument.
+    /// ([`crate::Ability::product`]).
     AddProduct { player: Players },
     /// "[Objects] gain your choice of [keyword] or [keyword] [duration]": [`super::ByChoice`].
     ModifyByChoice(super::ByChoice),
-    /// "[Objects] get, gain or become [modifications] [duration]": a continuous effect.
-    /// Its rules and rulings are on the docs of `build::modify`.
+    /// "[Objects] get, gain or become [modifications] [duration]" (see `build::modify`).
     Modify {
         objects: Objects,
         modifications: &'static [Modification],
@@ -554,8 +557,7 @@ pub enum Effect {
         words: crate::TextWords,
         duration: Duration,
     },
-    /// "Exchange control of [first] and [second]". Its rules are on the docs of
-    /// `build::exchange_control`.
+    /// "Exchange control of [first] and [second]". See `build::exchange_control`.
     ExchangeControl(Objects, Objects),
     /// "Exchange life totals with [player]". Its rules are on the docs of `build::exchange_life`.
     ExchangeLife { with: Players },
@@ -717,8 +719,7 @@ pub enum Effect {
         count: Amount,
     },
     /// "[Player] may pay any amount of [kind]", from 0 to all they have (see CR 107.1c). The next
-    /// instruction reads the number paid as [`Amount::ThatMany`]. Paying more than 0 sets
-    /// [`Condition::Did`].
+    /// reads the number paid as [`Amount::ThatMany`]. Paying more than 0 sets [`Condition::Did`].
     MayPayAnyCounters { player: Players, kind: CounterKind },
     /// "[Player] may pay any amount of life" ([`super::build::may_pay_any_life`]).
     MayPayAnyLife { player: Players },

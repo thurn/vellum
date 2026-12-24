@@ -326,7 +326,8 @@ pub(super) fn condition_is_invariant<L: Layout>(
         | Comparison::AtMost
         | Comparison::Equal
         | Comparison::MoreThan
-        | Comparison::LessThan,
+        | Comparison::LessThan
+        | Comparison::Prime,
         vellum_card::Amount::Fixed(_),
     ) = condition
     else {

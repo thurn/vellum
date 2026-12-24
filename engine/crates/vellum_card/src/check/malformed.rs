@@ -28,7 +28,8 @@ pub enum Malformed {
     /// An [`Amount::DividedBy`] has a zero divisor.
     ZeroDivisor,
     /// An [`Effect::AddCountersUpTo`], [`Effect::EntersWithAdditional`] or
-    /// [`Effect::ReturnTransformed`] that gives no counters.
+    /// [`Effect::ReturnTransformed`] that gives no counters, or an [`Effect::AddCounterOfChoice`]
+    /// of fewer than two kinds, which is no choice.
     NoCounters,
     /// An [`Effect::PreventDamage`] to the permanents of a filter that means something only a
     /// resolving spell or ability has ([`Filter::needs_a_resolution`]): the filter is read
@@ -231,7 +232,8 @@ pub enum Malformed {
     /// ([`crate::Taken::FaceDown`]), or one that exiles none of them, or does not put the rest
     /// on the bottom in a random order. Also one that exiles by card type and puts cards on
     /// top, one that takes a divided amount, and a [`crate::PutTo::BattlefieldOrHand`] that is
-    /// not the one card of a [`crate::Taken::Choose`].
+    /// not the one card of a [`crate::Taken::Choose`], and a [`crate::Choose::different`] that is
+    /// not of power or name, or on a choice that is not of "up to" several.
     Dig,
     /// [`crate::Duration::UntilAnotherExiledWithThis`] on an instruction other than
     /// [`Effect::PermitCast`].

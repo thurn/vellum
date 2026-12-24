@@ -48,7 +48,7 @@ mod subject;
 mod times;
 mod total_power;
 mod waiting;
-mod zone_batch;
+pub(crate) mod zone_batch;
 
 pub(crate) use limits::{action_not_taken, took_action_once};
 

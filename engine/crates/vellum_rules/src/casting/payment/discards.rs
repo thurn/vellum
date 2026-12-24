@@ -113,6 +113,7 @@ pub(super) fn discards_of<L: Layout>(
         | Effect::BecomeCopy { .. }
         | Effect::Mutate(_)
         | Effect::AddCounters { .. }
+        | Effect::AddCounterOfChoice { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }

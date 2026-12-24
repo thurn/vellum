@@ -443,6 +443,10 @@ fn compare_parts(
             .into_iter()
             .map(|(name, a)| (name, Condition::Compare(a, cmp, right)))
             .collect();
+    // A prime-number test reads no right amount.
+    if cmp == Comparison::Prime {
+        return out;
+    }
     if let (Amount::Tally(_, tally, span), Amount::Fixed(n)) = (left, right)
         && tally.is_flag()
         && let Some(flag) = tally.reads_flag(span, cmp, i64::from(n))

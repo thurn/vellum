@@ -25,7 +25,7 @@ mod change;
 mod compared;
 mod completion;
 pub(super) mod costs;
-pub(super) mod different;
+pub(crate) mod different;
 pub(super) mod distinct;
 mod face_down;
 mod on_stack;

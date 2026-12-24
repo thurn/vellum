@@ -62,14 +62,15 @@ def test_a_land_onto_the_battlefield_or_into_hand() -> None:
     assert effects("Risen Reef") == (
         "dig_choose(you(), 1, &Choose { count: 1, up_to: false, filter: Filter::Any, "
         "to: PutTo::BattlefieldOrHand { tapped: true, only: Types::LAND, "
-        "your_turn: false } }, LibraryRest::Top)",
+        "your_turn: false }, different: None }, LibraryRest::Top)",
     )
 
 
 def test_a_land_card_revealed_into_hand() -> None:
     assert effects("Dryad Greenseeker") == (
         "dig_choose(you(), 1, &Choose { count: 1, up_to: true, "
-        "filter: Filter::Types(Types::LAND), to: PutTo::Hand { reveal: true } }, "
+        "filter: Filter::Types(Types::LAND), to: PutTo::Hand { reveal: true }, "
+        "different: None }, "
         "LibraryRest::Top)",
     )
 

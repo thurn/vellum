@@ -160,6 +160,14 @@ prompt-remove-counter-kind =
 # Composed: an option of `prompt-remove-counter-kind`. `$counter` is the counter's name ("+1/+1").
 prompt-remove-counter-kind-option = { $counter } counter
 
+# Composed: the recordings show no choice of which kind of counter to put, as Reluctant Role
+# Model's "put a flying, lifelink, or +1/+1 counter on it" asks. Each option is the kind's name
+# alone.
+prompt-add-counter-kind =
+    .subtitle = Put a counter.
+# Composed: an option of `prompt-add-counter-kind`. `$counter` is the counter's name ("Flying").
+prompt-add-counter-kind-option = { $counter }
+
 # Composed: the recordings show no choice between keywords an effect gives, as Manifold Mouse's
 # trigger asks. `$keyword` is the keyword as a card prints it ("Double strike").
 prompt-choose-keyword-option = { $keyword }

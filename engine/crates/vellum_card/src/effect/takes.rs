@@ -121,6 +121,7 @@ impl Effect {
             | Effect::CreateCopies { .. }
             | Effect::BecomeCopy { .. }
             | Effect::AddCounters { .. }
+            | Effect::AddCounterOfChoice { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }

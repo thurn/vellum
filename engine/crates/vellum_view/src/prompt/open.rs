@@ -173,6 +173,7 @@ fn show_answers<L: Layout>(
         | Purpose::SearchZone
         | Purpose::CostChoice
         | Purpose::RemoveCounterKind
+        | Purpose::AddCounterKind
         | Purpose::ChooseKeyword
         | Purpose::Anchor => show_choices(view, t, obs, d),
         Purpose::ChoosePile | Purpose::ChooseRevealedPile => show_piles(view, obs, d),
@@ -426,9 +427,11 @@ fn show_choices<L: Layout>(
                 crate::prompt::wording::learn_option(number)
             } else if d.prompt.purpose == Purpose::SearchZone {
                 crate::prompt::wording::search_zone_option(number)
-            } else if d.prompt.purpose == Purpose::RemoveCounterKind {
-                let kind = crate::protocol::Counter::from_index(u64::from(number))?;
-                Msg::prompt_remove_counter_kind_option(kind.name())
+            } else if let Purpose::RemoveCounterKind | Purpose::AddCounterKind = d.prompt.purpose {
+                crate::prompt::wording::counter_kind_option::<L>(
+                    d.prompt.purpose,
+                    Opt::Number(room),
+                )?
             } else if d.prompt.purpose == Purpose::ChooseKeyword {
                 let keyword = vellum_card::Keywords(1 << number);
                 Msg::prompt_choose_keyword_option(vellum_card_text::render_keyword(keyword))

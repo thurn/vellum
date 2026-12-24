@@ -16,6 +16,7 @@ const EQUIPMENT: Choose = Choose {
     up_to: true,
     filter: Filter::Subtype(Subtype::Equipment),
     to: PutTo::Battlefield { tapped: false },
+    different: None,
 };
 
 const LOOK: Effect = sequence(&[

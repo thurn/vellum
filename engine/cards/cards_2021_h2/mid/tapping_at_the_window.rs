@@ -7,7 +7,7 @@
 //! Flashback {2}{G} (You may cast this card from your graveyard for its flashback cost. Then exile
 //! it.)
 // End of the generated card header.
-// Provisional (unread 81b63f463965, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -20,6 +20,7 @@ pub static CARD: CardDef = Printed::TappingAtTheWindow
             up_to: true,
             filter: Filter::Types(Types::CREATURE),
             to: PutTo::Hand { reveal: true },
+            different: None,
         },
         LibraryRest::Graveyard,
     ))])

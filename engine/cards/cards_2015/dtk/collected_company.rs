@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::CollectedCompany
             up_to: true,
             filter: Filter::All(&[Filter::Types(Types::CREATURE), mana_value_at_most(3)]),
             to: PutTo::Battlefield { tapped: false },
+            different: None,
         },
         LibraryRest::Bottom(LibraryOrder::Any),
     ))])

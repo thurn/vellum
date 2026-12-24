@@ -139,12 +139,7 @@ pub fn catalog_label<L: Layout>(
         let keyword = vellum_card::Keywords(1 << bit);
         return Some(vellum_card_text::render_keyword(keyword));
     }
-    if d.prompt.purpose == vellum_card::Purpose::RemoveCounterKind
-        && let Opt::Number(index) = o
-    {
-        let index = usize::from(vellum_engine::UnsignedNumber::to_u8_saturating(index));
-        let kind = vellum_engine::state::CounterKind::ALL.get(index)?;
-        let label = Msg::prompt_remove_counter_kind_option(kind.name());
+    if let Some(label) = crate::prompt::wording::counter_kind_option(d.prompt.purpose, o) {
         return Some(crate::english().format(&label));
     }
     if d.prompt.purpose == vellum_card::Purpose::Room

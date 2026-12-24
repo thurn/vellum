@@ -5,7 +5,7 @@
 //! Look at the top seven cards of your library. Put up to two planeswalker cards from among them
 //! onto the battlefield. Put the rest on the bottom of your library in a random order.
 // End of the generated card header.
-// Provisional (unread 4bf21480317a, rulings, ui): `just set debt` says what is left to settle.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 
@@ -18,6 +18,7 @@ pub static CARD: CardDef = Printed::DeployTheGatewatch
             up_to: true,
             filter: Filter::Types(Types::PLANESWALKER),
             to: PutTo::Battlefield { tapped: false },
+            different: None,
         },
         LibraryRest::Bottom(LibraryOrder::Random),
     ))])

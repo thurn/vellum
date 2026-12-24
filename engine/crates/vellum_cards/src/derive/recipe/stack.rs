@@ -350,7 +350,7 @@ fn leaf_swapped(filter: Filter) -> Vec<Filter> {
                 Comparison::AtLeast => Comparison::LessThan,
                 Comparison::AtMost | Comparison::Equal => Comparison::MoreThan,
                 Comparison::MoreThan => Comparison::AtMost,
-                Comparison::LessThan => Comparison::AtLeast,
+                Comparison::LessThan | Comparison::Prime => Comparison::AtLeast,
             };
             vec![Filter::Stat {
                 stat,

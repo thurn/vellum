@@ -20,6 +20,7 @@ static SMALL_CREATURE_CARD: Choose = Choose {
         only: Types::NONE,
         your_turn: true,
     },
+    different: None,
 };
 
 pub static CARD: CardDef = Printed::WhiskervaleForerunner

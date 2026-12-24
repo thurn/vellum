@@ -339,6 +339,7 @@ pub(super) fn instruction<L: Layout>(
         | Effect::BecomeCopy { .. }
         | Effect::Mutate(_)
         | Effect::AddCounters { .. }
+        | Effect::AddCounterOfChoice { .. }
         | Effect::Airbend(_)
         | Effect::PutCountersOf { .. }
         | Effect::AddCountersUpTo { .. }

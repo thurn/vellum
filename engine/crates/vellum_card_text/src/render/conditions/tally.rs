@@ -217,6 +217,7 @@ impl Ctx {
             Comparison::Equal => format!("exactly {n}"),
             Comparison::MoreThan => format!("more than {n}"),
             Comparison::LessThan => format!("less than {n}"),
+            Comparison::Prime => "a prime number of".to_owned(),
         };
         Some(match tally {
             Tally::SpellsCast => {

@@ -165,6 +165,15 @@ impl Effect {
                     ToneAcc::None
                 }
             }
+            Effect::AddCounterOfChoice { objects, kinds } => {
+                if is_target_obj(objects, target) {
+                    (kinds.iter()).fold(ToneAcc::None, |acc, &kind| {
+                        acc.merge(counter_tone(kind, false))
+                    })
+                } else {
+                    ToneAcc::None
+                }
+            }
             Effect::MoveCounter {
                 kind: Some(kind),
                 from,

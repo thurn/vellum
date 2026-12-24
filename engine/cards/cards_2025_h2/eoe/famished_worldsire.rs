@@ -19,6 +19,7 @@ static LANDS_ONTO_THE_BATTLEFIELD: Choose = Choose {
     up_to: true,
     filter: land(),
     to: PutTo::Battlefield { tapped: true },
+    different: None,
 };
 
 pub static CARD: CardDef = Printed::FamishedWorldsire

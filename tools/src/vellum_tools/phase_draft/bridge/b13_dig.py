@@ -262,7 +262,7 @@ def land_or_hand(chain: list[Json], build: Build) -> str | None:
     return (
         "dig_choose(you(), 1, &Choose { count: 1, up_to: false, filter: Filter::Any, "
         f"to: PutTo::BattlefieldOrHand {{ tapped: {str(tapped).lower()}, "
-        f"only: {types}, your_turn: false }} }}, LibraryRest::Top)"
+        f"only: {types}, your_turn: false }}, different: None }}, LibraryRest::Top)"
     )
 
 
@@ -286,7 +286,8 @@ def may_take(chain: list[Json], build: Build) -> str | None:
     bare(chain[2], "sorcery_speed")
     return (
         "dig_choose(you(), 1, &Choose { count: 1, up_to: true, "
-        f"filter: Filter::Types({types}), to: PutTo::Hand {{ reveal: true }} }}, "
+        f"filter: Filter::Types({types}), to: PutTo::Hand {{ reveal: true }}, "
+        "different: None }, "
         "LibraryRest::Top)"
     )
 
@@ -418,7 +419,7 @@ def choose(chain: list[Json], build: Build) -> str:
         return f"dig(you(), {number}, {taken}, {order})"
     chosen = (
         f"&Choose {{ count: {count}, up_to: {str(up_to).lower()}, filter: {card}, "
-        f"to: {to} }}"
+        f"to: {to}, different: None }}"
     )
     return f"dig_choose(you(), {number}, {chosen}, {rest})"
 

@@ -3,7 +3,8 @@
 use crate::PerPlayer;
 use crate::continuous::Duration;
 use crate::effect::{
-    Amount, Choose, Effect, Found, LibraryOrder, LibraryRest, Objects, PutTo, Revealed, Taken,
+    Amount, Choose, Effect, Found, LibraryOrder, LibraryRest, Objects, PutTo, Quality, Revealed,
+    Taken,
 };
 use crate::filter::Filter;
 use crate::ids::Zone;
@@ -120,6 +121,7 @@ pub(super) const fn moved_by(effect: &Effect) -> Option<&Objects> {
         | Effect::BecomeCopy { .. }
         | Effect::Mutate(_)
         | Effect::AddCounters { .. }
+        | Effect::AddCounterOfChoice { .. }
         | Effect::Earthbend { .. }
         | Effect::AddPlayerCounters { .. }
         | Effect::DistributeCounters { .. }
@@ -410,6 +412,16 @@ pub(super) const fn dig(effect: &Effect) -> Checked {
             }),
             _,
         ) => Err(Malformed::Dig),
+        // Only a choice that may stop short has "with different powers", and only a quality
+        // with one value for each card can differ.
+        (Taken::Choose(choose) | Taken::ChooseRevealed(choose), _)
+            if choose.different.is_some()
+                && !(choose.up_to
+                    && choose.count > 1
+                    && matches!(choose.different, Some(Quality::Power | Quality::Name))) =>
+        {
+            Err(Malformed::Dig)
+        }
         // "You may put it onto the battlefield" offers one card.
         (
             Taken::Choose(Choose {

@@ -24,6 +24,7 @@ pub static CARD: CardDef = Printed::UnitedBattlefront
                 mana_value_at_most(3),
             ]),
             to: PutTo::Battlefield { tapped: false },
+            different: None,
         },
         LibraryRest::Bottom(LibraryOrder::Random),
     ))])

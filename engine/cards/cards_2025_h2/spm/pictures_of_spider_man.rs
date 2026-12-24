@@ -23,6 +23,7 @@ pub static CARD: CardDef = Printed::PicturesOfSpiderMan
                 up_to: true,
                 filter: Filter::Types(Types::CREATURE),
                 to: PutTo::Hand { reveal: true },
+                different: None,
             },
             LibraryRest::Bottom(LibraryOrder::Random),
         )),

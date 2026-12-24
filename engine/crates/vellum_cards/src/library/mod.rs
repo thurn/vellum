@@ -146,6 +146,7 @@ pub mod standing_rules;
 pub mod statics_reads;
 pub mod station;
 pub mod summons;
+mod survival_instructions;
 pub mod tallies;
 mod target_amounts;
 pub mod target_words;
@@ -241,6 +242,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     departed_values::BY_CARD,
     instructions::BY_CARD,
     watched_player::BY_CARD,
+    survival_instructions::BY_CARD,
     trigger_clauses::BY_CARD,
     trigger_events::BY_CARD,
     one_event::BY_CARD,

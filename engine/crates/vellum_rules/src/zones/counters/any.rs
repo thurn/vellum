@@ -20,7 +20,7 @@ use crate::card::{Prompt, Purpose, Shape, Stop};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
-use crate::interpret::{Outcome, Run};
+use crate::interpret::{Outcome, Run, choices};
 use crate::layout::{Layout, Queue};
 use crate::state::{CounterKind, ObjectRef, State};
 
@@ -190,4 +190,36 @@ pub(crate) fn remove_counted<L: Layout>(
 ) -> Result<(), Full> {
     let n = L::Count::try_from_u64(n).ok_or(Full::here())?;
     super::remove_from_object(game, object, kind, n)
+}
+
+/// [`Effect::AddCounterOfChoice`](vellum_card::Effect::AddCounterOfChoice): "Put a flying,
+/// lifelink, or +1/+1 counter on it". The controller chooses the kind as the ability resolves
+/// (see CR 608.2d above), and no one is asked where there is nothing to put it on
+/// (see CR 609.3 above). The outcome is the counter put.
+#[cold]
+#[inline(never)]
+pub(crate) fn add_of_choice_instruction<L: Layout>(
+    run: &mut Run<'_, '_, L>,
+    objects: Objects,
+    offered: &'static [CounterKind],
+) -> Result<Outcome<L>, Stop> {
+    if run.permanents(objects).slots().is_empty() {
+        return Ok(Outcome::NOTHING);
+    }
+    let you = run.resolution().entry.controller();
+    let (game, resolution) = run.resolving();
+    let chosen = choices::number_among(
+        game,
+        resolution,
+        you,
+        offered.iter().map(|&kind| kind as u8),
+        Prompt::new(Purpose::AddCounterKind),
+    )?;
+    let kind = CounterKind::ALL[usize::from(chosen)];
+    Ok(super::add_instruction(
+        run,
+        objects,
+        kind,
+        Amount::Fixed(1),
+    )?)
 }

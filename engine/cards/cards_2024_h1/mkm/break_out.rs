@@ -19,6 +19,7 @@ static REVEALED_CREATURE: Choose = Choose {
         mana_value_at_most: 2,
         haste: true,
     },
+    different: None,
 };
 
 pub static CARD: CardDef = Printed::BreakOut

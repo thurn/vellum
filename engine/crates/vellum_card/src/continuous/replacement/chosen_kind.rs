@@ -156,6 +156,7 @@ impl ChosenKind {
             | Purpose::PayAnyLife
             | Purpose::PutCounters
             | Purpose::RemoveCounterKind
+            | Purpose::AddCounterKind
             | Purpose::MayPay
             | Purpose::UnlessPays
             | Purpose::UnlessPaysLife

@@ -29,6 +29,7 @@ pub static CARD: CardDef = Printed::WickerfolkThresher
                     only: Types::LAND,
                     your_turn: false,
                 },
+                different: None,
             },
             LibraryRest::Top,
         ))])

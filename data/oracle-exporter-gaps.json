@@ -2956,5 +2956,17 @@
     "card": "Into the Flood Maw",
     "scenario": "the caster of Into the Flood Maw chooses the opponent who gets the Fish",
     "gap": "Forge chooses the target before the script has promised the gift, so it offers no noncreature permanent."
+  },
+  {
+    "oracle": "forge",
+    "card": "Reluctant Role Model",
+    "scenario": "generated 36: wait for a step on the battlefield",
+    "gap": "After the answer to which counter to put, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
+  },
+  {
+    "oracle": "forge",
+    "card": "Reluctant Role Model",
+    "scenario": "generated 38: destroy a creature on the battlefield",
+    "gap": "After the answer to which counter to put, the generated script resolves once more, and Forge, which finished the ability as it took the answer, has an empty stack."
   }
 ]

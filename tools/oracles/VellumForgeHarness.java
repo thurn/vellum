@@ -634,6 +634,7 @@ public final class VellumForgeHarness {
                     // A game set up during combat needs the combat its beginning step creates.
                     game.getPhaseHandler().setCombat(new Combat(game.getPhaseHandler().getPlayerTurn()));
                 }
+                countSetupMainPhases(start);
                 game.getPhaseHandler().onStackResolved();
                 stopped = true;
                 PhaseHandler phases = game.getPhaseHandler();
@@ -1070,6 +1071,22 @@ public final class VellumForgeHarness {
         }
 
         // ---- Priority ----
+
+        /**
+         * The setup puts the game in a step without Forge counting the main phases that have
+         * begun, so "your second main phase" would name the one after a combat of the
+         * starting turn's first main phase as the first.
+         */
+        private void countSetupMainPhases(PhaseType start) {
+            int mains = start.isBefore(PhaseType.MAIN1) ? 0 : start.isBefore(PhaseType.MAIN2) ? 1 : 2;
+            try {
+                java.lang.reflect.Field begun = PhaseHandler.class.getDeclaredField("nMainsThisTurn");
+                begun.setAccessible(true);
+                begun.setInt(game.getPhaseHandler(), mains);
+            } catch (ReflectiveOperationException e) {
+                throw new StepFailed("cannot count the main phases of the setup: " + e);
+            }
+        }
 
         List<SpellAbility> priority(Player player) {
             finishTypeSelection();
@@ -3716,6 +3733,19 @@ public final class VellumForgeHarness {
 
         /** Queued enlist picks from `enlistAttackers`, consumed by `chooseCardsForCost`. */
         private final java.util.ArrayDeque<JsonObject> enlistPicks = new java.util.ArrayDeque<>();
+
+        /** "Put a flying, lifelink, or +1/+1 counter on it": the kind of counter Vellum chose. */
+        @Override
+        public CounterType chooseCounterType(List<CounterType> options, SpellAbility sa, String prompt,
+                Map<String, Object> params) {
+            JsonObject pick = run.takeFor(player, "add-counter-kind");
+            if (pick == null) {
+                return super.chooseCounterType(options, sa, prompt, params);
+            }
+            String name = pick.get("name").getAsString();
+            return options.stream().filter(option -> option.getName().equalsIgnoreCase(name)).findFirst()
+                    .orElseThrow(() -> new StepFailed("counter " + name + " among " + options));
+        }
 
         /** "Gains your choice of double strike or trample": the keyword Vellum chose. */
         @Override

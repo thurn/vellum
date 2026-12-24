@@ -54,7 +54,7 @@ const NUMBERED: &str = "
     proliferate command-zone multikicker learn fabricate endure splice madness fight
     change-target pair blight remove-counters-among cost-choice ring-bearer saddle station
     attach-which attach-to exert entry-counter graft choose-player basic-land-type card-type
-    parity remove-counter-kind squad tap-cost tap-x choose-keyword may-sacrifice
+    parity remove-counter-kind add-counter-kind squad tap-cost tap-x choose-keyword may-sacrifice
     assign-as-unblocked keep-tapped amplify tribute enlist keep-by-power search-pair
     search-different-names enchant may-exchange-life search-zone dig-alternate attach
     may-damage attach-each remove-counter-each put-counters unless-discards-at-random

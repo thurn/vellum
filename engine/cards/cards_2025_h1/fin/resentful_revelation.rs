@@ -20,6 +20,7 @@ pub static CARD: CardDef = Printed::ResentfulRevelation
             up_to: false,
             filter: Filter::Any,
             to: PutTo::Hand { reveal: false },
+            different: None,
         },
         LibraryRest::Graveyard,
     ))])

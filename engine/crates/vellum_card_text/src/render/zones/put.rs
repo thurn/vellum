@@ -14,9 +14,12 @@ use super::super::words::{
 use super::owners;
 use crate::Types;
 use crate::continuous::Modification;
-use crate::effect::{Amount, Choose, LibraryRest, Objects, Players, PutOnto, PutTo, Revealed};
+use crate::effect::{
+    Amount, Choose, LibraryRest, Objects, Players, PutOnto, PutTo, Quality, Revealed,
+};
 use crate::filter::Filter;
 use crate::ids::ZoneSet;
+use crate::trigger::TriggerEvent;
 
 impl Ctx {
     /// "The owner of target creature or enchantment puts it into their library second from the
@@ -74,7 +77,13 @@ impl Ctx {
                     (n, true) => format!("up to {} {}", number(n), noun.plural(kind)),
                     (n, false) => format!("{} {}", number(n), noun.plural(kind)),
                 };
-                format!("{cards} from among them")
+                let different = match choose.different {
+                    Some(Quality::Name) => " with different names",
+                    Some(Quality::Power) => " with different powers",
+                    // The definition check refuses the others.
+                    Some(_) | None => "",
+                };
+                format!("{cards}{different} from among them")
             };
             let them = if choose.count == 1 { "it" } else { "them" };
             match choose.to {
@@ -346,6 +355,19 @@ impl Ctx {
         }
         if let Some(itself) = self.put_itself_onto(onto, tapped) {
             return itself;
+        }
+        // "Put them onto the battlefield": every card of a "one or more" graveyard trigger.
+        let batch = onto.objects == Objects::TriggeredOn
+            && self
+                .ability
+                .and_then(|a| a.trigger())
+                .is_some_and(|trigger| {
+                    trigger.batched
+                        && matches!(trigger.event, TriggerEvent::PutIntoGraveyard { .. })
+                });
+        if batch && onto.under.is_none() {
+            self.plural = true;
+            return format!("put them onto the battlefield{tapped}");
         }
         // "Return this card and target land card from your graveyard to the battlefield": both
         // are cards of one graveyard, said once.

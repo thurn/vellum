@@ -17,6 +17,9 @@ impl Ctx {
             return None;
         }
         match (left, right) {
+            (Amount::OTHER_SPELLS_CAST, Amount::Fixed(1)) => {
+                Some("you've cast another spell this turn".to_owned())
+            }
             // "If you sacrificed a permanent this way".
             (Amount::ThoseOf(Players::You), Amount::Fixed(1)) if self.sacrificed.is_some() => {
                 Some("you sacrificed a permanent this way".to_owned())

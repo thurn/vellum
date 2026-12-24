@@ -491,6 +491,15 @@ impl<L: Layout> Scene<'_, L> {
             Objects::Matching(objects, filter) => self.passing(self.objects(*objects), filter),
             // Both cards of a manifest dread that could manifest neither: the trigger records
             // one, and the other is linked to it, wherever the first now is.
+            // The cards of a "one or more" trigger that names them are a carried group.
+            Objects::TriggeredOn
+                if self.subject.info.carries_group()
+                    && crate::stack::trigger::zone_batch::names_the_batch(
+                        crate::stack::trigger::ability(self.t, &self.subject.of),
+                    ) =>
+            {
+                s.carried_group(self.subject.info)
+            }
             Objects::TriggeredOn => {
                 let buried = (self.subject.info.object)
                     .map_or(Bitboard::EMPTY, |object| s.linked(LinkKind::Buried, object));

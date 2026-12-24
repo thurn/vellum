@@ -41,7 +41,7 @@ pub(super) fn view(
             .filter(|action| matches!(action.id, ButtonId::Confirm | ButtonId::Cancel))
             .map(|action| chooser_action(action, selection, input, slots))
             .collect();
-        if prompt.is(Purpose::RemoveCounterKind) {
+        if prompt.is(Purpose::RemoveCounterKind) || prompt.is(Purpose::AddCounterKind) {
             let lines = counter_choices(prompt, selection, input, slots, panel, &labels);
             return panel.view(
                 asks,

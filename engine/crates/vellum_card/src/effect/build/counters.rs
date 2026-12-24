@@ -290,3 +290,9 @@ pub const fn may_pay(player: Players, cost: crate::ManaCost) -> Effect {
 pub const fn may_pay_cost(player: Players, cost: crate::Cost) -> Effect {
     Effect::MayPay { player, cost }
 }
+
+/// [`Effect::AddCounterOfChoice`]: "put a [kind], [kind], or [kind] counter on [objects]", one
+/// counter of the kind its controller chooses as the ability resolves.
+pub const fn add_counter_of_choice(objects: Objects, kinds: &'static [CounterKind]) -> Effect {
+    Effect::AddCounterOfChoice { objects, kinds }
+}

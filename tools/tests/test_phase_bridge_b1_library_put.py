@@ -48,7 +48,7 @@ def test_collected_company_puts_up_to_two_creatures_onto_the_battlefield(
     assert draft(phase["collected_company"]) == (
         "Ability::spell().effect(&dig_choose(you(), 6, &Choose { count: 2, up_to: true, "
         "filter: Filter::All(&[Filter::Types(Types::CREATURE), mana_value_at_most(3)]), "
-        "to: PutTo::Battlefield { tapped: false } }, "
+        "to: PutTo::Battlefield { tapped: false }, different: None }, "
         "LibraryRest::Bottom(LibraryOrder::Any)))"
     )
 

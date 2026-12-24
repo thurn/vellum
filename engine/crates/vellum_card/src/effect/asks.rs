@@ -20,6 +20,7 @@ impl Effect {
             // A move of any counter asks which kind.
             | Effect::MoveCounter { kind: None, .. }
             | Effect::AddCountersUpTo { .. }
+            | Effect::AddCounterOfChoice { .. }
             // Which defender each permanent arriving attacking attacks (see CR 508.4).
             | Effect::CreateTokens {
                 arrival: super::Arrival {
@@ -388,6 +389,7 @@ impl Effect {
             | Effect::BecomeCopy { .. }
             | Effect::Mutate(_)
             | Effect::AddCounters { .. }
+            | Effect::AddCounterOfChoice { .. }
             | Effect::Earthbend { .. }
             | Effect::AddPlayerCounters { .. }
             | Effect::DistributeCounters { .. }

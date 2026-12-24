@@ -71,6 +71,7 @@ impl Ctx {
             Comparison::Equal => format!("exactly {n}"),
             Comparison::MoreThan => format!("more than {n}"),
             Comparison::LessThan => format!("fewer than {n}"),
+            Comparison::Prime => "a prime number of".to_owned(),
         };
         format!("{who} {verb} begun {turns} turns of the game")
     }
