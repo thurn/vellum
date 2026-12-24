@@ -3,10 +3,11 @@
 `debt` reads the `// Provisional` line (`provisional.py`) of each card printed under a set's
 code, or with `--all` of every card file. `read` records that someone compared a card that
 `just card ingest` wrote with its Oracle text and rulings, clause by clause: it settles
-`unread`, after which the card counts as audited. `seen` records that someone looked at a card's moments: it settles `ui`. Its recordings
-then stay out of the interface corpus, where the nightly sweep tests one such card in eight,
-unless `--corpus` says that they show something the corpus needs. Then run
-`just client corpus --update`, which adds the recordings that show something new.
+`unread`, after which the card counts as audited. `seen` records that someone looked at a card's
+moments: it settles `ui`. Its recordings then stay out of the interface corpus, where the
+nightly sweep tests one such card in eight, unless `--corpus` says that they show something the
+corpus needs. Then run `just client corpus --update`, which adds the recordings that show
+something new.
 """
 
 from __future__ import annotations
