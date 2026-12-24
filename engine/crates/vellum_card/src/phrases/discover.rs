@@ -1,10 +1,12 @@
 //! Discover, as a composition of the vocabulary.
 
-/// "Discover X" ([CR 701.57a]): "exile cards from the top of your library until you exile a
-/// nonland card with mana value N or less. You may cast that card without paying its mana cost if
-/// the resulting spell's mana value is less than or equal to N. If you don't cast it, put that
-/// card into your hand. Put the remaining exiled cards on the bottom of your library in a random
-/// order." `$x` is N, a constant [`crate::Amount`]; "N or less" is below N plus one. Monstrous
+/// "Discover X" ([CR 701.57a]): "“Discover N” means “Exile cards from the top of your library
+/// until you exile a nonland card with mana value N or less. You may cast that card without
+/// paying its mana cost if the resulting spell’s mana value is less than or equal to N. If you
+/// don’t cast it, put that card into your hand. Put the remaining exiled cards on the bottom of
+/// your library in a random order.”"
+///
+/// `$x` is N, a constant [`crate::Amount`]; "N or less" is below N plus one. Monstrous
 /// Vortex has it.
 ///
 /// This is a macro because a `const fn` cannot build the `&'static` sequence that holds its
