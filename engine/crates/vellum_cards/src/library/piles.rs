@@ -15,7 +15,8 @@ const WAVE: &str = names::GENESIS_WAVE;
 const CURATOR: &str = names::CURATOR_OF_DESTINIES;
 const BEARS: &str = names::GRIZZLY_BEARS;
 const GIANT: &str = names::HILL_GIANT;
-const BOLT: &str = names::LIGHTNING_BOLT;
+/// A card that is no permanent.
+const SPELL: &str = crate::props::INSTANT.card;
 
 /// `player` chooses the face-down pile.
 pub(in crate::library) const fn takes_face_down(player: Player) -> Action {
@@ -35,7 +36,7 @@ pub const WAVES: &[Scenario] = &[
     FORESTS
         .titled("Genesis Wave puts permanent cards of at most X onto the battlefield")
         .hand(P0, &[WAVE])
-        .library(P0, &[BEARS, GIANT, names::ISLAND, BOLT])
+        .library(P0, &[BEARS, GIANT, names::ISLAND, SPELL])
         .actions(&[
             ME.casts(WAVE),
             ME.x(3),
@@ -47,12 +48,12 @@ pub const WAVES: &[Scenario] = &[
             ME.has(Zone::Graveyard, GIANT, 1),
             ME.has(Zone::Graveyard, WAVE, 1),
             ME.has_cards(Zone::Graveyard, 2),
-            ME.library_top(&[BOLT]),
+            ME.library_top(&[SPELL]),
         ]),
     FORESTS
         .titled("Genesis Wave can put no card onto the battlefield")
         .hand(P0, &[WAVE])
-        .library(P0, &[BEARS, BOLT, names::ISLAND, GIANT])
+        .library(P0, &[BEARS, SPELL, names::ISLAND, GIANT])
         .actions(&[
             ME.casts(WAVE),
             ME.x(3),
@@ -73,7 +74,7 @@ pub const WAVES: &[Scenario] = &[
 pub(crate) const WAVE_AURA: Scenario = FORESTS
     .titled("Genesis Wave puts an Aura that can enchant nothing into the graveyard")
     .hand(P0, &[WAVE])
-    .library(P0, &[names::PACIFISM, BOLT, names::ISLAND, GIANT])
+    .library(P0, &[names::PACIFISM, SPELL, names::ISLAND, GIANT])
     .actions(&[
         ME.casts(WAVE),
         ME.x(3),
@@ -94,7 +95,7 @@ const ISLANDS: Scenario = Scenario::new("islands")
         P0,
         &[
             BEARS,
-            BOLT,
+            SPELL,
             names::PLAINS,
             GIANT,
             names::SWAMP,
@@ -112,11 +113,11 @@ pub const CURATORS: &[Scenario] = &[
             ME.casts(CURATOR),
             Resolve,
             Resolve,
-            ME.picks_up_to(BOLT),
+            ME.picks_up_to(SPELL),
             ME.picks_up_to(GIANT),
             ME.done_picking(),
             takes_face_down(THEM),
-            ME.has(Zone::Hand, BOLT, 1),
+            ME.has(Zone::Hand, SPELL, 1),
             ME.has(Zone::Hand, GIANT, 1),
             ME.has_cards(Zone::Hand, 2),
             ME.has_cards(Zone::Graveyard, 3),
@@ -128,11 +129,11 @@ pub const CURATORS: &[Scenario] = &[
             ME.casts(CURATOR),
             Resolve,
             Resolve,
-            ME.picks_up_to(BOLT),
+            ME.picks_up_to(SPELL),
             ME.picks_up_to(GIANT),
             ME.done_picking(),
             takes_face_up(THEM),
-            ME.has(Zone::Graveyard, BOLT, 1),
+            ME.has(Zone::Graveyard, SPELL, 1),
             ME.has(Zone::Graveyard, GIANT, 1),
             ME.has_cards(Zone::Graveyard, 2),
             ME.has_cards(Zone::Hand, 3),
@@ -150,13 +151,13 @@ pub const CURATORS: &[Scenario] = &[
         ]),
     ISLANDS
         .titled("Curator of Destinies separates a library of two cards, all face down")
-        .library(P0, &[BEARS, BOLT])
+        .library(P0, &[BEARS, SPELL])
         .actions(&[
             ME.casts(CURATOR),
             Resolve,
             Resolve,
             ME.picks_up_to(BEARS),
-            ME.picks_up_to(BOLT),
+            ME.picks_up_to(SPELL),
             takes_face_up(THEM),
             ME.has_cards(Zone::Hand, 0),
             ME.has_cards(Zone::Graveyard, 2),

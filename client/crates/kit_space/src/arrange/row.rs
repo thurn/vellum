@@ -68,6 +68,9 @@ pub struct Window {
     pub scroll: GroupWindow,
     pub before: usize,
     pub after: usize,
+    /// Whether some group fits in no window, so that no scrolling shows it: one wider than the
+    /// row, or one whose tucks leave each other too little uncovered to press.
+    pub unfit: bool,
 }
 
 /// Why a row used its overflow window.
@@ -429,6 +432,7 @@ pub fn arrange_inspected(
             },
             before: 0,
             after: 0,
+            unfit: false,
         }
     } else {
         layout.overflow(offset, &mut placed)
