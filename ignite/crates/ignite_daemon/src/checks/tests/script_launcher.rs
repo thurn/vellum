@@ -56,6 +56,12 @@ impl ScriptLauncher {
                     lines,
                     "{{\"check\": \"{check}\", \"outcome\": \"incomplete\", \"reason\": \"cannot-run\", \"message\": \"no simulator\"}}"
                 );
+            } else if let Some(outcome) = next.and_then(|n| n.strip_prefix("unkeyed-")) {
+                let _ = writeln!(
+                    lines,
+                    "{}",
+                    serde_json::json!({"check": check, "outcome": outcome, "unkeyed": true})
+                );
             } else if let Some(outcome) = next {
                 let _ = writeln!(
                     lines,

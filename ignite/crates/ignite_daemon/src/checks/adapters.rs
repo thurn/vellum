@@ -6,14 +6,17 @@
 //!   patterns the check reads beyond the family's own and the optional `digest` stands for what
 //!   it reads that no file holds (see [`Listed::digest`]). Its `run` command, with `{checks}`
 //!   replaced by the names, writes one JSON line per check to the file named by
-//!   `IGNITE_RESULTS`: `{"check", "outcome", "at", "message", "reason", "partial"}`. An
+//!   `IGNITE_RESULTS`: `{"check", "outcome", "at", "message", "reason", "partial",
+//!   "unkeyed"}`. An
 //!   `incomplete` line may give the `reason` `cannot-run` when a tool, a virtual machine or a
 //!   download this machine lacks stops the check. If the adapter cannot build a check's own
 //!   binary, it writes `{"check":"unit:a","outcome":"incomplete","reason":"build-failed"}`
 //!   for that check. Neither reason triggers an immediate retry. A failed build is tried again
 //!   in the next tip round. A tool that judges a check in several steps marks each line but
 //!   the last `"partial": true`. A final partial pass leaves the check `incomplete` because
-//!   its later steps never reported.
+//!   its later steps never reported. A line marked `"unkeyed": true` says that the check read
+//!   something its input hash does not cover, so its result counts for this run and is never
+//!   stored. [`UNKEYED_ENV`] tells the command that this daemon knows the mark.
 //!   Both commands receive `IGNITE_MACHINE`, the daemon's registered machine ID. With
 //!   `machine_relative = true`, every list line needs a nonempty digest of the measurement
 //!   environment and calibration used by its run.
@@ -39,6 +42,11 @@ use ignite_core::protocol::hub::{
 
 /// The variable that names the file a `jsonl` family's `run` command writes its results to.
 pub const RESULTS_ENV: &str = "IGNITE_RESULTS";
+
+/// The variable that tells a `jsonl` family's `run` command that a result marked
+/// `"unkeyed": true` is not stored. A daemon that does not set it ignores the mark and would
+/// store the result, so a command must then report such a check another way.
+pub const UNKEYED_ENV: (&str, &str) = ("IGNITE_UNKEYED_RESULTS", "1");
 
 /// The variable that names the family of each `list` and `run` command, so that a tip round
 /// can add what each family's check commands spent (see `ignite_core::family_budget`).
@@ -120,6 +128,8 @@ pub struct Reported {
     /// A failure the command blamed on a signal from outside the check, such as the SIGTERM
     /// that cancels a whole cargo-nextest run, rather than on the check itself.
     pub interrupted: bool,
+    /// The check read something its input hash does not cover, so its result is not stored.
+    pub unkeyed: bool,
     /// What this check's own test process cost, when the run recorded it. `None` makes the
     /// caller charge the check an equal share of the command's usage.
     pub cost: Option<ResultCost>,
@@ -252,6 +262,7 @@ fn refused_message(family: &str, refused: &[String]) -> String {
 /// steps, such as a page in each layout, may write a line per step, and a pass from the last
 /// step must not hide a failure from an earlier one. A pass marked `partial` is not a verdict:
 /// a check whose last line is one is `incomplete` with no reason, which the runner retries.
+/// A check is `unkeyed` if any of its lines is.
 pub fn jsonl_results(text: &str) -> Vec<Reported> {
     parsed_results(text).0
 }
@@ -345,6 +356,8 @@ fn parsed_results(text: &str) -> (Vec<Reported>, Option<CheckName>) {
         /// More steps of this check follow.
         #[serde(default)]
         partial: bool,
+        #[serde(default)]
+        unkeyed: bool,
     }
     let mut reported: Vec<Reported> = Vec::new();
     let mut last = None;
@@ -367,8 +380,11 @@ fn parsed_results(text: &str) -> (Vec<Reported>, Option<CheckName>) {
             if line.outcome != Outcome::Pass {
                 prior.harness &= harness;
             }
+            prior.unkeyed |= line.unkeyed;
             continue;
         }
+        // What one step read counts for the whole check.
+        let unkeyed = line.unkeyed || reported.iter().any(|r| r.check == line.check && r.unkeyed);
         reported.retain(|r| r.check != line.check);
         let unfinished = line.partial && line.outcome == Outcome::Pass;
         reported.push(Reported {
@@ -388,6 +404,7 @@ fn parsed_results(text: &str) -> (Vec<Reported>, Option<CheckName>) {
             diagnostic: None,
             reason: if unfinished { None } else { line.reason },
             interrupted: false,
+            unkeyed,
             cost: None,
         });
     }
@@ -512,6 +529,7 @@ pub fn nextest_results<L: Borrow<Listed>>(text: &str, listed: &[L]) -> Vec<Repor
             diagnostic,
             reason: None,
             interrupted,
+            unkeyed: false,
             cost: None,
         });
     }

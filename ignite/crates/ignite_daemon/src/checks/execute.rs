@@ -260,9 +260,13 @@ impl Checks {
                 // A signal that ended the whole command ended every check that failed in it.
                 let killed = output.exit.is_none() && !output.hung;
                 let failed_in_command = flaky::failed_checks(&reported);
-                for keyed in pending {
+                for mut keyed in pending {
                     let check = keyed.listed.check.clone();
                     let report = reported.iter().find(|r| r.check == check);
+                    if report.is_some_and(|r| r.unkeyed) {
+                        // `settle` then stores no result of the check, from this try or a later.
+                        keyed.reads = super::run_reads::RunReads::Unknown { key: None };
+                    }
                     let cost = {
                         let total = costs.entry(check.clone()).or_default();
                         let attempt = report
@@ -502,8 +506,9 @@ impl Checks {
                 }
                 Outcome::Incomplete => {}
             }
-            if (train || family.builds) && (inputs_moved || unkeyed.contains(&keyed.listed.check)) {
-                // A train or build verdict must verify the listed input hash.
+            let hashed = train || family.builds || family.machine_relative;
+            if hashed && (inputs_moved || unkeyed.contains(&keyed.listed.check)) {
+                // A verdict reported with its input hash must verify that hash.
                 run.finish(&keyed.listed.check, outcome, failure);
             } else {
                 run.finish_keyed(&keyed, family, train, outcome, failure);
@@ -608,6 +613,8 @@ impl Checks {
                 let names: Vec<&CheckName> = checks.iter().map(|k| &k.listed.check).collect();
                 let args = adapters::jsonl_run(family.run.as_deref().unwrap_or_default(), &names);
                 let mut env = vec![(adapters::RESULTS_ENV.to_owned(), path_text(&file))];
+                let (unkeyed, known) = adapters::UNKEYED_ENV;
+                env.push((unkeyed.to_owned(), known.to_owned()));
                 env.extend(base_env(ctx).into_iter().chain(batch));
                 // The run reads the same history its listing read. The oracle adapter decides
                 // from it whether an explained unsupported scenario failed before and so is a

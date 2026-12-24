@@ -2715,6 +2715,14 @@ Some runs produce no verdict, and Ignite never guesses one:
   marks each line but the last `"partial": true`. A check whose last line is a
   partial pass is `incomplete`, because its later steps never reported. A
   failure in any step stands.
+- A line marked `"unkeyed": true` says that the check read something its input
+  hash does not cover, such as a file missing from its declared inputs. Ignite
+  counts the pass or failure for this run and does not store it, so the check
+  runs again next time. If a check writes several lines, one marked line is
+  enough. Each `run` command of a `jsonl` family is given
+  `IGNITE_UNKEYED_RESULTS=1`. A daemon that does not set it is too old to know
+  the field and would store the result, so a command must then not report such a
+  check as passed.
 - An `incomplete` check is run again, at most twice more. The hub files P1
   tickets for incomplete checks one per cause, never one per check. Each ticket
   opens with the cause and says how many checks wait on it, naming the first 20.
