@@ -83,6 +83,7 @@ was not found and fixed in the same session. Newest first.
   sets it for such a grant too. Guard: "a mana creature that is a Treasure makes
   mana with either ability" in
   `engine/crates/vellum_cards/src/library/exiled_and_returned.rs`.
+
 - **Seven crashes and hangs that fuzzed games reached.** A player who left
   before the game started could still be asked to choose play or draw, and a
   mulligan that only they still had to answer stayed open. An Aura or Equipment
