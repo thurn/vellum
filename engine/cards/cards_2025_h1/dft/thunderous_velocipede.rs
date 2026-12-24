@@ -11,8 +11,7 @@
 
 use crate::prelude::*;
 
-const CREATURE_OR_VEHICLE: Filter =
-    Filter::AnyOf(&[Filter::Subtype(Subtype::Vehicle), creature()]);
+const CREATURE_OR_VEHICLE: Filter = Filter::AnyOf(&[Filter::Subtype(Subtype::Vehicle), creature()]);
 
 pub static CARD: CardDef = Printed::ThunderousVelocipede
     .keywords(Keywords::TRAMPLE)

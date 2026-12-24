@@ -1,8 +1,8 @@
 //! What other permanents enter with because of this one.
 
 use super::super::Ctx;
-use super::super::filters::Kind;
 use super::super::abilities;
+use super::super::filters::Kind;
 use super::super::words::number;
 use crate::ability::Ability;
 use crate::continuous::{Replaced, Rewrite};
@@ -22,11 +22,12 @@ impl Ctx {
         ability: &Ability,
     ) -> Option<String> {
         let split = |ability: &Ability| {
+            if ability.condition().is_some() {
+                return None;
+            }
             let replacement = ability.replacement()?;
-            let (
-                Replaced::Enters { objects, .. },
-                Rewrite::EntersWithCounters(kind, n),
-            ) = (&replacement.replaces, &replacement.rewrite)
+            let (Replaced::Enters { objects, .. }, Rewrite::EntersWithCounters(kind, n)) =
+                (&replacement.replaces, &replacement.rewrite)
             else {
                 return None;
             };
@@ -40,16 +41,16 @@ impl Ctx {
         let (Comparison::AtMost, most) = low else {
             return None;
         };
-        if rest != same || kind != same_kind || high != (Comparison::AtLeast, most.checked_add(1)?) {
+        if rest != same || kind != same_kind || high != (Comparison::AtLeast, most.checked_add(1)?)
+        {
             return None;
         }
-        let first = self.others_enter_with_counters(Filter::All(rest), kind, first);
-        // The object is named once, and both its kinds enter.
-        let first = first.replacen(" or ", " and ", 1);
-        let second = self.others_enter_with_counters(Filter::All(rest), kind, second);
+        // The object is named once, and both its kinds enter: "Vehicle and creature".
+        let first = self.others_entering(Filter::All(rest), kind, first, "and");
+        let second = self.others_entering(Filter::All(rest), kind, second, "and");
         let (_, second) = second.split_once(" enters with ")?;
         Some(abilities::sentences(&[format!(
-            "{first} if its mana value is {most} or less. otherwise, it enters with {second}"
+            "{first} if its mana value is {most} or less. Otherwise, it enters with {second}"
         )]))
     }
 
@@ -61,8 +62,19 @@ impl Ctx {
         kind: CounterKind,
         n: Amount,
     ) -> String {
+        self.others_entering(objects, kind, n, "or")
+    }
+
+    /// [`Ctx::others_enter_with_counters`] with the kinds of object joined by `joiner`.
+    fn others_entering(
+        &mut self,
+        objects: Filter,
+        kind: CounterKind,
+        n: Amount,
+        joiner: &str,
+    ) -> String {
         let noun = Kind::Permanent;
-        let what = self.noun(objects, noun).singular(noun);
+        let what = self.noun(objects, noun).phrase_joined(noun, false, joiner);
         let name = kind.name();
         if let Amount::Tally(players, crate::Tally::LandsEntered, _) = n {
             let lands = self.lands_entered(players);
