@@ -109,6 +109,11 @@ RestrictionReader = Callable[[Node, str], str]
 # A keyword's payload: a `Keywords::` constant, the ability it is, or None for a keyword
 # the reader added to the face's casting options (`Build.casting`).
 KeywordReader = Callable[[object, Build], Ability | str | None]
+# The candidates of the keywords a face's readers held: each Oracle text and the reader
+# of its abilities.
+KeywordFinisher = Callable[
+    [Build], list[tuple[str, Callable[[], list[Ability]]]]
+]
 # A mana `produced` node and the cost expression: the whole mana ability.
 ProducedReader = Callable[[Node, Build, str], str]
 # A card-level field's value: the abilities it adds and the Oracle text of each.
@@ -220,6 +225,8 @@ RESTRICTIONS: Registry[RestrictionReader] = Registry(
     "activation_restrictions", "restriction", bridge_only=True
 )
 KEYWORDS: Registry[KeywordReader] = Registry("keywords", "keyword", bridge_only=True)
+# Run after a face's keywords are all read, for keywords that Oracle prints together.
+KEYWORD_FINISHERS: Ordered[KeywordFinisher] = Ordered("keywords", bridge_only=True)
 PRODUCED: Registry[ProducedReader] = Registry("produced", "mana_produced")
 # Keyed by field name, and `casting_options:<type>` for each casting option.
 CARD_FIELDS: Registry[CardFieldReader] = Registry("card", bridge_only=True)
@@ -271,6 +278,7 @@ ALL: dict[str, Listed] = {
     "COSTS": COSTS,
     "RESTRICTIONS": RESTRICTIONS,
     "KEYWORDS": KEYWORDS,
+    "KEYWORD_FINISHERS": KEYWORD_FINISHERS,
     "PRODUCED": PRODUCED,
     "CARD_FIELDS": CARD_FIELDS,
     "GRANTED_KEYWORDS": GRANTED_KEYWORDS,

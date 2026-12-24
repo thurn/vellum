@@ -154,6 +154,9 @@ def phase_candidates(
             name := phase_draft.keywords.name(keyword)
         ) in phase_draft.registry.KEYWORDS:
             reading.keyword(str(name), keyword)
+    for finish in phase_draft.registry.KEYWORD_FINISHERS:
+        for text, convert in finish(build):
+            reading.attempt(text, convert, keyword=True)
     abilities = phase_draft.items(entry.get("abilities", []))
     modes = modal_modes(entry.get("modal"), abilities)
     for field_name in phase_draft.card.FIELDS:

@@ -201,6 +201,9 @@ class Build:
     uses: set[str] = field(default_factory=set)
     # Card-local `static` declarations emitted above `pub static CARD`.
     statics: list[str] = field(default_factory=list)
+    # The values of the face's `Protection` keywords, which Oracle prints several to a
+    # line: a `KEYWORD_FINISHERS` reader writes their abilities once all are read.
+    protections: list[object] = field(default_factory=list)
     # A keyword reader marks the Phase node that only spells out its own rule.
     # `draft.phase_candidates` reads `keywords` first, skips each node a predicate
     # matches, and rejects the card with `keyword:<Name>.expansion` when one matches
