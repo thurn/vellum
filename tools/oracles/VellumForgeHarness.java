@@ -3527,6 +3527,13 @@ public final class VellumForgeHarness {
                     }
                 }
             }
+            // "As this enchantment enters, choose Sultai or Abzan": an ability named by each word.
+            JsonObject anchor = sa.hasParam("SetChosenMode") ? run.takeFollowingFor(player, "anchor") : null;
+            if (anchor != null) {
+                String chosen = anchor.get("name").getAsString();
+                return List.of(spells.stream().filter(spell -> chosen.equals(spell.getDescription())).findFirst()
+                        .orElseThrow(() -> new StepFailed("anchor word " + chosen + " among " + spells)));
+            }
             return super.chooseSpellAbilitiesForEffect(spells, sa, title, num, params);
         }
 

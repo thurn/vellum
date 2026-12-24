@@ -54,7 +54,7 @@ pub(super) fn list<L: Layout>(
                 continue;
             };
             if (omits_pt && defines_pt(ability))
-                || !crate::objects::designation::available(s, slot, ability)
+                || !crate::objects::designation::available(s, t, slot, ability)
             {
                 continue;
             }

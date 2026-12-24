@@ -58,6 +58,8 @@ fn supports(part: &CostPart, context: CostContext) -> bool {
     match *part {
         CostPart::Life(_)
         | CostPart::PayCounters(..)
+        // One card in the payer's hand or permanent they control (see CR 701.4a).
+        | CostPart::Behold(_)
         | CostPart::Chosen(
             CostAction::Discard,
             Chosen {
@@ -390,7 +392,8 @@ pub fn keeps_paid_object(a: &Ability) -> bool {
         | CostPart::Mill(_)
         | CostPart::DiscardHand
         | CostPart::DiscardAtRandom(_)
-        | CostPart::ExileGranter => None,
+        | CostPart::ExileGranter
+        | CostPart::Behold(_) => None,
     });
     let (Some(Some(action)), None) = (chosen.next(), chosen.next()) else {
         return false;

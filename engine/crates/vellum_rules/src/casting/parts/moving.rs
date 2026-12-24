@@ -42,7 +42,7 @@ fn returns_to_hand(part: &CostPart) -> bool {
 }
 
 fn only_chooses(part: &CostPart) -> bool {
-    matches!(part, CostPart::Choose(_))
+    matches!(part, CostPart::Choose(_) | CostPart::Behold(_))
 }
 
 fn supplies_cost_objects(part: &CostPart) -> bool {
@@ -55,7 +55,8 @@ pub(super) fn has_moving_parts(t: &GameTable, face: &Face, costs: Castings) -> b
 }
 
 /// Choose what a part only chooses first, while every object is still where it is
-/// ([`super::choose`]). Return permanents before paying costs that use cards from hand. Pay sacrifices and
+/// ([`super::choose`], [`super::behold`]): the same Dragon may be beheld and then sacrificed or
+/// discarded. Return permanents before paying costs that use cards from hand. Pay sacrifices and
 /// discards before exiling cards. [CR 601.2h] lets a player pay these costs "in any order"
 /// and says "Partial payments are not allowed."
 ///
@@ -192,6 +193,14 @@ struct Payment<'a, L: Layout> {
 
 impl<L: Layout> Payment<'_, L> {
     fn can_finish(&self, s: &State<L>, parts: &[CostPartRef]) -> Result<bool, Full> {
+        // Chosen before anything else is paid ([`ordered_parts`]), which changes nothing.
+        if let Some((&CostPartRef(CostPart::Behold(quality)), tail)) = parts.split_first() {
+            let words = s.words_of(self.spell);
+            return Ok(
+                super::behold::payable(s, self.t, self.player, self.spell, quality, words)
+                    && self.can_finish(s, tail)?,
+            );
+        }
         if let Some((&CostPartRef(CostPart::Choose(objects)), tail)) = parts.split_first() {
             return Ok(
                 super::choose::payable(s, self.t, self.player, self.spell, objects)
@@ -320,6 +329,7 @@ impl<L: Layout> Payment<'_, L> {
                 | CostPart::Mill(_)
                 | CostPart::Materials(_)
                 | CostPart::DiscardAtRandom(_)
+                | CostPart::Behold(_)
                 | CostPart::ExileGranter => {
                     unreachable!("unsupported spell cost");
                 }

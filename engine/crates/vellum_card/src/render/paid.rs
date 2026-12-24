@@ -2,14 +2,38 @@
 //! gift was promised".
 
 use super::Ctx;
+use super::filters::Kind;
 use super::words::{mana_text, mana_text_in_pair_order};
 use crate::CounterKind;
+use crate::ability::AbilityKind;
 use crate::characteristics::Types;
-use crate::cost::{CastingKind, CastingOption, CostAction};
+use crate::cost::{CastingKind, CastingOption, CostAction, CostPart};
 use crate::effect::{Amount, Objects};
 use crate::filter::Filter;
+use crate::words::Words;
 
 impl Ctx {
+    /// An object of the `quality` a cost beholds, a card or a permanent alike: "a Dragon".
+    pub(super) fn beheld(&mut self, quality: Filter) -> String {
+        self.noun(quality, Kind::Permanent)
+            .indefinite(Kind::Permanent)
+    }
+
+    /// The quality the face's optional additional cost beholds ([`CostPart::Behold`]), if it
+    /// does.
+    fn additional_behold(&self) -> Option<Filter> {
+        (self.face?.casting.iter())
+            .filter(|option| matches!(option, CastingOption::Additional { .. }))
+            .flat_map(|option| option.parts())
+            .find_map(|part| {
+                if let CostPart::Behold(quality) = part {
+                    Some(**quality)
+                } else {
+                    None
+                }
+            })
+    }
+
     /// "It was kicked", "its impending cost was paid" (CR 702.33d).
     pub(super) fn paid_condition(&mut self, kind: CastingKind, paid: bool) -> String {
         let it = if self.this_is_it || self.trigger.is_some() {
@@ -54,6 +78,9 @@ impl Ctx {
             }
             CastingKind::Additional => {
                 let verb = if paid { "was" } else { "wasn't" };
+                if let Some(quality) = self.additional_behold() {
+                    return format!("{} {verb} beheld", self.beheld(quality));
+                }
                 return format!("this spell's additional cost {verb} paid");
             }
             CastingKind::Foretell | CastingKind::Bargain => {
@@ -338,4 +365,13 @@ impl Ctx {
         }
         says
     }
+}
+
+/// What a cost beholds ([`CostPart::Behold`]), read through text changes: "a Dragon".
+pub fn render_beheld(quality: Filter, words: &Words) -> String {
+    let mut ctx = Ctx {
+        words: *words,
+        ..Ctx::bare(AbilityKind::Spell)
+    };
+    ctx.beheld(quality)
 }

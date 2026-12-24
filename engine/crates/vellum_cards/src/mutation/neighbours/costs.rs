@@ -187,6 +187,12 @@ fn changes(part: CostPart) -> Neighbours<CostPart> {
             .into_iter()
             .map(|(name, objects)| (name, CostPart::Choose(leak(objects))))
             .collect(),
+        CostPart::Behold(&quality) => {
+            targets::filters_in(quality, targets::Scope::for_zone(Zone::Hand))
+                .into_iter()
+                .map(|(name, quality)| (name, CostPart::Behold(super::leak(quality))))
+                .collect()
+        }
         CostPart::OneOf(options) => {
             let mut out = Vec::new();
             for (index, &option) in options.iter().enumerate() {

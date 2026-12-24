@@ -215,7 +215,8 @@ pub(crate) fn filter_reads(filter: Filter) -> Characteristics {
             | ChosenKind::Player
             | ChosenKind::Opponent
             | ChosenKind::Word
-            | ChosenKind::Parity,
+            | ChosenKind::Parity
+            | ChosenKind::Anchor,
         )
         | Filter::HasFlashback
         | Filter::InZone(_) => Characteristics::NONE,

@@ -13,6 +13,7 @@ pub mod amounts;
 pub mod attached_bans;
 pub mod attackers_count;
 pub mod battlefield_or_hand;
+pub mod behold_and_anchors;
 pub mod bending;
 pub mod blighted_lands;
 pub mod block_triggers;
@@ -198,6 +199,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     resolving_choices::BY_CARD,
     retarget::BY_CARD,
     roles::BY_CARD,
+    behold_and_anchors::BY_CARD,
     second_halves::BY_CARD,
     rulings::BY_CARD,
     shared::BY_CARD,

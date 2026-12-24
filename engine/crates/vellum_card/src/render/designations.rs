@@ -37,9 +37,12 @@ impl Ctx {
             {
                 format!("Void — {text}")
             }
+            // The anchor word is printed with the face's text alone: the stack shows the ability
+            // without it ([`super::card`]).
             Designation::None
             | Designation::LevelUp(_)
             | Designation::AtLevel(_)
+            | Designation::Anchor(_)
             | Designation::ToSolve
             | Designation::Siege => text,
         }
@@ -127,6 +130,7 @@ impl Ctx {
             }
             Designation::None
             | Designation::AtLevel(_)
+            | Designation::Anchor(_)
             | Designation::Solved
             | Designation::Infinity
             | Designation::Imprint

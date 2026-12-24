@@ -23,6 +23,7 @@ from vellum_tools.forge_payment import (
     record_payment_pick,
     resolve_after_activation,
     resolve_after_cast,
+    resolve_after_choice,
     taps,
 )
 
@@ -2530,3 +2531,29 @@ def test_the_object_vellum_paid_is_put_on_the_activation(
     # A later discard is the resolving ability's, not the cost's.
     if purpose == "discard":
         assert not record_payment_pick(paying, answer, purpose)
+
+
+@pytest.mark.parametrize(
+    ("purpose", "resolves"), [("modes", True), ("learn", False), ("anchor", False)]
+)
+def test_a_choice_asked_inside_a_resolution_adds_no_resolve(
+    purpose: str, resolves: bool
+) -> None:
+    # A Siege asks its anchor word while the Resolve before the answer resolves it.
+    here: Json = {"turn": 1, "step": "PrecombatMain"}
+    spell: Json = {"name": "Hollowmurk Siege", "spell": True}
+    before = here | {"kind": "Mode", "purpose": purpose, "stack": [spell]}
+    after = here | {"kind": "Priority", "stack": []}
+    assert (resolve_after_choice(before, after) is not None) == resolves
+
+
+def test_a_beheld_card_is_left_to_forge() -> None:
+    paying: Json = {"op": "cast", "player": 0}
+    answer: Json = {
+        "action": "Answer",
+        "player": 0,
+        "kind": "ChooseObject",
+        "pick": {"pick": "Card", "card": "Dragon Hatchling"},
+    }
+    assert record_payment_pick(paying, answer, "behold")
+    assert paying == {"op": "cast", "player": 0}

@@ -120,6 +120,7 @@ pub(super) fn pay_with_player<L: Layout>(
         | CostPart::GenericFor(_)
         | CostPart::OneOf(_)
         | CostPart::Choose(_)
+        | CostPart::Behold(_)
         | CostPart::Mill(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)

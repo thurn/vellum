@@ -78,6 +78,10 @@ pub enum Designation {
     /// An Infinity card's ∞ ability ([`Ability::infinity`]), rendered "∞ — [text]": the permanent
     /// has it only while it is harnessed (see CR 702.186b), as on The Soul Stone.
     Infinity,
+    /// An ability after an anchor word ([`Ability::anchored`]), by the word's place in
+    /// [`crate::Face::anchors`], rendered "• Sultai — [text]": the permanent has it only if that
+    /// word was chosen as it entered (see CR 614.12c).
+    Anchor(u8),
 }
 
 const YOUR_END_STEP: Trigger = Trigger::step(TurnStep::End, Players::You);
@@ -166,6 +170,26 @@ impl Ability {
         assert!(matches!(self.designation, Designation::None));
         Self {
             designation: Designation::Infinity,
+            ..self
+        }
+    }
+
+    /// "[Anchor word] — [ability]" ([CR 614.12c]): "“[Anchor word] — [ability]” means “As long
+    /// as [anchor word] was chosen as this permanent entered the battlefield, this permanent has
+    /// [ability].”" `word` is the word's place in [`crate::Face::anchors`]. An ability whose word
+    /// was not chosen does not exist, so it neither triggers nor applies. Hollowmurk Siege.
+    ///
+    /// # Panics
+    ///
+    /// If this is a spell ability or another designation ability.
+    ///
+    /// [CR 614.12c]: https://yawgatog.com/resources/magic-rules/#R61412c
+    #[must_use]
+    pub const fn anchored(self, word: u8) -> Self {
+        assert!(!matches!(self.kind, AbilityKind::Spell));
+        assert!(matches!(self.designation, Designation::None));
+        Self {
+            designation: Designation::Anchor(word),
             ..self
         }
     }

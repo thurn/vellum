@@ -132,6 +132,7 @@ fn chooses_among(kind: ChosenKind, among: &Filter) -> bool {
         | ChosenKind::CreatureType
         | ChosenKind::Word
         | ChosenKind::Parity
+        | ChosenKind::Anchor
         | ChosenKind::Player
         | ChosenKind::Opponent
         | ChosenKind::BasicLandType => false,
@@ -162,6 +163,13 @@ pub(crate) fn check(def: &CardDef) -> Result<Replaces, Unreplaced> {
                 if def.faces.iter().any(|face| face.types.contains(Types::LAND)) {
                     return Err(Unreplaced::Rewrite);
                 }
+            }
+            // A land being played asks what it chooses as a catalog, before it moves
+            // (`Pending::EnterChoosing`), which an anchor word is not.
+            (Replaced::ThisEnters, Rewrite::Choose(ChosenKind::Anchor, _))
+                if def.faces.iter().any(|face| face.types.contains(Types::LAND)) =>
+            {
+                return Err(Unreplaced::Rewrite);
             }
             // A value chosen among some offers names by the kind of their cards, or card types.
             (Replaced::ThisEnters, Rewrite::Choose(kind, Some(among)))

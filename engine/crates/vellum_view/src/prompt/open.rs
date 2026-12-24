@@ -136,16 +136,7 @@ pub fn prompt_view<L: Layout>(
     word_revealed_pick(&mut view, &holes, worded_as, obs, d.player);
     word_hand_pick(&mut view, &holes);
     word_selection(&mut view, t, obs, d, &holes);
-    if matches!(
-        d.prompt.purpose,
-        Purpose::Room
-            | Purpose::Dungeon
-            | Purpose::Learn
-            | Purpose::SearchZone
-            | Purpose::CostChoice
-            | Purpose::RemoveCounterKind
-            | Purpose::ChooseKeyword
-    ) {
+    if chooses_among_cards(d.prompt.purpose) {
         show_choices(&mut view, t, obs, d);
     }
     if d.prompt.purpose == Purpose::Modes {
@@ -165,6 +156,21 @@ pub fn prompt_view<L: Layout>(
         view.title = modal_target_title(subject.as_deref(), pick, total);
     }
     view
+}
+
+/// Whether a prompt for `purpose` lists its options in a modal spell's chooser ([`show_choices`]).
+fn chooses_among_cards(purpose: Purpose) -> bool {
+    matches!(
+        purpose,
+        Purpose::Room
+            | Purpose::Dungeon
+            | Purpose::Learn
+            | Purpose::SearchZone
+            | Purpose::CostChoice
+            | Purpose::RemoveCounterKind
+            | Purpose::ChooseKeyword
+            | Purpose::Anchor
+    )
 }
 
 /// Say what limits the picks, or what happens to the permanent on a decline.
@@ -351,7 +357,8 @@ fn show_modes<L: Layout>(
 
 /// A venture into a room that leads to more than one is chosen in the chooser a modal spell's
 /// modes use, one option for each room the venture marker may move to, each its name and text.
-/// The same chooser lists dungeons, learn actions, alternative costs and counter kinds.
+/// The same chooser lists dungeons, learn actions, alternative costs, counter kinds and
+/// anchor words, each with the abilities it gives.
 fn show_choices<L: Layout>(
     view: &mut PromptView,
     t: &GameTable,
@@ -393,7 +400,12 @@ fn show_choices<L: Layout>(
                     ),
                 }
             } else {
-                Msg::literal(room_label(t, obs, d.player, number)?)
+                // The card's own text: an anchor word's abilities, or a room's.
+                Msg::literal(if d.prompt.purpose == Purpose::Anchor {
+                    t.anchor(number)?.text()
+                } else {
+                    room_label(t, obs, d.player, number)?
+                })
             };
             Some(ModeOption {
                 label,

@@ -2357,5 +2357,17 @@
     "card": "Tezzeret, Cruel Captain",
     "scenario": "generated 19: activate ability 3 on the battlefield with filter partners",
     "gap": "XMage's test plays on into combat after the scenario ends, where the emblem's trigger asks for a target. The scenario has no answer for a decision after its last step. Forge plays it."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Hollowmurk Siege",
+    "scenario": "Hollowmurk Siege asks for one of its two words as it enters",
+    "gap": "The scenario ends at the question which anchor word to choose, which it leaves unanswered. XMage asks it before the run ends and finds no choice queued."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Osseous Exhale",
+    "scenario": "Osseous Exhale asks which Dragon to behold, in hand or on the battlefield",
+    "gap": "The scenario ends at the question which Dragon to behold, which it leaves unanswered. XMage asks it before the run ends and finds no choice queued."
   }
 ]

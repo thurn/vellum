@@ -1,8 +1,10 @@
-//! Class levels, solved Cases and the ∞ abilities of harnessed permanents.
+//! Class levels, solved Cases, the ∞ abilities of harnessed permanents, and the abilities after
+//! an anchor word.
 //!
 //! Implements: CR 717.2a, CR 720.3a, CR 720.3c
 
 use vellum_card::Designation;
+use vellum_kernel::chosen::ChosenValue;
 use vellum_kernel::derive::Rederive;
 use vellum_kernel::memos::ObjectMarks;
 
@@ -23,13 +25,28 @@ use crate::table::GameTable;
 /// [CR 717.2a]: https://yawgatog.com/resources/magic-rules/#R7172a
 /// [CR 720.3c]: https://yawgatog.com/resources/magic-rules/#R7203c
 #[inline]
-pub(crate) fn available<L: Layout>(s: &State<L>, slot: L::Slot, ability: &Ability) -> bool {
+pub(crate) fn available<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    ability: &Ability,
+) -> bool {
     match ability.designation() {
         Designation::AtLevel(level) => s.class_level(slot) >= level,
         Designation::Solved => s.is_solved(slot),
         // See CR 702.186b: "As long as this permanent is harnessed, it has [ability]."
         Designation::Infinity => s.marks(slot).contains(ObjectMarks::HARNESSED),
         Designation::MaxSpeed => crate::game::speed::at_max(s, slot),
+        // See CR 614.12c: "As long as [anchor word] was chosen as this permanent entered the
+        // battlefield, this permanent has [ability]." A permanent that became a copy since was
+        // never asked, or chose for the card it was.
+        Designation::Anchor(_) => {
+            if let Some(ChosenValue::Anchor(n)) = s.chosen(slot) {
+                t.anchor(n).is_some_and(|word| word.marks(ability))
+            } else {
+                false
+            }
+        }
         Designation::None
         | Designation::Landfall
         | Designation::Enrage
@@ -79,7 +96,7 @@ pub(crate) fn withhold<L: Layout>(
         let mut lost = s.rows()[i].lost;
         for index in designated {
             let ability = &abilities[index.index()];
-            if !available(s, slot, ability) {
+            if !available(s, t, slot, ability) {
                 lost = lost.with(index).ok_or(Full::here())?;
                 missing = true;
                 missing_mana |= ability.kind() == AbilityKind::Mana;
@@ -132,6 +149,7 @@ pub fn resolve<L: Layout>(
         | Designation::AtLevel(_)
         | Designation::Solved
         | Designation::Infinity
+        | Designation::Anchor(_)
         | Designation::Landfall
         | Designation::Enrage
         | Designation::Inspired

@@ -35,6 +35,16 @@ impl Ctx {
     }
 }
 
+/// "As this enchantment enters, choose Sultai or Abzan": `this` chooses one of `words`
+/// ([`ChosenKind::Anchor`]).
+pub(super) fn anchors(this: &str, words: &[&str]) -> String {
+    let words: Vec<String> = words.iter().map(|&word| word.to_owned()).collect();
+    format!(
+        "as {this} enters, choose {}",
+        super::words::list(&words, "or")
+    )
+}
+
 /// What a player chooses a value of `kind` as: "a color", "a card name", "an opponent".
 pub(super) const fn kind(kind: ChosenKind) -> &'static str {
     match kind {
@@ -47,6 +57,8 @@ pub(super) const fn kind(kind: ChosenKind) -> &'static str {
         ChosenKind::BasicLandType => "a basic land type",
         ChosenKind::CardType => "a card type",
         ChosenKind::Parity => "odd or even",
+        // The face's own words are listed instead ([`anchors`]).
+        ChosenKind::Anchor => "an anchor word",
     }
 }
 
@@ -65,6 +77,7 @@ pub(super) const fn filter(kind: ChosenKind) -> &'static str {
         ChosenKind::Player | ChosenKind::Opponent => "of the chosen player",
         ChosenKind::Word => "with the chosen word",
         ChosenKind::Parity => "with mana value of the chosen quality",
+        ChosenKind::Anchor => "of the chosen word",
     }
 }
 
@@ -78,7 +91,7 @@ pub(super) fn modification(verb: &str, plural: bool, kind: ChosenKind, set: bool
             ("type", "types")
         }
         ChosenKind::CardName => ("name", "names"),
-        ChosenKind::Word => ("word", "words"),
+        ChosenKind::Word | ChosenKind::Anchor => ("word", "words"),
         ChosenKind::Player | ChosenKind::Opponent => ("player", "players"),
         ChosenKind::Parity => ("quality", "qualities"),
     };

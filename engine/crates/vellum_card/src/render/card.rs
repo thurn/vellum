@@ -1,9 +1,12 @@
 //! A face's rules text: its paragraphs in Oracle's order, each on its own line.
 
+mod anchors;
 mod casting;
 mod cleave;
 mod intrinsic;
 mod merged;
+use anchors::anchored;
+pub use anchors::render_anchor;
 use casting::casting_line;
 pub(super) use casting::dashed_cost;
 use intrinsic::{adds_lost_intrinsic_mana, intrinsic_line};
@@ -14,7 +17,7 @@ use super::abilities::{mode_of_shared, part_of_keyword, permissions_using};
 use super::effects::says_nothing;
 use super::words::{capitalized, keywords, list, mana_set, mana_text};
 use crate::CastingIx;
-use crate::ability::{Ability, AbilityKind};
+use crate::ability::{Ability, AbilityKind, Designation};
 use crate::characteristics::{Keywords, Types};
 use crate::cost::{CastingOption, Castings, Cost};
 use crate::definition::{CardDef, Face, FaceIx};
@@ -88,6 +91,10 @@ fn with_flavor_word(face: &Face, index: usize, text: String) -> String {
         .iter()
         .find(|f| f.ability.index() == index)
     {
+        // "• Sultai — Whenever ...": the anchor word its ability belongs to (see CR 614.12c).
+        None if let Designation::Anchor(word) = face.abilities[index].designation() => {
+            format!("• {}", anchored(face, word, &text))
+        }
         Some(flavor) => match text.split_once(" — ") {
             Some((symbols, body)) if face.abilities[index].chapter_numbers().is_some() => {
                 format!("{symbols} — {} — {body}", flavor.word)

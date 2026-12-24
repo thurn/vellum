@@ -73,6 +73,7 @@ impl Face {
             grants: self.grants,
             excepts: self.excepts,
             flavor_words: self.flavor_words,
+            anchors: self.anchors,
         }
     }
 

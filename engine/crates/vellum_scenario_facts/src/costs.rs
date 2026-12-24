@@ -180,6 +180,11 @@ pub(super) fn part_facts(part: &CostPart) -> PartFacts {
             of: Some("Granter"),
             ..PartFacts::default()
         },
+        // "Behold a Dragon": one card in hand or permanent, which the scenario's pick names.
+        CostPart::Behold(_) => PartFacts {
+            action: "Behold".to_owned(),
+            ..PartFacts::default()
+        },
         CostPart::DiscardHand => PartFacts {
             action: "DiscardHand".to_owned(),
             ..PartFacts::default()

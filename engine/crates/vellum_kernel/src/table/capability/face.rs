@@ -329,6 +329,7 @@ impl Capability {
                     | Designation::Solved
                     | Designation::Infinity
                     | Designation::MaxSpeed
+                    | Designation::Anchor(_)
             ) {
                 found |= Capability::DesignatedAbilities.bit();
             }

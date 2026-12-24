@@ -3,7 +3,7 @@
 //! Implements: none. Indexes facts from the card vocabulary.
 
 use vellum_card::{
-    AbilityIx, AbilityKind, Amount, CardDef, Designation, Face, FaceIx, Players, Words,
+    Ability, AbilityIx, AbilityKind, Amount, CardDef, Designation, Face, FaceIx, Players, Words,
 };
 
 use crate::ids::CardId;
@@ -258,14 +258,74 @@ impl FaceFacts {
     }
 }
 
-/// Index only games with abilities that the designation pass handles.
-pub(super) fn designated_by_face(defs: &[&CardDef], capabilities: Capabilities) -> Vec<[u64; 2]> {
-    if !capabilities.contains(Capability::DesignatedAbilities) {
-        return Vec::new();
+/// The abilities that the designation pass handles, in a game with any.
+#[derive(Clone, Debug, Default)]
+pub(super) struct Designated {
+    /// The abilities of each card's first two faces whose presence depends on a Class level, a
+    /// solved Case, a harnessed permanent, max speed or an anchor word.
+    by_face: Vec<[u64; 2]>,
+    /// The anchor words of the game's faces, each numbered by its place here.
+    anchors: Vec<Anchor>,
+}
+
+/// An anchor word of a face ([`Face::anchors`]).
+#[derive(Clone, Copy, Debug)]
+pub struct Anchor {
+    def: &'static CardDef,
+    face: FaceIx,
+    /// Its place in the face's list.
+    word: u8,
+}
+
+impl Anchor {
+    /// The word itself: "Sultai".
+    pub fn word(self) -> &'static str {
+        self.face().anchors[usize::from(self.word)]
     }
-    defs.iter()
-        .map(|def| std::array::from_fn(|i| def.faces.get(i).map_or(0, designated)))
-        .collect()
+
+    /// The face that lists it.
+    fn face(self) -> &'static Face {
+        self.def.face(self.face)
+    }
+
+    /// The word and the abilities it gives, as the card prints them: "Sultai — Whenever ...".
+    pub fn text(self) -> String {
+        vellum_card::render::render_anchor(self.def, self.face, self.word)
+    }
+
+    /// Whether `ability` is one of the face's own that this word marks (see [CR 607.2m]): the choice
+    /// and the abilities after the words are linked, so an ability of another card with a word at
+    /// the same place is not one.
+    ///
+    /// [CR 607.2m]: https://yawgatog.com/resources/magic-rules/#R6072m
+    pub fn marks(self, ability: &Ability) -> bool {
+        ability.designation() == Designation::Anchor(self.word)
+            && (self.face().abilities.as_ptr_range()).contains(&std::ptr::from_ref(ability))
+    }
+}
+
+/// Index only games with abilities that the designation pass handles.
+pub(super) fn designated_by_face(
+    defs: &[&'static CardDef],
+    capabilities: Capabilities,
+) -> Designated {
+    if !capabilities.contains(Capability::DesignatedAbilities) {
+        return Designated::default();
+    }
+    let words = |&def: &&'static CardDef| {
+        def.face_ixs().flat_map(move |face| {
+            (0u8..)
+                .zip(def.face(face).anchors)
+                .map(move |(word, _)| Anchor { def, face, word })
+        })
+    };
+    let anchors = defs.iter().flat_map(words).collect();
+    Designated {
+        by_face: (defs.iter())
+            .map(|def| std::array::from_fn(|i| def.faces.get(i).map_or(0, designated)))
+            .collect(),
+        anchors,
+    }
 }
 
 fn designated(face: &Face) -> u64 {
@@ -276,6 +336,7 @@ fn designated(face: &Face) -> u64 {
                 | Designation::Solved
                 | Designation::Infinity
                 | Designation::MaxSpeed
+                | Designation::Anchor(_)
         ) {
             mask | (1 << i)
         } else {
@@ -285,8 +346,26 @@ fn designated(face: &Face) -> u64 {
 }
 
 impl GameTable {
+    /// The anchor word numbered `n` in this game ([`crate::chosen::ChosenValue::Anchor`]).
+    pub fn anchor(&self, n: u8) -> Option<Anchor> {
+        self.designated.anchors.get(usize::from(n)).copied()
+    }
+
+    /// How many anchor words the faces of this game's cards list, as many as a byte numbers.
+    pub fn anchor_count(&self) -> u8 {
+        u8::try_from(self.designated.anchors.len()).unwrap_or(u8::MAX)
+    }
+
+    /// The numbers of the anchor words `face` lists, in the order printed.
+    pub fn anchors_of(&self, face: &Face) -> impl Iterator<Item = u8> {
+        (0..self.anchor_count())
+            .zip(&self.designated.anchors)
+            .filter(|(_, anchor)| std::ptr::eq(anchor.face(), face))
+            .map(|(n, _)| n)
+    }
+
     /// The abilities whose presence depends on a Class level, a solved Case, a
-    /// harnessed permanent or max speed, in
+    /// harnessed permanent, max speed or an anchor word, in
     /// face order.
     #[inline]
     pub fn designated_abilities(
@@ -294,7 +373,7 @@ impl GameTable {
         card: impl CardId,
         face: FaceIx,
     ) -> Option<impl Iterator<Item = AbilityIx>> {
-        let indexed = self.designated.get(card.index())?;
+        let indexed = self.designated.by_face.get(card.index())?;
         let mask = indexed
             .get(usize::from(face.get()))
             .copied()

@@ -231,8 +231,8 @@ pub struct GameTable {
     additional_face_names: Vec<&'static str>,
     /// Per game index, the printed subtypes of its first two faces by those numbers.
     face_subtypes: Vec<[GameSubtypes; 2]>,
-    /// The abilities of each face whose presence depends on a Class level or solved Case.
-    designated: Vec<[u64; 2]>,
+    /// The abilities of each face whose presence depends on a designation, and the anchor words.
+    designated: face_facts::Designated,
     /// By [`PlayerDesignation::index`], the game index of the definition that holds the
     /// designation's abilities ([`vellum_card::Shape::Designation`]), in the width of each
     /// layout, if the game has it.

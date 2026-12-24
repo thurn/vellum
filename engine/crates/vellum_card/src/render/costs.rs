@@ -50,7 +50,8 @@ pub(super) fn paid(cost: Cost) -> String {
             | CostPart::Choose(_)
             | CostPart::Materials(_)
             | CostPart::DiscardAtRandom(_)
-            | CostPart::ExileGranter => {
+            | CostPart::ExileGranter
+            | CostPart::Behold(_) => {
                 unreachable!("the load check accepts only mana, life and counters")
             }
         });
@@ -457,6 +458,7 @@ impl Ctx {
             CostPart::DiscardAtRandom(1) => "discard a card at random".to_owned(),
             CostPart::DiscardAtRandom(n) => format!("discard {} cards at random", number(n)),
             CostPart::ExileGranter => format!("exile {}", self.name),
+            CostPart::Behold(&quality) => format!("behold {}", self.beheld(quality)),
             CostPart::Mill(1) => "mill a card".to_owned(),
             CostPart::Mill(n) => format!("mill {} cards", number(n)),
             // "blight 2 or pay {1}": an alternative of mana alone is paid, and each other is
@@ -714,7 +716,8 @@ fn blight_chosen() -> Chosen {
         | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
-        | CostPart::ExileGranter => unreachable!("blight chooses a creature"),
+        | CostPart::ExileGranter
+        | CostPart::Behold(_) => unreachable!("blight chooses a creature"),
     }
 }
 
@@ -748,7 +751,8 @@ pub(super) fn blight_reminder(parts: &[CostPart]) -> Option<String> {
         | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
-        | CostPart::ExileGranter => None,
+        | CostPart::ExileGranter
+        | CostPart::Behold(_) => None,
     })
 }
 

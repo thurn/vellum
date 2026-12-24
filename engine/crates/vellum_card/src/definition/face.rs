@@ -83,6 +83,8 @@ pub struct Face {
     ///
     /// [CR 207.2d]: https://yawgatog.com/resources/magic-rules/#R2072d
     pub flavor_words: &'static [FlavorWord],
+    /// The anchor words its controller chooses among as it enters ([`Face::anchors`]).
+    pub anchors: &'static [&'static str],
 }
 
 /// A flavor word and the ability it begins ([`Face::flavor_words`]).
@@ -224,6 +226,7 @@ impl Face {
                     grants: self.grants,
                     excepts: self.excepts,
                     flavor_words: self.flavor_words,
+                    anchors: self.anchors,
                 };
             }
             i += 1;
@@ -666,6 +669,13 @@ impl Face {
             ..self
         }
     }
+
+    /// The anchor words of "As this enchantment enters, choose Sultai or Abzan", in the order
+    /// printed ([`crate::ChosenKind::Anchor`]). [`Ability::anchored`] marks the abilities.
+    #[must_use]
+    pub const fn anchors(self, anchors: &'static [&'static str]) -> Face {
+        Face { anchors, ..self }
+    }
 }
 
 impl Face {
@@ -705,6 +715,7 @@ impl Face {
         grants: &[],
         excepts: &[],
         flavor_words: &[],
+        anchors: &[],
     };
 
     /// One of this face's own abilities or of those it grants.

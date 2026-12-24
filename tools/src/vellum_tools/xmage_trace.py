@@ -103,6 +103,8 @@ class Position:
     modes_gone: list[int] = field(default_factory=list)
     hand_picks_remaining: int | None = None
     discards_hand: int | None = None
+    # At a choice of what to behold, the cards in hand offered beside permanents.
+    behold_hand: list[str] = field(default_factory=list)
     # At the untap step's "keep-tapped" question, how many permanents it is about.
     keep_tapped: int | None = None
     surveil_look: list[str] = field(default_factory=list)
@@ -248,6 +250,7 @@ class Position:
             hand_picks_remaining=cast("int | None", t.get("hand_picks_remaining")),
             keep_tapped=cast("int | None", t.get("keep_tapped")),
             discards_hand=cast("int | None", t.get("discards_hand")),
+            behold_hand=cast("list[str]", t.get("behold_hand", [])),
             surveil_look=cast(list[str], t.get("surveil_look", [])),
             automatic_takes=[
                 AutomaticTake.of(record)

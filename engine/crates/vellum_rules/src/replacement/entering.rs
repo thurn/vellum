@@ -250,6 +250,10 @@ pub(super) fn entering<L: Layout>(
                     entry.enters_with(kind, n)?;
                 }
             }
+            Rewrite::Choose(ChosenKind::Anchor, _) => {
+                let word = choose::anchor(s, t, sink, slot, controller, face)?;
+                sink.chosen.push((slot, word))?;
+            }
             Rewrite::Choose(kind, among) => choose(s, t, sink, slot, controller, (kind, among))?,
             Rewrite::LookAtHand(_) => choose::look_at_hand(s, sink, slot, controller)?,
             // `EnterAsCopy` is applied first ([`copy_to_enter`]); a copied one finds the event

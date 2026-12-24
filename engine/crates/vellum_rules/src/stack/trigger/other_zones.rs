@@ -83,7 +83,7 @@ pub(super) fn match_given<L: Layout>(
             let of = of_permanent(s, slot, card, face, TriggeredAbility::default());
             for l in t.listeners(card, face, k) {
                 let ability_def = &t.def(card).face(face).abilities[l.ability.index()];
-                if crate::objects::designation::available(s, slot, ability_def) {
+                if crate::objects::designation::available(s, t, slot, ability_def) {
                     let ability = TriggeredAbility::own(l.ability);
                     visit(s, l.trigger, AbilityRef { ability, ..of }, None)?;
                 }

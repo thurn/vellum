@@ -163,6 +163,8 @@ impl RolloutPolicy {
                         // owner's hand are the least valuable too.
                         Purpose::RemoveCountersAmong => -p.value(slot),
                         Purpose::Crew | Purpose::Saddle => p.crew_pick(slot),
+                        // Beholding a permanent shows the opponent nothing new.
+                        Purpose::Behold => i32::from(o.zone() == Zone::Battlefield),
                         Purpose::Station => p.station_pick(slot),
                         // "For each color": one picked for no color yet before any other, as
                         // Call the Spirit Dragons wins with five different Dragons.
@@ -329,6 +331,9 @@ impl RolloutPolicy {
             }
             // The first option would discard a card whenever no Lesson card is outside the game.
             DecisionKind::Mode if d.prompt.purpose == Purpose::Learn => p.learn(d, pick),
+            DecisionKind::Mode if d.prompt.purpose == Purpose::Anchor => {
+                anchor::choose(obs, d, pick)
+            }
             DecisionKind::Mode => {
                 if t.can(vellum_engine::table::Capability::ModalSpells)
                     && let Some(choice) = p.pawprint_mode(d, pick)

@@ -4419,6 +4419,12 @@
     },
     {
       "kind": "not-seen",
+      "name": "Beholding",
+      "rule": "The cost of beholding asks for one object in the existing pick prompt, titled \"Behold a Dragon.\" with the quality the cost names. Cards in hand and permanents are laid out together, and Submit confirms the pick. A card picked from the hand is shown to the opponent with the existing reveal. A lone candidate is beheld without asking.",
+      "reports": []
+    },
+    {
+      "kind": "not-seen",
       "name": "Bloodthirst",
       "rule": "A creature that enters with +1/+1 counters because of bloodthirst shows them in the counter badge, as any creature that enters with counters does. No recording shows bloodthirst."
     },
@@ -4525,6 +4531,12 @@
           }
         ]
       }
+    },
+    {
+      "kind": "not-seen",
+      "name": "Choosing an anchor word",
+      "rule": "A permanent that asks for an anchor word as it enters, as Hollowmurk Siege's \"choose Sultai or Abzan\", uses the chooser of a modal spell's modes, titled \"Choose One\", with one card for each word. Each card shows the word and the ability it gives.",
+      "reports": []
     },
     {
       "kind": "not-seen",

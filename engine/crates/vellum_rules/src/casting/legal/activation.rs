@@ -122,7 +122,7 @@ pub(super) fn activation_failure<L: Layout, const TARGETS: bool, const CHECK_LIM
         return Some(Failure::Zone);
     }
     // A max speed ability of a card in another zone, which no layer withholds (see CR 702.178b).
-    if t.can(Capability::DesignatedAbilities) && !designation::available(s, slot, a) {
+    if t.can(Capability::DesignatedAbilities) && !designation::available(s, t, slot, a) {
         return Some(Failure::Limit);
     }
     // CR 602.5b: "the restriction continues to apply to that object even if its
@@ -716,6 +716,7 @@ fn ability_payable<L: Layout>(
             parts::payable_through(s, t, player, slot, *action, &chosen, words)
         }
         CostPart::Materials(chosen) => parts::materials_payable(s, t, player, slot, chosen, words),
+        CostPart::Behold(quality) => parts::behold_payable(s, t, player, slot, quality, words),
         CostPart::This(_)
         | CostPart::Loyalty(_)
         | CostPart::Life(_)
@@ -763,6 +764,7 @@ fn player_resources_payable<L: Layout>(
         | CostPart::Choose(_)
         | CostPart::Materials(_)
         | CostPart::DiscardAtRandom(_)
+        | CostPart::Behold(_)
         | CostPart::ExileGranter => true,
     })
 }

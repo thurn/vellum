@@ -169,6 +169,7 @@ impl<L: Layout> Runner<L> {
         let mode_pawprints = answer::mode_pawprints(shown, &self.t, prompt.map(|p| p.purpose));
         let surveil_look = Self::surveil_look(shown, &self.t, step);
         let discards_hand = Self::discards_hand(shown, step);
+        let behold_hand = Self::behold_hand(shown, &self.t, step);
         let kept = match step {
             Step::Decide(d)
                 if d.kind == DecisionKind::Target
@@ -209,6 +210,7 @@ impl<L: Layout> Runner<L> {
             sole_unless_candidate: self.sole_unless_candidate(step),
             pairs_entering: prompt.is_some_and(|p| p.purpose == Purpose::Pair && p.count == 1),
             discards_hand,
+            behold_hand,
             take_by_type_limit: take_by_type_limit(prompt),
             hand_picks_remaining: prompt.and_then(answer::hand_picks_remaining),
             keep_tapped: most_kept_tapped(prompt),
@@ -313,6 +315,24 @@ impl<L: Layout> Runner<L> {
             && left > 1
             && u32::from(left) == shown.zone(ZoneKey::Of(d.player, Zone::Hand)).count();
         whole.then_some(left)
+    }
+
+    /// The names of the cards in hand that a choice of what to behold offers beside permanents.
+    fn behold_hand(shown: &State<L>, table: &GameTable, step: &Step<L>) -> Vec<&'static str> {
+        let Step::Decide(d) = step else {
+            return Vec::new();
+        };
+        if d.prompt.purpose != Purpose::Behold {
+            return Vec::new();
+        }
+        let in_hand = |&slot: &L::Slot| shown.object(slot).zone() == Zone::Hand;
+        let offered: Vec<_> = d.object_candidates().collect();
+        if offered.iter().all(in_hand) {
+            return Vec::new();
+        }
+        (offered.iter().filter(|slot| in_hand(slot)))
+            .map(|&slot| shown.name(table, slot))
+            .collect()
     }
 
     /// The names of the face-down permanents, and of those among them cast as morphs.
