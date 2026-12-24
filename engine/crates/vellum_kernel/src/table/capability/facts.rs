@@ -3,9 +3,9 @@
 //! Implements: none. Finds the state a game's abilities read.
 
 use vellum_card::{
-    Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostPart, Draws, FaceIx,
-    Filter, Governed, Limit, Node, Objects, PlayerRules, Players, RuleChange, Span, StatValue,
-    Subject, Tally, TriggerEvent, Zone, trigger::CastNumber,
+    Ability, AbilityKind, Amount, CardDef, CastingOption, Condition, CostPart, DamageTaker, Draws,
+    FaceIx, Filter, Governed, Limit, Node, Objects, PlayerRules, Players, RuleChange, Span,
+    StatValue, Subject, Tally, Trigger, TriggerEvent, Zone, trigger::CastNumber,
 };
 
 use super::super::TableError;
@@ -41,6 +41,9 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
     ) && ability.names_attached()
     {
         found |= Capability::ReadsSourceStats.bit() | Capability::ReadsDepartedHost.bit();
+    }
+    if (ability.trigger()).is_some_and(reads_damage_source) {
+        found |= Capability::DamageTriggersReadSource.bit();
     }
     if ability.cost_reduction().is_some() {
         found |= Capability::AbilityCostReduction.bit();
@@ -80,22 +83,7 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         }
         .bit();
     }
-    if ability.trigger().is_some_and(|trigger| {
-        matches!(
-            trigger.event,
-            TriggerEvent::Draws(Draws::ExceptFirstInDrawStep)
-        )
-    }) {
-        found |= Capability::DrewInDrawStep.bit();
-    }
-    if ability.trigger().is_some_and(|trigger| {
-        matches!(
-            trigger.event,
-            TriggerEvent::Draws(Draws::Nth(_) | Draws::FirstTo(_))
-        )
-    }) {
-        found |= Capability::CardsDrawn.bit();
-    }
+    found |= ability.trigger().map_or(Capabilities::NONE, draw_facts);
     // The life each player lost this turn is how the rules find what all the combat damage
     // of a step made a player lose, for "whenever an opponent loses life".
     if ability.trigger().is_some_and(|trigger| {
@@ -122,6 +110,38 @@ pub(super) fn facts_read_by(ability: &Ability) -> Capabilities {
         ability.kind() == AbilityKind::Triggered && ability.zones().contains(Zone::Stack);
     ability.walk(&mut |node| found |= facts_read_by_node(node, works_on_stack));
     found
+}
+
+/// What a trigger on draws counts: the cards drawn this turn, or in the draw step.
+fn draw_facts(trigger: &Trigger) -> Capabilities {
+    if let TriggerEvent::Draws(draws) = trigger.event {
+        match draws {
+            Draws::ExceptFirstInDrawStep => return Capability::DrewInDrawStep.bit(),
+            Draws::Nth(_) | Draws::FirstTo(_) => return Capability::CardsDrawn.bit(),
+            Draws::Each => {}
+        }
+    }
+    Capabilities::NONE
+}
+
+/// Whether `trigger` asks what a source of damage is, so that one which has left is matched by
+/// its last-known information. "This creature" and "enchanted creature" name a permanent that
+/// must still be there, and "a source" is any.
+fn reads_damage_source(trigger: &Trigger) -> bool {
+    let of_source = matches!(
+        trigger.event,
+        TriggerEvent::DealsDamage { .. }
+            | TriggerEvent::IsDealtDamage {
+                to: DamageTaker::PlayerBySource,
+                ..
+            }
+    );
+    of_source
+        && matches!(
+            trigger.subject,
+            Subject::A(filter) | Subject::Another(filter) | Subject::ThisOr(filter)
+                if filter != Filter::Any
+        )
 }
 
 /// Whether `spec` compares its targets in a way that still reads one that has left: by creature

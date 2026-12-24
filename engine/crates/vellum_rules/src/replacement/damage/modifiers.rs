@@ -6,17 +6,18 @@
 use super::{Candidate, Change, Damage, Key, affected};
 use crate::card::{Ability, AbilityKind, Replaced, Replacement, Rewrite};
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
+use crate::departed::departed_matches;
 use crate::filter::Evaluate;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::Seat;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{Recipient, ReplacementKind};
-use crate::state::{LastKnown, State};
+use crate::state::State;
 use crate::table::GameTable;
 
 use vellum_card::prompt::Purpose;
-use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients, Types, Words};
+use vellum_card::{DamageMatch, Filter, Objects, Prompt, Recipients, Types};
 use vellum_kernel::Number as _;
 
 /// Adds the static abilities that change how much damage `p` deals: "it deals double that
@@ -124,7 +125,7 @@ fn accepts<L: Layout>(
             .then(|| s.last_known(p.source))
             .flatten();
         let accepted = match row {
-            Some(row) => departed(s, t, matching.source, (p.source.slot, row), you, &words),
+            Some(row) => departed_matches(s, t, matching.source, (p.source.slot, row), you, &words),
             None => matching.source.matches(s, t, p.source.slot, you, &words),
         };
         if !accepted {
@@ -154,87 +155,6 @@ fn accepts<L: Layout>(
             Recipient::Permanent(r),
         ) => s.is_current(r) && permanents(objects, r.slot),
         _ => false,
-    }
-}
-
-/// Whether `filter` accepts a source that has left, in `slot` and as `row` says it last
-/// existed (see [CR 608.2h]): "if it's no longer in that zone, or if the effect has moved it
-/// from a public zone to a hidden zone, the effect uses the object's last known information."
-/// What a row does not keep is read from the card where it is now.
-///
-/// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
-#[cold]
-#[inline(never)]
-fn departed<L: Layout>(
-    s: &State<L>,
-    t: &GameTable,
-    filter: Filter,
-    source: (L::Slot, &LastKnown<L>),
-    you: Seat,
-    words: &Words,
-) -> bool {
-    let (slot, row) = source;
-    let known = &row.derived;
-    let each = |&f: &Filter| departed(s, t, f, source, you, words);
-    match filter {
-        Filter::All(filters) => filters.iter().all(each),
-        Filter::AnyOf(filters) => filters.iter().any(each),
-        Filter::Not(filter) => !each(filter),
-        Filter::EnteredThisTurn => row.entered_this_turn(),
-        Filter::Token => row.is_token(),
-        Filter::Whose(players) => crate::filter::is_for(players, known.controller, you),
-        Filter::OwnedByController => {
-            (s.object(slot).owner()).is_none_or(|owner| owner == known.controller)
-        }
-        Filter::Types(types) => known.types.intersects(types),
-        Filter::Supertypes(supertypes) => known.supertypes.intersects(supertypes),
-        Filter::SubtypeWord(word) => known.subtypes.contains(t.subtypes(), word.read(words)),
-        Filter::Keywords(keywords) => known.keywords.matches(keywords),
-        Filter::ColorWords(colors) => known.colors.intersects(colors.read(words)),
-        Filter::Colorless => known.colors.is_empty(),
-        Filter::Colored => !known.colors.is_empty(),
-        Filter::Multicolored => known.colors.is_multicolored(),
-        Filter::Any
-        | Filter::Owned(_)
-        | Filter::Tapped
-        | Filter::AttackedThisTurn
-        | Filter::DealtDamageThisTurn
-        | Filter::HasDealtDamage
-        | Filter::WithCounter(_)
-        | Filter::Commander
-        | Filter::Named(_)
-        | Filter::SameNameAs(_)
-        | Filter::OneOf(_)
-        | Filter::AttachedTo(_)
-        | Filter::GreatestOfController(_)
-        | Filter::Stat { .. }
-        | Filter::ManaCostIs(_)
-        | Filter::ManaCostHasX
-        | Filter::InZone(_)
-        | Filter::Attacking
-        | Filter::AttackingYouOrYourPlaneswalkers
-        | Filter::Unblocked
-        | Filter::Renowned
-        | Filter::Unpaired
-        | Filter::RingBearer(_)
-        | Filter::FaceDown
-        | Filter::Saddled
-        | Filter::CrewedByThisThisTurn
-        | Filter::CrewedOrSaddledThisThisTurn
-        | Filter::Blocking
-        | Filter::Blocked
-        | Filter::Chosen(_)
-        | Filter::Targets { .. }
-        | Filter::HasFlashback
-        | Filter::Modal
-        | Filter::HasWarp
-        | Filter::Warped
-        | Filter::Modified
-        | Filter::Equipped
-        | Filter::Enchanted { .. }
-        | Filter::EnchantedByYou
-        | Filter::SharesColorWithThis
-        | Filter::SharesCreatureTypeWithThis => filter.matches(s, t, slot, you, words),
     }
 }
 

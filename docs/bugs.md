@@ -6611,3 +6611,11 @@ was not found and fixed in the same session. Newest first.
   chain to the reader of kicked alternatives. Guard:
   `test_primal_growth_is_rejected_on_its_search_not_its_kicker` in
   `tools/tests/test_phase_bridge_b1_cost_slots.py`.
+
+- A damage trigger did not fire when the source of the damage had left the
+  battlefield: with Niv-Mizzet, Visionary, activating Mogg Fanatic at an
+  opponent drew nothing. The trigger's "a source you control" matched only an
+  object still where it was, and no last-known information was kept for a source
+  with no damage keyword. Departed sources are now matched by what they last
+  were. Guard: the rules-library scenario "Niv-Mizzet draws for the damage of a
+  Mogg Fanatic sacrificed to deal it".

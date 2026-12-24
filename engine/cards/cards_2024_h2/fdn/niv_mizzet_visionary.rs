@@ -40,6 +40,7 @@ pub mod scenarios {
 
     const NIV: &str = Card::NivMizzetVisionary;
     const BOLT: &str = Card::LightningBolt;
+    const FANATIC: &str = Card::MoggFanatic;
 
     pub const SCENARIOS: &[Scenario] = &[
         // A spell is a source of damage that is no permanent, and "a source you control"
@@ -59,6 +60,20 @@ pub mod scenarios {
                 Resolve,
                 THEM.life(17),
                 ME.has(Zone::Hand, Card::Island, 3),
+            ]),
+        // The Fanatic is in the graveyard as its ability deals the damage, and is still a
+        // source Niv-Mizzet's controller controlled as it last existed (see CR 608.2h).
+        Scenario::new("Niv-Mizzet draws for the damage of a Mogg Fanatic sacrificed to deal it")
+            .interaction(&[FANATIC])
+            .battlefield(P0, &[NIV, FANATIC])
+            .library(P0, &[Card::Island, Card::Island])
+            .actions(&[
+                ME.activates(FANATIC, 0),
+                ME.targets_player(THEM),
+                Resolve,
+                Resolve,
+                THEM.life(19),
+                ME.has(Zone::Hand, Card::Island, 1),
             ]),
     ];
 }

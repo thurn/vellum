@@ -4,6 +4,7 @@
 
 use crate::bitboard::Bitboard;
 use crate::card::{Subject, Words};
+use crate::departed::departed_matches;
 use crate::filter::{Evaluate, Filter};
 use crate::fixed::Full;
 use crate::ids::Seat;
@@ -69,6 +70,49 @@ impl<L: Layout> MatchSubject<'_, L> {
                 self.controller,
                 &words(),
             )
+    }
+
+    /// [`MatchSubject::matches`] for the source of damage, which may have left before it dealt
+    /// the damage: a creature sacrificed to pay for its own ability still deals it
+    /// (see [CR 113.7a]): "Once activated or triggered, an ability exists on the stack
+    /// independently of its source." What the source was is its last-known information
+    /// (see [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last
+    /// known information." "This creature" and "enchanted creature" still name a permanent.
+    ///
+    /// [CR 113.7a]: https://yawgatog.com/resources/magic-rules/#R1137a
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    #[inline]
+    pub(super) fn matches_source(
+        &self,
+        source: ObjectRef<L>,
+        words: impl FnOnce() -> Words,
+    ) -> bool {
+        if self.state.is_current(source) {
+            self.matches(source, words)
+        } else {
+            self.matches_departed(source, words())
+        }
+    }
+
+    #[cold]
+    #[inline(never)]
+    fn matches_departed(&self, source: ObjectRef<L>, words: Words) -> bool {
+        let own = self.source == Some(source.slot);
+        let filter = match self.subject {
+            Subject::A(Filter::Any) => return true,
+            Subject::A(filter) => filter,
+            Subject::Another(filter) | Subject::ThisOr(filter) if !own => filter,
+            Subject::Another(_)
+            | Subject::ThisOr(_)
+            | Subject::This
+            | Subject::AttachedTo
+            | Subject::AttackingYouOrYourPlaneswalkers
+            | Subject::Carried(_) => return false,
+        };
+        self.state.last_known(source).is_some_and(|row| {
+            let (s, t, you) = (self.state, self.table, self.controller);
+            departed_matches(s, t, *filter, (source.slot, row), you, &words)
+        })
     }
 
     /// [`MatchSubject::matches`] for the spell of a cast, in a game where a cast trigger's
