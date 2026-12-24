@@ -10,8 +10,8 @@ use serde_json::json;
 
 use super::Printed;
 use super::options::{Options, Usage};
-use super::test::{ALL, FRAME_LIMITS, LIST, UPDATE, list_tests, stop, switches};
 use super::selected::selected_tests;
+use super::test::{ALL, FRAME_LIMITS, LIST, UPDATE, list_tests, stop, switches};
 use crate::locale::Locale;
 use crate::pages::Windows;
 use crate::runner::{self, Frames, Limits, Outcome};

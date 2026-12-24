@@ -432,7 +432,8 @@
       "ignite.toml",
       "ignite/checks/client.toml",
       "tools/src/vellum_tools/ignite/autoplay.py",
-      "tools/src/vellum_tools/ignite/client_frame_trend.py"
+      "tools/src/vellum_tools/ignite/client_frame_trend.py",
+      "tools/src/vellum_tools/ignite/interface_matrix.py"
     ],
     "tools/tests/test_ignite_client_phone.py": [
       "ignite/checks/client.toml"

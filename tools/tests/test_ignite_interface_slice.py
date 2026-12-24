@@ -73,7 +73,9 @@ def test_the_scheduled_listing_is_a_slice_and_all_lists_the_matrix(
     # A listing prepares the recording pack and builds the headless binaries first.
     monkeypatch.setattr(pack, "record", lambda _: Path("stub-pack"))
     monkeypatch.setattr(adapter, "build", lambda *_, **__: 0)
-    monkeypatch.setattr(adapter, "interface_list", lambda _stage, _family, _groups: ROWS)
+    monkeypatch.setattr(
+        adapter, "interface_list", lambda _stage, _family, _groups: ROWS
+    )
     monkeypatch.setattr(interface_matrix, "commit_day", lambda _root: 20_440)
 
     def listing(*flags: str) -> set[str]:

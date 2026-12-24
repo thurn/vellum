@@ -169,9 +169,7 @@ fn audit(options: &Options, prefix: &str) -> Result<Printed, Usage> {
             } else {
                 (Locale::parse(suffix).map_err(Usage)?, FontScale::Normal)
             };
-            tests.extend(chosen_tests(
-                prefix, groups, windows, all, language, scale,
-            )?);
+            tests.extend(chosen_tests(prefix, groups, windows, all, language, scale)?);
         }
     }
     if options.switch(LIST) {
