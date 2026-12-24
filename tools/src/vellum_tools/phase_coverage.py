@@ -41,7 +41,7 @@ MOVERS = 10
 # How a report's blockers were counted. A report without it counted them another way.
 BLOCKERS_FROM = "draft"
 # Reasons group only without the numbers that name one card's thing.
-LONG_NUMBER = re.compile(r"\d{7,}")
+LONG_NUMBER: re.Pattern[str] = re.compile(r"\d{7,}")
 
 
 def report_path() -> Path:
