@@ -9,6 +9,7 @@
 //! −9: You get an emblem with "Whenever a player casts a spell, you create a 2/1 blue Ninja
 //! creature token."
 // End of the generated card header.
+// Provisional (proof, rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 use vellum_card::{Dealing, DealtTo, Subject};

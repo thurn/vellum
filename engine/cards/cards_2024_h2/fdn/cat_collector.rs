@@ -7,6 +7,7 @@
 //! Whenever you gain life for the first time during each of your turns, create a 1/1 white Cat
 //! creature token.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

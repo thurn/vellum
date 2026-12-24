@@ -5,6 +5,7 @@
 //! Trample
 //! Landfall — Whenever a land you control enters, create a 4/4 green Beast creature token.
 // End of the generated card header.
+// Provisional (rulings, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 const TRIGGER_0: Trigger = Trigger::of(

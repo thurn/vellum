@@ -2538,5 +2538,11 @@
     "card": "Riptide Gearhulk",
     "scenario": "generated 48: cast from hand with no targets",
     "gap": "XMage asks for the opponent's target though the opponent controls only lands. Vellum asks nothing, so the exporter has no answer to this extra choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Liliana, Dreadhorde General",
+    "scenario": "generated 9: activate ability 2 on the battlefield with several permanents of the same type",
+    "gap": "XMage asks each opponent for the permanent to keep one card type at a time, including a choice the exporter has no command for, so the script stops with a wrong choice command."
   }
 ]

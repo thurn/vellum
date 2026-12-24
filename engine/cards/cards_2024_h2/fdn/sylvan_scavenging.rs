@@ -6,6 +6,7 @@
 //! • Put a +1/+1 counter on target creature you control.
 //! • Create a 3/3 green Raccoon creature token if you control a creature with power 4 or greater.
 // End of the generated card header.
+// Provisional (proof, ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 

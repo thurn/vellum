@@ -5,6 +5,7 @@
 //! At the beginning of your upkeep, if you control six or more lands, create a 5/5 red Dragon
 //! creature token with flying.
 // End of the generated card header.
+// Provisional (ui): `just set debt` says what is left to settle.
 
 use crate::prelude::*;
 static DRAGON: CardDef = Token::DragonToken.keywords(Keywords::FLYING).card();
