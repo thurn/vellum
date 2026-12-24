@@ -36,12 +36,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
             count,
             token,
         } => endure(objects, count, token, add),
-        KeywordEffect::Learn(player) => {
-            for (name, player) in players(player) {
-                let changed = KeywordEffect::Learn(player);
-                add(Kind::EffectPlayers, name, Effect::Keyword(leak(changed)));
-            }
-        }
+        KeywordEffect::Learn(player) => other_players(player, KeywordEffect::Learn, add),
         // Fabricate's neighbours are the N on each side of it.
         KeywordEffect::Fabricate { count, token } => {
             for count in [count.wrapping_sub(1), count.saturating_add(1)] {
@@ -63,10 +58,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         }
         KeywordEffect::NextSpellCantBeCountered(player) => {
             add(Kind::Keyword, "no protection".to_owned(), Effect::NOTHING);
-            for (name, player) in players(player) {
-                let changed = KeywordEffect::NextSpellCantBeCountered(player);
-                add(Kind::EffectPlayers, name, Effect::Keyword(leak(changed)));
-            }
+            other_players(player, KeywordEffect::NextSpellCantBeCountered, add);
         }
         KeywordEffect::Echo => add(Kind::Keyword, "no echo".to_owned(), Effect::NOTHING),
         KeywordEffect::ExileFaceDown(which) => exile_face_down(which, add),
@@ -75,10 +67,7 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
         }
         KeywordEffect::BecomeSaddled(objects) => status(objects, KeywordEffect::BecomeSaddled, add),
         KeywordEffect::Populate { player } => {
-            for (name, player) in players(player) {
-                let changed = KeywordEffect::Populate { player };
-                add(Kind::EffectPlayers, name, Effect::Keyword(leak(changed)));
-            }
+            other_players(player, |player| KeywordEffect::Populate { player }, add);
         }
         KeywordEffect::Incubate {
             player,
@@ -112,6 +101,18 @@ pub(super) fn keyword(effect: &'static KeywordEffect, add: &mut impl FnMut(Kind,
                 );
             }
         }
+    }
+}
+
+/// The neighbours of an instruction about `player` alone are the same one about other players.
+fn other_players(
+    player: Players,
+    instruction: impl Fn(Players) -> KeywordEffect,
+    add: &mut impl FnMut(Kind, String, Effect),
+) {
+    for (name, player) in players(player) {
+        let changed = Effect::Keyword(leak(instruction(player)));
+        add(Kind::EffectPlayers, name, changed);
     }
 }
 

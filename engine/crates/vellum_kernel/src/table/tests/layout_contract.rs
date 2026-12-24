@@ -326,6 +326,7 @@ fn store_bits() {
         (ObjectMarks::SUSPECTED, 8),
         (ObjectMarks::HARNESSED, 9),
         (ObjectMarks::COUNTERS_PUT, 10),
+        (ObjectMarks::SUSPEND, 11),
     ];
     for (mark, bit) in marks {
         assert_eq!(mark.bits(), 1 << bit, "{mark:?}");
