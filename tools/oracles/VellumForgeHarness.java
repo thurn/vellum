@@ -3740,10 +3740,24 @@ public final class VellumForgeHarness {
         /** Queued enlist picks from `enlistAttackers`, consumed by `chooseCardsForCost`. */
         private final java.util.ArrayDeque<JsonObject> enlistPicks = new java.util.ArrayDeque<>();
 
-        /** "Put a flying, lifelink, or +1/+1 counter on it": the kind of counter Vellum chose. */
+        /** The purpose the exporter gives a choice of the one counter an effect may remove. */
+        private static final String REMOVE_ONE = "remove-one-counter";
+
+        /**
+         * The kind of counter Vellum chose, to remove ("you may remove a counter from another
+         * target permanent or opponent") or to put ("put a flying, lifelink, or +1/+1 counter on it").
+         */
         @Override
         public CounterType chooseCounterType(List<CounterType> options, SpellAbility sa, String prompt,
                 Map<String, Object> params) {
+            JsonObject removed = run.takeFor(player, REMOVE_ONE);
+            if (removed != null) {
+                CounterType kind = CounterType.getType(removed.get("counter").getAsString());
+                if (!options.contains(kind)) {
+                    throw new StepFailed(kind + " counter among " + options);
+                }
+                return kind;
+            }
             JsonObject pick = run.takeFor(player, "add-counter-kind");
             if (pick == null) {
                 return super.chooseCounterType(options, sa, prompt, params);
@@ -3945,6 +3959,12 @@ public final class VellumForgeHarness {
                         return List.of(spell);
                     }
                 }
+            }
+            // "As this creature enters, it becomes your choice of ...": an ability for each form,
+            // in the order the card says them.
+            JsonObject form = run.takeFollowingFor(player, "form");
+            if (form != null) {
+                return List.of(spells.get(form.get("n").getAsInt()));
             }
             // "As this enchantment enters, choose Sultai or Abzan": an ability named by each word.
             JsonObject anchor = sa.hasParam("SetChosenMode") ? run.takeFollowingFor(player, "anchor") : null;
@@ -4226,6 +4246,15 @@ public final class VellumForgeHarness {
                     && "Hand".equals(effect.getParam("ChoiceZone"))
                     && run.peekPastAsserts().getAsJsonObject("pick").get("pick").getAsString().equals("Done")) {
                 run.take(player, Set.of("ChooseUpTo"), "optional trigger " + wrapper);
+                return false;
+            }
+            // "You may remove a counter from another target permanent or opponent": Vellum asks
+            // which kind, and Done is the no.
+            if (run.isAnswerFor(run.peekPastAsserts(), player, REMOVE_ONE)) {
+                if (!run.peekPastAsserts().getAsJsonObject("pick").get("pick").getAsString().equals("Done")) {
+                    return true;
+                }
+                run.takeFor(player, REMOVE_ONE);
                 return false;
             }
             // Vellum asks how to forage, and whether to, in one question, taken as Forge pays.

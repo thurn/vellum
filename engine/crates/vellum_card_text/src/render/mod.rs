@@ -120,6 +120,7 @@ pub use card::{
     render_chosen_modes, render_face, render_face_read, render_granted_ability, render_mode,
 };
 pub use clauses::render_any_number;
+pub use copies::render_form;
 pub use each_color::render_permanent_of_color;
 pub use filters::{
     render_card_filter, render_card_filter_plural, render_card_filter_with_x,

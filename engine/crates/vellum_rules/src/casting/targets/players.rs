@@ -2,7 +2,7 @@
 //!
 //! Implements: none. Applies the parent module's rules to players.
 
-use crate::card::{TargetKind, TargetSpec};
+use crate::card::{Players, TargetKind, TargetSpec};
 use crate::filter::{self, Filter};
 use crate::ids::Seat;
 
@@ -75,6 +75,8 @@ pub(crate) fn player_matches(spec: &TargetSpec, player: Seat, you: Seat) -> bool
             | Filter::InZone(_) => unreachable!("a player filter is Any or Whose"),
         },
         TargetKind::PermanentOrPlayer => true,
+        // "Permanent or opponent": the filter is for the permanents here too.
+        TargetKind::PermanentOrOpponent => filter::is_for(&Players::EachOpponent, player, you),
         TargetKind::Permanent
         | TargetKind::Spell
         | TargetKind::SpellOrPermanent

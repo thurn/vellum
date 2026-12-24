@@ -11,7 +11,7 @@
 //!
 //! It also answers which kind of counter to remove next ([`Purpose::RemoveCounterKind`]),
 //! where the first option would remove an opponent's -1/-1 counters as readily as their +1/+1
-//! counters. It reads only the counters on the permanent, which every player sees.
+//! counters. It reads only the counters on the permanent or player, which every player sees.
 //!
 //! [`Purpose::PayAnyCounters`]: vellum_engine::card::Purpose::PayAnyCounters
 //! [`Purpose::RemoveCounterKind`]: vellum_engine::card::Purpose::RemoveCounterKind
@@ -59,19 +59,35 @@ fn worth(kind: CounterKind) -> i32 {
     }
 }
 
+/// How a counter of a kind serves the player who has it: poison and rad counters hurt them, and
+/// energy, experience and any other help them.
+fn worth_to_player(kind: CounterKind) -> i32 {
+    match kind {
+        CounterKind::Poison | CounterKind::Rad => -1,
+        _ => 1,
+    }
+}
+
 impl<L: Layout> Policy<'_, L> {
     /// The answer to a [`Purpose::RemoveCounterKind`] choice: from an opponent's permanent,
     /// the counters that help it first, then the ones that do neither; from the decider's own,
     /// the counters that hurt it first, then the ones that do neither. Done, where the removal
     /// may stop, once only counters the decider would rather leave are left. Equal kinds take
-    /// the first in [`CounterKind::ALL`] order, as the options are listed.
+    /// the first in [`CounterKind::ALL`] order, as the options are listed. A player's counters are
+    /// weighed the same way ([`worth_to_player`]), so an opponent keeps their poison.
     ///
     /// [`Purpose::RemoveCounterKind`]: vellum_engine::card::Purpose::RemoveCounterKind
     pub(super) fn remove_counter_kind(&self, d: &Decision<L>, pick: &mut Pick<'_, '_>) -> Choice {
-        let mine = d
-            .about
-            .sole()
-            .is_some_and(|slot| self.obs.controller(slot) == self.me);
+        let player = d.prompt.counters_of_player();
+        let mine = match player {
+            Some(player) => player == self.me,
+            None => (d.about.sole()).is_some_and(|slot| self.obs.controller(slot) == self.me),
+        };
+        let worth = if player.is_some() {
+            worth_to_player
+        } else {
+            worth
+        };
         let sign = if mine { -1 } else { 1 };
         pick.choose_fixed(d, |c| match c.option() {
             Some(Opt::Number(n)) => {

@@ -314,6 +314,7 @@ fn enters_untapped<L: Layout>(s: &State<L>, t: &GameTable, player: Seat, face: &
             | Rewrite::AtLeast(_)
             | Rewrite::Plus(_)
             | Rewrite::EntersUnless { .. }
+            | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. } => true,
         })
 }

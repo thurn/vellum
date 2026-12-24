@@ -2439,8 +2439,10 @@ recordings do not show them.
   name. The heading is Choose One. The composed instruction is Put a counter.
 - **Choosing a counter to remove.** Removing a counter whose kind the player
   chooses opens the choose-one chooser with one option per counter kind on the
-  permanent, shown with its counter badge, and Done when the removal is 'up to'.
-  The heading is Choose One. The composed instruction is Remove a counter.
+  permanent or player, shown with its counter badge, and Done when the removal
+  is 'up to'. A player whose counter is removed has the outline of a chosen
+  target. The heading is Choose One. The composed instruction is Remove a
+  counter.
 - **Choosing a replacement effect.** When a draw could be replaced by dredge,
   the player picks the card to dredge, or declines and draws, with the pick
   prompt Vellum uses for choosing up to a number of cards. The title reads
@@ -2485,6 +2487,13 @@ recordings do not show them.
   it. The subtitle names the decks, as "Dimir Hogaak vs. Random". On a phone the
   dropdowns stand side by side in the row of the sound button. A press outside
   an open list, or Escape, closes it. Arena's play screen has no equivalent.
+- **Choosing the form a creature enters in.** A creature that becomes one of
+  several forms as it enters, as Corrupted Shapeshifter does, uses the chooser
+  of a modal spell's modes: "Choose One" over "Choose options.", with one card
+  for each form side by side. Each shows the creature's card with the form's
+  power, toughness and keywords, as "3/3 with flying". One press answers. There
+  is no Cancel, since the choice is not optional. A creature that enters as a
+  copy of it shows the copied card. The creature enters already in its form.
 - **Choosing what an entering attacker attacks.** A creature that enters
   attacking a player or planeswalker its controller chooses gets an explicit
   choice of what it attacks, and its line stays drawn throughout (by-l26,

@@ -50,6 +50,7 @@ pub fn watched(condition: &Condition) -> bool {
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
+        | Condition::DidEach
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
@@ -122,6 +123,7 @@ pub(super) fn reads_filter(condition: &Condition, mentions: fn(Filter) -> bool) 
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
+        | Condition::DidEach
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
@@ -184,6 +186,7 @@ fn compares(condition: &Condition, read: &dyn Fn(&Counted) -> bool) -> bool {
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
+        | Condition::DidEach
         | Condition::DealtDamageToPlayer
         | Condition::Paid(_)
         | Condition::SpentMana(_)
@@ -388,6 +391,7 @@ pub(crate) fn supported(condition: &Condition) -> bool {
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
+        | Condition::DidEach
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash
@@ -635,6 +639,7 @@ pub fn holds<L: Layout>(
         | Condition::TributeNotPaid
         | Condition::ItIs(_)
         | Condition::Did
+        | Condition::DidEach
         | Condition::DealtDamageToPlayer
         | Condition::WonFlip
         | Condition::WonClash

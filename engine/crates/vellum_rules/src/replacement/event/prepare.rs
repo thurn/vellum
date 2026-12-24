@@ -149,7 +149,7 @@ pub(super) fn prepare_move<L: Layout>(
                 // The Aura does not enter, so what it chose as it would have entered is
                 // forgotten, as for a cost to enter that was not paid.
                 sink.chosen.retain(|&(p, _)| p != slot);
-                sink.copies.retain(|&(copier, _)| copier != slot);
+                sink.copies.retain(|copy| copy.copier != slot);
                 sink.exiled.retain(|&(by, _)| by != slot);
                 if from != Zone::Stack {
                     stay(s, slot);

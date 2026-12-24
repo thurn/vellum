@@ -273,6 +273,7 @@ impl Condition {
         visit(Node::Condition(self));
         match self {
             Condition::Did
+            | Condition::DidEach
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip
             | Condition::WonClash

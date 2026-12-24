@@ -74,6 +74,15 @@ impl Said {
         }
     }
 
+    /// A chooser of one option: "Choose One" over what to do, with no button beside the options.
+    fn choose_one(subtitle: Msg) -> Said {
+        Said {
+            title: Msg::prompt_modes_title(1),
+            subtitle,
+            ..Said::default()
+        }
+    }
+
     /// A browser that arranges, with its title.
     pub(super) fn arranges(title: Msg) -> Said {
         Said {
@@ -214,34 +223,26 @@ impl Holes<'_> {
                 ..Said::default()
             },
             // Choose One (krskVfn2v5Q 16:53.0) with a composed instruction.
-            Purpose::RemoveCounterKind => Said {
-                title: Msg::prompt_modes_title(1),
-                subtitle: Msg::prompt_remove_counter_kind_subtitle(),
-                ..Said::default()
-            },
+            Purpose::RemoveCounterKind => {
+                Said::choose_one(Msg::prompt_remove_counter_kind_subtitle())
+            }
             // Composed: the kind of counter an effect puts, chosen as it resolves.
             Purpose::AddCounterKind => Said {
                 title: Msg::prompt_modes_title(1),
                 subtitle: Msg::prompt_add_counter_kind_subtitle(),
                 ..Said::default()
             },
+            // The words of a modal ability's chooser, with composed options.
+            Purpose::Form => Said::choose_one(Msg::prompt_modes_single()),
             // Composed: the keyword an effect gives, chosen as it resolves. The options name it.
             Purpose::ChooseKeyword => Said {
                 title: Msg::prompt_modes_title(1),
                 ..Said::default()
             },
             // Arena: `nvFECVD1Sfg` 56:10.0 and `4_5h98ZoL50` 1:09:30.0.
-            Purpose::Anchor => Said {
-                title: Msg::prompt_modes_title(1),
-                subtitle: Msg::prompt_act_subtitle(),
-                ..Said::default()
-            },
+            Purpose::Anchor => Said::choose_one(Msg::prompt_act_subtitle()),
             // Choose One over "Select a zone to search." (`TxBsHuzGkzQ` 32:51.5).
-            Purpose::SearchZone => Said {
-                title: Msg::prompt_modes_title(1),
-                subtitle: Msg::prompt_search_zone_subtitle(),
-                ..Said::default()
-            },
+            Purpose::SearchZone => Said::choose_one(Msg::prompt_search_zone_subtitle()),
             Purpose::Learn => Said {
                 title: Msg::prompt_learn_title(),
                 ..Said::default()

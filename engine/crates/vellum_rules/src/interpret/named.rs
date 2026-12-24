@@ -29,6 +29,7 @@ use crate::table::GameTable;
 use vellum_kernel::chosen::{ANOTHER, CARD_TYPES};
 use vellum_kernel::event::Event;
 use vellum_kernel::filter::same_name;
+use vellum_kernel::memos::LinkKind;
 
 /// [`Effect::ChooseValue`](vellum_card::Effect::ChooseValue): "[player] chooses a [kind]", as
 /// the instruction is reached (see [CR 608.2d]): "If an effect of a spell or ability offers
@@ -150,12 +151,26 @@ impl<L: Layout> Scene<'_, L> {
         objects.filter(|slot| self.passes_by_name(filter, slot, &words))
     }
 
+    /// Whether the permanent in `slot` is attached to one of `hosts`. For the object the ability
+    /// triggered on, also whether it was attached as that object left the battlefield (see
+    /// [CR 608.2h]): "if it's no longer in that zone ... the effect uses the object's last known
+    /// information." Arna Kennerüd, Skycaptain still copies the Equipment of an attacker that died
+    /// before her ability resolved.
+    ///
+    /// [CR 608.2h]: https://yawgatog.com/resources/magic-rules/#R6082h
+    fn is_attached_to(&self, hosts: Objects, slot: L::Slot) -> bool {
+        (self.s.object(slot).attached_to()).is_some_and(|host| self.objects(hosts).contains(host))
+            || hosts == Objects::TriggeredOn
+                && (self.subject.info.object)
+                    .filter(|&host| !self.s.is_current(host))
+                    .is_some_and(|host| self.s.linked(LinkKind::WasAttachedTo, host).contains(slot))
+    }
+
     fn passes_by_name(&self, filter: Filter, slot: L::Slot, words: &Words) -> bool {
         match filter {
             Filter::SameNameAs(others) => self.shares_a_name(slot, *others),
             Filter::OneOf(objects) => self.objects(*objects).contains(slot),
-            Filter::AttachedTo(objects) => (self.s.object(slot).attached_to())
-                .is_some_and(|host| self.objects(*objects).contains(host)),
+            Filter::AttachedTo(objects) => self.is_attached_to(*objects, slot),
             // "It" is the ability's source, even one that has left (see CR 113.7a).
             Filter::CrewedOrSaddledThisThisTurn => self.subject.of.source.is_some_and(|mount| {
                 let x = crate::filter::object_as_x(mount);

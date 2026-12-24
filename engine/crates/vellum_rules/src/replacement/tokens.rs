@@ -173,6 +173,7 @@ impl Change {
             | Rewrite::PreventAndAddCounters(_)
             | Rewrite::PreventAndMill(_)
             | Rewrite::EntersUnless { .. }
+            | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::MayCreateCopiesOf(_) => None,
         }

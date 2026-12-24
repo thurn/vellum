@@ -81,11 +81,11 @@ class Position:
     rolls: list[Json] = field(default_factory=list)
     # The cards in each seat's graveyard before the cast.
     graveyard_cards: list[int] | None = None
-    # The open decision chooses what an entering permanent copies.
+    # The open decision chooses what an entering permanent copies, or a kind of counter to remove.
     enter_as_copy: bool = False
+    counter_kinds: list[list[object]] = field(default_factory=list)
     # The face-down permanents cast as morphs.
     morphed: list[str] = field(default_factory=list)
-
     target_ref: Json | None = None
     damage_choice: Json | None = None
     damage_split: Json | None = None
@@ -285,6 +285,7 @@ class Position:
             graveyard_cards=cast("list[int] | None", t.get("graveyard_cards")),
             enter_as_copy=cast(bool, t.get("enter_as_copy", False)),
             morphed=cast(list[str], t.get("morphed", [])),
+            counter_kinds=cast(list[list[object]], t.get("counter_kinds", [])),
         )
 
 

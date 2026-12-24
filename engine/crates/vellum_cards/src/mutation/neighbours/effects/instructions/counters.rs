@@ -130,6 +130,24 @@ pub(super) fn player_counters(effect: Effect, add: &mut impl FnMut(Kind, String,
                 );
             }
         }
+        Effect::RemovePlayerCounters {
+            player,
+            kind,
+            count,
+            up_to,
+        } => {
+            player_count(
+                player,
+                count,
+                |player, count| Effect::RemovePlayerCounters {
+                    player,
+                    kind,
+                    count,
+                    up_to,
+                },
+                add,
+            );
+        }
         Effect::MayPayAnyCounters { player, kind } => {
             for (name, player) in chooser(player) {
                 add(

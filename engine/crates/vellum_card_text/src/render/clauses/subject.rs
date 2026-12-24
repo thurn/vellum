@@ -132,6 +132,7 @@ pub(in crate::render) fn subject_of(effect: &Effect) -> Option<Players> {
         | Effect::DistributeCounters { .. }
         | Effect::Earthbend { .. }
         | Effect::RemoveCounters { .. }
+        | Effect::RemovePlayerCounters { .. }
         | Effect::RemoveAllCounters(_)
         | Effect::DoubleCounters { .. }
         | Effect::MoveCounter { .. }

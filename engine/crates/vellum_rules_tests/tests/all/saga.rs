@@ -194,7 +194,11 @@ fn a_single_faced_saga_copy_stays_in_exile_after_its_final_chapter() {
     state.board().place(copy, Zone::Battlefield).unwrap();
     let values = state.copiable(saga);
     state
-        .enter_as_copy(state.permanent_at(copy).unwrap(), values)
+        .enter_as_copy(
+            state.permanent_at(copy).unwrap(),
+            values,
+            vellum_kernel::state::Duration::Indefinite,
+        )
         .unwrap();
 
     resolve_final_chapter(&table, &mut state, copy);

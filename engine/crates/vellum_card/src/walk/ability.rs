@@ -230,6 +230,7 @@ impl Ability {
                 | Rewrite::EntersTappedUnlessFewLands(_)
                 | Rewrite::EntersTappedUnlessYouControl(..)
                 | Rewrite::EntersUnless { .. }
+                | Rewrite::EntersAsForm(_)
                 | Rewrite::EntersTappedUnlessPayLife(_)
                 | Rewrite::MaySkipTurnToUntap
                 | Rewrite::Instead

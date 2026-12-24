@@ -44,7 +44,9 @@ impl<L: Layout> Scene<'_, L> {
                         .ability_used_this_turn(source.slot, AbilityKey::numbered(ability.number()))
                 }),
             // A coin flip did something when its player won it (`coins::instruction`).
-            Condition::Did | Condition::WonFlip | Condition::WonClash => self.registers.outcome.did,
+            Condition::Did | Condition::DidEach | Condition::WonFlip | Condition::WonClash => {
+                self.registers.outcome.did
+            }
             Condition::DealtDamageToPlayer => self.registers.player_damaged,
             Condition::Paid(kind) => self.paid(kind),
             // See CR 732.1: the game has day or night, or neither.

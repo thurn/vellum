@@ -1601,5 +1601,19 @@
     "scenario": "The Creation of Avacyn returns a card its countered chapter left face down",
     "cr": "CR 406.3a (https://yawgatog.com/resources/magic-rules/#R4063a): \"A card exiled face down has no characteristics, but the spell or ability that exiled it may allow it to be played from exile. Unless that card is being cast face down (see rule 708.4), the card is turned face up just before the player announces that they are playing the card (see rule 601.2).\"",
     "reason": "Forge takes the card that is still face down in exile for a creature card and puts it onto the battlefield. It has no card types while face down, so chapter III puts it into its owner's hand. XMage agrees with Vellum."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Corrupted Shapeshifter",
+    "scenario": "A copy of a 0/12 Corrupted Shapeshifter chooses a form of its own",
+    "cr": "CR 707.2 (https://yawgatog.com/resources/magic-rules/#R7072): \"When copying an object, the copy acquires the copiable values of the original object's characteristics and, when copying a spell, choices made when casting or activating it (modes, targets, the value of X, whether it was kicked, how it will affect multiple targets, and so on). The copiable values are the values derived from the text printed on the object (that text being name, mana cost, color indicator, card type, subtype, supertype, rules text, power, toughness, loyalty, and/or defense), as modified by other copy effects, by its face-down status, and by 'as . . . enters' and 'as . . . is turned face up' abilities that set power and toughness (and may also set additional characteristics). Other effects (including type-changing and text-changing effects), status, counters, and stickers are not copied.\"",
+    "reason": "XMage gives the form's defender to the first Shapeshifter with an effect that a copy doesn't take, so the Image lacks it. The ruling says that the Image has the abilities of both forms."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Corrupted Shapeshifter",
+    "scenario": "A creature that becomes a copy of Corrupted Shapeshifter has its form",
+    "cr": "CR 707.2 (https://yawgatog.com/resources/magic-rules/#R7072): \"When copying an object, the copy acquires the copiable values of the original object's characteristics and, when copying a spell, choices made when casting or activating it (modes, targets, the value of X, whether it was kicked, how it will affect multiple targets, and so on). The copiable values are the values derived from the text printed on the object (that text being name, mana cost, color indicator, card type, subtype, supertype, rules text, power, toughness, loyalty, and/or defense), as modified by other copy effects, by its face-down status, and by 'as . . . enters' and 'as . . . is turned face up' abilities that set power and toughness (and may also set additional characteristics). Other effects (including type-changing and text-changing effects), status, counters, and stickers are not copied.\"",
+    "reason": "XMage sets the form's power and toughness with an effect that a copy doesn't take, so the Shapesharer becomes a 0/0 and dies. The ruling says that an object that becomes a copy has the values the Shapeshifter chose."
   }
 ]

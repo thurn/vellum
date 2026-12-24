@@ -26,7 +26,11 @@ impl Scope<'_> {
                 "the players dealt combat damage by this other than as whose permanents",
             )),
             Players::Target(target) => match self.target(*target) {
-                Some(TargetKind::Player | TargetKind::PermanentOrPlayer) => Ok(()),
+                Some(
+                    TargetKind::Player
+                    | TargetKind::PermanentOrPlayer
+                    | TargetKind::PermanentOrOpponent,
+                ) => Ok(()),
                 Some(
                     TargetKind::Permanent
                     | TargetKind::Spell

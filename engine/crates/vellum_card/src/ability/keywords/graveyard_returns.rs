@@ -287,6 +287,7 @@ impl Ability {
                     tapped: false,
                     attacking: None,
                     counters: [],
+                    attached_to: None,
                 },
         }) = self.body()
         else {

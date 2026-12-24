@@ -21,6 +21,7 @@ use crate::event::{Event, Recipient};
 use crate::fixed::Full;
 use crate::ids::{Seat, SlotId};
 use crate::layout::{Layout, Number, Queue};
+use crate::memos::Memo;
 use crate::object::{Attachment, AttackTarget, CombatRole, Flag, ObjectFlags, ObjectRef, SlotSet};
 use crate::players::seated_entries;
 use crate::query::Copiable;
@@ -500,6 +501,10 @@ impl<L: Layout> State<L> {
     /// card is then the card it really is again ([`crate::Memo::Really`]). Its source is the
     /// card it really is, whose ability made it a copy. [`Full`] if the stores had no room.
     ///
+    /// With a duration that ends while it stays ("until end of turn"), a token first remembers
+    /// what it is, as [`State::become_copy`] has it do, since only a card that is a copy always
+    /// does.
+    ///
     /// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
     #[cold]
     #[inline(never)]
@@ -507,11 +512,17 @@ impl<L: Layout> State<L> {
         &mut self,
         permanent: Permanent<L>,
         values: Copiable<L>,
+        duration: Duration,
     ) -> Result<(), Full> {
         let slot = permanent.slot();
-        let source = self.card_behind(slot).unwrap_or(self.object(slot).card);
+        let o = self.object(slot);
+        let card = o.card;
+        if duration != Duration::Indefinite && o.is_token() && !o.flags.has(Flag::Copy) {
+            self.remember(slot, Memo::Really(card))?;
+        }
+        let source = self.card_behind(slot).unwrap_or(card);
         let copy = Continuous::Copy(permanent.into(), values);
-        self.start_effect(source, copy, Duration::Indefinite)
+        self.start_effect(source, copy, duration)
     }
 
     /// Gives the permanent that just entered in `slot` the status it enters with. Part of

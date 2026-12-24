@@ -1,19 +1,49 @@
-//! Removing counters of any kind, or up to a number of them.
+//! Removing counters of any kind, or up to a number of them, from permanents and players.
 
 use super::Ctx;
+use super::words::with_article;
 use crate::counter::CounterKind;
-use crate::effect::{Amount, Objects, Players};
+use crate::effect::{Amount, Effect, Objects, Players};
 
 impl Ctx {
-    /// "Remove a counter from this creature" and "Remove up to three counters from target
-    /// creature": [`crate::Effect::RemoveCounters`] of any kind, or one that may stop early.
-    pub(super) fn remove_any_counters(
+    /// "Remove a +1/+1 counter from this creature", "Remove up to three counters from target
+    /// creature" ([`Effect::RemoveCounters`]) and "Remove up to one counter from target opponent"
+    /// ([`Effect::RemovePlayerCounters`]). Nothing of any other instruction.
+    pub(super) fn remove_counters(&mut self, effect: &Effect) -> Vec<String> {
+        if let Effect::RemovePlayerCounters {
+            player,
+            kind,
+            count,
+            up_to,
+        } = *effect
+        {
+            let from = self.player(player);
+            return vec![self.removed_from(kind, count, up_to, &from)];
+        }
+        let Effect::RemoveCounters {
+            objects,
+            kind,
+            count,
+            up_to,
+        } = *effect
+        else {
+            return Vec::new();
+        };
+        if let (Some(kind), false) = (kind, up_to) {
+            return self.counters(objects, kind, count, false);
+        }
+        let from = self.each_of(objects);
+        vec![self.removed_from(kind, count, up_to, &from)]
+    }
+
+    /// "Remove [up to] [count] [kind] counters from [`from`]".
+    fn removed_from(
         &mut self,
-        objects: Objects,
         kind: Option<CounterKind>,
         count: Amount,
         up_to: bool,
-    ) -> Vec<String> {
+        from: &str,
+    ) -> String {
         let name = kind.map_or_else(String::new, |kind| format!("{} ", kind.name()));
         let counters = match (up_to, count) {
             // "up to one counter", not "up to a counter".
@@ -21,7 +51,46 @@ impl Ctx {
             _ => self.count_of(count, &format!("{name}counter"), &format!("{name}counters")),
         };
         let up_to = if up_to { "up to " } else { "" };
-        let rest = format!("{up_to}{counters} from {}", self.each_of(objects));
-        vec![self.clause(Players::You, ("remove", "removes"), |_| rest.clone())]
+        let rest = format!("{up_to}{counters} from {from}");
+        self.clause(Players::You, ("remove", "removes"), |_| rest.clone())
+    }
+
+    /// "You may remove a counter from another target permanent or opponent": the removals from a
+    /// permanent and from a player that one target may be, each of up to one counter of any kind,
+    /// are one instruction.
+    pub(super) fn remove_from_either(
+        &mut self,
+        permanent: &Effect,
+        player: &Effect,
+    ) -> Option<String> {
+        let (
+            &Effect::RemoveCounters {
+                objects: Objects::Target(target),
+                kind,
+                count: Amount::Fixed(1),
+                up_to: true,
+            },
+            &Effect::RemovePlayerCounters {
+                player: Players::Target(same),
+                kind: same_kind,
+                count: Amount::Fixed(1),
+                up_to: true,
+            },
+        ) = (permanent, player)
+        else {
+            return None;
+        };
+        if target != same || kind != same_kind {
+            return None;
+        }
+        let counter = kind.map_or_else(
+            || "a counter".to_owned(),
+            |kind| with_article(&format!("{} counter", kind.name())),
+        );
+        let from = self.each_of(Objects::Target(target));
+        self.may = true;
+        Some(self.clause(Players::You, ("remove", "removes"), |_| {
+            format!("{counter} from {from}")
+        }))
     }
 }

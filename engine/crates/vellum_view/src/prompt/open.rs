@@ -172,6 +172,7 @@ fn show_answers<L: Layout>(
         | Purpose::Learn
         | Purpose::SearchZone
         | Purpose::CostChoice
+        | Purpose::Form
         | Purpose::RemoveCounterKind
         | Purpose::AddCounterKind
         | Purpose::ChooseKeyword
@@ -405,8 +406,8 @@ fn show_modes<L: Layout>(
 
 /// A venture into a room that leads to more than one is chosen in the chooser a modal spell's
 /// modes use, one option for each room the venture marker may move to, each its name and text.
-/// The same chooser lists dungeons, learn actions, alternative costs, counter kinds and
-/// anchor words, each with the abilities it gives.
+/// The same chooser lists dungeons, learn actions, alternative costs, counter kinds, the forms a
+/// permanent may become and anchor words, each with the abilities it gives.
 fn show_choices<L: Layout>(
     view: &mut PromptView,
     t: &GameTable,
@@ -437,6 +438,8 @@ fn show_choices<L: Layout>(
                 Msg::prompt_choose_keyword_option(vellum_card_text::render_keyword(keyword))
             } else if d.prompt.purpose == Purpose::CostChoice {
                 Msg::prompt_cost_choice_option(crate::protocol::cost_choice_label(t, obs, number)?)
+            } else if d.prompt.purpose == Purpose::Form {
+                Msg::prompt_form_option(crate::protocol::form_label(t, obs, d, number)?)
             } else if d.prompt.purpose == Purpose::Dungeon {
                 let def = t.dungeon::<L::Card>(number)?.1;
                 match dungeon_path_rooms(def) {

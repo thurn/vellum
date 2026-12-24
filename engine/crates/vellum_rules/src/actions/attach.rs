@@ -128,9 +128,10 @@ fn enchantable<L: Layout>(
 ) -> bool {
     let zone = s.object(host).zone();
     let in_zone = match spec.kind {
-        TargetKind::Permanent | TargetKind::PermanentOrPlayer | TargetKind::SpellOrPermanent => {
-            zone == crate::state::Zone::Battlefield
-        }
+        TargetKind::Permanent
+        | TargetKind::PermanentOrPlayer
+        | TargetKind::PermanentOrOpponent
+        | TargetKind::SpellOrPermanent => zone == crate::state::Zone::Battlefield,
         TargetKind::GraveyardCard => zone == crate::state::Zone::Graveyard,
         TargetKind::GraveyardOrExiledCard => {
             matches!(

@@ -44,6 +44,7 @@ from .forge_positions import (
     place,
     payment_doubt,
 )
+from .oracle_choices import forge_purpose
 from .oracle_counters import FORGE_ENUM_COUNTERS, forge_counters, require_counter
 from .outlets import refuse_outlet_payments
 from .random_choices import refuse_random_choices
@@ -475,7 +476,9 @@ def export(
                 # Include answers Vellum chose silently. Forge can offer more targets or
                 # choose a different X, and needs the final Done for each damage division.
                 for forced in cast(list[JsonObject], position.get("forced", [])):
-                    purpose = forced.get("purpose")
+                    purpose = forge_purpose(
+                        described.oracle, forced.get("purpose"), position
+                    )
                     answer = as_their_own(forced, forced.get("decides_for"))
                     if record_payment_pick(paying, answer, purpose):
                         continue
@@ -541,7 +544,9 @@ def export(
                 ):
                     # The harness finds Forge's flashback spell but fails to play it.
                     raise Unsupported("casting a spell with flashback")
-                purpose = position.get("purpose")
+                purpose = forge_purpose(
+                    described.oracle, position.get("purpose"), position
+                )
                 if position.get("mana_choices_remaining") is not None:
                     purpose = "resolving-mana-color"
                 stack = cast(list[JsonObject], position.get("stack", []))

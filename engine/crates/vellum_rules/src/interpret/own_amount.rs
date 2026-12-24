@@ -111,6 +111,7 @@ pub(crate) fn without_a_scene<L: Layout>(
             Some(comparison.holds_wide(left, right))
         }
         Condition::Did
+        | Condition::DidEach
         | Condition::DealtDamageToPlayer
         | Condition::AbilityNotUsedThisTurn
         | Condition::ItIs(_)

@@ -5,11 +5,38 @@ use super::Ctx;
 use super::filters::Kind;
 use super::words::other_types;
 use super::words::with_article;
+use crate::continuous::Duration;
 use crate::cost::CastingOption;
-use crate::effect::{Amount, Arrival, CopyChange, Objects, Players};
+use crate::effect::{Amount, Arrival, CopyChange, CopyException, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::Zone;
 use crate::index::{ExceptIx, GrantIx};
+
+/// What one of the forms a permanent may become as it enters is called where its controller
+/// chooses one ([`crate::Rewrite::EntersAsForm`]): "3/3 with flying".
+pub fn render_form(form: &CopyException) -> Option<String> {
+    let (pt, with) = form_parts(form)?;
+    Some(match with {
+        Some(keywords) => format!("{pt} with {keywords}"),
+        None => pt,
+    })
+}
+
+/// The power and toughness of a form and the keywords it has, if any: "3/3" and "flying".
+fn form_parts(form: &CopyException) -> Option<(String, Option<String>)> {
+    let [CopyChange::PowerToughness(power, toughness), rest @ ..] = form.0 else {
+        return None;
+    };
+    let keywords = match rest {
+        [] => None,
+        [CopyChange::AddKeywords(keywords)] => Some(super::words::list(
+            &super::words::keywords(*keywords),
+            "and",
+        )),
+        _ => return None,
+    };
+    Some((format!("{power}/{toughness}"), keywords))
+}
 
 impl Ctx {
     /// The clauses of creating copies. A target whose description ends in a clause of its own is
@@ -51,21 +78,12 @@ impl Ctx {
         except: Option<ExceptIx>,
         arrival: Arrival,
     ) -> String {
-        // "For each of them, create a tapped token that's a copy of it."
-        let each = matches!(of, Objects::Carried) && self.carries_entrants();
-        // "For each other nonland permanent you control, create a token that's a copy of that
-        // permanent": one copy of each of a group, all at once.
-        let each_other = if matches!(of, Objects::Other(_)) && count == Amount::Fixed(1) {
-            self.objects(of).strip_prefix("each ").map(str::to_owned)
-        } else {
-            None
-        };
+        let each = self.each_copied(of, count, arrival);
         let created = self.clause(player, ("create", "creates"), |c| {
-            let of = match named {
-                Some(named) => named.to_owned(),
-                None if each_other.is_some() => "that permanent".to_owned(),
-                None if each => "it".to_owned(),
-                None => c.copied_object(of),
+            let of = match (named, &each) {
+                (Some(named), _) => named.to_owned(),
+                (None, Some((_, copied))) => (*copied).to_owned(),
+                (None, None) => c.copied_object(of),
             };
             let changes = except
                 .and_then(|ix| c.face?.excepts.get(ix.index()))
@@ -139,14 +157,56 @@ impl Ctx {
                     None => text.replacen(" token", " tapped token", 1),
                 };
             }
+            if let Some(host) = arrival.attached_to {
+                text.push_str(" attached to ");
+                text.push_str(&c.copy_host(*host));
+            }
             text
         });
-        if let Some(one) = each_other {
-            format!("for each {one}, {created}")
-        } else if each {
-            format!("for each of them, {created}")
-        } else {
-            created
+        match each {
+            Some((each, _)) => format!("for each {each}, {created}"),
+            None => created,
+        }
+    }
+
+    /// What an instruction makes a copy of each of, and what it calls the one copied: "for each of
+    /// them, create a tapped token that's a copy of it" of the permanents that entered together,
+    /// and "for each nontoken permanent attached to it, create a token that's a copy of that
+    /// permanent", when the copies enter attached.
+    fn each_copied(
+        &mut self,
+        of: Objects,
+        count: Amount,
+        arrival: Arrival,
+    ) -> Option<(String, &'static str)> {
+        if of == Objects::Carried && self.carries_entrants() {
+            return Some(("of them".to_owned(), "it"));
+        }
+        // "For each other nonland permanent you control, create a token that's a copy of that
+        // permanent": one copy of each of a group, all at once.
+        if matches!(of, Objects::Other(_)) && count == Amount::Fixed(1) {
+            let group = self.objects(of);
+            let each = group.strip_prefix("each ")?;
+            return Some((each.to_owned(), "that permanent"));
+        }
+        arrival.attached_to?;
+        let Objects::All {
+            zone: Zone::Battlefield,
+            filter,
+        } = of
+        else {
+            return None;
+        };
+        let each = self.noun(filter, Kind::Permanent).singular(Kind::Permanent);
+        Some((each, "that permanent"))
+    }
+
+    /// What the copies enter attached to, named in full because "it" would be the permanent
+    /// copied: "that creature".
+    fn copy_host(&mut self, host: Objects) -> String {
+        match self.objects(host).as_str() {
+            "it" => "that creature".to_owned(),
+            named => named.to_owned(),
         }
     }
 
@@ -441,12 +501,15 @@ impl Ctx {
     }
 
     /// "You may have this creature enter as a copy of any creature on the battlefield,
-    /// except ...", or "of any creature card in a graveyard, except ..." (CR 707.9).
+    /// except ...", or "of any creature card in a graveyard, except ..." (CR 707.9). With a
+    /// duration, "as this artifact enters, you may have it become a copy of any creature on the
+    /// battlefield until end of turn, except ...".
     pub(super) fn enter_as_copy(
         &mut self,
         of: Filter,
         zone: Zone,
         except: Option<ExceptIx>,
+        duration: Duration,
     ) -> String {
         let this = self.this.clone();
         let (kind, place) = if zone == Zone::Graveyard {
@@ -466,7 +529,12 @@ impl Ctx {
             noun.before_with(place.to_owned());
             format!("any {}", noun.singular(kind))
         };
-        let clause = format!("you may have {this} enter as a copy of {what}");
+        let clause = if duration == Duration::Indefinite {
+            format!("you may have {this} enter as a copy of {what}")
+        } else {
+            let until = super::words::duration_suffix(duration, &this);
+            format!("as {this} enters, you may have it become a copy of {what}{until}")
+        };
         let changes = except
             .and_then(|ix| self.face?.excepts.get(ix.index()))
             .map_or(&[][..], |exception| exception.0);
@@ -476,6 +544,24 @@ impl Ctx {
         } else {
             format!("{clause}, except {}", excepted.join(" and "))
         }
+    }
+
+    /// "As this creature enters, it becomes your choice of a 3/3 creature with flying, a 2/5
+    /// creature with vigilance, or a 0/12 creature with defender" (see CR 707.2).
+    pub(super) fn enters_as_form(&mut self, forms: &[ExceptIx]) -> String {
+        let forms: Vec<String> = forms
+            .iter()
+            .filter_map(|&ix| {
+                let (pt, with) = form_parts(self.face?.excepts.get(ix.index())?)?;
+                let with = with.map_or_else(String::new, |keywords| format!(" with {keywords}"));
+                Some(with_article(&format!("{pt} creature{with}")))
+            })
+            .collect();
+        format!(
+            "as {} enters, it becomes your choice of {}",
+            self.this,
+            super::words::list(&forms, "or")
+        )
     }
 
     /// "Change the target of target spell with a single target", "you may choose new targets

@@ -89,3 +89,36 @@ pub(super) fn neighbours(effect: Effect, add: &mut impl FnMut(Kind, String, Effe
         _ => {}
     }
 }
+
+/// "Attached to that creature" ([`Arrival::attached_to`]) left out of the copies an instruction
+/// creates.
+pub(super) fn unattached(effect: Effect, add: &mut impl FnMut(Kind, String, Effect)) {
+    let Effect::CreateCopies {
+        player,
+        of,
+        count,
+        except,
+        arrival,
+    } = effect
+    else {
+        return;
+    };
+    if arrival.attached_to.is_none() {
+        return;
+    }
+    let arrival = leak(Arrival {
+        attached_to: None,
+        ..*arrival
+    });
+    add(
+        Kind::EffectObjects,
+        "attached to nothing".to_owned(),
+        Effect::CreateCopies {
+            player,
+            of,
+            count,
+            except,
+            arrival,
+        },
+    );
+}

@@ -14,10 +14,45 @@ use crate::chosen::ChosenValue;
 use crate::copiable::Copiable;
 use crate::ids::Seat;
 use crate::layout::{Layout, Small};
-use crate::object::ObjectRef;
+use crate::object::{Attachment, ObjectRef};
 use crate::relayout::Relayout;
 use crate::stack::StackEntry;
 use crate::state::Zone;
+use crate::store::Duration;
+
+/// What is one token's own as the tokens of one instruction enter together ([`Sink::kinds`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct OwnEntry<L: Layout = Small> {
+    pub token: L::Slot,
+    /// The face up, that of what it copies (see CR 707.8a).
+    pub face: FaceIx,
+    /// The X of an X/X token it copies.
+    pub x: L::Count,
+    /// What it enters attached to.
+    pub attach: Option<Attachment<L::Slot>>,
+}
+
+/// The copy effect a permanent of the batch of moves under way enters with ([`Sink::copies`]).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub struct EnteringCopy<L: Layout = Small> {
+    /// The permanent.
+    pub copier: L::Slot,
+    /// The copiable values it takes.
+    pub values: Copiable<L>,
+    /// How long it has them: as long as it stays, or "until end of turn".
+    pub duration: Duration,
+}
+
+/// The filler of the list's empty places ([`Sink::copies`]).
+impl<L: Layout> Default for EnteringCopy<L> {
+    fn default() -> Self {
+        EnteringCopy {
+            copier: Default::default(),
+            values: Copiable::default(),
+            duration: Duration::Indefinite,
+        }
+    }
+}
 
 /// The "When you do" ability of a permanent that chose what to enter as a copy of
 /// ([`vellum_card::Rewrite::EnterAsCopy`]). The permanent has the copied values by the time
@@ -90,10 +125,12 @@ pub struct Sink<L: Layout = Small> {
     /// The copiable values the permanents of the batch of moves under way enter as copies of
     /// (see [CR 707.5]): "An object that enters the battlefield 'as a copy' or 'that's a copy' of
     /// another object becomes a copy as it enters the battlefield." Kept as `chosen` is, from
-    /// the choice until the permanent's copy effect starts as it arrives.
+    /// the choice until the permanent's copy effect starts as it arrives. A form a permanent
+    /// chose as it enters ([`vellum_card::Rewrite::EntersAsForm`]) is one of these too: its own
+    /// values with the form's exception.
     ///
     /// [CR 707.5]: https://yawgatog.com/resources/magic-rules/#R7075
-    pub copies: L::Queue<(L::Slot, Copiable<L>), 4>,
+    pub copies: L::Queue<EnteringCopy<L>, 4>,
     /// The "When you do" abilities linked to those choices, from the choice until the
     /// permanent arrives and the ability triggers. Beside `copies`, and empty without
     /// allocating, so that a game with no such card pays nothing for it.
@@ -137,10 +174,10 @@ pub struct Sink<L: Layout = Small> {
     /// attacking or with counters, but have none of what is each other token's own. Empty but
     /// while they enter.
     pub added: Bitboard<L::Slot>,
-    /// The face up and the X of each token of the batch under way, where tokens of several kinds
-    /// enter together, as copies of several permanents do. Empty but while they enter, and
-    /// without allocating, as `linked` is: tokens of one kind say both in how they enter.
-    pub kinds: Vec<(L::Slot, FaceIx, L::Count)>,
+    /// What is each token's own of the batch under way, where tokens of several kinds enter
+    /// together, as copies of several permanents do. Empty but while they enter, and without
+    /// allocating, as `linked` is: tokens of one kind say it in how they enter.
+    pub kinds: Vec<OwnEntry<L>>,
 }
 
 /// The scopes a sink had open, which [`Sink::save_scopes`] took.

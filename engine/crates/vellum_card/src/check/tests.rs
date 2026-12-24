@@ -242,6 +242,36 @@ fn a_grant_the_face_does_not_list_is_refused() {
     assert_eq!(checked(GRANTS), Err(Malformed::Grant));
 }
 
+/// A form is a power and toughness and then keywords, and a choice has two of them or more.
+#[test]
+fn a_form_that_is_no_creature_to_become_is_refused() {
+    use crate::{CopyChange, CopyException, Keywords, Replacement};
+    const PT: CopyException = CopyException(&[
+        CopyChange::PowerToughness(3, 3),
+        CopyChange::AddKeywords(Keywords::FLYING),
+    ]);
+    const KEYWORD: CopyException = CopyException(&[CopyChange::AddKeywords(Keywords::FLYING)]);
+    const ONE_FORM: &[Ability] = &[Ability::replacing(&ONE)];
+    const TWO_FORMS: &[Ability] = &[Ability::replacing(&TWO)];
+    const ONE: Replacement = Replacement::enters_as_form(&[ExceptIx::new(0)]);
+    const TWO: Replacement = Replacement::enters_as_form(&[ExceptIx::new(0), ExceptIx::new(1)]);
+    let becomes = |abilities, excepts: &'static [CopyException]| {
+        let face: &'static Face =
+            Box::leak(Box::new(Face::EMPTY.abilities(abilities).excepts(excepts)));
+        CardDef {
+            name: "Test",
+            shape: crate::definition::Shape::Single,
+            faces: std::slice::from_ref(face),
+            tokens: &[],
+        }
+        .check()
+    };
+    assert_eq!(becomes(TWO_FORMS, &[PT, PT]), Ok(()));
+    assert_eq!(becomes(ONE_FORM, &[PT, PT]), Err(Malformed::Copy));
+    assert_eq!(becomes(TWO_FORMS, &[PT]), Err(Malformed::Copy));
+    assert_eq!(becomes(TWO_FORMS, &[PT, KEYWORD]), Err(Malformed::Copy));
+}
+
 #[test]
 fn a_copy_with_an_exception_its_face_does_not_list_is_refused() {
     const EXCEPTED: Effect = Effect::CreateCopies {

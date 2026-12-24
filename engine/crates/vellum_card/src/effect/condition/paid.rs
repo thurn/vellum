@@ -9,6 +9,7 @@ impl Condition {
     pub const fn names_paid(&self) -> bool {
         match self {
             Condition::Did
+            | Condition::DidEach
             | Condition::CreatureDiedThisTurn(_)
             | Condition::DealtDamageToPlayer
             | Condition::WonFlip

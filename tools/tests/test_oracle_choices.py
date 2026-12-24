@@ -1,0 +1,96 @@
+"""The answers of a chosen form and of a counter an effect may remove, as the oracles take them."""
+
+import pytest
+
+from vellum_tools import oracle_choices
+from vellum_tools.card_facts import Json, Unsupported
+from vellum_tools.xmage_trace import Position
+
+SHIFTER = (
+    "Devoid\nAs this creature enters, it becomes your choice of a 3/3 creature with flying, "
+    "a 2/5 creature with vigilance, or a 0/12 creature with defender."
+)
+SLITH = (
+    "Menace\nWhenever this creature deals combat damage to a player, put a +1/+1 counter on it. "
+    "When you do, you may remove a counter from another target permanent or opponent."
+)
+ORACLE: dict[str, str] = {
+    "Shifter": SHIFTER,
+    "Slith": SLITH,
+    "Act": "Remove three counters from target creature.",
+}
+ENERGY: list[object] = [68, "Energy"]
+RAD: list[object] = [73, "Rad"]
+
+
+def position(source: str, kinds: list[list[object]]) -> Json:
+    return {"stack": [{"name": source}], "counter_kinds": kinds}
+
+
+def xmage_position(source: str, kinds: list[list[object]]) -> Position:
+    p = Position.__new__(Position)
+    p.stack = [{"name": source}]
+    p.counter_kinds = kinds
+    return p
+
+
+@pytest.mark.parametrize(
+    ("n", "phrase"),
+    [
+        (0, '"a 3/3 creature with flying"'),
+        (1, '"a 2/5 creature with vigilance"'),
+        (2, '"a 0/12 creature with defender"'),
+    ],
+)
+def test_xmage_is_told_a_form_in_the_words_of_the_card(n: int, phrase: str) -> None:
+    p = xmage_position("Shifter", [])
+    pick: Json = {"pick": "Number", "n": n}
+    assert oracle_choices.xmage_choice(ORACLE, "form", pick, p) == phrase
+
+
+@pytest.mark.parametrize(
+    ("pick", "answer"),
+    [({"pick": "Number", "n": 68}, "true"), ({"pick": "Done"}, "false")],
+)
+def test_xmage_is_told_whether_to_remove_the_only_kind(pick: Json, answer: str) -> None:
+    p = xmage_position("Slith", [ENERGY])
+    assert oracle_choices.xmage_choice(ORACLE, "remove-counter-kind", pick, p) == answer
+
+
+@pytest.mark.parametrize(
+    ("source", "kinds"), [("Slith", [ENERGY, RAD]), ("Act", [ENERGY])]
+)
+def test_xmage_cannot_be_told_one_of_several_kinds_or_a_count(
+    source: str, kinds: list[list[object]]
+) -> None:
+    pick: Json = {"pick": "Number", "n": 68}
+    with pytest.raises(Unsupported):
+        oracle_choices.xmage_choice(
+            ORACLE, "remove-counter-kind", pick, xmage_position(source, kinds)
+        )
+
+
+def test_another_purpose_is_answered_elsewhere() -> None:
+    p = xmage_position("Slith", [])
+    assert oracle_choices.xmage_choice(ORACLE, "learn", {"pick": "Done"}, p) is None
+
+
+def test_forge_is_asked_the_kind_only_for_one_counter_that_may_stay() -> None:
+    purpose = "remove-counter-kind"
+    slith = position("Slith", [ENERGY])
+    assert oracle_choices.forge_purpose(ORACLE, purpose, slith) == "remove-one-counter"
+    act = position("Act", [ENERGY])
+    assert oracle_choices.forge_purpose(ORACLE, purpose, act) == purpose
+    assert oracle_choices.forge_purpose(ORACLE, "learn", slith) == "learn"
+
+
+def test_forge_is_given_the_name_of_the_kind() -> None:
+    step: Json = {
+        "purpose": "remove-one-counter",
+        "pick": {"pick": "Number", "n": 68},
+    }
+    oracle_choices.name_counter(step, position("Slith", [ENERGY, RAD]))
+    assert step["pick"] == {"pick": "Number", "n": 68, "counter": "ENERGY"}
+    done: Json = {"purpose": "remove-one-counter", "pick": {"pick": "Done"}}
+    oracle_choices.name_counter(done, position("Slith", [ENERGY]))
+    assert done["pick"] == {"pick": "Done"}

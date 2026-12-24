@@ -64,6 +64,7 @@ mod elsewhere;
 mod elves;
 pub mod emblems;
 mod entered_together;
+pub mod entering_copies;
 pub mod entering_ways;
 pub mod equip_costs;
 pub mod exempted;
@@ -128,6 +129,7 @@ mod played_from_elsewhere;
 pub mod punisher;
 pub mod references;
 pub mod remembered_turn;
+pub mod removed_counters;
 pub mod replaced_events;
 pub mod replaced_moves;
 pub mod replacement;
@@ -265,6 +267,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     elves::BY_CARD,
     equip_costs::BY_CARD,
     emblems::BY_CARD,
+    entering_copies::BY_CARD,
     exhaust::BY_CARD,
     exiled_and_returned::BY_CARD,
     extended_instructions::BY_CARD,
@@ -359,6 +362,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     odd_costs::BY_CARD,
     remembered_turn::BY_CARD,
     cast_memory::BY_CARD,
+    removed_counters::BY_CARD,
     targets_and_piles::BY_CARD,
     targets_filter::BY_CARD,
     targets_together::BY_CARD,

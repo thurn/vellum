@@ -184,6 +184,23 @@ pub const fn remove_up_to_counters(
     }
 }
 
+/// [`Effect::RemovePlayerCounters`] of one counter of any kind that its controller may decline:
+/// "you may remove a counter from [player]", as Etched Slith says of "another target permanent
+/// or opponent" ([CR 122.1]): "A counter is a marker placed on an object or player that modifies
+/// its characteristics and/or interacts with a rule, ability, or effect. ... Counters with the
+/// same name or description are interchangeable." The controller of the spell or ability chooses
+/// the kind as it resolves (see CR 608.2d), and a player with no counter asks nothing.
+///
+/// [CR 122.1]: https://yawgatog.com/resources/magic-rules/#R1221
+pub const fn remove_a_player_counter(player: Players) -> Effect {
+    Effect::RemovePlayerCounters {
+        player,
+        kind: None,
+        count: Amount::Fixed(1),
+        up_to: true,
+    }
+}
+
 /// [`Effect::AddMana`]: "[player] adds [mana]".
 pub const fn add_mana(player: Players, mana: ManaSet) -> Effect {
     Effect::AddMana { player, mana }
@@ -255,8 +272,9 @@ pub const fn add_player_counters(player: Players, kind: CounterKind, count: u8) 
     }
 }
 
-/// [`Effect::MayPayAnyCounters`]: "[player] may pay any amount of [kind]". A following
-/// instruction reads the number paid as [`Amount::ThatMany`].
+/// [`Effect::MayPayAnyCounters`]: "[player] may pay any amount of [kind]", from 0 to all they
+/// have (see CR 107.1c). The next instruction reads the number paid as [`Amount::ThatMany`], and
+/// paying more than 0 sets [`crate::Condition::Did`].
 pub const fn may_pay_any_counters(player: Players, kind: CounterKind) -> Effect {
     Effect::MayPayAnyCounters { player, kind }
 }

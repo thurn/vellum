@@ -420,6 +420,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
                 add(Kind::Amount, name, copies(of, count));
             }
             objects_of(of, |of| copies(of, count), &mut add);
+            tokens::unattached(*effect, &mut add);
             // "Attacking that opponent" may not be a planeswalker of theirs.
             if arrival.attacking == Some(Attacking::ThatPlayer) {
                 add(
@@ -474,6 +475,7 @@ pub(super) fn local(effect: &'static Effect) -> Vec<(Kind, String, Effect)> {
             }
         }
         Effect::AddPlayerCounters { .. }
+        | Effect::RemovePlayerCounters { .. }
         | Effect::MayPayAnyCounters { .. }
         | Effect::MayPay { .. } => {
             counters::player_counters(*effect, &mut add);

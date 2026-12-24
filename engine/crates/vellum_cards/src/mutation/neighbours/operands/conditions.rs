@@ -255,6 +255,10 @@ fn player_condition_parts(
             rebuild,
             valid,
         ),
+        // One trigger however many counters the instruction before put.
+        Condition::DidEach if valid(rebuild(Condition::Did)) => {
+            vec![("once".to_owned(), Condition::Did)]
+        }
         // Damage dealt by the instruction before alone, as "if you do" reads it.
         Condition::DealtDamageToPlayer if valid(rebuild(Condition::Did)) => {
             vec![(

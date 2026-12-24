@@ -645,6 +645,9 @@ fn move_ordered<L: Layout, const N: usize, const SHARED: bool>(
                 .permanent_at(slot)
                 .expect("an object just moved onto the battlefield");
             arrive(s, t, permanent, entry)?;
+            if from == Zone::Nowhere && entry.attach.is_some() {
+                crate::actions::attach::stop_being_a_creature(s, t, permanent)?;
+            }
             // See CR 702.37c: "When the spell resolves, it enters the battlefield with the
             // same characteristics the spell had." Its controller still pays its morph cost.
             if let Some(memos) = down {

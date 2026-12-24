@@ -52,7 +52,7 @@ impl Ctx {
             Condition::AbilityNotUsedThisTurn => {
                 "you haven't added mana with this ability this turn".to_owned()
             }
-            Condition::Did => "you do".to_owned(),
+            Condition::Did | Condition::DidEach => "you do".to_owned(),
             Condition::DealtDamageToPlayer => "a player is dealt damage this way".to_owned(),
             Condition::EchoDue => ECHO_DUE.to_owned(),
             Condition::TributeNotPaid => "tribute wasn't paid".to_owned(),
@@ -315,7 +315,7 @@ impl Ctx {
             Condition::AbilityNotUsedThisTurn => {
                 "you have added mana with this ability this turn".to_owned()
             }
-            Condition::Did => "you don't".to_owned(),
+            Condition::Did | Condition::DidEach => "you don't".to_owned(),
             Condition::DealtDamageToPlayer => "no player is dealt damage this way".to_owned(),
             // "If you don't control a Ring-bearer": the negation of "you control a ...".
             Condition::Compare(Amount::Count(objects), Comparison::AtLeast, Amount::Fixed(1))

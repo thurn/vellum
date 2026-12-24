@@ -1,15 +1,19 @@
 //! Tokens of several kinds, or created by several players, that one instruction creates: they
 //! enter as one event, so "whenever one or more tokens enter" triggers once for all of them.
+//! Copies that enter attached to a permanent, each as it may be, enter so too.
 //!
 //! Implements: none. Creates tokens under the rules its parent module declares.
 
-use vellum_card::Arrival;
-use vellum_kernel::{Number as _, UnsignedNumber as _};
+use vellum_card::{Arrival, Subtype};
+use vellum_kernel::event::OwnEntry;
+use vellum_kernel::{Attachment, Number as _, UnsignedNumber as _};
 
 use super::{attacked_players, create_batch, make_added, reclaim_token_slots, sized_x, stack};
 use crate::PlayerSet;
+use crate::actions::attach::may_equip_in;
 use crate::bitboard::Bitboard;
 use crate::card::{FaceIx, Stop};
+use crate::continuous::layers;
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::ids::{Seat, SlotId};
@@ -45,6 +49,19 @@ pub(super) fn add_kind<L: Layout>(
     kinds.push((what, count, x))
 }
 
+/// The permanent that copies arriving as `arrival` says enter attached to
+/// ([`Arrival::attached_to`]), if it is on the battlefield.
+fn host<L: Layout>(run: &Run<'_, '_, L>, arrival: Arrival) -> Option<L::Slot> {
+    let host = *arrival.attached_to?;
+    run.permanents(host).slots().min(|slot| slot)
+}
+
+/// Whether copies arriving as `arrival` says would enter attached to a permanent that has left.
+#[inline]
+pub(super) fn host_left<L: Layout>(run: &Run<'_, '_, L>, arrival: Arrival) -> bool {
+    arrival.attached_to.is_some() && host(run, arrival).is_none()
+}
+
 /// Has each of `players` create the tokens `kinds` says, arriving as `arrival` says, all in one
 /// event, as an instruction that several players follow is (see CR 608.2f). Tokens that several players create attacking are created a player at
 /// a time, because only one of them can be the attacking player (see CR 506.3b). Returns the
@@ -60,11 +77,19 @@ pub(super) fn create_for<L: Layout>(
         return Ok(created);
     }
     let counters = arrival::counters(run, arrival)?;
-    if players.sole().is_none() && arrival.attacking.is_none() {
+    let host = host(run, arrival);
+    if arrival.attacking.is_none() && (players.sole().is_none() || host.is_some()) {
         let by = run.state().players_in_turn_order(players);
         let entry = arrival::entry(arrival, counters);
         let may_stack = entry.counters.is_none();
-        return Ok(create_together(run.game(), by, kinds, entry, may_stack)?);
+        return Ok(create_together(
+            run.game(),
+            by,
+            kinds,
+            entry,
+            may_stack,
+            host,
+        )?);
     }
     let defending = attacked_players(run, arrival);
     for player in run.state().players_in_turn_order(players) {
@@ -76,7 +101,7 @@ pub(super) fn create_for<L: Layout>(
                 let may_stack = may_stack && x.is_zero();
                 create_batch(game, player, what, count, entry, may_stack)
             }
-            _ => create_together(game, std::iter::once(player), kinds, entry, may_stack),
+            _ => create_together(game, std::iter::once(player), kinds, entry, may_stack, None),
         };
         created |= arrival::arrive(
             game,
@@ -96,11 +121,14 @@ struct Created<L: Layout> {
     controller: Seat,
     kinds: Vec<(Copiable<L>, L::Count, L::Count)>,
     added: crate::replacement::AddedTokens<L>,
+    /// Whether an effect made them copies of something else instead, attached to nothing.
+    instead: bool,
 }
 
 /// Creates the tokens `kinds` says for each of `players`, entering together as `entry` says but
 /// each with the face up and the X of its own kind, then has one `TokensCreated` event follow for
-/// each player. `may_stack` says whether several tokens of a kind may be one stack.
+/// each player. `may_stack` says whether several tokens of a kind may be one stack. With a `host`,
+/// each enters attached to that permanent if it may be ([`attached`]).
 #[cold]
 #[inline(never)]
 fn create_together<L: Layout>(
@@ -109,6 +137,7 @@ fn create_together<L: Layout>(
     kinds: &[(Copiable<L>, L::Count, L::Count)],
     entry: Entry<L>,
     may_stack: bool,
+    host: Option<L::Slot>,
 ) -> Result<Bitboard<L::Slot>, Full> {
     // Every player's replacement effects are asked about before any token is made.
     let mut each = Vec::new();
@@ -128,15 +157,23 @@ fn create_together<L: Layout>(
         let before = tokens;
         for &(what, count, x) in &player.kinds {
             let what = what.as_entering(t);
-            let stacks = may_stack && x.is_zero();
+            let host = host.filter(|_| !player.instead);
+            let stacks = may_stack && x.is_zero() && host.is_none();
             let by = player.controller;
             let (made, face) =
                 make_kind(s, t, game.sink, by, what, count.to_u64(), stacks, tokens)?;
-            own.extend(
-                made.sorted(|slot| slot)
-                    .into_iter()
-                    .map(|slot| (slot, face, x)),
-            );
+            let attach = match (host, made.min(|slot| slot)) {
+                (Some(host), Some(token)) => {
+                    attached(s, t, token, Entry { face, x, ..entry }, host)?
+                }
+                _ => None,
+            };
+            own.extend(made.sorted(|slot| slot).into_iter().map(|token| OwnEntry {
+                token,
+                face,
+                x,
+                attach,
+            }));
             tokens |= made;
         }
         if !player.added.is_empty() {
@@ -156,7 +193,12 @@ fn create_together<L: Layout>(
     game.sink.added = Bitboard::EMPTY;
     game.sink.kinds.clear();
     moved?;
-    for (controller, tokens) in theirs {
+    // An Aura token that could not enter attached was never created (see CR 303.4i).
+    if host.is_some() {
+        tokens = tokens.filter(|slot| s.object(slot).zone() == Zone::Battlefield);
+    }
+    for (controller, theirs) in theirs {
+        let tokens = theirs & tokens;
         game.settle(Event::TokensCreated { controller, tokens })?;
     }
     Ok(tokens)
@@ -176,7 +218,8 @@ fn replaced<L: Layout>(
     for &count in &counts {
         total = total.checked_add(count).ok_or(Full::here())?;
     }
-    let kinds = match crate::replacement::copies_instead(game, controller, total)? {
+    let copied = crate::replacement::copies_instead(game, controller, total)?;
+    let kinds = match copied {
         // Every one of them is a copy of this instead (see CR 707.2).
         Some(host) => {
             let what = game.state.copiable(host);
@@ -191,6 +234,7 @@ fn replaced<L: Layout>(
         controller,
         kinds,
         added,
+        instead: copied.is_some(),
     })
 }
 
@@ -239,13 +283,32 @@ pub(super) fn make_kind<L: Layout>(
     Ok((made, face))
 }
 
-/// Has the token in `slot`, one of several kinds entering together, enter with the face up and
-/// the X of its own kind ([`Sink::kinds`]).
+/// Has the token in `slot`, one of several kinds entering together, enter with the face up, the X
+/// and the host of its own kind ([`Sink::kinds`]).
 #[cold]
 #[inline(never)]
 pub(crate) fn enter_as_its_kind<L: Layout>(sink: &Sink<L>, slot: L::Slot, entry: &mut Entry<L>) {
-    if let Some(&(_, face, x)) = sink.kinds.iter().find(|&&(token, ..)| token == slot) {
-        entry.face = face;
-        entry.x = x;
+    if let Some(own) = sink.kinds.iter().find(|own| own.token == slot) {
+        entry.face = own.face;
+        entry.x = own.x;
+        entry.attach = own.attach;
     }
+}
+
+/// What the copy made in `token`, entering as `entry` says, is attached to as it enters: the
+/// permanent in `host` for an Aura, which isn't created if it can't enchant it
+/// ([`crate::replacement`]), or for an Equipment that can equip it, as it would exist on the
+/// battlefield. Nothing for another Equipment (see CR 301.5e) or any other permanent.
+fn attached<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    token: L::Slot,
+    entry: Entry<L>,
+    host: L::Slot,
+) -> Result<Option<Attachment<L::Slot>>, Full> {
+    let may = layers::entered(s, t, token, entry, None, |copy| {
+        let aura = t.subtypes().has(Subtype::Aura);
+        aura.of(copy.derived(token).subtypes) || may_equip_in(copy, t, token, host)
+    })?;
+    Ok(may.then_some(Attachment::Object(host)))
 }

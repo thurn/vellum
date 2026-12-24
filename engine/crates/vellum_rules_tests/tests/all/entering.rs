@@ -238,8 +238,12 @@ fn redealing_the_card_under_a_face_down_copy_preserves_the_copy() {
     let source = put(&t, &mut s, &mut x, Seat::P0, "Test Opal");
     let slot = put(&t, &mut s, &mut x, Seat::P1, "Test Tapland");
     let values = s.copiable(source);
-    s.enter_as_copy(s.permanent_at(slot).unwrap(), values)
-        .unwrap();
+    s.enter_as_copy(
+        s.permanent_at(slot).unwrap(),
+        values,
+        vellum_kernel::state::Duration::Indefinite,
+    )
+    .unwrap();
     s.board().set_face(slot, FaceIx::DOWN);
     layers::refresh(&mut s, &t, &mut x.events).unwrap();
 

@@ -75,6 +75,11 @@ pub struct Position {
     /// do before it asks for the object.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub gives_up: Option<GivesUp>,
+    /// At a choice of which kind of counter to remove next ([`Purpose::RemoveCounterKind`]), the
+    /// number that picks each kind offered and the kind's name: an oracle asks by name, or about
+    /// each kind in turn.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub counter_kinds: Vec<(u64, String)>,
     /// At a pick of a resolving effect's discard of the player's whole hand, how many cards
     /// are left: Vellum asks the order of the picks, and an oracle may discard the hand without
     /// asking.

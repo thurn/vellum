@@ -114,6 +114,7 @@ impl ChosenKind {
             | Purpose::RingBearer
             | Purpose::Choose
             | Purpose::EnterAsCopy
+            | Purpose::Form
             | Purpose::Enchant
             | Purpose::Attach
             | Purpose::Discard

@@ -2,6 +2,9 @@
 //! carries out.
 
 use super::{Amount, Checked, CostAction, Malformed, Objects, Rewrite, Scope, Zone};
+use crate::continuous::Duration;
+use crate::effect::CopyChange;
+use crate::index::ExceptIx;
 
 impl Scope<'_> {
     /// Whether the ability's replacement, if it has one, rewrites its event as the engine can.
@@ -9,13 +12,12 @@ impl Scope<'_> {
         match self.ability.replacement() {
             Some(replacement) => match replacement.rewrite {
                 Rewrite::EnterAsCopy {
-                    except: Some(ix), ..
-                } if ix.index() >= self.face.excepts.len() => Err(Malformed::Copy),
-                Rewrite::EnterAsCopy { zone, .. }
-                    if !matches!(zone, Zone::Battlefield | Zone::Graveyard) =>
-                {
-                    Err(Malformed::Copy)
-                }
+                    except,
+                    zone,
+                    duration,
+                    ..
+                } => self.enters_as_copy(except, zone, duration),
+                Rewrite::EntersAsForm(forms) => self.forms(forms),
                 Rewrite::None
                 | Rewrite::ToZone(_)
                 | Rewrite::ToZoneWithCounter(..)
@@ -90,7 +92,6 @@ impl Scope<'_> {
                 | Rewrite::Tribute(_)
                 | Rewrite::LookAtHand(_)
                 | Rewrite::MayAddCounter { .. }
-                | Rewrite::EnterAsCopy { .. }
                 | Rewrite::RevealAndShuffleIntoLibrary
                 | Rewrite::MayCreateCopiesOf(Objects::AttachedTo) => Ok(()),
                 Rewrite::MayCreateCopiesOf(_) => Err(Malformed::Copy),
@@ -106,5 +107,48 @@ impl Scope<'_> {
             },
             None => Ok(()),
         }
+    }
+
+    /// Whether a permanent can enter as a copy so: with an exception that the face lists, of
+    /// something in `zone`, for `duration`.
+    const fn enters_as_copy(
+        self,
+        except: Option<ExceptIx>,
+        zone: Zone,
+        duration: Duration,
+    ) -> Checked {
+        if let Some(ix) = except
+            && ix.index() >= self.face.excepts.len()
+        {
+            return Err(Malformed::Copy);
+        }
+        // The engine ends a copy effect a permanent entered with at cleanup.
+        if !matches!(zone, Zone::Battlefield | Zone::Graveyard)
+            || !matches!(duration, Duration::Indefinite | Duration::EndOfTurn)
+        {
+            return Err(Malformed::Copy);
+        }
+        Ok(())
+    }
+
+    /// Whether each of `forms`, of which there are two or more, is an exception of the face that
+    /// says a power and toughness and then nothing but keywords, as the chooser names a form.
+    const fn forms(self, forms: &[ExceptIx]) -> Checked {
+        if forms.len() < 2 {
+            return Err(Malformed::Copy);
+        }
+        let mut i = 0;
+        while i < forms.len() {
+            if forms[i].index() >= self.face.excepts.len() {
+                return Err(Malformed::Copy);
+            }
+            match self.face.excepts[forms[i].index()].0 {
+                [CopyChange::PowerToughness(..)]
+                | [CopyChange::PowerToughness(..), CopyChange::AddKeywords(_)] => {}
+                _ => return Err(Malformed::Copy),
+            }
+            i += 1;
+        }
+        Ok(())
     }
 }

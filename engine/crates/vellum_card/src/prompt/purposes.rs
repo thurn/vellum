@@ -448,7 +448,8 @@ purposes! {
     CardType = "card-type" => Catalog,
     /// Odd or even, chosen as a spell resolves: Mutinous Massacre's "Choose odd or even."
     Parity = "parity" => Catalog,
-    /// Which kind of counter to remove next from the object the prompt is about, where an
+    /// Which kind of counter to remove next from the object the prompt is about, or from the
+    /// player its count names ([`crate::Prompt::counters_of_player`]), where an
     /// effect or a cost removes counters of any kind and it has more than one kind, or the
     /// removal is "up to" a number (see CR 608.2d and see CR 601.2h): Heartless Act's "Remove
     /// up to three counters from target creature" and Loch Mare's "Remove two counters from
@@ -630,4 +631,10 @@ purposes! {
     /// whose cards the question is about, and 1 the second, the other cards of the prompt's count
     /// at the top of the library.
     ChooseRevealedPile = "choose-revealed-pile" => Mode,
+    /// The form a permanent becomes as it enters ([`crate::Rewrite::EntersAsForm`]): Corrupted
+    /// Shapeshifter's "it becomes your choice of a 3/3 creature with flying, a 2/5 creature with
+    /// vigilance, or a 0/12 creature with defender". The prompt is about the object whose face
+    /// lists the forms, the permanent or the one it enters as a copy of, and each option is the
+    /// index of one of that face's exceptions as a number option.
+    Form = "form" => Mode,
 }

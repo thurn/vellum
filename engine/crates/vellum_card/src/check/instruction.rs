@@ -73,9 +73,11 @@ impl Scope<'_> {
         }
         let entry = match effect {
             _ if super::movement::unsayable_search(effect) => Err(Malformed::SearchRestriction),
-            Effect::Keyword(crate::KeywordEffect::Endure { token, .. }) => sized_token(token),
+            Effect::Keyword(crate::KeywordEffect::Endure { token, .. }) => {
+                super::created::sized_token(token)
+            }
             Effect::Keyword(keyword) => keyword.check(),
-            Effect::CreateSizedTokens(sized) => sized_token(sized.token),
+            Effect::CreateSizedTokens(sized) => super::created::sized_token(sized.token),
             Effect::OnStack(crate::StackEffect::Ward) => {
                 if ward_cost_ok(self.ability) {
                     match self.ability.cost().parts() {
@@ -264,6 +266,9 @@ impl Scope<'_> {
             | Effect::CopySpell {
                 except: Some(ix), ..
             } if ix.index() >= self.face.excepts.len() => Err(Malformed::Copy),
+            _ if super::created::attached_conflicts(effect) => {
+                Err(Malformed::NotYet("these tokens created attached"))
+            }
             Effect::AddMana { .. } | Effect::AddProduct { .. }
                 if !matches!(self.ability.kind(), AbilityKind::Mana) =>
             {
@@ -592,6 +597,7 @@ impl Scope<'_> {
             | Effect::MayPayAnyLife { .. }
             | Effect::MayPayAnyCounters { .. }
             | Effect::RemoveCounters { .. }
+            | Effect::RemovePlayerCounters { .. }
             | Effect::RemoveAllCounters(_)
             | Effect::DoubleCounters { .. }
             | Effect::MoveCounter { .. }
@@ -780,19 +786,4 @@ impl Scope<'_> {
             ),
         )
     }
-}
-
-/// Whether `token` can be created X/X, as endure does: one face [`crate::Ability::sized_by_x`].
-const fn sized_token(token: &crate::CardDef) -> Checked {
-    let [face] = token.faces else {
-        return Err(Malformed::SizedToken);
-    };
-    let mut i = 0;
-    while i < face.abilities.len() {
-        if face.abilities[i].is_sized_by_x() {
-            return Ok(());
-        }
-        i += 1;
-    }
-    Err(Malformed::SizedToken)
 }

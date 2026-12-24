@@ -6991,3 +6991,10 @@ was not found and fixed in the same session. Newest first.
   now asks the card itself (`hides_instant_or_sorcery`). Guard:
   `a_face_down_instant_stays_off_the_battlefield` in
   `engine/crates/vellum_cards/src/tests/face_down.rs`.
+- A token that copied a bestowed Aura was an Aura too, though being bestowed is
+  no copiable value (CR 702.103b, CR 707.2), so its controller chose a creature
+  for it to enchant. The bestowed face is a face of the card's definition, and a
+  token copy took whichever face was up. `as_copied` in
+  `engine/crates/vellum_rules/src/zones/tokens.rs` now turns it to the creature.
+  Guard: `a_copy_of_a_bestowed_aura_is_a_creature_attached_to_nothing` in
+  `engine/crates/vellum_rules_tests/tests/all/together.rs`.

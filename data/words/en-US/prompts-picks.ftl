@@ -179,6 +179,8 @@ prompt-cost-choice =
     .subtitle = Click an option below to select it.
 # Composed: an option of `prompt-cost-choice`, the alternative's cost as Oracle text writes it.
 prompt-cost-choice-option = { $cost }
+# Composed: an option of the form a creature enters in, "3/3 with flying", from the card's text.
+prompt-form-option = { $form }
 # Arena: g_Oit-lEcs4 12:05.5, 20:47.5 ("Choose an additional cost.", over the table, with the
 # buttons "Pay {2}." and "Behold a Merfolk."), for a spell that asks for one cost or another.
 prompt-additional-cost =

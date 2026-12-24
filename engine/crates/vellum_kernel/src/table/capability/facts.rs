@@ -322,6 +322,9 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
             }
             | Filter::Targets { .. },
         ) => Capability::ManaValueAmount.bit(),
+        Node::Filter(Filter::AttachedTo(Objects::TriggeredOn)) => {
+            Capability::SameName.bit() | Capability::ReadsFormerAttachments.bit()
+        }
         Node::Filter(
             Filter::SameNameAs(_)
             | Filter::AttachedTo(_)

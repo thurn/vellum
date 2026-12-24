@@ -190,14 +190,16 @@ impl Ctx {
                     zone,
                     except,
                     when_you_do,
+                    duration,
                 },
             ) => {
-                let mut clauses = vec![self.enter_as_copy(*of, zone, except)];
+                let mut clauses = vec![self.enter_as_copy(*of, zone, except, duration)];
                 if let Some(linked) = when_you_do {
                     clauses.extend(self.reflexive_after(None, linked, true));
                 }
                 clauses
             }
+            (_, Rewrite::EntersAsForm(forms)) => vec![self.enters_as_form(forms)],
             (Replaced::PutInto(&objects, zone), Rewrite::ToZone(instead)) => {
                 vec![self.replaced_put_into(objects, zone, instead, None)]
             }
@@ -823,6 +825,7 @@ impl Count {
             | Rewrite::Tribute(_)
             | Rewrite::LookAtHand(_)
             | Rewrite::MayAddCounter { .. }
+            | Rewrite::EntersAsForm(_)
             | Rewrite::EnterAsCopy { .. }
             | Rewrite::RevealAndShuffleIntoLibrary
             | Rewrite::MayCreateCopiesOf(_) => Count::Plus(0),

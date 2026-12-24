@@ -1,7 +1,7 @@
 //! The prompt bar while its card browser is put aside.
 
 use glam::{Vec2, Vec3};
-use kit_base::data::profiles::SlotName;
+use kit_base::data::profiles::{PlayerSlot, SlotName};
 use kit_base::tokens::{color, shadow, space, type_style};
 use kit_ui::element::{Anchor, Element, LayerDepth, TextAlign, holder, text};
 use kit_ui::input::Rect;
@@ -9,6 +9,7 @@ use kit_ui::widgets::{button, primary};
 use vellum_messages::Msg;
 use vellum_protocol::prompt::{PromptView, Purpose};
 use vellum_protocol::protocol::Side;
+use vellum_protocol::script::Subject;
 
 use super::Message;
 use crate::hud::HudIn;
@@ -19,6 +20,7 @@ pub(super) fn toggle(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> 
         return None;
     }
     let (slot, y, height) = place(input)?;
+    let y = clear_of_marked(prompt, input, Rect { y, height, ..slot });
     // The chooser's upper-right button changes its label when pressed (3SEgIYXJgdQ 8:40.9,
     // 9-iWvWANENU 34:27.7, 6aai5sMxV1o 4:33.4).
     let toggle = if input.browser_hidden {
@@ -31,6 +33,19 @@ pub(super) fn toggle(prompt: &PromptView, input: &HudIn<'_>) -> Option<Element> 
     toggle.anchor = Some(Anchor::Point(Vec2::new(slot.x, y), Vec2::ZERO));
     toggle.layer_depth = LayerDepth::AboveCards;
     Some(toggle)
+}
+
+/// The top of the toggle in `area`, under the life total of a player the chooser marks where it
+/// would lie on it: on a narrow phone the opponent's reaches into the toggle's corner.
+fn clear_of_marked(prompt: &PromptView, input: &HudIn<'_>, area: Rect) -> f32 {
+    (prompt.marks.iter())
+        .filter_map(|marked| match marked.on {
+            Subject::Player { player } => input.profile.player_slot(PlayerSlot::Player, player),
+            _ => None,
+        })
+        .filter(|slot| kit_scene::hit::intersection(slot.rect, area).is_some())
+        .map(|slot| slot.rect.bottom() + space::S)
+        .fold(area.y, f32::max)
 }
 
 /// The slot of the chooser's toggle, the top of the toggle in it and the toggle's height: at
