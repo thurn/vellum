@@ -86,6 +86,27 @@ impl Ctx {
         format!("{objects} {verb} your choice of {choices}{after}")
     }
 
+    /// [`Ctx::modify`] for an effect that lasts `duration`, whose words depend on it.
+    pub(super) fn modify_lasting(
+        &mut self,
+        objects: Objects,
+        modifications: &[Modification],
+        duration: Duration,
+    ) -> String {
+        let varies = (modifications.iter()).any(|m| matches!(m, Modification::ModifyPtBy { .. }));
+        let lasts = (duration == Duration::EndOfTurn).then_some(varies);
+        let was = std::mem::replace(&mut self.lasts_turn, lasts);
+        let mut text = self.modify(objects, modifications);
+        self.lasts_turn = was;
+        // "Gets +2/+2 and has trample for as long as ... remains tapped".
+        if matches!(duration, Duration::WhileSource(bound) if bound.tapped)
+            && (modifications.iter()).any(|m| matches!(m, Modification::ModifyPt(..)))
+        {
+            text = text.replacen(" and gains ", " and has ", 1);
+        }
+        text
+    }
+
     /// What a resolving spell's continuous effect does, its parts in one sentence with its
     /// subject once ([CR 611.2a](https://yawgatog.com/resources/magic-rules/#R6112a)).
     #[allow(clippy::too_many_lines)] // One pass over the parts of one sentence.
