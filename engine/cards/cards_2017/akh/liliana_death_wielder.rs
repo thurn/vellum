@@ -56,10 +56,8 @@ pub mod scenarios {
             .hand(P1, &[Prop::Regeneration])
             .actions(&[
                 ME.activates(LILIANA, 1),
-                ME.targets(Prop::GreenCreature),
                 ME.passes(),
                 THEM.casts(Prop::Regeneration),
-                THEM.targets(Prop::GreenCreature),
                 Resolve,
                 Resolve,
                 THEM.controls(Prop::GreenCreature, 1),
@@ -79,7 +77,6 @@ pub mod scenarios {
             )
             .actions(&[
                 ME.activates(LILIANA, 1),
-                ME.targets(Prop::GreenCreature),
                 Resolve,
                 THEM.has(Zone::Graveyard, Prop::GreenCreature, 1),
                 THEM.controls(Prop::Vanilla, 1),

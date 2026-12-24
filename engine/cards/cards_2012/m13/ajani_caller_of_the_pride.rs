@@ -54,10 +54,6 @@ pub mod scenarios {
                 &[Permanent::new(AJANI).counters(CounterKind::Loyalty, 8)],
             )
             .life(P0, 3)
-            .actions(&[
-                ME.activates(AJANI, 2),
-                Resolve,
-                ME.controls(Token::CatToken, 3),
-            ]),
+            .actions(&[ME.activates(AJANI, 2), Resolve, ME.controls("Cat Token", 3)]),
     ];
 }

@@ -61,6 +61,8 @@ pub mod scenarios {
             .actions(&[
                 ME.activates(DOVIN, 0),
                 Resolve,
+                advance_to(1, TurnStep::BeginningOfCombat),
+                ME.passes(),
                 ME.attacks_with(Prop::Vanilla),
                 ME.done_attacking(),
                 advance_to(1, TurnStep::PostcombatMain),
