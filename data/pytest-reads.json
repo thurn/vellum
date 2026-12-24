@@ -1396,7 +1396,14 @@
       "data/set-groups.json"
     ],
     "tools/tests/test_phase_bridge_b14_casting.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
       "tools/tests/fixtures/phase-bridge-b14-casting.json"
+    ],
+    "tools/tests/test_phase_bridge_b14_activator.py": [
+      "data/catalogs.json",
+      "engine/crates/vellum_card/src/characteristics.rs",
+      "tools/tests/fixtures/phase-bridge-b14-activator.json"
     ],
     "tools/tests/test_phase_bridge_b14_scope.py": [
       "data/catalogs.json",

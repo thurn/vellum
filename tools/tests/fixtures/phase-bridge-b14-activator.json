@@ -1,0 +1,1649 @@
+{
+ "abeyance": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Until end of turn, target player can't cast instant or sorcery spells, and that player can't activate abilities that aren't mana abilities.\nDraw a card.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "restriction": {
+      "activity": {
+       "spell_filter": {
+        "filters": [
+         {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Instant"
+          ]
+         },
+         {
+          "controller": null,
+          "properties": [],
+          "type": "Typed",
+          "type_filters": [
+           "Sorcery"
+          ]
+         }
+        ],
+        "type": "Or"
+       },
+       "type": "CastSpells"
+      },
+      "affected_players": {
+       "type": "TargetedPlayer"
+      },
+      "expiry": {
+       "type": "EndOfTurn"
+      },
+      "source": 0,
+      "type": "ProhibitActivity"
+     },
+     "type": "AddRestriction"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "restriction": {
+       "activity": {
+        "exemption": "ManaAbilities",
+        "type": "ActivateAbilities"
+       },
+       "affected_players": {
+        "type": "ParentTargetedPlayer"
+       },
+       "expiry": {
+        "type": "EndOfTurn"
+       },
+       "source": 0,
+       "type": "ProhibitActivity"
+      },
+      "type": "AddRestriction"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Draw"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "1025ced4-9cec-45ab-98de-801c77a3ad1e",
+    "9987d80f-d2cb-4cc1-b728-1506d2d41cde"
+   ]
+  },
+  "name": "Abeyance",
+  "non_ability_text": null,
+  "oracle_text": "Until end of turn, target player can't cast instant or sorcery spells, and that player can't activate abilities that aren't mana abilities.\nDraw a card.",
+  "power": null,
+  "printings": [
+   "OLEP",
+   "WC97",
+   "WC98",
+   "WTH"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "Abeyance does not affect abilities which are not activated, such as static abilities and triggered abilities. It also doesn't stop the declaration of attackers or blockers."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "Abeyance never prevents mana abilities from being activated."
+   },
+   {
+    "date": "2004-10-04",
+    "text": "Abeyance prohibits activated abilities of cards which are not on the battlefield."
+   },
+   {
+    "date": "2008-08-01",
+    "text": "This can't be used as a counterspell. It will have no effect on spells which were on the stack when it was cast, nor on those cast in response to it."
+   }
+  ],
+  "scryfall_oracle_id": "6300de53-6e71-4f0e-87e1-b0acd25c59a8",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "arena trickster": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human",
+    "Shaman"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "e096049d-9f02-4abb-bb5a-97b14fd17099"
+   ]
+  },
+  "name": "Arena Trickster",
+  "non_ability_text": null,
+  "oracle_text": "Whenever you cast your first spell during each opponent's turn, put a +1/+1 counter on this creature.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "THB"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2020-01-24",
+    "text": "An ability that triggers when you cast a spell resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+   },
+   {
+    "date": "2020-01-24",
+    "text": "If you have more than one opponent, this ability can trigger once during each of those opponents\u2019 turns."
+   },
+   {
+    "date": "2020-01-24",
+    "text": "In a Two-Headed Giant game, this ability triggers no more than once during each opposing team\u2019s turn."
+   },
+   {
+    "date": "2020-01-24",
+    "text": "This ability triggers only on your very first spell during an opponent\u2019s turn, not the first spell after the card is on the battlefield. If you cast a spell before it\u2019s on the battlefield (including if you cast this card somehow during an opponent\u2019s turn), the ability won\u2019t trigger."
+   }
+  ],
+  "scryfall_oracle_id": "69c27223-d676-4916-899b-297dc4ed2d59",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "player": {
+      "type": "Opponent"
+     },
+     "type": "DuringPlayersTurn"
+    },
+    "constraint": {
+     "n": 1,
+     "type": "NthSpellThisTurn"
+    },
+    "damage_kind": "Any",
+    "description": "Whenever you cast your first spell during each opponent's turn, put a +1/+1 counter on ~.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "controller": "You",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   }
+  ]
+ },
+ "chromatic sphere": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "AsInstant"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 1,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "type": "Tap"
+      },
+      {
+       "count": 1,
+       "target": {
+        "type": "SelfRef"
+       },
+       "type": "Sacrifice"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{1}, {T}, Sacrifice ~: Add one mana of any color. Draw a card. Activate only as an instant.",
+    "duration": null,
+    "effect": {
+     "produced": {
+      "color_options": [
+       "White",
+       "Blue",
+       "Black",
+       "Red",
+       "Green"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "AnyOneColor"
+     },
+     "type": "Mana"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "Controller"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Artifact"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "fd71f597-ad12-4d2b-93af-3f8dfe4027b2"
+   ]
+  },
+  "name": "Chromatic Sphere",
+  "non_ability_text": null,
+  "oracle_text": "{1}, {T}, Sacrifice this artifact: Add one mana of any color. Draw a card. (Activate only as an instant.)",
+  "power": null,
+  "printings": [
+   "INV",
+   "JMP",
+   "MRD",
+   "PLST",
+   "SCH"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2026-08-05",
+    "text": "Chromatic Sphere\u2019s ability is not a mana ability. Players can respond to it, and it can\u2019t be activated in the middle of paying for a cost. A recent update to rule 605.1a has made any abilities that move cards to or from libraries no longer mana abilities."
+   }
+  ],
+  "scryfall_oracle_id": "2e03e44a-9fff-4490-859f-b42e89e8563a",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "glademuse": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Beast"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "89a40dc1-3bd8-4c7e-9446-5abc8c1f6995"
+   ]
+  },
+  "name": "Glademuse",
+  "non_ability_text": null,
+  "oracle_text": "Whenever a player casts a spell, if it's not their turn, that player draws a card.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "C20"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2020-04-17",
+    "text": "An ability that triggers when a player casts a spell resolves before the spell that caused it to trigger. It resolves even if that spell is countered."
+   },
+   {
+    "date": "2020-04-17",
+    "text": "Players can cast spells and activate abilities after the triggered ability resolves but before the spell that caused it to trigger does."
+   }
+  ],
+  "scryfall_oracle_id": "028f2c1d-9c1d-4ac3-adf4-644b5166502b",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 4
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "condition": {
+      "player": {
+       "type": "TriggeringPlayer"
+      },
+      "type": "DuringPlayersTurn"
+     },
+     "type": "Not"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever a player casts a spell, if it's not their turn, that player draws a card.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "TriggeringPlayer"
+      },
+      "type": "Draw"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "SpellCast",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "gravestone strider": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "OnlyOnceEachTurn"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 1,
+      "shards": [],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{1}: Add one mana of any color. Activate only once each turn.",
+    "duration": null,
+    "effect": {
+     "produced": {
+      "color_options": [
+       "White",
+       "Blue",
+       "Black",
+       "Red",
+       "Green"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "AnyOneColor"
+     },
+     "type": "Mana"
+    },
+    "forward_result": false,
+    "is_mana_ability": true,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   },
+   {
+    "activation_zone": "Graveyard",
+    "condition": null,
+    "cost": {
+     "costs": [
+      {
+       "cost": {
+        "generic": 2,
+        "shards": [],
+        "type": "Cost"
+       },
+       "type": "Mana"
+      },
+      {
+       "count": 1,
+       "filter": {
+        "type": "SelfRef"
+       },
+       "type": "Exile",
+       "zone": "Graveyard"
+      }
+     ],
+     "type": "Composite"
+    },
+    "description": "{2}, Exile this card from your graveyard: Exile target card from a graveyard.",
+    "duration": null,
+    "effect": {
+     "destination": "Exile",
+     "enter_tapped": false,
+     "enter_transformed": false,
+     "enters_attacking": false,
+     "origin": "Graveyard",
+     "owner_library": false,
+     "target": {
+      "controller": null,
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ],
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ]
+     },
+     "type": "ChangeZone"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Artifact",
+    "Creature"
+   ],
+   "subtypes": [
+    "Golem"
+   ],
+   "supertypes": []
+  },
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 2,
+   "shards": [],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "1f952d8d-c089-432c-822a-8ef1e605ae38"
+   ]
+  },
+  "name": "Gravestone Strider",
+  "non_ability_text": null,
+  "oracle_text": "{1}: Add one mana of any color. Activate only once each turn.\n{2}, Exile this card from your graveyard: Exile target card from a graveyard.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "MKM"
+  ],
+  "rarities": [
+   "common"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "9ea58a77-9b2e-4ae2-8a31-a51804900a3b",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "triggers": []
+ },
+ "jeering instigator": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Goblin",
+    "Rogue"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Red"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "Morph": {
+     "data": {
+      "generic": 2,
+      "shards": [
+       "Red"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    }
+   }
+  ],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 1,
+   "shards": [
+    "Red"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "72777ccf-1cd8-45e8-8dfb-0a42550b5607"
+   ]
+  },
+  "name": "Jeering Instigator",
+  "non_ability_text": null,
+  "oracle_text": "Morph {2}{R} (You may cast this card face down as a 2/2 creature for {3}. Turn it face up any time for its morph cost.)\nWhen this creature is turned face up, if it's your turn, gain control of another target creature until end of turn. Untap that creature. It gains haste until end of turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "printings": [
+   "KTK",
+   "PKTK",
+   "PRM",
+   "UGIN"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2014-09-20",
+    "text": "A permanent that turns face up or face down changes characteristics but is otherwise the same permanent. Spells and abilities that were targeting that permanent, as well as Auras and Equipment that were attached to the permanent, aren't affected."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "Any time you have priority, you may turn the face-down creature face up by revealing what its morph cost is and paying that cost. This is a special action. It doesn't use the stack and can't be responded to. Only a face-down permanent can be turned face up this way; a face-down spell cannot."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "At any time, you can look at a face-down spell or permanent you control. You can't look at face-down spells or permanents you don't control unless an effect instructs you to do so."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "Because the permanent is on the battlefield both before and after it's turned face up, turning a permanent face up doesn't cause any enters-the-battlefield abilities to trigger."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "Gaining control of a creature doesn't cause you to gain control of any Auras or Equipment attached to that creature."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "If a face-down permanent leaves the battlefield, you must reveal it. You must also reveal all face-down spells and permanents you control if you leave the game or if the game ends."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "Jeering Instigator's last ability can target any creature, even one that's untapped or one you already control."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "Morph lets you cast a card face down by paying {3}, and lets you turn the face-down permanent face up any time you have priority by paying its morph cost."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "The face-down spell has no mana cost and has a mana value of 0. When you cast a face-down spell, put it on the stack face down so no other player knows what it is, and pay {3}. This is an alternative cost."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "When the spell resolves, it enters the battlefield as a 2/2 creature with no name, mana cost, creature types, or abilities. It's colorless and has a mana value of 0. Other effects that apply to the creature can still grant it any of these characteristics."
+   },
+   {
+    "date": "2014-09-20",
+    "text": "You must ensure that your face-down spells and permanents can easily be differentiated from each other. You're not allowed to mix up the cards that represent them on the battlefield in order to confuse other players. The order they entered the battlefield should remain clear. Common methods for doing this include using markers or dice, or simply placing them in order on the battlefield."
+   }
+  ],
+  "scryfall_oracle_id": "170adfe9-ffbe-40b1-b665-e756e7eb0302",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "player": {
+      "type": "Controller"
+     },
+     "type": "DuringPlayersTurn"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "When ~ is turned face up, if it's your turn, gain control of another target creature until end of turn. Untap that creature. It gains haste until end of turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "target": {
+       "controller": null,
+       "properties": [
+        {
+         "type": "Another"
+        }
+       ],
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ]
+      },
+      "type": "GainControl"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "scope": {
+        "type": "Single"
+       },
+       "state": {
+        "type": "Untap"
+       },
+       "target": {
+        "type": "ParentTarget"
+       },
+       "type": "SetTapState"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": {
+       "condition": null,
+       "cost": null,
+       "description": null,
+       "duration": "UntilEndOfTurn",
+       "effect": {
+        "duration": "UntilEndOfTurn",
+        "static_abilities": [
+         {
+          "active_zones": [],
+          "affected": {
+           "type": "ParentTarget"
+          },
+          "affected_zone": null,
+          "characteristic_defining": false,
+          "condition": null,
+          "description": "gain haste",
+          "effect_zone": null,
+          "mode": "Continuous",
+          "modifications": [
+           {
+            "keyword": "Haste",
+            "type": "AddKeyword"
+           }
+          ]
+         }
+        ],
+        "target": {
+         "type": "ParentTarget"
+        },
+        "type": "GenericEffect"
+       },
+       "forward_result": false,
+       "kind": "Spell",
+       "optional": false,
+       "optional_targeting": false,
+       "sub_ability": null,
+       "sub_link": "SequentialSibling",
+       "target_prompt": null
+      },
+      "sub_link": "SequentialSibling",
+      "target_prompt": null
+     },
+     "target_prompt": null
+    },
+    "mode": "TurnFaceUp",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ },
+ "mild-mannered librarian": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "type": "OnlyOnce"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 3,
+      "shards": [
+       "Green"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{3}{G}: ~ becomes a Werewolf. Put two +1/+1 counters on it and you draw a card. Activate only once.",
+    "duration": "Permanent",
+    "effect": {
+     "duration": "Permanent",
+     "static_abilities": [
+      {
+       "active_zones": [],
+       "affected": {
+        "type": "SelfRef"
+       },
+       "affected_zone": null,
+       "characteristic_defining": false,
+       "condition": null,
+       "description": "become a Werewolf",
+       "effect_zone": null,
+       "mode": "Continuous",
+       "modifications": [
+        {
+         "set": "Creature",
+         "type": "RemoveAllSubtypes"
+        },
+        {
+         "subtype": "Werewolf",
+         "type": "AddSubtype"
+        }
+       ]
+      }
+     ],
+     "target": null,
+     "type": "GenericEffect"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "count": {
+       "type": "Fixed",
+       "value": 2
+      },
+      "counter_type": "P1P1",
+      "target": {
+       "type": "SelfRef"
+      },
+      "type": "PutCounter"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": {
+      "condition": null,
+      "cost": null,
+      "description": null,
+      "duration": null,
+      "effect": {
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       },
+       "target": {
+        "type": "Controller"
+       },
+       "type": "Draw"
+      },
+      "forward_result": false,
+      "kind": "Spell",
+      "optional": false,
+      "optional_targeting": false,
+      "sub_ability": null,
+      "target_prompt": null
+     },
+     "sub_link": "SequentialSibling",
+     "target_prompt": null
+    },
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Human"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "standard": "legal",
+   "standardbrawl": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "5389663a-fe25-41b9-8c92-1f4d7721ffc2"
+   ]
+  },
+  "name": "Mild-Mannered Librarian",
+  "non_ability_text": null,
+  "oracle_text": "{3}{G}: This creature becomes a Werewolf. Put two +1/+1 counters on it and you draw a card. Activate only once.",
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "printings": [
+   "FDN",
+   "J22"
+  ],
+  "rarities": [
+   "uncommon"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2022-12-02",
+    "text": "As Mild-Mannered Librarian's last ability resolves, it loses its other creature types and becomes a Werewolf. It's no longer a Human."
+   }
+  ],
+  "scryfall_oracle_id": "fb7070ab-c234-4d54-8cdc-caf106bf24a6",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": []
+ },
+ "pit imp": {
+  "abilities": [
+   {
+    "activation_restrictions": [
+     {
+      "data": {
+       "count": 2
+      },
+      "type": "MaxTimesEachTurn"
+     }
+    ],
+    "condition": null,
+    "cost": {
+     "cost": {
+      "generic": 0,
+      "shards": [
+       "Black"
+      ],
+      "type": "Cost"
+     },
+     "type": "Mana"
+    },
+    "description": "{B}: ~ gets +1/+0 until end of turn. Activate no more than twice each turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "power": {
+      "type": "Fixed",
+      "value": 1
+     },
+     "target": {
+      "type": "SelfRef"
+     },
+     "toughness": {
+      "type": "Fixed",
+      "value": 0
+     },
+     "type": "Pump"
+    },
+    "forward_result": false,
+    "kind": "Activated",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Imp"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Black"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Black"
+   ],
+   "type": "Cost"
+  },
+  "name": "Pit Imp",
+  "non_ability_text": null,
+  "oracle_text": "Flying\n{B}: This creature gets +1/+0 until end of turn. Activate no more than twice each turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "printings": [
+   "TMP"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "3decbc45-3e79-455f-9d62-878ee31b458d",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": []
+ },
+ "silence": {
+  "abilities": [
+   {
+    "condition": null,
+    "cost": null,
+    "description": "Your opponents can't cast spells this turn.",
+    "duration": "UntilEndOfTurn",
+    "effect": {
+     "restriction": {
+      "activity": {
+       "type": "CastSpells"
+      },
+      "affected_players": {
+       "type": "OpponentsOfSourceController"
+      },
+      "expiry": {
+       "type": "EndOfTurn"
+      },
+      "source": 0,
+      "type": "ProhibitActivity"
+     },
+     "type": "AddRestriction"
+    },
+    "forward_result": false,
+    "kind": "Spell",
+    "optional": false,
+    "optional_targeting": false,
+    "sub_ability": null,
+    "target_prompt": null
+   }
+  ],
+  "card_type": {
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": [],
+   "supertypes": []
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [],
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "01ba6f40-baef-432c-aec7-bffc41e879ef",
+    "1085dab2-a672-4133-ba35-acd56b15af1e",
+    "1559d660-8a9d-422b-95d3-710a046583dd",
+    "159882aa-b596-4195-9b2e-983eee28d1bc",
+    "1c2b13b1-31f0-4676-88a7-53f3a190e9a2",
+    "37b70d17-e4ec-4731-8892-b444f82be7a2",
+    "71628fb0-9f87-4eb7-b9a2-b6ef85695984",
+    "93da2d78-db29-40dd-8ba2-e7bd89628aac",
+    "d88c66de-a153-4317-9589-2db861bb9640",
+    "d93c1860-a27e-426c-9fbb-3bd20ead1afc",
+    "e6a2e7e0-9948-4c08-ad74-9a0c5cf054f3"
+   ]
+  },
+  "name": "Silence",
+  "non_ability_text": null,
+  "oracle_text": "Your opponents can't cast spells this turn.",
+  "power": null,
+  "printings": [
+   "M10",
+   "M11",
+   "M14",
+   "PIO",
+   "PLST",
+   "SLD",
+   "TD0",
+   "TSR"
+  ],
+  "rarities": [
+   "rare",
+   "special"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2021-03-19",
+    "text": "A player who can't cast a spell can't suspend a card."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "Silence won't affect spells that your opponents cast before you cast Silence, including any spells that are still on the stack. Silence also won't stop your opponents from casting spells after you cast Silence but before Silence resolves."
+   },
+   {
+    "date": "2021-03-19",
+    "text": "The only thing Silence stops is casting spells. Your opponents can still activate abilities, including abilities of cards in their hands (like cycling). Their triggered abilities work as normal, they can still play lands, and so on."
+   }
+  ],
+  "scryfall_oracle_id": "8aed54cb-d1bb-45ad-adbe-38e55d84ff31",
+  "static_abilities": [],
+  "toughness": null,
+  "triggers": []
+ },
+ "troi, winging it": {
+  "abilities": [],
+  "brawl_commander": true,
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Betazoid",
+    "Human",
+    "Advisor"
+   ],
+   "supertypes": [
+    "Legendary"
+   ]
+  },
+  "color_identity": [
+   "White"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "is_commander": true,
+  "keywords": [],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 3,
+   "shards": [
+    "White"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "related_token_ids": [
+    "b04a1625-27ea-55b7-9c1e-8988f4f71ca2"
+   ],
+   "source_printing_ids": [
+    "bc44fff5-a58d-4da9-88cf-d23414885791"
+   ]
+  },
+  "name": "Troi, Winging It",
+  "non_ability_text": null,
+  "oracle_text": "Whenever an opponent draws a card during your turn, create a 1/1 blue Faerie creature token with flying.",
+  "power": {
+   "type": "Fixed",
+   "value": 3
+  },
+  "printings": [
+   "TRC"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "scryfall_oracle_id": "38561191-ecd1-4028-a0fd-4bca6a7eab58",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": {
+     "player": {
+      "type": "Controller"
+     },
+     "type": "DuringPlayersTurn"
+    },
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever an opponent draws a card during your turn, create a 1/1 blue Faerie creature token with flying.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": null,
+     "effect": {
+      "colors": [
+       "Blue"
+      ],
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "enters_attacking": false,
+      "keywords": [
+       "Flying"
+      ],
+      "name": "Faerie",
+      "owner": {
+       "type": "Controller"
+      },
+      "power": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "tapped": false,
+      "toughness": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "type": "Token",
+      "types": [
+       "Creature",
+       "Faerie"
+      ]
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Drawn",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": null,
+    "valid_source": null,
+    "valid_target": {
+     "controller": "Opponent",
+     "properties": [],
+     "type": "Typed",
+     "type_filters": []
+    }
+   }
+  ]
+ },
+ "xantid swarm": {
+  "abilities": [],
+  "card_type": {
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Insect"
+   ],
+   "supertypes": []
+  },
+  "color_identity": [
+   "Green"
+  ],
+  "color_override": null,
+  "defense": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "loyalty": null,
+  "mana_cost": {
+   "generic": 0,
+   "shards": [
+    "Green"
+   ],
+   "type": "Cost"
+  },
+  "metadata": {
+   "source_printing_ids": [
+    "022ab408-3292-40b6-b35e-ac1b7f06dffa"
+   ]
+  },
+  "name": "Xantid Swarm",
+  "non_ability_text": null,
+  "oracle_text": "Flying\nWhenever this creature attacks, defending player can't cast spells this turn.",
+  "power": {
+   "type": "Fixed",
+   "value": 0
+  },
+  "printings": [
+   "EMA",
+   "SCG"
+  ],
+  "rarities": [
+   "rare"
+  ],
+  "replacements": [],
+  "rulings": [
+   {
+    "date": "2016-06-08",
+    "text": "In a multiplayer game, only the player Xantid Swarm attacked is affected. Other defending players may cast spells."
+   },
+   {
+    "date": "2016-06-08",
+    "text": "The defending player may cast spells before Xantid Swarm\u2019s triggered ability resolves."
+   }
+  ],
+  "scryfall_oracle_id": "13ba9ef8-2010-4d3f-8c62-85b7c5620031",
+  "static_abilities": [],
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "triggers": [
+   {
+    "batched": false,
+    "condition": null,
+    "constraint": null,
+    "damage_kind": "Any",
+    "description": "Whenever ~ attacks, defending player can't cast spells this turn.",
+    "destination": null,
+    "execute": {
+     "condition": null,
+     "cost": null,
+     "description": null,
+     "duration": "UntilEndOfTurn",
+     "effect": {
+      "restriction": {
+       "activity": {
+        "type": "CastSpells"
+       },
+       "affected_players": {
+        "type": "DefendingPlayer"
+       },
+       "expiry": {
+        "type": "EndOfTurn"
+       },
+       "source": 0,
+       "type": "ProhibitActivity"
+      },
+      "type": "AddRestriction"
+     },
+     "forward_result": false,
+     "kind": "Spell",
+     "optional": false,
+     "optional_targeting": false,
+     "sub_ability": null,
+     "target_prompt": null
+    },
+    "mode": "Attacks",
+    "optional": false,
+    "origin": null,
+    "phase": null,
+    "secondary": false,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "valid_source": null,
+    "valid_target": null
+   }
+  ]
+ }
+}

@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from .build import Build
 from .costs import restrictions
-from .node import Node, Unsupported, items, node_kind, tag
+from .node import Node, Unsupported, node_kind
 from .registry import PRODUCED
 
 
@@ -43,11 +43,4 @@ def mana_ability(
     body.finish()
     if restricted is None:
         return mana
-    # `Ability::once_each_turn` is built for activated abilities only, and a mana ability is
-    # a different `AbilityKind`, so its limit has no builder.
-    if any(tag(r) == "OnlyOnceEachTurn" for r in items(restricted)):
-        raise Unsupported(
-            "mana ability: activation_restrictions OnlyOnceEachTurn",
-            "restriction.OnlyOnceEachTurn@Mana",
-        )
     return restrictions(restricted, mana, build)

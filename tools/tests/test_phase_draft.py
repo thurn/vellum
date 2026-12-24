@@ -286,18 +286,20 @@ KOZILEKS_TRANSLATOR_MANA: dict[str, object] = {
 }
 
 
-def test_a_mana_ability_limited_to_once_each_turn_is_rejected() -> None:
-    """A mana ability is not an `AbilityKind::Activated`, so `once_each_turn()` on it
-    panics when the card's static is evaluated."""
+def test_a_mana_ability_limited_to_once_each_turn_says_the_limit() -> None:
     limited = {
         **KOZILEKS_TRANSLATOR_MANA,
         "activation_restrictions": [{"type": "OnlyOnceEachTurn"}],
     }
+    assert phase_draft.ability(limited).expression().endswith(".once_each_turn()")
+    # "Activate only once." has no builder for a mana ability.
+    once = {
+        **KOZILEKS_TRANSLATOR_MANA,
+        "activation_restrictions": [{"type": "OnlyOnce"}],
+    }
     with pytest.raises(phase_draft.Unsupported) as raised:
-        phase_draft.ability(limited)
-    assert raised.value.node_kind == "restriction.OnlyOnceEachTurn@Mana"
-    # The neighbouring shape without the limit still drafts.
-    assert phase_draft.ability(KOZILEKS_TRANSLATOR_MANA).expression()
+        phase_draft.ability(once)
+    assert raised.value.node_kind == "restriction.OnlyOnce@Mana"
 
 
 def test_a_grant_of_flanking_needs_the_word_but_a_flag_keyword_does_not() -> None:
