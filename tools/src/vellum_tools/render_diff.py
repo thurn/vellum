@@ -31,6 +31,21 @@ from typing import cast
 
 from . import card, card_store, paths, workspace
 from .render_counters import drop_additional_counter
+from .render_order import (
+    drop_doubled_duration,
+    drop_idle_words,
+    join_bonus_and_gain,
+    order_activation_limits,
+    say_instead_for_otherwise,
+    say_one_condition,
+    say_whenever,
+    trail_if,
+    trail_condition,
+    trail_duration,
+    trail_instead,
+    trail_time,
+    trail_your_turn,
+)
 from .render_phrases import (
     count_bonus_as_x,
     join_life_and_tokens,
@@ -337,46 +352,6 @@ def share_spell_noun(text: str, context: Context) -> str:
     return SPELL_PAIR.sub(r"\1 or \2 spell", text)
 
 
-# "Until end of turn," at the start of a sentence: at the start of the text, a line, or after
-# an ability's cost or another sentence.
-LEADING_DURATION: re.Pattern[str] = re.compile(r"(^|\n|[.:] )[Uu]ntil end of turn, ")
-
-
-def trail_duration(text: str, context: Context) -> str:
-    """Moves "until end of turn" from the start of a sentence to its end: Oracle writes
-    "Until end of turn, creatures you control gain ..." on some cards and "... until end of
-    turn" on most, and the renderer says the second. Both name the same duration of one
-    continuous effect (CR 611.2a). The sentence ends at its first period outside quotation
-    marks, so a quoted ability it grants stays whole. "Until end of turn, creatures you control
-    gain "When this creature dies, draw a card."" becomes "creatures you control gain "When
-    this creature dies, draw a card." until end of turn."""
-    out: list[str] = []
-    at = 0
-    while match := LEADING_DURATION.search(text, at):
-        out.append(text[at : match.start()] + match.group(1))
-        quoted = False
-        end = match.end()
-        tail = ""
-        while end < len(text) and text[end] != "\n":
-            if text[end] == '"':
-                quoted = not quoted
-                if not quoted and text[end - 1] == ".":
-                    # A quoted ability that ends the sentence: its period is inside the quote.
-                    end += 1
-                    tail = "."
-                    break
-            elif text[end] == "." and not quoted:
-                break
-            end += 1
-        if not tail and (end >= len(text) or text[end] != "."):
-            # No sentence end to move it to: leave the sentence as Oracle wrote it.
-            out.append(text[match.start() + len(match.group(1)) : end])
-        else:
-            out.append(text[match.end() : end] + " until end of turn" + tail)
-        at = end
-    return "".join(out) + text[at:]
-
-
 # "Tap target creature. Put a stun counter on it."
 TAP_THEN_COUNTERS: re.Pattern[str] = re.compile(
     r"\b([Tt]ap (?:up to one )?(?:another |other )?target [^.\n]+)\. "
@@ -457,31 +432,6 @@ def say_what_self_has(text: str, context: Context) -> str:
     return COUNTERS_ON_SELF.sub(r"~ has \1 on it", text)
 
 
-# "As long as you control an artifact, ~ gets +2/+0.": one condition, then what it allows, with
-# no quoted ability, whose own periods would end the sentence early.
-LEADING_CONDITION: re.Pattern[str] = re.compile(
-    r"^as long as ([^.,\"\n]+), ([^.\"\n]+)\.", flags=re.M | re.I
-)
-
-
-def trail_condition(text: str, context: Context) -> str:
-    """Moves an "as long as" from the start of a static ability to its end: Oracle prints both
-    "As long as you control an artifact, ~ has flying" and "~ has flying as long as you control
-    an artifact", for the same effect (CR 611.3a). Where the condition names the card, "it"
-    goes with the second mention: "As long as ~ is untapped, it has flying" becomes "~ has flying
-    as long as it's untapped"."""
-
-    def trail(match: re.Match[str]) -> str:
-        condition, effect = match.groups()
-        if re.match(r"~ ", condition):
-            condition = re.sub(r"^it is ", "it's ", "it" + condition[1:])
-            effect = re.sub(r"^it's ", "~ is ", effect)
-            effect = re.sub(r"^it ", "~ ", effect)
-        return f"{effect} as long as {condition}."
-
-    return LEADING_CONDITION.sub(trail, text)
-
-
 # "Each creature you control with a +1/+1 counter on it has", at the start of an ability.
 EACH_YOU_CONTROL: re.Pattern[str] = re.compile(
     r"^each ([^.,\"\n]+?) you control((?: with [^.,\"\n]+?)?) (has|gets|can't) ",
@@ -531,7 +481,9 @@ NORMALIZATIONS: list[Normalization] = [
     drop_implied_control,
     drop_additional_counter,
     share_spell_noun,
+    drop_doubled_duration,
     trail_duration,
+    join_bonus_and_gain,
     put_count_before_duration,
     join_tap_and_counters,
     join_life_and_tokens,
@@ -539,7 +491,18 @@ NORMALIZATIONS: list[Normalization] = [
     inline_earthbend_count,
     unify_turn_history,
     say_what_self_has,
+    trail_your_turn,
     trail_condition,
+    say_one_condition,
+    trail_time,
+    trail_condition,
+    trail_duration,
+    trail_instead,
+    say_instead_for_otherwise,
+    trail_if,
+    order_activation_limits,
+    drop_idle_words,
+    say_whenever,
     pluralize_each,
     name_lone_attacker,
     name_card_cast_free,

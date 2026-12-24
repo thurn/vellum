@@ -40,6 +40,7 @@ mod payments;
 mod protection;
 mod quantifiers;
 mod repeats;
+mod resolution_if;
 mod retarget;
 mod sacrifice;
 mod self_reference;

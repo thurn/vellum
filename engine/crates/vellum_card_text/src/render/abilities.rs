@@ -160,6 +160,49 @@ impl Ctx {
     }
 }
 
+/// "Draw a card if your life total is greater than your starting life total.": the "if" of a
+/// trigger's whole effect, asked only as it resolves, follows the instruction. An "if" that
+/// follows the trigger event is the intervening one instead
+/// ([CR 603.4](https://yawgatog.com/resources/magic-rules/#R6034)): "A triggered ability may
+/// read “When/Whenever/At [trigger event], if [condition], [effect].”" An "Otherwise" that does
+/// the same thing as the instruction keeps the "if" first.
+fn resolution_if_last(body: Behavior, clauses: &mut [String]) {
+    let Behavior::Data(Effect::If {
+        condition: condition @ (Condition::Compare(..) | Condition::Is(..)),
+        then,
+        otherwise,
+    }) = body
+    else {
+        return;
+    };
+    // "If five or more mana was spent to cast that spell, ... instead" keeps its "if" first.
+    if matches!(condition, Condition::Compare(Amount::ManaSpent(_), ..)) {
+        return;
+    }
+    let other = otherwise.is_some_and(|otherwise| {
+        std::mem::discriminant(*then) != std::mem::discriminant(otherwise)
+    });
+    if clauses.len() != 1 + usize::from(other) || otherwise.is_some() != other {
+        return;
+    }
+    let Some(first) = clauses.first_mut() else {
+        return;
+    };
+    let Some((condition, instruction)) = first
+        .strip_prefix("if ")
+        .and_then(|rest| rest.split_once(", "))
+    else {
+        return;
+    };
+    // A pronoun would come before what it names.
+    let pronoun = instruction
+        .split(' ')
+        .any(|word| matches!(word, "it" | "its" | "them" | "instead"));
+    if !pronoun && !instruction.contains(',') {
+        *first = format!("{instruction} if {condition}");
+    }
+}
+
 /// Whether an intervening "if" about this object leaves "it" for the instruction after: "At the
 /// beginning of your draw step, if this artifact is tapped, it deals 1 damage to you", "if Katara
 /// is tapped, put a +1/+1 counter on her", "if Hydro-Man is a creature, he gets +1/+1 until end
@@ -351,6 +394,9 @@ impl Ctx {
         let mut clauses = self.body(ability.body());
         self.this_is_it = false;
         self.it_next.set(false);
+        if ability.condition().is_none() {
+            resolution_if_last(ability.body(), &mut clauses);
+        }
         match clauses.first_mut() {
             Some(first)
                 if matches!(trigger.subject, Subject::Carried(_))

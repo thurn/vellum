@@ -114,6 +114,7 @@ always_when = [
   "tools/src/vellum_tools/phase_data.py",
   "tools/src/vellum_tools/provisional.py",
   "tools/src/vellum_tools/render_diff.py",
+  "tools/src/vellum_tools/render_order.py",
   "tools/src/vellum_tools/render_phrases.py",
   "tools/src/vellum_tools/set_groups.py",
   "tools/src/vellum_tools/store_cards.py",
