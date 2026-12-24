@@ -520,9 +520,7 @@ impl Ctx {
                 toughness,
                 signs,
             } => {
-                let change = self
-                    .static_power_for_each(*power, *toughness, signs)
-                    .unwrap_or_else(|| self.pt_by(*power, *toughness, signs));
+                let change = self.pt_by(*power, *toughness, signs);
                 format!("{} {change}", verb("gets", "get"))
             }
             Modification::LoseAllAbilities => format!("{} all abilities", verb("loses", "lose")),
