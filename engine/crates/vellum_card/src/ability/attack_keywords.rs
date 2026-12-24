@@ -9,7 +9,7 @@ use crate::effect::{Amount, Effect, Objects, Players};
 use crate::filter::Filter;
 use crate::ids::{TurnStep, Zone};
 use crate::phrases::creature_you_control;
-use crate::trigger::{Subject, Trigger, TriggerEvent};
+use crate::trigger::{Declared, Subject, Trigger, TriggerEvent};
 
 use super::{Ability, AbilityKind, Behavior, ENLIST};
 
@@ -153,6 +153,18 @@ impl Ability {
                 .is_some_and(|trigger| std::ptr::eq(trigger, &raw const EXALTED_TRIGGER))
             && matches!(self.body(), Behavior::Data(effect)
                 if std::ptr::eq(effect, &raw const EXALTED_BONUS))
+    }
+
+    /// [`Ability::is_exalted`] for the definition check, which compares what the ability says
+    /// rather than where its effect is stored: "whenever a creature you control attacks alone".
+    pub(crate) const fn says_exalted(&self) -> bool {
+        matches!(
+            self.trigger(),
+            Some(Trigger {
+                event: TriggerEvent::AttacksWith(Declared::ALONE),
+                ..
+            })
+        ) && matches!(self.body(), Behavior::Data(Effect::Modify { .. }))
     }
 
     /// Whether this is [`Ability::battle_cry`]: "whenever this creature attacks" with battle

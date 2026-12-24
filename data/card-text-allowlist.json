@@ -1243,5 +1243,20 @@
     "extra": [
       "player"
     ]
+  },
+  "Emrakul, the World Anew": {
+    "reason": "wording",
+    "note": "The renderer writes the madness cost as its six {C} symbols, where the card counts them in words: \"Madness—Pay six {C}.\"",
+    "missing": [
+      "6",
+      "pay"
+    ],
+    "extra": [
+      "{c}",
+      "{c}",
+      "{c}",
+      "{c}",
+      "{c}"
+    ]
   }
 }

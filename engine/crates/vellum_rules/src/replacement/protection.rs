@@ -30,9 +30,10 @@ use vellum_card::{AbilityIx, Colors, FaceIx, Modification, Protection, SourceCla
 
 use crate::bitboard::Bitboard;
 use crate::layout::Layout;
-use crate::state::State;
+use crate::state::{ObjectRef, State};
 use crate::table::{Capability, GameTable};
 use vellum_kernel::reference::Permanent;
+use vellum_kernel::trackers::Tracker;
 
 /// Whether the object in `slot` is a permanent with protection from `source`
 /// ([`protected_from`]): the question each part of protection but targeting asks of one
@@ -52,6 +53,18 @@ pub(crate) fn protected<L: Layout>(
     s.may_protect() && protected_cold(s, t, slot, Source::object(source))
 }
 
+/// [`protected`] of damage from `source`, which may have left since: what it was there is then
+/// read from its last known information ([`State::last_known`]).
+#[inline]
+pub(crate) fn protected_from_damage<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    source: ObjectRef<L>,
+) -> bool {
+    s.may_protect() && protected_cold(s, t, slot, Source::known(source))
+}
+
 /// The source protection is asked about: an object as it is, or a spell whose targets are being
 /// chosen. Such a spell may not be on the stack yet (`casting`), and then `face` is the face it
 /// will have there: a card in a hidden or face-down state, such as a foretold card face down in
@@ -64,6 +77,8 @@ pub(crate) fn protected<L: Layout>(
 #[derive(Clone, Copy)]
 struct Source<L: Layout> {
     slot: L::Slot,
+    /// The object it is, where that may have left the slot since. `None` for one that is there.
+    object: Option<ObjectRef<L>>,
     casting: bool,
     face: Option<FaceIx>,
 }
@@ -72,9 +87,39 @@ impl<L: Layout> Source<L> {
     fn object(slot: L::Slot) -> Self {
         Self {
             slot,
+            object: None,
             casting: false,
             face: None,
         }
+    }
+
+    fn known(object: ObjectRef<L>) -> Self {
+        Self {
+            object: Some(object),
+            ..Self::object(object.slot)
+        }
+    }
+
+    /// Whether it is on the stack, or a spell about to go there.
+    fn is_spell(self, s: &State<L>) -> bool {
+        self.casting || s.object(self.slot).zone() == Zone::Stack
+    }
+
+    /// Whether it is a permanent that was cast this turn, or was one as it left. A spell never
+    /// stays on the stack into another turn, so a permanent that was cast and entered this turn
+    /// was cast this turn.
+    fn is_permanent_cast_this_turn(self, s: &State<L>) -> bool {
+        if let Some(object) = self.object
+            && !s.is_current(object)
+        {
+            return s
+                .last_known(object)
+                .is_some_and(vellum_kernel::last_known::LastKnown::cast_this_turn);
+        }
+        !self.casting
+            && s.permanent_at(self.slot).is_some()
+            && s.was_cast(self.slot)
+            && s.tracked(Tracker::EnteredThisTurn, self.slot)
     }
 
     fn colors(self, s: &State<L>, t: &GameTable) -> Colors {
@@ -183,10 +228,9 @@ fn protected_by_class<L: Layout>(
 fn in_class<L: Layout>(s: &State<L>, t: &GameTable, source: Source<L>, class: SourceClass) -> bool {
     let types = || source.types(s, t);
     match class {
-        SourceClass::ColoredSpells => {
-            (source.casting || s.object(source.slot).zone() == Zone::Stack)
-                && source.colors(s, t) != Colors::NONE
-        }
+        SourceClass::ColoredSpells => source.is_spell(s) && source.colors(s, t) != Colors::NONE,
+        SourceClass::Spells => source.is_spell(s),
+        SourceClass::PermanentsCastThisTurn => source.is_permanent_cast_this_turn(s),
         SourceClass::Creatures => types().contains(Types::CREATURE),
         SourceClass::Instants => types().contains(Types::INSTANT),
         SourceClass::Artifacts => types().contains(Types::ARTIFACT),
@@ -209,7 +253,7 @@ pub(crate) fn targetable_by<L: Layout>(
     s: &State<L>,
     t: &GameTable,
     objects: Bitboard<L::Slot>,
-    source: Option<L::Slot>,
+    source: Option<ObjectRef<L>>,
     spell: Option<L::Slot>,
     cast_face: Option<FaceIx>,
 ) -> Bitboard<L::Slot> {
@@ -217,9 +261,10 @@ pub(crate) fn targetable_by<L: Layout>(
         return objects;
     }
     let from = match (source, spell) {
-        (Some(slot), _) => Source::object(slot),
+        (Some(object), _) => Source::known(object),
         (None, Some(slot)) => Source {
             slot,
+            object: None,
             casting: true,
             face: cast_face,
         },

@@ -15,13 +15,18 @@ impl KnownFlags {
     /// field would make every state larger.
     const OTHER_PUT_LORE: u8 = 4;
 
+    /// One more than the seat [`KnownFlags::OTHER_PUT_LORE`] keeps, or 0 for none.
+    const fn other_put_lore(self) -> u8 {
+        self.0 >> KnownFlags::OTHER_PUT_LORE & 0b111
+    }
+
     /// What a row of a permanent that `controller` controlled keeps once `player` has put a
     /// lore counter on it.
     pub(super) fn with_lore_put(self, player: Seat, controller: Seat) -> KnownFlags {
         if player == controller {
             return self.union(KnownFlags::CONTROLLER_PUT_LORE);
         }
-        if self.0 >> KnownFlags::OTHER_PUT_LORE != 0 {
+        if self.other_put_lore() != 0 {
             return self;
         }
         self.union(KnownFlags((player.get() + 1) << KnownFlags::OTHER_PUT_LORE))
@@ -34,7 +39,7 @@ impl<L: Layout> LastKnown<L> {
         if player == self.derived.controller {
             self.flags.contains(KnownFlags::CONTROLLER_PUT_LORE)
         } else {
-            self.flags.0 >> KnownFlags::OTHER_PUT_LORE == player.get() + 1
+            self.flags.other_put_lore() == player.get() + 1
         }
     }
 }

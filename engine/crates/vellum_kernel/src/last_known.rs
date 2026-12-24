@@ -22,6 +22,7 @@
 //! [CR 603.10]: https://yawgatog.com/resources/magic-rules/#R60310
 //! [CR 400.7]: https://yawgatog.com/resources/magic-rules/#R4007
 
+mod cast;
 mod gift;
 
 pub use gift::ColorsAndGift;
@@ -514,16 +515,19 @@ impl<L: Layout> State<L> {
     }
 
     /// The statuses of the permanent in `slot` a row keeps: whether it is saddled, whether it
-    /// entered this turn, and who put lore counters on it this turn. With no marked permanent in
-    /// the game, the first is one AND ([`State::marks`]), and so is the last for each player.
+    /// entered this turn, whether it was cast this turn too, and who put lore counters on it
+    /// this turn. With no marked permanent in the game, the first is one AND ([`State::marks`]),
+    /// and so is the last for each player.
     #[inline]
     fn known_marks(&self, slot: L::Slot) -> KnownFlags {
         let saddled = self
             .marks(slot)
             .contains(crate::memos::ObjectMarks::SADDLED);
         let entered = self.tracked(Tracker::EnteredThisTurn, slot);
+        let cast = entered && self.was_cast(slot);
         let known = KnownFlags::when(saddled, KnownFlags::SADDLED)
-            .union(KnownFlags::when(entered, KnownFlags::ENTERED_THIS_TURN));
+            .union(KnownFlags::when(entered, KnownFlags::ENTERED_THIS_TURN))
+            .union(KnownFlags::when(cast, KnownFlags::CAST));
         (self.players().in_seat_order())
             .filter(|&player| self.lore_put_by(slot, player))
             .fold(known, |known, player| {

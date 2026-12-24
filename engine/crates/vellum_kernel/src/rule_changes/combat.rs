@@ -156,6 +156,8 @@ pub(super) fn of_combat(rule: &RuleChange) -> Result<RuleKind, Unchecked> {
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
+        | Governed::UmbraArmor(_)
+        | Governed::UntapAtMost { .. }
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. } => Err(Unchecked::Rule),
     }

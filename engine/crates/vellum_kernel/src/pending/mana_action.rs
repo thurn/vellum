@@ -69,6 +69,8 @@ impl<L: Layout> ManaActionStart<L> {
             | Pending::Exert { .. }
             | Pending::Enlist { .. }
             | Pending::KeepTapped { .. }
+            | Pending::LimitUntap { .. }
+            | Pending::ReplaceDestruction { .. }
             | Pending::ChooseProtector { .. }
             | Pending::ManaType(_)
             | Pending::EnterPaying { .. }

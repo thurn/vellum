@@ -5,6 +5,7 @@ use super::encore::encore_line;
 use super::{Ability, AbilityKind, Amount, Behavior, Ctx, Effect, Filter, Objects};
 use super::{Measure, Replacement, Rewrite, TriggerEvent, mana_text};
 use crate::Limit;
+use crate::continuous::Governed;
 use crate::render::filters::Kind;
 use crate::render::words::{capitalized, counted, supertypes};
 
@@ -93,6 +94,11 @@ impl Ctx {
         }
         if ability.is_split_second() {
             return Some(split_second(reminder));
+        }
+        if (ability.rule()).is_some_and(|rule| matches!(rule.what, Governed::UmbraArmor(_)))
+            && ability.condition().is_none()
+        {
+            return Some(umbra_armor(reminder));
         }
         if ability.is_rebound() {
             return Some(rebound(reminder));
@@ -398,6 +404,17 @@ fn annihilator(n: u8, reminder: bool) -> String {
         )
     } else {
         format!("Annihilator {n}")
+    }
+}
+
+/// Umbra armor's whole ability (CR 702.89a), with Oracle's reminder text.
+fn umbra_armor(reminder: bool) -> String {
+    if reminder {
+        "Umbra armor (If enchanted creature would be destroyed, instead remove all damage from it \
+         and destroy this Aura.)"
+            .to_owned()
+    } else {
+        "Umbra armor".to_owned()
     }
 }
 

@@ -2375,5 +2375,23 @@
     "card": "Glarb, Calamity's Augur",
     "scenario": "Glarb casts no spell with mana value 2 from the top",
     "gap": "Forge checks the mana value of a spell cast by this permission once the spell is on the stack, so the harness's test of whether a cast is available, which puts nothing on the stack, says yes."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dog Umbra",
+    "scenario": "A creature with umbra armor and a regeneration shield may regenerate instead",
+    "gap": "XMage asks which of the two replacement effects applies, and the exporter answers such a choice only with a permanent's name, so XMage applies umbra armor where Vellum's answer is the regeneration shield."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Dog Umbra",
+    "scenario": "A creature with umbra armor and a shield counter may lose the counter instead",
+    "gap": "XMage throws a NullPointerException as it lists the two replacement effects, because the shield counter's effect has no source object to name."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Winter Moon",
+    "scenario": "Of two alike nonbasic lands one untaps with no question",
+    "gap": "XMage asks which of the two alike lands untaps. Vellum leaves the choice out because no answer changes anything, so the exporter has no answer to it."
   }
 ]

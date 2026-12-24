@@ -78,13 +78,40 @@ impl CounterKind {
     /// Whether the keyword a counter of this kind grants is more than its bit in
     /// [`CounterKind::keywords`]: decayed is also a triggered ability ([CR 702.147a]):
     /// "“Decayed” means “This creature can’t block” and “When this creature attacks, sacrifice
-    /// it at end of combat.”" A card that puts such a counter on a permanent lists the ability,
-    /// [`crate::Ability::decayed`], in its face's [`crate::Face::grants`], and layer 6 grants
-    /// it from there.
+    /// it at end of combat.”" Exalted has no bit and is only a triggered ability
+    /// ([CR 702.83a]): "“Exalted” means “Whenever a creature you control attacks alone, that
+    /// creature gets +1/+1 until end of turn.”" A card that puts such a counter on a permanent
+    /// lists the ability, [`crate::Ability::decayed`] or [`crate::Ability::exalted`], in its
+    /// face's [`crate::Face::grants`], and layer 6 grants it from there.
     ///
     /// [CR 702.147a]: https://yawgatog.com/resources/magic-rules/#R702147a
+    /// [CR 702.83a]: https://yawgatog.com/resources/magic-rules/#R70283a
     pub const fn grants_ability(self) -> bool {
-        matches!(self, CounterKind::Decayed)
+        matches!(self, CounterKind::Decayed | CounterKind::Exalted)
+    }
+
+    /// Whether `ability` is the one a counter of this kind grants
+    /// ([`CounterKind::grants_ability`]).
+    #[allow(
+        clippy::wildcard_enum_match_arm,
+        reason = "adding an ordinary counter to the generated catalog grants no ability"
+    )]
+    pub fn is_ability(self, ability: &crate::Ability) -> bool {
+        match self {
+            CounterKind::Decayed => ability.is_decayed_trigger(),
+            CounterKind::Exalted => ability.is_exalted(),
+            _ => false,
+        }
+    }
+
+    /// Whether a counter of this kind gives its object a keyword ([CR 122.1b]): "A keyword
+    /// counter on a permanent or on a card in a zone other than the battlefield causes that
+    /// object to gain that keyword." The keyword is a bit ([`CounterKind::keywords`]), an
+    /// ability ([`CounterKind::grants_ability`]) or both.
+    ///
+    /// [CR 122.1b]: https://yawgatog.com/resources/magic-rules/#R1221b
+    pub const fn is_keyword(self) -> bool {
+        !self.keywords().is_empty() || self.grants_ability()
     }
 
     /// The kind the rules call `name`.

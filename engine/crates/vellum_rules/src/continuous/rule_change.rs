@@ -38,6 +38,7 @@ mod player_targets;
 mod sacrifice;
 mod spend;
 mod stations;
+mod umbra;
 mod zone;
 
 use composed::accepts_composed;
@@ -63,6 +64,7 @@ pub(crate) use player_targets::{filter_player_targets, player_targeting_blocked}
 pub(crate) use sacrifice::{cant_be_sacrificed, sacrificable};
 pub use spend::spends_as_any_color;
 pub use stations::stations_with_toughness;
+pub(crate) use umbra::{has_umbra_armor, umbra_armors};
 pub(crate) use zone::{prohibits_cast_from_zone, prohibits_enter_from_zone, prohibits_entry_move};
 
 /// Whether a rule change in force has `player` cast the spell `face` would be only when
@@ -180,6 +182,8 @@ fn spells_of(rule: &RuleChange) -> Filter {
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
+        | Governed::UmbraArmor(_)
+        | Governed::UntapAtMost { .. }
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
         | Governed::BlockAnyNumber(_)

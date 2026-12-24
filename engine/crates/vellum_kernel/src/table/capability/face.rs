@@ -6,12 +6,13 @@
 
 use vellum_card::definition::Shape;
 use vellum_card::{
-    Ability, AbilityKind, Behavior, CardDef, CostAction, CostPart, CounterKind, Designation, Draws,
-    FACE_DOWN, Face, Keywords, Modification, Replaced, Replacement, Rewrite, Subtype, Words, Zone,
+    Ability, AbilityKind, Behavior, CardDef, CostAction, CostPart, Designation, Draws, FACE_DOWN,
+    Face, Modification, Replaced, Replacement, Rewrite, Subtype, Words, Zone,
 };
 
 use super::body::{body_capabilities, restriction_capabilities};
 use super::facts::{facts_read_by, facts_read_by_condition, is_counter_payment};
+use super::keywords::{counter_capabilities, keyword_capabilities, keyword_grants};
 use super::{Capabilities, Capability, granted_trigger};
 use crate::rule_changes::RuleKind;
 use crate::static_ability::Inputs;
@@ -511,103 +512,6 @@ fn replacement_capabilities(replacement: &Replacement) -> Capabilities {
         found |= Capability::ChoosesAsEnters.bit() | Capability::ChoosesAsSpellResolves.bit();
     }
     found
-}
-
-/// A counter can add a keyword that itself switches on a rules path, such as menace, and a
-/// stun counter changes how its permanent untaps.
-pub(super) fn counter_capabilities(kind: CounterKind) -> Capabilities {
-    let stun = Capabilities::when(kind == CounterKind::Stun, Capability::Stun)
-        | Capabilities::when(
-            matches!(kind, CounterKind::Shield | CounterKind::Finality),
-            Capability::CounterReplacements,
-        )
-        | Capabilities::when(
-            kind == CounterKind::MinusOne,
-            Capability::CounterAnnihilation,
-        );
-    let keywords = kind.keywords();
-    if keywords == Keywords::NONE {
-        return stun;
-    }
-    stun | Capability::KeywordCounters.bit()
-        | Capability::LayerInputs.bit()
-        | keyword_capabilities(keywords)
-}
-
-/// The capabilities that come from a face's keyword abilities.
-fn keyword_capabilities(keywords: Keywords) -> Capabilities {
-    let mut found = Capabilities::NONE;
-    if keywords.intersects(
-        Keywords::DELVE
-            .union(Keywords::CONVOKE)
-            .union(Keywords::IMPROVISE),
-    ) {
-        found |= Capability::PaysWithObjects.bit();
-    }
-    if keywords.contains(Keywords::BANDING) {
-        found |= Capability::Banding.bit();
-    }
-    if keywords.color_definition().is_some() {
-        found |= Capability::DefinesColor.bit();
-    }
-    found | granted_keyword_capabilities(keywords)
-}
-
-fn granted_keyword_capabilities(keywords: Keywords) -> Capabilities {
-    let mut found = Capabilities::NONE;
-    if keywords.contains(Keywords::ASCEND) {
-        found |= Capability::Ascend.bit() | Capability::PlayerMarks.bit();
-    }
-    if keywords.contains(Keywords::SHADOW) {
-        found |= Capability::Shadow.bit();
-    }
-    // Defender, fear, intimidate, skulk and horsemanship are checked as attackers and blockers
-    // are declared, which this capability already sends through `combat/requirements`.
-    if keywords.contains(Keywords::MENACE) || keywords.intersects(Keywords::DECLARATION_RULES) {
-        found |= Capability::CombatRequirements.bit();
-    }
-    if keywords.contains(Keywords::DEATHTOUCH) {
-        found |= Capability::Deathtouch.bit();
-    }
-    if keywords.contains(Keywords::LIFELINK) {
-        found |= Capability::Lifelink.bit();
-    }
-    // Damage from a source with infect or wither puts -1/-1 counters on creatures, so the
-    // pairs with +1/+1 counters are removed too; infect also gives players poison counters.
-    if keywords.intersects(Keywords::DAMAGE_AS_COUNTERS) {
-        found |= Capability::DamageKeywords.bit() | Capability::CounterAnnihilation.bit();
-    }
-    if keywords.contains(Keywords::INFECT) {
-        found |= Capability::PlayerCounters.bit();
-    }
-    if keywords.contains(Keywords::SHROUD) {
-        found |= Capability::Shroud.bit();
-    }
-    if keywords.contains(Keywords::HEXPROOF) || keywords.hexproof_from_quality() {
-        found |= Capability::Hexproof.bit();
-    }
-    found
-}
-
-/// The capabilities for keyword grants, prohibitions and protection in a continuous effect.
-pub(super) fn keyword_grants(modifications: &[Modification]) -> Capabilities {
-    modifications
-        .iter()
-        .fold(Capabilities::NONE, |found, modification| {
-            if let Modification::AddKeywords(keywords) = modification {
-                found | granted_keyword_capabilities(*keywords)
-            } else if let Modification::CantHaveKeywords(_) = modification {
-                found | Capability::ForbidKeywords.bit()
-            } else if let Modification::AddProtection(vellum_card::Protection::From(_)) =
-                modification
-            {
-                found | Capability::ClassProtection.bit()
-            } else if let Modification::GrantMayhem = modification {
-                found | Capability::Mayhem.bit()
-            } else {
-                found
-            }
-        })
 }
 
 /// A choice of costs in a face's additional cost, casting options or abilities' costs has

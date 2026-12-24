@@ -114,6 +114,13 @@ impl<L: Layout> Relayout for Pending<L> {
                 battle: slot(battle),
             },
             &Pending::KeepTapped { kept } => Pending::KeepTapped { kept: bits(kept) },
+            &Pending::LimitUntap { kept, picked } => Pending::LimitUntap {
+                kept: bits(kept),
+                picked: bits(picked),
+            },
+            &Pending::ReplaceDestruction { chosen } => Pending::ReplaceDestruction {
+                chosen: bits(chosen),
+            },
             &Pending::DeclareAttackers { attacker } => Pending::DeclareAttackers {
                 attacker: attacker.map(slot),
             },

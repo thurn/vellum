@@ -155,6 +155,13 @@ impl Ctx {
         {
             return self.casts_exiled(condition, text, any_mana);
         }
+        let text = if condition.is_some()
+            && (ability.rule()).is_some_and(|rule| matches!(rule.what, Governed::UmbraArmor(_)))
+        {
+            format!("{} has {text}", self.this)
+        } else {
+            text
+        };
         match condition {
             // "This spell costs {3} less to cast if you control a creature with power 4 or
             // greater.": a spell's own cost change, which works on the stack, with its condition

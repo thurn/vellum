@@ -9,7 +9,7 @@ use vellum_card::{
 };
 
 use super::super::TableError;
-use super::face::counter_capabilities;
+use super::keywords::counter_capabilities;
 use super::{Capabilities, Capability};
 use crate::rule_changes::Unchecked;
 use crate::trackers::HistoryFilters;

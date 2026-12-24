@@ -380,6 +380,9 @@ impl crate::RuleChange {
             }
             | Governed::SpellCap { spells: filter, .. }
             | Governed::SpendAsAnyColor(filter)
+            | Governed::UntapAtMost {
+                permanents: filter, ..
+            }
             | Governed::AlternativeCost { spells: filter, .. }
             | Governed::KeyedCost { spells: filter, .. }
             | Governed::GrantWarp { cards: filter, .. }
@@ -392,6 +395,7 @@ impl crate::RuleChange {
             | Governed::LegendRule(objects)
             | Governed::RemoveDamageInCleanup(objects)
             | Governed::BeSacrificed(objects)
+            | Governed::UmbraArmor(objects)
             | Governed::StationsWith {
                 creatures: objects, ..
             }

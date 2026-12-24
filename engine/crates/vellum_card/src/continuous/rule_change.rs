@@ -592,4 +592,23 @@ pub enum Governed {
     /// [CR 601.3]: https://yawgatog.com/resources/magic-rules/#R6013
     /// [CR 607.2a]: https://yawgatog.com/resources/magic-rules/#R6072a
     CastExiledWithThis { flash: bool, any_mana: bool },
+    /// Umbra armor ([CR 702.89a]): "“Umbra armor” means “If enchanted permanent would be
+    /// destroyed, instead remove all damage marked on it and destroy this Aura.”" It is asked
+    /// of each Aura attached to a permanent about to be destroyed, with the ability's
+    /// condition, so Dog Umbra has it only while its controller controls the enchanted
+    /// creature. Made with [`When::AsUsual`] for "you", of the Aura with the ability
+    /// ([`Objects::This`]). Build it with [`crate::Ability::umbra_armor`].
+    ///
+    /// [CR 702.89a]: https://yawgatog.com/resources/magic-rules/#R70289a
+    UmbraArmor(Objects),
+    /// "Players can't untap more than one nonbasic land during their untap steps.": each player
+    /// it applies to untaps at most `limit` of the permanents a filter accepts in their untap
+    /// step ([CR 502.3]): "effects can keep one or more of a player’s permanents from
+    /// untapping." The player chooses which, and the others stay tapped. It says nothing of a
+    /// permanent that untaps in another player's untap step or by an effect, and each
+    /// permanent that says it applies on its own, so two of one card still allow `limit`. Made
+    /// with [`When::Never`]. Winter Moon and Damping Field say it.
+    ///
+    /// [CR 502.3]: https://yawgatog.com/resources/magic-rules/#R5023
+    UntapAtMost { permanents: Filter, limit: u8 },
 }

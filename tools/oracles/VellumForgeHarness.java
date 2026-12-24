@@ -1045,8 +1045,12 @@ public final class VellumForgeHarness {
                 // Forge is at priority, so no handler is left to take this answer.
                 String purpose = head.has("purpose") && !head.get("purpose").isJsonNull()
                         ? head.get("purpose").getAsString() : head.get("kind").getAsString();
-                if (purpose.equals("keep-tapped") && phases.getPhase() != PhaseType.UNTAP) {
-                    // The untap step's question of what stays tapped comes after the end of
+                boolean untapStep = purpose.equals("keep-tapped")
+                        || purpose.equals("untap") && game.getStack().isEmpty();
+                if (untapStep && phases.getPhase() != PhaseType.UNTAP) {
+                    // The untap step's question of what stays tapped, or of which land untaps
+                    // under "Players can't untap more than one nonbasic land during their
+                    // untap steps.", comes after the end of
                     // the turn before, where Vellum gives no priority that only passes: pass
                     // here until Forge asks it in the untap step.
                     return null;

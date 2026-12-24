@@ -589,6 +589,8 @@ fn rule_change_tone(rule: &RuleChange, target: Option<SpecIx>) -> ToneAcc {
         | Governed::LegendRule(_)
         | Governed::RemoveDamageInCleanup(_)
         | Governed::BeSacrificed(_)
+        | Governed::UmbraArmor(_)
+        | Governed::UntapAtMost { .. }
         | Governed::StationsWith { .. }
         | Governed::CrewsWith { .. }
         | Governed::CastSpells(_)
@@ -640,7 +642,7 @@ fn counter_tone(kind: CounterKind, removing: bool) -> ToneAcc {
         "+1/+1" | "shield" | "loyalty" | "energy" | "experience" | "charge" | "divinity" => {
             Some(TargetTone::Beneficial)
         }
-        _ if kind.keywords() != Keywords::NONE => Some(TargetTone::Beneficial),
+        _ if kind.is_keyword() => Some(TargetTone::Beneficial),
         _ => None,
     };
     match (base, removing) {

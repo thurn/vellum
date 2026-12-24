@@ -54,7 +54,7 @@ fn worth(kind: CounterKind) -> i32 {
     match kind {
         CounterKind::PlusOne | CounterKind::Loyalty | CounterKind::Shield => 1,
         CounterKind::MinusOne | CounterKind::Stun | CounterKind::Finality => -1,
-        kind if !kind.keywords().is_empty() => 1,
+        kind if kind.is_keyword() => 1,
         _ => 0,
     }
 }

@@ -4,6 +4,7 @@
 
 mod attachments;
 mod losses;
+pub(crate) mod replaced;
 mod roles;
 
 use vellum_kernel::Attachment;
@@ -39,7 +40,22 @@ use vellum_card::Regeneration;
 ///
 /// The legend rule asks its controller first, so it follows the other actions of the same
 /// check, in the repeated check, rather than with them.
+///
+/// A creature with lethal damage whose destruction several effects would replace asks its
+/// controller first too ([`replaced`]).
+#[inline]
 pub fn check<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> Result<bool, Full> {
+    check_with(s, t, sink, Bitboard::EMPTY)
+}
+
+/// [`check`], with `chosen` the effects that replace destructions as their controllers chose
+/// them ([`Pending::ReplaceDestruction`]).
+fn check_with<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    chosen: Bitboard<L::Slot>,
+) -> Result<bool, Full> {
     if losses::check_losses(s, t, sink)? {
         return Ok(true);
     }
@@ -86,7 +102,7 @@ pub fn check<L: Layout>(s: &mut State<L>, t: &GameTable, sink: &mut Sink<L>) -> 
         s.reset_state_based_checks();
         return Ok(dungeons || annihilated);
     }
-    perform(s, t, sink, graveyard, tokens, extra, legends)
+    perform(s, t, sink, graveyard, tokens, extra, legends, chosen)
 }
 
 /// Makes it day or night and transforms the permanents whose face does not match it, which is
@@ -195,6 +211,7 @@ struct Extra<L: Layout> {
 /// Keep the mutation out of the path that checks for actions before priority.
 #[cold]
 #[inline(never)]
+#[allow(clippy::too_many_arguments, reason = "what one check found")]
 fn perform<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -203,7 +220,12 @@ fn perform<L: Layout>(
     tokens: Bitboard<L::Slot>,
     Extra { loose, sacrifices }: Extra<L>,
     legends: bool,
+    chosen: Bitboard<L::Slot>,
 ) -> Result<bool, Full> {
+    let umbra_armor = rule_change::has_umbra_armor(t);
+    if umbra_armor && replaced::ask(s, t, chosen)? {
+        return Ok(true);
+    }
     let mut graveyard = graveyard | sacrifices;
     if s.count_state_based_check() > s.profile().limits.state_based_iterations {
         s.end_game(Outcome::Stalled(StallReason::StateBasedIterations));
@@ -211,7 +233,7 @@ fn perform<L: Layout>(
     }
     // CR 704.3 checks all conditions before performing any actions. Detaching Equipment
     // can change a creature's toughness, so classify lethal damage before detaching it.
-    let lethal = if s.has_regeneration_shields() {
+    let lethal = if s.has_regeneration_shields() || umbra_armor {
         destroyed_for_damage(s, t, graveyard & !sacrifices)
     } else {
         Bitboard::EMPTY
@@ -243,10 +265,14 @@ fn perform<L: Layout>(
     // A shield counter does not: its replacement effect is of a destruction "as the result of
     // an effect" (see [CR 122.1c](https://yawgatog.com/resources/magic-rules/#R1221c)).
     if !lethal.is_empty() {
-        let proposed = s.permanents_in(lethal);
-        let destroyed =
-            replacement::destruction(s, t, sink, proposed, Regeneration::Allowed, false)?;
-        graveyard &= !(lethal & !destroyed);
+        let destroyed = if umbra_armor {
+            replacement::destroyed_for_damage(s, t, sink, lethal, chosen)?
+        } else {
+            let proposed = s.permanents_in(lethal);
+            replacement::destruction(s, t, sink, proposed, Regeneration::Allowed, false)?
+        };
+        // Umbra armor destroys its Aura in place of the creature (see CR 702.89a).
+        graveyard = graveyard & !(lethal & !destroyed) | destroyed;
     }
     // "As a single event": the one batch below is every action of this check that has an
     // event, and a batch's events are kept as one group (`event::move_batch`).
@@ -431,7 +457,7 @@ fn expired_tokens<L: Layout>(s: &State<L>, candidates: Bitboard<L::Slot>) -> Bit
 /// creature with toughness 0 is put into its owner's graveyard and not destroyed
 /// ([CR 704.5f](https://yawgatog.com/resources/magic-rules/#R7045f)), and neither is an
 /// Aura attached to nothing or a planeswalker with no loyalty, so no shield saves them.
-/// Only a game with a shield asks, so [`doomed`], which every check calls, reads no more.
+/// Only a game with a shield or umbra armor asks, so [`doomed`], which every check calls, reads no more.
 fn destroyed_for_damage<L: Layout>(
     s: &State<L>,
     t: &GameTable,

@@ -48,7 +48,8 @@ impl Governed {
             }
             | Governed::LegendRule(objects)
             | Governed::RemoveDamageInCleanup(objects)
-            | Governed::BeSacrificed(objects) => Some(objects),
+            | Governed::BeSacrificed(objects)
+            | Governed::UmbraArmor(objects) => Some(objects),
             Governed::CastSpells(_)
             | Governed::SpellCap { .. }
             | Governed::CastNamed(_)
@@ -75,6 +76,7 @@ impl Governed {
             | Governed::CastFromGraveyard { .. }
             | Governed::TriggersAgain { .. }
             | Governed::CastExiledWithThis { .. }
+            | Governed::UntapAtMost { .. }
             | Governed::SpendAsAnyColor(_) => None,
         }
     }

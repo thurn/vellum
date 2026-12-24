@@ -71,8 +71,8 @@ fn list_resolved<L: Layout>(
 /// permanent or on a card in a zone other than the battlefield causes that object to gain
 /// that keyword." Layer 6 applies the grant at the counter's timestamp (see CR 613.1f,
 /// see CR 613.7c), so removing abilities can remove the keyword without removing the counter.
-/// A decayed counter also grants the keyword's triggered ability, at the same timestamp
-/// ([`GameTable::decayed_grant`]).
+/// A decayed counter also grants the keyword's triggered ability, at the same timestamp, and
+/// an exalted counter grants that ability alone ([`GameTable::counter_grant`]).
 ///
 /// [CR 122.1b]: https://yawgatog.com/resources/magic-rules/#R1221b
 #[cold]
@@ -82,19 +82,22 @@ fn list_counters<L: Layout>(
     t: &GameTable,
     list: &mut Option<Applying<L>>,
 ) -> Result<(), Full> {
-    for (slot, keywords, timestamp) in s.keyword_counters() {
+    for (slot, kind, timestamp) in s.keyword_counters() {
         let Some(position) = s.battlefield_position(slot) else {
             continue;
         };
         let on = Target::Position(index::<L>(position));
-        let change = LayerChange::AddKeywords(keywords);
-        push::<L>(list, timestamp, on, L::Card::FIRST, change, None)?;
-        if keywords.contains(Keywords::DECAYED)
-            && let Some(decayed) = t.decayed_grant::<L>()
+        let keywords = kind.keywords();
+        if keywords != Keywords::NONE {
+            let change = LayerChange::AddKeywords(keywords);
+            push::<L>(list, timestamp, on, L::Card::FIRST, change, None)?;
+        }
+        if kind.grants_ability()
+            && let Some(ability) = t.counter_grant::<L>(kind)
         {
-            let change = LayerChange::Grant(decayed.grant, Words::NONE);
+            let change = LayerChange::Grant(ability.grant, Words::NONE);
             let from = Some(GrantSource::Counter);
-            push::<L>(list, timestamp, on, decayed.card, change, from)?;
+            push::<L>(list, timestamp, on, ability.card, change, from)?;
         }
     }
     Ok(())

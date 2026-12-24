@@ -300,7 +300,7 @@ fn free_large_slot(s: &State<Large>) -> LargeSlot {
         .expect("free pool slot")
 }
 
-fn put_token_stack_on_battlefield(
+pub(super) fn put_token_stack_on_battlefield(
     t: &GameTable,
     s: &mut State<Large>,
     owner: Seat,

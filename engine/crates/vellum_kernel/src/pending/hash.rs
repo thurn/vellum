@@ -92,6 +92,8 @@ impl<L: Layout> std::hash::Hash for Pending<L> {
             Self::CommandZone { chosen } => (28_isize, chosen).hash(state),
             Self::Exert { attacker } => (29_isize, attacker).hash(state),
             Self::KeepTapped { kept } => (30_isize, kept).hash(state),
+            Self::LimitUntap { kept, picked } => (33_isize, kept, picked).hash(state),
+            Self::ReplaceDestruction { chosen } => (34_isize, chosen).hash(state),
             Self::Enlist { attacker, seen } => (31_isize, attacker, seen).hash(state),
             Self::ChooseProtector { battle } => (32_isize, battle).hash(state),
         }

@@ -347,6 +347,20 @@ pub enum Pending<L: Layout = Small> {
     /// stay tapped. `kept` holds those chosen so far; once they are done, the rest untap
     /// together.
     KeepTapped { kept: Bitboard<L::Slot> },
+    /// The untap step's other question to the active player (see CR 502.3): which of the
+    /// permanents that a rule lets them untap only some of ("Players can't untap more than one
+    /// nonbasic land during their untap steps") untap. `kept` holds those that stay tapped by an
+    /// answer so far, and `picked` those chosen to untap under the limit asked about.
+    LimitUntap {
+        kept: Bitboard<L::Slot>,
+        picked: Bitboard<L::Slot>,
+    },
+    /// State-based actions would destroy a permanent for its damage, several effects would
+    /// replace that (umbra armor of several Auras, or of one beside a regeneration shield), and
+    /// its controller chooses which one applies (see CR 616.1), one permanent at a time. The
+    /// destructions happen together once all are answered. `chosen` holds the Aura of each
+    /// answer, or the permanent itself for its regeneration shield.
+    ReplaceDestruction { chosen: Bitboard<L::Slot> },
     /// Whether to tap an eligible creature for an attacker's enlist cost (see [CR 702.154a]):
     /// each enlist ability of each declared attacker is asked in battlefield order, after
     /// exert, when at least one eligible creature can be tapped. `seen` is how many enlist
@@ -395,6 +409,8 @@ impl<L: Layout> Pending<L> {
             | Pending::Exert { .. }
             | Pending::Enlist { .. }
             | Pending::KeepTapped { .. }
+            | Pending::LimitUntap { .. }
+            | Pending::ReplaceDestruction { .. }
             | Pending::ChooseProtector { .. } => None,
         }
     }

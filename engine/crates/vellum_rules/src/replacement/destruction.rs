@@ -10,11 +10,13 @@
 //! [CR 122.1c]: https://yawgatog.com/resources/magic-rules/#R1221c
 
 use crate::bitboard::Bitboard;
+use crate::continuous::rule_change;
 use crate::decision::{Decision, DecisionKind, OPTIONS, Opt};
 use crate::fixed::Full;
 use crate::game::Game;
 use crate::layout::{Layout, Queue};
 use crate::replacement::event::{self, Sink};
+use crate::replacement::umbra_armor::{self, Cause};
 use crate::state::{CounterKind, State};
 use crate::table::{Capability, GameTable};
 use vellum_card::prompt::Purpose;
@@ -28,7 +30,9 @@ use vellum_kernel::reference::{Permanent, Permanents};
 /// permanent can't be regenerated "cause regeneration shields to not be applied." With
 /// `by_effect`, the destruction is the result of an effect rather than a state-based action,
 /// and a shield counter saves each permanent it is on ([`with_shield_counters`]). With no
-/// shield on any permanent and no card in the game that uses shield counters, two ANDs.
+/// shield on any permanent and no card in the game that uses shield counters or has umbra
+/// armor, three ANDs. With umbra armor in the game, [`umbra_armor`] applies all of these, and
+/// the Auras it destroys are among the permanents returned.
 ///
 /// [CR 701.19c]: https://yawgatog.com/resources/magic-rules/#R70119c
 #[inline]
@@ -40,6 +44,13 @@ pub(crate) fn destruction<L: Layout>(
     regeneration: Regeneration,
     by_effect: bool,
 ) -> Result<Bitboard<L::Slot>, Full> {
+    if rule_change::has_umbra_armor(t) {
+        let cause = Cause {
+            regeneration,
+            by_effect,
+        };
+        return umbra_armor::destroyed(s, t, sink, permanents, cause, Bitboard::EMPTY);
+    }
     if by_effect && t.can(Capability::CounterReplacements) {
         return with_shield_counters(s, t, sink, permanents, regeneration);
     }
@@ -87,20 +98,26 @@ fn with_shield_counters<L: Layout>(
         let counter = countered.contains(slot)
             && (!shielded.contains(slot) || removes_counter(s, sink, slot)?);
         if counter {
-            let mut game = Game::new(&mut *s, t, &mut *sink);
-            let one = <L::Count as vellum_kernel::Number>::ONE;
-            let object = permanent.into();
-            crate::zones::counters::remove_from_object(
-                &mut game,
-                object,
-                CounterKind::Shield,
-                one,
-            )?;
+            remove_shield_counter(s, t, sink, permanent)?;
         } else {
             regenerate(s, t, sink, permanent)?;
         }
     }
     Ok(permanents.slots() & !saved)
+}
+
+/// Removes a shield counter from `permanent` in place of destroying it (see CR 122.1c).
+pub(super) fn remove_shield_counter<L: Layout>(
+    s: &mut State<L>,
+    t: &GameTable,
+    sink: &mut Sink<L>,
+    permanent: Permanent<L>,
+) -> Result<(), Full> {
+    let mut game = Game::new(s, t, sink);
+    let one = <L::Count as vellum_kernel::Number>::ONE;
+    let object = permanent.into();
+    crate::zones::counters::remove_from_object(&mut game, object, CounterKind::Shield, one)?;
+    Ok(())
 }
 
 /// Whether the controller of the permanent in `slot`, which has both a shield counter and a
@@ -151,7 +168,7 @@ fn regenerate_any<L: Layout>(
 /// The tap is the one event: removing damage and leaving combat have none.
 ///
 /// [CR 701.19a]: https://yawgatog.com/resources/magic-rules/#R70119a
-fn regenerate<L: Layout>(
+pub(super) fn regenerate<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
     sink: &mut Sink<L>,

@@ -508,6 +508,8 @@ impl<L: Layout> State<L> {
             | Pending::Exert { .. }
             | Pending::Enlist { .. }
             | Pending::KeepTapped { .. }
+            | Pending::LimitUntap { .. }
+            | Pending::ReplaceDestruction { .. }
             | Pending::ChooseProtector { .. } => Ok(()),
             Pending::PayingToAttack { remaining } => {
                 fits_number::<M::Mana>("attack payment mana", remaining.generic.to_i64())

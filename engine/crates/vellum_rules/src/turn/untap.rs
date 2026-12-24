@@ -5,7 +5,7 @@
 use vellum_card::{Governed, Objects};
 use vellum_kernel::rule_changes::RuleKind;
 
-use super::untap_choice;
+use super::{untap_choice, untap_limit};
 use crate::bitboard::Bitboard;
 use crate::combat;
 use crate::continuous::rule_change;
@@ -23,7 +23,8 @@ use crate::table::{Capability, GameTable};
 /// simultaneously." Their events are kept as one group. The rule also says "effects can
 /// keep one or more of a player's permanents from untapping". Where the active player has a
 /// permanent they may choose not to untap, the choice is asked first
-/// ([`untap_choice`]), and the untaps wait for its answer: returns whether they do.
+/// ([`untap_choice`]), and then, where a rule lets them untap only some of their permanents,
+/// which those are ([`untap_limit`]). The untaps wait for the answers: returns whether they do.
 pub(super) fn untap<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
@@ -33,12 +34,15 @@ pub(super) fn untap<L: Layout>(
     if !t.rules_of(RuleKind::MayStayTapped).is_empty() && untap_choice::ask(s, t) {
         return Ok(true);
     }
-    untap_permanents(s, t, sink, Bitboard::EMPTY)?;
+    let Some(kept) = untap_limit::settle(s, t, sink, Bitboard::EMPTY)? else {
+        return Ok(true);
+    };
+    untap_permanents(s, t, sink, kept)?;
     Ok(false)
 }
 
 /// Untaps the active player's permanents together but those in `kept`, which the active
-/// player chose to keep tapped, and those a rule or effect keeps tapped (see CR 502.3).
+/// player chose to keep tapped or a limit keeps tapped, and those a rule or effect keeps tapped (see CR 502.3).
 pub(super) fn untap_permanents<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,

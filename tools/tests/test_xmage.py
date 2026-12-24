@@ -1572,6 +1572,33 @@ def test_untap_shortcut_is_optional_before_explicit_land_picks() -> None:
         )
 
 
+def test_the_land_a_limit_lets_untap_is_a_target_for_xmage() -> None:
+    # XMage's `RestrictionUntapNotMoreThanEffect` picks what untaps in the untap step with
+    # `chooseTarget`, and nothing is on the stack.
+    entry: card_facts.Json = {
+        "setup": {"turn": 1, "active": 0, "step": "PrecombatMain"},
+        "actions": [],
+    }
+    export = xmage_java.Export(card="Moon", scenario="untap limit", method="untap")
+    writer = xmage.Exporter(entry, fixture_faces(), export)
+    position = xmage.Position.of(
+        {
+            "turn": 2,
+            "step": "Untap",
+            "decider": 1,
+            "kind": "ChooseUpTo",
+            "purpose": "untap",
+            "stack": [],
+            "flips": [],
+            "taps": [],
+            "forced": [],
+        }
+    )
+    pick: card_facts.Json = {"pick": "Card", "card": "Tundra"}
+    writer.answer({"player": 1, "kind": "ChooseUpTo", "pick": pick}, position)
+    assert export.body == ['addTarget(playerB, "Tundra");']
+
+
 def test_a_returning_cards_copy_choice_is_queued_for_xmage() -> None:
     copier = "Clever Impersonator"
     entry: card_facts.Json = {

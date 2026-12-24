@@ -44,8 +44,10 @@ mod tokens;
 pub(crate) use amounts::{cards_milled, life_gained, wins_flips};
 pub(crate) use counters::{Counters, Entering, counters, entering_counters, player_counters};
 pub(crate) use damage::{Damage, Prevented, damage, puts_counters, redirects};
+mod umbra_armor;
 pub(crate) use destruction::destruction;
 pub(crate) use tokens::{AddedTokens, Tokens, copies_instead, only_multiplied, tokens};
+pub(crate) use umbra_armor::{destroyed_for_damage, named, unresolved_destruction};
 
 mod draws;
 mod enchant;
@@ -632,12 +634,13 @@ pub(crate) fn step_may_ask<L: Layout>(s: &State<L>, t: &GameTable, sink: &Sink<L
 /// would destroy asks its controller which replacement applies ([`destruction`]), so in a game
 /// with shield counters ([`Capability::CounterReplacements`]) a resolution may ask while a
 /// regeneration shield is on any permanent. A shield made earlier in the same resolution is
-/// met with the first candidate. In a game with a card that grants an entering choice
+/// met with the first candidate. In a game with umbra armor every resolution may ask which of
+/// several effects saves a permanent. In a game with a card that grants an entering choice
 /// ([`Capability::GrantsEntryChoice`]), any permanent or token may ask as it enters, so every
 /// resolution may. A battle whose controller has several opponents asks which of them protects
 /// it as it enters ([`Capability::Battles`]). An instruction to transform may ask what a permanent
 /// chooses as it transforms (see CR 701.27i, [`Capability::ActsAsTransforms`]). A game with none of
-/// them pays the ANDs [`may_ask`] does and seven more.
+/// them pays the ANDs [`may_ask`] does and eight more.
 #[inline]
 pub(crate) fn resolution_may_ask<L: Layout>(
     s: &State<L>,
@@ -665,6 +668,7 @@ pub(crate) fn resolution_may_ask<L: Layout>(
         || (t.can(Capability::Battles)
             && crate::combat::battles::protector_may_ask(s, t, entry, ability))
         || (t.can(Capability::CounterReplacements) && s.has_regeneration_shields())
+        || crate::continuous::rule_change::has_umbra_armor(t)
         || t.can(Capability::GrantsEntryChoice)
         || (t.can(Capability::ActsAsTransforms)
             && ability.is_some_and(|a| {

@@ -145,6 +145,8 @@ fn resolve_top<L: Layout>(
         | Pending::Exert { .. }
         | Pending::Enlist { .. }
         | Pending::KeepTapped { .. }
+        | Pending::LimitUntap { .. }
+        | Pending::ReplaceDestruction { .. }
         | Pending::ChooseProtector { .. } => (Default::default(), 0),
     };
     let may_ask = replacement::resolution_may_ask(s, t, entry, ability);
