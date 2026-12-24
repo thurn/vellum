@@ -1,0 +1,19 @@
+// Generated from the card store by `just card header`: notes go below the end marker.
+//! Cephalid Looter {2}{U}
+//! Creature — Octopus Rogue, 2/1
+//!
+//! {T}: Target player draws a card, then discards a card.
+// End of the generated card header.
+// Provisional (unread 8f2cd283b461, rulings, ui): `just set debt` says what is left to settle.
+
+use crate::prelude::*;
+
+pub static CARD: CardDef = Printed::CephalidLooter
+    .abilities(&[Ability::activated(Cost::TAP)
+        .joined(&[vellum_card::Join::Then])
+        .target(&TargetSpec::player())
+        .effect(&sequence(&[
+            draw(target_player(), 1),
+            discard(target_player(), 1),
+        ]))])
+    .card();
