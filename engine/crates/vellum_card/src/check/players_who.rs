@@ -6,12 +6,21 @@ use crate::effect::{Amount, Effect, Recipients};
 /// Whether `effect` deals or prevents damage in a way that does not read the condition of a
 /// [`Recipients::PlayersWho`] it names ([`super::Malformed::PlayersWho`]).
 pub(super) const fn unread(effect: &Effect) -> bool {
-    match effect {
-        Effect::DealDamageFrom { to, .. } => matches!(to, Recipients::PlayersWho(..)),
-        Effect::PreventDamage { to, .. } => matches!(to, Recipients::PlayersWho(..)),
-        Effect::DealDamageSplit { parts, .. } => in_parts(parts),
-        _ => false,
+    if let Effect::DealDamageFrom {
+        to: Recipients::PlayersWho(..),
+        ..
     }
+    | Effect::PreventDamage {
+        to: Recipients::PlayersWho(..),
+        ..
+    } = effect
+    {
+        return true;
+    }
+    if let Effect::DealDamageSplit { parts, .. } = effect {
+        return in_parts(parts);
+    }
+    false
 }
 
 const fn in_parts(parts: &[(Recipients, Amount)]) -> bool {
