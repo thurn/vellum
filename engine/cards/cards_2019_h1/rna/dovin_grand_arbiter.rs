@@ -43,3 +43,29 @@ pub static CARD: CardDef = Printed::DovinGrandArbiter
     ])
     .card()
     .creating(&[&THOPTER]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const DOVIN: &str = Card::DovinGrandArbiter;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // One loyalty counter for the creature that connects, on top of the +1.
+        Scenario::new("Dovin gains loyalty when your creature deals combat damage")
+            .permanents(
+                P0,
+                &[Permanent::new(DOVIN).counters(CounterKind::Loyalty, 3)],
+            )
+            .battlefield(P0, &[Prop::Vanilla])
+            .actions(&[
+                ME.activates(DOVIN, 0),
+                Resolve,
+                ME.attacks_with(Prop::Vanilla),
+                ME.done_attacking(),
+                advance_to(1, TurnStep::PostcombatMain),
+                THEM.life(18),
+                ME.has_loyalty(DOVIN, 5),
+            ]),
+    ];
+}

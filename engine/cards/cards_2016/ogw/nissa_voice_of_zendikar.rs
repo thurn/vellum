@@ -43,3 +43,36 @@ pub static CARD: CardDef = Printed::NissaVoiceOfZendikar
     ])
     .card()
     .creating(&[&PLANT]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const NISSA: &str = Card::NissaVoiceOfZendikar;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // Only the controller's lands are counted, and no other permanent of theirs.
+        Scenario::new("Nissa's -7 gains life and draws for your lands")
+            .permanents(
+                P0,
+                &[Permanent::new(NISSA).counters(CounterKind::Loyalty, 7)],
+            )
+            .battlefield(
+                P0,
+                &[Card::Forest, Card::Forest, Card::Forest, Prop::Vanilla],
+            )
+            .battlefield(P1, &[Card::Island, Card::Island])
+            .library(
+                P0,
+                &[Card::Plains, Card::Plains, Card::Plains, Card::Plains],
+            )
+            .actions(&[
+                ME.activates(NISSA, 2),
+                Resolve,
+                ME.life(23),
+                ME.has_cards(Zone::Hand, 3),
+                THEM.life(20),
+                THEM.has_cards(Zone::Hand, 0),
+            ]),
+    ];
+}

@@ -39,3 +39,25 @@ pub static CARD: CardDef = Printed::AjaniCallerOfThePride
     ])
     .card()
     .creating(&[&CAT]);
+
+#[cfg(feature = "scenarios")]
+pub mod scenarios {
+    use crate::prelude::*;
+
+    const AJANI: &str = Card::AjaniCallerOfThePride;
+
+    pub const SCENARIOS: &[Scenario] = &[
+        // X is the controller's life total, not the opponent's.
+        Scenario::new("Ajani's -8 counts your own life total")
+            .permanents(
+                P0,
+                &[Permanent::new(AJANI).counters(CounterKind::Loyalty, 8)],
+            )
+            .life(P0, 3)
+            .actions(&[
+                ME.activates(AJANI, 2),
+                Resolve,
+                ME.controls(Token::CatToken, 3),
+            ]),
+    ];
+}
