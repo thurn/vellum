@@ -477,7 +477,9 @@ pub(super) fn unpack_with(pack: &Pack, fetch: &Fetch<'_>) -> Result<Outcome, Str
             return Ok(Ok(Outcome::Skipped(skip)));
         }
         Ok(match unpack_staged(pack, found)? {
-            skipped @ (Outcome::Skipped(_) | Outcome::NoRoom(_) | Outcome::InUse(_)) => Err(skipped),
+            skipped @ (Outcome::Skipped(_) | Outcome::NoRoom(_) | Outcome::InUse(_)) => {
+                Err(skipped)
+            }
             outcome @ Outcome::Unpacked { .. } => Ok(outcome),
         })
     })?;

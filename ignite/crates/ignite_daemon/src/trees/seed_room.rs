@@ -17,7 +17,9 @@ use super::super::disk::profile_dirs;
 use super::super::seed::Seeding;
 use super::super::store_error;
 use super::fit::is_required;
-use super::{Outcome, Pack, PackLock, cargo_home, free_bytes, home, lock_for_pack, outermost, rustc_version};
+use super::{
+    Outcome, Pack, PackLock, cargo_home, free_bytes, home, lock_for_pack, outermost, rustc_version,
+};
 use ignite_store::local::trees as store;
 
 /// How often an unpack makes room and tries again. The first shortage can be of room for the

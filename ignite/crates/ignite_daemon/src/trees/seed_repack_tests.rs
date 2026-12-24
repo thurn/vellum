@@ -270,11 +270,7 @@ pub(crate) struct Running {
     _tree: fs::File,
 }
 
-pub(crate) fn running(
-    trees: &Trees,
-    checkout: &Path,
-    handle: &str,
-) -> Running {
+pub(crate) fn running(trees: &Trees, checkout: &Path, handle: &str) -> Running {
     use crate::supervise::{GROUP, LOCK, Run, SpecFile};
 
     let dir = checkout.with_file_name(format!("run-{handle}"));

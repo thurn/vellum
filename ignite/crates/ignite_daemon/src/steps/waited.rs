@@ -98,10 +98,7 @@ impl Tally {
             let seconds = now.seconds_since(since).max(0.0);
             *self.by.entry(innermost.cause).or_default() += seconds;
             if innermost.cause == OTHER {
-                *self
-                    .unrecognized
-                    .entry(innermost.what.clone())
-                    .or_default() += seconds;
+                *self.unrecognized.entry(innermost.what.clone()).or_default() += seconds;
             }
         }
         self.since = Some(now);

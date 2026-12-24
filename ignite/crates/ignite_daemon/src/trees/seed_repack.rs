@@ -25,8 +25,8 @@ use super::super::slots::invalidate_artifacts;
 use super::super::{Seeding, Trees};
 use super::lookup::newer;
 use super::{
-    Fetch, Found, Outcome, Pack, PackLock, cargo_home, clear, home, lock_for_pack, recorded, rustc_version,
-    staging, unpack_in,
+    Fetch, Found, Outcome, Pack, PackLock, cargo_home, clear, home, lock_for_pack, recorded,
+    rustc_version, staging, unpack_in,
 };
 
 /// What a look for a better pack decided.
