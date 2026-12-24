@@ -19,8 +19,11 @@ class TargetCounts:
     stated: bool = True
     # What is divided among the targets: the raw `distribute` field, or None.
     distribute: object = None
-    # "exactly_x" or "up_to_x" when X bounds the targets, the `TargetSpec` constructor.
+    # "exactly_x" or "up_to_x" when X bounds the targets, the `TargetSpec` constructor;
+    # `bridge/b14_multi.py` writes its own forms here too.
     x: str = ""
+    # The raw quantity that bounds a divided amount's targets (`bridge/b14_multi.py`).
+    bound: object = None
 
 
 def read_range(value: object) -> tuple[int | None, int | None]:
@@ -60,6 +63,11 @@ def target_counts(
             )
         if multi_target is None:
             return TargetCounts(1, None, stated=False, distribute=distribute)
+        if isinstance(multi_target, dict) and isinstance(multi_target.get("max"), dict):
+            if set(multi_target) == {"min", "max"} and multi_target["min"] == 0:
+                return TargetCounts(
+                    0, None, distribute=distribute, bound=multi_target["max"]
+                )
         least, most = read_range(multi_target)
         return TargetCounts(least or 0, most, distribute=distribute)
     if multi_target is None:

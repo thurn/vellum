@@ -325,6 +325,8 @@ class Build:
     self_dies: bool = False
     # What the effect being read acts on, so that an amount it reads can find its target.
     subject: Target | None = None
+    # "Opponent" or "player" while a target "that player controls" is read for each one.
+    per_player: str = ""
 
     def add_target(self, spec: str) -> int:
         """Appends a TargetSpec expression and returns its SpecIx."""
@@ -357,6 +359,7 @@ class Build:
         self.forwarded = 0
         self.non_graveyard_cost = False
         self.subject = None
+        self.per_player = ""
         self.at_resolution = self.random_choice = False
         self.repeat_for = None
         self.may_by_other = self.searched = False

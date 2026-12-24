@@ -1,0 +1,1029 @@
+{
+ "Grasp of Fate": {
+  "name": "Grasp of Fate",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "When this enchantment enters, for each opponent, exile up to one target nonland permanent that player controls until this enchantment leaves the battlefield. (Those permanents return under their owners' control.)",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": null,
+      "destination": "Exile",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Permanent",
+        {
+         "Non": "Land"
+        }
+       ],
+       "controller": "TargetPlayer",
+       "properties": []
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": "UntilHostLeavesPlay",
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "multi_target": {
+      "min": 0,
+      "max": {
+       "type": "Ref",
+       "qty": {
+        "type": "PlayerCount",
+        "filter": {
+         "type": "Opponent"
+        }
+       }
+      }
+     },
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": null,
+    "description": "When ~ enters, for each opponent, exile up to one target nonland permanent that player controls until ~ leaves the battlefield.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "1b26a54f-6c27-4940-b77e-2a66175c5eff",
+  "metadata": {
+   "source_printing_ids": [
+    "1ad46a46-4221-4e0e-8b46-49f517c231c1",
+    "3a91ea06-154c-4d55-b0b3-9c49dbafddc7",
+    "42e1e595-4000-4c89-a2cd-dbaec25baa71",
+    "43787574-7700-47ab-b57c-98ef968cce71",
+    "4bae9eca-8cc9-490b-a9b5-ba2a083bcb08",
+    "808b7b00-7072-4587-8383-2bf64a9bb38b",
+    "95b1426a-da7d-436e-90fa-140089910b93",
+    "a1df61a7-f87b-48bc-9ea0-0b7799cbd4ae"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "C15",
+   "CMM",
+   "FDC",
+   "PLST",
+   "PZ1",
+   "WHO",
+   "WOT"
+  ],
+  "rulings": [
+   {
+    "date": "2015-11-04",
+    "text": "Auras attached to exiled nonland permanents will be put into their owners' graveyards. Equipment attached to exiled creatures will become unattached and remain on the battlefield. Any counters on exiled nonland permanents will cease to exist."
+   },
+   {
+    "date": "2015-11-04",
+    "text": "If Grasp of Fate leaves the battlefield before its triggered ability resolves, no nonland permanents will be exiled."
+   },
+   {
+    "date": "2015-11-04",
+    "text": "If a token is exiled, it ceases to exist. It won't be returned to the battlefield."
+   },
+   {
+    "date": "2015-11-04",
+    "text": "In a multiplayer game, if Grasp of Fate's owner leaves the game, the exiled cards will return to the battlefield. Because the one-shot effect that returns the cards isn't an ability that goes on the stack, it won't cease to exist along with the leaving player's spells and abilities on the stack."
+   },
+   {
+    "date": "2015-11-04",
+    "text": "The exiled cards return to the battlefield immediately after Grasp of Fate leaves the battlefield. Nothing happens between the two events, including state-based actions."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Decompose": {
+  "name": "Decompose",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Exile up to three target cards from a single graveyard.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Graveyard",
+     "destination": "Exile",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ]
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Exile up to three target cards from a single graveyard.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "multi_target": {
+     "min": 0,
+     "max": {
+      "type": "Fixed",
+      "value": 3
+     }
+    },
+    "target_constraints": [
+     {
+      "type": "SameZoneOwner",
+      "zone": "Graveyard"
+     }
+    ],
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "12c2b6bb-05f8-4291-b9a5-c4ddb7a69b9e",
+  "metadata": {
+   "source_printing_ids": [
+    "69adbe07-aee3-47ef-b02f-4644a006949f",
+    "f4868145-fb8b-4624-8554-ddbab3d5a43c"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DDK",
+   "ODY",
+   "WC03"
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Reunion of the House": {
+  "name": "Reunion of the House",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 5
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Return any number of target creature cards with total power 10 or less from your graveyard to the battlefield. Exile Reunion of the House.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "ChangeZone",
+     "origin": "Graveyard",
+     "destination": "Battlefield",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": "You",
+      "properties": [
+       {
+        "type": "InZone",
+        "zone": "Graveyard"
+       }
+      ]
+     },
+     "owner_library": false,
+     "enter_transformed": false,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": {
+     "kind": "Spell",
+     "effect": {
+      "type": "ChangeZone",
+      "origin": null,
+      "destination": "Exile",
+      "target": {
+       "type": "SelfRef"
+      },
+      "owner_library": false,
+      "enter_transformed": false,
+      "enter_tapped": false,
+      "enters_attacking": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false,
+     "sub_link": "SequentialSibling"
+    },
+    "duration": null,
+    "description": "Return any number of target creature cards with total power 10 or less from your graveyard to the battlefield. Exile ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "multi_target": {
+     "min": 0,
+     "max": null
+    },
+    "target_constraints": [
+     {
+      "type": "Total",
+      "property": "Power",
+      "comparator": "LE",
+      "value": {
+       "type": "Fixed",
+       "value": 10
+      }
+     }
+    ],
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "ad5ff61f-79d6-4dd9-b4fe-17f7a0055c44",
+  "metadata": {
+   "source_printing_ids": [
+    "71e4a360-89dd-4f25-9b85-75d0b131e208",
+    "d67a4d51-ad47-4c63-966a-c5d860d02b1c"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "TDC"
+  ],
+  "rulings": [
+   {
+    "date": "2025-04-04",
+    "text": "If the power of the target creature cards changes while in your graveyard, most likely because one has a characteristic-defining ability that defines a * in its power, the total power of the creature cards may become greater than 10. If this happens, the entire selection of targets is illegal. In this case, Reunion of the House won’t resolve and none of its effects will happen. Nothing will be returned to the battlefield, and Reunion of the House will be put into its owner’s graveyard."
+   },
+   {
+    "date": "2025-04-04",
+    "text": "Reunion of the House can return any combination of creature cards whose powers total 10 or less. For example, it could target ten 1/1 creature cards, two 5/5 creature cards, and so on. Regardless of what other creature cards you choose as targets, you can also choose any number of creature cards with power 0 as targets."
+   },
+   {
+    "date": "2025-04-04",
+    "text": "Use the power of the creature cards as they exist in your graveyard to determine whether they can be the targets of Reunion of the House. For example, a 0/0 creature card that will enter the battlefield as a copy of a 15/15 creature can be returned, as can five 0/0 creature cards that will each enter the battlefield with three +1/+1 counters on them."
+   }
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Cephalid Constable": {
+  "name": "Cephalid Constable",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Blue",
+    "Blue"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Octopus",
+    "Wizard"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Whenever this creature deals combat damage to a player, return up to that many target permanents that player controls to their owner's hand.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "DamageDone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Bounce",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Permanent"
+       ],
+       "controller": "TriggeringPlayer",
+       "properties": []
+      },
+      "destination": null
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "multi_target": {
+      "min": 0,
+      "max": {
+       "type": "Ref",
+       "qty": {
+        "type": "EventContextAmount"
+       }
+      }
+     },
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "CombatOnly",
+    "secondary": false,
+    "valid_target": {
+     "type": "Player"
+    },
+    "valid_source": {
+     "type": "SelfRef"
+    },
+    "description": "Whenever ~ deals combat damage to a player, return up to that many target permanents that player controls to their owner's hand.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Blue"
+  ],
+  "scryfall_oracle_id": "a5236bf7-c84f-4c64-bf6b-3a89c05e161a",
+  "metadata": {
+   "source_printing_ids": [
+    "82c5272d-df5b-4c21-9bff-4d6245b8d2a6"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "10E",
+   "JUD",
+   "PSAL"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "Hail of Arrows": {
+  "name": "Hail of Arrows",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "X",
+    "White"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Hail of Arrows deals X damage divided as you choose among any number of target attacking creatures.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "DealDamage",
+     "amount": {
+      "type": "Ref",
+      "qty": {
+       "type": "Variable",
+       "name": "X"
+      }
+     },
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Attacking"
+       }
+      ]
+     }
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "~ deals X damage divided as you choose among any number of target attacking creatures.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "multi_target": {
+     "min": 0,
+     "max": {
+      "type": "Ref",
+      "qty": {
+       "type": "Variable",
+       "name": "X"
+      }
+     }
+    },
+    "distribute": {
+     "type": "Damage"
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "37429f88-e29b-4b1b-90fd-23a04d703c0a",
+  "metadata": {
+   "source_printing_ids": [
+    "5a49daec-5f0f-497b-a88e-fa62bf48ca23",
+    "797b0779-8a2c-4f24-9447-f039ac9d6aa5"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "10E",
+   "CN2",
+   "SOK"
+  ],
+  "rulings": [
+   {
+    "date": "2005-06-01",
+    "text": "You choose how the damage will be divided among the target creatures at the time you cast Hail of Arrows. Each target must be dealt at least 1 damage. If any of those creatures becomes an illegal target before Hail of Arrows resolves, the division of damage among the remaining creatures doesn’t change."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "Rumbling Crescendo": {
+  "name": "Rumbling Crescendo",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "At the beginning of your upkeep, you may put a verse counter on this enchantment.\n{R}, Sacrifice this enchantment: Destroy up to X target lands, where X is the number of verse counters on this enchantment.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Activated",
+    "effect": {
+     "type": "Destroy",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Land"
+      ],
+      "controller": null,
+      "properties": []
+     },
+     "cant_regenerate": false
+    },
+    "cost": {
+     "type": "Composite",
+     "costs": [
+      {
+       "type": "Mana",
+       "cost": {
+        "type": "Cost",
+        "shards": [
+         "Red"
+        ],
+        "generic": 0
+       }
+      },
+      {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": 1
+      }
+     ]
+    },
+    "sub_ability": null,
+    "duration": null,
+    "description": "{R}, Sacrifice ~: Destroy up to X target lands, where X is the number of verse counters on ~.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "multi_target": {
+     "min": 0,
+     "max": {
+      "type": "Ref",
+      "qty": {
+       "type": "CountersOn",
+       "scope": {
+        "type": "Source"
+       },
+       "counter_type": "verse"
+      }
+     }
+    },
+    "forward_result": false
+   }
+  ],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "verse",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "Upkeep",
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your upkeep, you may put a verse counter on ~.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "2e7e19c2-5399-433d-9653-d956f11838f5",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "premodern": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "USG"
+  ],
+  "rulings": [
+   {
+    "date": "2004-10-04",
+    "text": "Adding a counter is optional. If you forget to add one during your upkeep, you cannot back up and add one later."
+   }
+  ]
+ },
+ "Magmatic Core": {
+  "name": "Magmatic Core",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Red",
+    "Red"
+   ],
+   "generic": 2
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Enchantment"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Cumulative upkeep {1} (At the beginning of your upkeep, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.)\nAt the beginning of your end step, this enchantment deals X damage divided as you choose among any number of target creatures, where X is the number of age counters on it.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   {
+    "CumulativeUpkeep": {
+     "type": "Mana",
+     "cost": {
+      "type": "Cost",
+      "shards": [],
+      "generic": 1
+     }
+    }
+   }
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "Phase",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "DealDamage",
+      "amount": {
+       "type": "Ref",
+       "qty": {
+        "type": "CountersOn",
+        "scope": {
+         "type": "Source"
+        },
+        "counter_type": "age"
+       }
+      },
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": []
+      }
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "multi_target": {
+      "min": 0,
+      "max": {
+       "type": "Ref",
+       "qty": {
+        "type": "CountersOn",
+        "scope": {
+         "type": "Source"
+        },
+        "counter_type": "age"
+       }
+      }
+     },
+     "distribute": {
+      "type": "Damage"
+     },
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": "End",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "At the beginning of your end step, ~ deals X damage divided as you choose among any number of target creatures, where X is the number of age counters on it.",
+    "constraint": {
+     "type": "OnlyDuringYourTurn"
+    },
+    "condition": null,
+    "batched": false
+   },
+   {
+    "mode": "PayCumulativeUpkeep",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "PutCounter",
+      "counter_type": "age",
+      "count": {
+       "type": "Fixed",
+       "value": 1
+      },
+      "target": {
+       "type": "SelfRef"
+      }
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "Sacrifice",
+       "target": {
+        "type": "SelfRef"
+       },
+       "count": {
+        "type": "Fixed",
+        "value": 1
+       }
+      },
+      "cost": null,
+      "sub_ability": null,
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "unless_pay": {
+       "cost": {
+        "type": "PerCounter",
+        "counter": "age",
+        "target": {
+         "type": "SelfRef"
+        },
+        "base": {
+         "type": "Mana",
+         "cost": {
+          "type": "Cost",
+          "shards": [],
+          "generic": 1
+         }
+        }
+       },
+       "payer": {
+        "type": "Controller"
+       }
+      },
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": null,
+    "origin": null,
+    "destination": null,
+    "trigger_zones": [],
+    "phase": "Upkeep",
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": {
+     "type": "Controller"
+    },
+    "valid_source": null,
+    "description": "CR 702.24a: At the beginning of your upkeep, if this permanent is on the battlefield, put an age counter on this permanent, then sacrifice it unless you pay its upkeep cost for each age counter on it.",
+    "constraint": null,
+    "condition": {
+     "type": "SourceInZone",
+     "zone": "Battlefield"
+    },
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Red"
+  ],
+  "scryfall_oracle_id": "b9526bd5-ed83-466f-8819-e9a8487bbe77",
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "CSP"
+  ],
+  "rulings": [
+   {
+    "date": "2006-07-15",
+    "text": "Each target must be assigned at least 1 damage."
+   },
+   {
+    "date": "2006-07-15",
+    "text": "If Magmatic Core has no age counters on it, the only number of targets the ability can have is zero."
+   },
+   {
+    "date": "2006-07-15",
+    "text": "The damage is divided when Magmatic Core’s ability triggers. Increasing or decreasing the number of age counters on Magmatic Core after the ability triggers but before it resolves has no effect on the amount of damage that’s dealt."
+   },
+   {
+    "date": "2019-07-12",
+    "text": "You can choose zero targets. In this case, Magmatic Core deals no damage."
+   }
+  ]
+ }
+}

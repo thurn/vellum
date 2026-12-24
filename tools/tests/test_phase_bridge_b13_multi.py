@@ -77,8 +77,8 @@ def test_cards_returned_from_your_graveyard() -> None:
     )
 
 
-def test_one_target_for_each_opponent_is_rejected() -> None:
-    assert rejected("Bilbo's Burglaring") == "ability.multi_target@range"
+def test_one_target_for_each_opponent() -> None:
+    assert ".for_each_opponent()" in drafted("Bilbo's Burglaring")
 
 
 def test_one_or_more_targets_is_rejected() -> None:
