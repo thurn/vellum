@@ -15,6 +15,7 @@ impl Ctx {
             .or_else(|| self.chosen_attach(effect, next))
             .or_else(|| self.chapter_self_return(effect, next))
             .or_else(|| self.any_number_and(effect, next))
+            .or_else(|| self.one_sacrificed(effect, next))
             .or_else(|| self.chosen_put(previous, effect, next))
             .or_else(|| self.chosen_hand_from_among(previous, effect, next))
             .or_else(|| self.chosen_exile(effect, next))

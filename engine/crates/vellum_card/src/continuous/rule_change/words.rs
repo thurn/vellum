@@ -262,6 +262,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::HasFlashback
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

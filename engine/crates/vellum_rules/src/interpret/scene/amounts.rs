@@ -188,6 +188,13 @@ impl<L: Layout> Scene<'_, L> {
                 }
                 None => 0,
             },
+            // See CR 608.2i: a creature that crewed the Vehicle counts wherever it is now, and a
+            // Vehicle that has left is read from its last-known row
+            // (`look_back::keep_marked_sources`).
+            Amount::CrewersThisTurn => match self.source() {
+                Some(vehicle) => i64::from(self.s.crewers(vehicle.slot)),
+                None => self.departed_this(|row| i64::from(row.crewers)),
+            },
             // The colors of mana spent to cast this spell, which it remembers on the stack
             // while it resolves; a copy remembers none, and an ability is no spell.
             Amount::ColorsSpent => match self.source() {

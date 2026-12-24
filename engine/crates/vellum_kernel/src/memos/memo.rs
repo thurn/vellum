@@ -371,6 +371,12 @@ pub enum Memo<L: Layout = Small> {
     ///
     /// [CR 701.62a]: https://yawgatog.com/resources/magic-rules/#R70162a
     BuriedWith(Link<L>),
+    /// This creature was tapped this turn to crew or saddle the permanent the link names (see
+    /// [CR 702.171c]), the reverse of [`Memo::CrewedBy`]. Written only in a game with a card that
+    /// reads it ([`crate::Capability::ReadsMountedBy`]), and removed at cleanup.
+    ///
+    /// [CR 702.171c]: https://yawgatog.com/resources/magic-rules/#R702171c
+    Mounted(Link<L>),
 }
 
 impl<L: Layout> Memo<L> {
@@ -411,6 +417,7 @@ impl<L: Layout> Memo<L> {
             Memo::ControlledBy(_) | Memo::Protector(_) | Memo::GiftTo(_) => Kinds::CONTROLLED_BY,
             Memo::Convoked(_)
             | Memo::CrewedBy(_)
+            | Memo::Mounted(_)
             | Memo::WasAttachedTo(_)
             | Memo::BuriedWith(_)
             | Memo::ReducedWith(_) => Kinds::CONVOKED,
@@ -450,6 +457,7 @@ impl<L: Layout> Memo<L> {
             | Memo::Convoked(_)
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
+            | Memo::Mounted(_)
             | Memo::ManaSpent(_)
             | Memo::ColorSpent(_, _)
             | Memo::PairedWith(_)
@@ -548,6 +556,7 @@ impl<L: Layout> Memo<L> {
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
             | Memo::BuriedWith(_)
+            | Memo::Mounted(_)
             | Memo::Modes(_)
             | Memo::ColorsSpent(_)
             | Memo::ManaSpent(_)
@@ -643,6 +652,7 @@ impl<L: Layout> Memo<L> {
             | Memo::WasAttachedTo(link)
             | Memo::CrewedBy(link)
             | Memo::BuriedWith(link)
+            | Memo::Mounted(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => Some(link.slot),
@@ -681,6 +691,7 @@ impl<L: Layout> Memo<L> {
             | Memo::WasAttachedTo(_)
             | Memo::CrewedBy(_)
             | Memo::BuriedWith(_)
+            | Memo::Mounted(_)
             | Memo::Really(_)
             | Memo::PhasedOutUnder(_)
             | Memo::ControlledBy(_)

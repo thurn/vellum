@@ -187,6 +187,7 @@
 //! | a permission to cast a card, for a turn or for as long as it stays in its zone | Effects: an entry on the card, payload [`effects::Payload::Cast`] of an [`effects::Permission`] naming the player and the terms the spell is cast on; "this turn" is [`store::Duration::EndOfTurn`], and either way it ends with the card's object. [`State::cast_permissions`] reads them |
 //! | an extra cost a permission's terms add | Effects: an [`effects::Payload::Cost`] on the spell, started as it is cast from the permission's terms. Before the cast the cost is read of the permission; from then on of the cost changes on the spell ([`State::cost_increase`]) |
 //! | a spell exiled as it leaves the stack because of how it was cast, or cast with flashback | the permission's terms carry it to the cast, which starts an [`effects::Payload::Move`] on the spell: exile instead of a graveyard, or [`effects::MoveReplacement::Flashback`], exile instead of anywhere else (see CR 702.34a). Every move of the spell applies it where it applies any replacement (the rules' `replacement::moving`), and "was a flashback cost paid" is whether that replacement is on the spell |
+//! | which creatures crewed or saddled a permanent this turn | Memos: one [`memos::Memo::Mounted`] on the creature for each permanent it was tapped for, and one [`memos::Memo::CrewedBy`] on a Vehicle for each creature ([`State::crewers`]), kept in [`state::LastKnown::crewers`] once the Vehicle has left |
 //! | whether a condition held as a spell was cast ("if you controlled a Mount as you cast this spell") | Memos: one [`memos::Memo::HeldAsCast`] on the spell, a bit for each condition its face asks ([`GameTable::asked_as_cast`]), written as it becomes cast and read with [`State::held_as_cast`] |
 //! | the X a permanent entered with | Memos: the permanent's `X` ([`memos::Memo::X`]) |
 //! | the costs paid as an object was cast (kicked, evoked, impending, offspring) | Memos: [`memos::Memo::Paid`], one entry holding the set of them (`vellum_card::CastingKinds`, two bytes: the first holds the additional costs kicker, the second kicker, offspring and replicate and the code of the one alternative cost, the second holds the later additional costs bargain and gift and is hashed only when one is set), with a bit in the store's index for each kind of casting option, which later kinds share. A cast trigger's controller keeps the first byte alone |
@@ -246,7 +247,7 @@
 //! abilities do not fit the index, still read their donors from the zones. A mask names the
 //! rows that may grant mana, so the mana solver checks the borrower's mask against it.
 //!
-//! `size_of::<State<Small>>()` is 20,648 bytes, which [`State`] asserts exactly. A change
+//! `size_of::<State<Small>>()` is 20,696 bytes, which [`State`] asserts exactly. A change
 //! that grows it reports the new size when it lands. New card state goes to a store, so a
 //! mechanism that needs a field of its own must take bytes back first.
 //!

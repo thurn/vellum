@@ -79,6 +79,7 @@ fn printed_outcomes(filter: Filter) -> (bool, bool) {
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::SharesCreatureTypeWithThis
         | Filter::HasFlashback
         | Filter::Modal

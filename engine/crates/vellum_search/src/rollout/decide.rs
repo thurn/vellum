@@ -256,8 +256,14 @@ impl RolloutPolicy {
             DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::KeepTapped => {
                 policy::untap::keep_tapped(obs, d, p.me, pick)
             }
-            // A splice's end comes first: rollouts splice nothing.
-            DecisionKind::ChooseUpTo if d.prompt.purpose == Purpose::Splice => {
+            // A splice's end comes first: rollouts splice nothing. Nor do they tap a creature past
+            // the power a crew or saddle cost asks, since it could block or attack.
+            DecisionKind::ChooseUpTo
+                if matches!(
+                    d.prompt.purpose,
+                    Purpose::Splice | Purpose::Crew | Purpose::Saddle
+                ) =>
+            {
                 pick.choose_fixed(d, |c| Some(i32::from(c.option() == Some(Opt::Done))))
             }
             DecisionKind::ChooseUpTo => pick.choose(d, |c| match c {

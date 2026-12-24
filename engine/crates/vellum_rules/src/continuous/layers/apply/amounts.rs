@@ -217,6 +217,7 @@ pub(super) fn defined<L: Layout>(
         | Amount::ModesChosen
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)

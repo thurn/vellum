@@ -74,6 +74,18 @@ was not found and fixed in the same session. Newest first.
   `damage_milled_for_and_added_to_counts_each_token_of_a_stack` in
   `vellum_rules_tests/tests/all/combat/stacks.rs`.
 
+- **A player could not tap more creatures than a crew or saddle cost needed.**
+  With crew 1, the payment ended with the first creature tapped, although the
+  cost is "Tap any number of other untapped creatures you control with total
+  power N or greater" (CR 702.122a). It made no difference until a card counted
+  the creatures: Luxurious Locomotive could never make more than one Treasure.
+  Once the power is met, the player may now tap more creatures or stop
+  (`may_tap_more` in `vellum_rules/src/casting/parts/crew.rs`). The engine asks
+  only in a game with a card that reads which creatures crewed or saddled a
+  permanent. Guard: scenarios in `vellum_cards/src/library/mounted.rs`, which
+  XMage and Forge play too. No type shows that a cost paid with the least a
+  player may give lost a choice.
+
 - **Pain for All dealt no damage when its creature was destroyed in response.**
   "When this Aura enters, enchanted creature deals damage equal to its power to
   any other target" found no creature as it resolved, because a permanent that

@@ -63,6 +63,9 @@ pub(super) struct Due {
     mana_pays: bool,
     /// The spell requires the player to pay the remaining cost with creatures.
     manual_convoke: bool,
+    /// The player may tap more creatures than the power a crew or saddle cost asks
+    /// ([`vellum_engine::may_tap_more`]).
+    surplus: bool,
 }
 
 /// Whether the engine offers the permanent in `offered` for the one in `wanted` too: of
@@ -127,6 +130,7 @@ impl Due {
         } else {
             units
         };
+        let surplus = super::pays_power(first.prompt.purpose) && vellum_engine::may_tap_more(t);
         let mut sources = BTreeMap::new();
         for &slot in before.battlefield() {
             let mut roles = Vec::new();
@@ -154,7 +158,8 @@ impl Due {
                 } else {
                     counted(before, t, first, i, units)
                 };
-                if amount > 0 {
+                // A creature with no power can still be tapped past what the cost asks.
+                if amount > 0 || surplus {
                     roles.push(Contribution {
                         mana: None,
                         amount,
@@ -180,6 +185,7 @@ impl Due {
             sources,
             manual_convoke,
             mana_pays,
+            surplus,
         }
     }
 
@@ -312,16 +318,19 @@ fn roles(
 }
 
 /// The way each of `selected` pays toward `need` where permanents alone pay, each by being
-/// tapped: none once the picks before the last pay it all, as the engine asks for no more.
+/// tapped: none once the picks before the last pay it all, as the engine asks for no more, unless
+/// the player may tap a `surplus`.
 fn in_turn(
     selected: &[Pick],
     sources: &BTreeMap<ObjectId, Vec<Contribution>>,
     need: u16,
+    surplus: bool,
 ) -> Option<Vec<Contribution>> {
     let mut total = 0;
     let mut roles = Vec::new();
     for (i, pick) in selected.iter().enumerate() {
-        if total >= need || selected[..i].iter().any(|other| other.slot == pick.slot) {
+        if (total >= need && !surplus) || selected[..i].iter().any(|other| other.slot == pick.slot)
+        {
             return None;
         }
         let role = (sources.get(&pick.slot)?.iter()).find(|role| role.mana.is_none())?;
@@ -396,7 +405,7 @@ pub(super) fn outlook<L: Layout>(
         if due.mana_pays {
             roles(picked, &due.sources, due.need)
         } else {
-            in_turn(picked, &due.sources, due.need)
+            in_turn(picked, &due.sources, due.need, due.surplus)
         }
     };
     // The picks as the engine takes them, each permanent's mana before any is tapped

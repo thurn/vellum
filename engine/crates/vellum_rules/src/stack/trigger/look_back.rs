@@ -48,6 +48,7 @@ pub(crate) fn match_look_back<L: Layout>(
         Capability::ReadsPaid,
         Capability::ReadsSaddled,
         Capability::RemembersCast,
+        Capability::ReadsCrewedBy,
         Capability::ReadsSourceStats,
         Capability::SharingTargets,
         Capability::ReadsDepartedHost,
@@ -92,7 +93,11 @@ pub(crate) fn match_look_back<L: Layout>(
         {
             keep_dying_creatures(s, leaving.clone().map(to))?;
         }
-        if t.can_either(Capability::ReadsSaddled, Capability::RemembersCast) {
+        if t.can_any([
+            Capability::ReadsSaddled,
+            Capability::RemembersCast,
+            Capability::ReadsCrewedBy,
+        ]) {
             keep_marked_sources(s, leaving.map(to))?;
         }
     }
@@ -489,13 +494,14 @@ fn keep_sharing_targets<L: Layout>(
     Ok(())
 }
 
-/// Keeps the last-known information of each departing permanent that was saddled or cast and is
-/// the source of an ability waiting or on the stack, which asks that of it once it has left:
+/// Keeps the last-known information of each departing permanent that was saddled, crewed this turn
+/// or cast and is the source of an ability waiting or on the stack, which asks that of it once it
+/// has left, or how many creatures crewed it ([`vellum_card::Amount::CrewersThisTurn`]):
 /// "When this creature enters, if you cast it, ..." still does what it says if the creature is
 /// destroyed in response (see CR 608.2h). Caustic
 /// Bronco's ruling: "If Caustic Bronco isn't on the battlefield as its triggered ability
 /// resolves, use whether it was saddled or not before it left the battlefield". A permanent
-/// that was neither needs no row: having none says so.
+/// that was none of these needs no row: having none says so.
 #[cold]
 #[inline(never)]
 fn keep_marked_sources<L: Layout>(
@@ -507,6 +513,7 @@ fn keep_marked_sources<L: Layout>(
             continue;
         };
         if !s.was_cast(slot)
+            && s.crewers(slot) == 0
             && !s
                 .marks(slot)
                 .contains(vellum_kernel::memos::ObjectMarks::SADDLED)

@@ -201,6 +201,7 @@ impl<L: Layout> Store<L> for Memos<L> {
                     e.memo,
                     Memo::Convoked(_)
                         | Memo::CrewedBy(_)
+                        | Memo::Mounted(_)
                         | Memo::WasAttachedTo(_)
                         | Memo::BuriedWith(_)
                         | Memo::Drawn

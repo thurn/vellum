@@ -551,6 +551,7 @@ pub(in super::super) fn other_amounts(amount: Amount) -> Neighbours<Amount> {
         Amount::TimesResolvedThisTurn
         | Amount::ThatMany
         | Amount::TimesKicked
+        | Amount::CrewersThisTurn
         | Amount::PlayersAttacked => {
             vec![(format!("{amount:?} + 1"), Amount::Plus(1, leak(amount)))]
         }

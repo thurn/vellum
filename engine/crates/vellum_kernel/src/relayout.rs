@@ -173,6 +173,7 @@ impl<L: Layout> Relayout for LastKnown<L> {
             derived: self.derived.relayout(),
             counters: self.counters.relayout(),
             flags: self.flags,
+            crewers: self.crewers,
             copiable: self.copiable.relayout(),
         }
     }

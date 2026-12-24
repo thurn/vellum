@@ -159,8 +159,8 @@ pub(crate) fn tapped_for_mount<L: Layout>(
     t: &GameTable,
     by: L::Slot,
 ) -> Result<(), Full> {
-    if t.can(Capability::ReadsCrewedBy) {
-        remember_crewed(s, t, by)?;
+    if t.can_either(Capability::ReadsCrewedBy, Capability::ReadsMountedBy) {
+        remember_mount(s, t, by)?;
     }
     if t.listens_anywhere().hears(EventKind::Acted) {
         creature_tapped(s, t, by)
@@ -169,24 +169,33 @@ pub(crate) fn tapped_for_mount<L: Layout>(
     }
 }
 
-/// Notes on the Vehicle whose crew ability is the top of the stack that the creature in `by`
-/// crewed it this turn ([`Memo::CrewedBy`]), once however often it does.
+/// Notes what the creature in `by` was tapped for, if the top of the stack is a crew or saddle
+/// ability: on the creature, that it crewed or saddled that permanent this turn
+/// ([`Memo::Mounted`]), and on a Vehicle that the creature crewed it ([`Memo::CrewedBy`]). Each is
+/// noted once however often the creature is tapped, and only in a game with a card that reads it.
 #[cold]
 #[inline(never)]
-fn remember_crewed<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> Result<(), Full> {
+fn remember_mount<L: Layout>(s: &mut State<L>, t: &GameTable, by: L::Slot) -> Result<(), Full> {
     let Some(entry) = s.stack().last() else {
         return Ok(());
     };
-    let crews = entry.ability_in(t).is_some_and(Ability::is_crew);
-    let Some(vehicle) = entry.object().filter(|_| crews) else {
+    let act = (entry.ability_in(t)).and_then(|a| mount_act(a, Act::Crews, Act::Saddles));
+    let (Some(act), Some(mount)) = (act, entry.object()) else {
         return Ok(());
     };
+    if t.can(Capability::ReadsMountedBy) && !s.linked(LinkKind::Mounted, mount).contains(by) {
+        s.remember(by, Memo::linked(LinkKind::Mounted, mount))?;
+    }
     let creature = s.object_ref(by);
     // The Vehicle may be gone by the time a cost is paid; a new object in its slot is not it.
-    if !s.is_current(vehicle) || s.linked(LinkKind::Crewed, creature).contains(vehicle.slot) {
-        return Ok(());
+    if t.can(Capability::ReadsCrewedBy)
+        && act == Act::Crews
+        && s.is_current(mount)
+        && !s.linked(LinkKind::Crewed, creature).contains(mount.slot)
+    {
+        s.remember(mount.slot, Memo::linked(LinkKind::Crewed, creature))?;
     }
-    s.remember(vehicle.slot, Memo::linked(LinkKind::Crewed, creature))
+    Ok(())
 }
 
 /// [`tapped_for_mount`] in a game where a card listens for acts.

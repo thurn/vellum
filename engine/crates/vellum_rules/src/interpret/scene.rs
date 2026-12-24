@@ -667,6 +667,10 @@ impl<L: Layout> Scene<'_, L> {
         if self.t.can(crate::table::Capability::ReadsChosen) && filter.reads_chosen() {
             return self.passing_by_name(objects, filter);
         }
+        // "That saddled it this turn" reads the resolution's source.
+        if self.t.can(crate::table::Capability::ReadsMountedBy) && filter.reads_mounted_by() {
+            return self.passing_by_name(objects, filter);
+        }
         filter.select_x(
             self.s,
             self.t,

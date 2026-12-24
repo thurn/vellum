@@ -304,6 +304,7 @@ fn counts_own_counters(spec: &vellum_card::LayerSpec, kind: Option<CounterKind>)
             | Amount::ManaSpent(_)
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::CrewersThisTurn
             | Amount::Difference(..)
             | Amount::Greatest(..)
             | Amount::Distinct(..)
@@ -390,6 +391,7 @@ fn reads_life(amount: &Amount) -> bool {
         | Amount::ModesChosen
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
@@ -447,6 +449,7 @@ fn reads_hand(amount: &Amount) -> bool {
         | Amount::ModesChosen
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)
@@ -503,6 +506,7 @@ fn reads_graveyards(amount: &Amount) -> bool {
         | Amount::ModesChosen
         | Amount::TimesReplicated
         | Amount::TimesKicked
+        | Amount::CrewersThisTurn
         | Amount::Difference(..)
         | Amount::ColorsSpent
         | Amount::ManaSpent(_)

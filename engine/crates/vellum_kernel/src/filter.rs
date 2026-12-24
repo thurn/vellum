@@ -262,6 +262,7 @@ impl Evaluate for Filter {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -462,6 +463,7 @@ fn matches_printed(
         | Filter::FaceDown
         | Filter::Saddled
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }
@@ -477,6 +479,15 @@ fn matches_printed(
 #[inline]
 pub fn source_as_x<S: crate::ids::SlotId>(source: S) -> u32 {
     u32::try_from(source.index() + 1).expect("a slot fits in 32 bits")
+}
+
+/// The value of X that [`Filter::CrewedOrSaddledThisThisTurn`] reads as "it", the source of the
+/// ability it is part of: [`source_as_x`] with the incarnation's low byte above it, so that a
+/// source that has left still names the creatures that saddled it, and one that returned to the
+/// same slot names none of them (see CR 400.7).
+#[inline]
+pub fn object_as_x<L: Layout>(source: crate::object::ObjectRef<L>) -> u32 {
+    crate::memos::Link::to(source).as_x()
 }
 
 /// Whether the engine reads `players` where no spell or ability is resolving: in a filter, a
@@ -661,6 +672,7 @@ fn direct_equals_amount(filter: &Filter) -> usize {
         | Filter::HasFlashback
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

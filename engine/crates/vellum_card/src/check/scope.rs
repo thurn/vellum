@@ -423,14 +423,14 @@ impl Scope<'_> {
                 None | Some(TargetKind::Player) => Err(Malformed::Target),
                 Some(_) => Ok(()),
             },
-            Objects::All { filter, .. } => self.filter(filter),
+            Objects::All { filter, .. } => self.sourced_filter(filter),
             Objects::InZoneOf {
                 zone,
                 players,
                 filter,
             } => match zone {
                 Zone::Battlefield | Zone::Library | Zone::Hand | Zone::Graveyard => {
-                    both(self.players(players), self.filter(filter))
+                    both(self.players(players), self.sourced_filter(filter))
                 }
                 Zone::Exile | Zone::Stack | Zone::Nowhere | Zone::Merged | Zone::Command => {
                     Err(Malformed::ZoneOf)
@@ -444,7 +444,9 @@ impl Scope<'_> {
             }
             Objects::Everywhere(_) => Err(Malformed::Everywhere),
             Objects::Other(objects) | Objects::ExceptThose(objects) => self.objects(objects),
-            Objects::Matching(objects, filter) => both(self.objects(objects), self.filter(filter)),
+            Objects::Matching(objects, filter) => {
+                both(self.objects(objects), self.sourced_filter(filter))
+            }
         }
     }
 
@@ -561,7 +563,31 @@ impl Scope<'_> {
         Ok(())
     }
 
+    const fn sourced_filters(self, filters: &[Filter]) -> Checked {
+        let mut i = 0;
+        while i < filters.len() {
+            if let Err(malformed) = self.sourced_filter(&filters[i]) {
+                return Err(malformed);
+            }
+            i += 1;
+        }
+        Ok(())
+    }
+
+    /// Checks a filter whose reader doesn't pass the ability's source, as most don't.
     pub(super) const fn filter(self, filter: &Filter) -> Checked {
+        if filter.reads_mounted_by() {
+            return Err(Malformed::NotYet(
+                "what crewed or saddled this outside a target or the objects an ability names",
+            ));
+        }
+        self.sourced_filter(filter)
+    }
+
+    /// [`Scope::filter`] where the reader passes the ability's source, which
+    /// [`Filter::CrewedOrSaddledThisThisTurn`] asks about: a target, or the objects a resolving
+    /// ability names.
+    pub(super) const fn sourced_filter(self, filter: &Filter) -> Checked {
         let chosen = filter.chosen_values();
         if self.casting() && chosen > 0 {
             return Err(Malformed::CastCondition);
@@ -571,12 +597,12 @@ impl Scope<'_> {
         }
         match filter {
             Filter::Whose(players) | Filter::Owned(players) => self.players(players),
-            Filter::Not(filter) => self.filter(filter),
+            Filter::Not(filter) => self.sourced_filter(filter),
             Filter::All(filters) | Filter::AnyOf(filters) => {
                 if filter.stat_values() > 1 {
                     Err(Malformed::TwoStatValues)
                 } else {
-                    self.filters(filters)
+                    self.sourced_filters(filters)
                 }
             }
             Filter::Stat {
@@ -603,6 +629,7 @@ impl Scope<'_> {
                 "a Vehicle crewed by this outside a trigger's subject",
             )),
             Filter::Any
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Types(_)
             | Filter::Supertypes(_)
             | Filter::SubtypeWord(_)

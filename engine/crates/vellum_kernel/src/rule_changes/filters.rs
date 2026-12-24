@@ -16,6 +16,7 @@ pub(super) fn of_a_permanent(filter: Filter) -> bool {
         | Filter::OneOf(_)
         | Filter::Targets { .. }
         | Filter::SharesColorWithThis
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::SharesCreatureTypeWithThis => false,
         // A printed number only: X, the source's power and an amount are another object's or
         // a resolution's.
@@ -115,6 +116,7 @@ pub(super) fn reads_block_rule_source(filter: Filter) -> bool {
         | Filter::HasFlashback
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

@@ -180,11 +180,11 @@ pub(in crate::casting) fn decision<L: Layout>(
             prompt.cost(total_cost(s, t, entry, c)?.prompt_cost()),
         ),
         // The total the part asks for, and what of it is still to pay.
-        Measure::TotalPower(n) => (
-            DecisionKind::ChooseObject,
-            Candidates::Objects(choices(s, t, entry, c)?),
-            prompt.count(u16::from(n)).most(u16::from(left)),
-        ),
+        Measure::TotalPower(n) => {
+            let (kind, able) = super::crew::question(choices(s, t, entry, c)?, left)?;
+            let prompt = prompt.count(u16::from(n)).most(u16::from(left));
+            (kind, able, prompt)
+        }
         // "Tap {X} untapped artifacts you control.", with a Submit that counts.
         Measure::ExactlyX if action == CostAction::Tap => (
             DecisionKind::ChooseObject,

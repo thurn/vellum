@@ -344,7 +344,8 @@ vellum_card::bit_kinds! {
         /// value equal to the number of charge counters on this artifact", so matching a cast reads
         /// that amount for the ability's source; or a spell's targets are compared with the source
         /// ([`vellum_card::Filter::Targets`]), as heroic's "a spell that targets this creature", so
-        /// matching a cast, choosing a spell target and pricing a spell pass the source.
+        /// matching a cast, choosing a spell target and pricing a spell pass the source; or a target
+        /// crewed or saddled the source ([`Capability::ReadsMountedBy`]).
         ManaValueAmount = 78,
         /// A triggered ability names the controller of the object it triggered on
         /// ([`vellum_card::Players::ControllerOf`] of [`vellum_card::Objects::TriggeredOn`]), as
@@ -683,7 +684,8 @@ vellum_card::bit_kinds! {
         /// it resolves, and a trigger's targets are compared with the amount.
         EntersReadingManaSpent = 163,
         /// An ability triggers on a Vehicle its source crewed this turn
-        /// ([`vellum_card::Filter::CrewedByThisThisTurn`]), so paying a crew cost leaves a memo
+        /// ([`vellum_card::Filter::CrewedByThisThisTurn`]), or counts the creatures that crewed
+        /// its source ([`vellum_card::Amount::CrewersThisTurn`]), so paying a crew cost leaves a memo
         /// on the Vehicle for each creature tapped ([`crate::Memo::CrewedBy`]).
         ReadsCrewedBy = 164,
         /// A card asks whether it is the first time counters were put on a permanent this turn
@@ -728,6 +730,10 @@ vellum_card::bit_kinds! {
         /// ([`Condition::AsCast`]), so such a spell remembers it as it becomes cast
         /// ([`crate::Memo::HeldAsCast`]).
         HeldAsCast = 182,
+        /// A card asks which creatures crewed or saddled its source this turn
+        /// ([`vellum_card::Filter::CrewedOrSaddledThisThisTurn`]), so each creature tapped for
+        /// such a cost remembers what for ([`crate::Memo::Mounted`]).
+        ReadsMountedBy = 184,
     }
     numbers below Capabilities::BITS;
 }

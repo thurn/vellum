@@ -41,6 +41,12 @@ impl Ctx {
             Effect::Sacrifice(Objects::Those) => {
                 (("sacrifice", "sacrifices"), String::new(), String::new())
             }
+            // "Return any number of creatures that saddled it this turn to their owner's hand."
+            Effect::ReturnToHand(Objects::Those) => (
+                ("return", "returns"),
+                String::new(),
+                " to their owner's hand".to_owned(),
+            ),
             Effect::Attach {
                 objects: Objects::Those,
                 to,

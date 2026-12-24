@@ -24,6 +24,7 @@ mod moved;
 mod named_x;
 mod pairs;
 mod plays;
+mod riders;
 mod subject;
 mod unless;
 

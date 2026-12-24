@@ -32,6 +32,7 @@ mod without_you;
 use moved::cast_from_outside_the_hand;
 use turns::{first_of_turn, invert_comparison};
 use whole_zone::whole_zone;
+pub(super) use without_you::without_you;
 
 impl Ctx {
     fn is_a_spell(&self) -> bool {
@@ -709,6 +710,7 @@ impl Ctx {
             | Amount::ModesChosen
             | Amount::TimesReplicated
             | Amount::TimesKicked
+            | Amount::CrewersThisTurn
             | Amount::ColorsSpent => None,
         }
     }

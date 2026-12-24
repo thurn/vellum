@@ -1,0 +1,75 @@
+//! The number a target's filter reads as X: the announced X, or what stands in for it.
+//!
+//! Implements: none. The parent chooses targets by the filters that read it.
+
+use crate::card::TargetSpec;
+use crate::layout::Layout;
+use crate::state::{ObjectRef, State};
+use crate::table::{Capability, GameTable};
+
+use super::{Itself, amounts};
+
+/// The number a target filter compares mana values with: X, or for a filter that compares
+/// with its source's power ([`vellum_card::StatValue::SourcePower`]), that power, read as the
+/// filter is, or for a filter that asks what a spell targets or what saddled its source, that
+/// source. None where no object can pass, as below a negative power.
+#[inline]
+pub(super) fn compared_with<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    spec: &TargetSpec,
+    x: u64,
+    source: Option<ObjectRef<L>>,
+    itself: &Itself<L>,
+) -> Option<u64> {
+    // "Defending player's graveyard" reads the player the attack trigger recorded as it went
+    // on the stack (see CR 508.5), and stays the one the creature was attacking.
+    if let Some(player) = itself.carried
+        && spec.filter.reads_defending_player()
+    {
+        return Some(u64::from(player.get()) + 1);
+    }
+    if t.can(Capability::ComparesSourcePower) && spec.filter.reads_source_power() {
+        source_power(s, t, source.map(|r| r.slot)).map(u64::from)
+    } else if t.can(Capability::BoundsTargets)
+        && let Some(amount) = spec.filter.reads_amount()
+    {
+        amounts::compared(s, t, amount, x, source, itself.triggered_on)
+    } else if t.can(Capability::ManaValueAmount) && spec.filter.reads_spell_targets() {
+        // A spell target "that targets this creature" reads the ability's source as its X
+        // ([`vellum_card::Filter::Targets`]).
+        Some(source.map_or(0, |r| u64::from(crate::filter::source_as_x(r.slot))))
+    } else if t.can(Capability::ManaValueAmount)
+        && t.can(Capability::ReadsMountedBy)
+        && spec.filter.reads_mounted_by()
+    {
+        // "Target creature that saddled it this turn": "it" is the ability's source, even one
+        // that has left ([`vellum_card::Filter::CrewedOrSaddledThisThisTurn`]). A game with such
+        // a filter has both capabilities, so most games pay no test for it.
+        Some(source.map_or(0, |r| u64::from(crate::filter::object_as_x(r))))
+    } else if t.can(Capability::ReadsChosen) && spec.filter.reads_chosen() {
+        // A target "of the chosen type" or "the chosen player controls" reads the value the
+        // ability's source chose as it entered ([`State::chosen_x`]).
+        Some(source.map_or(0, |r| u64::from(s.chosen_x(t, r.slot, &spec.filter))))
+    } else {
+        Some(x)
+    }
+}
+
+/// The power of an ability's source, its last known power once it has left the battlefield
+/// (see [CR 608.2h](https://yawgatog.com/resources/magic-rules/#R6082h)): "if it's no longer in
+/// that zone ... the effect uses the object's last known information." None for a negative
+/// power or no source.
+#[cold]
+#[inline(never)]
+fn source_power<L: Layout>(s: &State<L>, t: &GameTable, source: Option<L::Slot>) -> Option<u32> {
+    let slot = source?;
+    let power = if s.object(slot).on_battlefield() {
+        s.power(t, slot)
+    } else {
+        (s.last_known_rows().iter().rev())
+            .find(|row| row.object().slot == slot)
+            .map(|row| row.derived.power)?
+    };
+    u32::try_from(vellum_kernel::Number::to_i64(power)).ok()
+}

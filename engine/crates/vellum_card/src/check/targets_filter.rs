@@ -78,6 +78,7 @@ impl Scope<'_> {
             | Filter::HasFlashback
             | Filter::Modal
             | Filter::CrewedByThisThisTurn
+            | Filter::CrewedOrSaddledThisThisTurn
             | Filter::Modified
             | Filter::Equipped
             | Filter::Enchanted { .. }
@@ -115,6 +116,11 @@ pub(super) const fn trigger_subject(ability: &Ability) -> Checked {
     {
         return Err(Malformed::NotYet(
             "a Vehicle crewed by this in a trigger other than \"attacks\"",
+        ));
+    }
+    if filter.reads_mounted_by() {
+        return Err(Malformed::NotYet(
+            "what crewed or saddled this in a trigger's subject",
         ));
     }
     if !filter.reads_spell_targets() {
@@ -196,6 +202,7 @@ const fn whats_read(filter: &Filter) -> Checked {
         | Filter::HasFlashback
         | Filter::Modal
         | Filter::CrewedByThisThisTurn
+        | Filter::CrewedOrSaddledThisThisTurn
         | Filter::Modified
         | Filter::Equipped
         | Filter::Enchanted { .. }

@@ -68,6 +68,24 @@ impl<L: Layout> Link<L> {
         self.generation == generation(incarnation)
     }
 
+    /// The link as one number, for a filter to take as its X
+    /// ([`crate::filter::object_as_x`]): the slot plus one in the low 16 bits, which hold every
+    /// slot of either layout, and the incarnation's byte above them. Never 0.
+    pub(crate) fn as_x(self) -> u32 {
+        let slot = u16::try_from(self.slot.index() + 1).expect("a slot fits in 16 bits");
+        u32::from(slot) | u32::from(self.generation) << 16
+    }
+
+    /// The link `x` stands for ([`Link::as_x`]), or none for 0.
+    fn of_x(x: u32) -> Option<Self> {
+        let [low, high, generation, _] = x.to_le_bytes();
+        let index = usize::from(u16::from_le_bytes([low, high])).checked_sub(1)?;
+        Some(Link {
+            slot: L::Slot::from_index(index),
+            generation,
+        })
+    }
+
     /// The link in layout `M`: the same slot number and incarnation.
     pub(super) fn relayout<M: Layout>(self) -> Link<M> {
         Link {
@@ -111,6 +129,8 @@ pub enum LinkKind {
     /// The card one manifest dread put into the graveyard with the source
     /// ([`Memo::BuriedWith`]).
     Buried,
+    /// A creature was tapped to crew or saddle the source this turn ([`Memo::Mounted`]).
+    Mounted,
 }
 
 impl LinkKind {
@@ -121,9 +141,11 @@ impl LinkKind {
             LinkKind::ExiledWith | LinkKind::LastChosen => Kinds::EXILED_WITH,
             LinkKind::ExiledUntil => Kinds::EXILED_UNTIL,
             LinkKind::PutOntoBattlefieldWith => Kinds::PUT_WITH,
-            LinkKind::Convoked | LinkKind::Crewed | LinkKind::WasAttachedTo | LinkKind::Buried => {
-                Kinds::CONVOKED
-            }
+            LinkKind::Convoked
+            | LinkKind::Crewed
+            | LinkKind::Mounted
+            | LinkKind::WasAttachedTo
+            | LinkKind::Buried => Kinds::CONVOKED,
         }
     }
 }
@@ -140,6 +162,7 @@ impl<L: Layout> Memo<L> {
             LinkKind::Convoked => Memo::Convoked(link),
             LinkKind::Crewed => Memo::CrewedBy(link),
             LinkKind::Buried => Memo::BuriedWith(link),
+            LinkKind::Mounted => Memo::Mounted(link),
             LinkKind::LastChosen => Memo::LastChosenBy(link),
             LinkKind::WasAttachedTo => Memo::WasAttachedTo(link),
         }
@@ -157,6 +180,22 @@ impl<L: Layout> crate::state::State<L> {
     #[inline]
     pub fn linked(&self, kind: LinkKind, source: ObjectRef<L>) -> Bitboard<L::Slot> {
         (self.memos).remembering(kind.kinds(), Memo::linked(kind, source))
+    }
+
+    /// Whether the creature in `slot` crewed or saddled this turn the object `x` stands for
+    /// ([`crate::filter::object_as_x`]). With no such creature in the game, one AND.
+    pub(crate) fn mounted(&self, slot: L::Slot, x: u32) -> bool {
+        Link::of_x(x).is_some_and(|mount| {
+            (self.memos).has(LinkKind::Mounted.kinds(), slot, Memo::Mounted(mount))
+        })
+    }
+
+    /// How many creatures crewed the Vehicle in `slot` this turn ([`Memo::CrewedBy`]), wherever
+    /// they are now. With no such memo in the game, one AND.
+    pub fn crewers(&self, slot: L::Slot) -> u8 {
+        let crews = (self.memos.of(LinkKind::Crewed.kinds()).iter())
+            .filter(|e| e.slot == slot && matches!(e.memo, Memo::CrewedBy(_)));
+        u8::try_from(crews.count()).unwrap_or(u8::MAX)
     }
 
     /// Has the permanent in `slot` remember that it was attached to `host`, which is about to
@@ -264,6 +303,7 @@ impl<L: Layout> crate::state::State<L> {
             | Memo::WasAttachedTo(link)
             | Memo::CrewedBy(link)
             | Memo::BuriedWith(link)
+            | Memo::Mounted(link)
             | Memo::CostAttackedPlaneswalker(link)
             | Memo::PairedWith(link)
             | Memo::ReducedWith(link) => {

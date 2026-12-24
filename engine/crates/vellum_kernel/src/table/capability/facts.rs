@@ -258,7 +258,12 @@ fn facts_read_by_node(node: Node<'_>, works_on_stack: bool) -> Capabilities {
         Node::Objects(Objects::DestroyedBySpell) => Capability::ReadsDestroyed.bit(),
         Node::Objects(Objects::Granter) => Capability::ReadsGranter.bit(),
         Node::Filter(Filter::Saddled) => Capability::ReadsSaddled.bit(),
-        Node::Filter(Filter::CrewedByThisThisTurn) => Capability::ReadsCrewedBy.bit(),
+        Node::Filter(Filter::CrewedByThisThisTurn) | Node::Amount(Amount::CrewersThisTurn) => {
+            Capability::ReadsCrewedBy.bit()
+        }
+        Node::Filter(Filter::CrewedOrSaddledThisThisTurn) => {
+            Capability::ReadsMountedBy.bit() | Capability::ManaValueAmount.bit()
+        }
         Node::Objects(Objects::DrawnThisTurn(_)) => Capability::DrawnMemo.bit(),
         Node::Filter(Filter::Chosen(_)) | Node::Players(Players::Chosen) => {
             Capability::ReadsChosen.bit()

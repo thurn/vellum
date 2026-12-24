@@ -104,6 +104,8 @@ pub const CREWED_BY: &[Scenario] = &[
         .actions(&[
             ME.activates(VEHICLE, 0),
             ME.picks(CREATURE),
+            // Balthier and Fran could be tapped too, though the crew cost needs no more power.
+            ME.done_picking(),
             Resolve,
             ME.tapped(BALTHIER, 0),
             advance_to(1, TurnStep::BeginningOfCombat),

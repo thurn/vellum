@@ -14,6 +14,8 @@ impl Ctx {
         self.chosen_then_exiled(effects)
             .or_else(|| self.each_chooses_and_exiles(effects))
             .or_else(|| self.any_number_of_counters(effects))
+            .or_else(|| self.draw_and_put_up_to(effects))
+            .or_else(|| self.exiled_together_and_returned(effects))
     }
 
     /// "Shuffle your library, then mill four cards": a shuffle of your own library names it

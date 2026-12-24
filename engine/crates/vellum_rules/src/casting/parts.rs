@@ -76,6 +76,7 @@ pub(crate) use player_counters::{
 pub(super) use source::{pay_removing_source, reveal_activation_source};
 use source::{pay_with_granter, pay_with_source, removes};
 
+pub use crew::may_tap_more;
 pub(super) use moving::ordered_parts as ordered;
 pub(crate) use moving::pay_with_all;
 use paid::keyword_purpose;
