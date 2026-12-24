@@ -152,9 +152,11 @@ def removal(code: Node, build: Build) -> str:
             raise refused(label, "count")
     else:
         said = "X" if variable else words(n)
+        # Phase can drop "up to" from a count, so the ability's wording decides.
+        up_to = up_to or says(build, rf"\bremoves? up to {said} {named}counters? from\b")
         prefix = "up to " if up_to else ""
         if not says(build, rf"\bremoves? {prefix}{said} {named}counters? from\b"):
-            raise refused(label, "wording")
+            raise Unsupported(f"{label}: unsupported wording", f"{label}@wording")
         if variable:
             expression = (
                 f"Effect::RemoveCounters {{ objects: {objects}, kind: {option}, "
