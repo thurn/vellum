@@ -177,15 +177,15 @@ def test_a_mana_ability_names_what_it_cannot_say(fields: Json, kind: str) -> Non
     [
         ({"player_scope": {"type": "AllExcept"}}, "ability.player_scope:AllExcept"),
         ({"player_scope": {"type": "All"}}, "ability.player_scope@wording"),
-        ({"multi_target": {"min": 1, "max": 3}}, "ability.multi_target@range"),
-        ({"multi_target": {"min": 0, "max": 2}}, "ability.multi_target:Draw"),
+        ({"multi_target": {"min": 1, "max": 3}}, "ability.multi_target@target"),
+        ({"multi_target": {"min": 0, "max": 2}}, "ability.multi_target@target"),
         (
             {"multi_target": {"min": 0, "max": 2}, "optional_targeting": True},
             "ability.optional_targeting@range",
         ),
         (
             {"sub_ability": draw(multi_target={"min": 0, "max": 1})},
-            "ability.multi_target@later",
+            "ability.multi_target@target",
         ),
         ({"cost": {"type": "Tap"}}, "ability.kind:Spell"),
     ],
