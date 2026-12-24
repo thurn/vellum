@@ -10,7 +10,6 @@ use crate::counter::CounterKind;
 use crate::effect::{Amount, Comparison, Effect, Objects};
 use crate::filter::Filter;
 
-
 /// What the text of [`Filter::Chosen`] of a color says after its noun.
 const CHOSEN: &str = " of the chosen color";
 
@@ -86,4 +85,39 @@ impl Ctx {
 /// "+1/+1 counters".
 fn counters(kind: CounterKind) -> String {
     format!("{} counters", kind.name())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::Subtype;
+    use crate::continuous::ChosenKind;
+    use crate::effect::Players;
+
+    /// "Choose a white Dragon." The article follows the color, and the player is unsaid.
+    #[test]
+    fn a_choice_for_a_color_names_the_color_first() {
+        const DRAGON: Filter = Filter::All(&[
+            Filter::Subtype(Subtype::Dragon),
+            Filter::Whose(&Players::You),
+            Filter::Chosen(ChosenKind::Color),
+        ]);
+        let said = |place| render_permanent_of_color(DRAGON, place, &crate::Words::NONE);
+        assert_eq!(said(0), "a white Dragon");
+        assert_eq!(said(4), "a green Dragon");
+    }
+
+    #[test]
+    fn several_kinds_of_arrival_counter_are_a_list() {
+        let list = super::super::arrival::arrival_counters;
+        let (hexproof, plus) = ((CounterKind::Hexproof, 1), (CounterKind::PlusOne, 2));
+        assert_eq!(
+            list(&[hexproof, plus]),
+            "a hexproof counter and two +1/+1 counters"
+        );
+        assert_eq!(
+            list(&[hexproof, plus, (CounterKind::Indestructible, 1)]),
+            "a hexproof counter, two +1/+1 counters, and an indestructible counter"
+        );
+    }
 }

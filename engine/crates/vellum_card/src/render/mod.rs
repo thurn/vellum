@@ -97,7 +97,6 @@ mod tests;
 
 pub use abilities::render_gift;
 pub use arrival::{render_counters, render_created_tokens};
-pub use each_color::render_permanent_of_color;
 pub use attack_keywords::trigger_keyword_label;
 pub use card::{
     render, render_ability, render_ability_of, render_ability_of_read, render_ability_read,
@@ -105,6 +104,7 @@ pub use card::{
     render_face, render_face_read, render_granted_ability, render_mode,
 };
 pub use clauses::render_any_number;
+pub use each_color::render_permanent_of_color;
 pub use filters::{
     render_card_filter, render_card_filter_plural, render_card_filter_with_x,
     render_divided_recipients, render_optional_card_filter, render_optional_target_subject,

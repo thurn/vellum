@@ -71,8 +71,8 @@ pub use tally::{Span, Tally};
 pub(crate) use terms::INTO_HAND;
 pub use terms::{
     Arrival, Attacking, CastFace, CastTerms, CopyChange, CopyException, Defenders, ExileMatch,
-    LibraryOrder, LibraryPosition, LibraryRest, MOST_ARRIVAL_COUNTERS, PermitStatus, PreventSide, Prevention, PutOnto,
-    Regeneration, SizedTokens, Stop, Taken, TimeOfDay,
+    LibraryOrder, LibraryPosition, LibraryRest, MOST_ARRIVAL_COUNTERS, PermitStatus, PreventSide,
+    Prevention, PutOnto, Regeneration, SizedTokens, Stop, Taken, TimeOfDay,
 };
 pub use terms::{Choose, PutTo, Revealed};
 pub(crate) use tone::{attached_face_tone, attaches_this_to};

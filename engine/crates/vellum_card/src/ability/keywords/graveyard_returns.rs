@@ -269,7 +269,8 @@ impl Ability {
             of: Objects::This,
             count: crate::effect::Amount::Fixed(1),
             except: Some(except),
-            arrival: crate::Arrival {
+            arrival:
+                crate::Arrival {
                     tapped: false,
                     attacking: None,
                     counters: [],

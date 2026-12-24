@@ -106,7 +106,14 @@ pub(super) fn x_options<L: Layout>(
             let itself = Itself::top(entry);
             Ok(pay_at(x, 0)?
                 && targetable_through(
-                    s, t, Some(ability), c.player, itself, x, entry.source(), || words,
+                    s,
+                    t,
+                    Some(ability),
+                    c.player,
+                    itself,
+                    x,
+                    entry.source(),
+                    || words,
                 ))
         });
     }

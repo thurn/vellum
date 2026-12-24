@@ -25,6 +25,20 @@ const FORWARD_LANDS: [&str; 5] = [
     names::PLAINS,
 ];
 
+const PERENNATION_LANDS: [&str; 6] = [
+    names::PLAINS,
+    names::SWAMP,
+    names::FOREST,
+    names::FOREST,
+    names::FOREST,
+    names::FOREST,
+];
+
+const WALKER: &str = props::PLANESWALKER.card;
+/// The printed loyalty of [`WALKER`].
+const WALKER_LOYALTY: u8 = 3;
+const UNPREVENTABLE: &str = names::FRENZIED_BALOTH;
+
 const WHITE: &str = names::PEARL_DRAGON;
 const BLUE: &str = names::KEIGA_THE_TIDE_STAR;
 const BLACK: &str = names::EBON_DRAGON;
@@ -36,46 +50,42 @@ const GREEN_WHITE: &str = names::DROMOKA_THE_ETERNAL;
 /// "each of X target creatures" of an activated ability takes the X of its cost, which is never
 /// more than the legal targets.
 pub const DECAYED: &[Scenario] = &[
-    Scenario::new("Creatures with decayed counters can't block, and are sacrificed after attacking")
-        .graveyard(P0, &[RAKSHASA])
-        .battlefield(
-            P0,
-            &[
-                BEAR,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-                names::SWAMP,
-            ],
-        )
-        .battlefield(P1, &[FLIER, VANILLA])
-        .actions(&[
-            ME.activates(RAKSHASA, 2),
-            // Four lands pay for an X of 0, 1 or 2.
-            ME.deciding(DecisionKind::X, 3),
-            ME.x(2),
-            ME.targets(BEAR),
-            ME.targets(FLIER),
-            ME.has(Zone::Exile, RAKSHASA, 1),
-            Resolve,
-            ME.counters(BEAR, CounterKind::Decayed, 1),
-            THEM.counters(FLIER, CounterKind::Decayed, 1),
-            advance_to(1, TurnStep::BeginningOfCombat),
-            ME.passes(),
-            ME.attacks_with(BEAR),
-            stack(1),
-            Resolve,
-            ME.passes(),
-            // Only the creature with no counter may block.
-            THEM.deciding(DecisionKind::Blocker, 2),
-            THEM.answers(DecisionKind::Blocker, Pick::Done),
-            advance_to(1, TurnStep::EndOfCombat),
-            THEM.life(18),
-            stack(1),
-            Resolve,
-            ME.has(Zone::Graveyard, BEAR, 1),
-            THEM.controls(FLIER, 1),
-        ]),
+    Scenario::new(
+        "Creatures with decayed counters can't block, and are sacrificed after attacking",
+    )
+    .graveyard(P0, &[RAKSHASA])
+    .battlefield(
+        P0,
+        &[BEAR, names::SWAMP, names::SWAMP, names::SWAMP, names::SWAMP],
+    )
+    .battlefield(P1, &[FLIER, VANILLA])
+    .actions(&[
+        ME.activates(RAKSHASA, 2),
+        // Four lands pay for an X of 0, 1 or 2.
+        ME.deciding(DecisionKind::X, 3),
+        ME.x(2),
+        ME.targets(BEAR),
+        ME.targets(FLIER),
+        ME.has(Zone::Exile, RAKSHASA, 1),
+        Resolve,
+        ME.counters(BEAR, CounterKind::Decayed, 1),
+        THEM.counters(FLIER, CounterKind::Decayed, 1),
+        advance_to(1, TurnStep::BeginningOfCombat),
+        ME.passes(),
+        ME.attacks_with(BEAR),
+        stack(1),
+        Resolve,
+        ME.passes(),
+        // Only the creature with no counter may block.
+        THEM.deciding(DecisionKind::Blocker, 2),
+        THEM.answers(DecisionKind::Blocker, Pick::Done),
+        advance_to(1, TurnStep::EndOfCombat),
+        THEM.life(18),
+        stack(1),
+        Resolve,
+        ME.has(Zone::Graveyard, BEAR, 1),
+        THEM.controls(FLIER, 1),
+    ]),
     Scenario::new("X is no more than the number of creatures to target")
         .graveyard(P0, &[RAKSHASA])
         .battlefield(P0, &[names::SWAMP; 6])
@@ -91,37 +101,38 @@ pub const DECAYED: &[Scenario] = &[
 
 /// "With a hexproof counter and an indestructible counter on it": both are there as the
 /// permanent enters (see CR 122.6a), and each gives its keyword.
-pub const TWO_KINDS_ON_ARRIVAL: &[Scenario] = &[Scenario::new(
-    "A creature returns with a hexproof counter and an indestructible counter",
-)
-.graveyard(P0, &[BEAR])
-.hand(P0, &[PERENNATION])
-.hand(P1, &[BOLT])
-.battlefield(
-    P0,
-    &[
-        names::PLAINS,
-        names::SWAMP,
-        names::FOREST,
-        names::FOREST,
-        names::FOREST,
-        names::FOREST,
-    ],
-)
-.battlefield(P1, &[names::MOUNTAIN])
-.actions(&[
-    ME.casts(PERENNATION),
-    Resolve,
-    ME.counters(BEAR, CounterKind::Hexproof, 1),
-    ME.counters(BEAR, CounterKind::Indestructible, 1),
-    advance_to(2, TurnStep::PrecombatMain),
-    // The Bolt can target the two players and not the creature.
-    THEM.casts(BOLT),
-    THEM.deciding(DecisionKind::Target, 2),
-    THEM.targets_player(ME),
-    Resolve,
-    ME.life(17),
-])];
+pub const TWO_KINDS_ON_ARRIVAL: &[Scenario] = &[
+    Scenario::new("A planeswalker returns with its loyalty and both of the counters it is given")
+        .graveyard(P0, &[WALKER])
+        .hand(P0, &[PERENNATION])
+        .battlefield(P0, &PERENNATION_LANDS)
+        .actions(&[
+            ME.casts(PERENNATION),
+            Resolve,
+            ME.has_loyalty(WALKER, WALKER_LOYALTY),
+            ME.counters(WALKER, CounterKind::Hexproof, 1),
+            ME.counters(WALKER, CounterKind::Indestructible, 1),
+        ]),
+    Scenario::new("A creature returns with a hexproof counter and an indestructible counter")
+        .graveyard(P0, &[BEAR])
+        .hand(P0, &[PERENNATION])
+        .hand(P1, &[BOLT])
+        .battlefield(P0, &PERENNATION_LANDS)
+        .battlefield(P1, &[names::MOUNTAIN])
+        .actions(&[
+            ME.casts(PERENNATION),
+            Resolve,
+            ME.counters(BEAR, CounterKind::Hexproof, 1),
+            ME.counters(BEAR, CounterKind::Indestructible, 1),
+            advance_to(2, TurnStep::PrecombatMain),
+            // The Bolt can target the two players and not the creature.
+            THEM.casts(BOLT),
+            THEM.deciding(DecisionKind::Target, 2),
+            THEM.targets_player(ME),
+            Resolve,
+            ME.life(17),
+        ]),
+];
 
 /// "When damage is prevented this way" (see CR 615.5 and CR 603.12) carries the amount and the
 /// controller of the source.
@@ -167,6 +178,25 @@ pub const PREVENTED_THIS_WAY: &[Scenario] = &[
             THEM.life(18),
             ME.has_cards(Zone::Hand, 2),
             stack(0),
+        ]),
+    Scenario::new("Damage that can't be prevented is dealt, and the shield answers nothing")
+        .at(2, P1, TurnStep::PrecombatMain)
+        .hand(P0, &[FORWARD])
+        .library(P0, &[names::ISLAND; 5])
+        .battlefield(P0, &FORWARD_LANDS)
+        .battlefield(P1, &[UNPREVENTABLE])
+        .actions(&[
+            advance_to(2, TurnStep::BeginningOfCombat),
+            THEM.passes(),
+            ME.casts(FORWARD),
+            Resolve,
+            ME.picks(UNPREVENTABLE),
+            THEM.attacks_with(UNPREVENTABLE),
+            advance_to(2, TurnStep::EndOfCombat),
+            stack(0),
+            ME.life(17),
+            THEM.life(20),
+            ME.has_cards(Zone::Hand, 0),
         ]),
 ];
 

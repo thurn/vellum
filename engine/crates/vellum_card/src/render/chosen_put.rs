@@ -2,8 +2,8 @@
 //! battlefield: "put a creature card from among them onto the battlefield".
 
 use super::Ctx;
-use super::filters::Kind;
 use super::arrival::arrival_counters;
+use super::filters::Kind;
 use crate::effect::{Effect, Objects, Players, PutOnto};
 
 impl Ctx {

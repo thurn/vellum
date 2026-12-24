@@ -291,7 +291,10 @@ impl Scope<'_> {
                 self.divided_target(*spec, *total, false)
             }
             Effect::PreventDamage {
-                to, side, then: None, ..
+                to,
+                side,
+                then: None,
+                ..
             } if !matches!(side, crate::PreventSide::To)
                 && !matches!(to, Recipients::Permanents(_)) =>
             {

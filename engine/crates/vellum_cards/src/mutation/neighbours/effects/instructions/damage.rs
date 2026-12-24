@@ -1,8 +1,8 @@
 //! Neighbouring values of damage and prevention instructions.
 
 use vellum_card::{
-    AbilityIx, Amount, DamageMatch, Duration, Effect, Filter, Objects, Players, PreventSide, Prevention,
-    Recipients, Rewrite,
+    AbilityIx, Amount, DamageMatch, Duration, Effect, Filter, Objects, Players, PreventSide,
+    Prevention, Recipients, Rewrite,
 };
 
 use super::super::super::operands::{self, objects_in, recipient_players};

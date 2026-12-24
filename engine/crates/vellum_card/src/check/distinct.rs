@@ -29,7 +29,8 @@ pub(super) const fn ability(ability: &Ability) -> Checked {
         return Ok(());
     }
     // An activated ability announces an X in its mana cost as a spell does ({X}{B}{B}).
-    let x = spell || (matches!(ability.kind(), AbilityKind::Activated) && ability.cost().mana.x > 0);
+    let x =
+        spell || (matches!(ability.kind(), AbilityKind::Activated) && ability.cost().mana.x > 0);
     specs(ability.targets(), spell, x)
 }
 

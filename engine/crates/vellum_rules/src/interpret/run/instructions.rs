@@ -206,9 +206,7 @@ impl<L: Layout> Run<'_, '_, L> {
                 side,
                 combat_only,
                 then,
-            } => {
-                damage::prevent_instruction(self, to, prevention, from, side, combat_only, then)?
-            }
+            } => damage::prevent_instruction(self, to, prevention, from, side, combat_only, then)?,
             Effect::Attach { objects, to } => attach::instruction(self, objects, to)?,
             Effect::Exile(objects) => exile::instruction(self, objects)?,
             Effect::ExileUntil {

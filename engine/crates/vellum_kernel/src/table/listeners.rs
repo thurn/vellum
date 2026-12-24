@@ -33,7 +33,11 @@ impl Indexed {
         self.decayed = self.decayed.or_else(|| {
             def.face_ixs().find_map(|face| {
                 let i = (def.face(face).grants.iter()).position(Ability::is_decayed_trigger)?;
-                Some((card, face, GrantIx::new(u8::try_from(i).expect("a grant index"))))
+                Some((
+                    card,
+                    face,
+                    GrantIx::new(u8::try_from(i).expect("a grant index")),
+                ))
             })
         });
         self.push(granted(def).iter());

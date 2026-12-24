@@ -12,7 +12,11 @@ pub(crate) fn fact(effect: &Effect) -> Option<String> {
     } else {
         return None;
     };
-    let name = match (arrival.attacking, arrival.tapped, arrival.counters.is_empty()) {
+    let name = match (
+        arrival.attacking,
+        arrival.tapped,
+        arrival.counters.is_empty(),
+    ) {
         (Some(_), _, _) => "TappedAndAttacking",
         (None, true, _) => "Tapped",
         (None, false, false) => "WithCounters",
