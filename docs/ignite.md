@@ -6253,6 +6253,13 @@ train needs the machine. The train ships only once `staging` has reverted the
 change or retained it. Until 2026-12-23 the revert came first: the only verifier
 of release train 34 spent 30 minutes on one before it verified the new head.
 
+Once the repair window has ended, a platform that still owes a search also runs
+it before it copies a repair to `staging`. The train cannot undo a landing until
+a search names it. On December 24 the macOS round of release train 35 ended at
+5:48 AM Pacific with three failures, after the window, and the verifier was
+first offered a repair's copy, so nothing was undone until upkeep recut the
+train at 6:10 AM.
+
 Each deferral stores the original commits, the ticket and acceptance IDs, the
 dependent group, the evidence, the disposition on each branch (pending,
 retained, removed, applied, equivalent, adaptation or intentional difference)

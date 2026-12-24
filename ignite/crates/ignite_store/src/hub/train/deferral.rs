@@ -1,5 +1,8 @@
 //! Keep the attribution and the full set of undone receipts across a lost
 //! push reply. Only an observation changes Pending into Removed.
+//!
+//! Past the repair window, the search for culprits comes before any write to `staging`, a
+//! repair's copy included, because the train cannot undo a landing until a search names it.
 
 use ignite_core::config::Os;
 use ignite_core::ids::{Commit, TicketId};
@@ -45,6 +48,13 @@ pub(crate) fn next(
             _ => None,
         });
     }
+    let window_over = record.defer_at.is_some_and(|at| now >= at);
+    if record.phase == Phase::Repairing
+        && window_over
+        && let Some(found) = search(conn, record, os, window_over)?
+    {
+        return Ok(Some(found));
+    }
     if matches!(record.phase, Phase::Verifying | Phase::Repairing)
         && let Some(d) = super::propagation::next(conn, record)?
     {
@@ -65,17 +75,34 @@ pub(crate) fn next(
         }
     }
     if record.phase == Phase::Repairing {
-        let attributed = attributed(conn, record)?;
-        let window_over = record.defer_at.is_some_and(|at| now >= at);
-        // The search ends with the window. Afterwards only a culprit on record gives the verifier
-        // something to revert, unless no round has searched this generation at all.
-        let searched = window_over && searched(conn, pin, os)?;
-        for report in failures(conn, pin)?
-            .into_iter()
-            .filter(|r| r.platform == os)
-        {
+        if !window_over && let Some(found) = search(conn, record, os, window_over)? {
+            return Ok(Some(found));
+        }
+        // The generation failed before this platform undid an earlier culprit on staging. The
+        // search for the new culprits comes first, because the train waits for it.
+        return staging_revert(conn, pin, os);
+    }
+    Ok(None)
+}
+
+/// The search for culprits that `os` still owes a repairing train, if any.
+fn search(
+    conn: &Connection,
+    record: &Record,
+    os: Os,
+    window_over: bool,
+) -> Result<Option<Operation>> {
+    let pin = &record.pin;
+    let attributed = attributed(conn, record)?;
+    // The search ends with the window. Afterwards only a culprit on record gives the verifier
+    // something to revert, unless no round has searched this generation at all.
+    let searched = window_over && searched(conn, pin, os)?;
+    let owed = failures(conn, pin)?
+        .into_iter()
+        .filter(|r| r.platform == os)
+        .any(|report| {
             // An owed repair fixed these checks, so no landing of the cut broke them.
-            if report
+            report
                 .failed
                 .iter()
                 .filter(|key| !record.owes_check(key))
@@ -84,15 +111,8 @@ pub(crate) fn next(
                         || (window_over && !searched)
                         || attributed.contains(key) == window_over
                 })
-            {
-                return Ok(Some(Operation::Attribute(os)));
-            }
-        }
-        // The generation failed before this platform undid an earlier culprit on staging. The
-        // search for the new culprits comes first, because the train waits for it.
-        return staging_revert(conn, pin, os);
-    }
-    Ok(None)
+        });
+    Ok(owed.then_some(Operation::Attribute(os)))
 }
 
 /// The revert on `staging` of a landing that the train already undid, while `staging` has no
