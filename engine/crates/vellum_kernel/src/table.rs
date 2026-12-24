@@ -240,6 +240,8 @@ pub struct GameTable {
     /// The game index of the definition that holds the inherent ability of speed
     /// ([`vellum_card::designations::SPEED`]), in the width of each layout, if the game has it.
     speed: Option<(CardIx, LargeCardIx)>,
+    /// The game indices of its dungeons, in order ([`GameTable::dungeon`]).
+    dungeons: Vec<usize>,
     /// [`GameTable::batches`].
     batches: bool,
     /// Per game index of a card with an effect that lasts while what it affects has a counter,
@@ -487,6 +489,7 @@ impl GameTable {
             listens_anywhere
         };
         let mut table = Self {
+            dungeons: dungeons::numbered(&defs),
             format,
             cards,
             defs,

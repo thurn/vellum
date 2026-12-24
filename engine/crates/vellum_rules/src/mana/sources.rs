@@ -36,7 +36,7 @@ use crate::state::{Derived, State};
 use crate::table::{Capability, FaceFacts, GameTable};
 use vellum_kernel::stacks::TokenMultiplicity as _;
 
-use super::remembered::{self, Paying, may_have_restricted};
+use super::remembered::{self, Paying, has_restricted};
 use super::rich::Extra;
 use super::solver::PlanRef;
 use super::{CLASSES, KINDS, Taps};
@@ -210,13 +210,18 @@ pub(super) use super::limits::allowed;
 
 /// Whether the source in `slot`, which [`source`] found makes one mana at a time and has another
 /// ability, may have mana abilities of two amounts ([`amount_alternatives`]), which [`source`]
-/// reads as one mana: whether its face has a mana ability that makes several, or the game's cards
-/// grant mana abilities. A source that also makes restricted mana stays one class, since a class
-/// has one twin.
+/// reads as one mana: whether its face, whose facts are `facts`, has a mana ability that makes
+/// several, or the game's cards grant mana abilities. A source that also makes restricted mana
+/// stays one class, since a class has one twin.
 #[inline]
-pub(super) fn may_make_two_amounts<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    (s.definition(slot).facts(t).taps_for_multiple() || t.can(Capability::GrantsMana))
-        && !may_have_restricted(s, t, slot)
+pub(super) fn may_make_two_amounts<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    facts: FaceFacts,
+) -> bool {
+    (facts.taps_for_multiple() || t.can(Capability::GrantsMana))
+        && !has_restricted(s, t, slot, facts)
 }
 
 /// The rank (§10) of a class of sources that make `kinds`, that have another ability if `other`,
@@ -476,8 +481,7 @@ impl<L: Layout> Sources<L> {
             let facts = other.then(|| s.definition(slot).facts(t));
             if !twin_alternative
                 && amount == 1
-                && other
-                && may_make_two_amounts(s, t, slot)
+                && facts.is_some_and(|facts| may_make_two_amounts(s, t, slot, facts))
                 && let Some(amounts) = amount_alternatives(s, t, player, slot)
             {
                 push_amounts(classes, s, slot, amounts, stack)?;

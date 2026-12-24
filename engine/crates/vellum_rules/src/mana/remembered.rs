@@ -33,7 +33,7 @@ use reserved::Spared;
 use crate::state::{
     Continuous, Derived, Duration, ObjectRef, StackEntry, StackItem, State, Subject, Zone,
 };
-use crate::table::{Capability, GameTable, is_restricted_grant, is_tap_for_mana};
+use crate::table::{Capability, FaceFacts, GameTable, is_restricted_grant, is_tap_for_mana};
 
 use super::sources::{allowed, can_tap};
 
@@ -400,9 +400,29 @@ pub(crate) fn chosen_type<L: Layout>(s: &State<L>, slot: L::Slot) -> u8 {
 
 /// Whether the permanent in `slot` may have a mana ability whose mana is restricted: one its face
 /// prints, or one a continuous effect grants it (see CR 613.1f).
-#[inline]
+#[expect(
+    clippy::inline_always,
+    reason = "scans of mana sources ask this of every permanent, and a call costs more than it does"
+)]
+#[inline(always)]
 pub(super) fn may_have_restricted<L: Layout>(s: &State<L>, t: &GameTable, slot: L::Slot) -> bool {
-    s.definition(slot).facts(t).has_restricted_mana() || is_granted_restricted(s, t, slot)
+    has_restricted(s, t, slot, s.definition(slot).facts(t))
+}
+
+/// [`may_have_restricted`] for a caller that has read `facts`, those of the face of the permanent
+/// in `slot`.
+#[expect(
+    clippy::inline_always,
+    reason = "scans of mana sources ask this of every permanent, and a call costs more than it does"
+)]
+#[inline(always)]
+pub(super) fn has_restricted<L: Layout>(
+    s: &State<L>,
+    t: &GameTable,
+    slot: L::Slot,
+    facts: FaceFacts,
+) -> bool {
+    facts.has_restricted_mana() || is_granted_restricted(s, t, slot)
 }
 
 /// Whether a continuous effect grants the permanent in `slot` a restricted mana ability: never,

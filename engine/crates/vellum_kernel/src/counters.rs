@@ -569,6 +569,18 @@ impl<L: Layout> State<L> {
         }
     }
 
+    /// Whether some permanent has both a +1/+1 counter and a -1/-1 counter on it, which the check
+    /// for state-based actions removes in pairs
+    /// (see [CR 704.5q](https://yawgatog.com/resources/magic-rules/#R7045q)). Both kinds are
+    /// fields of the object, so this reads nothing else of each permanent.
+    #[inline]
+    pub fn any_counter_pair(&self) -> bool {
+        self.battlefield.iter().any(|&slot| {
+            let counters = &self.object(slot).counters;
+            !counters.minus_one.is_zero() && !counters.plus_one.is_zero()
+        })
+    }
+
     /// The counters on the object in `slot`, of every kind.
     #[inline]
     pub fn counters(&self, slot: L::Slot) -> CountersOf<'_, L> {

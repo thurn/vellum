@@ -16,43 +16,47 @@ pub(super) fn is_dungeon(def: &CardDef) -> bool {
         .is_some_and(|face| face.types.contains(Types::DUNGEON))
 }
 
+/// The indices in `defs` of its dungeons, in order: number `n` is the one at `n - 1`.
+pub(super) fn numbered(defs: &[&'static CardDef]) -> Vec<usize> {
+    (0..defs.len())
+        .filter(|&index| is_dungeon(defs[index]))
+        .collect()
+}
+
 impl GameTable {
+    /// The game's dungeons with their numbers, from 1 to at most 7.
+    fn numbered_dungeons(&self) -> impl Iterator<Item = (&'static CardDef, u8)> + '_ {
+        self.dungeons
+            .iter()
+            .map(|&index| self.defs[index])
+            .zip(1..=7)
+    }
+
     /// Dungeons eligible for a generic venture. Undercity requires venturing into Undercity.
     pub fn venture_dungeons(&self) -> impl Iterator<Item = u8> + '_ {
-        self.defs
-            .iter()
-            .filter(|def| is_dungeon(def))
-            .zip(1..=7)
-            .filter_map(|(def, number)| {
-                (!def.faces[0]
-                    .subtypes
-                    .read(&Words::NONE)
-                    .contains(Subtype::Undercity))
-                .then_some(number)
-            })
+        self.numbered_dungeons().filter_map(|(def, number)| {
+            (!def.faces[0]
+                .subtypes
+                .read(&Words::NONE)
+                .contains(Subtype::Undercity))
+            .then_some(number)
+        })
     }
 
     /// The table number of the dungeon with the given printed name.
     #[cold]
     pub fn dungeon_named(&self, name: &str) -> Option<u8> {
-        self.defs
-            .iter()
-            .filter(|def| is_dungeon(def))
-            .zip(1..=7)
+        self.numbered_dungeons()
             .find_map(|(def, number)| (def.name == name).then_some(number))
     }
 
     /// The game index of dungeon number `number` (from 1), and its definition, if the game
-    /// has it. Venturing is rare, so the table keeps no list: this reads its definitions.
+    /// has it. While a player is in a dungeon, every check for state-based actions reads it.
     #[cold]
     pub fn dungeon<C: CardId>(&self, number: u8) -> Option<(C, &'static CardDef)> {
         let nth = usize::from(number.checked_sub(1)?);
-        self.defs
-            .iter()
-            .enumerate()
-            .filter(|(_, def)| is_dungeon(def))
-            .nth(nth)
-            .map(|(index, def)| (C::from_index(index), *def))
+        let &index = self.dungeons.get(nth)?;
+        Some((C::from_index(index), self.defs[index]))
     }
 
     /// The number (from 1) of the game's first dungeon with the subtype `quality`, which
@@ -60,16 +64,12 @@ impl GameTable {
     /// the initiative.
     #[cold]
     pub fn dungeon_of(&self, quality: Subtype) -> Option<u8> {
-        self.defs
-            .iter()
-            .filter(|def| is_dungeon(def))
-            .zip(1..=7)
-            .find_map(|(def, number)| {
-                def.faces[0]
-                    .subtypes
-                    .read(&Words::NONE)
-                    .contains(quality)
-                    .then_some(number)
-            })
+        self.numbered_dungeons().find_map(|(def, number)| {
+            def.faces[0]
+                .subtypes
+                .read(&Words::NONE)
+                .contains(quality)
+                .then_some(number)
+        })
     }
 }

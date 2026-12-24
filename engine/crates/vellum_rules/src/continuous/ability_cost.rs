@@ -55,8 +55,9 @@ fn aimed_among(t: &GameTable, rules: Rules) -> bool {
 
 /// Whether what `ability` targets may lower its cost: by a rule about equip abilities
 /// ([`any_aimed`]) or by its own words ([`Ability::aimed_cost_reduction`]).
+#[inline]
 pub(crate) fn may_be_aimed(t: &GameTable, ability: &Ability) -> bool {
-    ability.aimed_cost_reduction().is_some() || (ability.is_equip() && any_aimed(t))
+    ability.aimed_cost_reduction().is_some() || (any_aimed(t) && ability.is_equip())
 }
 
 /// The generic mana that reductions read from the targets ([`vellum_card::AbilityCost::targeting`])

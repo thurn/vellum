@@ -177,6 +177,9 @@ fn annihilate_counters<L: Layout>(
     t: &GameTable,
     sink: &mut Sink<L>,
 ) -> Result<bool, Full> {
+    if !s.any_counter_pair() {
+        return Ok(false);
+    }
     let mut removed = false;
     let mut permanents = s.permanents_in(s.in_zone(Zone::Battlefield));
     while let Some(permanent) = s.next_permanent(&mut permanents) {

@@ -20,7 +20,7 @@ use crate::ids::Seat;
 use crate::interpret::{Outcome, Run};
 use crate::layout::Layout;
 use crate::replacement::event::Sink;
-use crate::state::State;
+use crate::state::{Derived, State};
 use crate::table::{Capability, GameTable};
 
 /// `player` takes `designation`: they become the monarch or take the initiative, from
@@ -106,6 +106,12 @@ pub(crate) fn check_ascend<L: Layout>(
     }
     let battlefield = s.in_zone(Zone::Battlefield);
     if !s.has_stacks() && battlefield.count() < 10 {
+        return Ok(());
+    }
+    // No player can get the blessing without a permanent that has ascend, and few permanents have
+    // it, so this one pass comes before each player's permanents are counted.
+    let ascends = |(_, d): (_, &Derived<L>)| d.keywords.contains(Keywords::ASCEND);
+    if !s.permanents_with_derived().any(ascends) {
         return Ok(());
     }
     // With the blessing, a continuous effect may let the other player ascend too.

@@ -12,7 +12,7 @@ use crate::table::{
     is_simple,
 };
 
-use super::super::remembered::{is_granted_restricted, may_have_restricted};
+use super::super::remembered::{has_restricted, is_granted_restricted, may_have_restricted};
 use super::super::{changes, rich};
 use super::{Paying, allowed, can_tap};
 
@@ -466,7 +466,7 @@ pub(in crate::mana) fn may_have_rich_mana<L: Layout>(
 ) -> bool {
     let facts = s.definition(slot).facts(t);
     facts.mana != ManaFace::Not
-        || may_have_restricted(s, t, slot)
+        || has_restricted(s, t, slot, facts)
         || t.can(Capability::GrantsMana)
         || !s.makes_card_mana(t, slot)
 }
