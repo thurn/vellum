@@ -18,6 +18,7 @@ mod combat;
 mod divided;
 mod modified;
 mod mounted;
+mod names;
 mod owner;
 mod phrase;
 mod stat;
@@ -266,25 +267,6 @@ impl Ctx {
         Some(noun)
     }
 
-    /// The object a name is compared with ([`Filter::SameNameAs`]): a target said before is
-    /// "that card" in a graveyard, "that spell" on the stack and "that permanent" otherwise,
-    /// as Surgical Extraction and Maelstrom Pulse word it.
-    pub(super) fn same_name_as(&mut self, objects: Objects) -> String {
-        let Objects::Target(n) = objects else {
-            return self.objects(objects);
-        };
-        if let Some(phrase) = self.target(n) {
-            return phrase;
-        }
-        match self.targets.get(n.index()).map(|spec| spec.kind) {
-            Some(TargetKind::GraveyardCard) => "that card",
-            Some(TargetKind::Spell | TargetKind::SpellOrTriggeredAbility) => "that spell",
-            Some(TargetKind::SpellOrAbility) => "that spell or ability",
-            _ => "that permanent",
-        }
-        .to_owned()
-    }
-
     /// Adds what `filter` says to `noun`: each entry's template.
     #[allow(clippy::too_many_lines)] // One exhaustive match, an arm per filter.
     pub(super) fn add(&mut self, noun: &mut Noun, filter: Filter, kind: Kind) {
@@ -356,6 +338,12 @@ impl Ctx {
             Filter::SameNameAs(objects) => {
                 let that = self.same_name_as(*objects);
                 noun.suffix(format!("with the same name as {that}"));
+            }
+            Filter::SharesNameWithAnother(other) => {
+                noun.suffix(format!(
+                    "with the same name as {}",
+                    self.another_named(*other)
+                ));
             }
             Filter::OneOf(objects) => {
                 let these = self.objects(*objects);
@@ -605,6 +593,10 @@ impl Ctx {
             Filter::Keywords(set) if keywords(set).len() == 1 => {
                 noun.suffix(format!("without {}", keywords(set)[0]));
             }
+            Filter::SharesNameWithAnother(other) => noun.suffix(format!(
+                "that doesn't have the same name as {}",
+                self.another_named(*other)
+            )),
             // "A permanent other than that creature or this Equipment".
             Filter::OneOf(objects) => {
                 let was = std::mem::replace(&mut self.excluding, true);

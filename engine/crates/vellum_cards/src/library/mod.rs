@@ -94,6 +94,7 @@ pub mod modal_triggers;
 pub mod modified;
 pub mod mounted;
 pub mod multiplayer;
+pub mod names_and_origins;
 pub mod odd_costs;
 pub mod one_event;
 pub mod one_object;
@@ -256,6 +257,7 @@ static MODULES: &[&[(&str, &[Scenario])]] = &[
     modified::BY_CARD,
     mounted::BY_CARD,
     multiplayer::BY_CARD,
+    names_and_origins::BY_CARD,
     one_object::BY_CARD,
     own_costs::BY_CARD,
     paid::BY_CARD,

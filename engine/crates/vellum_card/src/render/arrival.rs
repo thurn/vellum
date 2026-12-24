@@ -69,7 +69,10 @@ impl Ctx {
         count: Amount,
         arrival: Arrival,
     ) -> String {
-        if let Some(clause) = self.tokens_for_milled(player, token, count, arrival) {
+        if let Some(clause) = self
+            .tokens_for_milled(player, token, count, arrival)
+            .or_else(|| self.tokens_for_each_who(player, token, count, arrival))
+        {
             return clause;
         }
         let clause = self.clause(player, ("create", "creates"), |c| {

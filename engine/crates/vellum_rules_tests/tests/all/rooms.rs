@@ -6,8 +6,9 @@ use vellum_card::effect::build::gain_life;
 use vellum_card::{
     Ability, AlsoPays, CardDef, Cost, Effect, Face, Filter, LayerSpec, ManaColor, ManaCost,
     ManaRestriction, ManaSet, Modification, ObjectAbility, Objects, Players, Subtype, Subtypes,
-    Types, ZoneSet,
+    Types, Words, ZoneSet,
 };
+use vellum_kernel::filter::Evaluate as _;
 
 use super::LAND;
 use super::cast::{Game, index_of};
@@ -170,6 +171,39 @@ fn a_room_on_the_battlefield_has_the_names_and_mana_value_of_its_unlocked_doors(
         assert_eq!(named(&g), names, "{up:?}");
         assert_eq!(g.s.mana_value(&g.t, slot), mana_value, "{up:?}");
         assert!(g.s.has_subtype(&g.t, slot, Subtype::Room), "{up:?}");
+    }
+}
+
+/// "That doesn't have the same name as another permanent you control" of two copies of one Room
+/// (CR 201.2a): "Two or more objects have the same name if they have at least one name in common,
+/// even if one or more of those objects have additional names."
+#[test]
+fn a_room_shares_a_name_with_a_copy_that_has_a_door_of_its_own_unlocked() {
+    let mut g = game();
+    let (one, other) = (room(&mut g, FaceIx::FRONT), room(&mut g, FaceIx::BACK));
+    let shared = |g: &Game, slot| {
+        Filter::SharesNameWithAnother(&Filter::Whose(&Players::You)).matches(
+            &g.s,
+            &g.t,
+            slot,
+            g.me,
+            &Words::NONE,
+        )
+    };
+    for (left, right, share) in [
+        (FaceIx::FRONT, FaceIx::BACK, false),
+        (FaceIx::FRONT, FaceIx::FRONT, true),
+        (FaceIx::FUSED, FaceIx::BACK, true),
+        (FaceIx::FRONT, FaceIx::FUSED, true),
+        // A Room with neither door unlocked has no name.
+        (FaceIx::LOCKED, FaceIx::FUSED, false),
+        (FaceIx::LOCKED, FaceIx::LOCKED, false),
+    ] {
+        g.s.board().set_face(one, left);
+        g.s.board().set_face(other, right);
+        g.current();
+        assert_eq!(shared(&g, one), share, "{left:?} {right:?}");
+        assert_eq!(shared(&g, other), share, "{left:?} {right:?}");
     }
 }
 

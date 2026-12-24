@@ -209,11 +209,12 @@ fn create_batch<L: Layout>(
     let moved = event::move_batch(s, t, game.sink, tokens, to, reason, entry);
     game.sink.added = Bitboard::EMPTY;
     moved?;
-    // An Aura token that could not enter attached was never created (see CR 303.4i).
+    // An Aura token that could not enter attached was never created (see CR 303.4i), and neither
+    // was a copy of an Aura with nothing to enchant, whose slot is still in no zone.
     let tokens = if entry.attach.is_some() {
         tokens.filter(|slot| s.object(slot).zone() == Zone::Battlefield)
     } else {
-        tokens
+        tokens.filter(|slot| s.object(slot).zone() != Zone::Nowhere)
     };
     game.settle(Event::TokensCreated { controller, tokens })?;
     Ok(tokens)

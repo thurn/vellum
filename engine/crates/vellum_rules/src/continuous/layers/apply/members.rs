@@ -267,6 +267,7 @@ impl<L: Layout> SoFar<'_, '_, L> {
             | Filter::ManaCostHasX
             | Filter::Renowned
             | Filter::GreatestOfController(..)
+            | Filter::SharesNameWithAnother(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown

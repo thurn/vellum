@@ -5,7 +5,7 @@
 use vellum_kernel::Number as _;
 
 use crate::layout::Layout;
-use crate::state::{AbilityRef, ObjectRef, State, TriggeredAbility};
+use crate::state::{AbilityRef, ObjectRef, State, TriggeredAbility, Zone};
 use crate::table::{Capability, GameTable};
 
 /// The amount an enters ability carries: the X of its creature's spell (see CR 107.3m), or, for
@@ -55,4 +55,13 @@ fn squad_amount<L: Layout>(
     } else {
         s.x_of(object.slot)
     }
+}
+
+/// Whether the permanent in `slot`, which entered the battlefield from `from`, "entered from" `zone`
+/// "or was cast from" it. A spell enters from the stack (see CR 608.3), and the permanent it
+/// becomes remembers where it was cast from; a token that a copy of a spell becomes was not cast.
+#[cold]
+#[inline(never)]
+pub(super) fn came_from<L: Layout>(s: &State<L>, slot: L::Slot, from: Zone, zone: Zone) -> bool {
+    from == zone || (from == Zone::Stack && s.cast_from(slot) == Some(zone))
 }

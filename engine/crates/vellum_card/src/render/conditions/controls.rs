@@ -90,6 +90,7 @@ impl Ctx {
         if let Some(clause) = self
             .had_stat(condition, previous)
             .or_else(|| self.returned_is(condition, previous))
+            .or_else(|| self.token_is(condition, previous))
             .or_else(|| self.controls_or_returned(condition))
         {
             return clause;

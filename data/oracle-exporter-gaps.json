@@ -2791,5 +2791,12 @@
     "card": "Refurbished Familiar",
     "scenario": "Of two opponents, the one with no card draws you a card",
     "gap": "XMage asks an opponent with no cards in hand to choose a card to discard. Vellum asks nothing, so the exporter has no answer for that choice."
+  },
+  {
+    "oracle": "xmage",
+    "card": "Yenna, Redtooth Regent",
+    "scenario": "Yenna stays tapped when the Aura token has nothing to enchant",
+    "failure": "Missing TARGET def for turn 1, step PRECOMBAT_MAIN, PlayerA",
+    "gap": "XMage asks what the copied Animate Dead enchants even when no graveyard has a creature card. Vellum asks nothing, so the exporter has no answer to this extra choice. Forge plays the scenario."
   }
 ]

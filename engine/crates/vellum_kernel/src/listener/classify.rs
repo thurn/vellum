@@ -19,6 +19,8 @@ use crate::rule_changes::RuleKind;
 pub enum EntersTrigger {
     Enters,
     EntersFrom(Zone),
+    /// Entered from the zone, or was cast from it ([`TriggerEvent::EntersFromOrCastFrom`]).
+    EntersFromOrCastFrom(Zone),
     EntersUntapped,
     PlaysLand,
     /// "Enters or transforms into [this face]": matched against an entry and against a
@@ -256,6 +258,9 @@ impl ClassifiedTrigger {
     pub const fn classify(event: TriggerEvent) -> Result<Self, EventlessTrigger> {
         Ok(match event {
             TriggerEvent::EntersFrom(zone) => Self::Enters(EntersTrigger::EntersFrom(zone)),
+            TriggerEvent::EntersFromOrCastFrom(zone) => {
+                Self::Enters(EntersTrigger::EntersFromOrCastFrom(zone))
+            }
             TriggerEvent::Enters => Self::Enters(EntersTrigger::Enters),
             TriggerEvent::EntersUntapped => Self::Enters(EntersTrigger::EntersUntapped),
             TriggerEvent::PlaysLand => Self::Enters(EntersTrigger::PlaysLand),

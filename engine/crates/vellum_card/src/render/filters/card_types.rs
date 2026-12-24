@@ -47,6 +47,7 @@ pub(in crate::render) fn names_noncreatures(filter: &Filter) -> Option<bool> {
         | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown
@@ -141,6 +142,7 @@ pub(in crate::render) fn is_bare_subject(filter: Filter) -> bool {
         | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

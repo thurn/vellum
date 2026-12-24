@@ -305,6 +305,7 @@ fn reads_its_maker(filter: Filter) -> bool {
         | Filter::Warped
         | Filter::Renowned
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

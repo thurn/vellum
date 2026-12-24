@@ -98,7 +98,8 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
 /// Matches each "one or more permanents enter" ability against all the permanents one event put
 /// onto the battlefield, after all of them are there, so an ability among them sees the others
 /// and itself. It fires once if any matches (see [CR 603.2c]): "An ability triggers only once
-/// each time its trigger event occurs."
+/// each time its trigger event occurs." `arrived` gives each permanent and the zone it came
+/// from, which "if one or more of them entered from exile or was cast from exile" reads.
 ///
 /// An ability whose effect names them carries all of them ([`State::carry_entrants`]), and one that asks what was spent to cast them keeps the sum over all of
 /// them as its amount ([`vellum_card::Amount::ManaSpentOnEntrants`]).
@@ -109,12 +110,17 @@ pub(crate) fn match_batched_graveyard<L: Layout>(
 pub(crate) fn match_batched_entering<L: Layout>(
     s: &mut State<L>,
     t: &GameTable,
-    arrived: &[L::Slot],
+    arrived: &(impl Iterator<Item = (L::Slot, Zone)> + Clone),
 ) -> Result<(), Full> {
     visit_kind(s, t, EventKind::Enters, |s, trigger, of, words| {
         if !trigger.is_batched_entry() {
             return Ok(());
         }
+        let origin = if let TriggerEvent::EntersFromOrCastFrom(zone) = trigger.event {
+            Some(zone)
+        } else {
+            None
+        };
         let source = of.source.map(|source| source.slot);
         let controller = of.controller.seat();
         let subject = MatchSubject {
@@ -124,12 +130,18 @@ pub(crate) fn match_batched_entering<L: Layout>(
             source,
             controller,
         };
-        let mut entered = arrived.iter().copied().filter(|&slot| {
+        let matching = arrived.clone().filter(|&(slot, _)| {
             !super::times::is_silent(s, t, slot)
                 && subject.matches(s.object_ref(slot), || {
                     words.unwrap_or_else(|| source.map_or(Words::NONE, |slot| s.words_of(slot)))
                 })
         });
+        if origin.is_some_and(|zone| {
+            !(matching.clone()).any(|(slot, from)| super::entered::came_from(s, slot, from, zone))
+        }) {
+            return Ok(());
+        }
+        let mut entered = matching.map(|(slot, _)| slot);
         let Some(first) = entered.next() else {
             return Ok(());
         };

@@ -84,6 +84,7 @@ fn typecycling_type(filter: Filter, words: &Words) -> String {
         | Filter::ManaCostHasX
         | Filter::Renowned
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::FaceDown

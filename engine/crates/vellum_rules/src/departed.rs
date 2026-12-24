@@ -60,6 +60,7 @@ pub(crate) fn departed_matches<L: Layout>(
         | Filter::OneOf(_)
         | Filter::AttachedTo(_)
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::Stat { .. }
         | Filter::ManaCostIs(_)
         | Filter::ManaCostHasX

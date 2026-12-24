@@ -110,6 +110,7 @@ impl Ctx {
             }
             TriggerEvent::Enters
             | TriggerEvent::EntersFrom(_)
+            | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersUntapped
             | TriggerEvent::Dies
             | TriggerEvent::DiesOrExiled
@@ -458,6 +459,7 @@ impl Ctx {
             | TriggerEvent::Chapter { .. } => "that permanent",
             TriggerEvent::Enters
             | TriggerEvent::EntersFrom(_)
+            | TriggerEvent::EntersFromOrCastFrom(_)
             | TriggerEvent::EntersUntapped
             | TriggerEvent::Dies
             | TriggerEvent::Attacks
@@ -525,6 +527,20 @@ impl Ctx {
                 } else {
                     format!("enters from a {place}")
                 }
+            }
+            TriggerEvent::EntersFromOrCastFrom(zone) => {
+                let place = super::filters::zone_name(zone);
+                let from = if zone == crate::Zone::Exile {
+                    place.to_owned()
+                } else {
+                    format!("a {place}")
+                };
+                let (enters, which) = if trigger.batched {
+                    ("enter", "one or more of them")
+                } else {
+                    ("enters", "it")
+                };
+                format!("{enters}, if {which} entered from {from} or was cast from {from}")
             }
             TriggerEvent::EntersUntapped => "enters untapped".to_owned(),
             TriggerEvent::Dies

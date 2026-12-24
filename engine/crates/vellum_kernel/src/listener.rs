@@ -141,7 +141,7 @@ pub fn listens_to(trigger: &Trigger, zones: ZoneSet) -> Result<Option<EventKind>
     };
     let kind = classified.kind();
     let (about, has_player) = match classified {
-        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersUntapped)
+        ClassifiedTrigger::Enters(EntersTrigger::Enters | EntersTrigger::EntersFrom(_) | EntersTrigger::EntersFromOrCastFrom(_) | EntersTrigger::EntersUntapped)
         | ClassifiedTrigger::TurnedFaceUp
         // The permanent tapped or untapped, any player's.
         | ClassifiedTrigger::Tapped

@@ -380,6 +380,7 @@ fn trigger(event: Trigger) -> Vec<Recipe> {
         | TriggerEvent::Transforms
         | TriggerEvent::EntersOrTransformsInto
         | TriggerEvent::EntersFrom(_)
+        | TriggerEvent::EntersFromOrCastFrom(_)
         | TriggerEvent::CastsFrom(_)
         | TriggerEvent::PlaysFrom { .. }
         | TriggerEvent::Reflexive

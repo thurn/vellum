@@ -290,6 +290,9 @@ struct Ctx {
     /// them ([`Amount::ThatMany`]): "the number of creatures exiled this way".
     exiled_this_way: Option<String>,
     counted_exile: Option<crate::Zone>,
+    /// The kind of permanent the instruction before returned every one of to its owner's hand,
+    /// for a condition about them: "creature" of "a creature returned this way".
+    returned_this_way: Option<String>,
     /// What the instruction before shuffled into a library, for the life gained for them
     /// ([`Amount::ThatMany`]): "the number of cards shuffled into your library this way".
     shuffled_this_way: Option<String>,
@@ -483,6 +486,7 @@ impl Ctx {
             put_for_colors: None,
             exiled_this_way: None,
             counted_exile: None,
+            returned_this_way: None,
             shuffled_this_way: None,
             other_subject: false,
             state_you: false,
@@ -541,6 +545,7 @@ impl Ctx {
         self.put_for_colors = None;
         self.exiled_this_way = None;
         self.counted_exile = None;
+        self.returned_this_way = None;
         self.shuffled_this_way = None;
         self.other_subject = false;
         self.state_you = false;

@@ -4,6 +4,7 @@
 
 mod agree;
 mod commander_decks;
+mod commander_returned;
 mod dump;
 mod exhaust;
 mod illegal_player;

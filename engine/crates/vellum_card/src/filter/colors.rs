@@ -57,6 +57,7 @@ impl Filter {
             | Filter::Warped
             | Filter::Renowned
             | Filter::GreatestOfController(..)
+            | Filter::SharesNameWithAnother(_)
             | Filter::Unpaired
             | Filter::RingBearer(_)
             | Filter::FaceDown

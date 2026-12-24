@@ -127,6 +127,20 @@ pub enum Filter {
     ///
     /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
     SameNameAs(&'static crate::Objects),
+    /// Some other permanent that the inner filter accepts has a name in common with it. Under
+    /// [`Filter::Not`] it is Yenna, Redtooth Regent's "that doesn't have the same name as another
+    /// permanent you control" and The Apprentice's Folly's "that doesn't have the same name as a
+    /// token you control". Unlike [`Filter::SameNameAs`] it names no object of a resolution, so a
+    /// target's filter may ask it, as the target is chosen and again as the spell or ability
+    /// resolves ([CR 608.2b]). "Two or more objects have the same name if they have at least one
+    /// name in common" ([CR 201.2a]), so either name of a Room with both doors unlocked counts,
+    /// and "an object with no name doesn't have the same name as any other object", so a
+    /// face-down permanent never passes. The layers read no names, so a static ability can't
+    /// have it.
+    ///
+    /// [CR 201.2a]: https://yawgatog.com/resources/magic-rules/#R2012a
+    /// [CR 608.2b]: https://yawgatog.com/resources/magic-rules/#R6082b
+    SharesNameWithAnother(&'static Filter),
     /// Is one of these objects, which the resolution names. Under [`Filter::Not`] it is Saw's
     /// "a permanent other than that creature or this Equipment". An object that has left is a
     /// new object ([CR 400.7]), so it is none of them. Only the instructions of a resolving

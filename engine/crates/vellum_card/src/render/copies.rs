@@ -12,7 +12,10 @@ use crate::ids::Zone;
 use crate::index::{ExceptIx, GrantIx};
 
 impl Ctx {
-    /// "[Player] creates a token that's a copy of [object]", or "a 1/1 token copy of ...".
+    /// The clauses of creating copies. A target whose description ends in a clause of its own is
+    /// chosen first, as Yenna, Redtooth Regent says: "Choose target enchantment you control that
+    /// doesn't have the same name as another permanent you control. Create a token that's a copy
+    /// of it".
     pub(super) fn create_copies(
         &mut self,
         player: Players,
@@ -20,14 +23,41 @@ impl Ctx {
         count: Amount,
         except: Option<ExceptIx>,
         arrival: Arrival,
+    ) -> Vec<String> {
+        let described = if let Objects::Target(n) = of {
+            self.targets
+                .get(n.index())
+                .is_some_and(|spec| compares_with_another(spec.filter))
+                && self.mentioned.get(n.index()) != Some(&true)
+        } else {
+            false
+        };
+        if described {
+            let chosen = self.copied_object(of);
+            let copy = self.copies_created(player, of, Some("it"), count, except, arrival);
+            return vec![format!("choose {chosen}"), copy];
+        }
+        vec![self.copies_created(player, of, None, count, except, arrival)]
+    }
+
+    /// "[Player] creates a token that's a copy of [object]", or "a 1/1 token copy of ...", with
+    /// `named` for an object the clause before has named.
+    fn copies_created(
+        &mut self,
+        player: Players,
+        of: Objects,
+        named: Option<&str>,
+        count: Amount,
+        except: Option<ExceptIx>,
+        arrival: Arrival,
     ) -> String {
         // "For each of them, create a tapped token that's a copy of it."
         let each = matches!(of, Objects::Carried) && self.carries_entrants();
         let created = self.clause(player, ("create", "creates"), |c| {
-            let of = if each {
-                "it".to_owned()
-            } else {
-                c.copied_object(of)
+            let of = match named {
+                Some(named) => named.to_owned(),
+                None if each => "it".to_owned(),
+                None => c.copied_object(of),
             };
             let changes = except
                 .and_then(|ix| c.face?.excepts.get(ix.index()))
@@ -447,4 +477,16 @@ impl Ctx {
             }
         }
     }
+}
+
+/// Whether a target's filter compares its name with other permanents'
+/// ([`Filter::SharesNameWithAnother`]), which the text says in a clause after the noun.
+fn compares_with_another(filter: Filter) -> bool {
+    if let Filter::Not(inner) = filter {
+        return compares_with_another(*inner);
+    }
+    if let Filter::All(parts) = filter {
+        return parts.iter().any(|&part| compares_with_another(part));
+    }
+    matches!(filter, Filter::SharesNameWithAnother(_))
 }

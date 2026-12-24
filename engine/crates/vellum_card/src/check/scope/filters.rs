@@ -44,6 +44,22 @@ impl Scope<'_> {
         self.sourced_filter(filter)
     }
 
+    /// Checks the permanents a [`Filter::SharesNameWithAnother`] compares names with. The kernel
+    /// reads them on the battlefield, with no resolution to name objects or evaluate an amount.
+    const fn compared_names(self, other: &Filter) -> Checked {
+        if other.needs_a_resolution()
+            || other.compares_names()
+            || other.chosen_values() > 0
+            || other.stat_values() > 0
+        {
+            Err(Malformed::NotYet(
+                "a name shared with a permanent that the resolution names or compares",
+            ))
+        } else {
+            self.filter(other)
+        }
+    }
+
     /// [`Scope::filter`] where the reader passes the ability's source, which
     /// [`Filter::CrewedOrSaddledThisThisTurn`] asks about: a target, or the objects a resolving
     /// ability names. The players the source damaged
@@ -90,6 +106,7 @@ impl Scope<'_> {
             Filter::SameNameAs(objects) | Filter::OneOf(objects) | Filter::AttachedTo(objects) => {
                 self.objects(objects)
             }
+            Filter::SharesNameWithAnother(other) => self.compared_names(other),
             // Only a reader that passes the source reads it ([`Scope::spell_filter`]).
             Filter::Targets { .. } => Err(Malformed::SpellTargets),
             // Only amplify's entering choice passes the source it compares with.

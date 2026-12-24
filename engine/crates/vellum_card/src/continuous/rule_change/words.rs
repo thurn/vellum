@@ -284,6 +284,7 @@ pub(super) fn spells(filter: Filter) -> &'static str {
         | Filter::Targets { .. }
         | Filter::SharesCreatureTypeWithThis
         | Filter::GreatestOfController(..)
+        | Filter::SharesNameWithAnother(_)
         | Filter::Unpaired
         | Filter::RingBearer(_)
         | Filter::Not(_)

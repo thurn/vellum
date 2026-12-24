@@ -271,6 +271,7 @@ mod search;
 mod search_zones;
 mod self_shuffle;
 mod shadow;
+mod shared_names;
 mod shared_zones;
 mod shield_counters;
 mod shields;

@@ -117,6 +117,11 @@ pub(super) fn fires<L: Layout>(
                 // enters-the-battlefield triggers that match the event." A spell cast
                 // from exile enters from the stack.
                 EntersTrigger::EntersFrom(zone) if from != zone => None,
+                EntersTrigger::EntersFromOrCastFrom(zone)
+                    if !super::entered::came_from(s, object.slot, from, zone) =>
+                {
+                    None
+                }
                 // The amount is the X its spell was cast with
                 // ([CR 107.3m](https://yawgatog.com/resources/magic-rules/#R1073m)): "If an object's
                 // enters-the-battlefield triggered ability ... refers to X, and the spell that became
@@ -124,6 +129,7 @@ pub(super) fn fires<L: Layout>(
                 // of X for that ability is the same as the value of X for that spell".
                 EntersTrigger::Enters
                 | EntersTrigger::EntersFrom(_)
+                | EntersTrigger::EntersFromOrCastFrom(_)
                 | EntersTrigger::EntersOrTransforms => subject
                     .matches(object, words)
                     .then(|| info(Some(object), you, entered_amount(s, t, of, object))),

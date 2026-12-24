@@ -641,7 +641,7 @@ impl Ctx {
                 count,
                 except,
                 arrival,
-            } => vec![self.create_copies(player, of, count, except, *arrival)],
+            } => self.create_copies(player, of, count, except, *arrival),
             Effect::BecomeCopy {
                 objects,
                 of,
