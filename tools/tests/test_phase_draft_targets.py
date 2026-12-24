@@ -247,20 +247,20 @@ def test_a_bare_card_of_a_search_is_any_filter(
     assert kind_of(copy.deepcopy(value)) == "type_filters:Card"
 
 
-def test_a_named_property_must_be_exactly_a_card_name(
+def test_a_named_property_must_be_a_card_name(
     phase: dict[str, card_store.Json],
 ) -> None:
     value = effect_target_filter(phase["avarax"])
     properties = cast(list[Json], value["properties"])
     assert properties[0]["name"] == "avarax"
+    assert (
+        filter_of(phase_draft.Node(copy.deepcopy(value), "filter"), phase_draft.Build())
+        == 'Filter::Named("Avarax")'
+    )
+    properties[0]["name"] = "avarax in your graveyard"
     with pytest.raises(phase_draft.Unsupported) as raised:
         filter_of(phase_draft.Node(value, "filter"), phase_draft.Build())
     assert raised.value.node_kind == "target_property:Named"
-    properties[0]["name"] = "Avarax"
-    assert (
-        filter_of(phase_draft.Node(value, "filter"), phase_draft.Build())
-        == 'Filter::Named("Avarax")'
-    )
 
 
 def effect_target_filter(card: card_store.Json) -> Json:

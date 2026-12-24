@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 import re
 from functools import cache
 
@@ -501,18 +500,6 @@ def card_names() -> frozenset[str]:
         return frozenset(store.names("card"))
 
 
-def named(node: Node, build: Build) -> str:
-    """A `Named` property. Phase lowercases and truncates it ("avarax", "Ancestral Anger in
-    your graveyard"), so it is read only when it is exactly a card name."""
-    name = node.take("name")
-    if not isinstance(name, str) or name not in card_names():
-        raise Unsupported(
-            f"target property.name: {name!r} is not exactly a card name",
-            "target_property:Named",
-        )
-    return f"Filter::Named({json.dumps(name)})"
-
-
 def not_color(node: Node, build: Build) -> str:
     color = node.take("color")
     if not isinstance(color, str) or color not in COLORS or color == "Colorless":
@@ -537,6 +524,5 @@ for _key, _property in (
     ("Token", token),
     ("Owned", owned),
     ("NotColor", not_color),
-    ("Named", named),
 ):
     PROPERTIES.register(_key, _property)

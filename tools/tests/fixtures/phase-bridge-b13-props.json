@@ -1,0 +1,761 @@
+{
+ "squadron hawk": {
+  "name": "Squadron Hawk",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Bird"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 1
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nWhen this creature enters, you may search your library for up to three cards named Squadron Hawk, reveal them, put them into your hand, then shuffle.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "SearchLibrary",
+      "filter": {
+       "type": "Typed",
+       "type_filters": [
+        "Card"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "Named",
+         "name": "squadron hawk"
+        }
+       ]
+      },
+      "count": {
+       "type": "UpTo",
+       "max": {
+        "type": "Fixed",
+        "value": 3
+       }
+      },
+      "reveal": true
+     },
+     "cost": null,
+     "sub_ability": {
+      "kind": "Spell",
+      "effect": {
+       "type": "ChangeZone",
+       "origin": "Library",
+       "destination": "Hand",
+       "target": {
+        "type": "Any"
+       },
+       "owner_library": false,
+       "enter_transformed": false,
+       "enter_tapped": false,
+       "enters_attacking": false
+      },
+      "cost": null,
+      "sub_ability": {
+       "kind": "Spell",
+       "effect": {
+        "type": "Shuffle",
+        "target": {
+         "type": "Controller"
+        }
+       },
+       "cost": null,
+       "sub_ability": null,
+       "duration": null,
+       "description": null,
+       "target_prompt": null,
+       "condition": null,
+       "optional_targeting": false,
+       "optional": false,
+       "forward_result": false
+      },
+      "duration": null,
+      "description": null,
+      "target_prompt": null,
+      "condition": null,
+      "optional_targeting": false,
+      "optional": false,
+      "forward_result": false
+     },
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": true,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": true,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, you may search your library for up to three cards named Squadron Hawk, reveal them, put them into your hand, then shuffle.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "00ab9841-934f-4a66-a98d-68d01661b1c9",
+  "metadata": {
+   "source_printing_ids": [
+    "9e81806d-5d87-4032-ad94-c2cdeabecdbf",
+    "affaf05a-020c-44c1-84fa-7976c3d2a5cc",
+    "beddd409-0154-45a5-a20d-833cf1b5e1f4"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "A25",
+   "EMA",
+   "F11",
+   "M11",
+   "PRM"
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "ancient stirrings": {
+  "name": "Ancient Stirrings",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 0
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then put the rest on the bottom of your library in any order.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Dig",
+     "player": {
+      "type": "Controller"
+     },
+     "count": {
+      "type": "Fixed",
+      "value": 5
+     },
+     "destination": "Hand",
+     "keep_count": 1,
+     "up_to": true,
+     "filter": {
+      "type": "Typed",
+      "type_filters": [
+       "Card"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "ColorCount",
+        "comparator": "EQ",
+        "count": 0
+       }
+      ]
+     },
+     "rest_destination": "Library",
+     "rest_order": "player_choice",
+     "reveal": true,
+     "enter_tapped": false,
+     "enters_attacking": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Look at the top five cards of your library. You may reveal a colorless card from among them and put it into your hand. Then put the rest on the bottom of your library in any order.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "82f18e7d-5c42-47c4-8e74-3fccc9b7b1f0",
+  "metadata": {
+   "source_printing_ids": [
+    "3e2a4717-3914-46bc-886e-1eddee94e098",
+    "726039a0-6c0d-48ef-9b42-99de5d4e41d2",
+    "90ea4a23-63fa-4d3d-90e3-c007ba0c0e78",
+    "97ac2766-a597-4949-882d-c5e61e6dd268",
+    "c381f0dd-b009-4405-93f4-75a90bacbfcd",
+    "d37704ee-5d19-4158-aca9-e788888b23da",
+    "da974ed3-c089-4354-8cb0-7dd4c6c1dfe0"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "2XM",
+   "A25",
+   "J22",
+   "M3C",
+   "MB2",
+   "PLST",
+   "PRM",
+   "ROE",
+   "SLP",
+   "TSR"
+  ],
+  "rulings": [
+   {
+    "date": "2021-03-19",
+    "text": "Objects with no mana cost, including lands that could produce colored mana, are colorless by default."
+   }
+  ],
+  "rarities": [
+   "common",
+   "uncommon",
+   "special"
+  ]
+ },
+ "ultimate price": {
+  "name": "Ultimate Price",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Instant"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Destroy target monocolored creature.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "Destroy",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "ColorCount",
+        "comparator": "EQ",
+        "count": 1
+       }
+      ]
+     },
+     "cant_regenerate": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Destroy target monocolored creature.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "d740453b-d8f8-48d0-8c50-72a7cdb791b5",
+  "metadata": {
+   "source_printing_ids": [
+    "160d01f0-a2ab-42d6-b91d-05619a18d203",
+    "253c6342-fec3-459c-8376-8ccf8aea2905",
+    "5a5b1a77-3016-4495-aff3-faf9561c26f8",
+    "b41f7cf3-bd76-4184-b694-f565aa5cf3a4",
+    "d2b4912a-83a2-4870-8fac-81fa79da2830",
+    "ef70ef8a-8114-4008-814d-1f4139f5f0fd"
+   ]
+  },
+  "legalities": {
+   "brawl": "legal",
+   "commander": "legal",
+   "duel": "legal",
+   "historic": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pioneer": "legal",
+   "timeless": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "DTK",
+   "F15",
+   "GK2",
+   "PIO",
+   "PLST",
+   "PRM",
+   "RTR",
+   "RVR"
+  ],
+  "rulings": [
+   {
+    "date": "2024-01-12",
+    "text": "A monocolored creature is exactly one color. Colorless creatures aren't monocolored."
+   }
+  ],
+  "rarities": [
+   "uncommon"
+  ]
+ },
+ "damning verdict": {
+  "name": "Damning Verdict",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "White",
+    "White"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Sorcery"
+   ],
+   "subtypes": []
+  },
+  "power": null,
+  "toughness": null,
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Destroy all creatures with no counters on them.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [
+   {
+    "kind": "Spell",
+    "effect": {
+     "type": "DestroyAll",
+     "target": {
+      "type": "Typed",
+      "type_filters": [
+       "Creature"
+      ],
+      "controller": null,
+      "properties": [
+       {
+        "type": "Counters",
+        "counters": {
+         "type": "Any"
+        },
+        "comparator": "EQ",
+        "count": {
+         "type": "Fixed",
+         "value": 0
+        }
+       }
+      ]
+     },
+     "cant_regenerate": false
+    },
+    "cost": null,
+    "sub_ability": null,
+    "duration": null,
+    "description": "Destroy all creatures with no counters on them.",
+    "target_prompt": null,
+    "condition": null,
+    "optional_targeting": false,
+    "optional": false,
+    "forward_result": false
+   }
+  ],
+  "triggers": [],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "White"
+  ],
+  "scryfall_oracle_id": "355ed7ef-bfa6-4538-99fb-a2d203eb7005",
+  "metadata": {
+   "source_printing_ids": [
+    "5be40c34-6df0-4471-b99b-850ae2be9923",
+    "85c45df6-a4c0-4639-98ab-51533a758c9b",
+    "8d82e20d-09c0-4b16-9b25-4790924aa0b6"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "oathbreaker": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "FIC",
+   "NCC",
+   "PNCC",
+   "PRM",
+   "SLC"
+  ],
+  "rarities": [
+   "rare"
+  ]
+ },
+ "final-sting faerie": {
+  "name": "Final-Sting Faerie",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Black"
+   ],
+   "generic": 3
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Faerie",
+    "Assassin"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "Flying\nWhen this creature enters, destroy target creature that was dealt damage this turn.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [
+   "Flying"
+  ],
+  "abilities": [],
+  "triggers": [
+   {
+    "mode": "ChangesZone",
+    "execute": {
+     "kind": "Spell",
+     "effect": {
+      "type": "Destroy",
+      "target": {
+       "type": "Typed",
+       "type_filters": [
+        "Creature"
+       ],
+       "controller": null,
+       "properties": [
+        {
+         "type": "WasDealtDamageThisTurn"
+        }
+       ]
+      },
+      "cant_regenerate": false
+     },
+     "cost": null,
+     "sub_ability": null,
+     "duration": null,
+     "description": null,
+     "target_prompt": null,
+     "condition": null,
+     "optional_targeting": false,
+     "optional": false,
+     "forward_result": false
+    },
+    "valid_card": {
+     "type": "SelfRef"
+    },
+    "origin": null,
+    "destination": "Battlefield",
+    "trigger_zones": [
+     "Battlefield"
+    ],
+    "phase": null,
+    "optional": false,
+    "damage_kind": "Any",
+    "secondary": false,
+    "valid_target": null,
+    "valid_source": null,
+    "description": "When ~ enters, destroy target creature that was dealt damage this turn.",
+    "constraint": null,
+    "condition": null,
+    "batched": false
+   }
+  ],
+  "static_abilities": [],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Black"
+  ],
+  "scryfall_oracle_id": "299765d8-72b9-4ada-a607-efb36aa0f5db",
+  "metadata": {
+   "source_printing_ids": [
+    "fb237de0-bf73-445f-a42b-c3da4cd35973"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "MOR"
+  ],
+  "rulings": [
+   {
+    "date": "2008-04-01",
+    "text": "The ability cares whether a creature has been dealt damage, not whether it still has damage on it. You can target a creature that was damaged and regenerated."
+   },
+   {
+    "date": "2008-04-01",
+    "text": "The effect is mandatory. If you control the only creature that’s been dealt damage this turn, you must target that creature."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ },
+ "timberpack wolf": {
+  "name": "Timberpack Wolf",
+  "mana_cost": {
+   "type": "Cost",
+   "shards": [
+    "Green"
+   ],
+   "generic": 1
+  },
+  "card_type": {
+   "supertypes": [],
+   "core_types": [
+    "Creature"
+   ],
+   "subtypes": [
+    "Wolf"
+   ]
+  },
+  "power": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "toughness": {
+   "type": "Fixed",
+   "value": 2
+  },
+  "loyalty": null,
+  "defense": null,
+  "oracle_text": "This creature gets +1/+1 for each other creature you control named Timberpack Wolf.",
+  "non_ability_text": null,
+  "flavor_name": null,
+  "keywords": [],
+  "abilities": [],
+  "triggers": [],
+  "static_abilities": [
+   {
+    "mode": "Continuous",
+    "affected": {
+     "type": "SelfRef"
+    },
+    "modifications": [
+     {
+      "type": "AddDynamicPower",
+      "value": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "Another"
+          },
+          {
+           "type": "Named",
+           "name": "timberpack wolf"
+          }
+         ]
+        }
+       }
+      }
+     },
+     {
+      "type": "AddDynamicToughness",
+      "value": {
+       "type": "Ref",
+       "qty": {
+        "type": "ObjectCount",
+        "filter": {
+         "type": "Typed",
+         "type_filters": [
+          "Creature"
+         ],
+         "controller": "You",
+         "properties": [
+          {
+           "type": "Another"
+          },
+          {
+           "type": "Named",
+           "name": "timberpack wolf"
+          }
+         ]
+        }
+       }
+      }
+     }
+    ],
+    "condition": null,
+    "affected_zone": null,
+    "effect_zone": null,
+    "active_zones": [],
+    "characteristic_defining": false,
+    "description": "~ gets +1/+1 for each other creature you control named Timberpack Wolf."
+   }
+  ],
+  "replacements": [],
+  "color_override": null,
+  "color_identity": [
+   "Green"
+  ],
+  "scryfall_oracle_id": "c9375dca-2b32-4185-b88a-4bd5dde9a5d6",
+  "metadata": {
+   "source_printing_ids": [
+    "5f3d1b54-ceef-425d-a349-80a49ac5d879",
+    "d16928c9-0470-46ec-b92d-0d6ff9f23ef7",
+    "f326b12b-cf16-4a71-b4b6-4842c1402726"
+   ]
+  },
+  "legalities": {
+   "commander": "legal",
+   "duel": "legal",
+   "legacy": "legal",
+   "modern": "legal",
+   "oathbreaker": "legal",
+   "pauper": "legal",
+   "paupercommander": "legal",
+   "pioneer": "legal",
+   "vintage": "legal"
+  },
+  "printings": [
+   "A25",
+   "M13",
+   "ORI"
+  ],
+  "rulings": [
+   {
+    "date": "2018-03-16",
+    "text": "Because damage remains marked on a creature until it's removed as the turn ends, nonlethal damage dealt to Timberpack Wolf may become lethal if other Timberpack Wolves leave the battlefield during that turn."
+   }
+  ],
+  "rarities": [
+   "common"
+  ]
+ }
+}
