@@ -159,6 +159,18 @@ const STATIONS_WITH_TOUGHNESS: &[Scenario] = &[
             ME.counters(GUNSHIP, CounterKind::Charge, 2),
             ME.pt(THOPTER, 0, 2),
         ]),
+    // Two creatures can be tapped, so the player is asked which.
+    Scenario::new("With Tapestry Warden the creature picked of two stations with its toughness")
+        .interaction(&[TURTLE])
+        .permanents(P0, &[Permanent::new(WARDEN).tapped()])
+        .battlefield(P0, &[GUNSHIP, TURTLE, BEARS])
+        .actions(&[
+            ME.activates(GUNSHIP, 1),
+            ME.picks(TURTLE),
+            Resolve,
+            ME.tapped(TURTLE, 1),
+            ME.counters(GUNSHIP, CounterKind::Charge, 4),
+        ]),
     Scenario::new("With Tapestry Warden a creature that is no artifact uses its toughness too")
         .interaction(&[GUNSHIP, TURTLE])
         .permanents(P0, &[Permanent::new(WARDEN).tapped()])

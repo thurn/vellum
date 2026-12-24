@@ -53,4 +53,6 @@ pub enum Does {
     AnyNumber,
     /// The question offers a transform in place, for a cost or for nothing.
     Transform,
+    /// A station cost that can tap a creature which stations with its toughness.
+    StationWithToughness,
 }

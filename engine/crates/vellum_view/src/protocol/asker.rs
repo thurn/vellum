@@ -2,12 +2,54 @@
 
 use vellum_engine::card::Purpose;
 use vellum_engine::state::StackEntry;
-use vellum_engine::{Decision, DecisionKind, GameTable, Layout, Observation};
+use vellum_engine::{
+    Decision, DecisionKind, GameTable, Layout, Observation, Opt, Zone, stations_with_toughness,
+};
 
+use super::optional;
 use crate::prompt::wording::Does;
 
+/// What the asker of `d` does, where that changes the words of its prompt.
+pub(super) fn decision_does<L: Layout>(
+    t: &GameTable,
+    obs: Observation<'_, L>,
+    d: &Decision<L>,
+    resolving: Option<&StackEntry<L>>,
+) -> Does {
+    match d.prompt.purpose {
+        Purpose::ChoosePlayer
+            if !d
+                .candidates
+                .options()
+                .any(|opt| opt == Opt::Player(d.player)) =>
+        {
+            Does::ChooseOpponent
+        }
+        Purpose::Color
+            if d.about
+                .sole()
+                .is_some_and(|slot| obs.object(slot).zone() == Zone::Stack) =>
+        {
+            Does::ColorAsEnters
+        }
+        Purpose::Station
+            if d.object_candidates().any(|slot| {
+                let s = obs.shown();
+                stations_with_toughness(s, t, s.object_ref(slot))
+            }) =>
+        {
+            Does::StationWithToughness
+        }
+        _ if vellum_engine::choosing_emerge_sacrifice(obs.shown()) => Does::Emerge,
+        Purpose::May => resolving
+            .and_then(|entry| optional::does(entry.ability_in(t)?))
+            .unwrap_or_else(|| asker_does(t, resolving)),
+        _ => asker_does(t, resolving),
+    }
+}
+
 /// What the resolving ability that asks does, for the prompts Arena words after it.
-pub(super) fn asker_does<L: Layout>(t: &GameTable, resolving: Option<&StackEntry<L>>) -> Does {
+fn asker_does<L: Layout>(t: &GameTable, resolving: Option<&StackEntry<L>>) -> Does {
     let Some(ability) = resolving.and_then(|e| e.ability_in(t)) else {
         return Does::Nothing;
     };
