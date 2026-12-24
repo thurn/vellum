@@ -7,7 +7,9 @@ use super::Ctx;
 use super::filters::{Kind, zone_name};
 use super::words::{number, ordinal, with_article};
 use crate::ability::Ability;
+use crate::characteristics::Subtype;
 use crate::continuous::{ChosenKind, Draws, Replaced, Replacement, Rewrite};
+use crate::cost::CastingKind;
 use crate::counter::CounterKind;
 use crate::effect::{Amount, Objects, Players};
 use crate::filter::Filter;
@@ -16,12 +18,37 @@ use crate::ids::Zone;
 mod happening;
 use happening::{replacement_destination, shuffled_instead};
 
+/// Whether `filter` asks for a basic land type
+/// ([CR 305.6](https://yawgatog.com/resources/magic-rules/#R3056)): "The basic land types are
+/// Plains, Island, Swamp, Mountain, and Forest."
+fn is_basic_land(filter: Filter) -> bool {
+    [
+        Subtype::Plains,
+        Subtype::Island,
+        Subtype::Swamp,
+        Subtype::Mountain,
+        Subtype::Forest,
+    ]
+    .iter()
+    .any(|&kind| filter == Filter::Subtype(kind))
+}
+
 impl Ctx {
     /// What "enters tapped unless you control" asks for. Oracle text says "other" of a count
     /// of two or more and "a" of one: "three or more other Islands", "an Island".
     fn controlled(&mut self, n: u8, filter: Filter) -> String {
         let kind = Kind::Permanent;
         let noun = self.noun(filter, kind);
+        if let (1, Filter::AnyOf(each)) = (n, filter)
+            && each.iter().all(|&one| is_basic_land(one))
+        {
+            // "Unless you control a Plains or an Island": each kind takes its article.
+            let each: Vec<String> = each
+                .iter()
+                .map(|&one| with_article(&self.noun(one, kind).singular(kind)))
+                .collect();
+            return super::words::list(&each, "or");
+        }
         if n == 1 {
             with_article(&noun.singular(kind))
         } else {
@@ -254,12 +281,58 @@ impl Ctx {
                 }
                 return clauses;
             }
+            if let Some(clause) = self.worded_after(replaces, rewrite, condition)
+                && let Some(first) = clauses.first_mut()
+            {
+                *first = clause(first);
+                return clauses;
+            }
             let condition = self.condition(condition);
             if let Some(first) = clauses.first_mut() {
                 *first = format!("if {condition}, {first}");
             }
         }
         clauses
+    }
+
+    /// The wordings of a condition on how this permanent enters that do not lead with "if":
+    /// "enters tapped unless a player has 13 or less life", "escapes with a +1/+1 counter
+    /// on it", "enters with a +1/+1 counter on it if you attacked this turn", and "If this
+    /// creature was kicked, it enters with ...". `None` for every other shape.
+    fn worded_after(
+        &mut self,
+        replaces: Replaced,
+        rewrite: Rewrite,
+        condition: crate::Condition,
+    ) -> Option<Box<dyn FnOnce(&str) -> String>> {
+        if replaces != Replaced::ThisEnters {
+            return None;
+        }
+        let this = self.this.clone();
+        match (rewrite, condition) {
+            (Rewrite::EntersTapped, crate::Condition::Not(&inner))
+                if matches!(inner, crate::Condition::Compare(..)) =>
+            {
+                let test = self.condition(inner);
+                Some(Box::new(move |first| format!("{first} unless {test}")))
+            }
+            (Rewrite::EntersWithCounters(..), crate::Condition::Paid(CastingKind::Escape)) => {
+                Some(Box::new(|first| {
+                    first.replacen(" enters with ", " escapes with ", 1)
+                }))
+            }
+            (Rewrite::EntersWithCounters(..), crate::Condition::Paid(_)) => {
+                let test = self.condition(condition);
+                Some(Box::new(move |first| {
+                    format!("if {test}, {}", first.replacen(&this, "it", 1))
+                }))
+            }
+            (Rewrite::EntersWithCounters(..), _) => {
+                let test = self.condition(condition);
+                Some(Box::new(move |first| format!("{first} if {test}")))
+            }
+            _ => None,
+        }
     }
 
     /// "If this land would enter, you may sacrifice an untapped Island instead. If you do, put

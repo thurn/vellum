@@ -7,6 +7,7 @@ mod intrinsic;
 mod merged;
 use anchors::anchored;
 pub use anchors::render_anchor;
+use crate::cost::CastingKind;
 use casting::casting_line;
 pub(super) use casting::dashed_cost;
 use intrinsic::{adds_lost_intrinsic_mana, intrinsic_line};
@@ -350,6 +351,9 @@ fn append_closing_paragraphs(
             lines.extend(permissions_using(face, option));
         }
     }
+    for ability in face.abilities.iter().filter(|a| escapes_with(a)) {
+        lines.push(ctx.paragraph(ability));
+    }
     let trailing = if trailing_keywords {
         face.keywords.minus(OBJECT_COST_KEYWORDS)
     } else {
@@ -661,6 +665,21 @@ fn one_mana_line(run: ManaSet, before: &Ability, ability: &Ability) -> Option<Ma
         })
 }
 
+/// "This creature escapes with a +1/+1 counter on it"
+/// ([CR 702.138c](https://yawgatog.com/resources/magic-rules/#R702138c)): "An ability that
+/// reads '[This permanent] escapes with [one or more of a kind of counter]' means 'If this
+/// permanent escaped, it enters with [those counters].'" It is printed after the escape line.
+fn escapes_with(ability: &Ability) -> bool {
+    ability.condition() == Some(&crate::Condition::Paid(CastingKind::Escape))
+        && matches!(
+            ability.replacement(),
+            Some(crate::Replacement {
+                rewrite: crate::Rewrite::EntersWithCounters(..),
+                ..
+            })
+        )
+}
+
 /// Whether an ability is printed as a paragraph of its own: not one a keyword line says
 /// ([`part_of_keyword`]), a delayed ability an effect makes
 /// ([CR 603.7](https://yawgatog.com/resources/magic-rules/#R6037)), nor the spell ability
@@ -676,6 +695,7 @@ fn printed(ability: &Ability) -> bool {
         && ability.modes().is_none();
     // A Siege's intrinsic ability prints only its reminder text (see CR 310.12b).
     !(ability.is_escape()
+        || escapes_with(ability)
         || ability.is_siege()
         || ability.is_miracle()
         || ability.is_foretell()

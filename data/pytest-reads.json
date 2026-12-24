@@ -599,6 +599,10 @@
     "tools/tests/test_phase_bridge_b13_trigsubj.py": [
       "data/catalogs.json",
       "tools/tests/fixtures/phase-bridge-b13-trigsubj.json"
+      ],
+    "tools/tests/test_phase_bridge_b13_replcond.py": [
+      "data/catalogs.json",
+      "tools/tests/fixtures/phase-bridge-b13-replcond.json"
     ],
     "tools/tests/test_phase_bridge_b1_any_counter.py": [
       "tools/tests/fixtures/phase-bridge-b1-any-counter.json"
