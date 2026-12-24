@@ -422,13 +422,15 @@ impl Sha256 {
 pub(crate) type Measured = (&'static str, Result<Shape, String>);
 
 /// Whether `name` belongs to the scope named by `prefix`. A prefix with `/` matches by string
-/// prefix (`island/`, `dandn/is-cast`); a bare prefix matches the exact name or `<prefix>/...`,
-/// so `island` does not match `island-sanctuary/...`.
-pub(crate) fn matches_prefix(name: &str, prefix: &str) -> bool {
+/// prefix (`island/`, `dandn/is-cast`); a bare prefix matches the exact name, `<prefix>/...` or
+/// the fixtures that start with it, so `island` does not match `island-sanctuary/...`.
+#[must_use]
+pub fn matches_prefix(name: &str, prefix: &str) -> bool {
     if prefix.contains('/') {
         name.starts_with(prefix)
     } else {
-        name == prefix || name.starts_with(&format!("{prefix}/"))
+        name.strip_prefix(prefix)
+            .is_some_and(|rest| !name.contains('/') || rest.starts_with('/'))
     }
 }
 
@@ -645,6 +647,7 @@ pub mod internal_tests {
         assert!(matches_prefix("island/play", "island"));
         assert!(matches_prefix("island/play", "island/"));
         assert!(matches_prefix("verbs-zones", "verbs-zones"));
+        assert!(matches_prefix("verbs-zones", "verbs"));
         assert!(!matches_prefix("island-sanctuary/upkeep", "island"));
     }
 

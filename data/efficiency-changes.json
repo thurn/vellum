@@ -3785,5 +3785,10 @@
     "label": "The hub orders the set epics in a queue and offers urgent tickets outside the epics ahead of the epics' shares, so scheduled vizier rounds no longer edit weights by hand. From December 22 to 24, 2026 four rounds set every epic to weight 1 to get one ticket claimed.",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "`just client corpus --update` and `describe` stop on a name that matches no card, fixture or story, and record only what several names select, in place of recording the whole catalog.",
+    "metric": "bead.minutes",
+    "expect": "down"
   }
 ]

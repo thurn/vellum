@@ -78,6 +78,13 @@ class Sweep:
     # A full inspector replay counts names once across seats. Older results omit the count.
     recordings: int | None = None
 
+    def _prefixes(self) -> str:
+        """What an update names to record the missing recordings: their cards and fixtures."""
+        found = sorted(
+            {f"{recorded_card(m)}/" if "/" in m else m for m in self.missing}
+        )
+        return " ".join(found[:20])
+
     def message(self) -> str:
         lines: list[str] = []
         if self.missing:
@@ -85,7 +92,7 @@ class Sweep:
                 [
                     f"{len(self.missing)} recording(s) have signatures missing from the corpus:",
                     *self.missing[:20],
-                    f"Run `{UPDATE}` to add representatives.",
+                    f"Run `{UPDATE} {self._prefixes()}` to add representatives.",
                 ]
             )
         if self.faults:
@@ -140,20 +147,6 @@ def update_arguments(arguments: list[str], scratch: Path) -> list[str]:
         encoding="utf-8",
     )
     return [*arguments, f"--without={listed}"]
-
-
-def card_selection(arguments: list[str]) -> tuple[str, ...]:
-    """The recorder's `--cards` arguments for a `corpus` or `describe` command that names two or
-    more cards (`corpus --update island/ swamp/`), or nothing. The recorder's `--prefix` takes one prefix, and
-    recording the whole catalog in its place takes most of an hour."""
-    command, *rest = arguments or [""]
-    prefixes = [arg.removesuffix("/") for arg in rest if not arg.startswith("--")]
-    if command not in ("corpus", "describe") or len(prefixes) < 2:
-        return ()
-    names = {slug(name): name for name in card_files.implemented()}
-    if not names.keys() >= set(prefixes):
-        return ()
-    return ("--cards", *(names[prefix] for prefix in prefixes))
 
 
 def crates() -> list[str]:

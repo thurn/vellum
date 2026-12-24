@@ -34,6 +34,7 @@ from . import (
     clear_save,
     crash_check,
     corpus,
+    corpus_names,
     gate,
     live,
     motion_film,
@@ -283,7 +284,7 @@ def launch_program(
         env["VELLUM_CLIENT_LAUNCHER_COMMANDS"] = json.dumps(command_entries())
     selection: tuple[str, ...] = ()
     if PACK_ENV not in env:
-        selection = corpus.card_selection(arguments) or pack_selection(arguments)
+        selection = corpus_names.card_selection(arguments) or pack_selection(arguments)
     built = 0
     if (
         selection[:1] == ("--prefix",)
@@ -359,15 +360,14 @@ def run_shared_client(command: str) -> Callable[[argparse.Namespace], int]:
             if built:
                 return built
             return corpus.run(args.arguments, program("client"), program("record"))
+        checked = corpus_names.prepared([command, *args.arguments])
+        if isinstance(checked, int):
+            return checked
         if command != "corpus":
-            return launch_program(
-                "client", [command, *args.arguments], shared=True
-            ).returncode
+            return launch_program("client", checked, shared=True).returncode
         with tempfile.TemporaryDirectory(prefix="client-corpus-") as scratch:
-            arguments = corpus.update_arguments(args.arguments, Path(scratch))
-            return launch_program(
-                "client", [command, *arguments], shared=True
-            ).returncode
+            arguments = corpus.update_arguments(checked, Path(scratch))
+            return launch_program("client", arguments, shared=True).returncode
 
     return run
 

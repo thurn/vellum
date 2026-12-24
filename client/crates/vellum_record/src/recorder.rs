@@ -44,6 +44,9 @@ pub enum Selection {
     All,
     Prefix(String),
     Cards(BTreeSet<String>),
+    /// Cards, moments, fixtures and stories, each matched as `just client corpus --update`
+    /// matches it (`corpus::matches_prefix`).
+    Names(Vec<String>),
 }
 
 impl Selection {
@@ -63,8 +66,12 @@ impl Selection {
             [switch, cards @ ..] if switch == "--cards" => {
                 Ok(Self::Cards(cards.iter().cloned().collect()))
             }
+            [switch, names @ ..] if switch == "--names" && !names.is_empty() => {
+                Ok(Self::Names(names.to_vec()))
+            }
             _ => Err(
-                "usage: record [--all | --groups <group>... | --prefix <recording> | --cards <card>...]"
+                "usage: record [--all | --groups <group>... | --prefix <recording> | --cards <card>... \
+                 | --names <prefix>...]"
                     .into(),
             ),
         }
@@ -76,6 +83,7 @@ impl Selection {
             Self::Groups(_, groups) => groups.contains(full_pack::group(name)),
             Self::Prefix(prefix) => matches_prefix(name, prefix),
             Self::Cards(_) => false,
+            Self::Names(names) => names.iter().any(|each| corpus::matches_prefix(name, each)),
         }
     }
 
@@ -96,6 +104,7 @@ impl Selection {
                         .is_some_and(|rest| rest.starts_with('/'))
             }
             Self::Cards(cards) => cards.contains(spec.card),
+            Self::Names(names) => names.iter().any(|each| card_of(each) == spec.slug),
         }
     }
 
@@ -104,8 +113,14 @@ impl Selection {
             Self::Corpus(names) | Self::Groups(names, _) => names.contains(name),
             Self::Prefix(prefix) => matches_prefix(name, prefix),
             Self::All | Self::Cards(_) => true,
+            Self::Names(names) => names.iter().any(|each| corpus::matches_prefix(name, each)),
         }
     }
+}
+
+/// The card a name belongs to: its first part.
+fn card_of(name: &str) -> &str {
+    name.split_once('/').map_or(name, |(slug, _)| slug)
 }
 
 /// A test prefix may extend past the recording's name into the seat and window.
@@ -165,19 +180,22 @@ impl Recorder for Cli {
             .filter(|spec| self.selection.card(spec))
             .collect();
         // A card complete from the store has no file, so `specs::cards` leaves it out. A prefix
-        // that names one by its whole slug (`dryad-arbor`, as `just client spec` lists it) or
-        // one of its moments (`dryad-arbor/<moment>`) records that card's spec.
-        if let Selection::Prefix(prefix) = &self.selection
-            && cards.is_empty()
-            && let Some(spec) = specs::spec(
-                &CATALOG,
-                prefix
-                    .split_once('/')
-                    .map_or(prefix.as_str(), |(slug, _)| slug),
-            )
-        {
-            cards.push(spec);
+        // or name with its whole slug (`dryad-arbor`, as `just client spec` lists it) or one of
+        // its moments (`dryad-arbor/<moment>`) records that card's spec.
+        let asked: &[String] = match &self.selection {
+            Selection::Prefix(prefix) if cards.is_empty() => std::slice::from_ref(prefix),
+            Selection::Names(names) => names,
+            _ => &[],
+        };
+        let mut slugs: BTreeSet<&str> = asked.iter().map(|name| card_of(name)).collect();
+        for spec in &cards {
+            slugs.remove(spec.slug.as_str());
         }
+        cards.extend(
+            slugs
+                .into_iter()
+                .filter_map(|slug| specs::spec(&CATALOG, slug)),
+        );
         cards.retain(|spec| !copies.copy_all(&format!("{}/", spec.slug)));
         // Play only the selected cards' candidates to discover their available moments.
         let next = AtomicUsize::new(0);
@@ -231,25 +249,44 @@ impl Recorder for Cli {
                 }
             }
         }
-        let write_error = Mutex::new(None);
-        let next = AtomicUsize::new(0);
-        vellum_inspect::runner::spread(jobs.len(), &next, || {
-            while let Some(job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
-                if let Err(error) = write(record(&CATALOG, job)) {
-                    next.store(jobs.len(), Ordering::Relaxed);
-                    write_error
-                        .lock()
-                        .unwrap_or_else(std::sync::PoisonError::into_inner)
-                        .get_or_insert(error);
-                    break;
-                }
-            }
-        });
-        write_error
-            .into_inner()
-            .unwrap_or_else(std::sync::PoisonError::into_inner)
-            .map_or(Ok(()), Err)
+        // The whole catalog takes most of an hour, so it says how far it is.
+        record_all(&jobs, matches!(self.selection, Selection::All), write)
     }
+}
+
+/// Records `jobs` on as many threads as Ignite grants, and prints how many there are and how far
+/// it is when `report` is set.
+fn record_all(
+    jobs: &[Job],
+    report: bool,
+    write: &(dyn Fn(Recorded) -> io::Result<()> + Sync),
+) -> io::Result<()> {
+    if report {
+        eprintln!("record: making {} recordings", jobs.len());
+    }
+    let made = AtomicUsize::new(0);
+    let write_error = Mutex::new(None);
+    let next = AtomicUsize::new(0);
+    vellum_inspect::runner::spread(jobs.len(), &next, || {
+        while let Some(job) = jobs.get(next.fetch_add(1, Ordering::Relaxed)) {
+            if let Err(error) = write(record(&CATALOG, job)) {
+                next.store(jobs.len(), Ordering::Relaxed);
+                write_error
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .get_or_insert(error);
+                break;
+            }
+            let done = made.fetch_add(1, Ordering::Relaxed) + 1;
+            if report && (done.is_multiple_of(500) || done == jobs.len()) {
+                eprintln!("record: made {done}/{} recordings", jobs.len());
+            }
+        }
+    });
+    write_error
+        .into_inner()
+        .unwrap_or_else(std::sync::PoisonError::into_inner)
+        .map_or(Ok(()), Err)
 }
 
 fn record(catalog: &'static Catalog, job: &Job) -> Recorded {

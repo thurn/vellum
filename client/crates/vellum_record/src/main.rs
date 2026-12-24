@@ -14,7 +14,8 @@ fn main() -> ExitCode {
     let arguments: Vec<_> = std::env::args().skip(1).collect();
     if arguments == ["--help"] || arguments == ["-h"] {
         println!(
-            "just client record [--all | --groups <group>... | --prefix <recording> | --cards <card>...]"
+            "just client record [--all | --groups <group>... | --prefix <recording> | --cards <card>... \
+             | --names <prefix>...]"
         );
         println!("With no arguments, record the checked-in corpus and every fixture.");
         println!("--groups records the part of that whose names start with a group.");

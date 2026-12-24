@@ -1,5 +1,6 @@
 """A corpus sweep reports the recordings it cannot cover and resumes completed parts."""
 
+import argparse
 import json
 import os
 import subprocess
@@ -10,7 +11,7 @@ from pathlib import Path
 import pytest
 
 from vellum_tools import progress
-from vellum_tools.client import corpus, pack
+from vellum_tools.client import cli, corpus, corpus_names, pack
 from vellum_tools.ignite import client as adapter
 from vellum_tools.ignite import client_corpus, recording_references
 from vellum_tools.system import exe, file_lock
@@ -197,18 +198,83 @@ def test_a_missing_signature_fails_the_sweep_only_where_nothing_else_reports_it(
     assert "card/cast" in client_corpus.verdict("cards_2008", missing)
 
 
-def test_a_command_that_names_several_cards_records_only_those(
-    monkeypatch: pytest.MonkeyPatch,
-) -> None:
-    cards = {name: Path() for name in ("Island", "Bear Cub")}
+def a_catalog(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Three cards, the last a draft, two fixtures and a corpus that names one card."""
+    data: Path = tmp_path / "data/client"
+    data.mkdir(parents=True)
+    fixtures = [{"name": "arrow-player"}, {"name": "island-hop"}]
+    (data / "fixtures.json").write_text(json.dumps({"fixtures": fixtures}))
+    (data / "corpus.txt").write_text("arrow-player\ngone-card/play\nisland/play\n")
+    cards = {name: Path(name) for name in ("Island", "Vincent Valentine", "Draft Bear")}
+    monkeypatch.setattr(corpus_names.client_paths, "DATA", data)
+    monkeypatch.setattr(corpus.paths, "REPO", tmp_path)
     monkeypatch.setattr(corpus.card_files, "implemented", lambda: cards)
-    named = ["corpus", "--update", "bear-cub/", "island/"]
-    assert corpus.card_selection(named) == ("--cards", "Bear Cub", "Island")
-    # The other selection handles one prefix, a prefix that is no card, and other commands.
-    assert corpus.card_selection(named[:3]) == ()
-    assert corpus.card_selection([*named, "verbs-zones"]) == ()
-    assert corpus.card_selection(["corpus", "--update"]) == ()
-    assert corpus.card_selection(["tree", "bear-cub/", "island/"]) == ()
+    monkeypatch.setattr(
+        corpus.provisional, "outside_corpus", lambda path: path.name == "Draft Bear"
+    )
+    monkeypatch.setattr(corpus_names, "_from_store", lambda _slug: False)
+
+
+def test_a_command_records_only_what_it_names(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a_catalog(tmp_path, monkeypatch)
+    named = ["corpus", "--update", "island", "arrow-", "vincent-valentine/"]
+    checked = corpus_names.checked(named)
+    # A card gets a slash, so that it does not also name the fixtures it starts.
+    assert checked == [*named[:2], "island/", "arrow-", "vincent-valentine/"]
+    assert corpus_names.card_selection(checked) == ("--names", *checked[2:])
+    # A fixture prefix, and a card that is gone but still has lines to remove.
+    for word in ("arrow-", "gone-card/", "story/toolkit"):
+        update = ["corpus", "--update", word]
+        assert corpus_names.checked(update) == update
+    described = corpus_names.checked(["describe", "island/", "--moment", "play"])
+    assert described == ["describe", "island", "--moment", "play"]
+    assert corpus_names.card_selection(described) == ()
+    assert corpus_names.card_selection(["describe", "island", "draft-bear"]) == (
+        "--names",
+        "island/",
+        "draft-bear/",
+    )
+    # An update without a name, outside a cloud session, records the whole catalog.
+    monkeypatch.setattr(corpus_names.system, "in_cloud", lambda: False)
+    assert corpus_names.checked(["corpus", "--update"]) == ["corpus", "--update"]
+    assert corpus_names.card_selection(["corpus", "--update"]) == ()
+
+
+def test_a_name_that_matches_nothing_stops_the_command_before_it_builds(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    a_catalog(tmp_path, monkeypatch)
+    monkeypatch.setattr(cli, "launch_program", pytest.fail)
+    args = argparse.Namespace(arguments=["--update", "island", "Vincent Valentine"])
+    assert cli.run_shared_client("corpus")(args) == 1
+    printed = capsys.readouterr().err
+    assert "'Vincent Valentine' matches no card, fixture or story" in printed
+    assert "did you mean `vincent-valentine/`?" in printed
+
+
+def test_an_update_of_only_left_out_cards_records_nothing(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]
+) -> None:
+    a_catalog(tmp_path, monkeypatch)
+    monkeypatch.setattr(cli, "launch_program", pytest.fail)
+    args = argparse.Namespace(arguments=["--update", "draft-bear/"])
+    assert cli.run_shared_client("corpus")(args) == 0
+    assert "Recorded nothing: the corpus leaves out draft-bear/" in (
+        capsys.readouterr().out
+    )
+
+
+def test_a_cloud_update_without_a_name_names_the_prefixes_to_give(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    a_catalog(tmp_path, monkeypatch)
+    monkeypatch.setattr(corpus_names.system, "in_cloud", lambda: True)
+    with pytest.raises(ValueError, match="does not record the whole catalog") as raised:
+        corpus_names.checked(["corpus", "--update"])
+    remedy = "`just client corpus --update gone-card/ vincent-valentine/`"
+    assert remedy in str(raised.value)
 
 
 def test_an_audited_card_needs_a_name_in_the_corpus(
@@ -574,7 +640,7 @@ def test_coverage_reports_each_crate_again_after_generator_edit(
             "check": checks[1],
             "outcome": "fail",
             "message": "1 recording(s) have signatures missing from the corpus:\n"
-            "beta/generated-2-respond\nRun `just client corpus --update` to add representatives.",
+            "beta/generated-2-respond\nRun `just client corpus --update beta/` to add representatives.",
         },
         passed[2],
     ]
