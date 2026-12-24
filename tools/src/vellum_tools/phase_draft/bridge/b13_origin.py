@@ -25,7 +25,7 @@ from ..build import Ability, Build, Link, Target
 from ..delayed import PLACEHOLDER, hoist, worded_timing
 from ..effects_players import counter_name
 from ..node import Node, Unsupported, fixed, items, tag
-from ..registry import ABILITY_FIELDS, EFFECTS, TARGETS, Reader
+from ..registry import ABILITY_FIELDS, EFFECTS, TARGETS, Reader, TargetReader
 from ..target_counts import TargetCounts
 from ..targets import target
 from . import b1_damage_trigger as _  # noqa: F401  (registers `ParentTarget` first)
@@ -288,7 +288,7 @@ def lasting_grant(previous: Reader) -> Reader:
     return read
 
 
-def forwarded_parent(previous):
+def forwarded_parent(previous: TargetReader) -> TargetReader:
     def read(node: Node, build: Build, up_to: TargetCounts | None) -> Target:
         if after_move(build):
             return Target(objects="those()", kind="Permanent")
