@@ -396,8 +396,8 @@ def moves(previous: Reader) -> Reader:
     """`previous`, and where it refuses a move, the readers of this module."""
 
     def read(code: Node, build: Build) -> str:
-        fields = dict(code.fields)
-        saved = snapshot(build)
+        fields: dict[str, object] = dict(code.fields)
+        saved: Json = snapshot(build)
         to_battlefield = fields.get("destination") == "Battlefield"
         first: Unsupported | None = None
 
