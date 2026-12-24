@@ -15,7 +15,9 @@ CARDS: dict[str, dict[str, object]] = json.loads(FIXTURE.read_text())
 ONE = "Comparison::AtLeast, Amount::Fixed(1))"
 
 
-def nodes(value: object, description: str = "") -> Iterator[tuple[dict[str, object], str]]:
+def nodes(
+    value: object, description: str = ""
+) -> Iterator[tuple[dict[str, object], str]]:
     """Every object of a card's entry, with the description of the ability it is in."""
     if isinstance(value, dict):
         said = value.get("description") or description

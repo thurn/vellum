@@ -95,10 +95,7 @@ def shares_quality(node: Node, build: Build) -> str:
     reference = Node(node.take("reference"), f"{kind}.reference")
     reference.expect("type", "Typed", required=True)
     properties = reference.take("properties")
-    if (
-        reference.fields.get("controller") != "You"
-        or properties != [ANOTHER, IN_PLAY]
-    ):
+    if reference.fields.get("controller") != "You" or properties != [ANOTHER, IN_PLAY]:
         raise reject(f"{kind}.reference", "expected another permanent you control")
     if "same name as another" not in build.description:
         raise reject(f"{kind}@description", "unexpected wording")

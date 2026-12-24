@@ -47,7 +47,9 @@ CAST_OF_KIND: re.Pattern[str] = re.compile(
 LEFT: re.Pattern[str] = re.compile(
     r"\ba permanent left the battlefield under your control this turn\b", re.IGNORECASE
 )
-DIED_YOURS: re.Pattern[str] = re.compile(r"\bdied under your control this turn\b", re.IGNORECASE)
+DIED_YOURS: re.Pattern[str] = re.compile(
+    r"\bdied under your control this turn\b", re.IGNORECASE
+)
 DIED: re.Pattern[str] = re.compile(
     r"\b(?:creatures? that died|a creature died) this turn\b", re.IGNORECASE
 )
