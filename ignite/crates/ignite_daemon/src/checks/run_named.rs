@@ -38,15 +38,31 @@ impl Checks {
                 return run;
             }
         };
-        let families: std::collections::HashSet<_> = names.iter().map(CheckName::family).collect();
-        let only: std::collections::HashSet<CheckName> = names.iter().cloned().collect();
         // A stage-scoped listing samples a family, and a name asked for here may fall outside
         // the sample once the stage history has changed since the name was chosen. Naming the
         // checks as required makes the family list them, as `run_batches` does.
-        tree.signals.required.extend(only.iter().cloned());
+        tree.signals.required.extend(names.iter().cloned());
+        checks.run_named_in(ctx, &tree, names, options, &mut run, None);
+        run
+    }
+
+    /// Lists the families of `names` in the open `tree`, then runs exactly those checks and adds
+    /// what they found to `run`. No further command starts once `stop` is raised.
+    pub(super) fn run_named_in(
+        &self,
+        ctx: &Context,
+        tree: &super::OpenTree,
+        names: &[CheckName],
+        options: &RunOptions,
+        run: &mut CheckRun,
+        stop: Option<&std::sync::atomic::AtomicBool>,
+    ) {
+        let checks = self;
+        let families: std::collections::HashSet<_> = names.iter().map(CheckName::family).collect();
+        let only: std::collections::HashSet<CheckName> = names.iter().cloned().collect();
         let scopes = if options.stage == super::RunStage::Agent && options.verb == "test" {
             group_scopes(
-                &checks,
+                checks,
                 &names.iter().map(CheckName::as_str).collect::<Vec<_>>(),
             )
         } else {
@@ -56,16 +72,8 @@ impl Checks {
             .families()
             .filter(|(name, _)| families.contains(name))
             .collect::<Vec<_>>();
-        let mut prepared = checks.prepare_families(
-            ctx,
-            &tree,
-            &among,
-            options,
-            &mut run,
-            None,
-            &scopes,
-            Some(&only),
-        );
+        let mut prepared =
+            checks.prepare_families(ctx, tree, &among, options, run, None, &scopes, Some(&only));
         for name in names {
             let listed = prepared.iter().any(|p| {
                 p.keyed.iter().any(|k| k.listed.check == *name)
@@ -83,10 +91,9 @@ impl Checks {
             }
         }
         for family in &mut prepared {
-            family.keep(|check| names.contains(check), &mut run);
+            family.keep(|check| names.contains(check), run);
         }
-        checks.run_prepared(ctx, &tree, prepared, options, &mut run);
-        run
+        checks.run_prepared_with_stop(ctx, tree, prepared, options, run, stop);
     }
 
     /// Judges only the held `checks` to restore and authoritatively lists only `retire_families`

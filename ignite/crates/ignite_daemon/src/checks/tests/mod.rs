@@ -108,6 +108,8 @@ struct ScriptLauncher {
     on_run: Mutex<Option<Box<dyn Fn() + Send>>>,
     /// A check whose `run` command waits until the gate opens, to keep its family running.
     held: Mutex<Option<(String, Arc<Gate>)>>,
+    /// An argument of a family's `list` command that waits until the gate opens.
+    held_list: Mutex<Option<(String, Arc<Gate>)>>,
 }
 
 /// A gate a held run waits at until the test opens it.
@@ -154,6 +156,12 @@ impl Launcher for ScriptLauncher {
         let text = match spec.args[0].as_str() {
             "groups" => spec.args[1].clone(),
             "lister" => {
+                let held = self.held_list.lock().unwrap().clone();
+                if let Some((argument, gate)) = held
+                    && spec.args[1..].contains(&argument)
+                {
+                    gate.pass();
+                }
                 exit = Some(*self.list_exit.lock().unwrap());
                 self.discovery(spec)
             }

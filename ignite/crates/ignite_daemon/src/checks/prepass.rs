@@ -121,6 +121,7 @@ impl Checks {
             || fast.is_empty()
             || rest.is_empty()
         {
+            tree.begin_named();
             return match self.list_group(ctx, tree, among, options, cold, shared, run) {
                 Ok((prepared, hits)) => PreparedGate::Ready {
                     prepared,
@@ -136,6 +137,7 @@ impl Checks {
                 Ok(done) => done,
                 Err(failed) => return PreparedGate::Failed(failed),
             };
+        tree.begin_named();
         let (rest_prepared, rest_hits) =
             match self.list_group(ctx, tree, &rest, options, cold, shared, run) {
                 Ok(listed) => listed,

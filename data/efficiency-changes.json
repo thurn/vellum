@@ -3475,5 +3475,10 @@
     "label": "Builds in one tree share the size measured when the last build there ended, instead of each walking every output again before it starts, and one walk counts both the private and the file sizes. On jarvis on December 23 one walk of a landing tree took 5 to 8 seconds, and the build of a landing's recheck started a median of 9.6 seconds after the last check before it (19 builds from 11:30 AM to 3 PM Pacific).",
     "metric": "bead.agent-minutes",
     "expect": "down"
+  },
+  {
+    "label": "The landing gate of a release train's repair builds beside its listings and lints instead of after them, and the hub offers the repair first to the machine that verified the train. The gate of train 33's repair took 63 minutes on December 23 on a machine that had not verified the train, 16 of them waiting for one listing, against 11 minutes for train 32's repair on the machine that had.",
+    "metric": "ignite.gate-seconds",
+    "expect": "down"
   }
 ]

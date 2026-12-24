@@ -9,15 +9,18 @@
 use std::collections::BTreeMap;
 
 use rusqlite::{Connection, TransactionBehavior};
-use serde_json::json;
+use serde_json::{Value, json};
 
 use ignite_core::config::{Candidate, Os};
 use ignite_core::ids::TicketId;
 use ignite_core::protocol::hub::ResultKey;
+use ignite_core::time::Timestamp;
 use ignite_core::tipround::shared::Policy;
 use ignite_core::tipround::shared::train::{Phase, Pin, Record, Settings, TrainId, VERSION};
 use ignite_store::hub::{self, train::repairs};
 
+use crate::routes::dispatch::placement_tests::{capacity, record};
+use crate::routes::dispatch::speed_tests::fleet;
 use crate::routes::dispatch::tests::{at, file, free, open, post, register, start};
 
 /// A hub whose policy sets a 150-minute train deadline and holds repairs for every verdict, with
@@ -25,13 +28,20 @@ use crate::routes::dispatch::tests::{at, file, free, open, post, register, start
 fn hub_with_work() -> (Connection, TicketId) {
     let mut conn = open();
     register(&mut conn);
+    publish_policy(&conn);
+    let work = file(&mut conn, &[("Feature", &[], &[])]).remove(0);
+    (conn, work)
+}
+
+/// Makes `jarvis` (`m-1`) the machine that verifies release trains.
+fn publish_policy(conn: &Connection) {
     conn.execute(
         "UPDATE machines SET train_version=?1 WHERE id='m-1'",
         [VERSION],
     )
     .unwrap();
     hub::candidate_round::publish(
-        &conn,
+        conn,
         &Policy {
             candidate: Candidate {
                 enabled: true,
@@ -53,8 +63,6 @@ fn hub_with_work() -> (Connection, TicketId) {
         },
     )
     .unwrap();
-    let work = file(&mut conn, &[("Feature", &[], &[])]).remove(0);
-    (conn, work)
 }
 
 /// Train 1, still verifying its first generation, with a repair ticket filed for a failure and
@@ -143,6 +151,57 @@ fn a_repair_filed_while_the_train_verifies_is_offered_with_the_other_work() {
     let offered = offers(&mut conn);
     assert!(offered.contains(&repair.to_string()), "{offered:?}");
     assert!(offered.contains(&work.to_string()), "{offered:?}");
+}
+
+/// Asks for work for `machine`, which runs Windows if it is `m-3`.
+fn ask(conn: &mut Connection, machine: &str, now: Timestamp) -> Value {
+    let mut body = free(machine, &["local_a"]);
+    if machine == "m-3" {
+        body["os"] = json!("windows");
+    }
+    let (status, reply) = post(conn, "/next", &body, now);
+    assert_eq!(status, 200, "{reply}");
+    reply
+}
+
+/// Release train 33 was verified on one machine and its repair given to another, which had to
+/// build and list everything again.
+#[test]
+fn a_repair_goes_to_the_machine_that_verified_the_train() {
+    // The verifier is the slower machine, and still not twice as slow.
+    let mut conn = fleet(["0.6", "1.0", "1.0"], at(1.0));
+    publish_policy(&conn);
+    let repair = early_repair(&mut conn);
+    assert_eq!(ask(&mut conn, "m-2", at(1.0)), Value::Null);
+    assert_eq!(ask(&mut conn, "m-3", at(2.0)), Value::Null);
+    assert_eq!(ask(&mut conn, "m-1", at(3.0))["ticket"], repair.as_str());
+}
+
+#[test]
+fn a_repair_waits_ten_minutes_for_a_busy_verifier() {
+    let mut conn = fleet(["1.0", "1.0", "1.0"], start());
+    publish_policy(&conn);
+    let repair = early_repair(&mut conn);
+    let mut busy = capacity(true);
+    busy.worker_room = 0;
+    for (now, offered) in [(1.0, false), (590.0, false), (602.0, true)] {
+        record(&conn, "m-1", &busy, at(now));
+        record(&conn, "m-2", &capacity(true), at(now));
+        let reply = ask(&mut conn, "m-2", at(now));
+        assert_eq!(
+            reply["ticket"] == repair.as_str(),
+            offered,
+            "{now}: {reply}"
+        );
+    }
+}
+
+#[test]
+fn a_repair_does_not_wait_for_a_verifier_that_is_much_slower() {
+    let mut conn = fleet(["0.3", "1.0", "1.0"], at(1.0));
+    publish_policy(&conn);
+    let repair = early_repair(&mut conn);
+    assert_eq!(ask(&mut conn, "m-2", at(1.0))["ticket"], repair.as_str());
 }
 
 #[test]

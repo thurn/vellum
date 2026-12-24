@@ -7,9 +7,16 @@
 //! ticket is now only a preference, recorded in its metadata: the culprit's machine keeps the
 //! ticket when it is nearly as fast as the fastest machine with a free slot, and otherwise the
 //! fastest takes it. A machine pin that a person or worker added still binds.
+//!
+//! The repair of a release train goes to a machine that verified the train, unless that machine is
+//! much slower. Its landing gate then finds the train's builds, listings and results there. Build
+//! outputs, and the results of checks that differ by operating system, cannot be taken from
+//! another machine. On 2026-12-23 train 32 was verified on a Mac and its repair landed there
+//! in 11 minutes. Train 33 was verified on the same Mac, but its repair was given to a Linux
+//! machine, whose gate had to compile and list everything again and took 63 minutes.
 
 use std::cell::RefCell;
-use std::collections::{BTreeMap, HashMap};
+use std::collections::{BTreeMap, HashMap, HashSet};
 
 use rusqlite::Connection;
 
@@ -17,13 +24,16 @@ use ignite_core::config::Os;
 use ignite_core::dispatch::ReadyTicket;
 use ignite_core::fleet::{FleetSettings, MachineState};
 use ignite_core::ids::TicketId;
-use ignite_core::machine_speed::{self, Candidate, Speed};
+use ignite_core::machine_speed::{self, Candidate, LANDING_FASTER_BY, Speed};
 use ignite_core::placement::PATIENCE_S;
 use ignite_core::protocol::hub::MachineFree;
 use ignite_core::protocol::tickets::CulpritAffinity;
 use ignite_core::time::Timestamp;
 use ignite_store::Result;
-use ignite_store::hub::{capacity, fleet, machine_speeds, placement_deferrals, tickets};
+use ignite_store::hub::train::repairs;
+use ignite_store::hub::{
+    candidate_round, capacity, fleet, machine_speeds, placement_deferrals, tickets,
+};
 
 use super::mix as dispatch_mix;
 use super::queue::held;
@@ -50,6 +60,10 @@ pub(super) struct Fastest {
     peers: Vec<Peer>,
     /// The culprit affinity of each ready ticket that holds `master` back and has one.
     affinities: HashMap<TicketId, CulpritAffinity>,
+    /// The ready tickets that repair the active release train.
+    train_repairs: HashSet<TicketId>,
+    /// The machines that verify release trains.
+    verifiers: Vec<String>,
 }
 
 impl Fastest {
@@ -69,6 +83,8 @@ impl Fastest {
             speeds: BTreeMap::new(),
             peers: Vec::new(),
             affinities: HashMap::new(),
+            train_repairs: HashSet::new(),
+            verifiers: Vec::new(),
         };
         if !ready.iter().any(held::holds_master) {
             return Ok(fastest);
@@ -80,6 +96,21 @@ impl Fastest {
             {
                 fastest.affinities.insert(ticket.id.clone(), affinity);
             }
+            if ticket.labels.iter().any(|label| label == repairs::LABEL)
+                // A repair that cannot be read has no preferred machine. An error here would keep
+                // every ticket from every machine.
+                && matches!(
+                    repairs::target(conn, &ticket.id),
+                    Ok(repairs::Target::Active(_))
+                )
+            {
+                fastest.train_repairs.insert(ticket.id.clone());
+            }
+        }
+        if !fastest.train_repairs.is_empty() {
+            fastest.verifiers = candidate_round::policy(conn)?
+                .map(|policy| policy.train_verifiers().into_values().collect())
+                .unwrap_or_default();
         }
         fastest.speeds = machine_speeds::speeds(conn, settings)?;
         let reports = capacity::latest(conn, now)?;
@@ -170,6 +201,30 @@ impl Fastest {
         let asker_speed = speed(&self.asker);
         let peer_free =
             |peer: &Peer| peer.has_room && (peer.build_slot_free || !ticket.needs_build_slot);
+        let can_take = |peer: &&Peer| {
+            ticket.pins.admits_machine(&peer.name)
+                && ticket.platform_fits(peer.os, &peer.families)
+                && ticket.unmet_need(peer.offers.as_deref()).is_none()
+        };
+        if self.train_repairs.contains(&ticket.id) {
+            if self.verifies(&self.asker) {
+                return Ok(None);
+            }
+            // A busy verifier is waited for too: the wait is shorter than the builds and
+            // listings that another machine would have to repeat.
+            let verifier = self
+                .peers
+                .iter()
+                .filter(|peer| self.verifies(&peer.name))
+                .filter(can_take)
+                .filter(|peer| speed(&peer.name).value() * LANDING_FASTER_BY >= asker_speed.value())
+                .max_by_key(|peer| (peer_free(peer), speed(&peer.name)));
+            if let Some(peer) = verifier {
+                let why = "it verified the release train that this ticket repairs";
+                let best = (peer.name.as_str(), !peer_free(peer));
+                return self.wait_for(conn, ticket, best, why, now, deferred);
+            }
+        }
         let mut candidates = vec![Candidate {
             name: &self.asker,
             speed: asker_speed,
@@ -177,12 +232,9 @@ impl Fastest {
         candidates.extend(
             self.peers
                 .iter()
+                .filter(can_take)
                 .filter(|peer| {
-                    ticket.pins.admits_machine(&peer.name)
-                        && ticket.platform_fits(peer.os, &peer.families)
-                        && ticket.unmet_need(peer.offers.as_deref()).is_none()
-                        && (peer_free(peer)
-                            || speed(&peer.name).value() > 2.0 * asker_speed.value())
+                    peer_free(peer) || speed(&peer.name).value() > 2.0 * asker_speed.value()
                 })
                 .map(|peer| Candidate {
                     name: &peer.name,
@@ -201,7 +253,32 @@ impl Fastest {
             .iter()
             .find(|peer| peer.name == best.name)
             .is_some_and(|peer| !peer_free(peer));
-        let patience = if best_busy {
+        let why = if affinity.is_some_and(|name| name.eq_ignore_ascii_case(best.name)) {
+            "it holds the culprit's transcript and is nearly as fast"
+        } else {
+            "it is the fastest machine that can take it"
+        };
+        self.wait_for(conn, ticket, (best.name, best_busy), why, now, deferred)
+    }
+
+    fn verifies(&self, machine: &str) -> bool {
+        self.verifiers
+            .iter()
+            .any(|name| name.eq_ignore_ascii_case(machine))
+    }
+
+    /// Leaves `ticket` to the machine `best`, which `busy` says has no room yet, because of
+    /// `why`, or returns `None` once the ticket has waited long enough for it.
+    fn wait_for(
+        &self,
+        conn: &Connection,
+        ticket: &ReadyTicket,
+        (best, busy): (&str, bool),
+        why: &str,
+        now: Timestamp,
+        deferred: &RefCell<Vec<TicketId>>,
+    ) -> Result<Option<String>> {
+        let patience = if busy {
             MASTER_BUSY_PATIENCE_S
         } else {
             PATIENCE_S
@@ -213,17 +290,11 @@ impl Fastest {
         if first.is_none() {
             deferred.borrow_mut().push(ticket.id.clone());
         }
-        let why = if affinity.is_some_and(|name| name.eq_ignore_ascii_case(best.name)) {
-            "it holds the culprit's transcript and is nearly as fast"
-        } else {
-            "it is the fastest machine that can take it"
-        };
         Ok(Some(format!(
-            "{} holds master back and is better placed on {} (speed {}, here {}): {why}",
+            "{} holds master back and is better placed on {best} (speed {}, here {}): {why}",
             ticket.id,
-            best.name,
-            best.speed,
-            speed(&self.asker),
+            machine_speeds::of(&self.speeds, best),
+            machine_speeds::of(&self.speeds, &self.asker),
         )))
     }
 }

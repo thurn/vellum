@@ -166,6 +166,7 @@ impl Checks {
         let opening = Stopwatch::start(ctx);
         match self.open_for(ctx, tree, super::RunStage::Gate) {
             Ok((checks, mut tree)) => {
+                tree.train = self.begin_for_train(ctx, &tree.id, options);
                 let mut gated = checks.gate_in(ctx, &mut tree, options, carried, excused);
                 self.prove_for_train(ctx, &mut tree, options, excused, &mut gated);
                 gated.opened(ctx, opening);
@@ -274,7 +275,7 @@ impl Checks {
             scoped,
             carried,
         };
-        self.run_scoped_gate(ctx, tree, options, excused, scope)
+        self.run_beside_train(ctx, tree, options, excused, scope)
     }
 
     fn run_scoped_gate(

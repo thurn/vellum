@@ -224,9 +224,20 @@ impl Launcher for PeerCommands {
     }
 }
 
+/// `ctx` with a launcher that ends each command once `stop` is raised.
+pub(super) fn ending(ctx: &Context, stop: &Arc<AtomicBool>) -> Context {
+    let mut ctx = ctx.clone();
+    ctx.launcher = Arc::new(PeerCommands {
+        launcher: ctx.launcher.clone(),
+        stop: stop.clone(),
+    });
+    ctx
+}
+
 /// Hold heavy products in this queue until runnable checks pass. A product
 /// not yet admitted cannot be stranded in the daemon's build queue after a
-/// failure. Checks with no build run concurrently.
+/// failure. Checks with no build run concurrently. A release train waits for its repair, so the
+/// gate of a repair starts all its builds at once too.
 pub(super) fn queue(
     checks: &Checks,
     ctx: &Context,
@@ -236,11 +247,7 @@ pub(super) fn queue(
     run: &mut CheckRun,
 ) {
     let stop = Arc::new(AtomicBool::new(false));
-    let mut ctx = ctx.clone();
-    ctx.launcher = Arc::new(PeerCommands {
-        launcher: ctx.launcher.clone(),
-        stop: stop.clone(),
-    });
+    let ctx = ending(ctx, &stop);
     let (ready, waiting): (Vec<_>, Vec<_>) = families.into_iter().partition(|(name, items)| {
         let family = &checks.settings.manifest.families[name].family;
         items.iter().all(|(_, hit)| {
@@ -248,23 +255,29 @@ pub(super) fn queue(
                 .is_some_and(|r| r.outcome == Outcome::Pass || r.machine == ctx.machine)
         }) || !family.builds && family.needs.is_empty()
     });
-    let ran = crate::checks::prepare::on_threads(ready, |(family, items), own| {
-        checks.execute(
-            &ctx,
-            tree,
-            &family,
-            items,
-            options,
-            own,
-            Some(crate::checks::execute::Stop::fail_fast(&stop)),
-        );
-    });
-    for ((), own) in ran {
-        run.absorb(own);
-    }
+    let at_once = |families: Vec<(String, Vec<Item>)>, run: &mut CheckRun| {
+        let ran = crate::checks::prepare::on_threads(families, |(family, items), own| {
+            checks.execute(
+                &ctx,
+                tree,
+                &family,
+                items,
+                options,
+                own,
+                Some(crate::checks::execute::Stop::fail_fast(&stop)),
+            );
+        });
+        for ((), own) in ran {
+            run.absorb(own);
+        }
+    };
+    at_once(ready, run);
     // Only share builds within this admitted group, after the runnable checks pass.
     let _pending = (run.passed() && !stop.load(Ordering::SeqCst))
         .then(|| checks.stage_execution_builds(&ctx, tree, &waiting, options));
+    if tree.train.is_some() && run.passed() && !stop.load(Ordering::SeqCst) {
+        return at_once(waiting, run);
+    }
     for (family, items) in waiting {
         if !run.passed() || stop.load(Ordering::SeqCst) {
             run.skipped = run

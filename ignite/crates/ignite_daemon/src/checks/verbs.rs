@@ -104,6 +104,7 @@ impl Verb for CheckVerb {
                 .gate
                 .zero_extra_builds
                 .then(|| super::verdict::snapshot(ctx, &checks, &tree));
+            tree.train = self.checks.begin_for_train(ctx, &tree.id, &options);
             let mut gated = checks.gate_in(ctx, &mut tree, &options, None, &super::Excused::new());
             let excused = super::Excused::new();
             self.checks
@@ -439,8 +440,8 @@ pub(super) fn gate_view_of(
     let memory = super::spent::GateMemory(&conn);
     view.rate = memory.rate(ctx.clock.now(), daily);
     view.paid = memory.paid(changes.paths);
-    if tree.train.is_some() {
-        super::gate::train::hold(&mut view);
+    if let Some(train) = &tree.train {
+        train.hold(&mut view);
     }
     view
 }

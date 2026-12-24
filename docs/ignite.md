@@ -5620,10 +5620,10 @@ the ticket of a repair:
   own file the change edits, judged as an ordinary gate judges them. A family in
   the always set that is neither a build nor a lint, because it runs what the
   workspace compiles, is left to the generation.
-- By name, once those pass: the checks that failed on the train and belong to
-  this ticket or to a closed one, and what the next generation forces, which is
-  its displaced catches (until the train's deadline), its protected checks and
-  its other build checks. A displaced catch of a family that runs after `master`
+- By name, beside those: the checks that failed on the train and belong to this
+  ticket or to a closed one, and what the next generation forces, which is its
+  displaced catches (until the train's deadline), its protected checks and its
+  other build checks. A displaced catch of a family that runs after `master`
   moves is left out, because no generation runs it either.
 
 The named checks are listed with the commands and inputs that a train uses, so
@@ -5637,6 +5637,23 @@ product catch that the gate left out is recorded as a displaced catch, so the
 generation forces it. On December 23 the gate of train 31's repair ran every
 client test and none of the checks that had failed on the train, so the next
 generation ran seven of those.
+
+The named checks start as soon as the lints that build nothing have passed, and
+the builds of both parts run at once, within the cores the train is given. A
+family that needs a compiled product to be listed is listed on its own, so a
+slow listing holds up only its own checks. A fault in the gate's own part starts
+no further named check, but a build that has started runs to its end. A result,
+a listing or a build output whose inputs the repair did not change is used
+again. Results of checks that run on any platform, and listings, come from every
+machine through the hub. Results of checks that differ by platform, and Cargo's
+build outputs, are of use only on the machine that made them or one with the
+same system. So the hub offers a repair first to a machine that verifies the
+train: another machine leaves it for 1 minute, or for 10 minutes while the
+verifier is busy, unless the verifier is less than half as fast. On December 23
+jarvis verified trains 32 and 33. The gate of train 32's repair ran on jarvis
+and took 11 minutes. The gate of train 33's repair ran on cygnus and took 63: it
+listed `oracle` for 16 minutes with nothing beside it, and only then started
+client builds of 10 and 17 minutes that jarvis had already made.
 
 The repair ticket and the brief that `ignite start` prints for it tell the
 worker to run only the checks that hold the train by hand
